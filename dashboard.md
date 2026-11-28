@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Nov 28, 13:54 PT. Week of 2026-11-27.
+Updated Nov 28, 13:56 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261128-0029: queue 5 unstarted, ready rows 9, hunt yield 0 confirmed, stopped: night's allowance spent (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))
@@ -8,16 +8,17 @@ Updated Nov 28, 13:54 PT. Week of 2026-11-27.
 - plan: no run yet
 
 ## Next up
-- 1 The geometry table's core as a pure byte model: one record per top-le... (M): PR #845 open (merge state is UNKNOWN, not CLEAN)
+- 1 The geometry table's core as a pure byte model: one record per top-le... (M): merged #845
 - 2 The scale record's store half: the store builds the record at open an... (M): not started
 - 3 The node budget constant and the parse's node prediction wired into t... (S): not started
-- 4 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (merge state is UNKNOWN, not CLEAN)
+- 4 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (no approval of the current head; ci has not passed)
 - 5 Find, select all and copy over the model's per-block text cache; afte... (M): not started
 - 6 First slice: the three capability files on macOS WebKit (`frame-fonts... (S): not started
 - 7 The remaining `setTimeout(0)` yield loops onto `yieldToMain`, those n... (M): not started
 
 ## Changelog
 **2026-11-28**
+- #845 feat(core): the page as a byte model
 - #849 docs(work): bug hunt 06: 32 findings, 14 rows
 - #851 plan(week): re-plan 2026-11-27 for the hunts' data-loss rows
 - #847 feat(theme): Indigo, an indigo night with warm text and periwinkle links, Chalk by day
