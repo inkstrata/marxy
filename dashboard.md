@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Nov 28, 13:58 PT. Week of 2026-11-27.
+Updated Nov 28, 14:00 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261128-0029: queue 5 unstarted, ready rows 9, hunt yield 0 confirmed, stopped: night's allowance spent (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))
@@ -7,14 +7,20 @@ Updated Nov 28, 13:58 PT. Week of 2026-11-27.
 - friday: no run yet
 - plan: no run yet
 
+## Asks
+none
+
 ## Next up
 - 1 The geometry table's core as a pure byte model: one record per top-le... (M): merged #845
-- 2 The scale record's store half: the store builds the record at open an... (M): not started
-- 3 The node budget constant and the parse's node prediction wired into t... (S): not started
-- 4 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (no approval of the current head; ci has not passed)
-- 5 Find, select all and copy over the model's per-block text cache; afte... (M): not started
-- 6 First slice: the three capability files on macOS WebKit (`frame-fonts... (S): not started
-- 7 The remaining `setTimeout(0)` yield loops onto `yieldToMain`, those n... (M): not started
+- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (ci has not passed; merge state is DIRTY, not CLEAN)
+- 3 The weekly clean keeps untracked, non-ignored work under `dist`, `tar... (S): not started
+- 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): not started
+- 5 The byte map's checkpoints start at a character start in single-byte... (S): not started
+- 6 The palette, the outline and Transforms read the store's parse instea... (M): not started
+- 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): not started
+- 8 The scale record's store half: the store builds the record at open an... (M): not started
+- 9 The node budget constant and the parse's node prediction wired into t... (S): not started
+- 10 Find, select all and copy over the model's per-block text cache, fold... (M): not started
 
 ## Changelog
 **2026-11-28**
@@ -103,7 +109,7 @@ Updated Nov 28, 13:58 PT. Week of 2026-11-27.
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: pending, 2m ago
+- main CI: pending, 3m ago
 - windows: no data yet
 - macos: no data yet
 - linux: no data yet
