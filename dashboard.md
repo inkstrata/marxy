@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Nov 28, 14:00 PT. Week of 2026-11-27.
+Updated Nov 28, 14:06 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261128-0029: queue 5 unstarted, ready rows 9, hunt yield 0 confirmed, stopped: night's allowance spent (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))
@@ -12,7 +12,7 @@ none
 
 ## Next up
 - 1 The geometry table's core as a pure byte model: one record per top-le... (M): merged #845
-- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (ci has not passed; merge state is DIRTY, not CLEAN)
+- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (no approval of the current head; ci has not passed)
 - 3 The weekly clean keeps untracked, non-ignored work under `dist`, `tar... (S): not started
 - 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): not started
 - 5 The byte map's checkpoints start at a character start in single-byte... (S): not started
@@ -24,6 +24,7 @@ none
 
 ## Changelog
 **2026-11-28**
+- #848 docs(work): bug hunt 05: 12 findings, 7 rows
 - #845 feat(core): the page as a byte model
 - #849 docs(work): bug hunt 06: 32 findings, 14 rows
 - #851 plan(week): re-plan 2026-11-27 for the hunts' data-loss rows
@@ -109,7 +110,7 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: pending, 3m ago
+- main CI: pending, 0m ago
 - windows: no data yet
 - macos: no data yet
 - linux: no data yet
