@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Nov 28, 13:56 PT. Week of 2026-11-27.
+Updated Nov 28, 13:58 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261128-0029: queue 5 unstarted, ready rows 9, hunt yield 0 confirmed, stopped: night's allowance spent (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))
@@ -103,7 +103,7 @@ Updated Nov 28, 13:56 PT. Week of 2026-11-27.
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: pending, 2m ago
 - windows: no data yet
 - macos: no data yet
 - linux: no data yet
