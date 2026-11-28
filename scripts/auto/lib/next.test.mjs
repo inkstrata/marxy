@@ -10,6 +10,18 @@ test('carry-over comes first, then the queue', () => {
   assert.deepEqual(names({ prsNeedingBuilder: [{ number: 1 }], queueUnstarted: [{}, {}, {}] }), ['carry-over', 'queue']);
 });
 
+test("the owner's asks come after carry-over and before the queue", () => {
+  assert.deepEqual(names({ prsNeedingBuilder: [{ number: 1 }], asksUnstarted: [{ n: '#7' }], queueUnstarted: [{}, {}] }), ['carry-over', 'ask', 'queue']);
+  assert.ok(!names({ asksUnstarted: [], queueUnstarted: [{}, {}] }).includes('ask'));
+});
+
+test('an ask builds on agent/ask-<n> and counts as started once that branch or its pull request exists', () => {
+  const asks = [['#7', 'Fix it', '', '', 'ask-7'], ['#8', 'And this', '', '', 'ask-8'], ['#9', 'Done', '', '', 'ask-9']];
+  const left = unstartedPieces(asks, [{ headRefName: 'agent/ask-7' }], [{ headRefName: 'agent/ask-9' }], []);
+  assert.deepEqual(left, [{ n: '#8', rows: 'And this', branch: 'agent/ask-8' }]);
+  assert.deepEqual(unstartedPieces(asks.slice(1, 2), [], [], ['agent/ask-8']), []);
+});
+
 test('a short queue is topped up with at most two rows, once per run', () => {
   const s = nextSteps({ ...base, queueUnstarted: [{}], readyRows: rows(5), daysSinceHunt: 0 });
   assert.deepEqual(s.map((x) => x.step), ['queue', 'top-up']);

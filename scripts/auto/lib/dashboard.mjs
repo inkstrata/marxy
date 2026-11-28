@@ -44,6 +44,9 @@ function queueState(branch, prs, merged) {
 const nextUp = (d) => (d.queue?.rows.length
   ? d.queue.rows.map((r) => `- ${r[0]} ${short(r[2] || '', 70)} (${r[3] || '?'}): ${queueState(r[4], d.prs, d.merged)}`) : ['none']);
 
+// The owner's asks build on `agent/ask-<n>`, so their state reads like a queue piece's.
+const asks = (d) => (d.asks?.length ? d.asks.map((a) => `- #${a.number} ${short(a.title, 70)}: ${a.held ? 'held (label hold)' : queueState(`ask-${a.number}`, d.prs, d.merged)}`) : ['none']);
+
 function changelog(d) {
   const cutoff = new Date(d.now).getTime() - 7 * 86400e3;
   const rows = d.merged.filter((p) => new Date(p.mergedAt).getTime() >= cutoff).sort((a, b) => new Date(b.mergedAt) - new Date(a.mergedAt));
@@ -123,6 +126,7 @@ export function render(d) {
     `Updated ${ptStamp(d.now)}. Week of ${d.queue?.week || 'no plan yet'}.`,
     '',
     ...section('Last runs', lastRunLines(d)),
+    ...section('Asks', asks(d)),
     ...section('Next up', nextUp(d)),
     ...section('Changelog', changelog(d)),
     ...section('Waiting for you', waiting(d)),
@@ -186,6 +190,7 @@ export async function collect({ root = ROOT, now = new Date() } = {}) {
     now: now.toISOString(),
     offline,
     prs: prs.map(({ number, title, headRefName, merge, reasons, createdAt }) => ({ number, title, headRefName, merge, reasons, createdAt })),
+    asks: quiet(() => gh.listAsks(), []),
     merged: quiet(() => gh.mergedSince(new Date(now.getTime() - 30 * 86400e3).toISOString().slice(0, 10)), []),
     queue: weekFile ? { week: path.basename(weekFile, '.md'), rows: tableRows(fs.readFileSync(weekFile, 'utf8'), 'Queue') } : null,
     waitingOnOwner: tableRows(read('work/todo.md', ''), 'Waiting on '),

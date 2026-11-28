@@ -38,7 +38,9 @@ All in the plan branch, one pull request.
 **This week's outcome.** Append `## Outcome` to this week's file:
 
 - landed against planned: each Queue piece with its pull request, or why it did not land;
-- what else landed (carry-over, triage fixes, sweep rows, the hunt's rows);
+- what else landed (carry-over, the owner's asks, triage fixes, sweep rows, the hunt's rows);
+- asks: each landed with its pull request, and each still open with where it stands; asks never go in the Queue,
+  but next week's size allows for the asks of the last weeks;
 - Learned this week: a short merge of the week's run retrospectives (`## Learned` in the summaries on `auto-state`),
   deduplicated;
 - the budget: the automation's own spend, nights that stopped early and why (the plan is public: no owner meters);

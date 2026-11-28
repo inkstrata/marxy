@@ -50,6 +50,10 @@ its result go in the comment, a few lines.
 
 ## 3. What to read for
 
+A pull request for an owner's ask (body starts `Closes #<n>`) is read against the issue
+(`gh issue view <n> -R inkstrata/marxy --comments`, the owner's comments only): it does what was asked, all of
+it or a stated first slice, and nothing beyond it.
+
 - input the reader did not write (a file's bytes, an archive's directory, a paste): the work it can cause is
   bounded, and every string it supplies is escaped or sanitised where it is drawn;
 - a shell operation in both `shell/tauri.ts` and `shell/memory.ts`, and a path checked before it is read;
