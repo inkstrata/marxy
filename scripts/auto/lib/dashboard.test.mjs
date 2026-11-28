@@ -91,6 +91,16 @@ test('Last runs gives one line per job with a link, or says no run yet', () => {
   assert.ok(md.indexOf('# Marxy dashboard') < md.indexOf('## Last runs'));
 });
 
+test('Asks shows each open ask with its state, before Next up', () => {
+  const md = render({ ...fixture, asks: [{ number: 7, title: 'Make the tab bar scroll', held: false }, { number: 8, title: 'Beta follow-up', held: false }, { number: 9, title: 'Rethink saving', held: true }],
+    prs: [...fixture.prs, { number: 61, title: 'ask', headRefName: 'agent/ask-8', merge: true, reasons: [] }] });
+  assert.ok(md.indexOf('## Asks') > 0 && md.indexOf('## Asks') < md.indexOf('## Next up'));
+  assert.match(md, /- #7 Make the tab bar scroll: not started/);
+  assert.match(md, /- #8 Beta follow-up: PR #61 open \(ready to merge\)/);
+  assert.match(md, /- #9 Rethink saving: held \(label hold\)/);
+  assert.match(render(fixture), /## Asks\nnone/);
+});
+
 test('Waiting for you leads with the open plan pull request', () => {
   const out = render({ ...fixture, prs: [...fixture.prs, { number: 60, title: 'plan(week)', headRefName: 'agent/plan-2026-12-04', merge: false, reasons: [] }] });
   assert.match(out, /## Waiting for you\n- Decisions to tick in the plan: #60/);

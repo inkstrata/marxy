@@ -74,8 +74,8 @@ Fable is used only when the owner ticked it in the plan pull request's Decisions
 
 The week plan's queue is seven pieces at most and a night builds up to three, so it can run dry in two or three
 nights. Rather than stop, a run follows `auto.mjs status`'s `next.steps`, built by `lib/next.mjs` from facts it
-computes (open pull requests that need a builder, unstarted queue pieces, ready tracker rows, the days since a
-hunt, what this run already did). In order: `carry-over`; `queue`; `top-up` (up to two ready rows from Next,
+computes (open pull requests that need a builder, unstarted asks, unstarted queue pieces, ready tracker rows, the days since a
+hunt, what this run already did). In order: `carry-over`; `ask` (below); `queue`; `top-up` (up to two ready rows from Next,
 Structure and Big files when fewer than two pieces are unstarted; once per run); `small-hunt` (a short bug hunt
 when fewer than three rows are ready, fewer than two hunts ran this week and none in the last two days; once
 per run); Tuesday's regular hunt; otherwise `stop` with a reason. A run records its top-ups and small hunts, and
@@ -87,15 +87,28 @@ folders, once each. Run summaries are published on the public `auto-state` branc
 spend only, never the owner's usage meters. Every run ends with `auto.mjs dashboard`, so the dashboard's
 "Last runs" section (the newest summary per job on `auto-state`) is current when the run is over.
 
+## The owner's asks
+
+Ad hoc work outside the week's plan. The owner files an open issue labelled `ask` (the `ask` skill, `/ask <what>`,
+or the GitHub app); only issues opened by `inkstrata` count, and one labelled `hold` waits. `lib/next.mjs`
+offers the unstarted ones (no open or merged pull request and no origin branch `agent/ask-<n>`) as the `ask` step,
+after carry-over and before the queue, oldest first. Each is one piece: a builder on `agent/ask-<n>` with the
+issue as its brief, a reviewer on another model that reads the diff against the issue, `CHANGES` back to the
+builder, and the merge gate, with the same budget, limits and CODEOWNERS rule as everything else. The pull request
+body starts `Closes #<n>`, so the merge closes the ask. An ask that is too large, unclear or against `AGENTS.md`
+gets a comment with the question or a proposed split and the `hold` label; the owner answers and removes it. The
+dashboard's "Asks" section lists every open ask with its state, and the Friday plan's outcome counts them.
+
 ## Order of work
 
 One rule, used by the plan, the night skill and `lib/next.mjs`:
 
 1. carry-over;
-2. data loss or corruption;
-3. cause rows (a row whose Why starts `Covers:` and lists two or more ids), the ones covering the most first;
-4. the rest by severity, S1 before S3;
-5. tracker order breaks ties.
+2. the owner's asks;
+3. data loss or corruption;
+4. cause rows (a row whose Why starts `Covers:` and lists two or more ids), the ones covering the most first;
+5. the rest by severity, S1 before S3;
+6. tracker order breaks ties.
 
 A structural change still waits until no in-flight branch touches its files (AGENTS.md); meanwhile only
 data-loss symptoms get a narrow fix, plus a row.
@@ -182,7 +195,7 @@ published as `clean/<os>.json`; the dashboard's Health section shows its age.
 Run ids are `<job>-<YYYYMMDD>-<HHMM>`, with `-b<n>` or `-r<n>` for builders and reviewers. A night build's
 record is its pull request: the builder's account and the review comment. Each run's summary goes to the
 `auto-state` data branch (`auto.mjs record <night|day> <file>`), with the nightly and device results. The
-pinned issue "Marxy dashboard" shows the changelog, what is next in the plan, what waits for the owner, health
+pinned issue "Marxy dashboard" shows the owner's asks, the changelog, what is next in the plan, what waits for the owner, health
 and budget. Local logs are under `~/.local/state/fleet/marxy/`. The weekly plan, outcome, `STATE.md` and ledger
 row are in `work/` (`work/README.md`).
 

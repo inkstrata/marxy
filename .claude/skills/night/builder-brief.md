@@ -29,7 +29,7 @@ commands to GitHub take `GH_TOKEN=$(gh auth token -u inkstrata)` (PowerShell:
 7. Right before every push: `git fetch origin && git merge origin/main`, and re-run what the merge touched.
    Push with `git push -u origin agent/<name>`. Open the pull request with
    `gh pr create --base main -R inkstrata/marxy --body-file <file>`. The body says what changed for the reader,
-   the rows it closes, the tests run with counts, measurements, and what was not checked. Its last line is
+   the rows it closes (for an ask, its first line is `Closes #<n>`), the tests run with counts, measurements, and what was not checked. Its last line is
    the author marker:
 
    ```

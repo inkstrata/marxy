@@ -76,6 +76,13 @@ export function mainCi({ completed = false } = {}) {
   return (completed ? runs.find((r) => !['cancelled', 'skipped'].includes(String(r.conclusion).toLowerCase())) : runs[0]) || null;
 }
 
+// Ad hoc work the owner asked for: open issues labelled `ask`, oldest first. As on pull requests, only the contributor's
+// own count, so nobody else can queue work for the automation; a `hold` label parks one.
+export function listAsks() {
+  const rows = gh(['issue', 'list', '-R', REPO, '--state', 'open', '--label', 'ask', '--limit', '50', '--json', 'number,title,author,labels'], { json: true }) || [];
+  return rows.filter((i) => i.author?.login === 'inkstrata').map((i) => ({ number: i.number, title: i.title, held: i.labels.some((l) => l.name === 'hold') })).sort((a, b) => a.number - b.number);
+}
+
 const TITLE = 'Marxy dashboard';
 
 export function upsertDashboardIssue(body) {

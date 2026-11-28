@@ -22,6 +22,8 @@ export function nextSteps(f) {
   const unstarted = f.queueUnstarted || [];
   const ready = f.readyRows || [];
   if (prs.length) steps.push({ step: 'carry-over', reason: `${prs.length} pull request(s) need a builder`, prs });
+  // The owner's asks come before the week's queue: the plan was made without them, and they were asked for by name.
+  if (f.asksUnstarted?.length) steps.push({ step: 'ask', reason: `${f.asksUnstarted.length} unstarted ask(s) from the owner`, asks: f.asksUnstarted });
   if (unstarted.length) steps.push({ step: 'queue', reason: `${unstarted.length} unstarted piece(s) in the week's queue`, pieces: unstarted });
   // A run that has already topped up does not do it twice: the rows it took are in flight.
   if (unstarted.length < 2 && ready.length && !f.topUpsThisRun) {
@@ -121,10 +123,13 @@ export function gatherFacts(collected, { root, now = new Date(), runId } = {}) {
   try { hunts = fs.readdirSync(path.join(root, 'work', 'runs')); } catch { /* none yet */ }
   const queued = new Set((collected.queue?.rows || []).flatMap((r) => String(r[1]).split(/[^A-Za-z0-9]+/)));
   const l = localParts(now);
+  const branches = originBranches(root);
   const finalSweep = l.weekday === POLICY.finalSweep.weekday && l.hour >= POLICY.finalSweep.from && l.hour < POLICY.finalSweep.until;
   return {
     prsNeedingBuilder: collected.prs.filter(needsBuilder).map((p) => ({ number: p.number, reason: p.reasons.find((r) => NEEDS_BUILDER.test(r)) })),
-    queueUnstarted: unstartedPieces(collected.queue?.rows || [], collected.prs, collected.merged, originBranches(root)),
+    queueUnstarted: unstartedPieces(collected.queue?.rows || [], collected.prs, collected.merged, branches),
+    // An ask is a one-piece queue: issue #n builds on agent/ask-n; a held one waits for the owner.
+    asksUnstarted: unstartedPieces((collected.asks || []).filter((a) => !a.held).map((a) => [`#${a.number}`, a.title, '', '', `ask-${a.number}`]), collected.prs, collected.merged, branches),
     // A row the week's queue already names is that piece's, not spare work.
     readyRows: readyRows(read('work/todo.md')).filter((r) => !queued.has(r.id)),
     ...huntFacts(huntDates({ folders: hunts, runs, prs: collected.prs }), now),
