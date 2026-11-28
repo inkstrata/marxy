@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Nov 28, 13:53 PT. Week of 2026-11-27.
+Updated Nov 28, 13:54 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261128-0029: queue 5 unstarted, ready rows 9, hunt yield 0 confirmed, stopped: night's allowance spent (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))
@@ -18,6 +18,7 @@ Updated Nov 28, 13:53 PT. Week of 2026-11-27.
 
 ## Changelog
 **2026-11-28**
+- #849 docs(work): bug hunt 06: 32 findings, 14 rows
 - #851 plan(week): re-plan 2026-11-27 for the hunts' data-loss rows
 - #847 feat(theme): Indigo, an indigo night with warm text and periwinkle links, Chalk by day
 - #850 feat(auto): the owner's asks: ad hoc issues built, reviewed and gate-merged alongside the queue
