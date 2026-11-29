@@ -16,6 +16,7 @@ import { save } from '../save.ts';
 import { maxLineLengthForFile, tabSizeForFile } from './tab-width.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { formatsPath } from './format-ops.ts';
+import { lineEndingGuard, stepOverCrlf } from './line-ending-guard.ts';
 import { sourceEditChords } from '../commands/source-edit.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 import { isMac } from '../platform.ts';
@@ -223,7 +224,11 @@ export async function baseExtensions(
     strayBytes(),
     // Save and Save as work from either mode. The document-level chord handler leaves editable
     // targets alone, so the editor answers these two itself and nothing else of Rendered mode leaks in.
+    // A CR and its LF are one step for the caret and one unit for an edit, in a file whose lines end in both ways.
+    lineEndingGuard(),
     keymap.of([
+      { key: 'ArrowRight', run: (view) => stepOverCrlf(view, false) },
+      { key: 'Shift-ArrowRight', run: (view) => stepOverCrlf(view, true) },
       {
         key: 'Mod-s',
         preventDefault: true,
