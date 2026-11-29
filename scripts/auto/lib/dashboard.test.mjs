@@ -80,14 +80,14 @@ test('Last runs gives one line per job with a link, or says no run yet', () => {
     '2026-11-28-day.md': '# day-20261128-0845: stopped: not allowed',
   };
   const runs = lastRuns(files, (f) => text[f]);
-  assert.equal(runs.length, 4);
+  assert.equal(runs.length, 5);
   assert.equal(runs[0].file, '2026-11-28-night.md');
   assert.equal(runs[1].line, 'day-20261128-0845: stopped: not allowed');
   const md = render({ ...fixture, lastRuns: runs });
   const section = md.slice(md.indexOf('## Last runs'), md.indexOf('## Next up'));
   assert.ok(section.includes('- night: night-20261128-0020: queue 2 unstarted'));
   assert.ok(section.includes('(today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))'));
-  assert.ok(section.includes('- friday: no run yet') && section.includes('- plan: no run yet'));
+  assert.ok(section.includes('- now: no run yet') && section.includes('- friday: no run yet') && section.includes('- plan: no run yet'));
   assert.ok(md.indexOf('# Marxy dashboard') < md.indexOf('## Last runs'));
 });
 

@@ -112,6 +112,14 @@ test('withPresence: busy stops work, except in the final sweep where it goes lig
   assert.equal(withPresence(final, idle, 'night').lightOnly, undefined);
 });
 
+test('withPresence: a run the owner asked for goes light while they are at the machine', () => {
+  const busy = { busy: true, why: ['input 1 min ago'] };
+  const asked = withPresence({ allowed: true, reason: 'ok' }, busy, 'now');
+  assert.deepEqual([asked.allowed, asked.lightOnly, asked.presence], [true, true, busy]);
+  assert.equal(withPresence({ allowed: false, reason: '5-hour hard stop' }, busy, 'now').allowed, false, 'a refusal stays a refusal');
+  assert.equal(withPresence({ allowed: true, reason: 'ok' }, { busy: false, why: [] }, 'now').lightOnly, undefined);
+});
+
 test('withPresence: an unknown presence counts as busy, light in the final sweep', () => {
   const unknown = presence({ platform: 'win32', run: () => { throw timedOut(); } });
   const stopped = withPresence({ allowed: true, reason: 'ok' }, unknown, 'night');
