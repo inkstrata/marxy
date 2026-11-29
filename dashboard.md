@@ -1,9 +1,10 @@
 # Marxy dashboard
-Updated Nov 28, 14:06 PT. Week of 2026-11-27.
+Updated Nov 29, 00:50 PT. Week of 2026-11-27.
 
 ## Last runs
-- night: night-20261128-0029: queue 5 unstarted, ready rows 9, hunt yield 0 confirmed, stopped: night's allowance spent (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))
+- night: night-20261129-0030: queue 7 unstarted, ready rows 0, hunt yield 0 confirmed, stopped: allowance spent (small budget) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-29-night.md))
 - day: no run yet
+- now: no run yet
 - friday: no run yet
 - plan: no run yet
 
@@ -12,9 +13,9 @@ none
 
 ## Next up
 - 1 The geometry table's core as a pure byte model: one record per top-le... (M): merged #845
-- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (no approval of the current head; ci has not passed)
+- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (ready to merge)
 - 3 The weekly clean keeps untracked, non-ignored work under `dist`, `tar... (S): not started
-- 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): not started
+- 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): PR #853 open (ci has not passed; failed checks: browser-smoke)
 - 5 The byte map's checkpoints start at a character start in single-byte... (S): not started
 - 6 The palette, the outline and Transforms read the store's parse instea... (M): not started
 - 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): not started
@@ -24,6 +25,7 @@ none
 
 ## Changelog
 **2026-11-28**
+- #852 feat(auto): start a Marxy run now, by asking
 - #848 docs(work): bug hunt 05: 12 findings, 7 rows
 - #845 feat(core): the page as a byte model
 - #849 docs(work): bug hunt 06: 32 findings, 14 rows
@@ -110,12 +112,12 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: success, 6h ago
 - windows: no data yet
 - macos: no data yet
 - linux: no data yet
 
 ## Budget
-- last usage reading: 11h ago
+- last usage reading: 20m ago
 - automation this week: 4% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
