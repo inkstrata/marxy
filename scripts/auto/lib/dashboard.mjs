@@ -100,7 +100,7 @@ function budget(d) {
 }
 
 const REPO_URL = 'https://github.com/inkstrata/marxy/blob/auto-state/nights';
-const JOB_KINDS = ['night', 'day', 'friday', 'plan'];
+const JOB_KINDS = ['night', 'day', 'now', 'friday', 'plan'];
 
 // The newest summary per job on the auto-state branch. Files are `<date>-<job>.md`, so a sort by name is a sort by day.
 export function lastRuns(files, read) {

@@ -78,6 +78,17 @@ test('research-now keeps the weekly reserve, and an unknown profile is the defau
   assert.equal(decide({ now: la('2026-11-24T15:00:00'), usage: usage({ weekly: 90 }), profile: 'research-now' }).reason, 'weekly reserve');
   assert.equal(decide({ now: la('2026-11-24T00:20:00'), usage: usage({ five: 76 }), profile: 'whatever' }).noNewAgents, true);
 });
+// A Marxy run the owner started by asking: the same rules as research-now, at any hour.
+test('now runs in the owner window on the research-now line, and needs a usage reading', () => {
+  const at = (five, u = usage({ five, resets: iso('2026-11-24T17:00:00') })) => decide({ now: la('2026-11-24T15:00:00'), usage: u, profile: 'now' });
+  assert.deepEqual([at(20).allowed, at(20).stopAt], [true, iso('2026-11-24T18:00:00')]);
+  assert.equal(at(61).noNewAgents, true);
+  assert.equal(at(71).reason, '5-hour hard stop');
+  assert.equal(at(0, usage({ weekly: 90 })).reason, 'weekly reserve');
+  assert.equal(at(0, null).reason, 'now needs a usage reading');
+  // A morning run started by asking may run into the afternoon: the 14:00 block rule is the night's, not the owner's.
+  assert.equal(decide({ now: la('2026-11-24T11:00:00'), usage: usage(), profile: 'now' }).allowed, true);
+});
 
 for (const c of cases) {
   test(`decide: ${c.name}`, () => {
