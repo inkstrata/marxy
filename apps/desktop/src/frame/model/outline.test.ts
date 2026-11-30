@@ -4,7 +4,7 @@
 // of the document or the range holds bytes that are not text. What the reader sees is outline-tab.test.mjs, in WebKit.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBuffer, parseMarkdown, sectionRange } from '@marxy/core';
+import { createBuffer, parseCount, parseMarkdown, sectionRange } from '@marxy/core';
 import { blockKeys } from '@marxy/core/src/operations/move-section.ts';
 import { corpusDocuments } from '@marxy/core/src/operations/testing/corpus.ts';
 import { generate, reference, sectionIndexAfterDown, sectionIndexAfterUp } from '@marxy/core/src/operations/testing/sections.ts';
@@ -317,4 +317,19 @@ test('differential: over random Markdown the app\'s move is the reference splice
   }
   assert.ok(moves > 400, `${moves} moves were compared`);
   assert.ok(refused < moves / 5, `${refused} refusals against ${moves} moves`);
+});
+
+test('a move in a 2 MB document makes no whole-file parse of its own, and answers well inside a second of main-thread work', async () => {
+  let md = '# Doc\n\n';
+  for (let i = 1; md.length < 2_000_000; i++) md += `## Section ${i}\n\nParagraph with *em* [link](http://x/${i}).\n\n`;
+  const store = storeOf(md);
+  const start = startOf(md, 'Section 3');
+  const before = parseCount();
+  const t0 = performance.now();
+  const result = await applyOutlineAction(store, start, 'move-down');
+  const ms = performance.now() - t0;
+  assert.equal(result.applied, true);
+  // The store's own re-parse of the edit is incremental; the check of the result must not add a parse of the whole file.
+  assert.equal(parseCount() - before, 0, 'no parseMarkdown call');
+  assert.ok(ms < 1000, `${ms} ms`);
 });

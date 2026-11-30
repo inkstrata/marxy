@@ -23,7 +23,7 @@ import { lineSpan } from '../../selection/cursor.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { readConfigNow } from '../../theme/live-config.ts';
 import { minimalSplice, patchRows, utf8Of } from '../search-model.ts';
-import { changedOld, drain, effectWords, groupsFor, INVISIBLE, invisibleCounts, removeInvisible, txRowFor, type Effect, type FileFamily, type LineSel, type Steps, type TxItem } from '../transforms-model.ts';
+import { changedOld, crParse, drain, effectWords, groupsFor, INVISIBLE, invisibleCounts, removeInvisible, txRowFor, type Effect, type FileFamily, type LineSel, type Steps, type TxItem } from '../transforms-model.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { empty, fld, h, hint, hit, mono, row, sec, sg } from '../ui.ts';
 
@@ -58,20 +58,8 @@ const docOf = (ctx: PanelContext<TransformsState>): Doc | null => {
   const snap = d.store.snapshot();
   const pair = d.store.textParse();
   const text = pair?.text ?? decoder.decode(snap.buffer.bytes);
-  return { path: d.path, store: d.store, text, version: snap.version, parsed: pair ?? crParse(d.path, d.store, text) };
+  return { path: d.path, store: d.store, text, version: snap.version, parsed: pair ?? crParse(familyOf(d.path), d.store, text) };
 };
-
-/**
- * The store's parse of a Markdown file with CRLF or CR line ends, which `textParse` does not lend (core's transforms read LF
- * text): its offsets are the bytes of the text as it is, so the rows that read nodes take it with that text. Null when the
- * store has not parsed (asking never forces it), or the text is not exactly its bytes (a byte-order mark, a byte the decode
- * replaced).
- */
-function crParse(path: string, store: DocumentStore, text: string): ParsedText | null {
-  if (familyOf(path) !== 'markdown' || !store.parsed() || !text.includes('\r') || text.startsWith('\uFEFF')) return null;
-  const snap = store.snapshot();
-  return snap.buffer.text === text ? { text, doc: snap.ast } : null;
-}
 
 /** The cursor's part as lines of the file, when the page has one. */
 function cursorLines(handle: AppHandle, store: DocumentStore): (LineSel & { readonly start: number }) | null {

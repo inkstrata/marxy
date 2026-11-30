@@ -1,9 +1,10 @@
 // Transforms as data: what each row would change, on a file or a selection's lines, every byte kept that it does not touch.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseMarkdown, unifiedDiff, type Document } from '@marxy/core';
+import { parseCount, parseMarkdown, unifiedDiff, type Document } from '@marxy/core';
+import { openDocumentStore } from '../document/store.ts';
 import { patchRows } from './search-model.ts';
-import { changedOld, drain, effectWords, groupsFor, invisibleCounts, removeInvisible, txItem, txRowFor } from './transforms-model.ts';
+import { changedOld, crParse, drain, effectWords, groupsFor, invisibleCounts, removeInvisible, txItem, txRowFor } from './transforms-model.ts';
 
 const fx = (id: string, text: string, sel: { a: number; b: number } | null = null) => txItem(id)!.fx(text, sel);
 
@@ -164,4 +165,30 @@ test('core rows on a CRLF or CR file leave the bytes they leave on the same file
   // A byte-order mark, and a selection's lines, still read the same.
   const bom = `﻿${lf.slice(0, 4000).replace(/\n/g, '\r\n')}`;
   assert.equal(fx('promote', bom).text, `﻿${fx('promote', lf.slice(0, 4000)).text.replace(/\n/g, '\r\n')}`);
+});
+
+test('a Markdown file with a byte-order mark or CRLF lends the store\'s parse to the rows: the Markdown rows make no parse of their own', () => {
+  const enc = new TextEncoder();
+  for (const lead of ['﻿', '']) {
+    for (const eol of ['\r\n', '\n']) {
+      if (lead === '' && eol === '\n') continue;
+      let md = `${lead}# Doc${eol}${eol}`;
+      for (let i = 1; md.length < 300_000; i++) md += `## S ${i}${eol}${eol}- [ ] task ${i}${eol}- [x] done${eol}${eol}`;
+      const store = openDocumentStore({ writeFileAtomic: async () => {} }, '/t.md', enc.encode(md));
+      const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(store.snapshot().buffer.bytes);
+      const parsed = crParse('markdown', store, text);
+      assert.ok(parsed, `lent for ${JSON.stringify(lead)} ${JSON.stringify(eol)}`);
+      const before = parseCount();
+      const e = txItem('tick-all')!.fx(text, null, parsed);
+      assert.equal(parseCount() - before, 0, 'no parse of its own');
+      assert.ok(e.c > 0);
+    }
+  }
+});
+
+test('with no store parse to lend, a BOM file is parsed in pieces: the row yields before it has its result', () => {
+  const text = '﻿# Doc\n\n' + '## S\n\n- [ ] a\n\n'.repeat(20000);
+  const steps = txItem('tick-all')!.steps(text, null);
+  const first = steps.next();
+  assert.equal(first.done, false, 'yielded while parsing');
 });

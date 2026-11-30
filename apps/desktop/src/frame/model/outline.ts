@@ -11,7 +11,7 @@
 //
 // The words are the status bar's (`createWordCounter`), counted in one pass over the text. A section's words include its
 // sub-sections', which is what moves with it. A table is listed under its section as "Table: its first header cells".
-import { type Buffer, byteToUtf16, type Document, type Heading, parseMarkdown, sectionRange, type Node, type Table } from '@marxy/core';
+import { type Buffer, byteToUtf16, type Document, type Heading, reparseMarkdown, sectionRange, type Node, type Table } from '@marxy/core';
 import { headingsOf, OUTLINE_MAX, outlineOf } from '@marxy/core/src/outline/outline.ts';
 import { demoteHeading, promoteHeading } from '@marxy/core/src/operations/heading-level.ts';
 import { blockKeys, keysAfterSwap, moveSectionDown, moveSectionUp, sectionSwapOf, swapRange, type MoveDirection } from '@marxy/core/src/operations/move-section.ts';
@@ -272,7 +272,8 @@ export async function applyOutlineAction(
     // keys hold the blocks' own bytes). A block that is not has changed what it is: a fence that now opens or closes elsewhere
     // turns code into headings and headings into code, a paragraph runs into a setext heading, a reference definition is drawn into one.
     const expected = keysAfterSwap(ast, bytes, swap);
-    const made = parseMarkdown(candidate, { file: snap.path });
+    // Read from the document's own parse, re-made over the swapped region only: never a parse of the whole file.
+    const made = reparseMarkdown(ast, bytes, candidate, { file: snap.path });
     const got = blockKeys(made, candidate);
     if (got.length !== expected.length || got.some((key, k) => key !== expected[k])) return refuse(SHAPE_REFUSAL);
   }
