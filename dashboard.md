@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Nov 30, 00:39 PT. Week of 2026-11-27.
+Updated Nov 30, 09:33 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261130-0030: queue 5 unstarted (M/L), ready rows many, hunt yield 0 (no hunt tonight), stopped: small allowance, only S pieces taken (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-30-night.md))
-- day: day-20261129-0849: queue 6 unstarted, ready rows 24, hunt yield n/a, stopped: allowance spent on one piece (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-29-day.md))
+- day: day-20261130-0849: queue 4 unstarted, ready rows many, hunt yield 0, stopped: queue not exhausted (small allowance, one builder) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-30-day.md))
 - now: no run yet
 - friday: no run yet
 - plan: no run yet
@@ -17,8 +17,8 @@ none
 - 3 The weekly clean keeps untracked, non-ignored work under `dist`, `tar... (S): not started
 - 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): PR #853 open (ready to merge)
 - 5 The byte map's checkpoints start at a character start in single-byte... (S): PR #854 open (ready to merge)
-- 6 The palette, the outline and Transforms read the store's parse instea... (M): not started
-- 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): PR #855 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 6 The palette, the outline and Transforms read the store's parse instea... (M): PR #856 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): PR #855 open (ready to merge)
 - 8 The scale record's store half: the store builds the record at open an... (M): not started
 - 9 The node budget constant and the parse's node prediction wired into t... (S): not started
 - 10 Find, select all and copy over the model's per-block text cache, fold... (M): not started
@@ -112,13 +112,13 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 29h ago
+- main CI: success, 38h ago
 - windows: no data yet
-- macos: ok, verify ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 2h ago
+- last cleanup macos: 11h ago
 
 ## Budget
-- last usage reading: 8m ago
-- automation this week: 16% of the weekly limit
+- last usage reading: 0m ago
+- automation this week: 28% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
