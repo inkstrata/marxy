@@ -186,9 +186,14 @@ test('a Markdown file with a byte-order mark or CRLF lends the store\'s parse to
   }
 });
 
-test('with no store parse to lend, a BOM file is parsed in pieces: the row yields before it has its result', () => {
-  const text = '﻿# Doc\n\n' + '## S\n\n- [ ] a\n\n'.repeat(20000);
-  const steps = txItem('tick-all')!.steps(text, null);
-  const first = steps.next();
-  assert.equal(first.done, false, 'yielded while parsing');
+test('with no store parse to lend, a BOM file is parsed in slices: a document too small to yield in the node walk still yields while it is parsed', () => {
+  // Under one piece of nodes (so the walk never yields), but about a megabyte of text, so only a sliced parse yields.
+  const text = String.fromCharCode(0xfeff) + '# Doc\n\n' + `${'word '.repeat(800)}\n\n`.repeat(300);
+  const yieldsOf = (t: string): number => {
+    let n = 0;
+    for (const steps = txItem('tick-all')!.steps(t, null); !steps.next().done; ) n++;
+    return n;
+  };
+  const small = yieldsOf(String.fromCharCode(0xfeff) + '# Doc\n\nword\n');
+  assert.ok(yieldsOf(text) > small, 'the parse itself yielded');
 });

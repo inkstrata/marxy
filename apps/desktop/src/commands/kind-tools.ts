@@ -48,17 +48,25 @@ async function copyOf(ctx: AppContext, pick: (text: string) => string, what: str
 }
 
 /** The focused pane when it is a changelog, with its buffer. */
-function focusedChangelog(): { readonly buffer: Buffer; readonly ast: () => Document } | null {
+function focusedChangelog(): Changelog | null {
   const pane = appHandle()?.panes().focused;
   if (!pane || pane.kind() !== 'changelog') return null;
-  const snap = pane.view.store()?.snapshot();
-  // The store's parse of this version, read when a release is asked for (a lazy store makes it then, once).
-  return snap === undefined ? null : { buffer: snap.buffer, ast: () => snap.ast };
+  const store = pane.view.store();
+  const snap = store?.snapshot();
+  if (!store || snap === undefined) return null;
+  // The store's parse of this version. `parsed` says whether it exists yet: a lazy store parses when `ast` is first read.
+  return { buffer: snap.buffer, parsed: store.parsed(), ast: () => snap.ast };
+}
+
+interface Changelog {
+  readonly buffer: Buffer;
+  readonly parsed: boolean;
+  readonly ast: () => Document;
 }
 
 const releases = new WeakMap<Buffer, Release | null>();
 /** The newest release of a buffer, read once per version of the file from the store's own parse. */
-function releaseOf(found: { readonly buffer: Buffer; readonly ast: () => Document }): Release | null {
+function releaseOf(found: Changelog): Release | null {
   const { buffer } = found;
   let release = releases.get(buffer);
   if (release === undefined) {
@@ -68,9 +76,11 @@ function releaseOf(found: { readonly buffer: Buffer; readonly ast: () => Documen
   return release;
 }
 const NO_VERSION = 'No version heading in this file';
+// Asked on every palette query, so it never makes the parse: until the store has one, the command is offered and running it
+// reads the parse (once) and says if there is no version.
 const hasRelease = (): boolean => {
   const found = focusedChangelog();
-  return found !== null && releaseOf(found) !== null;
+  return found !== null && (!found.parsed || releaseOf(found) !== null);
 };
 
 /**
