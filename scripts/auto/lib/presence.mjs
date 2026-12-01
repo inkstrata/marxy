@@ -99,11 +99,15 @@ export function presence({ platform = process.platform, run = defaultRun } = {})
  * Fold the owner's presence into a governor decision. Busy normally means start nothing. In the final sweep the
  * leftover budget is about to be lost, so work goes on in a light form (reading and writing, no local builds or
  * browser tests); research is light already, so presence does not matter for it. A run the owner started by
- * asking (`now`) would otherwise always find them at the machine, so it goes on in the same light form.
+ * asking (`now`) would otherwise always find them at the machine, so it goes on in the same light form. So does the
+ * morning Daily Synthesis: one short model pass with no local builds, due by 08:00 on a schedule the owner set, which
+ * otherwise falls back to a headlines-only wire edition whenever they are at the machine at 07:08.
  */
+const LIGHT_JOBS = new Set(['now', 'daily-synthesis']);
+
 export function withPresence(d, p, job) {
   if (!p.busy) return d;
   if (d.finalSweep && job === 'research-now') return d;
-  if (d.finalSweep || job === 'now') return { ...d, lightOnly: true, presence: p };
+  if (d.finalSweep || LIGHT_JOBS.has(job)) return { ...d, lightOnly: true, presence: p };
   return { ...d, allowed: false, reason: `owner is using this machine: ${p.why.join('; ')}`, presence: p };
 }

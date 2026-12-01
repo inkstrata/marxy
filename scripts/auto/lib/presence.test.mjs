@@ -128,3 +128,12 @@ test('withPresence: an unknown presence counts as busy, light in the final sweep
   assert.equal(withPresence(final, unknown, 'night').lightOnly, true);
   assert.equal(withPresence(final, unknown, 'research-now'), final);
 });
+
+test('withPresence: the morning Daily Synthesis goes light while the owner is at the machine', () => {
+  const busy = { busy: true, why: ['input 2 min ago'] };
+  const normal = { allowed: true, reason: 'ok' };
+  const d = withPresence(normal, busy, 'daily-synthesis');
+  assert.deepEqual([d.allowed, d.lightOnly, d.presence], [true, true, busy]);
+  assert.equal(withPresence({ ...normal, allowed: false, reason: 'five-hour line' }, busy, 'daily-synthesis').allowed, false, 'a budget refusal stays a refusal');
+  assert.equal(withPresence(normal, busy, 'night').allowed, false, 'other jobs still stand down');
+});

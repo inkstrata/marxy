@@ -183,7 +183,8 @@ there when any of these holds:
 
 What each job does: `usage` and `gate` answer `allowed: false` ("owner is using this machine"), so the night skill
 starts nothing new (it also starts no agent while a Claude session of the owner's is working); a `now` run, which the
-owner asked for, gets `lightOnly` instead and goes on in the light form. `nightly` and
+owner asked for, gets `lightOnly` instead and goes on in the light form, and so does `daily-synthesis` (one short
+model pass the owner scheduled for the morning, no local builds). `nightly` and
 `device` check at the start and again before each long step; when busy they stop, publish what ran with the rest
 marked skipped (not good for freshness, so retried), and exit 0. Both run at below-normal priority, and `verify`
 does too when `MARXY_NICE=1`, which builders and the device scripts set. On Osiris `Marxy - nightly` also waits for
