@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 1, 00:31 PT. Week of 2026-11-27.
+Updated Dec 2, 00:31 PT. Week of 2026-11-27.
 
 ## Last runs
-- night: night-20261201-0030: queue 4 unstarted, ready rows 27, hunt yield 0 confirmed, stopped: not allowed (owner is using this machine) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-01-night.md))
-- day: day-20261130-0849: queue 4 unstarted, ready rows many, hunt yield 0, stopped: queue not exhausted (small allowance, one builder) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-30-day.md))
+- night: night-20261201-0030: queue 4 unstarted, ready rows 27, hunt yield 0 confirmed, stopped: not allowed (owner is using this machine) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-01-night.md))
+- day: day-20261130-0849: queue 4 unstarted, ready rows many, hunt yield 0, stopped: queue not exhausted (small allowance, one builder) (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-30-day.md))
 - now: no run yet
 - friday: no run yet
 - plan: no run yet
@@ -13,17 +13,19 @@ none
 
 ## Next up
 - 1 The geometry table's core as a pure byte model: one record per top-le... (M): merged #845
-- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (ready to merge)
+- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (merge state is UNKNOWN, not CLEAN)
 - 3 The weekly clean keeps untracked, non-ignored work under `dist`, `tar... (S): not started
-- 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): PR #853 open (ready to merge)
-- 5 The byte map's checkpoints start at a character start in single-byte... (S): PR #854 open (ready to merge)
-- 6 The palette, the outline and Transforms read the store's parse instea... (M): PR #856 open (ready to merge)
-- 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): PR #855 open (ready to merge)
+- 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): PR #853 open (merge state is UNKNOWN, not CLEAN)
+- 5 The byte map's checkpoints start at a character start in single-byte... (S): PR #854 open (merge state is UNKNOWN, not CLEAN)
+- 6 The palette, the outline and Transforms read the store's parse instea... (M): merged #856
+- 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): PR #855 open (merge state is UNKNOWN, not CLEAN)
 - 8 The scale record's store half: the store builds the record at open an... (M): not started
 - 9 The node budget constant and the parse's node prediction wired into t... (S): not started
 - 10 Find, select all and copy over the model's per-block text cache, fold... (M): not started
 
 ## Changelog
+**2026-12-02**
+- #856 fix(parse): read the store's parse in the changelog tools, outline move and Transforms on a BOM file
 **2026-11-28**
 - #852 feat(auto): start a Marxy run now, by asking
 - #848 docs(work): bug hunt 05: 12 findings, 7 rows
@@ -112,13 +114,13 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 2d ago
+- main CI: in_progress, 0m ago
 - windows: no data yet
-- macos: ok, verify ok, 26h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 26h ago
+- last cleanup macos: 2d ago
 
 ## Budget
-- last usage reading: 0m ago
-- automation this week: 28% of the weekly limit
+- last usage reading: 1m ago
+- automation this week: 32% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
