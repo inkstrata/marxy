@@ -9,6 +9,8 @@ import {
   leftoverDependenciesInManifest,
   leftoverDependenciesInLockfile,
   leftoverImportsInSource,
+  callsParseMarkdown,
+  PARSE_ALLOWED_IN,
   check,
 } from './check-one-parse.mjs';
 
@@ -66,4 +68,13 @@ test('the live tree has no leftover parser and the check exits 0', () => {
   const run = spawnSync(process.execPath, ['scripts/check-one-parse.mjs'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr + run.stdout);
   assert.match(run.stdout, /one-parse ok/);
+});
+
+test('a whole-file parse outside the store is caught; a re-parse, a comment and a chunked parse are not', () => {
+  assert.equal(callsParseMarkdown('const d = parseMarkdown(bytes, { file });'), true);
+  assert.equal(callsParseMarkdown('doc = yield* parseMarkdownSteps(bytes);'), false);
+  assert.equal(callsParseMarkdown('reparseMarkdown(ast, a, b)'), false);
+  assert.equal(callsParseMarkdown('// parseMarkdown(bytes) is made once\nconst x = 1;'), false);
+  assert.equal(callsParseMarkdown('/* parseMarkdown(bytes) */ const x = 1;'), false);
+  assert.ok(PARSE_ALLOWED_IN.includes('apps/desktop/src/document/store.ts'));
 });
