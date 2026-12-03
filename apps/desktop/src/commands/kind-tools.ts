@@ -3,7 +3,7 @@
 // it writes nothing to the file, and Copy is the only action. A transcript's filters act on the derived view, whose module
 // is loaded only when one is shown: these commands reach it through the page, never through a static import.
 import { newestRelease, type Release } from '@marxy/core/src/operations/release-notes.ts';
-import { parseMarkdown, textOf, type Buffer } from '@marxy/core';
+import { textOf, type Buffer, type Document } from '@marxy/core';
 import { copyCommands, copyOutput, terminalGroups, textLines } from '@marxy/core/src/highlight/terminal-lines.ts';
 import type { AppPane } from '../pane/index.ts';
 import type { Pane } from '../pane/pane-set.ts';
@@ -48,28 +48,39 @@ async function copyOf(ctx: AppContext, pick: (text: string) => string, what: str
 }
 
 /** The focused pane when it is a changelog, with its buffer. */
-function focusedChangelog(): { readonly buffer: Buffer } | null {
+function focusedChangelog(): Changelog | null {
   const pane = appHandle()?.panes().focused;
   if (!pane || pane.kind() !== 'changelog') return null;
-  const buffer = pane.view.store()?.snapshot().buffer;
-  return buffer === undefined ? null : { buffer };
+  const store = pane.view.store();
+  const snap = store?.snapshot();
+  if (!store || snap === undefined) return null;
+  // The store's parse of this version. `parsed` says whether it exists yet: a lazy store parses when `ast` is first read.
+  return { buffer: snap.buffer, parsed: store.parsed(), ast: () => snap.ast };
+}
+
+interface Changelog {
+  readonly buffer: Buffer;
+  readonly parsed: boolean;
+  readonly ast: () => Document;
 }
 
 const releases = new WeakMap<Buffer, Release | null>();
-/** The newest release of a buffer, read once per version of the file. */
-function releaseOf(buffer: Buffer): Release | null {
-  let found = releases.get(buffer);
-  if (found === undefined) {
-    found = newestRelease(parseMarkdown(buffer.bytes, { file: buffer.path }));
-    releases.set(buffer, found);
+/** The newest release of a buffer, read once per version of the file from the store's own parse. */
+function releaseOf(found: Changelog): Release | null {
+  const { buffer } = found;
+  let release = releases.get(buffer);
+  if (release === undefined) {
+    release = newestRelease(found.ast());
+    releases.set(buffer, release);
   }
-  return found;
+  return release;
 }
-
 const NO_VERSION = 'No version heading in this file';
+// Asked on every palette query, so it never makes the parse: until the store has one, the command is offered and running it
+// reads the parse (once) and says if there is no version.
 const hasRelease = (): boolean => {
   const found = focusedChangelog();
-  return found !== null && releaseOf(found.buffer) !== null;
+  return found !== null && (!found.parsed || releaseOf(found) !== null);
 };
 
 /**
@@ -78,7 +89,7 @@ const hasRelease = (): boolean => {
  */
 async function copyReleaseNotes(ctx: AppContext): Promise<void> {
   const found = focusedChangelog();
-  const release = found === null ? null : releaseOf(found.buffer);
+  const release = found === null ? null : releaseOf(found);
   if (found === null || release === null) return;
   const text = textOf(found.buffer, release.range);
   const lines = text.replace(/(?:\r\n|\r|\n)$/, '').split(/\r\n|\r|\n/).length;

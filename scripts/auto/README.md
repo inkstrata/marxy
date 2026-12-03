@@ -25,6 +25,15 @@ Pacific time. `schedule.json` holds the same list as data.
 | daily 01:30 | `installers` | GitHub Actions | Linux AppImage and deb from `main` |
 | daily 02:30 | `browser-nightly` | GitHub Actions | every browser test file on a hosted Windows runner (`--jobs 2`, up to 180 minutes; red files rerun alone three times and listed as `load` or `real` in `red-files.txt`, uploaded with the logs), so the suite no longer loads the owner's machine |
 | by hand | `browser-windows` | GitHub Actions | chosen browser files on a hosted Windows runner |
+| when the owner asks | `now` | agent, the session asked in | a night run started now, at any hour, for at most 3 hours (the `night` skill, now mode; below); not in `schedule.json`, which lists timed jobs |
+
+**Starting work now.** Tell a session in the Marxy checkout "Marxy, run now" (or "start work now"). It runs the
+`night` skill in now mode as job `now`: carry-over, asks, the queue and top-up, on the `now` budget profile
+(any hour, 5-hour line 60% soft and 70% hard, at most 3 hours, a usage reading required; the weekly reserve
+holds as usual). While you are at the machine it works in the final sweep's light form (no local builds or
+browser tests; CI runs them). Its summary is `nights/<date>-now.md` and the dashboard's "now" line. The merge gate
+still merges only on the half-hour tick. The scheduled tasks' "Run now" button runs the night or day job, which
+the owner's window and the presence check stop.
 
 **The week.** It starts at the usage reset, Friday 20:00. Its plan is `work/weeks/<that Friday>.md`, written on
 Friday morning as a pull request labelled `plan`. The owner can comment, push or veto until Saturday's night
@@ -63,7 +72,8 @@ Fable is used only when the owner ticked it in the plan pull request's Decisions
   `auto.mjs usage --json <file>`, which prints `{ allowed, reason, noNewAgents, stopAt, allowancePct, sweep,
   blind, ... }`. Without the tool, `auto.mjs gate` answers in blind mode: at most 2 builders and 3 hours.
   Jobs check again before each new agent and at least every 30 minutes.
-- `usage` and `gate` take `--job <id>`: `research-now` selects a profile for the research queue's "run now" requests (any hour,
+- `usage` and `gate` take `--job <id>`: `now` (a Marxy run the owner asked for, above) and `research-now` (the research queue's
+  "run now" requests) select a profile (any hour,
   5-hour line 60% soft and 70% hard, at most 3 hours; the presence check still applies), and any other job, such as
   `research-night`, gets the default rules. The research queue's calls with `--job research-night` and `--job research-now` land with
   ijdio/command-center#41; nothing calls them yet. `research-now` with no usage reading is refused.
@@ -172,7 +182,8 @@ there when any of these holds:
   It fails closed: only a probe whose command is not on the system, such as `qdbus` without KDE, is no signal.
 
 What each job does: `usage` and `gate` answer `allowed: false` ("owner is using this machine"), so the night skill
-starts nothing new (it also starts no agent while a Claude session of the owner's is working). `nightly` and
+starts nothing new (it also starts no agent while a Claude session of the owner's is working); a `now` run, which the
+owner asked for, gets `lightOnly` instead and goes on in the light form. `nightly` and
 `device` check at the start and again before each long step; when busy they stop, publish what ran with the rest
 marked skipped (not good for freshness, so retried), and exit 0. Both run at below-normal priority, and `verify`
 does too when `MARXY_NICE=1`, which builders and the device scripts set. On Osiris `Marxy - nightly` also waits for

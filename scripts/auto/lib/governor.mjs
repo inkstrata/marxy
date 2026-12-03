@@ -1,6 +1,8 @@
 // Budget governor: decides whether agent work may start now, from the clock and the usage meters.
 // Every time rule is in Los Angeles wall time, whatever zone the machine runs in.
 
+const ASKED = { ignoreWindow: true, fiveHour: { soft: 60, hard: 70 }, maxHours: 3 };
+
 export const POLICY = {
   tz: 'America/Los_Angeles',
   ownerWindow: { start: 14, end: 24 },
@@ -13,9 +15,10 @@ export const POLICY = {
   finalSweep: { weekday: 5, from: 14, until: 20, fiveHour: { soft: 75, hard: 90 }, weeklyReserve: 2 },
   slots: [{ id: 'night', hour: 0, minute: 20 }, { id: 'day', hour: 8, minute: 45 }],
   blind: { maxBuilders: 2, maxHours: 3 },
-  // Job profiles other than the default night/day/research-night rules. research-now serves requests the owner
-  // marked "run now": any hour, but a stricter 5-hour line so that the owner coming back still has room.
-  profiles: { 'research-now': { ignoreWindow: true, fiveHour: { soft: 60, hard: 70 }, maxHours: 3 } },
+  // Job profiles other than the default night/day/research-night rules. research-now serves research the owner
+  // marked "run now", and now a Marxy run the owner started by asking: any hour, because they asked, but a
+  // stricter 5-hour line so that the owner coming back still has room.
+  profiles: { 'research-now': ASKED, now: ASKED },
 };
 
 const HOUR = 3600e3;
