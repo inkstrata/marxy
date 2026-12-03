@@ -2,12 +2,13 @@
 // function from a file's text, or the lines of a selection in it, to the text it would leave, with the lines it changes.
 // Core's transforms and operations do the work where they have it; the few it adds that core has no form of
 // (trailing spaces, tabs, ticks, sorted keys, line ends, the final newline, invisible characters) are here. Pure.
-import { parseMarkdown, parseMarkdownSteps, unifiedDiff, utf8Length, type Document, type Node, type ParsedText } from '@marxy/core';
+import { parseMarkdownSteps, unifiedDiff, utf8Length, type Document, type Node, type ParsedText } from '@marxy/core';
 import { alignTablePipes } from '@marxy/core/src/operations/align-table-pipes.ts';
 import { renumberList } from '@marxy/core/src/operations/list-markers.ts';
 import { parseText } from '@marxy/core/src/transforms/prose.ts';
 import { runTransform, transformById } from '@marxy/core/src/transforms/registry.ts';
 import { joinLines, splitLines } from './search-model.ts';
+import type { DocumentStore } from '../document/store.ts';
 
 /** Lines `[a, b)`, 0-based: the selection a transform runs on. */
 export interface LineSel {
@@ -177,10 +178,10 @@ let own: { readonly text: string; readonly doc: Document } | null = null;
  * the bytes of `text`), else one parse per text shared by every row: core's cache (`parseText`) for LF text, which core's
  * transforms read too, or the one kept here for the rest.
  */
-function parseOf(text: string, parsed: ParsedText | null | undefined): Document {
+function* parseOf(text: string, parsed: ParsedText | null | undefined): Generator<void, Document, void> {
   if (parsed && parsed.text === text && parsed.doc.src.end === utf8Length(text)) return parsed.doc;
   if (!text.includes('\r') && !text.startsWith('\uFEFF')) return parseText(text);
-  if (own?.text !== text) own = { text, doc: parseMarkdown(encoder.encode(text)) };
+  if (own?.text !== text) own = { text, doc: yield* parseMarkdownSteps(encoder.encode(text)) };
   return own.doc;
 }
 
@@ -197,7 +198,7 @@ function* byNodes(
   const bytes = encoder.encode(text);
   let doc: Document;
   try {
-    doc = parseOf(text, parsed);
+    doc = yield* parseOf(text, parsed);
   } catch {
     return { text, c: 0, d: 0 };
   }
@@ -397,4 +398,17 @@ export const txRowFor = (coreId: string): TxItem | null => txItem(ROW_OF_CORE[co
 export function effectWords(e: Pick<Effect, 'c' | 'd'>): string {
   if (e.c === 0) return 'nothing to change';
   return `${e.c} ${e.c === 1 ? 'line' : 'lines'}${e.d ? ` · ${e.d > 0 ? '+' : '−'}${Math.abs(e.d)}` : ''}`;
+}
+
+/**
+ * The store's parse of a Markdown file with CRLF or CR line ends or a byte-order mark, which `textParse` does not lend
+ * (core's transforms read LF text): its offsets are the bytes of the text as it is, so the rows that read nodes take it
+ * with that text. Null when the store has not parsed (asking never forces it), or the text is not exactly its bytes (a
+ * byte the decode replaced).
+ */
+export function crParse(family: FileFamily, store: Pick<DocumentStore, 'parsed' | 'snapshot'>, text: string): ParsedText | null {
+  const bom = text.startsWith('\uFEFF');
+  if (family !== 'markdown' || !store.parsed() || !(bom || text.includes('\r'))) return null;
+  const snap = store.snapshot();
+  return snap.buffer.text === text ? { text, doc: snap.ast } : null;
 }

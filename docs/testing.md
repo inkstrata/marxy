@@ -250,7 +250,7 @@ the last lines of the check's output, ending in a `fix:` line. `--only=name[,nam
 | `check-boundaries` | import rules: `packages/core` imports no DOM globals, no Node built-ins, no Tauri, no other `@marxy` package but `shell-api` types, and no second Markdown stack; `typeset` and `theme` import no Tauri or Node; `shell-api` imports nothing; in `apps/desktop/src`, `@tauri-apps` and raw `invoke(` appear only under `src/shell/`; no relative import leaves its package |
 | `check-registry` | every startup mark, `marxy:` event and `data-marxy-*` attribute is listed in `scripts/registry.json`; class names start `marxy-`; custom properties in CSS are `--marxy-*`; every `--marxy-*` used is a theme token or listed; no registered name is assembled in code; markup from strings only on `innerHtmlAllowedIn` paths |
 | `check-deps` | every npm package and Rust crate is in `scripts/allowlists/dependencies.json` and none is on its forbidden list |
-| `check-one-parse` | no second Markdown parser or sanitiser in any manifest, the lockfile or the desktop and script sources |
+| `check-one-parse` | no second Markdown parser or sanitiser in any manifest, the lockfile or the desktop and script sources, and no `parseMarkdown(` call in the desktop app outside the store, the parse worker, the metadata head and the frontispiece (everything else reads the store's parse) |
 | `check-tokens` | `packages/theme/src/tokens.css` matches `tokens.contract.json` (names, unit kinds, a comment per token); `--write` updates the contract |
 | `gate-font-attrs` | git attributes under `fonts/`: font binaries are `binary` with no line-ending conversion |
 | `gate-contrast` | every bundled theme, variant, kind scope and look meets its contrast floors |

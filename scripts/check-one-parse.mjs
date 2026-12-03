@@ -18,6 +18,24 @@ const LEFTOVER_IMPORT = /^(markdown-it(?:\/|$|-)|dompurify(?:\/|$)|@types\/(?:ma
 const SOURCE = /\.(m?[jt]sx?|cjs)$/;
 const SCAN_UNDER = ['apps/desktop/src', 'scripts'];
 
+/**
+ * The files of the desktop app that may call `parseMarkdown(`: the store (the one parse of a version of the open file), the
+ * parse worker, and three that parse a bounded piece of their own: the head of a file for its metadata, a frontispiece's
+ * front matter. Anything else reads the store's parse (`snapshot().ast`) or, for another version of the bytes,
+ * `reparseMarkdown`. A whole-file parse on the main thread is seconds on a 2 MB file.
+ */
+export const PARSE_ALLOWED_IN = [
+  'apps/desktop/src/document/store.ts',
+  'apps/desktop/src/document/parse.worker.ts',
+  'apps/desktop/src/frame/model/metadata.ts',
+  'apps/desktop/src/frontispiece/index.ts',
+];
+
+/** Whether `text` (comments and strings aside, roughly) calls `parseMarkdown(`. */
+export function callsParseMarkdown(text) {
+  return /(^|[^\w.])parseMarkdown\(/m.test(text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''));
+}
+
 export function leftoverDependencyName(name) {
   return LEFTOVER_DEP.test(name) ? name : null;
 }
@@ -90,6 +108,9 @@ export function check(root = ROOT) {
       const rel = relative(root, file);
       for (const spec of leftoverImportsInSource(readFileSync(file, 'utf8'))) {
         problems.push(`${rel}: imports leftover parser/sanitiser "${spec}"${fix('import renderSafeHtml from @marxy/core instead')}`);
+      }
+      if (under === 'apps/desktop/src' && !PARSE_ALLOWED_IN.includes(rel.split('\\').join('/')) && callsParseMarkdown(readFileSync(file, 'utf8'))) {
+        problems.push(`${rel}: calls parseMarkdown( outside the store${fix("read the store's parse (snapshot().ast), or reparseMarkdown for other bytes")}`);
       }
     }
   }
