@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 3, 00:53 PT. Week of 2026-11-27.
+Updated Dec 3, 09:20 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261203-0829: queue 3 unstarted (L-size), ready rows several, hunt yield 0 (none run), stopped: allowance too small for new pieces (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-03-night.md))
-- day: day-20261202-0848: queue 3 unstarted, ready rows several, hunt yield n/a, stopped: stopAt (5-hour block ending, allowance ~1%) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-02-day.md))
+- day: day-20261203-0849: queue 3 unstarted (L-size), ready rows several, hunt yield 0 (none run), stopped: queue pieces too large for the allowan... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-03-day.md))
 - now: no run yet
 - friday: no run yet
 - plan: no run yet
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The geometry table's core as a pure byte model: one record per top-le... (M): merged #845
-- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): PR #846 open (ready to merge)
 - 3 The weekly clean keeps untracked, non-ignored work under `dist`, `tar... (S): PR #858 open (ready to merge)
 - 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): PR #853 open (ready to merge)
 - 5 The byte map's checkpoints start at a character start in single-byte... (S): PR #854 open (ready to merge)
@@ -114,13 +114,13 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 24h ago
+- main CI: success, 33h ago
 - windows: no data yet
-- macos: ok, 22h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 31h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 23m ago
+- last usage reading: 31m ago
 - automation this week: 41% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
