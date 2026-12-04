@@ -224,16 +224,17 @@ test('26c Line: :120 then Enter puts the cursor on the part holding line 120; a 
 
 test('26d Line: in Source, :N puts the caret on line N', async () => {
   await withFrame({ files: FILES, open: [PLAN] }, async (page, { mod }) => {
-    await page.evaluate(() => window.marxyRunCommand?.('view.mode-source'));
-    await page.waitForFunction(() => document.body.dataset.marxyMode === 'source' && document.querySelector('#marxy-source .cm-content'));
+    await page.evaluate(() => window.__marxyHandle.toggleMode());
+    await page.waitForSelector('#marxy-source .cm-content');
     const caretLine = () => page.evaluate(() => document.querySelector('#marxy-source .cm-activeLine')?.textContent ?? null);
     await summon(page, mod, ':12');
     await page.keyboard.press('Enter');
-    const lines = await page.evaluate(() =>
-      new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes).split(String.fromCharCode(10)),
-    );
+    const lines = PLAN_TEXT.split(String.fromCharCode(10));
     await page.waitForFunction((t) => document.querySelector('#marxy-source .cm-activeLine')?.textContent === t, lines[11]);
     assert.equal(await caretLine(), lines[11], 'the caret is on line 12');
+    await summon(page, mod, '/debounce');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((t) => document.querySelector('#marxy-source .cm-activeLine')?.textContent === t, lines[2]);
   });
 });
 

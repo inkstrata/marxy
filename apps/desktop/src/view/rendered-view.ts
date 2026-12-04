@@ -1313,8 +1313,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       lastReadingFraction = 0;
       caretKept = false;
       await showSource(byteOffset);
-      // The caret goes where the view was sent, so the next key edits there and not at the top of the file.
-      focusSource();
       const path = openPathNow();
       if (path && viewMode === 'source') deps.modeChosen?.(path, 'source');
     });
