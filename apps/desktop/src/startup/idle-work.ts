@@ -81,8 +81,10 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
     }
   });
   await guarded('math', async () => {
+    // A formula not yet drawn is its TeX source in the text; once KaTeX has drawn it the text is not that.
+    const formulas = doc.querySelector('pre.marxy-math-block:not([data-marxy-done="math"]), code.marxy-math:not([data-marxy-done="math"])') !== null;
     await applyMath(doc);
-    ctx.onTextChanged?.();
+    if (formulas) ctx.onTextChanged?.();
   });
   await guarded('diagrams', async () => {
     if (!doc.querySelector('pre[data-marxy-part="diagram"]')) return;
@@ -99,14 +101,21 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
     const { startCodeHighlight } = await import('../render/highlight.ts');
     // The blocks are split and coloured as they come into view, after this pass: each batch asks again.
     const bytes = ctx.bytes?.();
-    // Each batch (a block split into lines, its colour in) can elide a long line's tail: the text changed with the layout.
+    // A block whose long line's tail is now elided changes the text once; the colour that follows, and every block
+    // without such a line, change none, so only the first sight of an elided tail is told.
+    const elided = new WeakSet<Element>();
     const changedBy = (changed?: readonly HTMLElement[]): void => {
       regrid(changed);
-      ctx.onTextChanged?.();
+      let text = false;
+      for (const code of changed ?? doc.querySelectorAll<HTMLElement>('.marxy-line-omitted')) {
+        if (elided.has(code) || code.querySelector('.marxy-line-omitted') === null && !code.classList.contains('marxy-line-omitted')) continue;
+        elided.add(code);
+        text = true;
+      }
+      if (text) ctx.onTextChanged?.();
     };
     startCodeHighlight(doc, changedBy, bytes ? { path: file, bytes } : undefined);
     regrid();
-    ctx.onTextChanged?.();
   });
   await guarded('scrollers', () => focusableScrollers(doc));
   await guarded('highlight mark', () => shell.mark('highlight_ms', Date.now(), `ms=${Date.now() - highlightStart}`));

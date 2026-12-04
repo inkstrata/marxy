@@ -58,6 +58,7 @@ const SLOW_WALK_MS = 8;
 const TYPING_PAUSE_MS = 120;
 /** How long the page's text must hold still, after a post-pass changed it, before the matches are counted again. */
 const TEXT_SETTLE_MS = 150;
+const TEXT_SETTLE_MS_MAX = 2_000;
 
 export interface FindDeps {
   /** Records a timing mark (the `find_first_match` budget). */
@@ -784,10 +785,11 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
         // one after another as the code comes into view, so a burst is one run.
         offText = pane.view.onTextChange(() => {
           if (textTimer !== null) clearTimeout(textTimer);
+          // A page that is slow to walk waits longer, so recounting is a tenth of its time at most.
           textTimer = setTimeout(() => {
             textTimer = null;
             if (field && query.length > 0 && !runPending() && (!inViewer || inViewer !== viewerFind())) run({ keep: true });
-          }, TEXT_SETTLE_MS);
+          }, Math.min(TEXT_SETTLE_MS_MAX, Math.max(TEXT_SETTLE_MS, lastWalkMs * 10)));
         });
         if (query.length > 0) run({ keep: false });
         // A long document mounts its last blocks at idle: once it is all in, match again, holding the
