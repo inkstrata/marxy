@@ -87,7 +87,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+E | switch between Read and Source; the caret is in the editor, at the reading line or where it was left |
 | `g r` | Markdown from 5 MB: show rendered (the whole page, parsed first), or again back to lines |
 | Mod+1 / Mod+2 / Mod+3 | Read / Read and Source side by side / Source |
-| Mod+[ , Alt+← / Mod+] , Alt+→ | back / forward |
+| Mod+[ , Alt+← / Mod+] , Alt+→ | back / forward in the focused pane, the head buttons' history |
 | Mod+\ | the page alone (hide rail, drawer and tabs) |
 | F11 (Windows and Linux; macOS keeps it for the system) | full screen: the window fills the screen and the page is alone; F11 again, or Esc when nothing else wants it, leaves |
 | Mod+Alt+\ / Mod+Shift+\ | open beside / close the pane |
