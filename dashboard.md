@@ -1,11 +1,11 @@
 # Marxy dashboard
-Updated Dec 4, 09:02 PT. Week of 2026-11-27.
+Updated Dec 4, 14:35 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261204-0830: queue 1 unstarted, ready rows 20+, hunt yield 0 (no hunt), stopped: queue held (L27 waits for L21's merge), 2 of 3 pie... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-night.md))
 - day: day-20261204-0849: queue 1 unstarted (waits on scale-store), ready rows 25, hunt yield n/a, stopped: queue empty after one top-up (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-day.md))
 - now: no run yet
-- friday: no run yet
+- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
 ## Asks
@@ -51,37 +51,6 @@ none
 - #831 docs(work): Windows scale measurements for the big-file budgets
 - #823 perf(shell): compact byte map for multi-byte decodes, bounded encoding readings, rested folder rescans
 - #835 docs(research): windowed Markdown pages; windowing rows in build order
-- #833 work: narrow the shared-pieces row to what is left
-- #803 fix(office): a broken character no longer shifts slide and comment positions
-- #826 test(mail): the many-parts CPU bound is half the old cost, not a target a hosted Windows runner misses
-- #825 perf(source): leaving Source shows the Read page without laying it out again
-- #822 refactor(desktop): one scheduler for sliced work
-- #827 test(scope): a junction made for a test gets native separators, so cmd doesn't read inside/e as a switch
-- #824 perf(typeset): code blocks that change height apart from one another are put back on the grid in one pass, not one per block
-- #821 perf(reader): long data trees fold past 300 open branches, whole-selection Copy as reuses the parse, broken non-UTF-8 data files are windowed
-- #802 refactor: one platform check, one UTF-8 byte count and one grouped count per side
-- #819 fix(find): find and select-all copy answer for the whole of a long page still mounting
-- #818 fix(office): a Word document of many thousand paragraphs opens on its first 20,000 and says the rest are left out
-- #820 fix(transforms): a CRLF file's Transforms counts no longer stop the window; a text with no blank line is not parsed behind its page
-- #815 test(desktop): check:tauri times the launch and opens files on subst and network paths
-- #809 ci: build and test on Linux, required; macOS startup time in the smoke check
-- #814 fix(save): a save on macOS keeps the file's Created date
-- #813 fix(shell): opens emitted while no boot listens wait for the next boot; document signal destroy; throwing handler isolated
-- #796 feat(scripts): guard big files: research corpus, check-scale, growth tests, scale matrix, agent rules
-- #816 fix(core): containers walked once: archive folders, office find, book contents, mail delimiters, certificate check
-- #790 test(browser): a shared kit that waits for conditions, and a browser smoke job on pull requests
-- #817 docs(work): renumber the open-with row, its id clashed with another branch's
-- #795 docs(work): hunt 03 on big files: 38 findings, 23 rows in Big files, and the report
-- #812 fix(budgets): paste classify in one pass, JSON Lines records capped at 1 MB
-- #811 fix(export): Print to PDF keeps its print rules until the print is over
-- #810 docs(work): the Windows checkout's branches are lost; their rows are rebuilt on main
-- #808 fix(render): big pages finish mounting in seconds: chunks cut by elements, one insertion each, no layout read
-- #805 fix(shell): Mac programs on the login-shell PATH, Finder-locked saves refused, Shift_JIS and GBK guessed
-- #800 fix(panels): Transforms and Links read the store's parse once; Transforms counts in short pieces
-- #807 fix(theme): typesetting a long Markdown page no longer restyles every block beside each paragraph
-- #806 fix(line): @ draws 200 headings from a scan; an unreadable big data file is windowed lines
-- #798 fix(open): long Word documents, pastes and code formats no longer hit the call-stack limit
-- #804 perf(typeset): a batch sets hanging punctuation without a layout read between its writes
 
 ## Waiting for you
 - Decisions to tick in the plan: #862
@@ -92,13 +61,13 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 2d ago
+- main CI: success, 3d ago
 - windows: no data yet
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 4d ago
+- last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 12m ago
+- last usage reading: 0m ago
 - automation this week: 47% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
