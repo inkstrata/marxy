@@ -1,18 +1,34 @@
 # Marxy: where `main` stands
 
-As of 2026-11-26, after the reader architecture was imported onto `main`. Rewritten by each landing run;
+As of 2026-12-04 (`main` at `eebbaf6c`), after the first week of the standing automation. Rewritten by each landing run;
 history is in `ledger.md` and the run folders. Paths are relative to `work/` unless they start with a
 top-level folder of the repository.
 
 ## Bottom line
 
-`main` holds the reader architecture at the state of the Windows checkout's `master` `663a7f7f`, wave 4. The
-earlier architecture is archived at the tag `archive/pre-reader-2026-11-26`. On Windows that code passed a full
-verify of 18 of 18 steps, the real-window check included. On 2026-11-26 it was built and verified on macOS for
-the first time. That took fixes to checks and tests that had only ever run on Windows; the app code was not
-changed. On macOS, 14 browser test files still fail (`todo.md`, M4).
-Linux is built and tested in CI (`linux` job) but nobody has run it on a desktop. Two runs never landed: round 16 and wave 5. Their branches exist only on the Windows
-machine (`todo.md`, row M1).
+`main` holds the reader architecture imported on 2026-11-26 (Windows `master` `663a7f7f`, wave 4; the earlier
+architecture is archived at the tag `archive/pre-reader-2026-11-26`), plus the big-files work of 2026-11-27 and
+28 and the first week of the standing automation (`scripts/auto/README.md`). That week put the page's byte
+model into core (#845), moved large Markdown parses into a worker (#829, which does not yet start in the
+browser build: B23) and removed most whole-file reparses from keys and panels (#800, #856; B36 is what is left).
+
+Seven more pieces were built and approved that week and wait to merge: the lines-of-text budget (#846), the
+CRLF caret (#853), the byte map's checkpoints (#854), the scale record's store half (#860), a triage fix (#859)
+and two tracker clean-ups (#855, #858). They wait because the Osiris tasks that run the merge tick and the
+Windows nightly run nothing (`todo.md`, B56). Until B56 lands, nothing merges between agent runs.
+
+The app is verified by `ci` on macOS and Windows for every push to `main` (green at `eebbaf6c`); no full
+nightly verify has run yet on any device. On macOS 14 browser test files still fail (M4). Linux is built and
+tested in CI but nobody has run it on a desktop (M3). Round 16 and wave 5 never landed; their rows are being
+rebuilt (M1).
+
+## The automation
+
+Nights (00:20), days (08:45), the Friday final sweep (14:05) and this weekly plan (Friday 08:15) are Claude
+desktop app tasks on Osiris; the merge tick (every 30 minutes) and the nightly verify are Task Scheduler jobs
+(`scripts/auto/osiris.ps1`). The week's plan is `weeks/<Friday>.md`; summaries are on the `auto-state` branch;
+the pinned "Marxy dashboard" issue shows where things stand. In its first week the runs built ten pieces on
+small allowances (one or two pieces a run), merged two, and ran no hunt (`weeks/2026-11-27.md`, Outcome).
 
 ## What the app does
 
@@ -22,12 +38,14 @@ A desktop reader for local files (`README.md` at the root and `docs/using-marxy.
   PDFs, images, audio and video, fonts, spreadsheets, Word documents and decks, certificates, programs and
   SQLite. Each is shown as a typeset page, a tree, a table, a listing, a card of facts, a viewer or the bytes.
   Read and Source switch with the place kept. Every edit is a byte splice, and a save is an atomic replace.
-- **Speed on long pages** (waves 1 to 4). The cursor key, first click, undo, redo, Source commit and reload
-  replace only the changed blocks, footnoted and small pages included. The last three clean tabs stay warm.
-  Content search uses up to 8 threads.
+- **Speed on long pages** (waves 1 to 4, then the big-files work). The cursor key, first click, undo, redo,
+  Source commit and reload replace only the changed blocks, footnoted and small pages included. The last three
+  clean tabs stay warm. Content search uses up to 8 threads. Large Markdown is parsed in a worker in the desktop
+  app and handed back in pieces; big pages mount in chunks; panels and commands read the store's parse. Files of
+  1 to 5 MB are still slow in places (`todo.md`, Big files): windowing (E22, L22, L23) is being built.
 - **Hostile input.** Work budgets cover mail, RTF, JSON Lines, TOML, the Outline, punycode, gzip, ICC
-  profiles and the sanitiser (rounds 14 and 15). Budgets for lines of text and for containers are round 16's
-  work, which has not landed.
+  profiles and the sanitiser (rounds 14 and 15). The lines-of-text budget is approved (#846) and waits to
+  merge; containers (P12) are still to rebuild.
 - **Lifecycle.** No unowned listeners (enforced by `pnpm check`). Shell subscriptions are disposed on
   teardown.
 
@@ -104,33 +122,37 @@ installed-size budgets are in `fixtures/perf-budgets.json` (25 MB Linux, 30 MB m
 
 ## Open work
 
-All of it is in `todo.md`.
+All of it is in `todo.md`; the week's order is in `weeks/2026-12-04.md`.
 
+- **Approved, waiting to merge:** #846 (P11), #853 (B43), #854 (B24), #855, #858 (B25, B26 already fixed by
+  #841), #859, #860 (L21's store half). Held for the owner: #861 (L33's first slice, folding B27 and B28).
 - **Carry over:**
   - M1: the Windows checkout's unlanded branches are lost; their rows are rebuilt on `main`.
-  - M2: use the app on macOS.
-  - M3: use it on a Linux desktop.
-  - M4: the 14 browser test files that fail on macOS.
-- **Next:**
-  - P11, P12: lines-of-text and container budgets. Built in round 16, lost, being rebuilt.
-  - E22, E23: geometry table and near-reader typesetting. Built in wave 5, lost, being rebuilt.
-  - F24: the rest of teardown. Built in round 16, lost, being rebuilt.
-- **To try in a real window:** W5 to W9 (Windows).
-- **Later:** F5, F6, F26, S9, S10, S17, P4 to P7.
+  - M3: use it on a Linux desktop. M4: the 14 browser test files that fail on macOS. M5: hosted Windows browser
+    files.
+- **The cycle:** B56 (the tick and nightly tasks run nothing), B57 (`browser-nightly` red every night, the
+  Windows aesthetics step at its time limit).
+- **Next:** the hunts' rows B23, B29, B30, B36 to B41, B44 to B48; L32; E22's readers.
+- **Big files:** L27 (after #860), L33, L22, L23, L10 and the rest in build order.
+- **To try in a real window:** W5 to W11 and B11.
+- **Waiting on the owner:** R14 (the release), B13, R20.
+- **Later:** the S3 rows from the hunts, F5, F6, F26, S9, S10, S17, P4 to P7.
 
 Lost with the Windows checkout (M1), and what survives of each:
 
-- **Round 16:** integration `1f141eb1`, verified 16/17, the three browser reds passed alone. Its briefs,
-  account and reviews are in `runs/2026-11-24-round-16/README.md`.
-- **Wave 5:** integration `0a9eeb68`, full verify 17/18. Five browser tests failed alone: `live-reload`,
-  three in `mode-swap` and one in `splice-all`. Both of wave 5's reviewers missed an `outline-rows`
-  regression that the orchestrator caught. Its account, reports, reviews and measurements are in
-  `runs/2026-11-26-wave-05/`; the rebuild has to answer those five reds.
+- **Round 16:** integration `1f141eb1`, verified 16/17. Its briefs, account and reviews are in
+  `runs/2026-11-24-round-16/README.md`.
+- **Wave 5:** integration `0a9eeb68`, full verify 17/18; its account, reports, reviews and measurements are in
+  `runs/2026-11-26-wave-05/`. E22's core is rebuilt (#845); the rebuild of its readers has to answer wave 5's
+  five browser reds (`live-reload`, three in `mode-swap`, one in `splice-all`).
 - **`web-shell`** (S17) and **`open-with`** (F26): notes under Later.
-- **The waves plan:** the queue after wave 5 is in `reports/2026-11-24-waves-handoff/00-handoff.md`, with
-  briefs 02 to 05 and the experiments X1 to X10. No experiment reports beyond those cited there exist.
 
 ## Risks and loose ends
+
+- **Merges wait on agent runs.** Until B56 lands, the gate merges only when a run calls it, one pull request at a
+  time; approved branches go stale against `main` and their `todo.md` edits conflict (#846 and #853 twice).
+- **Red every night.** `browser-nightly` failed every night of the first week, mostly big-file timing under
+  load (B57), so a real regression there would not stand out.
 
 - **Only Windows has had a person at the window.** On macOS the checks pass, but nobody has used the app
   there. On Linux the unit tests and the smoke launch pass on a CI runner, but no person has run the app, so
