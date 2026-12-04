@@ -108,7 +108,7 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
       regrid(changed);
       let text = false;
       for (const code of changed ?? doc.querySelectorAll<HTMLElement>('.marxy-line-omitted')) {
-        if (elided.has(code) || code.querySelector('.marxy-line-omitted') === null && !code.classList.contains('marxy-line-omitted')) continue;
+        if (elided.has(code) || code.querySelector('.marxy-line-omitted') === null && !code.classList.contains('marxy-line-omitted')) continue; // scale: inside one block of the batch, which is bounded by the screen
         elided.add(code);
         text = true;
       }
