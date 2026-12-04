@@ -39,6 +39,11 @@ export interface DeferredStartupContext {
   readonly onLayoutChanged?: (changed?: readonly HTMLElement[]) => void;
   /** The document's bytes, for a code file's colour tier. */
   readonly bytes?: () => Uint8Array | null;
+  /**
+   * Called when a post-pass changed the text the page shows: a formula's TeX source replaced by KaTeX's drawing, a code
+   * line's long tail elided, an invisible character marked. What reads the page's text (find) counts it again.
+   */
+  readonly onTextChanged?: () => void;
 }
 
 /**
@@ -75,7 +80,12 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
       if (!(img as HTMLImageElement).complete) img.addEventListener('load', onLoad, { once: true });
     }
   });
-  await guarded('math', () => applyMath(doc));
+  await guarded('math', async () => {
+    // A formula not yet drawn is its TeX source in the text; once KaTeX has drawn it the text is not that.
+    const formulas = doc.querySelector('pre.marxy-math-block:not([data-marxy-done="math"]), code.marxy-math:not([data-marxy-done="math"])') !== null;
+    await applyMath(doc);
+    if (formulas) ctx.onTextChanged?.();
+  });
   await guarded('diagrams', async () => {
     if (!doc.querySelector('pre[data-marxy-part="diagram"]')) return;
     const { applyDiagrams } = await import('../render/diagram.ts');
@@ -91,7 +101,20 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
     const { startCodeHighlight } = await import('../render/highlight.ts');
     // The blocks are split and coloured as they come into view, after this pass: each batch asks again.
     const bytes = ctx.bytes?.();
-    startCodeHighlight(doc, regrid, bytes ? { path: file, bytes } : undefined);
+    // A block whose long line's tail is now elided changes the text once; the colour that follows, and every block
+    // without such a line, change none, so only the first sight of an elided tail is told.
+    const elided = new WeakSet<Element>();
+    const changedBy = (changed?: readonly HTMLElement[]): void => {
+      regrid(changed);
+      let text = false;
+      for (const code of changed ?? doc.querySelectorAll<HTMLElement>('.marxy-line-omitted')) {
+        if (elided.has(code) || code.querySelector('.marxy-line-omitted') === null && !code.classList.contains('marxy-line-omitted')) continue; // scale: inside one block of the batch, which is bounded by the screen
+        elided.add(code);
+        text = true;
+      }
+      if (text) ctx.onTextChanged?.();
+    };
+    startCodeHighlight(doc, changedBy, bytes ? { path: file, bytes } : undefined);
     regrid();
   });
   await guarded('scrollers', () => focusableScrollers(doc));
