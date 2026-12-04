@@ -218,6 +218,11 @@ export interface RenderedView {
   mountThrough(byte: number): void;
   /** Resolves when the shown document is wholly in the article. */
   contentComplete(): Promise<void>;
+  /**
+   * Calls `cb` whenever a post-pass changes the text the article shows (KaTeX's drawing for a formula's source, a long
+   * code line's elided tail), so find can count it again. Returns the unsubscribe.
+   */
+  onTextChange(cb: () => void): () => void;
   readonly mode: 'rendered' | 'source';
   /** Rendered to Source or back, on the view's queue: each call is a request against the mode the calls before it end in. */
   toggleMode(): Promise<void>;
@@ -1343,9 +1348,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return { mode: viewMode, bufferHash: contentHash(buffer.bytes), byteOffset };
   }
 
+  /** Who asked to hear that a post-pass changed the page's text (`onTextChange`). */
+  const textListeners = new Set<() => void>();
+
   function deferredStartupContext(file: string): DeferredStartupContext {
     return {
       shell,
+      onTextChanged: () => {
+        for (const cb of [...textListeners]) cb();
+      },
       file,
       doc,
       rootFor: (path) => deps.rootFor(path),
@@ -2998,6 +3009,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     landOn,
     mountThrough,
+    onTextChange(cb) {
+      textListeners.add(cb);
+      return () => void textListeners.delete(cb);
+    },
     contentComplete: async () => {
       await mount?.complete;
       await completePass;

@@ -77,6 +77,16 @@ function holdsStart(range: Range, article: HTMLElement): boolean {
 }
 
 /**
+ * Whether `range` is select all: from the first character of `article`'s text to the article itself. A drag or
+ * Shift-click that ends in its text, even on its last drawn character, is the passage the reader chose and takes nothing
+ * more. (The end's offset is not checked: blocks appended since the selection was made leave it short of the article's
+ * present count.)
+ */
+export function selectsAll(range: Range, article: HTMLElement): boolean {
+  return range.endContainer === article && holdsStart(range, article);
+}
+
+/**
  * The rest of the document after a range from the start of an article to its end (select all) while the article's
  * long document is still mounting: the blocks appended since the range was made (a selection the reader took to the
  * end of the page ends at the article itself, at the count of blocks it then held) and the blocks still to be appended
@@ -88,13 +98,9 @@ function appendRest(range: Range, root: Node, out: DocumentFragment, target: Doc
   if (!article) return;
   const pending = pendingBlocks(article);
   const { endContainer, endOffset } = range;
-  const toPageEnd = endContainer === article;
-  const grown = toPageEnd && endOffset < article.childNodes.length;
+  const grown = endContainer === article && endOffset < article.childNodes.length;
   if (!pending && !grown) return;
-  // Select all ends at the article itself; a drag or Shift-click that ends in its text, even on its last drawn
-  // character, is the passage the reader chose and takes nothing more. (The offset is not checked: blocks appended
-  // since the selection was made leave it short of the article's present count.)
-  if (!toPageEnd || !holdsStart(range, article)) return;
+  if (!selectsAll(range, article)) return;
   if (grown) for (let i = endOffset; i < article.childNodes.length; i += 1) out.appendChild(target.importNode(article.childNodes[i]!, true));
   if (!pending) return;
   // A reading set in runs appends its runs inside its root: they go inside the root's copy.

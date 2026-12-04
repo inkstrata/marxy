@@ -39,6 +39,11 @@ export interface DeferredStartupContext {
   readonly onLayoutChanged?: (changed?: readonly HTMLElement[]) => void;
   /** The document's bytes, for a code file's colour tier. */
   readonly bytes?: () => Uint8Array | null;
+  /**
+   * Called when a post-pass changed the text the page shows: a formula's TeX source replaced by KaTeX's drawing, a code
+   * line's long tail elided, an invisible character marked. What reads the page's text (find) counts it again.
+   */
+  readonly onTextChanged?: () => void;
 }
 
 /**
@@ -75,7 +80,10 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
       if (!(img as HTMLImageElement).complete) img.addEventListener('load', onLoad, { once: true });
     }
   });
-  await guarded('math', () => applyMath(doc));
+  await guarded('math', async () => {
+    await applyMath(doc);
+    ctx.onTextChanged?.();
+  });
   await guarded('diagrams', async () => {
     if (!doc.querySelector('pre[data-marxy-part="diagram"]')) return;
     const { applyDiagrams } = await import('../render/diagram.ts');
@@ -91,8 +99,14 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
     const { startCodeHighlight } = await import('../render/highlight.ts');
     // The blocks are split and coloured as they come into view, after this pass: each batch asks again.
     const bytes = ctx.bytes?.();
-    startCodeHighlight(doc, regrid, bytes ? { path: file, bytes } : undefined);
+    // Each batch (a block split into lines, its colour in) can elide a long line's tail: the text changed with the layout.
+    const changedBy = (changed?: readonly HTMLElement[]): void => {
+      regrid(changed);
+      ctx.onTextChanged?.();
+    };
+    startCodeHighlight(doc, changedBy, bytes ? { path: file, bytes } : undefined);
     regrid();
+    ctx.onTextChanged?.();
   });
   await guarded('scrollers', () => focusableScrollers(doc));
   await guarded('highlight mark', () => shell.mark('highlight_ms', Date.now(), `ms=${Date.now() - highlightStart}`));

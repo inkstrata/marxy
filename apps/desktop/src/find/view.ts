@@ -56,6 +56,8 @@ const WINDOW_MAX = 600;
 const SLOW_WALK_MS = 8;
 /** The pause in typing that matches a long page's query. */
 const TYPING_PAUSE_MS = 120;
+/** How long the page's text must hold still, after a post-pass changed it, before the matches are counted again. */
+const TEXT_SETTLE_MS = 150;
 
 export interface FindDeps {
   /** Records a timing mark (the `find_first_match` budget). */
@@ -198,6 +200,8 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   /** The viewer run the reader last stepped in. */
   let steppedIn = -1;
   let offDocument: (() => void) | null = null;
+  let offText: (() => void) | null = null;
+  let textTimer: ReturnType<typeof setTimeout> | null = null;
   /** The Line's `/` pattern (a regular expression, or exact case) for `query`, until the field is typed in. */
   let custom: RegExp | null = null;
   const pattern = (): RegExp | null => custom ?? compileQuery(query);
@@ -775,6 +779,16 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
             if (!inViewer || inViewer !== viewerFind()) run({ keep: true });
           });
         }) ?? null;
+        // KaTeX replaces a formula's source and the code pass elides a long line's tail after the page is up: the
+        // matches counted in the text that was there are counted again, holding the current one. Batches of them come
+        // one after another as the code comes into view, so a burst is one run.
+        offText = pane.view.onTextChange(() => {
+          if (textTimer !== null) clearTimeout(textTimer);
+          textTimer = setTimeout(() => {
+            textTimer = null;
+            if (field && query.length > 0 && !runPending() && (!inViewer || inViewer !== viewerFind())) run({ keep: true });
+          }, TEXT_SETTLE_MS);
+        });
         if (query.length > 0) run({ keep: false });
         // A long document mounts its last blocks at idle: once it is all in, match again, holding the
         // current one.
@@ -793,6 +807,10 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       generation += 1;
       offDocument?.();
       offDocument = null;
+      offText?.();
+      offText = null;
+      if (textTimer !== null) clearTimeout(textTimer);
+      textTimer = null;
       clearMatches();
       dropRanges();
       watchView(false);

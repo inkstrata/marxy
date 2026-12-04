@@ -182,3 +182,93 @@ test('a selection from the start to the last drawn character copies that passage
     assert.ok(!copied.includes('last paragraph of all'), 'and holds none of the blocks still to come');
   });
 });
+
+/** A page long enough to mount in pieces, with `middle` after its first paragraph and "zephyr" in the first and last. */
+function mediumDocument(middle) {
+  const parts = ['# Medium\n', 'Intro zephyr.', ...middle];
+  for (let i = 0; i < 2500; i++) parts.push(`Paragraph ${i} runs on about the lamps and the river and the long road home, so that the column fills and wraps across several lines.`);
+  parts.push('End zephyr.');
+  return parts.join('\n\n') + '\n';
+}
+
+/** Opens find on "zephyr" over `text` while it is still mounting; `fn` gets the page and a reader of the count's total. */
+async function findWhileMounting(text, fn) {
+  const browser = await launchWebkit();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.addInitScript(() => {
+      window.__holdMount = true;
+      document.addEventListener('DOMContentLoaded', () => {
+        const doc = document.getElementById('doc');
+        if (!doc) return;
+        Object.defineProperty(doc, 'hidden', {
+          configurable: true,
+          get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
+          set(v) { this.toggleAttribute('hidden', Boolean(v)); },
+        });
+      });
+    });
+    await bootTwoPanes(page, { files: { '/r/medium.md': text }, open: ['/r/medium.md'] });
+    const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
+    assert.ok(await stillMounting(page), 'the page is still mounting when find opens');
+    await page.keyboard.press(`${mod}+KeyF`);
+    await page.keyboard.type('zephyr');
+    await page.waitForFunction(
+      () => document.querySelector('.marxy-find input')?.value === 'zephyr' && /^\d+ of \d+$/.test(document.querySelector('.marxy-find-count')?.textContent ?? ''),
+      null,
+      { timeout: 30_000 },
+    );
+    const total = async () => Number((await page.textContent('.marxy-find-count')).split(' of ')[1]);
+    await fn(page, total);
+  } finally {
+    await browser.close();
+  }
+}
+
+test('select all then Copy as markdown on a page still mounting copies the bytes of the whole file', async () => {
+  await withPage(async (page, mod) => {
+    assert.ok(await stillMounting(page), 'the page is still mounting at the copy');
+    await page.locator('#doc p').first().click();
+    await page.keyboard.press(`${mod}+KeyA`);
+    // Copy as's menu opens on Markdown, the first row: the bytes of the blocks the selection holds.
+    await page.keyboard.press(`${mod}+Shift+KeyC`);
+    await page.waitForSelector('.marxy-verb-menu, [role=menu]', { timeout: 30_000 });
+    await page.keyboard.press('Enter');
+    const copied = await page.waitForFunction(() => {
+      const writes = window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem');
+      if (writes.length < 1) return null;
+      return new TextDecoder().decode(writes[0].args[0].find((r) => /plain/.test(r.type)).bytes);
+    }, null, { timeout: 30_000 }).then((h) => h.jsonValue());
+    assert.ok(await stillMounting(page), 'the page was still mounting after the copy');
+    assert.equal(copied.length, LONG.trimEnd().length, 'every character of the file');
+    assert.ok(copied === LONG.trimEnd(), 'the file, byte for byte');
+  });
+});
+
+test('find counts again once KaTeX has drawn a formula: the TeX source it replaced is not text', async () => {
+  const formulas = [String.raw`Inline $\text{zephyr}+x^2$ here.`, String.raw`$$
+\text{zephyr}
+$$`];
+  await findWhileMounting(mediumDocument(formulas), async (page, total) => {
+    assert.equal(await total(), 4, 'while mounting the formulas are still their TeX source: two in the count');
+    await page.evaluate(() => { window.__holdMount = false; });
+    await page.waitForFunction(() => document.querySelectorAll('#doc .katex').length >= 2, null, { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent?.endsWith(' of 2'), null, { timeout: 30_000 });
+    // Stepping through every match lands on text, never on an empty highlight.
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Enter');
+      const shown = await page.evaluate(() => [...(CSS.highlights.get('marxy-find-current') ?? [])][0]?.toString());
+      assert.equal(shown, 'zephyr');
+    }
+  });
+});
+
+test('find counts again once a long code line is elided: its tail is not text', async () => {
+  const line = `const data = "${'abcdefghij'.repeat(130)} zephyr";`;
+  await findWhileMounting(mediumDocument(['```js\n' + line + '\n```']), async (page, total) => {
+    assert.equal(await total(), 3, 'while mounting the line is whole: its zephyr is in the count');
+    await page.evaluate(() => { window.__holdMount = false; });
+    await page.waitForFunction(() => document.querySelector('#doc .marxy-line-omitted') !== null, null, { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent?.endsWith(' of 2'), null, { timeout: 30_000 });
+  });
+});
