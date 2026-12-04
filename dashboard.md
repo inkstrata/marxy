@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 3, 09:20 PT. Week of 2026-11-27.
+Updated Dec 4, 02:20 PT. Week of 2026-11-27.
 
 ## Last runs
-- night: night-20261203-0829: queue 3 unstarted (L-size), ready rows several, hunt yield 0 (none run), stopped: allowance too small for new pieces (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-03-night.md))
-- day: day-20261203-0849: queue 3 unstarted (L-size), ready rows several, hunt yield 0 (none run), stopped: queue pieces too large for the allowan... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-03-day.md))
+- night: night-20261204-0830: queue 1 unstarted, ready rows 20+, hunt yield 0 (no hunt), stopped: queue held (L27 waits for L21's merge), 2 of 3 pie... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-night.md))
+- day: day-20261203-0849: queue 3 unstarted (L-size), ready rows several, hunt yield 0 (none run), stopped: queue pieces too large for the allowan... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-03-day.md))
 - now: no run yet
 - friday: no run yet
 - plan: no run yet
@@ -19,9 +19,9 @@ none
 - 5 The byte map's checkpoints start at a character start in single-byte... (S): PR #854 open (ready to merge)
 - 6 The palette, the outline and Transforms read the store's parse instea... (M): merged #856
 - 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): PR #855 open (ready to merge)
-- 8 The scale record's store half: the store builds the record at open an... (M): not started
+- 8 The scale record's store half: the store builds the record at open an... (M): PR #860 open (ready to merge)
 - 9 The node budget constant and the parse's node prediction wired into t... (S): not started
-- 10 Find, select all and copy over the model's per-block text cache, fold... (M): not started
+- 10 Find, select all and copy over the model's per-block text cache, fold... (M): PR #861 open (no approval of the current head; labelled hold)
 
 ## Changelog
 **2026-12-02**
@@ -94,33 +94,21 @@ none
 - #786 docs(work): bug hunt 01 lands on main: 25 findings, 16 tracker rows
 - #792 docs: agents merge their own pull requests once CI is green
 - #785 docs: code-quality review, its tracker rows, and design principles for agents
-- #784 fix(export): saving a long page as a web page no longer freezes the window
-- #780 macOS file associations: Markdown default, everything else Alternate, PDFs and images offered
-- #783 Leaving Split keeps the reading place on WebKit
-- #782 Settle the macOS WebKit questions: paste-source early, leave-split and source-fold-stale real
-- #781 docs(work): bug hunt 01: 25 findings, 16 tracker rows
-- #779 docs(work): a bug-catch cycle of three skills: catch, verify, triage
-- #778 Ask about unsaved changes on Dock Quit, Log Out and Apple-event quits (macOS)
-- #777 ci: run the changed tier on pull requests, full on main, and drop the flaky macOS WebKit unit step
-- #776 build(release): version 0.2.0, notices in the bundle, and a release that publishes only after its checks
-- #775 docs(work): release-readiness investigation and the plan to a first tag
-**2026-11-26**
-- #774 feat(work): build, keep and install Marxy.app on macOS with pnpm work installer
-- #773 refactor: adopt the reader architecture onto main
 
 ## Waiting for you
+- PR #861 fix(find): select all copies the whole file's bytes; find c...: labelled hold
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 33h ago
+- main CI: success, 2d ago
 - windows: no data yet
-- macos: ok, 31h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 48h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 3d ago
+- last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 31m ago
-- automation this week: 41% of the weekly limit
+- last usage reading: 2h ago
+- automation this week: 43% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
