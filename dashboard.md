@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 4, 02:20 PT. Week of 2026-11-27.
+Updated Dec 4, 08:30 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261204-0830: queue 1 unstarted, ready rows 20+, hunt yield 0 (no hunt), stopped: queue held (L27 waits for L21's merge), 2 of 3 pie... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-night.md))
 - day: day-20261203-0849: queue 3 unstarted (L-size), ready rows several, hunt yield 0 (none run), stopped: queue pieces too large for the allowan... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-03-day.md))
 - now: no run yet
 - friday: no run yet
-- plan: no run yet
+- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
 ## Asks
 none
@@ -84,18 +84,10 @@ none
 - #804 perf(typeset): a batch sets hanging punctuation without a layout read between its writes
 - #799 fix(search): Find and Replace fields read once, not twice
 - #801 fix(export): five save and export guards
-- #797 fix(viewers): RTL wide tables, deep HTML pages, refused-script console noise
-- #794 fix(search): a backtracking pattern no longer freezes the window in Search or the Line
-- #793 refactor(shell): one scope module judges every path and handle
-- #789 ci: run the aesthetics gate and the mutation check in the full tier
-- #791 fix(view): re-break a page whose column changed width while Source showed
-- #788 fix(render): a very long unbroken run no longer freezes mail and Word/RTF pages
-- #787 docs(work): bug hunt 02: 9 findings, 3 rows; hunt 01 onto main
-- #786 docs(work): bug hunt 01 lands on main: 25 findings, 16 tracker rows
-- #792 docs: agents merge their own pull requests once CI is green
-- #785 docs: code-quality review, its tracker rows, and design principles for agents
 
 ## Waiting for you
+- Decisions to tick in the plan: #862
+- PR #862 plan(week): 2026-12-04: plan has no intake
 - PR #861 fix(find): select all copies the whole file's bytes; find c...: labelled hold
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
@@ -104,11 +96,11 @@ none
 ## Health
 - main CI: success, 2d ago
 - windows: no data yet
-- macos: ok, 48h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 2h ago
-- automation this week: 43% of the weekly limit
+- last usage reading: 10m ago
+- automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
