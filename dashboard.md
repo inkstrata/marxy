@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 4, 08:30 PT. Week of 2026-11-27.
+Updated Dec 4, 09:02 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261204-0830: queue 1 unstarted, ready rows 20+, hunt yield 0 (no hunt), stopped: queue held (L27 waits for L21's merge), 2 of 3 pie... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-night.md))
-- day: day-20261203-0849: queue 3 unstarted (L-size), ready rows several, hunt yield 0 (none run), stopped: queue pieces too large for the allowan... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-03-day.md))
+- day: day-20261204-0849: queue 1 unstarted (waits on scale-store), ready rows 25, hunt yield n/a, stopped: queue empty after one top-up (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-day.md))
 - now: no run yet
 - friday: no run yet
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
@@ -82,8 +82,6 @@ none
 - #806 fix(line): @ draws 200 headings from a scan; an unreadable big data file is windowed lines
 - #798 fix(open): long Word documents, pastes and code formats no longer hit the call-stack limit
 - #804 perf(typeset): a batch sets hanging punctuation without a layout read between its writes
-- #799 fix(search): Find and Replace fields read once, not twice
-- #801 fix(export): five save and export guards
 
 ## Waiting for you
 - Decisions to tick in the plan: #862
@@ -101,6 +99,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 10m ago
-- automation this week: 46% of the weekly limit
+- last usage reading: 12m ago
+- automation this week: 47% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
