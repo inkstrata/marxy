@@ -51,35 +51,28 @@ test('a character name the shell gives late puts no tip up once Alt is let go', 
   });
 });
 
-test('holding d removes one part, and holding j keeps moving the cursor', async () => {
-  const paras = Array.from({ length: 8 }, (_, i) => `Para ${i + 1}.`).join('\n\n') + '\n';
+test('holding d removes one part, and a held j keeps moving the cursor', async () => {
+  const paras = Array.from({ length: 12 }, (_, i) => `Para ${i + 1}.`).join('\n\n') + '\n';
   await withFrame({ files: { '/docs/p.md': paras }, open: ['/docs/p.md'] }, async (p) => {
     await p.waitForFunction(() => document.querySelector('.marxy-article p'));
     await p.evaluate(() => document.activeElement?.blur?.());
-    const left = () => p.evaluate(() => [...document.querySelectorAll('.marxy-article p')].map((e) => e.textContent.trim()).join('|'));
+    const count = () => p.evaluate(() => document.querySelectorAll('.marxy-article p').length);
+    const cursorAt = () => p.evaluate(() => [...document.querySelectorAll('.marxy-article p')].findIndex((e) => e.classList.contains('marxy-cursor')));
+    // The auto-repeats of a held key: keydowns the browser marks `repeat`.
+    const hold = (key, times) => p.evaluate(({ key, times }) => {
+      for (let i = 0; i < times; i++) document.body.dispatchEvent(new KeyboardEvent('keydown', { key, repeat: true, bubbles: true, cancelable: true }));
+    }, { key, times });
     await p.keyboard.press('j');
-    await p.waitForTimeout(300);
-    await p.keyboard.down('d');
-    for (let i = 0; i < 4; i++) {
-      await p.waitForTimeout(100);
-      await p.keyboard.down('d');
-    }
-    await p.keyboard.up('d');
-    await p.waitForTimeout(800);
-    assert.equal((await left()).split('|').length, 7, `one part removed by a held d: ${await left()}`);
-    // Held j walks on: the cursor is past the first part after a few repeats.
-    await p.keyboard.press('Escape');
-    await p.keyboard.press('j');
-    await p.waitForTimeout(200);
-    const at = () => p.evaluate(() => document.querySelector('[data-marxy-cursor], .marxy-cursor, [aria-current="true"]')?.textContent?.trim() ?? null);
-    const first = await at();
-    await p.keyboard.down('j');
-    for (let i = 0; i < 3; i++) {
-      await p.waitForTimeout(100);
-      await p.keyboard.down('j');
-    }
-    await p.keyboard.up('j');
-    await p.waitForTimeout(300);
-    assert.notEqual(await at(), first, 'a held j moved the cursor');
+    await p.waitForFunction(() => document.querySelector('.marxy-article p.marxy-cursor'));
+    const first = await cursorAt();
+    await hold('j', 3);
+    await p.waitForFunction((from) => [...document.querySelectorAll('.marxy-article p')].findIndex((e) => e.classList.contains('marxy-cursor')) >= from + 3, first);
+    assert.ok((await cursorAt()) - first >= 3, 'three repeats of j moved the cursor three parts');
+    // A held d: its repeats remove nothing; the press itself removes one part.
+    await hold('d', 3);
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await count(), 12, 'repeats of d removed nothing');
+    await p.keyboard.press('d');
+    await p.waitForFunction(() => document.querySelectorAll('.marxy-article p').length === 11);
   });
 });
