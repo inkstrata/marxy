@@ -243,7 +243,7 @@ function taskDocument() {
   return { text, line };
 }
 
-test('a store that changes while the second pane reads it in slices leaves a page that is the store as it is', async () => {
+test('a store that changes while the second pane reads it leaves a page that is the store as it is', async () => {
   const { text, line } = taskDocument();
   assert.ok(text.length > 100 * 1024, 'the document is read in slices');
   await withPage(async (page) => {
@@ -288,7 +288,7 @@ test('a store that changes while the second pane reads it in slices leaves a pag
   });
 });
 
-test('closing a pane while its document is read in slices stops the work and leaves nothing on the page', async () => {
+test('closing a pane while its document is being read stops the work and leaves nothing on the page', async () => {
   const body = toText(generateLarge(1024 * 1024));
   await withPage(async (page) => {
     await bootTwoPanes(page, { files: { '/r/small.md': SMALL, '/r/big.md': body }, open: ['/r/small.md'] });

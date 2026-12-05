@@ -10,7 +10,7 @@ sources) is [research/large-files](research/large-files/SYNTHESIS.md); how Markd
 
 | Size | Markdown | Text, code, logs | Tables, records | JSON |
 | --- | --- | --- | --- | --- |
-| under 5 MiB | parsed (in slices), rendered and sanitised whole; mounted two screens first and the rest in idle slices; every paragraph typeset in an idle queue | code and text in pieces of 200 lines; colour for files up to 2 MB with no line over 10,000 characters | row-indexed from the bytes; the rows near the screen drawn | a data tree up to 1.5 MB, then streamed |
+| under 5 MiB | parsed (in a worker; in slices on the page where none can start), rendered and sanitised whole; mounted two screens first and the rest in idle slices; every paragraph typeset in an idle queue | code and text in pieces of 200 lines; colour for files up to 2 MB with no line over 10,000 characters | row-indexed from the bytes; the rows near the screen drawn | a data tree up to 1.5 MB, then streamed |
 | from 5 MiB (5,242,880 bytes; plain text the parse cannot cut, from 1 MiB) | read as lines: a line index over the bytes, the lines near the screen drawn; the Outline from a heading scan; "Show rendered" parses it as a page | read as lines the same way | the same | the same |
 | from 32 MB | Read does not edit; Source does | the same | | |
 | from 256 MB | opens as a card with the hex view | | | |
