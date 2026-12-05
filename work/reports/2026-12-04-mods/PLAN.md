@@ -45,14 +45,14 @@ pull request.
    files named in the stage three at a time, and for stages 1, 2 and 5 `pnpm --filter @marxy/desktop build`
    then `check:tauri` once (they change the frame or a pane). Look at what changed: `shots`, or the dev
    server in a browser.
-4. **Commits and words.** Subjects `type(scope): what changed`. Comments say why. No tracker ids, stage
-   numbers or the words "plan" or "spec" in code, comments, test names, commit subjects or `docs/`. Keep
-   `docs/` true in the same commit. No attribution lines of any kind.
+4. **Commits and words.** Subjects `type(scope): what changed`. Comments say why. Nothing in code,
+   comments, test names, commit subjects or `docs/` mentions a tracker id, a stage number, this plan or the
+   report. Keep `docs/` true in the same commit. No attribution lines of any kind.
 5. **Pushing.** `gh auth switch --user inkstrata` before a push or any `gh` write on `inkstrata/marxy`;
    `gh auth switch --user ijdio` after.
-6. **The pull request.** Against `main`. The body says what changed for the reader, the tests run with
-   counts, what was not done or not checked, which assumption from the table above it rests on, and links
-   the spec (pull request 870). The markers the merge gate reads name a model: whether to write them is for
+6. **The pull request.** Against `main`, or against the branch it is stacked on (the table below). The body
+   says what changed for the reader, the tests run with counts, what was not done or not checked, which
+   assumption from the table above it rests on, and links the spec (pull request 870). The markers the merge gate reads name a model: whether to write them is for
    the session's own rules; if they are left out, say so in the body. The gate then leaves the pull request
    alone and the owner merges.
 7. **A review that did not write it.** For each pull request, a subagent on a different model reads the
@@ -60,9 +60,10 @@ pull request.
    new tests, and its verdict goes on the pull request as one comment. Give it the diff, not conclusions.
    Fix what it finds that is real, then verify again.
 8. **Never.** Merge, enable auto-merge, push to `main`, `git stash`, delete a branch this run did not
-   make, start a scheduled task, or touch a CODEOWNERS path (`.github/`, `.claude/`, `scripts/auto/`,
-   `scripts/verify.mjs`, `scripts/check.mjs`, `AGENTS.md`, `docs/working.md`, the allow-lists,
-   `src-tauri/capabilities/`, `tauri.conf.json`, `packages/core/src/sanitize/`).
+   make, start a scheduled task, or touch a path listed in `.github/CODEOWNERS` (among them `.github/`,
+   `.claude/`, `scripts/auto/`, `scripts/verify.mjs`, `scripts/check.mjs`, `scripts/work.mjs`, `AGENTS.md`,
+   `docs/working.md`, the dependency allow-lists, `src-tauri/capabilities/`, `tauri.conf.json` and
+   `packages/core/src/sanitize/`).
 9. **Usage.** Read the 5-hour meter before each stage and each long step. At 85% or more: finish the commit
    in hand, push, write the progress row, stop.
 10. **Stop and write up, do not guess,** when a stage's proof fails twice, when the right change is larger
@@ -191,7 +192,8 @@ rail = ["places", "-", "outline", "metadata", "links", "-", "search", "transform
 - **The key.** `rail` in `packages/theme/src/config.ts`, parsed the way `[strip]` and `proposals` are: an
   unknown id warns and is dropped, a second mention is dropped, `"-"` is a gap, gaps at the ends or doubled
   collapse. Absent means today's rail. A mod not named has no button and no `Alt+N`; it keeps its command
-  in the Line and any kept chord. Look and Settings stay at the foot and are not named in `rail`.
+  in the Line and any kept chord. Look and Settings stay at the foot and are not named in `rail`; naming
+  them, or Clip, warns and is dropped like any id the rail does not know.
 - **The ids theme may know.** `@marxy/theme` imports neither the app nor core. Restate the ids in theme
   and hold them equal to the table by a desktop test, as `[strip]`'s tool ids are (`strip.test.ts`).
 - **Drawing.** `left/frame.ts` draws the rail from the configured order and draws it again when the
