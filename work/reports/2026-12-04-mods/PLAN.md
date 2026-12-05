@@ -52,9 +52,9 @@ pull request.
    `gh auth switch --user ijdio` after.
 6. **The pull request.** Against `main`, or against the branch it is stacked on (the table below). The body
    says what changed for the reader, the tests run with counts, what was not done or not checked, which
-   assumption from the table above it rests on, and links the spec (pull request 870). The markers the merge gate reads name a model: whether to write them is for
-   the session's own rules; if they are left out, say so in the body. The gate then leaves the pull request
-   alone and the owner merges.
+   assumption from the table above it rests on, and links the spec (pull request 870). The markers the
+   merge gate reads name a model: whether to write them is for the session's own rules; if they are left
+   out, say so in the body. The gate then leaves the pull request alone and the owner merges.
 7. **A review that did not write it.** For each pull request, a subagent on a different model reads the
    diff by `.claude/skills/review/SKILL.md` and `.claude/agents/reviewer.md`, runs and mutation-checks the
    new tests, and its verdict goes on the pull request as one comment. Give it the diff, not conclusions.
