@@ -187,14 +187,6 @@ test("a log's summary and times are worked out once per buffer, not on every red
 /** The search linesNaming replaced: the whole text once per distinct path. */
 function linesNamingByPath(text: string, needles: readonly string[]): { w: string; line: number }[] {
   const out: { w: string; line: number }[] = [];
-  const lines = text.split(/\r\n|\n|\r/);
-  const starts: number[] = [];
-  let at = 0;
-  for (const l of lines) {
-    starts.push(at);
-    at += l.length + 1;
-  }
-  void starts;
   const edge = /[A-Za-z0-9_./~-]/;
   for (const w of new Set(needles)) {
     for (let i = text.indexOf(w); i !== -1; i = text.indexOf(w, i + w.length)) {
@@ -235,4 +227,17 @@ test('linesNaming does one pass: twenty thousand paths on a large text cost one 
   // A search per path takes tens of seconds here (every path scans 1.6 MB); one pass takes a fraction of a second.
   const ms = time(20000);
   assert.ok(ms < 2500, `20000 paths took ${ms} ms of CPU`);
+});
+
+test('linesNaming costs one pass even with a very long path and long runs of dots', () => {
+  const long = `${'a/'.repeat(4000)}x.ts`;
+  const text = `${'.'.repeat(1000)} `.repeat(2000);
+  const t0 = process.cpuUsage();
+  const r = linesNaming(`${text}
+${long}
+`, [long, `${'.'.repeat(900)}z`]);
+  const d = process.cpuUsage(t0);
+  assert.deepEqual(r, [{ w: long, line: 2 }]);
+  const ms = (d.user + d.system) / 1000;
+  assert.ok(ms < 500, `took ${ms} ms of CPU`);
 });

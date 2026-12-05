@@ -415,14 +415,24 @@ export function linesNaming(text: string, needles: readonly string[]): { readonl
   if (needles.length === 0) return out;
   const edge = /[A-Za-z0-9_./~-]/;
   const plain = /^[A-Za-z0-9_./~-]+$/;
-  const fast = new Set<string>();
+  interface Trie {
+    readonly next: Map<string, Trie>;
+    word: boolean;
+  }
+  const root: Trie = { next: new Map(), word: false };
+  let fast = 0;
   const odd: string[] = [];
-  let longest = 0;
   for (const w of new Set(needles)) {
     if (w === '') continue;
     if (plain.test(w)) {
-      fast.add(w);
-      if (w.length > longest) longest = w.length;
+      let node = root;
+      for (const c of w) {
+        let child = node.next.get(c);
+        if (!child) node.next.set(c, (child = { next: new Map(), word: false }));
+        node = child;
+      }
+      node.word = true;
+      fast++;
     } else odd.push(w);
   }
   const starts: number[] = [0];
@@ -438,8 +448,9 @@ export function linesNaming(text: string, needles: readonly string[]): { readonl
     return lo + 1;
   };
   const isEdge = (i: number): boolean => i < text.length && edge.test(text[i]!);
-  // scale: one pass over the text; each step is bounded by the longest path, not by the file
-  for (let at = 0; fast.size > 0 && at < text.length; ) {
+  // scale: one pass over the text; each run of path characters is walked once, down the trie of paths, and the walk stops
+  // where no path goes on, so the work is bounded by the run, not by the paths
+  for (let at = 0; fast > 0 && at < text.length; ) {
     if (!isEdge(at)) {
       at++;
       continue;
@@ -447,11 +458,12 @@ export function linesNaming(text: string, needles: readonly string[]): { readonl
     // `at` starts a run of path characters (the one before it is not one). A word ends at the run's end or at a '.' in it.
     let end = at + 1;
     while (isEdge(end)) end++;
-    const reach = Math.min(end, at + longest);
-    for (let e = at + 1; e <= reach; e++) {
-      if (e !== end && text[e] !== '.') continue;
-      const w = text.slice(at, e);
-      if (fast.has(w)) out.push({ w, line: lineOf(at) });
+    let node = root;
+    for (let i = at; i < end; i++) {
+      const child = node.next.get(text[i]!);
+      if (!child) break;
+      node = child;
+      if (node.word && (i + 1 === end || text[i + 1] === '.')) out.push({ w: text.slice(at, i + 1), line: lineOf(at) });
     }
     at = end;
   }
