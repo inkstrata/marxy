@@ -176,7 +176,7 @@ test('← and → step through the folder in the same tab, with Back; the strip 
   await withFrame({ files: FILES, open: ['/r/images/tide-chart.png'] }, async (page) => {
     await imageReady(page);
     await page.waitForFunction(() => document.querySelector('.marxy-imgbar-pos')?.textContent === '7 of 8 in images/');
-    assert.equal(await page.$$eval('.marxy-imgstrip .marxy-imgthumb', (els) => els.length), 8, 'eight images: the strip shows');
+    assert.equal(await page.$$eval('.marxy-foot .marxy-foot-item', (els) => els.length), 8, 'eight images: the strip shows');
     await page.click('.marxy-imgstage');
     await page.keyboard.press('ArrowRight');
     await showCardPanel(page, 'facts');
@@ -194,11 +194,11 @@ test('← and → step through the folder in the same tab, with Back; the strip 
     assert.deepEqual(await rowOf(page), ['tide-chart.png*']);
     // The strip toggles; a folder of two has none until asked.
     await page.click('.marxy-imgbar-strip');
-    await page.waitForFunction(() => !document.querySelector('.marxy-imgstrip'));
+    await page.waitForFunction(() => !document.querySelector('.marxy-foot'));
     await open(page, '/r/two/a.png');
     await imageReady(page);
     await page.waitForFunction(() => document.querySelector('.marxy-imgbar-pos')?.textContent === '1 of 2 in two/');
-    assert.equal(await page.$('.marxy-imgstrip'), null, 'two images: no strip');
+    assert.equal(await page.$('.marxy-foot'), null, 'two images: no strip');
   });
 });
 

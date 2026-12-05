@@ -14,3 +14,17 @@ let made = 0;
 
 /** A number for each viewer made, in its panel key: a page made again for a change on disk draws the panel again. */
 export const nextViewerId = (): number => ++made;
+
+/** One viewer's own signal, heard only by whoever asked that viewer: the Foot hears its strip change by one. */
+export function viewerBell(): { heard(cb: () => void): () => void; ring(): void } {
+  const heard = new Set<() => void>();
+  return {
+    heard(cb) {
+      heard.add(cb);
+      return () => heard.delete(cb);
+    },
+    ring() {
+      for (const cb of [...heard]) cb();
+    },
+  };
+}

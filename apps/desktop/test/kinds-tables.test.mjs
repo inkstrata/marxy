@@ -235,7 +235,7 @@ test('K-tables 10 ] and [ step the tables and views; a WITHOUT ROWID row is name
     assert.equal(await clipboard(page), 'North Mole');
     await keys(page, '[');
     await waitWhere(page, 'gauges.sqlite#tide_constants/1,K1');
-    assert.equal(await page.textContent('.marxy-pbar-tab[aria-selected="true"] .marxy-pbar-name'), 'tide_constants', 'the bar follows');
+    assert.equal(await page.textContent('.marxy-foot-item[aria-selected="true"] .marxy-foot-name'), 'tide_constants', 'the Foot follows');
   });
 });
 
