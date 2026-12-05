@@ -169,6 +169,12 @@ export interface ModDef {
    `scripts/verify-map.json`, and `apps/desktop/src/mods` gets its row there.
 4. The built app: the startup chunk does not gain panel code (compare the build's chunk list before and
    after), and `check:tauri` passes.
+5. What the dump cannot see. If a row reaches its code a new way (Look opening the Studio through a lazy
+   import where the rail's button called it in the click), that path's shape changed, not only its source:
+   press the button and its chord in the dev server and in the real window, read the build log for a new
+   warning about a module imported both ways, and say in the pull request which paths these are and what
+   was seen. The table's comment says what the order of its rows decides (the rail's order, and the order
+   the commands are listed in), because stage 2 takes the first away from it.
 
 ### Not in this stage
 
