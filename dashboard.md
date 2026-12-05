@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 4, 14:35 PT. Week of 2026-11-27.
+Updated Dec 4, 17:19 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261204-0830: queue 1 unstarted, ready rows 20+, hunt yield 0 (no hunt), stopped: queue held (L27 waits for L21's merge), 2 of 3 pie... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-night.md))
 - day: day-20261204-0849: queue 1 unstarted (waits on scale-store), ready rows 25, hunt yield n/a, stopped: queue empty after one top-up (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-day.md))
-- now: no run yet
+- now: now-20261204-1615: queue 1 unstarted (L27, waits on #860), ready rows 22, hunt yield 0 (none run), stopped: work done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
@@ -46,14 +46,10 @@ none
 - #830 test(browser): 14 hosted-Windows browser files wait on conditions and hold recorded budgets
 - #832 docs(skills): plan bug hunts by axis, measure each axis's yield, stop by rule
 - #834 docs(work): prompt for designing the standing automation schedule
-- #837 perf(reading): a line of many unclosed brackets is scanned once when looking for Markdown marks
-- #836 perf(diff): word diff stops tokenising a line at the token cap
-- #831 docs(work): Windows scale measurements for the big-file budgets
-- #823 perf(shell): compact byte map for multi-byte decodes, bounded encoding readings, rested folder rescans
-- #835 docs(research): windowed Markdown pages; windowing rows in build order
 
 ## Waiting for you
 - Decisions to tick in the plan: #862
+- PR #866 fix(auto): Osiris tasks start auto.mjs through run.cmd, so...: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/osiris.ps1, sc...
 - PR #862 plan(week): 2026-12-04: plan has no intake
 - PR #861 fix(find): select all copies the whole file's bytes; find c...: labelled hold
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
@@ -63,11 +59,11 @@ none
 ## Health
 - main CI: success, 3d ago
 - windows: no data yet
-- macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 0m ago
-- automation this week: 47% of the weekly limit
+- last usage reading: 57m ago
+- automation this week: 49% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
