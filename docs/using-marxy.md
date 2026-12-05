@@ -56,7 +56,7 @@ Each pane shows its document in one of two modes.
 
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
-left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
+left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
 
 In Read, fenced blocks in Markdown are read as what they hold (a JSON fence as a tree, a CSV fence as a
 table, a session, a patch, a log, a Mermaid diagram), maths is set with KaTeX, local images are shown,
