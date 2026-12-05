@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 5, 00:31 PT. Week of 2026-11-27.
+Updated Dec 5, 08:56 PT. Week of 2026-11-27.
 
 ## Last runs
 - night: night-20261205-0830: queue unknown (not read), ready rows unknown, hunt yield 0 confirmed, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-05-night.md))
-- day: day-20261204-0849: queue 1 unstarted (waits on scale-store), ready rows 25, hunt yield n/a, stopped: queue empty after one top-up (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-day.md))
+- day: day-20261205-0849: queue 1 unstarted (L27, waits on L21), ready rows 16, hunt yield none, stopped: queue not startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-05-day.md))
 - now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
@@ -51,7 +51,6 @@ none
 - #851 plan(week): re-plan 2026-11-27 for the hunts' data-loss rows
 - #847 feat(theme): Indigo, an indigo night with warm text and periwinkle links, Chalk by day
 - #850 feat(auto): the owner's asks: ad hoc issues built, reviewed and gate-merged alongside the queue
-- #842 docs(work): bug hunt 04: 19 findings, 13 rows
 
 ## Waiting for you
 - Decisions to tick in the plan: #862
@@ -65,7 +64,7 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 2h ago
+- main CI: success, 10h ago
 - windows: no data yet
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
