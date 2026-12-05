@@ -86,6 +86,9 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
 
 Binary files skip the buffer: their viewer (`apps/desktop/src/viewers/`) reads what it needs through the
 shell (headers, ranges, archive entries, table pages) and draws its own page; Source shows the hex view.
+A viewer with a row of siblings to offer (a database's tables and views, the folder's pictures) feeds it as
+`PaneViewer.foot`, and the pane draws it as the Foot, a strip under the page (`view/foot.ts`): one height and one
+look for every kind, one per pane, a window of items at a time. The kind says what it holds and when it shows.
 
 ### The page as a byte model
 
@@ -263,7 +266,7 @@ Folders under `apps/desktop/src/`:
 | --- | --- |
 | `app.ts`, `boot.ts`, `main.ts`, `close.ts`, `save.ts`, `title.ts` | composition root, boot, quit and close, save, window title |
 | `document/` | the store, the open path, encodings, live reload, scratch documents, entries held in memory, fork and new files |
-| `view/` | Read's page in a pane: show, mode switching, progressive mount; a table reading's rows, its sort and its row filter; a big file's lines |
+| `view/` | Read's page in a pane: show, mode switching, progressive mount; a table reading's rows, its sort and its row filter; a big file's lines; the Foot under a viewer's page |
 | `render/` | rendering passes: highlighting and its worker, colour tiers, maths, images, diagrams, long lines (a run of more than 4096 characters with no space gets a `<wbr>` every 4096 and `font-kerning: none` through `marxy-long-run`, in Markdown, mail and Word/RTF pages), incremental replacement, invisible characters, link labels |
 | `source/` | the CodeMirror editor and its frame, language support, replace, folding, editorconfig, stray bytes, notes about a file |
 | `selection/` | the Markdown cursor, pointer selection, the verb bar and verb menu, the key dispatcher |
