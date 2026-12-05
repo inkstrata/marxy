@@ -5,7 +5,8 @@ Written 2026-12-04 on Osiris, from `main` at `eebbaf6c`. A design, not a change:
 `prototype.html` is the idea to click through (open it in any browser; it is one file and loads nothing),
 and `check.mjs` clicks through it and checks what it says. The four pictures are of the prototype.
 `today.mjs` is the `shots` scenario that pictured today's window state by state for section 1, and
-`page.mjs` builds this report as one HTML page with the prototype in it.
+`page.mjs` builds this report as one HTML page with the prototype in it. `PLAN.md` is the plan to build
+it, written the same evening when the owner asked for the build; it keeps the build's progress.
 
 ## Bottom line
 
