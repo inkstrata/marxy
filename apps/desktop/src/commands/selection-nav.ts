@@ -29,6 +29,7 @@ export function selectionNavigationCommands(): readonly Command[] {
       title: 'Select next block',
       // With the verbs on, Alt+↓ moves the part (commands/changes.ts); with them off it still selects.
       key: 'Alt+ArrowDown',
+      repeats: true,
       group: 'selection',
       when: (ctx) => structured(ctx) && !verbsOn(),
       run: async () => {
@@ -39,6 +40,7 @@ export function selectionNavigationCommands(): readonly Command[] {
       id: 'selection.prev-block',
       title: 'Select previous block',
       key: 'Alt+ArrowUp',
+      repeats: true,
       group: 'selection',
       when: (ctx) => structured(ctx) && !verbsOn(),
       run: async () => {
@@ -49,6 +51,7 @@ export function selectionNavigationCommands(): readonly Command[] {
       id: 'selection.extend-block',
       title: 'Extend selection to next block',
       key: 'Alt+Shift+ArrowDown',
+      repeats: true,
       group: 'selection',
       when: (ctx) => ctx.selection.kind === 'node' || ctx.selection.kind === 'blocks',
       run: async () => {
@@ -59,6 +62,7 @@ export function selectionNavigationCommands(): readonly Command[] {
       id: 'selection.parent-block',
       title: 'Select parent block',
       key: 'Alt+Shift+ArrowUp',
+      repeats: true,
       group: 'selection',
       when: structured,
       run: async () => {

@@ -319,6 +319,7 @@ export function installCommandKeys(handle: AppHandle): void {
       pendingKey = null;
       if (!cmd) return;
       event.preventDefault();
+      if (event.repeat && !cmd.repeats) return;
       runCommand(cmd, ctx);
       return;
     }
@@ -353,6 +354,7 @@ export function installCommandKeys(handle: AppHandle): void {
       }
       if (seq) {
         event.preventDefault();
+        if (event.repeat && !seq.command.repeats) return;
         runCommand(seq.command, appCtx);
         return;
       }
@@ -366,6 +368,8 @@ export function installCommandKeys(handle: AppHandle): void {
     const cmd = commandForKey(event, commands(), appCtx, { inEditable: editable, mac: isMac(), pageKeys });
     if (!cmd) return;
     event.preventDefault();
+    // A held key runs once: a repeat of `d` would remove the next part too.
+    if (event.repeat && !cmd.repeats) return;
     runCommand(cmd, appCtx);
   }, { signal });
   // After the dispatcher: a key it took is not the viewer's.
