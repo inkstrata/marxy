@@ -351,7 +351,7 @@ earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Noth
 ## Find and replace
 
 - **Find in Read** (Mod+F): literal and case-insensitive, with typographic folding (straight quotes match
-  curly ones, `--` matches a dash); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
+  curly ones, `--` matches a dash; a space matches a line break, so a phrase wrapped across lines in the source is found); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
   opens folds. A long Markdown page still being drawn is found whole: the count is the file's from the first key, and a match not yet drawn is drawn when you step to it. On a long page the query is matched when you pause in typing, not on every key. In a PDF it searches the text layer, page by page. Where find reads in passes (a PDF's pages, a big file's lines, a long table's rows), while a new query is still reading the count is that query's matches so far with "still counting" after it (or "counting…" before any), never the last query's. When the page is matched again (it changed, or was remade from disk) the match you were on is kept, and until the count reaches it the line reads "M so far · still counting", never a place past the total. While a count is still running, stepping does not guess at matches not yet counted: Next from the last match counted (or from a kept match past it) stays where you are rather than wrap to the first, and Previous from a kept match past the count goes to the last match counted. The field belongs to the document it was opened on:
   another document in its pane puts it away, and it comes back, with its words, when that document is shown
   again, in either pane.

@@ -31,6 +31,7 @@ const files = {
   '/r/B.md': B,
   '/r/hid.md': `# Hidden\n\nRead [the guide](https://xyzzyhost.example/deep/path) for details.\n\n\`\`\`text\n${'x'.repeat(300)} head ${'y'.repeat(900)} tailzebra\n\`\`\`\n`,
   '/r/wide.md': `# Wide\n\n| ${Array.from({ length: 24 }, (_, i) => `column${i}_unbreakable_heading`).join(' | ')} |\n| ${Array(24).fill('---').join(' | ')} |\n| ${Array.from({ length: 24 }, (_, i) => (i === 23 ? 'farright' : `cell${i}_unbreakable_content`)).join(' | ')} |\n`,
+  '/r/wrap.md': `# Wrapped\n\nthe quick brown\nfox jumps over\nthe lazy dog\n\nsingle line fox jumps over here\n`,
   '/r/inv.md': `# Invisible\n\nThe word foo​bar hides a zero-width space, and so does nothing else here.\n`,
 };
 const LEFT_LANTERNS = 5;
@@ -542,5 +543,18 @@ test('find matches again when a live reload sets the page again under it: Enter 
       assert.equal(now.text, 'lantern');
     }
     assert.match((await findState(page)).count, new RegExp(`^[0-9]+ of ${RIGHT_LANTERNS}$`));
+  });
+});
+
+test('a phrase that crosses a soft line break in the Markdown source is found', async () => {
+  await withPanes(['/r/wrap.md'], async (page, mod) => {
+    await page.keyboard.press(`${mod}+KeyF`);
+    await typeQuery(page, 'brown fox');
+    assert.equal(await page.textContent('.marxy-find-count'), '1 of 1');
+    await page.fill('.marxy-find input', 'fox jumps');
+    await settle(page);
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 2');
+    const marked = await page.evaluate(() => [...CSS.highlights.get('marxy-find')].map((r) => r.toString().replace(/\s+/g, ' ')));
+    assert.deepEqual(marked, ['fox jumps', 'fox jumps']);
   });
 });
