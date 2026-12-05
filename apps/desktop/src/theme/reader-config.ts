@@ -272,7 +272,7 @@ let writes: Promise<void> = Promise.resolve();
  */
 export const READER_KEYS = [
   'variant', 'size', 'line_numbers', 'show_whitespace', 'column_guide', 'chrome_size', 'theme', 'contrast', 'reduce_transparency',
-  'measure', 'typeset', 'external_editor', 'copy_format', 'versions', 'verbs', 'review_changes', 'proposals', 'version_copies',
+  'measure', 'typeset', 'external_editor', 'copy_format', 'versions', 'verbs', 'review_changes', 'proposals', 'version_copies', 'rail',
 ] as const;
 export type ReaderKey = (typeof READER_KEYS)[number];
 
