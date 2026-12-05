@@ -14,7 +14,7 @@ gathered by `commands()` in `commands/index.ts`), the pane chords (`PANE_CHORDS`
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
-act. A few Source chords are written with `Ctrl` and exist on macOS only.
+act. A held key runs its command once, so `d` held removes one part; only movement (`j` `k` `h` `l`, `[` `]`, Alt+arrows that select), text size and tab cycling repeat. A few Source chords are written with `Ctrl` and exist on macOS only.
 
 ## The cursor
 
