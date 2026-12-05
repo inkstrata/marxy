@@ -1,9 +1,10 @@
 // The mod table: every part of the app with a place in the rail or the drawer, in the rail's order. The rail, its tips,
 // the drawer's heads, the commands that show each one and their chords are all read from here. Data, and lazy loaders
 // with literal paths so each panel and branch stays its own chunk; nothing here is read at startup but the rows.
-// The order of the rows decides two things: the rail's order (the buttons at `group` top to bottom, which gives each its
-// Alt+N, then those at `foot`), and the order the commands are listed in, which is why Clip, with no button, sits between
-// Look and Settings as its command always has.
+// The order of the rows decides two things: the rail's own order (the buttons at `group` top to bottom, then those at
+// `foot`), which config.toml's `rail` may replace for the group (mods/rail.ts, which also gives each button its Alt+N),
+// and the order the commands are listed in, which is why Clip, with no button, sits between Look and Settings as its
+// command always has.
 import type { PanelId } from '../left/types.ts';
 import type { ModDef } from './types.ts';
 
@@ -128,14 +129,5 @@ export function modOf(id: ModId): ModDef {
 
 export const modName = (id: ModId): string => modOf(id).name;
 
-/** The rows with a button at `at`, top to bottom. */
+/** The rows with a button at `at`, in the table's order: the rail's own, before config.toml's `rail` (mods/rail.ts). */
 export const railMods = (at: 'group' | 'foot'): readonly ModDef[] => MODS.filter((m: ModDef) => m.rail?.at === at);
-
-/** `Alt+1` to `Alt+9`, by a button's place in the rail's groups; null past the ninth or off the groups. */
-export function railKey(id: string): string | null {
-  const i = railMods('group').findIndex((m) => m.id === id);
-  return i >= 0 && i < 9 ? `Alt+${i + 1}` : null;
-}
-
-/** A mod's chord: its own, or the one its place in the rail gives it. */
-export const modKey = (m: ModDef): string | undefined => m.key ?? railKey(m.id) ?? undefined;
