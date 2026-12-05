@@ -41,3 +41,5 @@ fixtures/pictures/** -text
 # The program samples are exact bytes.
 fixtures/programs/*.exe -text
 fixtures/programs/*.dll -text
+# cmd.exe reads batch files with CRLF endings.
+*.cmd text eol=crlf
