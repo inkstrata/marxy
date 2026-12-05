@@ -63,7 +63,6 @@ X
 | B38 | Asking for the file that is already open (settled and clean) reads and parses it all again: 24 s for 3 MB, a second `readFile` each time | S2; hunt-05 TWO-05; `document/open.ts` (no check that the open file is unchanged before a repeat open); probe `probes/TWO/open-queue.verify.mjs`. Fix: a repeat open of a clean, current file only focuses it | S | |
 | B39 | A file changed on disk while a large open is still parsing stays on the old version for good: the watch starts only after typeset and idle, and nothing compares disk with the page when it starts | S2; hunt-05 TWO-04; `document/open.ts` (watch start); probe `probes/TWO/edit-gap.verify.mjs` (version 2 planted 300 ms after the open began; still version 1 41 s later). Fix: compare the file's stamp when the watch starts, or watch from the open | S | |
 | B40 | Opening several files at once from the system (Explorer or Finder "Open", a drop of several) opens only the first, though Rust sends all of them | S2; hunt-05 TWO-03; `startup/system-opens.ts:15` (`holdSystemOpens.take` opens `paths[0]`); probe `probes/TWO/open-several.verify.mjs` calls the real function with payloads of 2 and 1 paths; not driven in the real window | S | |
-| B41 | Opening Links or Metadata on a big file scans the whole text once per distinct written path: 4 s at 8,000 paths on 2 MB, 16 s at 35,000 | S2; hunt-05 PRS-03; `left/doc-model.ts:408` (`linesNaming`); probe `probes/PRS/lines-naming.verify.mjs`. Fix: one pass over the text that collects every path, sliced and cancellable | S | |
 
 ## Structure
 
