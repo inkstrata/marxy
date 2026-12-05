@@ -316,3 +316,4 @@ it needs instead of reaching for `appHandle()`.
 
 | Date | Piece | Branch | Pull request | State | Notes |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | Stage 1, the registry | `agent/mods-registry` | [#874](https://github.com/inkstrata/marxy/pull/874) | open, review running | before/after dump of the rail, tips, drawer heads, commands and pane chords: 209 lines each, empty diff; 10 named browser files 118/118; verify 10/11 (browser 608 pass, 2 fail that fail identically on `origin/main` 2630d719: `left-out` 08b, `outline-rows` 20,000); build and smoke pass; `check:tauri` 120/0. No gate marker: the owner merges. |
