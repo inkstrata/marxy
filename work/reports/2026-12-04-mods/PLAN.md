@@ -97,8 +97,8 @@ Merges are squashes, so a stacked branch is rebased after the one under it lands
 | 4 | Look, Settings and Clip's names | `EXTRA_NAMES` in `left/registry.ts` |
 | 5 | the second line of each rail tip | `RAIL_LINES` in `left/registry.ts` |
 | 6 | `Alt+N` | `panelKey` in `left/registry.ts`, and eight literal rows (`Digit1` to `Digit8`) in `PANE_CHORDS`, `pane/keys.ts` |
-| 7 | the chords kept from retired branches; which panel is shown with its field focused | `OLD_CHORD` and `FIELD_FIRST` in `commands/frame.ts` |
-| 8 | Look, Settings and Clip's chords | literals in `left/frame.ts` (the rail's buttons) and again in `commands/frame.ts` (their commands) |
+| 7 | the chords kept from retired branches; which panel is shown with its field focused | `OLD_CHORD` and `FIELD_FIRST` in `commands/frame.ts`; the kept chords again as physical keys in `PANE_CHORDS` (`KeyE`, `KeyF`, `KeyR`, `KeyV`) |
+| 8 | Look, Settings and Clip's chords | literals in `left/frame.ts` (the rail's buttons) and again in `commands/frame.ts` (their commands); Look and Clip again in `PANE_CHORDS` (`KeyT`, `KeyC`) |
 | 9 | each panel's code | `PANEL_LOADERS` in `left/registry.ts` |
 | 10 | Settings and Clip's code | `LOADERS` in `left/host-branch.ts`; `ExtraId` in `left/types.ts` |
 | 11 | the glyphs | `RAIL` in `frame/icons.ts`, keyed by the same ids |
@@ -136,11 +136,17 @@ export interface ModDef {
   "the rows that have a panel" equal to it, so the tuple and the table cannot drift.
 - Core does not change. `LEFT_PANELS` stays as the ids a `frame.json` may name. `Alt+N` is read from the
   rail's order in the table, which is the tuple's order today.
+- `PANE_CHORDS` stays the one table of physical keys: it exists because a chord's spelling
+  (`'Mod+Shift+E'`) and its key (`KeyE` with Shift) are different things, and `keys-table.test.mjs` already
+  holds the two equal. Derive the mods' fourteen rows from the table only if that takes one small
+  spelling-to-key function beside the chords' owners (`registryChord` in `source/structure.ts`,
+  `chordText` in `frame/branch-info.ts`) and the cycle test stays green; otherwise leave the rows and say so.
+  Either way no second spelling of a chord is left outside the table and `PANE_CHORDS`.
 - `CARD_PANEL` (cards to panels) and `KEEP_IN` (a Line scope to a panel) stay where they are: they map
   another concern onto a panel id and are not the rail's.
 - The loaders keep literal `import('…')` strings, so each panel stays its own chunk, and the table imports
-  types only. No `appHandle()` in it. Find the test that guards what startup imports and the import-cycle
-  test (`test/import-cycles.test.mjs`) and keep both green without raising a baseline.
+  types only. No `appHandle()` in it. `test/lazy-chunks.test.mjs` (what stays out of the startup chunk) and
+  `test/import-cycles.test.mjs` stay green without raising a baseline.
 - `docs/architecture.md`: its account of the left section's tables becomes an account of the table. This is
   where the word enters the docs: define a mod once, as a named part of the app that may have a rail button
   and brings a panel, a drawer branch or a dialog.
@@ -193,16 +199,21 @@ rail = ["places", "-", "outline", "metadata", "links", "-", "search", "transform
 - **`Alt+N`.** One function gives a mod's chord from its place in the rail, and everything that shows or
   runs the chord reads it: the command's `key` (the finder and the key table), the rail tip, and the
   physical-key rows in `pane/keys.ts`, which become "the Nth button" instead of eight ids. One owner: no
-  second map. "Alt and its number again shuts the drawer" keeps working.
-- **Settings.** One row, "Rail", using the control `[strip]` uses (`table`) or `text`, whichever edits an
-  ordered list without a new control family. Keyboard-operable. Rows, terse, no explanatory prose. Drag to
-  reorder is not in this stage.
+  second map. "Alt and its number again shuts the drawer" keeps working. `commands()` in
+  `commands/index.ts` assembles the list on each call and `frameCommands()` works each `key` out then, so a
+  chord that follows the config is possible without a new mechanism; find every place that keeps a copy of
+  the list or of a chord (the key dispatcher `installCommandKeys`, the palette, the native menu built from
+  `menu/menu-commands.ts`, the key table in the docs) and make sure each sees a change of order. A tenth
+  button and beyond have no `Alt+N`.
+- **Settings.** One row, "Rail", drawn by `settings/settings.ts` with the control `[strip]` uses (`table`)
+  or `text`, whichever edits an ordered list without a new control family. Keyboard-operable. Rows, terse,
+  no explanatory prose. Drag to reorder is not in this stage.
 - **Tests.** Config parsing (theme unit tests: order, gaps, unknown, duplicate, empty). A browser test: the
   default rail is today's; a config with another order moves the buttons and the `Alt+N` chords; a panel
   left out has no button and no `Alt+N` and still opens from the Line and its kept chord; the rail redraws
   on a config write. `keys-table.test.mjs` changes from "the tuple's order" to "the rail's order".
-- **Docs.** `docs/using-marxy.md` (the rail, `Alt+N`), `docs/keys.md`, the config reference wherever
-  `[strip]` and `proposals` are documented, and the settings schema's own test.
+- **Docs.** `docs/using-marxy.md` (the rail, `Alt+N`, and where it documents `[strip]` and `proposals`),
+  `docs/keys.md`, `docs/data-on-disk.md` (the keys of `config.toml`), and the settings schema's own test.
 - **Not in this stage.** `mods = { … }` (nothing is optional yet). Moving Look or Settings. Drag. A rail
   per window.
 - **Proof.** Pictures of the default rail before and after (identical), and of a reordered one, in the
@@ -213,13 +224,17 @@ rail = ["places", "-", "outline", "metadata", "links", "-", "search", "transform
 **For the reader:** SQLite's row of tables and the image viewer's Strip look and behave as one thing, a
 strip under the page it belongs to.
 
-- **Today.** `viewers/sqlite.ts` draws a row of tables under its grid; `viewers/image.ts` draws its Strip
-  of the folder's pictures. Each is built inside the kind's own page. The Studio's dock is the third, and is
-  not touched.
-- **The contract.** `PaneViewer` (`viewers/types.ts`) gains one optional feed for a strip: what it is
-  called, its items, which is current, what picking one does. The pane draws the Foot under its page:
-  one height, one look, sideways scroll when it does not fit, one Foot per pane when the window is split.
-  A kind declares; the pane places.
+- **Today.** `viewers/sqlite.ts` draws a row of tables under its grid, with its own sheet
+  (`marxy-tables-style`) and its own `key`. `viewers/image.ts` draws its Strip of the folder's pictures
+  (`marxy-imgstrip`), shown when the folder holds three or more or when the reader presses the Strip chip in
+  its bar (`marxy-imgbar`); that switch is kept per file in the viewer's state. Each is built inside the
+  kind's own page. The Studio's dock is the third, and is not touched.
+- **The contract.** `PaneViewer` (`viewers/types.ts`) gains one optional feed in the idiom of
+  `outline?()`: a strip, or null while there is none to show; what it is called, its items (a word or a
+  picture each), which is current, what picking one does. The pane draws the Foot under its page: one
+  height, one look, sideways scroll when it does not fit, one Foot per pane when the window is split. A
+  kind declares; the pane places. Whether the Foot shows stays the kind's to say (the Strip chip and its
+  three-or-more rule do not change).
 - **Keys.** Every key that works on either strip today keeps working and does the same thing. If the two
   kinds use different keys for the same act, both keep theirs and the pull request lists the difference for
   the owner; unifying them is a change to what the reader presses and is not this stage's to make.
