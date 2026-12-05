@@ -404,10 +404,27 @@ export function placeLinks(input: {
   return out;
 }
 
-/** Each place of `needle` (a written path) in `text`, by line: 1-based, LF or CRLF. Whole words only. */
+/**
+ * Each place of a written path of `needles` in `text`, by line: 1-based, LF or CRLF. Whole words only. One pass over the
+ * text however many paths there are: a path made only of path characters can start only where a run of them starts, so
+ * each run is looked up in the set of paths instead of the text being searched once per path. A path with some other
+ * character in it (rare) is searched for on its own.
+ */
 export function linesNaming(text: string, needles: readonly string[]): { readonly w: string; readonly line: number }[] {
   const out: { w: string; line: number }[] = [];
   if (needles.length === 0) return out;
+  const edge = /[A-Za-z0-9_./~-]/;
+  const plain = /^[A-Za-z0-9_./~-]+$/;
+  const fast = new Set<string>();
+  const odd: string[] = [];
+  let longest = 0;
+  for (const w of new Set(needles)) {
+    if (w === '') continue;
+    if (plain.test(w)) {
+      fast.add(w);
+      if (w.length > longest) longest = w.length;
+    } else odd.push(w);
+  }
   const starts: number[] = [0];
   for (const m of text.matchAll(/\r\n|\n|\r/g)) starts.push(m.index + m[0].length);
   const lineOf = (at: number): number => {
@@ -420,8 +437,25 @@ export function linesNaming(text: string, needles: readonly string[]): { readonl
     }
     return lo + 1;
   };
-  const edge = /[A-Za-z0-9_./~-]/;
-  for (const w of new Set(needles)) {
+  const isEdge = (i: number): boolean => i < text.length && edge.test(text[i]!);
+  // scale: one pass over the text; each step is bounded by the longest path, not by the file
+  for (let at = 0; fast.size > 0 && at < text.length; ) {
+    if (!isEdge(at)) {
+      at++;
+      continue;
+    }
+    // `at` starts a run of path characters (the one before it is not one). A word ends at the run's end or at a '.' in it.
+    let end = at + 1;
+    while (isEdge(end)) end++;
+    const reach = Math.min(end, at + longest);
+    for (let e = at + 1; e <= reach; e++) {
+      if (e !== end && text[e] !== '.') continue;
+      const w = text.slice(at, e);
+      if (fast.has(w)) out.push({ w, line: lineOf(at) });
+    }
+    at = end;
+  }
+  for (const w of odd) {
     for (let at = text.indexOf(w); at !== -1; at = text.indexOf(w, at + w.length)) {
       if ((at > 0 && edge.test(text[at - 1]!)) || (at + w.length < text.length && edge.test(text[at + w.length]!) && text[at + w.length] !== '.')) continue;
       out.push({ w, line: lineOf(at) });
