@@ -52,7 +52,7 @@ test('only ignored files under a build folder are left out of the archive', () =
 
 /**
  * A repository with an origin and one month-old-looking worktree holding an untracked, not ignored `docs/dist/notes.md`,
- * an untracked `newfile.md`, an ignored `.env` and an ignored build output; runs the stale pass with `apply` over it.
+ * an untracked `newfile.md`, untracked `x` files under `target`, `node_modules` and `.venv` folders, an ignored `.env` and an ignored build output; runs the stale pass with `apply` over it.
  */
 function staleRun(t, tar) {
   // `.native` expands a Windows short name (a hosted runner's temp folder is under RUNNER~1); git reports the long one.
@@ -78,6 +78,10 @@ function staleRun(t, tar) {
   mkdirSync(join(tree, 'docs', 'dist'), { recursive: true });
   writeFileSync(join(tree, 'docs', 'dist', 'notes.md'), 'the only copy\n');
   writeFileSync(join(tree, 'newfile.md'), 'kept\n');
+  for (const d of ['src/target', 'pkg/node_modules', 'tool/.venv']) {
+    mkdirSync(join(tree, d), { recursive: true });
+    writeFileSync(join(tree, d, 'x'), 'mine\n');
+  }
   writeFileSync(join(tree, '.env'), 'LOCAL=1\n');
   mkdirSync(join(tree, 'web', 'dist'), { recursive: true });
   writeFileSync(join(tree, 'web', 'dist', 'bundle.js'), 'built\n');
@@ -90,7 +94,7 @@ const tarList = archive => execFileSync('tar', ['-tf', 'untracked.tar'], { cwd: 
 test('the stale pass archives an untracked file under a folder named dist before it removes the worktree', t => {
   const { r, tree, archive } = staleRun(t);
   assert.ok(!existsSync(tree), r.lines.join('\n'));
-  assert.deepEqual(tarList(archive), ['.env', 'docs/dist/notes.md', 'newfile.md']);
+  assert.deepEqual(tarList(archive), ['.env', 'docs/dist/notes.md', 'newfile.md', 'pkg/node_modules/x', 'src/target/x', 'tool/.venv/x']);
 });
 
 test('an archive that is missing a file keeps the worktree', t => {
@@ -102,7 +106,7 @@ test('an archive that is missing a file keeps the worktree', t => {
   const { r, tree, archive } = staleRun(t, shortTar);
   assert.ok(existsSync(join(tree, 'docs', 'dist', 'notes.md')), r.lines.join('\n'));
   assert.ok(r.lines.some(l => /^kept\s+a\s+the archive of untracked and ignored files is incomplete/.test(l)), r.lines.join('\n'));
-  assert.equal(tarList(archive).length, 2);
+  assert.equal(tarList(archive).length, 5);
 });
 
 test('local branches with no worktree and safe tips go; the base and held ones stay', () => {
