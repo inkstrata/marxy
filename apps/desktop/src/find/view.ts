@@ -303,7 +303,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   }
 
   /** The page's text now (the blocks still to be appended included), walked once per task. */
-  function walk(): Walked {
+  function walkArticle(): Walked {
     if (taskWalk) return taskWalk;
     const t0 = performance.now();
     const walked = walkPage(pane.article);
@@ -322,7 +322,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
     const span = current >= 0 ? spans[current] : undefined;
     if (!span) return;
     // The walk the matches were found in serves (a fresh one costs tens of milliseconds a step on a long page).
-    const walked = lastWalk && lastWalk.index.text === indexText ? lastWalk : walk();
+    const walked = lastWalk && lastWalk.index.text === indexText ? lastWalk : walkArticle();
     const last = Math.max(span.start, span.end - 1);
     if (inPage(walked, last)) return;
     const byte = byteAt(walked, last);
@@ -400,7 +400,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
    * set again under find), the matches are found again in it and the window is made again.
    */
   function fresh(): Walked {
-    const walked = walk();
+    const walked = walkArticle();
     if (walked.index.text !== indexText) {
       const re = pattern();
       indexText = walked.index.text;
@@ -649,7 +649,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       return;
     }
     taskWalk = null;
-    const walked = walk();
+    const walked = walkArticle();
     indexText = walked.index.text;
     spans = findAll(walked.index, re);
     countHidden(pane.article, re);

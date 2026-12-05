@@ -366,8 +366,7 @@
       "spread-call": 1
     },
     "apps/desktop/src/viewers/page-find.ts": {
-      "layout-in-loop": 1,
-      "spread-call": 1
+      "layout-in-loop": 1
     },
     "apps/desktop/src/viewers/pdf-blocks.ts": {
       "spread-call": 4

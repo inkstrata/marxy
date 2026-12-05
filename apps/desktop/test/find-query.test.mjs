@@ -73,3 +73,10 @@ test('compiling holds no state: each call returns a fresh expression', () => {
 test('a hyphen and a slash in the query compile under the u flag', () => {
   assert.equal(hits('a-b/c', 'a-b/c').length, 1);
 });
+
+test('a typed space matches a line break, a tab and a non-breaking space', () => {
+  assert.equal(hits('brown fox', 'brown\nfox').length, 1);
+  assert.equal(hits('brown fox', 'brown\t fox').length, 0);
+  assert.equal(hits('brown fox', 'brown\tfox').length, 1);
+  assert.equal(hits('brown fox', 'brown fox').length, 1);
+});

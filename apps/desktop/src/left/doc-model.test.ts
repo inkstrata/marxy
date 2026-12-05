@@ -183,3 +183,61 @@ test("a log's summary and times are worked out once per buffer, not on every red
   assert.equal(first.summary.counts.reduce((a, b) => a + b, 0), 2);
   assert.notEqual(logShapeOf({ text: buffer.text }), first, 'a new buffer is read');
 });
+
+/** The search linesNaming replaced: the whole text once per distinct path. */
+function linesNamingByPath(text: string, needles: readonly string[]): { w: string; line: number }[] {
+  const out: { w: string; line: number }[] = [];
+  const edge = /[A-Za-z0-9_./~-]/;
+  for (const w of new Set(needles)) {
+    for (let i = text.indexOf(w); i !== -1; i = text.indexOf(w, i + w.length)) {
+      if ((i > 0 && edge.test(text[i - 1]!)) || (i + w.length < text.length && edge.test(text[i + w.length]!) && text[i + w.length] !== '.')) continue;
+      out.push({ w, line: text.slice(0, i).split(/\r\n|\n|\r/).length });
+    }
+  }
+  return out.sort((a, b) => a.line - b.line);
+}
+
+test('linesNaming finds what a search per path finds, in one pass', () => {
+  const text = 'see src/a.ts and src/a.ts.bak, `src/a.ts.` x/src/a.ts\r\nsrc/b.md:12 then a.b.c and a.b\rlast src/a.ts\nsrc/a.ts';
+  const needles = ['src/a.ts', 'src/b.md', 'a.b', 'a.b.c', 'a.b.', 'with space.md', 'src/a', 'x/src/a.ts'];
+  const key = (r: { w: string; line: number }[]): string[] => r.map((h) => `${h.line} ${h.w}`).sort();
+  assert.deepEqual(key(linesNaming(text, needles)), key(linesNamingByPath(text, needles)));
+  assert.deepEqual(linesNaming('a with space.md b', ['with space.md']), [{ w: 'with space.md', line: 1 }]);
+});
+
+test('linesNaming does one pass: twenty thousand paths on a large text cost one pass, not one scan each', () => {
+  const build = (n: number): { text: string; needles: string[] } => {
+    const needles: string[] = [];
+    let text = '';
+    for (let i = 0; i < n; i++) {
+      needles.push(`src/file${i}.ts`);
+      text += `Some prose about \`src/file${i}.ts\` and more words to pad the paragraph.\n\n`;
+    }
+    return { text, needles };
+  };
+  const time = (n: number): number => {
+    const { text, needles } = build(n);
+    const t0 = process.cpuUsage();
+    const r = linesNaming(text, needles);
+    const d = process.cpuUsage(t0);
+    assert.equal(r.length, n);
+    return (d.user + d.system) / 1000;
+  };
+  time(500);
+  // A search per path takes tens of seconds here (every path scans 1.6 MB); one pass takes a fraction of a second.
+  const ms = time(20000);
+  assert.ok(ms < 2500, `20000 paths took ${ms} ms of CPU`);
+});
+
+test('linesNaming costs one pass even with a very long path and long runs of dots', () => {
+  const long = `${'a/'.repeat(4000)}x.ts`;
+  const text = `${'.'.repeat(1000)} `.repeat(2000);
+  const t0 = process.cpuUsage();
+  const r = linesNaming(`${text}
+${long}
+`, [long, `${'.'.repeat(900)}z`]);
+  const d = process.cpuUsage(t0);
+  assert.deepEqual(r, [{ w: long, line: 2 }]);
+  const ms = (d.user + d.system) / 1000;
+  assert.ok(ms < 500, `took ${ms} ms of CPU`);
+});

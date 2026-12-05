@@ -46,7 +46,7 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
 4. **Parse.** `parseMarkdown` (`packages/core/src/parse/parse.ts`) runs micromark with GFM, front matter
    and maths and converts the result to Marxy's tree, in which every node carries `src: {file, start,
    end}`, a byte range in the file (`packages/core/src/contracts/ast.ts`). Code and plain text become
-   pieces of up to 200 lines (`parseCode`). Markdown from 256 KB (from 64 KB with another pane on screen) is parsed,
+   pieces of up to 200 lines (`parseCode`). Markdown from 256 KB (from 64 KB with another pane on screen) is parsed in a worker (`document/parse-worker.ts`; where none can start, in slices on the page) and
    rendered and put in the page in slices, the event loop given back between them (`yieldToMain` in `scheduler/`, a message-channel task, never a timer); an edit reparses only the
    region it touched (`reparseMarkdown`), with the same result as a whole parse. Link reference and
    footnote definitions reach across the file, so each parse keeps an index of them (label, target,
@@ -61,7 +61,7 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    where each line begins and ends in the bytes (`reading/lines.ts`), the lines on screen drawn and the rest
    drawn as the page scrolls (`view/reading-lines.ts`). Markdown read so is not parsed: its Outline comes from a
    scan of the line index (`reading/heading-scan.ts`), and Show rendered (`read-as/show-rendered.ts`) opens it
-   again as its page, parsed in slices.
+   again as its page, parsed in the worker (in slices on the page where none can start).
 6. **Render and sanitise.** `renderDocumentSafeHtml` (`packages/core/src/render/pipeline.ts`) renders the
    tree to HTML and passes it through the allow-list sanitiser (`packages/core/src/sanitize/`). Provenance
    is written under per-render secret attribute names and published as `data-marxy-s` / `data-marxy-e`
@@ -154,7 +154,7 @@ read, and the card's `checked` row says the rest was not.
 ## Documents, edits and saves
 
 - **One store per path** (`apps/desktop/src/document/store.ts`, registry in `document/registry.ts`). A
-  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its
+  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its snapshot also carries the scale record (`snapshot().scale`, core's `scaleRecord`): bytes, lines and longest line always, blocks, list items, table rows and nodes once the tree is made; counted once per version of the bytes and never forcing a lazy parse, so a feature that wants to know how big a file is reads it there instead of counting again. Its
   transitions (open, reload, apply, commit Source, undo, redo, save, rename, close) run one at a time and
   compute the next state fully before committing it. Two panes showing one file share its store; a Windows
   path names the same file, and so the same store, whatever the case of its letters or its `.` and `..`

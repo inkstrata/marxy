@@ -50,13 +50,15 @@ Each pane shows its document in one of two modes.
   byte range it came from, so the cursor, copy and edits always name exact bytes.
 - **Source** is a CodeMirror 6 editor over the file's exact text (`source/editor.ts`): line numbers and
   folding for code, wrapping for prose, the file's own line endings and indent, invisible characters
-  and bytes that are not UTF-8 marked and kept. A frame around it shows the encoding, line endings,
+  and bytes that are not UTF-8 marked and kept. In a file whose lines end in both ways, a CR and its LF are one
+  step for the caret and one unit for End, Backspace, Delete and Enter, so a line ending you did not touch stays
+  (`source/line-ending-guard.ts`). A frame around it shows the encoding, line endings,
   indent, size, the caret's line, column and byte, and marks for find hits and notes about the file.
   The column ruler shows only while the column guide is on. A binary file's Source is its hex view.
 
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
-left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
+left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
 
 In Read, fenced blocks in Markdown are read as what they hold (a JSON fence as a tree, a CSV fence as a
 table, a session, a patch, a log, a Mermaid diagram), maths is set with KaTeX, local images are shown,
@@ -351,7 +353,7 @@ earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Noth
 ## Find and replace
 
 - **Find in Read** (Mod+F): literal and case-insensitive, with typographic folding (straight quotes match
-  curly ones, `--` matches a dash); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
+  curly ones, `--` matches a dash; a space matches a line break, so a phrase wrapped across lines in the source is found); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
   opens folds. A long Markdown page still being drawn is found whole: the count is the file's from the first key, and a match not yet drawn is drawn when you step to it. On a long page the query is matched when you pause in typing, not on every key. In a PDF it searches the text layer, page by page. Where find reads in passes (a PDF's pages, a big file's lines, a long table's rows), while a new query is still reading the count is that query's matches so far with "still counting" after it (or "counting…" before any), never the last query's. When the page is matched again (it changed, or was remade from disk) the match you were on is kept, and until the count reaches it the line reads "M so far · still counting", never a place past the total. While a count is still running, stepping does not guess at matches not yet counted: Next from the last match counted (or from a kept match past it) stays where you are rather than wrap to the first, and Previous from a kept match past the count goes to the last match counted. The field belongs to the document it was opened on:
   another document in its pane puts it away, and it comes back, with its words, when that document is shown
   again, in either pane.

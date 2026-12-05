@@ -232,3 +232,24 @@ test('a frame that is cut short or claims more than it holds is refused, not rea
   assert.throws(() => parseDecodedFrame(runs), /runs length/);
   assert.throws(() => parseDecodedFrame(new Uint8Array(2)), /head length/);
 });
+
+test('a file byte past the first 4 KB maps to its own character, in a single-byte and a UTF-16 file', () => {
+  const lines = Array.from({ length: 2000 }, (_, i) => `line ${i} café — “quoted” ó 🌊 end`);
+  const cases: [string, string, boolean][] = [
+    ['windows-1252', lines.map((l) => l.replace('🌊', 'w')).join('\r\n') + '\r\n', false],
+    ['utf-16le', lines.join('\r\n') + '\r\n', true],
+  ];
+  for (const [label, text, bom] of cases) {
+    const bytes = encodeText(text, label, bom);
+    assert.ok(bytes.length > 40000, label);
+    const d = decodeBytes(bytes, label);
+    assert.equal(utf8.decode(d.text), text, label);
+    // Every character start, both ways: the file's offset of a character, and the character that holds the file's byte.
+    let u = 0;
+    for (const ch of text) {
+      const f = fileOffsetOf(d.found, d.map, d.text, u);
+      assert.equal(bufferOffsetOf(d.found, d.map, d.text, f), u, `${label}: file byte ${f}`);
+      u += enc.encode(ch).length;
+    }
+  }
+});

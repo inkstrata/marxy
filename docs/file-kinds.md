@@ -196,7 +196,7 @@ or code page:
 | Conversation | JSON Lines agent sessions | turns of text, thinking and tool calls with results; a result that names no id answers the turn's first call that named none, whether it is a block in a prompt, a `tool_result` line of its own or a `role: tool` line |
 
 Plain text keeps its lines. It is read as Markdown only when it carries Markdown marks
-(`carriesMarkdown`, looked for in the first 1,000 characters of each line): a `# ` heading, or two lines
+(`carriesMarkdown`, looked for in the first 1,000 characters of each of the first 50,000 lines): a `# ` heading, or two lines
 holding a fence, a table's rule, a link definition, a task, a link, code in backticks or emphasis opened
 and closed. Lists, numbered lines, quoted lines and an underlined title are not counted, since plain
 text writes them too; a lone `*` and a `#hashtag` are no marks. Otherwise it is verse (short lines in
@@ -206,7 +206,7 @@ a CR alone or an LF, as the parse reads it. Verse and the written reading draw e
 bytes, its line ending outside the range; bytes that are not UTF-8 (UTF-16 or UTF-32 by their byte-order
 mark, or a legacy encoding) are decoded as the memory shell decodes a file, the ranges still the file's.
 
-From 5 MiB a log, plain text or code in UTF-8 is read as **Lines** whatever its shape (`linesTier`,
+Plain text (a `.txt`, a README) in UTF-8 from 1 MiB whose Markdown parse cannot be cut into slices (no blank line for 256 KB together, or a link definition anywhere) is read as Lines too, since that parse is one task of about 0.4 s a megabyte; with blank lines it keeps its page until 5 MiB. From 5 MiB a log, plain text or code in UTF-8 is read as **Lines** whatever its shape (`linesTier`,
 `packages/core/src/reading/lines.ts`). The file is indexed once by where each line begins and ends in its
 bytes, and a line is decoded from its bytes only when it is drawn: Read keeps the lines on screen and a
 screen either side on the page, between two gaps that stand for the rest, and draws others as the page
@@ -234,7 +234,7 @@ those are fewer than 20, when the list says where it stops and the dot stays on 
 field filters every heading. Only the first 4 KB of a line is ever decoded for a heading or an HTML block's
 start, and an HTML block's end is looked for in the bytes, so a line of megabytes costs no more. A paragraph made
 only of link reference definitions is no setext heading. A click on its page, the cursor's keys, find and a row of the Outline never ask for the parse. **Show rendered** (`g r`, the Metadata panel's Reading line, or Read as › Rendered) draws
-the page: a notice says the file's size and that the whole file is parsed first, the parse runs in slices as
+the page: a notice says the file's size and that the whole file is parsed first, the parse runs in the worker (in slices on the page where none can start) as
 any large open's does, and the normal Outline takes over. `g r` again comes back to lines. The choice is kept
 for the path until the app closes, even when the file is closed and opened again, and never written
 (`renderedChosen`); every pane showing it follows. It is refused while any pane holds unsaved changes to the

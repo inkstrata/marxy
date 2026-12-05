@@ -105,7 +105,7 @@ record (`node scripts/gate-licences.mjs`).
 - Drops: macOS and Linux through Tauri's drop event; Windows through a WebView2 message the page
   posts (`listenForFileDrops` in `shell/tauri.ts`), read by `drop_windows.rs`. Only regular files
   are kept.
-- Files are delivered as `marxy:open-files`; those that arrive before the page is listening are
+- Files are delivered as `marxy:open-files`, one event naming one or several (each file opens in order, as a tab of its own, the last one shown); those that arrive before the page is listening are
   queued and drained by `take_pending_opens`. The page keeps what it has taken, and any open emitted while no boot is
   subscribed, for the next boot, which gets each batch once and in order.
 - Every one of these routes (and `args`, `open_dialog`, `save_dialog`) records its paths as opened in the scope
