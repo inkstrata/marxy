@@ -1,6 +1,9 @@
 // The mod table: every part of the app with a place in the rail or the drawer, in the rail's order. The rail, its tips,
 // the drawer's heads, the commands that show each one and their chords are all read from here. Data, and lazy loaders
 // with literal paths so each panel and branch stays its own chunk; nothing here is read at startup but the rows.
+// The order of the rows decides two things: the rail's order (the buttons at `group` top to bottom, which gives each its
+// Alt+N, then those at `foot`), and the order the commands are listed in, which is why Clip, with no button, sits between
+// Look and Settings as its command always has.
 import type { PanelId } from '../left/types.ts';
 import type { ModDef } from './types.ts';
 
