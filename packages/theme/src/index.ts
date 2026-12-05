@@ -1,7 +1,7 @@
 export { applyTheme, applyVariant, avgCharWarnings, loadTheme, resolveVariantPreference } from './loader.ts';
 export type { Variant, VariantPreference, ThemeManifest } from './loader.ts';
 export { rewriteUrls } from './css-urls.ts';
-export { ConfigNotReadableError, KNOWN_KEYS, parseConfig, removeTableKey, removeTopLevelKey, setTableKey, setTopLevelKey, tomlString } from './config.ts';
+export { ConfigNotReadableError, KNOWN_KEYS, RAIL_GAP, RAIL_IDS, parseConfig, removeTableKey, removeTopLevelKey, setTableKey, setTopLevelKey, tomlString } from './config.ts';
 export type { SyntaxConfig } from './config.ts';
 export {
   FOLLOWERS, LANG_PALETTES, LINGUIST, PALETTE_ALIASES, PALETTE_ROLES, SYNTAX_ROLES, accentGrounds, contrastRatio, hexToRgb, oklchToRgb, paletteOf,

@@ -10,7 +10,8 @@ import { anchorBelow, openMenu } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
-import { modKey, modName, modOf, railMods } from '../mods/registry.ts';
+import { modKey, onRail, railGroups } from '../mods/rail.ts';
+import { modName, modOf, railMods } from '../mods/registry.ts';
 import type { ModDef } from '../mods/types.ts';
 import { CARD_PANEL, addPanelCommands } from './registry.ts';
 import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEvent, RowOptions, Verb } from './types.ts';
@@ -178,13 +179,25 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       } else view.show(id, undefined, false);
     };
   };
-  rail.replaceChildren();
-  railMods('group').forEach((m, i) => {
-    if (i > 0 && m.rail?.gap) rail.append(h('span', 'marxy-l-rule'));
-    if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
+  /** The rail from its order (config.toml's `rail`, or the table's own), Look and Settings at its foot; again when the order changes. */
+  function drawRail(): void {
+    hideTip();
+    railButtons.clear();
+    badgeKeys.clear();
+    rail.replaceChildren();
+    for (const { mod, gap } of railGroups()) {
+      if (gap) rail.append(h('span', 'marxy-l-rule'));
+      if (mod.rail) rail.append(railButton(mod, mod.rail.glyph, pressOf(mod)));
+    }
+    rail.append(h('span', 'marxy-rail-grow'));
+    for (const m of railMods('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
+  }
+  drawRail();
+  const offRail = onRail(() => {
+    if (gone) return;
+    drawRail();
+    view.sync();
   });
-  rail.append(h('span', 'marxy-rail-grow'));
-  for (const m of railMods('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
 
   // ---- panels ----------------------------------------------------------------------------------------------------
   function contextOf(def: PanelDef<any>): PanelContext<any> {
@@ -753,6 +766,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     },
     destroy() {
       gone = true;
+      offRail();
       listening.abort();
       clearTimeout(idle);
       clearTimeout(restTimer);

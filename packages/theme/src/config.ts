@@ -45,6 +45,14 @@ const COMMAND_KEYS = new Set(['name', 'run', 'prints']);
 
 const KIND_KEYS = new Set(['glob', 'is', 'read']);
 
+/**
+ * Every id `rail` may name: the mods with a button in the rail's groups (`apps/desktop/src/mods/registry.ts`), restated
+ * because theme cannot import the app (`mods/rail.test.ts` holds the two equal). Look and Settings stay at the rail's
+ * foot and are not named. `RAIL_GAP` is a rule between groups.
+ */
+export const RAIL_IDS: readonly string[] = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions'];
+export const RAIL_GAP = '-';
+
 /** Most tools a kind's strip shows. */
 export const MAX_STRIP_TOOLS = 4;
 
@@ -105,6 +113,11 @@ export interface Config {
   readonly linuxWeightOffset: number | null;
   /** Valid `[[kind]]` rules in file order; the first that matches a path wins (detectKind's job). */
   readonly kindRules: readonly KindRule[];
+  /**
+   * `rail`: the rail's buttons top to bottom, ids of `RAIL_IDS` and `RAIL_GAP` between groups, with no gap at either end and
+   * none doubled; null when the file does not say, and the rail is the app's own.
+   */
+  readonly rail: readonly string[] | null;
   /** `[strip]`: per kind, the tool ids to show in the strip, in order; a kind not named keeps its own row. Ids are known and at most four. */
   readonly strip: Readonly<Record<string, readonly string[]>>;
   /** The proposals, each on or off (`proposals.ts`); `proposalsNamed` is what the file itself says, for the next write. */
@@ -152,6 +165,7 @@ const DEFAULTS: Config = {
   reviewChanges: false,
   linuxWeightOffset: null,
   kindRules: [],
+  rail: null,
   strip: {},
   proposals: PROPOSAL_DEFAULTS,
   proposalsNamed: {},
@@ -183,6 +197,7 @@ export const KNOWN_KEYS: readonly string[] = [
   'review_changes',
   'linux',
   'kind',
+  'rail',
   'strip',
   'proposals',
   'command',
@@ -307,6 +322,7 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
 
   const unknown = new Set(unknownKeys);
   const kindRules = parseKindRules(raw.kind, ctx.home, warnings, unknown);
+  const rail = parseRail(raw.rail, warnings);
   const strip = parseStrip(raw.strip, warnings);
   const { proposals, named: proposalsNamed } = parseProposals(raw.proposals, warnings);
   const commands = parseCommands(raw.command, warnings, unknown);
@@ -334,6 +350,7 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
       reviewChanges,
       linuxWeightOffset,
       kindRules,
+      rail,
       strip,
       proposals,
       proposalsNamed,
@@ -503,6 +520,33 @@ function parseSyntax(raw: unknown, warnings: string[]): SyntaxConfig {
     }
     if (Object.keys(roles).length > 0) out.langs[k] = roles;
   }
+  return out;
+}
+
+/**
+ * `rail = ["places", "-", "outline", "search"]`. A value that is not a list of strings warns and is ignored; an unknown id
+ * and a second mention warn and are dropped; a gap at either end or after another gap is dropped without a word, since it
+ * draws nothing. An empty list is kept: the reader chose no buttons above Look and Settings.
+ */
+export function parseRail(raw: unknown, warnings: string[]): readonly string[] | null {
+  if (raw === undefined) return null;
+  if (!Array.isArray(raw) || raw.some((v) => typeof v !== 'string')) {
+    warnings.push('rail must be a list of panel names; ignored');
+    return null;
+  }
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const id of raw as string[]) {
+    if (id === RAIL_GAP) {
+      if (out.length > 0 && out[out.length - 1] !== RAIL_GAP) out.push(id);
+    } else if (!RAIL_IDS.includes(id)) warnings.push(`rail: "${id}" is not a panel; skipped`);
+    else if (seen.has(id)) warnings.push(`rail: "${id}" is listed twice; the second skipped`);
+    else {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  if (out[out.length - 1] === RAIL_GAP) out.pop();
   return out;
 }
 

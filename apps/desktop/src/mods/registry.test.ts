@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEFT_PANELS } from '@marxy/core/src/layout/frame-storage.ts';
-import { MODS, modKey, modName, railKey, railMods } from './registry.ts';
+import { modKey, railKey } from './rail.ts';
+import { MODS, modName, railMods } from './registry.ts';
 import type { ModDef } from './types.ts';
 
 const rows: readonly ModDef[] = MODS;
