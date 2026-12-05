@@ -318,7 +318,6 @@ function undo(ctx: PanelContext<TransformsState>): void {
 
 const panel: PanelDef<TransformsState> = {
   id: 'transforms',
-  name: 'Transforms',
   field: true,
   rest: 'Tab comes here. Enter stages, P shows the patch first, U undoes.',
   init: () => ({ q: '', scope: 'whole', fx: { key: '', map: new Map() }, peek: null, drawn: '', commands: null, working: false }),

@@ -53,17 +53,6 @@ export const KEEP_IN: Readonly<Partial<Record<ScopeId, PanelId>>> = {
   lens: 'metadata',
 };
 
-export const PANEL_NAMES: Readonly<Record<PanelId, string>> = {
-  places: 'Places',
-  metadata: 'Metadata',
-  outline: 'Outline',
-  links: 'Links',
-  search: 'Search',
-  transforms: 'Transforms',
-  export: 'Export',
-  versions: 'Versions',
-};
-
 /** The foot's hints for a scope, as [key spec, words]; Tab and Esc are added by the view. */
 export function footHints(scope: ScopeId): readonly (readonly [string, string])[] {
   switch (scope) {
