@@ -258,10 +258,24 @@ run answers the question that sizes it and builds nothing that lands.
 
 `work/reports/<date>-mod-pages/README.md`, bottom line first:
 
-- **The fork.** A mod's page as a viewer over an empty read-only store, or a pane that can hold a page
-  with no store. Which, and what each costs in `pane/`, `document/` and `viewers/`.
-- **What `marxy:` addresses already give.** The sites that test `startsWith('marxy:')`, `isTransient`, the
-  tab row's rules, Back and Forward, sets and pairs, the Line.
+- **What goes when the overlay goes.** `openAppPage` (`frame/app-page.ts`) is a module singleton
+  (`current`), a `role="dialog"` laid on `document.body` that is not a dialog, and a capture-phase `keydown`
+  listener on `document` for Escape: three things `docs/principles.md` says not to add.
+- **The fork, with a third way.** Three shapes exist in the code already. Say which fits each page, and
+  what each costs in `pane/`, `document/` and `viewers/`:
+  1. *A made document*: bytes the app writes, at an address of its own, read by a kind. The Changes and
+     Compare pages are this (`document/scratch.ts`), and so are About and the empty state's passages. A page
+     that is text or rows of text (the Tray? the Reply page?) may need nothing new.
+  2. *A viewer picked by address*: `createViewer` (`viewers/index.ts`) picks a `PaneViewer` for a `marxy:`
+     address before any detection, over a store with no bytes. It gets the whole viewer contract (keys,
+     the head, Outline, Find, crumbs) and the pane's tab, Back and beside. Try this first for the hue test and
+     the folder page.
+  3. *A pane that holds a page with no store.* The largest change; take it only if 1 and 2 fail, and say
+     what failed.
+- **What `marxy:` addresses already give.** `isTransient` (`frame/tabs.ts`) already keeps them out of what
+  is restored; about twenty files test for the prefix, `frame/tab-row.ts` and `frame/window-tabs.ts` most.
+  List them, and say for each whether a mod's page wants the same answer a bundled document gets: the tab
+  row's rules, Back and Forward, sets and pairs, the Line, Save, Find, Export.
 - **The move, in order.** The hue test first (smallest), then the Tray and the Reply page, then the folder
   page (`openAppPage` is called from `frame/hue-test.ts`, `tray/page.ts`, which draws the Tray and the
   Reply page, and `frame/folder-page.ts`). What each needs that the others do not.
