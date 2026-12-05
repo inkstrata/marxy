@@ -112,6 +112,7 @@ function movePartCommand(dir: -1 | 1): Command {
     id: up ? 'change.move-up' : 'change.move-down',
     title: up ? 'Move the part up, past the one before it' : 'Move the part down, past the one after it',
     key: up ? 'Alt+ArrowUp' : 'Alt+ArrowDown',
+    repeats: true,
     group: 'selection',
     // A chord, so the verbs setting is asked here: off, Alt+arrows still only select (selection-nav.ts).
     when: (ctx) => verbsOn() && hasPart(ctx) && changeable(ctx) && moveFromHere(),
@@ -225,6 +226,7 @@ export function changesCommands(): readonly Command[] {
       id: 'change.undo',
       title: 'Undo the last change',
       key: 'u',
+      repeats: true,
       group: 'document',
       when: (ctx) => ready() && historyCanUndo(ctx.document),
       run: (ctx) => undoDocumentEdit(ctx.document),
@@ -233,6 +235,7 @@ export function changesCommands(): readonly Command[] {
       id: 'change.redo',
       title: 'Redo the change',
       key: 'Shift+U',
+      repeats: true,
       group: 'document',
       when: (ctx) => ready() && historyCanRedo(ctx.document),
       run: (ctx) => redoDocumentEdit(ctx.document),

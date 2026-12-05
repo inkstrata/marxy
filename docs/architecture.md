@@ -154,7 +154,7 @@ read, and the card's `checked` row says the rest was not.
 ## Documents, edits and saves
 
 - **One store per path** (`apps/desktop/src/document/store.ts`, registry in `document/registry.ts`). A
-  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its
+  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its snapshot also carries the scale record (`snapshot().scale`, core's `scaleRecord`): bytes, lines and longest line always, blocks, list items, table rows and nodes once the tree is made; counted once per version of the bytes and never forcing a lazy parse, so a feature that wants to know how big a file is reads it there instead of counting again. Its
   transitions (open, reload, apply, commit Source, undo, redo, save, rename, close) run one at a time and
   compute the next state fully before committing it. Two panes showing one file share its store; a Windows
   path names the same file, and so the same store, whatever the case of its letters or its `.` and `..`

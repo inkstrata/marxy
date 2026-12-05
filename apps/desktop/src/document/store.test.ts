@@ -1181,3 +1181,30 @@ test('a save the shell refuses keeps no version: the copy of disk is made only o
   assert.equal((await store.save()).result, 'saved');
   assert.deepEqual(kept, ['one\n'], 'what the save replaced');
 });
+
+test('scale: the snapshot carries the record of its bytes, made once per version and never forcing a lazy parse', async () => {
+  const lazy = lazyStore(recordingIo(), '/repo/x.md', '# a\n\n- b\n- c\n');
+  const first = lazy.snapshot().scale;
+  assert.equal(first.bytes, 13);
+  assert.equal(first.lines, 4);
+  assert.equal(first.nodes, undefined, 'a parse nobody made is not made to count it');
+  assert.equal(lazy.parsed(), false);
+  void lazy.snapshot().ast;
+  const parsedRecord = lazy.snapshot().scale;
+  assert.equal(parsedRecord.listItems, 2);
+  assert.equal(parsedRecord.blocks, 4);
+  assert.equal(lazy.snapshot().scale, parsedRecord, 'the same record for the same version');
+
+  const store = openDocumentStore(recordingIo(), '/repo/n.md', enc.encode('one\n'));
+  const before = store.snapshot().scale;
+  assert.equal(before.bytes, 4);
+  assert.equal(before.blocks, 1);
+  await store.apply({ range: { file: '/repo/n.md', start: 3, end: 3 }, replacement: ' two\n\nthree', label: 'edit' });
+  const after = store.snapshot().scale;
+  assert.equal(after.bytes, 4 + 11);
+  assert.equal(after.blocks, 2);
+  assert.equal(after.longestLine, 7);
+  assert.equal(before.bytes, 4, 'a held snapshot keeps the record of its own version');
+  await store.rename('/repo/m.md');
+  assert.equal(store.snapshot().scale.bytes, after.bytes);
+});
