@@ -344,7 +344,7 @@ test('idle chunks are cut by the elements they bring, read no layout, and leave 
   }
 });
 
-test('a dense Markdown file under a megabyte opened alone is read in slices: first text with the first screens, then the whole page', async () => {
+test('a dense Markdown file under a megabyte opened alone is parsed in the worker and mounted in slices: first text with the first screens, then the whole page', async () => {
   // Bytes say little of what a page costs: 400 KB of short blocks is a quarter of a million elements, and made whole in
   // one task it held the window for seconds before first text. Such a file is parsed, rendered and put in the page in
   // slices even with no other pane on screen.
@@ -366,8 +366,7 @@ test('a dense Markdown file under a megabyte opened alone is read in slices: fir
       return { parsed: parsed?.args[2] ?? null, atFirstText: window.__atFirstText, same: ranges === wholeRanges, children: article.childElementCount };
     });
     const whole = { children: seen.children };
-    const slices = Number(/slices=(\d+)/.exec(seen.parsed ?? '')?.[1] ?? 0);
-    assert.ok(slices > 1, `the parse was made in slices: ${seen.parsed}`);
+    assert.equal(seen.parsed, 'worker', `the parse was made in the worker: ${seen.parsed}`);
     assert.ok(seen.atFirstText > 0 && seen.atFirstText < whole.children, `first text with ${seen.atFirstText} of ${whole.children} blocks`);
     assert.ok(seen.same, 'the article, complete, holds every block of the whole page, in order');
   } finally {

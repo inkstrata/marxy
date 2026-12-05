@@ -234,7 +234,7 @@ those are fewer than 20, when the list says where it stops and the dot stays on 
 field filters every heading. Only the first 4 KB of a line is ever decoded for a heading or an HTML block's
 start, and an HTML block's end is looked for in the bytes, so a line of megabytes costs no more. A paragraph made
 only of link reference definitions is no setext heading. A click on its page, the cursor's keys, find and a row of the Outline never ask for the parse. **Show rendered** (`g r`, the Metadata panel's Reading line, or Read as › Rendered) draws
-the page: a notice says the file's size and that the whole file is parsed first, the parse runs in slices as
+the page: a notice says the file's size and that the whole file is parsed first, the parse runs in the worker (in slices on the page where none can start) as
 any large open's does, and the normal Outline takes over. `g r` again comes back to lines. The choice is kept
 for the path until the app closes, even when the file is closed and opened again, and never written
 (`renderedChosen`); every pane showing it follows. It is refused while any pane holds unsaved changes to the

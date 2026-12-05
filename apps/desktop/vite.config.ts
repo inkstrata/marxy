@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { THEME_FILES, defaultThemeCss, firstThemeCss } from '../../packages/theme/scripts/inline.mjs';
@@ -130,8 +131,21 @@ function pdfjsFallbacks(): Plugin {
   };
 }
 
+/**
+ * `decode-named-character-reference`'s default build, a table lookup that runs anywhere. Its browser build decodes through
+ * `document`, which the parse worker does not have: the import threw, the worker never started and every large file was
+ * parsed on the page. The pre-bundle fixes one build for every importer, so the page takes this one too.
+ */
+function plainEntityDecoder(): string {
+  const require = createRequire(import.meta.url);
+  const from = (pkg: string, via: string): string => require.resolve(pkg, { paths: [via] });
+  const micromark = from('micromark-util-decode-string', from('mdast-util-from-markdown', from('@marxy/core/package.json', dir)));
+  return resolve(dirname(from('decode-named-character-reference', micromark)), 'index.js');
+}
+
 export default defineConfig({
   base: './',
+  resolve: { alias: { 'decode-named-character-reference': plainEntityDecoder() } },
   plugins: [bundleFonts(), inlineDefaultTheme(), shipIndexOnly(), onlyAllowedGrammars(), pdfjsFallbacks()],
   // The demo's bytes (images, a WebP with no extension, a file with no reading) are fetched as files, never parsed as code.
   // pdf.js's CMaps are read as data in the page: the CSP lets the page fetch nothing of its own origin.
