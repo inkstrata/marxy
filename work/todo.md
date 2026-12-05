@@ -41,7 +41,6 @@ investigation behind these rows are in `reports/2026-11-26-release-readiness/`. 
 
 | # | What | Why | Size | Branch |
 | --- | --- | --- | --- | --- |
-| B43 | In a file with mixed CRLF and LF endings, the caret can sit between a line's CR and LF, so End then typing writes `one
 X
 `, End then Backspace turns `one
 ` into `one

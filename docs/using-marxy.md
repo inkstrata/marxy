@@ -50,7 +50,9 @@ Each pane shows its document in one of two modes.
   byte range it came from, so the cursor, copy and edits always name exact bytes.
 - **Source** is a CodeMirror 6 editor over the file's exact text (`source/editor.ts`): line numbers and
   folding for code, wrapping for prose, the file's own line endings and indent, invisible characters
-  and bytes that are not UTF-8 marked and kept. A frame around it shows the encoding, line endings,
+  and bytes that are not UTF-8 marked and kept. In a file whose lines end in both ways, a CR and its LF are one
+  step for the caret and one unit for End, Backspace, Delete and Enter, so a line ending you did not touch stays
+  (`source/line-ending-guard.ts`). A frame around it shows the encoding, line endings,
   indent, size, the caret's line, column and byte, and marks for find hits and notes about the file.
   The column ruler shows only while the column guide is on. A binary file's Source is its hex view.
 
