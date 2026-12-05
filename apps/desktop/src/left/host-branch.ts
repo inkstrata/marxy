@@ -5,6 +5,7 @@ import { el } from '../frame/dom.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import { onWritten } from '../theme/written.ts';
+import { modOf } from '../mods/registry.ts';
 import type { ExtraId } from './types.ts';
 
 export interface BranchContext {
@@ -17,11 +18,6 @@ export interface BranchContext {
 }
 
 export type BranchModule = { mount(body: HTMLElement, ctx: BranchContext): (() => void) | void };
-
-const LOADERS: Readonly<Record<ExtraId, () => Promise<BranchModule>>> = {
-  settings: () => import('../frame/branches/settings.ts'),
-  clip: () => import('../frame/branches/clip.ts'),
-};
 
 export interface HostedBranch {
   /** The branch's body, kept across the panel's draws. */
@@ -52,7 +48,7 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch 
       first.focus({ preventScroll: true });
     } else if (tries > 0) requestAnimationFrame(() => focusNow(tries - 1));
   };
-  const ready = LOADERS[id]().then(
+  const ready = modOf(id).branch!().then(
     (mod) => {
       if (gone) return;
       try {

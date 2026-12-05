@@ -149,7 +149,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot | `left/frame.ts`, `left/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot | `left/frame.ts`, `mods/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |

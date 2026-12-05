@@ -696,7 +696,6 @@ function safe<T>(fn: () => T, fallback: T): T {
 
 const panel: PanelDef<MetadataState> = {
   id: 'metadata',
-  name: 'Metadata',
   rest: 'Tab comes here. J K move, V shows only that part of the page.',
   init: () => ({ memo: new Map(), mtimes: new Map(), statOf: new Map(), heads: new Map(), ladder: new Set(), sizes: new Map() }),
   subject: subjectOf,
