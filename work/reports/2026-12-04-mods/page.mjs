@@ -46,8 +46,7 @@ if (protoAt < 0 || firstAt < 0 || protoAt < firstAt) throw new Error('the report
 const live = o.single
   ? `<iframe title="The prototype" srcdoc="${esc(readFileSync(join(here, 'prototype.html'), 'utf8'))}"></iframe>`
   : '<iframe title="The prototype" src="prototype.html"></iframe>';
-const alone = o.single ? '' : ' <a href="prototype.html">Open it on its own.</a>';
-const proto = `${html.slice(protoAt)}\n<div class="live">${live}</div>\n<p class="unfit">The prototype draws a desktop window and needs a screen at least 1,100 pixels wide.${alone}</p>\n`;
+const proto = `${html.slice(protoAt)}\n<div class="live">${live}</div>\n<p class="unfit">The prototype draws a desktop window and needs a screen at least 1,100 pixels wide.</p>\n`;
 html = html.slice(0, firstAt) + proto + html.slice(firstAt, protoAt);
 
 // Contents, after the opening paragraph.
