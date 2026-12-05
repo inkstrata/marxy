@@ -206,7 +206,7 @@ a CR alone or an LF, as the parse reads it. Verse and the written reading draw e
 bytes, its line ending outside the range; bytes that are not UTF-8 (UTF-16 or UTF-32 by their byte-order
 mark, or a legacy encoding) are decoded as the memory shell decodes a file, the ranges still the file's.
 
-From 5 MiB a log, plain text or code in UTF-8 is read as **Lines** whatever its shape (`linesTier`,
+Plain text (a `.txt`, a README) in UTF-8 from 1 MiB whose Markdown parse cannot be cut into slices (no blank line for 256 KB together, or a link definition anywhere) is read as Lines too, since that parse is one task of about 0.4 s a megabyte; with blank lines it keeps its page until 5 MiB. From 5 MiB a log, plain text or code in UTF-8 is read as **Lines** whatever its shape (`linesTier`,
 `packages/core/src/reading/lines.ts`). The file is indexed once by where each line begins and ends in its
 bytes, and a line is decoded from its bytes only when it is drawn: Read keeps the lines on screen and a
 screen either side on the page, between two gaps that stand for the rest, and draws others as the page
