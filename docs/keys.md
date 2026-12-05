@@ -14,7 +14,7 @@ gathered by `commands()` in `commands/index.ts`), the pane chords (`PANE_CHORDS`
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
-act. A few Source chords are written with `Ctrl` and exist on macOS only.
+act. A held key runs its command once, so `d` held removes one part. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only.
 
 ## The cursor
 
@@ -87,7 +87,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+E | switch between Read and Source; the caret is in the editor, at the reading line or where it was left |
 | `g r` | Markdown from 5 MB: show rendered (the whole page, parsed first), or again back to lines |
 | Mod+1 / Mod+2 / Mod+3 | Read / Read and Source side by side / Source |
-| Mod+[ , Alt+← / Mod+] , Alt+→ | back / forward |
+| Mod+[ , Alt+← / Mod+] , Alt+→ | back / forward in the focused pane, the head buttons' history |
 | Mod+\ | the page alone (hide rail, drawer and tabs) |
 | F11 (Windows and Linux; macOS keeps it for the system) | full screen: the window fills the screen and the page is alone; F11 again, or Esc when nothing else wants it, leaves |
 | Mod+Alt+\ / Mod+Shift+\ | open beside / close the pane |

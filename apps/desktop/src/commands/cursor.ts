@@ -32,6 +32,7 @@ function move(id: string, title: string, key: string, to: CursorMove): Command {
     id,
     title,
     key,
+    repeats: true,
     group: 'selection',
     when: ready,
     run: async () => {

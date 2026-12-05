@@ -14,80 +14,93 @@ import { pushAll } from '@marxy/core/src/util/spread.ts';
 /** How often a running parse asks whether it is still wanted. */
 const CHECK_MS = 50;
 
-let unusable = false;
-
-/** Whether a parse can be made in a worker here: false where there is no Worker, or one already failed to start. */
-export function parseWorkerAvailable(): boolean {
-  return !unusable && typeof Worker !== 'undefined';
-}
-
 type Reply = { readonly id: number } & ({ readonly piece: HandoffPiece } | { readonly failed: string });
 
-let nextId = 1;
+/** The session's give-up flag and the id of the next parse, held by the one worker parser made below. */
+function createWorkerParser() {
+  let unusable = false;
+  let nextId = 1;
 
-/**
- * `parseMarkdown(bytes, { file })`, made in a worker. Rejects with `Abandoned` once `aborted()` is true; resolves 'none'
- * when no worker could make it, for the caller to parse on this thread.
- */
-export function parseInWorker(bytes: Uint8Array, file: string, aborted: () => boolean): Promise<Document | 'none'> {
-  if (!parseWorkerAvailable()) return Promise.resolve('none');
-  let worker: Worker;
-  try {
-    worker = new Worker(new URL('./parse.worker.ts', import.meta.url), { type: 'module' });
-  } catch (error) {
-    gaveUp(String(error));
-    return Promise.resolve('none');
+  /** Whether a parse can be made in a worker here: false where there is no Worker, or one already failed to start. */
+  function available(): boolean {
+    return !unusable && typeof Worker !== 'undefined';
   }
-  const id = nextId++;
-  return new Promise((resolve, reject) => {
-    let head: DocumentHead | undefined;
-    const blocks: Block[] = [];
-    let heard = false;
-    const end = (): void => {
-      clearInterval(watch);
-      worker.terminate();
-    };
-    const watch = setInterval(() => {
-      if (!aborted()) return;
-      end();
-      reject(new Abandoned());
-    }, CHECK_MS);
-    worker.onmessage = (event: MessageEvent<Reply>) => {
-      const reply = event.data;
-      if (reply.id !== id) return;
-      heard = true;
-      if (aborted()) {
+
+  /**
+   * `parseMarkdown(bytes, { file })`, made in a worker. Rejects with `Abandoned` once `aborted()` is true; resolves 'none'
+   * when no worker could make it, for the caller to parse on this thread.
+   */
+  function parse(bytes: Uint8Array, file: string, aborted: () => boolean): Promise<Document | 'none'> {
+    if (!available()) return Promise.resolve('none');
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./parse.worker.ts', import.meta.url), { type: 'module' });
+    } catch (error) {
+      gaveUp(String(error));
+      return Promise.resolve('none');
+    }
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      let head: DocumentHead | undefined;
+      const blocks: Block[] = [];
+      let heard = false;
+      const end = (): void => {
+        clearInterval(watch);
+        worker.terminate();
+      };
+      const watch = setInterval(() => {
+        if (!aborted()) return;
         end();
         reject(new Abandoned());
-        return;
-      }
-      if ('failed' in reply) {
+      }, CHECK_MS);
+      worker.onmessage = (event: MessageEvent<Reply>) => {
+        const reply = event.data;
+        if (reply.id !== id) return;
+        heard = true;
+        if (aborted()) {
+          end();
+          reject(new Abandoned());
+          return;
+        }
+        if ('failed' in reply) {
+          end();
+          console.warn(`marxy: the parse worker failed (${reply.failed}); parsing on the page`);
+          resolve('none');
+          return;
+        }
+        const { piece } = reply;
+        if ('head' in piece) head = piece.head;
+        else if ('blocks' in piece) pushAll(blocks, piece.blocks);
+        else {
+          end();
+          resolve(documentFromHandoff(head!, blocks, piece.notes, bytes));
+        }
+      };
+      // A worker that cannot load is given up on for the session; one that broke after it answered is this parse's alone.
+      worker.onerror = (event) => {
+        event.preventDefault();
         end();
-        console.warn(`marxy: the parse worker failed (${reply.failed}); parsing on the page`);
+        if (!heard) gaveUp(event.message);
         resolve('none');
-        return;
-      }
-      const { piece } = reply;
-      if ('head' in piece) head = piece.head;
-      else if ('blocks' in piece) pushAll(blocks, piece.blocks);
-      else {
-        end();
-        resolve(documentFromHandoff(head!, blocks, piece.notes, bytes));
-      }
-    };
-    // A worker that cannot load is given up on for the session; one that broke after it answered is this parse's alone.
-    worker.onerror = (event) => {
-      event.preventDefault();
-      end();
-      if (!heard) gaveUp(event.message);
-      resolve('none');
-    };
-    worker.postMessage({ id, bytes, file });
-  });
+      };
+      worker.postMessage({ id, bytes, file });
+    });
+  }
+
+  function gaveUp(reason: string): void {
+    if (unusable) return;
+    unusable = true;
+    console.warn(`marxy: large Markdown is parsed on the page: the parse worker could not start${reason ? ` (${reason})` : ''}`);
+  }
+
+  return { available, parse };
 }
 
-function gaveUp(reason: string): void {
-  if (unusable) return;
-  unusable = true;
-  console.warn(`marxy: large Markdown is parsed on the page: the parse worker could not start${reason ? ` (${reason})` : ''}`);
-}
+const workerParser = createWorkerParser();
+
+/** Whether a parse can be made in a worker here: false where there is no Worker, or one already failed to start. */
+export const parseWorkerAvailable = (): boolean => workerParser.available();
+
+/** `parseMarkdown(bytes, { file })`, made in a worker; 'none' where none could make it. Rejects with `Abandoned`. */
+export const parseInWorker = (bytes: Uint8Array, file: string, aborted: () => boolean): Promise<Document | 'none'> =>
+  workerParser.parse(bytes, file, aborted);
