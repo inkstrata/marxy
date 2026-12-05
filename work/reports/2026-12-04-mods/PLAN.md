@@ -9,7 +9,8 @@ pull request.
 
 - **One pull request per stage, in the spec's order, each leaving the app whole.** This run takes four
   pieces: stage 1 (the registry), stage 2 (the rail's order from `config.toml`), stage 5 (the Foot), then a
-  spike for stage 3 (real pages) that ends in a report, not a build. Stages 4 and 6 are not in this run.
+  spike for stage 3 (real pages) that ends in a report, not a build. Stages 3, 4 and 6 themselves are not
+  in this run; "After this run" lists them as nine pull requests in order.
 - **The spec's recommended answers stand in for the seven decisions.** The owner asked for the build
   without ruling on them, so each pull request is where a decision is taken: merging it accepts the
   assumption it names, and declining it loses nothing before it.
@@ -284,13 +285,26 @@ run answers the question that sizes it and builds nothing that lands.
 - **Sizes** by pull request, and what the tracker's Q3 (layering) and Q2 (one key router) would make
   cheaper if they came first.
 
-## Not in this run
+## After this run
 
-- **Stage 4, the Side's rule.** After stage 3. It touches what the tracker's Q2 touches, and "a panel in
-  the Side" is an open decision.
-- **Stage 6, a new mod.** Git or Backup is the owner's choice. It brings `mods = { … }` and the first place
-  the reader meets the name.
-- **The Studio.** It moves last or not at all.
+Not in this run, and not to be started without the owner. The order they would come in, each row a pull
+request of its own:
+
+| # | Piece | What it is | Waits for |
+| --- | --- | --- | --- |
+| 1 | Pages: the mechanism | the shape the spike chose, with the hue test as the first real page | the owner on real pages, with the spike's report in hand |
+| 2 | Pages: the Tray and the Reply page | each a tab with Back, able to stand beside | 1 |
+| 3 | Pages: the folder page | a tab, Back, and a file opened beside it; `openAppPage` goes | 2 |
+| 4 | The Side: one owner | what is beside, which of the four relations it has, who holds it, Esc gives it back. The reader's split and Read beside Source go through it first, with nothing visible changed. It starts by finding out what a window too narrow to split does today, which the spec did not check | 3; best after the tracker's Q2 (one key router), since it decides who has the keyboard |
+| 5 | The Side: Changes and Compare | they go through it, and their head says what it is and whose | 4 |
+| 6 | The Side: a transform's result | it stands in the Side with Apply and Discard, in place of the sheet | 4; drawn for the owner first, since it changes how a transform is confirmed |
+| 7 | The Side: an archive's entry | it moves from inside the archive's page to the Side, asked for through `PaneViewer` | 4 |
+| 8 | The Side: a panel | Metadata beside Outline | the owner's decision, made knowing why the panel of cards was retired |
+| 9 | A new mod | Git or Backup, built only from the contract. `mods = { … }` and its Settings heading arrive here: the first place the reader meets the name | the owner's choice of mod and of name; 1 to 5 |
+| | The Studio | moves last, or not at all | |
+
+The tracker's Q3 (front-end layering) makes 1 to 3 cheaper if it comes first: a mod's page is given what
+it needs instead of reaching for `appHandle()`.
 
 ## Progress
 
