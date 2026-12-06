@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { byteScale, parseScale, scaleRecord } from './record.ts';
+import { NODE_BUDGET } from './budget.ts';
+import { renderDocumentSafeHtml } from '../render/index.ts';
 import { indexLines } from '../reading/lines.ts';
 import { parseMarkdown } from '../parse/parse.ts';
 
@@ -62,7 +64,7 @@ test('the parse facts count blocks, list items, table rows and nodes', () => {
   // heading, paragraph, list, nested list, three item paragraphs, table, blockquote, its paragraph, code block
   assert.equal(got.blocks, 11);
   assert.ok(got.nodes > got.blocks + got.listItems + got.tableRows);
-  assert.deepEqual(parseScale(parseMarkdown(new Uint8Array(), { file: 'a.md' })), { blocks: 0, listItems: 0, tableRows: 0, nodes: 0 });
+  assert.deepEqual(parseScale(parseMarkdown(new Uint8Array(), { file: 'a.md' })), { blocks: 0, listItems: 0, tableRows: 0, nodes: 0, predictedNodes: 0 });
 });
 
 test('a deeply nested list is counted without recursing', () => {
@@ -75,4 +77,44 @@ test('the record has the parse facts only when a parse is given', () => {
   const bytes = enc('# a\n');
   assert.equal('blocks' in scaleRecord(bytes), false);
   assert.equal(scaleRecord(bytes, parseMarkdown(bytes, { file: 'a.md' })).blocks, 1);
+});
+
+// What a browser would hold under the article for rendered HTML: elements plus non-empty text runs, whitespace included.
+function domNodesOf(html: string): number {
+  let n = 0;
+  for (const part of html.split(/(<[^>]*>)/)) {
+    if (part === '') continue;
+    if (part.startsWith('<')) {
+      if (!part.startsWith('</')) n++;
+    } else n++;
+  }
+  return n;
+}
+
+test('the predicted node count is close to the nodes the rendered page holds, and counts what is in the tree', () => {
+  const md = '# T\n\npara *em* **s** ~~x~~ `c` [l](u)\nsoft\n\n- a\n- [x] b\n  - c\n\n1. o\n\n| h | h |\n| - | - |\n| 1 | 2 |\n\n> quote\n\n```js\ncode\n```\n\n---\n\nlast\n';
+  const doc = parseMarkdown(enc(md), { file: 'a.md' });
+  const predicted = parseScale(doc).predictedNodes;
+  const html = renderDocumentSafeHtml(doc);
+  const actual = domNodesOf(typeof html === 'string' ? html : (html as { html: string }).html);
+  assert.ok(Math.abs(predicted - actual) <= actual * 0.2, `predicted ${predicted}, rendered ${actual}`);
+});
+
+test('more of the same prose predicts proportionally more nodes, and an empty file none', () => {
+  const para = 'word *em* word `c` word\n\n';
+  const one = parseScale(parseMarkdown(enc(para.repeat(100)), { file: 'a.md' })).predictedNodes;
+  const two = parseScale(parseMarkdown(enc(para.repeat(200)), { file: 'a.md' })).predictedNodes;
+  assert.equal(two, one * 2);
+  assert.equal(parseScale(parseMarkdown(new Uint8Array(), { file: 'a.md' })).predictedNodes, 0);
+});
+
+test('the budget is 10,000 and a page of that many paragraphs is predicted over it, and half as many under it', () => {
+  assert.equal(NODE_BUDGET, 10_000);
+  const md = 'one two three\n\n'.repeat(NODE_BUDGET / 2);
+  assert.ok(parseScale(parseMarkdown(enc(md), { file: 'a.md' })).predictedNodes > NODE_BUDGET);
+});
+
+test('a page well under the budget is predicted under it', () => {
+  const md = 'one two three\n\n'.repeat(NODE_BUDGET / 6);
+  assert.ok(parseScale(parseMarkdown(enc(md), { file: 'a.md' })).predictedNodes < NODE_BUDGET);
 });

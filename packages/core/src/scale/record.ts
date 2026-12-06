@@ -27,6 +27,12 @@ export interface ParseScale {
   readonly tableRows: number;
   /** Every node of the tree, blocks and inlines, not counting the document itself. */
   readonly nodes: number;
+  /**
+   * The nodes the page will hold under its article once the parse is rendered, elements and text nodes both, counted from
+   * the tree before anything is mounted (the line breaks the renderer writes between blocks included, the spans the
+   * typesetter adds later not). A prediction, not a measurement: the figure to compare with `NODE_BUDGET`.
+   */
+  readonly predictedNodes: number;
 }
 
 /** The record a store holds for one version of the bytes: the byte facts always, the parse facts once the file has been parsed. */
@@ -66,11 +72,13 @@ export function parseScale(doc: Document): ParseScale {
   let listItems = 0;
   let tableRows = 0;
   let nodes = 0;
+  let predicted = doc.children.length; // the line break the renderer writes after each top-level block
   const stack: Node[] = [];
   for (const child of doc.children) stack.push(child);
   while (stack.length > 0) {
     const node = stack.pop()!;
     nodes++;
+    predicted += renderedNodes(node);
     switch (node.type) {
       case 'listItem':
         listItems++;
@@ -97,7 +105,50 @@ export function parseScale(doc: Document): ParseScale {
     const kids = node.children;
     if (kids) for (const kid of kids) stack.push(kid); // scale: the tree's own children, each visited once
   }
-  return { blocks, listItems, tableRows, nodes };
+  return { blocks, listItems, tableRows, nodes, predictedNodes: predicted };
+}
+
+/**
+ * The DOM nodes one syntax node gives when rendered, not counting its children: its element or elements, its own text, and
+ * the line breaks the renderer writes inside a container. Adjacent text is one text node, so a soft break adds none.
+ */
+function renderedNodes(node: Node): number {
+  switch (node.type) {
+    case 'text':
+    case 'heading':
+    case 'paragraph':
+    case 'listItem':
+    case 'thematicBreak':
+    case 'emphasis':
+    case 'strong':
+    case 'strikethrough':
+    case 'link':
+    case 'image':
+    case 'html':
+    case 'htmlBlock':
+    case 'hardBreak':
+    case 'taskMarker':
+      return 1;
+    case 'code':
+    case 'mathInline':
+    case 'blockquote':
+    case 'list':
+    case 'tableRow':
+    case 'tableCell':
+      return 2; // an element and its text (inline code), or an element and a line break (a container)
+    case 'codeBlock':
+    case 'mathBlock':
+    case 'footnoteReference':
+      return 3; // pre, code, text; sup, a, text
+    case 'table':
+      return 5; // table, thead, tbody and their line breaks
+    case 'footnoteDefinition':
+      return 4; // an item of the notes list, its back link, the link's text and a line break
+    case 'frontmatter':
+      return 3; // the head's list; its entries are not counted
+    default:
+      return 0; // a soft break, and a kind the renderer does not draw
+  }
 }
 
 /** The record for `bytes`, with the parse facts when `doc` (the parse of exactly these bytes) is given. */
