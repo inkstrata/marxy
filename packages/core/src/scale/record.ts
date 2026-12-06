@@ -30,7 +30,8 @@ export interface ParseScale {
   /**
    * The nodes the page will hold under its article once the parse is rendered, elements and text nodes both, counted from
    * the tree before anything is mounted (the line breaks the renderer writes between blocks included, the spans the
-   * typesetter adds later not). A prediction, not a measurement: the figure to compare with `NODE_BUDGET`.
+   * typesetter adds later not). A prediction, not a measurement: the figure to compare with `NODE_BUDGET`. Raw HTML blocks count as one
+   * node and front matter entries as none, so a page made of them is under-predicted.
    */
   readonly predictedNodes: number;
 }
@@ -103,14 +104,23 @@ export function parseScale(doc: Document): ParseScale {
         break;
     }
     const kids = node.children;
-    if (kids) for (const kid of kids) stack.push(kid); // scale: the tree's own children, each visited once
+    if (kids) {
+      for (let i = 0; i < kids.length; i++) {
+        const kid = kids[i]!;
+        // Lines of a wrapped paragraph are one text node in the page: a text after a soft break that follows text adds none,
+        // and a soft break between two things that are not text is a text node of its own.
+        if (kid.type === 'text' && i >= 2 && kids[i - 1]!.type === 'softBreak' && kids[i - 2]!.type === 'text') predicted--;
+        else if (kid.type === 'softBreak' && (i === 0 || kids[i - 1]!.type !== 'text') && (i + 1 >= kids.length || kids[i + 1]!.type !== 'text')) predicted++;
+        stack.push(kid);
+      }
+    } // scale: the tree's own children, each visited once
   }
   return { blocks, listItems, tableRows, nodes, predictedNodes: predicted };
 }
 
 /**
  * The DOM nodes one syntax node gives when rendered, not counting its children: its element or elements, its own text, and
- * the line breaks the renderer writes inside a container. Adjacent text is one text node, so a soft break adds none.
+ * the line breaks the renderer writes inside a container. A soft break adds none here (the line of text around it is one text node; the walk adjusts for that).
  */
 function renderedNodes(node: Node): number {
   switch (node.type) {
@@ -131,15 +141,15 @@ function renderedNodes(node: Node): number {
       return 1;
     case 'code':
     case 'mathInline':
-    case 'blockquote':
     case 'list':
     case 'tableRow':
     case 'tableCell':
       return 2; // an element and its text (inline code), or an element and a line break (a container)
+    case 'blockquote':
     case 'codeBlock':
     case 'mathBlock':
     case 'footnoteReference':
-      return 3; // pre, code, text; sup, a, text
+      return 3; // pre, code, text; sup, a, text; a quote and the line breaks before and after its blocks
     case 'table':
       return 5; // table, thead, tbody and their line breaks
     case 'footnoteDefinition':

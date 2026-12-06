@@ -118,3 +118,28 @@ test('a page well under the budget is predicted under it', () => {
   const md = 'one two three\n\n'.repeat(NODE_BUDGET / 6);
   assert.ok(parseScale(parseMarkdown(enc(md), { file: 'a.md' })).predictedNodes < NODE_BUDGET);
 });
+
+function compare(md: string): { predicted: number; actual: number } {
+  const doc = parseMarkdown(enc(md), { file: 'a.md' });
+  const html = renderDocumentSafeHtml(doc);
+  return { predicted: parseScale(doc).predictedNodes, actual: domNodesOf(typeof html === 'string' ? html : (html as { html: string }).html) };
+}
+
+test('a hard-wrapped paragraph is one text node however many lines it has', () => {
+  const wrapped = compare('a b c d\ne f g h\ni j k l\nm n o p\n');
+  const flat = compare('a b c d e f g h i j k l m n o p\n');
+  assert.equal(wrapped.predicted, flat.predicted);
+  const prose = compare(('lorem ipsum dolor sit amet consectetur\nadipiscing elit sed do eiusmod tempor\nincididunt ut labore et dolore magna\n\n').repeat(50));
+  assert.ok(Math.abs(prose.predicted - prose.actual) <= prose.actual * 0.05, `predicted ${prose.predicted}, rendered ${prose.actual}`);
+  const broken = compare('*a*\n*b*\n');
+  assert.ok(Math.abs(broken.predicted - broken.actual) <= 1, `predicted ${broken.predicted}, rendered ${broken.actual}`);
+});
+
+test('tables, lists and quotes are predicted closely, so a weaker weight for a container fails', () => {
+  const table = compare('| a | b | c |\n| - | - | - |\n' + '| 1 | 2 | 3 |\n'.repeat(200));
+  assert.ok(Math.abs(table.predicted - table.actual) <= table.actual * 0.1, `table: predicted ${table.predicted}, rendered ${table.actual}`);
+  const list = compare('- one\n- two\n  - three\n'.repeat(100));
+  assert.ok(Math.abs(list.predicted - list.actual) <= list.actual * 0.1, `list: predicted ${list.predicted}, rendered ${list.actual}`);
+  const quote = compare('> one `c`\n\n'.repeat(100));
+  assert.ok(Math.abs(quote.predicted - quote.actual) <= quote.actual * 0.1, `quote: predicted ${quote.predicted}, rendered ${quote.actual}`);
+});
