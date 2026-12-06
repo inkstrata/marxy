@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 5, 08:56 PT. Week of 2026-11-27.
+Updated Dec 6, 01:02 PT. Week of 2026-11-27.
 
 ## Last runs
-- night: night-20261205-0830: queue unknown (not read), ready rows unknown, hunt yield 0 confirmed, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-05-night.md))
-- day: day-20261205-0849: queue 1 unstarted (L27, waits on L21), ready rows 16, hunt yield none, stopped: queue not startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-05-day.md))
-- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
-- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
-- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
+- night: night-20261206-0829: queue 0 unstarted, ready rows 15, hunt yield 0 confirmed, stopped: queue empty (top-up not taken, small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-06-night.md))
+- day: day-20261205-0849: queue 1 unstarted (L27, waits on L21), ready rows 16, hunt yield none, stopped: queue not startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-05-day.md))
+- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
+- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
+- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
 ## Asks
 none
@@ -20,7 +20,7 @@ none
 - 6 The palette, the outline and Transforms read the store's parse instea... (M): merged #856
 - 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): merged #855
 - 8 The scale record's store half: the store builds the record at open an... (M): merged #860
-- 9 The node budget constant and the parse's node prediction wired into t... (S): not started
+- 9 The node budget constant and the parse's node prediction wired into t... (S): PR #878 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 - 10 Find, select all and copy over the model's per-block text cache, fold... (M): PR #861 open (no approval of the current head; labelled hold)
 
 ## Changelog
@@ -43,14 +43,6 @@ none
 - #869 fix(find): a typed space matches a line break in the page text
 **2026-12-02**
 - #856 fix(parse): read the store's parse in the changelog tools, outline move and Transforms on a BOM file
-**2026-11-28**
-- #852 feat(auto): start a Marxy run now, by asking
-- #848 docs(work): bug hunt 05: 12 findings, 7 rows
-- #845 feat(core): the page as a byte model
-- #849 docs(work): bug hunt 06: 32 findings, 14 rows
-- #851 plan(week): re-plan 2026-11-27 for the hunts' data-loss rows
-- #847 feat(theme): Indigo, an indigo night with warm text and periwinkle links, Chalk by day
-- #850 feat(auto): the owner's asks: ad hoc issues built, reviewed and gate-merged alongside the queue
 
 ## Waiting for you
 - Decisions to tick in the plan: #862
@@ -64,13 +56,13 @@ none
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 10h ago
+- main CI: success, 26h ago
 - windows: no data yet
-- macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 5d ago
+- last cleanup macos: 6d ago
 
 ## Budget
 - last usage reading: 0m ago
-- automation this week: 0% of the weekly limit
+- automation this week: 1% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
