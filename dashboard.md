@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 6, 08:52 PT. Week of 2026-11-27.
+Updated Dec 7, 01:27 PT. Week of 2026-11-27.
 
 ## Last runs
-- night: night-20261206-0829: queue 0 unstarted, ready rows 15, hunt yield 0 confirmed, stopped: queue empty (top-up not taken, small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-06-night.md))
-- day: day-20261206-0849: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: queue empty, allowance small (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-06-day.md))
-- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
-- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
-- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
+- night: night-20261207-0029: queue 3 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: small allowance (one piece) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-07-night.md))
+- day: day-20261206-0849: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: queue empty, allowance small (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-06-day.md))
+- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
+- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
+- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
 ## Asks
 none
@@ -49,20 +49,19 @@ none
 - PR #876 docs(work): what real pages would cost, read from the code: labelled hold
 - PR #870 docs(work): mods, a design: one shape for Marxy's features,...: labelled hold
 - PR #866 fix(auto): Osiris tasks start auto.mjs through run.cmd, so...: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/osiris.ps1, sc...
-- PR #862 plan(week): 2026-12-04: plan has no intake
 - PR #861 fix(find): select all copies the whole file's bytes; find c...: labelled hold
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 34h ago
+- main CI: success, 2d ago
 - windows: no data yet
-- macos: ok, 6h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 23h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 6d ago
+- last cleanup macos: 7d ago
 
 ## Budget
-- last usage reading: 2m ago
-- automation this week: 15% of the weekly limit
+- last usage reading: 7m ago
+- automation this week: 23% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
