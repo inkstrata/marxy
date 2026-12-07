@@ -168,6 +168,9 @@ read, and the card's `checked` row says the rest was not.
   (`view/rendered-view.ts`), so a return does not render it again. The store's parse is the only parse of
   the file: a panel that reads structure (Transforms' counts, Links' written paths, the Line's transforms, Copy
   as) borrows it (`textParse`, or `snapshot().ast` with its own text) and does not parse the bytes again.
+  Core's transforms read an LF copy without a byte-order mark; for a file that is not already that, the Transform
+  commands and Copy as take `transformParse`, the store's parse with its offsets and line ends restated for
+  the copy (`parse/lf-copy.ts` in core).
   Transforms works its counts out in short pieces after the list is drawn, and Links keeps what a
   version of the text says, so another file opening only places the links again. Closing
   tells the views at once, but what is held for the file (its encoding, the shell's record of the last

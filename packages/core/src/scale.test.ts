@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { byteModelOf, createByteModel } from './position/byte-model.ts';
 import { createBuffer, splice } from './buffer/buffer.ts';
 import { diffLines } from './diff/lines.ts';
+import { lfParseOf } from './parse/lf-copy.ts';
 import { parseMarkdown } from './parse/parse.ts';
 import { reparseMarkdown } from './parse/reparse.ts';
 import { BLOCKS } from './parse/testing/structured.ts';
@@ -88,6 +89,14 @@ test('one small edit near the end of a long page is reparsed in no more than lin
     return { before, after, previous: parseMarkdown(before, { file: 'big.md' }) };
   };
   holds('reparse after an append', (runs) => growth(make, ({ before, after, previous }) => reparseMarkdown(previous, before, after, { file: 'big.md' }), { small: SMALL, runs }));
+});
+
+test('a parse is restated for the LF copy of a file with CR line ends in linear time', () => {
+  const make = (n: number) => {
+    const bytes = enc(MARKDOWN.blocks!(n).replace(/\n/g, '\r\n'));
+    return { bytes, ast: parseMarkdown(bytes, { file: 'big.md' }) };
+  };
+  holds('lfParseOf', (runs) => growth(make, ({ bytes, ast }) => lfParseOf(bytes, ast), { small: SMALL, runs }));
 });
 
 test('a buffer is made and spliced in linear time', () => {
