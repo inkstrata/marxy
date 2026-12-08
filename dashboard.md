@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 8, 02:26 PT. Week of 2026-12-04.
+Updated Dec 8, 09:54 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261208-0030: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: owner is using Claude, and the night's allowance is... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-08-night.md))
-- day: day-20261207-0849: queue 1 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: not allowed: a new block would reach the owner window (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-07-day.md))
+- day: day-20261208-0849: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: the run's allowance went to one fix and its review (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-08-day.md))
 - now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
@@ -15,12 +15,18 @@ none
 - 1 The tick and nightly tasks run their command: `osiris.ps1` registers... (S): not started
 - 2 The node budget constant and the parse's node prediction wired into t... (S): merged #878
 - 3 The rest of one parse per version: `commands/transform.ts` and `comma... (S): merged #879
-- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (no approval of the current head; ci has not passed)
+- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (ready to merge)
 - 5 The parse worker starts in the browser build (worker bundle resolved... (S): not started
 - 6 One history for Back and Forward that the keys and the head's buttons... (S): not started
 
 ## Changelog
 **2026-12-08**
+- #861 fix(find): select all copies the whole file's bytes; find counts again after KaTeX and the code pass
+- #883 fix(links): an anchor lands on any heading's own id, percent-encoded or not
+- #885 docs(work): the explorer, a design: Finder's column view over the whole disk, with a prototype
+- #876 docs(work): what real pages would cost, read from the code
+- #881 docs(work): mods, what comes next: an idea pass
+- #870 docs(work): mods, a design: one shape for Marxy's features, names for the five places, a prototype
 - #880 feat(linux): open files from the desktop and install for one user
 - #875 feat(rail): order, group and leave out the rail's buttons with rail in config.toml
 - #877 feat(foot): the pane draws a viewer's strip under its page
@@ -51,23 +57,21 @@ none
 - #856 fix(parse): read the store's parse in the changelog tools, outline move and Transforms on a BOM file
 
 ## Waiting for you
-- PR #883 fix(links): an anchor lands on any heading's own id, percen...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/policy.ts, packages/core...
-- PR #881 docs(work): mods, what comes next: an idea pass: labelled hold
-- PR #876 docs(work): what real pages would cost, read from the code: labelled hold
-- PR #870 docs(work): mods, a design: one shape for Marxy's features,...: labelled hold
-- PR #861 fix(find): select all copies the whole file's bytes; find c...: labelled hold
+- PR #887 feat(auto): the owner can tell an agent to merge, and the g...: waits for the owner: CODEOWNERS paths AGENTS.md, docs/working.md, scripts/auto/README.md...
+- R23 The explorer's nine decisions: where it sits (the folder page rebuilt in columns, as Places' page),...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
+- R21 Decide the mods design, one pull request at a time. The build started on 2026-12-04 on the spec's r...
 
 ## Health
-- main CI: pending, 5m ago
+- main CI: success, 3h ago
 - windows: no data yet
-- macos: ok, verify ok, 3h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: inconclusive (slept), verify failed, 2h ago, inconclusive: slept
 - linux: no data yet
-- last cleanup macos: 3h ago
+- last cleanup macos: 10h ago
 
 ## Budget
-- last usage reading: 1h ago
-- automation this week: 31% of the weekly limit
+- last usage reading: 0m ago
+- automation this week: 35% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
