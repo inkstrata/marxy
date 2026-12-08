@@ -1,29 +1,35 @@
 # Marxy dashboard
-Updated Dec 7, 09:09 PT. Week of 2026-11-27.
+Updated Dec 8, 02:26 PT. Week of 2026-12-04.
 
 ## Last runs
-- night: night-20261207-0029: queue 3 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: small allowance (one piece) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-07-night.md))
-- day: day-20261207-0849: queue 1 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: not allowed: a new block would reach the owner window (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-07-day.md))
-- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
-- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
-- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
+- night: night-20261208-0030: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: owner is using Claude, and the night's allowance is... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-08-night.md))
+- day: day-20261207-0849: queue 1 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: not allowed: a new block would reach the owner window (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-07-day.md))
+- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
+- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
+- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
 ## Asks
 none
 
 ## Next up
-- 1 The geometry table's core as a pure byte model: one record per top-le... (M): merged #845
-- 2 The rest of slice 4: `carriesMarkdown` linear per line, and lines cou... (S): merged #846
-- 3 The weekly clean keeps untracked, non-ignored work under `dist`, `tar... (S): merged #858
-- 4 Mixed CRLF and LF endings: the caret never rests between a CR and its... (M): merged #853
-- 5 The byte map's checkpoints start at a character start in single-byte... (S): merged #854
-- 6 The palette, the outline and Transforms read the store's parse instea... (M): merged #856
-- 7 The merge gate reads markers strictly: run and model required, `>=` f... (S): merged #855
-- 8 The scale record's store half: the store builds the record at open an... (M): merged #860
-- 9 The node budget constant and the parse's node prediction wired into t... (S): PR #878 open (ready to merge)
-- 10 Find, select all and copy over the model's per-block text cache, fold... (M): PR #861 open (no approval of the current head; labelled hold)
+- 1 The tick and nightly tasks run their command: `osiris.ps1` registers... (S): not started
+- 2 The node budget constant and the parse's node prediction wired into t... (S): merged #878
+- 3 The rest of one parse per version: `commands/transform.ts` and `comma... (S): merged #879
+- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (no approval of the current head; ci has not passed)
+- 5 The parse worker starts in the browser build (worker bundle resolved... (S): not started
+- 6 One history for Back and Forward that the keys and the head's buttons... (S): not started
 
 ## Changelog
+**2026-12-08**
+- #880 feat(linux): open files from the desktop and install for one user
+- #875 feat(rail): order, group and leave out the rail's buttons with rail in config.toml
+- #877 feat(foot): the pane draws a viewer's strip under its page
+- #866 fix(auto): Osiris tasks start auto.mjs through run.cmd, so they run again
+- #882 fix(view): a file opened for the first time starts at its top
+- #862 plan(week): 2026-12-04
+- #878 feat(scale): node budget and predicted page nodes
+- #879 fix(transforms): no second parse for a file with a byte-order mark or CR line ends
+- #874 refactor(mods): one table for the rail, its tips, the drawer's heads, commands and chords
 **2026-12-04**
 - #854 fix(encoding): map file bytes past 4 KB to the right character
 - #871 fix(startup): a system open naming several files opens each of them
@@ -45,23 +51,23 @@ none
 - #856 fix(parse): read the store's parse in the changelog tools, outline move and Transforms on a BOM file
 
 ## Waiting for you
-- Decisions to tick in the plan: #862
+- PR #883 fix(links): an anchor lands on any heading's own id, percen...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/policy.ts, packages/core...
+- PR #881 docs(work): mods, what comes next: an idea pass: labelled hold
 - PR #876 docs(work): what real pages would cost, read from the code: labelled hold
 - PR #870 docs(work): mods, a design: one shape for Marxy's features,...: labelled hold
-- PR #866 fix(auto): Osiris tasks start auto.mjs through run.cmd, so...: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/osiris.ps1, sc...
 - PR #861 fix(find): select all copies the whole file's bytes; find c...: labelled hold
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 
 ## Health
-- main CI: success, 2d ago
+- main CI: pending, 5m ago
 - windows: no data yet
-- macos: ok, 31h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify ok, 3h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 7d ago
+- last cleanup macos: 3h ago
 
 ## Budget
-- last usage reading: 9m ago
-- automation this week: 29% of the weekly limit
+- last usage reading: 1h ago
+- automation this week: 31% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
