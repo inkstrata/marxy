@@ -11,6 +11,7 @@ export type { ParseOptions } from './parse/parse.ts';
 export { codeLanguageOf, isCodeFile, parseCode } from './parse/code.ts';
 export type { CodeParseOptions } from './parse/code.ts';
 export { reparseMarkdown } from './parse/reparse.ts';
+export { lfParseOf } from './parse/lf-copy.ts';
 export { Abandoned, lastChunkedParse, parseMarkdownChunked, parseMarkdownSteps, slicesWithin } from './parse/chunked.ts';
 export type { ChunkedParseOptions } from './parse/chunked.ts';
 export { documentFromHandoff, handoffPieces, PIECE_BYTES } from './parse/handoff.ts';

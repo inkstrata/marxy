@@ -155,7 +155,7 @@ read, and the card's `checked` row says the rest was not.
 ## Documents, edits and saves
 
 - **One store per path** (`apps/desktop/src/document/store.ts`, registry in `document/registry.ts`). A
-  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its snapshot also carries the scale record (`snapshot().scale`, core's `scaleRecord`): bytes, lines and longest line always, blocks, list items, table rows and nodes once the tree is made; counted once per version of the bytes and never forcing a lazy parse, so a feature that wants to know how big a file is reads it there instead of counting again. Its
+  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its snapshot also carries the scale record (`snapshot().scale`, core's `scaleRecord`): bytes, lines and longest line always, blocks, list items, table rows, nodes and the nodes the page is predicted to hold under its article (`predictedNodes`, to compare with core's `NODE_BUDGET` of 10,000, one number for every engine) once the tree is made; counted once per version of the bytes and never forcing a lazy parse, so a feature that wants to know how big a file is reads it there instead of counting again. Its
   transitions (open, reload, apply, commit Source, undo, redo, save, rename, close) run one at a time and
   compute the next state fully before committing it. Two panes showing one file share its store; a Windows
   path names the same file, and so the same store, whatever the case of its letters or its `.` and `..`
@@ -169,6 +169,9 @@ read, and the card's `checked` row says the rest was not.
   (`view/rendered-view.ts`), so a return does not render it again. The store's parse is the only parse of
   the file: a panel that reads structure (Transforms' counts, Links' written paths, the Line's transforms, Copy
   as) borrows it (`textParse`, or `snapshot().ast` with its own text) and does not parse the bytes again.
+  Core's transforms read an LF copy without a byte-order mark; for a file that is not already that, the Transform
+  commands and Copy as take `transformParse`, the store's parse with its offsets and line ends restated for
+  the copy (`parse/lf-copy.ts` in core).
   Transforms works its counts out in short pieces after the list is drawn, and Links keeps what a
   version of the text says, so another file opening only places the links again. Closing
   tells the views at once, but what is held for the file (its encoding, the shell's record of the last
