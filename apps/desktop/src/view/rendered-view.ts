@@ -2834,6 +2834,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     store = next;
     follow(next);
     const landing = opts?.at === undefined ? undefined : byteOfLanding(opts.at);
+    // An open with no place to land on (a file never read before) starts at its top, not at the offset the last document was left at.
+    if (landing === undefined) scroller.scrollTop = 0;
     if (opts?.viewer) viewer = opts.viewer;
     if (opts?.source === true) return showInSource(next, { ...opts, at: landing });
     if (opts?.viewer) return showUnderViewer(next, opts);
@@ -2898,8 +2900,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       setModeChrome('rendered');
       dropRetiredSource();
     }
-    // An open with no place to land on (a file never read before) starts at its top, not at the offset the last document was left at.
-    if (landing === undefined) scroller.scrollTop = 0;
     // Only the first screens go in now; images are checked before any block reaches the page.
     mountDocument(html, file, reading ? null : partsPage(file, made.ast, buffer), landing, opts?.start, inert);
     afterRender();
