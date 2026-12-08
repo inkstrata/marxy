@@ -52,3 +52,54 @@ proof needed the orchestrator's own reading.
 Round 1 confirmed 13, which would allow a second round, but the budget gate left 2% weekly headroom with an allowance
 of 0.3% per slot when verification started, so the hunt stops here. Every axis found bugs alone at high precision;
 the next hunt should extend them (see triage.md, "For the next hunt").
+
+## Triage
+
+14 findings, 14 verdicts (13 confirmed, 1 by design), 9 tracker rows: B64 (S2, Next) and B65 to B72 (S3, Later). Two
+cause rows: B64 (an open with no landing loses the kept place: HIS-02, HIS-05) and B66 (a position that splits a CRLF
+is widened or dropped: LFE-02, LFE-03). Every outcome is in `triage.md`.
+
+| Axis | Findings | Confirmed | Alone | Precision | Rows |
+| --- | --- | --- | --- | --- | --- |
+| HIS | 7 | 6 | 6 | 86% | B64, B65, B71, B72 |
+| LFE | 3 | 3 | 3 | 100% | B66, B67 |
+| FOOT | 2 | 2 | 2 | 100% | B70 |
+| MOD | 2 | 2 | 2 | 100% | B68, B69 |
+
+## Axes proposed
+
+### NBR · the case next to each fix, over the next week's merges
+- Round:
+- Type: pattern
+- Source: hunt-07 HIS (6 of 7 confirmed, all alone)
+- Lens: For each fix merged since this hunt, assume it is right for the case its test covers and wrong for the one beside it (the other direction, the other page kind, the other entry point); find that case.
+- Start in: the files of each `fix(...)` merge since 1e481bde
+- Model: sonnet
+
+### KEPT · every way a file comes back to a pane, and whether it keeps its place
+- Round:
+- Type: invariant
+- Source: hunt-07 HIS-02, HIS-05 (B64)
+- Lens: Assume an open that passes no landing loses the file's kept place. Find every caller of a pane open (Forward, reopen, the Places and Versions panels, links, system opens, a split, a restart) and drive each with a scrolled file.
+- Start in: apps/desktop/src/view/rendered-view.ts, apps/desktop/src/frame/, apps/desktop/src/position/, apps/desktop/src/left/panels/
+- Model: sonnet
+
+### CRX · CR-only and mixed files through every Source operation
+- Round:
+- Type: shape
+- Source: hunt-06 EDT, hunt-07 LFE-02, LFE-03
+- Lens: Assume an operation that names a position after a CR, or a match that ends between CR and LF, changes a line ending. Drive paste, drop, the format commands, outline move and code-run copy over CR-only and mixed files and read the bytes back.
+- Start in: apps/desktop/src/source/, apps/desktop/src/paste/, apps/desktop/src/selection/copy-text.ts, apps/desktop/src/frame/model/outline.ts
+- Model: sonnet
+
+## For the next hunt
+
+- **Extend**: HIS found six bugs alone by looking beside recent fixes: run that lens again over the next week's fixes
+  (NBR), and the place-keeping cause over every way a file comes back (KEPT). LFE's two Source bugs sit in the files
+  hunt 06 EDT found its S1 in: CR-only and mixed files through paste, drop and the format commands (CRX). FOOT: the
+  SQLite strip lists an internal `\u0000schema` table (seen by a verifier, not filed).
+- **Drop**: none; every axis found bugs alone. MOD and FOOT found only S3: a second round there is low value.
+- **Converged**: none; no area was covered by two axes. Found clean by probe: duplicate commands and chords,
+  `rail = []`, the foot's listeners and observer, the foot across kind changes, splits and 4000 images, `lfParseOf`
+  against a direct parse (4000-input fuzz), saved bytes through `foldText` and `leaveSourceMode`, `:N` on CRLF and CR
+  files, history across a split, system opens with a missing file, first open at the top.
