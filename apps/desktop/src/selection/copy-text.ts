@@ -22,9 +22,10 @@ export function inertDocument(): Document {
  * made a select-all of a long page cost more than twice as much for twice the text).
  *
  * A range over the whole of an article whose long document is still mounting takes the rest of the document too
- * (`appendRest`).
+ * (`appendRest`). `exact` takes the range as it is: for a caller that made the range itself, after the whole document
+ * mounted (Export), where a range over the first block alone would otherwise read as select all.
  */
-export function cloneRangeInert(range: Range): DocumentFragment {
+export function cloneRangeInert(range: Range, exact = false): DocumentFragment {
   const target = inertDocument();
   const out = target.createDocumentFragment();
   const { startContainer, startOffset, endContainer, endOffset } = range;
@@ -64,7 +65,7 @@ export function cloneRangeInert(range: Range): DocumentFragment {
   };
   if (root.nodeType === Node.TEXT_NODE) out.appendChild(target.createTextNode(textPart(root as CharacterData)));
   else copyPart(root, out);
-  appendRest(range, root, out, target);
+  if (!exact) appendRest(range, root, out, target);
   return out;
 }
 
@@ -117,8 +118,8 @@ function appendRest(range: Range, root: Node, out: DocumentFragment, target: Doc
 }
 
 /** Text for the clipboard from a range; invisible marker labels are omitted. */
-export function textFromRange(range: Range): string {
-  return textFromFragment(cloneRangeInert(range));
+export function textFromRange(range: Range, exact = false): string {
+  return textFromFragment(cloneRangeInert(range, exact));
 }
 
 /**
