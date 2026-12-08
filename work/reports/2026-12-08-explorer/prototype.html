@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marxy explorer: prototype</title>
+<style>
+/* A drawing of Marxy's window with the explorer's column page in it. Not Marxy's code: the numbers (44 px rail, 316 px
+   drawer, 44 px head, 240 px columns) and the Ink theme's colours are Marxy's; the computers are made up, the fonts are
+   the system's, and nothing is loaded. */
+:root {
+  --ui: system-ui, "Segoe UI", sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: Consolas, "SF Mono", Menlo, monospace;
+  --a: #8fb4dd;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #0c0b0a; color: #d9d4ca; font: 12.5px/1.4 var(--ui); display: grid; grid-template-columns: 316px 1fr; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 1px solid var(--a); outline-offset: -1px; }
+
+/* The bench: the prototype's own controls, outside the window. */
+.bench { height: 100vh; overflow: auto; border-right: 1px solid #262422; padding: 12px 0 28px; }
+.bench h1 { font: 600 13px var(--ui); margin: 0 14px 10px; color: #f2eee6; }
+.bench h1 span { color: #8a8479; font-weight: 400; }
+.bench h2 { font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: #8a8479; margin: 16px 14px 4px; }
+.bench p { margin: 2px 14px 6px; color: #a59f94; }
+.brow { display: flex; align-items: baseline; gap: 8px; min-height: 24px; padding: 3px 10px 3px 14px; }
+.brow:hover { background: #171614; }
+.brow > .nm { flex: 1; min-width: 0; }
+.brow > .who { color: #8a8479; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+.brow .k { width: 74px; flex: none; color: #8a8479; font: 600 10px var(--ui); letter-spacing: .08em; text-transform: uppercase; }
+.brow.key .k { font: 11px var(--mono); letter-spacing: 0; text-transform: none; color: #d9d4ca; }
+.brow.dec .nm { color: #c9c3b8; }
+.brow.dec b { color: #f2eee6; font-weight: 600; }
+button.brow { width: 100%; }
+.sw { display: flex; margin: 4px 14px; border: 1px solid #34312d; border-radius: 6px; overflow: hidden; width: max-content; }
+.sw button { padding: 3px 12px; color: #8a8479; }
+.sw button.on { background: #24221f; color: #f2eee6; font-weight: 600; }
+
+/* The window. */
+.fit { padding: 20px; overflow: hidden; }
+.win {
+  --bg: #151412; --surface: #24221f; --text: #e0dbd1; --second: #b1ab9f; --faint: #8a8479; --accent: #8fb4dd; --rule: #2c2a27;
+  width: 1200px; height: 720px; transform-origin: 0 0; transform: scale(var(--k, 1));
+  background: var(--bg); color: var(--text); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+  display: grid; grid-template-rows: 36px 1fr; font: 13px/1.35 var(--ui); position: relative;
+}
+.win svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); padding: 0 8px 0 6px; min-width: 0; }
+.tablist { display: flex; flex: 1; min-width: 0; overflow: hidden; }
+.tab { padding: 0 13px; color: var(--second); position: relative; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.tab.on { color: var(--text); font-weight: 600; }
+.tab.on::after, .tab.on2::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent); }
+.tab.on2 { color: var(--text); }
+.tab.on2::after { opacity: .45; }
+.tab.glance { font-style: italic; }
+.ib { width: 28px; display: grid; place-items: center; color: var(--second); border-radius: 5px; }
+.ib:hover { color: var(--text); }
+.ib svg { width: 16px; height: 16px; }
+.ib.on { color: var(--accent); }
+.ib.off { opacity: .35; cursor: default; }
+.body { display: flex; min-height: 0; position: relative; }
+.rail { flex: none; width: 44px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; }
+.rb { width: 34px; height: 34px; border-radius: 7px; border: 1px solid transparent; color: var(--faint); display: grid; place-items: center; position: relative; }
+.rb svg { width: 18px; height: 18px; }
+.rb:hover { color: var(--text); }
+.rb.on { color: var(--text); background: var(--surface); border-color: var(--rule); }
+.rb.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 2px; background: var(--accent); }
+.rsep { width: 18px; height: 1px; background: var(--rule); margin: 5px 0; }
+.rail .sp { flex: 1; }
+.drawer { flex: none; width: 316px; border-right: 1px solid var(--rule); display: grid; grid-template-rows: 44px 1fr 32px; min-height: 0; }
+.phead { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; white-space: nowrap; overflow: hidden; }
+.phead b { font-size: 14.5px; }
+.phead span { color: var(--faint); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.hb { min-width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--second); }
+.hb svg { width: 14px; height: 14px; }
+.hb:hover { background: var(--surface); color: var(--text); }
+.pbody { overflow: auto; padding: 0 0 10px; min-height: 0; }
+.cap { font: 700 10px var(--ui); letter-spacing: .11em; text-transform: uppercase; color: var(--faint); padding: 9px 12px 4px; margin-top: 4px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; }
+.cap:first-child { border-top: 0; }
+.cap span { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.drow { display: flex; width: 100%; align-items: center; gap: 7px; padding: 2px 12px; min-height: 23px; }
+.drow svg { width: 14px; height: 14px; flex: none; color: var(--second); }
+.drow:hover { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.drow.cur { background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.drow .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drow .rt { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+.pfoot { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 11px; color: var(--second); white-space: nowrap; overflow: hidden; background: #1a1917; }
+kbd { font: 10.5px var(--mono); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--second); background: var(--bg); margin-right: 3px; }
+.centre { flex: 1; display: grid; min-width: 0; min-height: 0; }
+.pane { display: grid; grid-template-rows: 44px 1fr; min-width: 0; min-height: 0; position: relative; }
+.pane.side { border-left: 1px solid var(--rule); }
+.head { display: flex; align-items: center; gap: 4px; padding: 0 8px 0 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; min-width: 0; }
+.head .ib { width: 24px; height: 26px; }
+.crumbs { display: flex; align-items: center; overflow: hidden; flex: 1; min-width: 0; padding-left: 4px; color: var(--second); }
+.crumbs button { padding: 2px 3px; border-radius: 4px; white-space: nowrap; flex: 0 1 auto; min-width: 2.4em; overflow: hidden; text-overflow: ellipsis; }
+/* A long path gives way from its start: the folder under the cursor stays whole. */
+.crumbs button:last-child { flex: none; }
+.crumbs button:hover { background: var(--surface); color: var(--text); }
+.crumbs button:last-child { color: var(--text); font-weight: 600; }
+.crumbs i { font-style: normal; opacity: .5; margin: 0 2px; flex: none; }
+.crumbs b { color: var(--text); }
+.goto { flex: 1; min-width: 0; height: 26px; background: var(--bg); color: var(--text); border: 1px solid var(--accent); border-radius: 5px; padding: 0 8px; font: 12.5px var(--mono); outline: 0; margin: 0 4px; }
+.page { overflow: auto; min-height: 0; position: relative; }
+
+/* The column page. */
+.cols { display: flex; overflow-x: auto; overflow-y: hidden; height: 100%; }
+.cols .tail { flex: 1 0 240px; }
+.c { flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--rule); position: relative; min-height: 0; }
+.cc { flex: none; padding: 7px 10px 3px; font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; outline: 0; min-height: 0; }
+.lb:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.spc { position: relative; }
+.r { position: absolute; left: 0; right: 0; height: 22px; display: flex; align-items: center; gap: 7px; padding: 0 8px 0 10px; white-space: nowrap; cursor: default; font-size: 12.5px; }
+.r .ic { width: 14px; height: 14px; flex: none; color: var(--second); }
+.r .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.r .ln { width: 11px; height: 11px; flex: none; color: var(--second); margin-left: -3px; }
+.r .ch { width: 12px; height: 12px; flex: none; color: var(--faint); }
+.r:hover { background: color-mix(in srgb, var(--surface) 50%, transparent); }
+.r.on { background: color-mix(in srgb, var(--surface) 75%, transparent); }
+.r.cur { background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.lb:focus .r.cur { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.r.dim { color: var(--faint); }
+.r.dim .ic { opacity: .75; }
+.r.end, .r.say { color: var(--faint); }
+.thumb { width: 18px; height: 13px; border-radius: 2px; flex: none; margin: 0 -2px; box-shadow: 0 0 0 1px #0006; }
+.dv { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; cursor: col-resize; z-index: 2; }
+.dv:hover, .dv.drag { background: linear-gradient(90deg, transparent 3px, var(--accent) 3px 4px, transparent 4px); }
+.facts { padding: 10px 12px 20px; overflow: auto; }
+.facts h3 { font: 600 13px/1.35 var(--ui); margin: 2px 0 10px; word-break: break-word; }
+.fact { display: grid; grid-template-columns: 58px 1fr; gap: 8px; padding: 2px 0; font-size: 12px; }
+.fact span { color: var(--faint); }
+.fact b { font-weight: 400; word-break: break-word; }
+.noacc { padding: 6px 10px; font-size: 12.5px; }
+.noacc span { display: block; color: var(--second); font-size: 12px; margin-top: 3px; }
+.note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 12px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 6px 18px #0008; z-index: 5; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+
+/* Made-up pages, by kind. */
+.col { max-width: 640px; margin: 0 auto; padding: 28px 30px 60px; font: 17.5px/27px var(--serif); }
+.col h1 { font: 600 27px/34px var(--serif); margin: 4px 0 14px; }
+.col p { margin: 0 0 13px; }
+.col ul { margin: 0 0 13px; padding-left: 22px; }
+.stamp { color: var(--second); font: 13px var(--mono); }
+.src { font: 12.5px/20px var(--mono); padding: 16px 0 40px; white-space: pre; }
+.src div::before { content: attr(data-n); display: inline-block; width: 40px; text-align: right; margin-right: 14px; color: var(--second); opacity: .55; }
+.src .warn { color: #e0b96a; } .src .err { color: #f08a7b; } .src .add { background: #1b2f28; } .src .del { background: #2d140b; } .src .meta { color: var(--second); }
+.grid { margin: 18px; border-collapse: collapse; font-size: 13px; }
+.grid th, .grid td { border: 1px solid var(--rule); padding: 5px 10px; text-align: left; }
+.grid th { background: var(--surface); }
+.grid td.n { text-align: right; font-family: var(--mono); }
+.pic { margin: 22px auto; width: min(560px, 86%); aspect-ratio: 3 / 2; border: 1px solid var(--rule); }
+.sheet { width: min(420px, 82%); margin: 24px auto 50px; background: #f4f1ea; color: #1b1a18; padding: 40px 36px 80px; font: 15px/23px Georgia, serif; }
+.sheet h1 { font: 400 23px/30px Georgia, serif; margin: 0 0 12px; }
+.lst { padding: 14px 20px; }
+.lst div { display: grid; grid-template-columns: 1fr 110px 70px; gap: 10px; padding: 4px 8px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.lst span { color: var(--second); }
+@media (max-width: 900px) { body { display: block; } .bench { height: auto; } }
+</style>
+</head>
+<body>
+<aside class="bench" id="bench" aria-label="Prototype controls"></aside>
+<main class="fit" id="fit"><div class="win" id="win"></div></main>
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ROW = 22;
+
+// ---- glyphs: the frame's on a 16-unit grid, the rail's on 18 ----------------------------------------------------------
+const G = {
+  folder: '<path d="M2 4.5c0-.8.7-1.5 1.5-1.5h3l1.5 1.5h4.5c.8 0 1.5.7 1.5 1.5v5.5c0 .8-.7 1.5-1.5 1.5h-9c-.8 0-1.5-.7-1.5-1.5z"/>',
+  doc: '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3"/>',
+  prose: '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3M6 8h4M6 10.5h4"/>',
+  table: '<rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="M2 6.3h12M2 9.6h12M6.5 3v10"/>',
+  lines: '<path d="M2.5 4h11M2.5 6.7h11M2.5 9.4h8M2.5 12.1h10"/>',
+  code: '<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>',
+  image: '<rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="m2.5 12 3.8-4 2.7 2.6 1.6-1.4 3 2.8"/><circle cx="10.6" cy="6" r="1"/>',
+  pdf: '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3M6 11.5h4"/>',
+  archive: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.2"/><path d="M8 2.5v1.5M8 5v1M8 7v1M7 9h2v2H7z"/>',
+  bytes: '<rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="M2 6h12M4.5 8.5v2.5M7 8.5h1.5v2.5H7zM11 8.5v2.5"/>',
+  app: '<rect x="2.5" y="2.5" width="11" height="11" rx="3"/><path d="M5.5 10.5 8 5l2.5 5.5M6.4 8.6h3.2"/>',
+  home: '<path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5"/>',
+  disk: '<rect x="1.75" y="4.5" width="12.5" height="7" rx="1.5"/><path d="M4 9h3M11.5 8.6v.2"/>',
+  usb: '<rect x="4.5" y="6" width="7" height="8" rx="1.2"/><path d="M6 6V2.5h4V6M7 4v.2M9 4v.2"/>',
+  net: '<rect x="1.75" y="2" width="12.5" height="6.5" rx="1.5"/><path d="M4 5.3h3M8 8.5v3M2.5 13.5h4M9.5 13.5h4M8 11.5v2"/><circle cx="8" cy="13.5" r=".8"/>',
+  computer: '<rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5"/><path d="M5.5 13.5h5M8 11v2.5"/>',
+  link: '<path d="M5 11 11 5M6.3 5H11v4.7"/>',
+  chev: '<path d="M6 4 10 8 6 12"/>',
+  back: '<path d="M10 3.5 5.5 8 10 12.5"/>',
+  forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
+  split: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M8 2.75v10.5"/>',
+  plus: '<path d="M8 3.5v9M3.5 8h9"/>',
+  hidden: '<path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+  addplace: '<path d="M2 4.5c0-.8.7-1.5 1.5-1.5h3l1.5 1.5h4.5c.8 0 1.5.7 1.5 1.5v5.5c0 .8-.7 1.5-1.5 1.5h-9c-.8 0-1.5-.7-1.5-1.5z"/><path d="M8 6.8v4M6 8.8h4"/>',
+};
+const RAIL = {
+  places: '<path d="M2.5 5h4.2l1.5 1.6h7.3v7.9h-13z"/>',
+  metadata: '<circle cx="9" cy="9" r="6.3"/><path d="M9 8.3v4.2M9 5.6v.3"/>',
+  outline: '<path d="M3 4h12M6 7.3h9M6 10.7h9M3 14h12"/>',
+  links: '<path d="M7.6 10.4a3 3 0 0 0 4.3 0l2.2-2.2a3 3 0 0 0-4.3-4.3l-.9.9M10.4 7.6a3 3 0 0 0-4.3 0L3.9 9.8a3 3 0 0 0 4.3 4.3l.9-.9"/>',
+  search: '<circle cx="8" cy="8" r="4.6"/><path d="M11.5 11.5l4 4"/>',
+  transforms: '<path d="M3 6.3h11l-2.4-2.4M15 11.7H4l2.4 2.4"/>',
+  export: '<path d="M9 11.2V3M6 5.9l3-3 3 3M3.5 9.6v5h11v-5"/>',
+  versions: '<path d="M3.3 9.2a5.8 5.8 0 1 0 1.8-4.4M3.2 3.2v2.7h2.7M9 6.2v3.1l2.2 1.4"/>',
+  look: '<text x="9" y="13.2" text-anchor="middle" font-size="11" font-weight="700" stroke="none" fill="currentColor" font-family="Georgia,serif">Aa</text>',
+  settings: '<circle cx="9" cy="9" r="5.6"/><circle cx="9" cy="9" r="2.3"/>',
+};
+const ico = (id, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true">${G[id]}</svg>`;
+const rico = (id) => `<svg viewBox="0 0 18 18" aria-hidden="true">${RAIL[id]}</svg>`;
+
+// ---- the made-up computers ----------------------------------------------------------------------------------------------
+// A node: { name, dir, kids, hidden, link (a path), junction, noaccess (the reason), cloud, size, kind, pkg, gen, vol }.
+const F = (name, o) => ({ name, ...o });
+const D = (name, kids, o) => ({ name, dir: true, kids: kids || [], ...o });
+const L = (name, to, o) => ({ name, link: to, ...o });
+const pics = (stem, n, ext, from = 1) => Array.from({ length: n }, (_, i) => F(`${stem}${String(i + from).padStart(stem === 'IMG_' ? 4 : 2, '0')}.${ext}`));
+// Search's own list of tool and build folders (DENY_DIRECTORY_NAMES, in part).
+const LEFT_OUT = new Set(['node_modules', 'target', '.git', 'dist', '.venv', '__pycache__']);
+const gen = (stem, ext, count, total) => ({
+  count, total,
+  name: (i) => `${stem}${i + 1}${ext}`,
+  index: (name) => { if (!name.startsWith(stem) || !name.endsWith(ext)) return -1; const n = Number(name.slice(stem.length, name.length - ext.length)); return n >= 1 && n <= count ? n - 1 : -1; },
+  // Names in order by value: the first that starts with `pre` is worked out, never searched for.
+  find: (pre) => {
+    const p = pre.toLowerCase();
+    if (p.length <= stem.length) return stem.startsWith(p) ? 0 : -1;
+    if (!p.startsWith(stem)) return -1;
+    const d = p.slice(stem.length).replace(ext, '');
+    if (!/^[1-9]\d*$/.test(d)) return -1;
+    const n = Number(d);
+    return n <= count ? n - 1 : -1;
+  },
+});
+
+function marxyRepo(win) {
+  return D('marxy', [
+    D('.git', [F('HEAD'), F('config'), D('objects', []), D('refs', [])], { hidden: true }),
+    D('node_modules', [D('playwright', [F('package.json'), F('index.js')]), D('typescript', [F('package.json'), D('lib', [])]), D('vite', [F('package.json'), D('dist', [])]), D('.pnpm', [], { hidden: true })]),
+    D('apps', [D('desktop', [D('src', [F('boot.ts'), F('main.ts')]), D('src-tauri', [D('src', [F('main.rs'), F('scope.rs')]), D('target', [D('debug', [])]), F('Cargo.toml')]), F('package.json')])]),
+    D('docs', [F('architecture.md'), F('desktop-shell.md'), F('README.md')]),
+    D('logs', [F('build-2026-12-07.log')]),
+    D('packages', [D('core', [F('package.json')]), D('theme', [F('package.json')])]),
+    D('target', [D('debug', [])]),
+    F('.env', { hidden: true }), F('.gitignore', { hidden: true }),
+    F('AGENTS.md'), F('package.json'), F('pnpm-lock.yaml'), F('README.md'),
+  ]);
+}
+function documents(win) {
+  return D('Documents', [
+    D('Notes', [
+      D('2026', [F('2026-11-28 harbour walk.md', { size: 5210 }), F('2026-12-01 on margins.md', { size: 7566 }), F('2026-12-04 reading list.md', { size: 2318 }), F('tide-readings.csv', { size: 1204 }), F('walk-route.json', { size: 3402 })]),
+      D('book', [F('chapter 1.md'), F('chapter 2.md'), F('chapter 10.md'), F('chapter 11.md'), F('outline.md')]),
+      D('pictures', [...pics('harbour-', 8, 'jpg'), F('captions.md')]),
+      D('.notes-cache', [F('index.json')], { hidden: true }),
+      F('ideas.md'), F('inbox.md'), F('sync.log'), F('tides-2026.csv'),
+    ]),
+    D('projects', [marxyRepo(win), D('tide-tables', [D('.venv', [D('lib', [])], { hidden: true }), F('README.md'), F('tides.py')])]),
+    F('budget-2026.csv'), F('lease.pdf'), F('letter to the harbour office.md'),
+    win ? F('desktop.ini', { hidden: true }) : F('.DS_Store', { hidden: true }),
+  ]);
+}
+const downloads = (win) => D('Downloads', [F('harbour-survey-2026.zip', { size: 771584 }), F('tide-table.pdf', { size: 3584 }), win ? F('reader-setup.exe', { size: 9437184 }) : F('reader.dmg', { size: 9437184, kind: 'binary, a disc image' })]);
+
+const WIN_DEF = {
+  id: 'win', win: true, sep: '\\', home: 'C:\\Users\\reader',
+  places: [['Notes', 'C:\\Users\\reader\\Documents\\Notes'], ['marxy', 'C:\\Users\\reader\\Documents\\projects\\marxy']],
+  pinned: ['C:\\Users\\reader\\Documents\\Notes\\inbox.md', 'C:\\Users\\reader\\Documents\\Notes\\2026\\2026-12-01 on margins.md', 'C:\\Users\\reader\\Documents\\projects\\marxy\\README.md'],
+  vols: [
+    D('C:', [
+      D('$Recycle.Bin', [], { hidden: true }),
+      L('Documents and Settings', 'C:\\Users', { hidden: true, dir: true, junction: true }),
+      D('Program Files', [D('Common Files', []), D('Marxy', [D('resources', [F('icon.ico')]), F('marxy.exe', { size: 14680064 })])]),
+      D('Program Files (x86)', [D('Common Files', [])]),
+      D('ProgramData', [D('Package Cache', []), D('Marxy', [])], { hidden: true }),
+      D('System Volume Information', [], { hidden: true, noaccess: 'Windows keeps this folder to the system' }),
+      D('Users', [
+        L('All Users', 'C:\\ProgramData', { hidden: true, dir: true, junction: true }),
+        D('Default', [D('Documents', [])], { hidden: true }),
+        D('guest', [], { noaccess: "another account's home" }),
+        D('Public', [D('Documents', []), D('Pictures', [])]),
+        D('reader', [
+          D('.cache', [D('pnpm', [])], { hidden: true }),
+          F('.gitconfig', { hidden: true }),
+          D('AppData', [D('Local', [D('Marxy', [F('state.json')]), D('Temp', [F('setup-41.tmp')])]), D('LocalLow', []), D('Roaming', [D('Marxy', [F('config.toml')])])], { hidden: true }),
+          L('Application Data', 'C:\\Users\\reader\\AppData\\Roaming', { hidden: true, dir: true, junction: true }),
+          D('Desktop', [F('harbour poster.pdf'), F('todo.md')]),
+          documents(true), downloads(true),
+          D('Music', []),
+          D('OneDrive', [D('Photos', [F('quay.jpg', { cloud: 'online only, in OneDrive' })]), F('shared notes.md', { cloud: 'online only, in OneDrive' })]),
+          D('Pictures', [D('harbour', pics('IMG_', 6, 'JPG', 412)), F('boat-ribs.jpg'), F('tide-chart.png')]),
+          D('Videos', []),
+          F('NTUSER.DAT', { hidden: true, size: 3145728 }),
+        ]),
+        F('desktop.ini', { hidden: true }),
+      ]),
+      D('Windows', [D('Fonts', []), D('System32', [D('drivers', []), F('kernel32.dll'), F('notepad.exe')]), F('win.ini')]),
+      F('pagefile.sys', { hidden: true, size: 4294967296 }),
+    ], { vol: { label: 'Local Disk', letter: 'C:', type: 'local' }, mount: 'C:\\' }),
+    D('D:', [
+      D('$RECYCLE.BIN', [], { hidden: true }),
+      D('builds', [
+        L('latest', 'D:\\builds\\releases\\2026-12', { dir: true }),
+        L('old', 'D:\\builds\\releases\\2025-01', { dir: true }),
+        D('releases', ['2026-10', '2026-11', '2026-12'].map((m) => D(m, [F('build.log'), F('checksums.txt'), F('marxy-setup.exe', { size: 12582912 }), F('release notes.md')]))),
+      ]),
+      D('data', [
+        D('cache-dump', [], { gen: gen('part-', '.bin', 100000, 812113) }),
+        D('readings', [], { gen: gen('reading-', '.csv', 100000, 100000) }),
+        F('stations.csv'),
+      ]),
+      D('scans', [F('deed.pdf'), F('survey 1987.pdf')]),
+      D('System Volume Information', [], { hidden: true, noaccess: 'Windows keeps this folder to the system' }),
+    ], { vol: { label: 'Data', letter: 'D:', type: 'local' }, mount: 'D:\\' }),
+    D('E:', [D('DCIM', [D('100PHOTO', pics('IMG_', 5, 'JPG', 1))]), F('backup-notes.zip'), D('System Volume Information', [], { hidden: true, noaccess: 'Windows keeps this folder to the system' })],
+      { vol: { label: 'USB', letter: 'E:', type: 'removable' }, mount: 'E:\\' }),
+    D('Z:', [D('handbook', [F('berthing.md'), F('safety.md')]), D('minutes', [F('2026-11-03.md'), F('2026-12-01.md')]), F('rota.csv')],
+      { vol: { label: '', letter: 'Z:', type: 'network' }, mount: 'Z:\\' }),
+  ],
+};
+const MAC_PRIVATE = 'macOS keeps this folder private: Full Disk Access in System Settings opens it to Marxy';
+const MAC_DEF = {
+  id: 'mac', win: false, sep: '/', home: '/Users/reader',
+  places: [['Notes', '/Users/reader/Documents/Notes'], ['marxy', '/Users/reader/Documents/projects/marxy']],
+  pinned: ['/Users/reader/Documents/Notes/inbox.md', '/Users/reader/Documents/Notes/2026/2026-12-01 on margins.md', '/Users/reader/Documents/projects/marxy/README.md'],
+  vols: [
+    D('Macintosh HD', [
+      D('Applications', [
+        D('Marxy.app', [D('Contents', [F('Info.plist'), D('MacOS', [F('marxy', { kind: 'binary, a program or a library' })]), D('Resources', [])])], { pkg: 'an application, shown as a folder' }),
+        D('Preview.app', [D('Contents', [F('Info.plist'), D('MacOS', [F('Preview', { kind: 'binary, a program or a library' })]), D('Resources', [F('AppIcon.icns')])])], { pkg: 'an application, shown as a folder' }),
+        D('Utilities', [D('Terminal.app', [D('Contents', [F('Info.plist')])], { pkg: 'an application, shown as a folder' })]),
+      ]),
+      L('bin', '/usr/bin', { hidden: true, dir: true, realdir: true }),
+      L('etc', '/private/etc', { hidden: true, dir: true }),
+      D('Library', [D('Application Support', []), D('Fonts', [])]),
+      D('opt', [], { hidden: true }),
+      D('private', [D('etc', [F('hosts'), F('zshrc')]), D('tmp', [D('com.example.cache', []), F('marxy-7f3a.sock'), F('report.txt')]), D('var', [D('log', [F('install.log'), F('system.log')])])], { hidden: true }),
+      D('sbin', [], { hidden: true }),
+      D('System', [D('Library', [])]),
+      L('tmp', '/private/tmp', { hidden: true, dir: true }),
+      D('Users', [
+        D('guest', [], { noaccess: "another account's home" }),
+        D('reader', [
+          D('.Trash', [], { hidden: true, noaccess: MAC_PRIVATE }),
+          F('.zshrc', { hidden: true }),
+          D('Desktop', [F('harbour poster.pdf'), F('todo.md')]),
+          documents(false), downloads(false),
+          D('Library', [
+            D('Application Support', [D('Marxy', [F('state.json')])]),
+            D('Caches', []),
+            D('Mail', [], { noaccess: MAC_PRIVATE }),
+            D('Messages', [], { noaccess: MAC_PRIVATE }),
+            D('Mobile Documents', [D('com~apple~CloudDocs', [F('shared notes.md', { cloud: 'in iCloud Drive, not downloaded' })])]),
+            D('Preferences', [F('com.example.reader.plist')]),
+            D('Safari', [], { noaccess: MAC_PRIVATE }),
+          ], { hidden: true }),
+          D('Movies', []), D('Music', []),
+          D('Pictures', [D('harbour', pics('IMG_', 6, 'JPG', 412)), F('boat-ribs.jpg'), F('tide-chart.png')]),
+          D('Public', []),
+        ]),
+        D('Shared', []),
+      ]),
+      D('usr', [D('bin', [F('zsh', { kind: 'binary, a program or a library' })]), D('lib', []), D('local', [D('bin', [])]), D('share', [D('dict', [F('words')]), D('man', []), D('zsh', [])])], { hidden: true }),
+      L('var', '/private/var', { hidden: true, dir: true }),
+      D('Volumes', [L('Macintosh HD', '/', { dir: true }), L('Photos', '/Volumes/Photos', { dir: true, mount: true })], { hidden: true }),
+    ], { vol: { label: 'Macintosh HD', letter: '/', type: 'local' }, mount: '/' }),
+    D('Photos', [D('DCIM', [D('100PHOTO', pics('IMG_', 5, 'JPG', 1))]), F('index.csv')], { vol: { label: 'Photos', letter: '/Volumes/Photos', type: 'removable' }, mount: '/Volumes/Photos' }),
+  ],
+};
+
+const isFolderish = (e) => !!(e && (e.dir || e.vol || e.home));
+const opens = (e) => !!(e && !e.link && (e.dir || e.vol || e.home));
+const order = (a, b) => (isFolderish(b) - isFolderish(a)) || a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' });
+const join = (p, n, sep) => (p.endsWith(sep) ? p + n : p + sep + n);
+function wire(node, parent, sys, vol) {
+  node.parent = parent; node.sys = sys;
+  node.path = parent ? join(parent.path, node.name, sys.sep) : node.mount;
+  node.net = vol.vol.type === 'network';
+  if (node.kids) { node.kids.forEach((k) => wire(k, node, sys, vol)); node.kids.sort(order); }
+}
+function build(def) {
+  const sys = { ...def };
+  sys.vols.forEach((v) => wire(v, null, sys, v));
+  sys.homeEntry = { name: 'Home', home: true, path: sys.home, sys, net: false };
+  return sys;
+}
+const SYSTEMS = { win: build(WIN_DEF), mac: build(MAC_DEF) };
+let SYS = SYSTEMS.win;
+
+const volName = (v) => (SYS.win ? (v.vol.label ? `${v.vol.label} (${v.vol.letter})` : v.vol.letter) : v.vol.label);
+const dn = (e) => (e.vol ? volName(e) : e.name);
+const low = (s) => (SYS.win ? s.toLowerCase() : s);
+const within = (p, root) => low(p) === low(root) || low(p).startsWith(low(root.endsWith(SYS.sep) ? root : root + SYS.sep));
+function genNode(folder, i) {
+  const name = folder.gen.name(i);
+  return { name, parent: folder, sys: SYS, path: join(folder.path, name, SYS.sep), net: folder.net, size: 2000 + (i * 7919) % 50000 };
+}
+
+// A path as the reader types it, to the nodes from its volume down; links on the way are followed.
+function resolve(raw, depth = 0, keepLast = false) {
+  let p = String(raw).trim();
+  if (!p || depth > 8) return null;
+  if (SYS.win) p = p.replace(/\//g, '\\');
+  if (p === '~' || p.startsWith('~' + SYS.sep)) p = SYS.home + p.slice(1);
+  if (SYS.win && /^[a-z]:$/i.test(p)) p += '\\';
+  let vol = null;
+  for (const v of SYS.vols) if (within(p, v.mount) && (!vol || v.mount.length > vol.mount.length)) vol = v;
+  if (!vol) return null;
+  const rest = p.slice(vol.mount.length).split(SYS.sep).filter(Boolean);
+  let chain = [vol];
+  for (const [si, seg] of rest.entries()) {
+    const cur = chain[chain.length - 1];
+    if (!opens(cur)) return null;
+    let next = null;
+    if (cur.noaccess) return null;
+    if (cur.gen) { const i = cur.gen.index(seg); next = i >= 0 ? genNode(cur, i) : null; }
+    else next = cur.kids.find((k) => low(k.name) === low(seg));
+    if (!next) return null;
+    if (next.link && !(keepLast && si === rest.length - 1)) { const t = resolve(next.link, depth + 1); if (!t) return null; chain = t; }
+    else chain.push(next);
+  }
+  return chain;
+}
+const target = (e) => { if (!e || !e.link) return null; const t = resolve(e.link); return t ? t[t.length - 1] : null; };
+const homeNode = () => { const c = resolve(SYS.home); return c[c.length - 1]; };
+
+// ---- state ----------------------------------------------------------------------------------------------------------
+const S = {};
+function reset(os) {
+  SYS = SYSTEMS[os];
+  Object.assign(S, {
+    os, chain: [SYS.homeEntry], hidden: false, drawer: true,
+    places: SYS.places.map(([name, path]) => ({ name, path })),
+    docs: [], main: 'cols', side: [], sideOn: -1,
+    back: [], fwd: [], note: '', goto: null, widths: {}, scrollY: {}, scrollX: 0, loaded: new Set(),
+  });
+}
+const active = () => S.chain.length - 1;
+const under = () => S.chain[active()];
+const placeOf = (e) => S.places.find((p) => e && within(e.path, p.path)) || null;
+
+// ---- listings: what a column holds -----------------------------------------------------------------------------------
+function listOf(arr) {
+  return { n: arr.length, at: (i) => arr[i], indexOf: (x) => arr.findIndex((k) => k.path === x.path), find: (pre) => arr.findIndex((k) => dn(k).toLowerCase().startsWith(pre.toLowerCase())), names: () => arr.map(dn) };
+}
+const computerList = () => listOf([SYS.homeEntry, ...SYS.vols]);
+const pending = new Set();
+// A folder's listing; `chosen` is shown even when it is hidden, since the path goes through it.
+function listing(folder, chosen) {
+  if (folder.home) folder = homeNode();
+  if (folder.noaccess) return { noaccess: folder.noaccess, n: 0 };
+  if (folder.net && !S.loaded.has(folder.path)) return { reading: folder.path, n: 0 };
+  if (folder.gen) {
+    const g = folder.gen;
+    return { n: g.count, total: g.total, at: (i) => genNode(folder, i), indexOf: (x) => g.index(x.name), find: g.find, names: () => null };
+  }
+  return listOf(folder.kids.filter((k) => S.hidden || !k.hidden || (chosen && chosen.path === k.path)));
+}
+const listAt = (col) => (col === 0 ? computerList() : listing(S.chain[col - 1], S.chain[col]));
+
+// The columns: This computer, one per folder on the path, then what the entry under the cursor opens.
+let COLS = [];
+function columns() {
+  const out = [{ key: 'computer', title: 'This computer', L: computerList(), chosen: S.chain[0], col: 0 }];
+  S.chain.forEach((e, i) => {
+    if (opens(e)) {
+      const f = e.home ? homeNode() : e;
+      // A volume's or a package's own facts: its column's one caption line, since the next column is its listing.
+      const cap = e.vol ? `${e.mount} · ${e.vol.type}` : e.pkg || '';
+      out.push({ key: f.path, title: dn(e), L: listing(e, S.chain[i + 1]), chosen: S.chain[i + 1], col: i + 1, cap, folder: f });
+    } else if (i === S.chain.length - 1) out.push({ key: 'facts', facts: e, col: i + 1 });
+  });
+  return out;
+}
+const widthOf = (c) => (c.facts ? 260 : S.widths[c.key] || 240);
+
+// ---- facts ----------------------------------------------------------------------------------------------------------
+const EXT = {
+  md: ['Markdown', 'prose', 'prose'], txt: ['text', 'text', 'lines'], csv: ['data, a table', 'table', 'table'], json: ['data, a tree', 'code', 'code'],
+  yaml: ['data, a tree', 'code', 'code'], toml: ['data, a tree', 'code', 'code'], plist: ['data, a tree', 'code', 'code'], log: ['a log', 'log', 'lines'],
+  ts: ['code (typescript)', 'code', 'code'], js: ['code (javascript)', 'code', 'code'], rs: ['code (rust)', 'code', 'code'], py: ['code (python)', 'code', 'code'],
+  jpg: ['binary, an image', 'image', 'image'], png: ['binary, an image', 'image', 'image'], icns: ['binary, an image', 'image', 'image'], ico: ['binary, an image', 'image', 'image'],
+  pdf: ['binary, a PDF', 'pdf', 'pdf'], zip: ['binary, an archive', 'archive', 'archive'], dmg: ['binary, a disc image', 'bytes', 'bytes'],
+  exe: ['binary, a Windows program or library', 'bytes', 'bytes'], dll: ['binary, a Windows program or library', 'bytes', 'bytes'], bin: ['binary', 'bytes', 'bytes'],
+  env: ['text', 'text', 'lines'],
+};
+function kindOf(e) {
+  const m = /\.([^.\\/]+)$/.exec(e.name);
+  const x = m ? m[1].toLowerCase() : '';
+  const k = EXT[x] || (e.name === '.env' ? EXT.env : null);
+  if (e.kind) return { words: e.kind, read: 'bytes', icon: 'bytes' };
+  if (!k) return { words: 'text, set as written', read: 'text', icon: 'doc' };
+  return { words: k[0], read: k[1], icon: k[2] };
+}
+const iconOf = (e) => (e.home ? 'home' : e.vol ? ({ local: 'disk', removable: 'usb', network: 'net' })[e.vol.type] : e.pkg ? 'app' : isFolderish(e) ? 'folder' : kindOf(e).icon);
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function size(e) { return e.size != null ? e.size : 400 + (hash(e.path) % 60000); }
+function fmtSize(b) {
+  if (b < 1024) return `${b} bytes`;
+  const u = ['KB', 'MB', 'GB']; let v = b / 1024, i = 0;
+  while (v >= 1024 && i < 2) { v /= 1024; i += 1; }
+  return `${v.toFixed(1)} ${u[i]}`;
+}
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function when(e, made) {
+  const h = hash(e.path + (made ? '/m' : ''));
+  const day = made ? 1 + (h % 27) : 1 + (h % 7);
+  const mon = made ? 10 : 11;
+  return `${day} ${MONTHS[mon]} 2026, ${String(8 + (h % 13)).padStart(2, '0')}:${String(h % 60).padStart(2, '0')}`;
+}
+function searchWords(e) {
+  for (let p = e; p; p = p.parent) if (LEFT_OUT.has(p.name) && p !== e) return `left out: ${p.name} is a folder of tools and builds`;
+  if (e.link) return 'left out: a link';
+  if (e.name === '.env') return 'left out: may hold secrets';
+  if (kindOf(e).words.startsWith('binary')) return 'left out: binary';
+  for (let p = e.parent; p; p = p.parent) if (p.name.startsWith('.')) return 'left out: inside a dot folder';
+  if (!placeOf(e)) return 'left out: in no place';
+  return 'reads it';
+}
+function factsHTML(e) {
+  const t = e.link ? target(e) : null;
+  const rows = [];
+  rows.push(['kind', e.link ? (e.junction ? 'a junction' : e.mount ? 'a volume' : 'a symbolic link') : kindOf(e).words]);
+  if (e.link) rows.push(['leads to', t ? t.path : `nowhere: ${e.link} is gone`]);
+  else rows.push(['size', fmtSize(size(e))]);
+  rows.push(['changed', when(e, false)], ['made', when(e, true)]);
+  const p = placeOf(e);
+  rows.push(['place', p ? p.name : 'none']);
+  rows.push(['search', searchWords(e)]);
+  if (e.cloud) rows.push(['where', e.cloud]);
+  return `<h3>${esc(e.name)}</h3>${rows.map(([k, v]) => `<div class="fact"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}`;
+}
+
+// ---- made-up pages, drawn by kind ------------------------------------------------------------------------------------
+const lines = (rows) => `<div class="src">${rows.map((r, i) => { const [t, c] = Array.isArray(r) ? r : [r]; return `<div data-n="${i + 1}"${c ? ` class="${c}"` : ''}>${esc(t) || ' '}</div>`; }).join('')}</div>`;
+const titleOf = (e) => e.name.replace(/\.[^.]+$/, '').replace(/^\d{4}-\d\d-\d\d /, '').replace(/^./, (c) => c.toUpperCase());
+const PROSE = {
+  margins: ['A margin is not what is left over. It is the room a column needs to be read as one thing, and the place a thumb rests while the eye works.', 'Wide enough to hold the page by; narrow enough that the page still looks full.'],
+  walk: ['Low water at twenty past six. The east quay was dry to the second ladder, and the moorings lay over on the mud like dropped coats.', 'Three gauges read high again. Worth a note to the harbour office before the spring tides.'],
+  reading: ['Things to read before the new year.', '<ul><li>On the measure, again</li><li>The tide tables, 1987 edition</li><li>A history of the east quay</li></ul>'],
+  any: ['Written in a hurry and kept anyway. The point of a note is to be found again, not to be finished.', 'More to follow.'],
+};
+function proseOf(e) {
+  const k = /margins/.test(e.name) ? 'margins' : /walk/.test(e.name) ? 'walk' : /reading/.test(e.name) ? 'reading' : 'any';
+  const stamp = /^\d{4}-\d\d-\d\d/.exec(e.name);
+  return `<div class="col"><h1>${esc(titleOf(e))}</h1>${stamp ? `<p class="stamp">${stamp[0]}</p>` : ''}${PROSE[k].map((p) => (p.startsWith('<') ? p : `<p>${esc(p)}</p>`)).join('')}</div>`;
+}
+function tableOf() {
+  const rows = [['North Mole', '06:24', '0.4', '18:51', '5.1'], ['Ferry Steps', '06:27', '0.5', '18:55', '5.0'], ['Outer Buoy', '06:12', '0.3', '18:40', '5.3'], ['Lock Gate', '06:31', '0.6', '18:58', '4.9'], ['Fish Quay', '06:26', '0.4', '18:53', '5.1']];
+  return `<table class="grid"><tr><th>station</th><th>low</th><th>m</th><th>high</th><th>m</th></tr>${rows.map((r) => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td></tr>`).join('')}</table>`;
+}
+const LOG = [['09:14:02 info  build started, 214 files'], ['09:14:09 info  indexer: 8 places'], ['09:15:41 warn  tides.csv: no header row, guessed', 'warn'], ['09:16:03 info  typeset: 31 pages'], ['09:18:27 error gauges.sqlite: locked, retry 1 of 3', 'err'], ['09:18:29 info  gauges.sqlite: read'], ['09:21:10 info  build finished in 7 m 08 s']];
+const CODE = {
+  json: ['{', '  "route": "east quay",', '  "points": 42,', '  "start": "06:10",', '  "tide": "low"', '}'],
+  py: ['def low_water(readings):', '    """The lowest reading of each day."""', '    return min(readings, key=lambda r: r.height)'],
+  rs: ['pub fn in_scope(path: &Path, browsed: &Set) -> bool {', '    browsed.contains(path.parent()?)', '}'],
+  any: ['[reader]', 'theme = "ink"', 'measure = 66'],
+};
+function picture(e, big) {
+  const h = hash(e.name) % 360;
+  return `radial-gradient(circle at ${30 + (hash(e.name) % 40)}% 38%, hsl(${(h + 40) % 360} 80% 86%) 0 ${big ? 5 : 9}%, transparent ${big ? 6 : 11}%), linear-gradient(hsl(${h} 30% 42%) 0 52%, hsl(${(h + 180) % 360} 30% 34%) 52% 100%)`;
+}
+function hexOf(e) {
+  const out = []; let h = hash(e.path);
+  for (let r = 0; r < 12; r++) {
+    const b = []; for (let i = 0; i < 16; i++) { h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0; b.push((h & 255).toString(16).padStart(2, '0')); }
+    if (r === 0) { b[0] = '4d'; b[1] = '5a'; }
+    out.push(`${(r * 16).toString(16).padStart(8, '0')}  ${b.join(' ')}`);
+  }
+  return out;
+}
+function bodyOf(e) {
+  const k = kindOf(e);
+  if (k.read === 'prose') return proseOf(e);
+  if (k.read === 'table') return tableOf(e);
+  if (k.read === 'log') return lines(LOG);
+  if (k.read === 'code') { const x = (/\.([a-z]+)$/.exec(e.name) || [])[1]; return lines(CODE[x] || CODE.any); }
+  if (k.read === 'image') return `<div class="pic" style="background:${picture(e, true)}"></div>`;
+  if (k.read === 'pdf') return `<div class="sheet"><h1>${esc(titleOf(e))}</h1>Low water Wednesday 06:24, 0.4 m. Boats on the inner trots should be moved by Tuesday evening.</div>`;
+  if (k.read === 'archive') return `<div class="lst">${[['README.md', 'Markdown', '711 bytes'], ['data/gauges.sqlite', 'a database', '300.0 KB'], ['pictures/quay.jpg', 'an image', '32.3 KB']].map((r) => `<div><b style="font-weight:400">${r[0]}</b><span>${r[1]}</span><span>${r[2]}</span></div>`).join('')}</div>`;
+  if (k.read === 'bytes') return lines(hexOf(e));
+  return lines(['Notes to self:', '', '- move the dinghy before Tuesday', '- ask about the gauge at the lock gate']);
+}
+function compareOf(a, b) {
+  return lines([[`--- ${b.name}`, 'meta'], [`+++ ${a.name}`, 'meta'], ['@@ -1,4 +1,4 @@', 'meta'], [`-# ${titleOf(b)}`, 'del'], [`+# ${titleOf(a)}`, 'add'], [''], ['-More to follow.', 'del'], ['+Wide enough to hold the page by.', 'add']]);
+}
+
+// ---- moves ----------------------------------------------------------------------------------------------------------
+function snap() { return S.chain.slice(); }
+function jump(chain, inside) {
+  if (!chain) return false;
+  S.back.push(snap()); S.fwd = []; S.main = 'cols';
+  S.chain = chain.slice();
+  const last = S.chain[S.chain.length - 1];
+  if (inside && opens(last)) { const l = listing(last, null); if (l.n > 0) S.chain.push(l.at(0)); }
+  return true;
+}
+function goBack() { if (!S.back.length) return; S.fwd.push(snap()); S.chain = S.back.pop(); S.main = 'cols'; }
+function goForward() { if (!S.fwd.length) return; S.back.push(snap()); S.chain = S.fwd.pop(); S.main = 'cols'; }
+function moveTo(i) {
+  const l = listAt(active());
+  if (!l.n) return;
+  const j = Math.max(0, Math.min(l.n - 1, i));
+  S.chain[active()] = l.at(j);
+}
+const cursorIndex = () => { const l = listAt(active()); return l.n ? l.indexOf(under()) : -1; };
+// Into the entry under the cursor: a folder lists in the next column, Home and a link draw their real path.
+function goIn() {
+  const e = under();
+  if (e.home) return jump(resolve(SYS.home), true);
+  if (e.link) { const t = target(e); if (t) return jump(resolve(e.link), true); return false; }
+  if (!opens(e)) return false;
+  const l = listing(e, null);
+  if (l.n > 0) { S.chain.push(l.at(0)); return true; }
+  return false;
+}
+function goOut() { if (S.chain.length > 1) S.chain.pop(); }
+const fileOf = (e) => { if (!e) return null; if (e.link) { const t = target(e); return t && !isFolderish(t) ? t : null; } return isFolderish(e) ? null : e; };
+const pathOf = (e) => (e.home ? SYS.home : e.path);
+const shown = () => S.side[S.sideOn] || null;
+function openHere(t) {
+  const g = S.side.findIndex((x) => x.glance && x.node.path === t.path);
+  if (g >= 0) { S.side[g].glance = false; S.sideOn = g; return; } // Enter keeps the glance
+  if (!S.docs.some((d) => d.path === t.path)) S.docs.push(t);
+  S.main = t.path;
+}
+function openBeside(t) {
+  const i = S.side.findIndex((x) => x.node && x.node.path === t.path);
+  if (i >= 0) { S.side[i].glance = false; S.sideOn = i; return; }
+  S.side.push({ node: t, glance: false }); S.sideOn = S.side.length - 1;
+}
+function glance(t) {
+  const g = S.side.findIndex((x) => x.glance);
+  if (g >= 0 && S.side[g].node.path === t.path) { S.side.splice(g, 1); S.sideOn = S.side.length - 1; return; }
+  const entry = { node: t, glance: true };
+  if (g >= 0) { S.side[g] = entry; S.sideOn = g; } else { S.side.push(entry); S.sideOn = S.side.length - 1; }
+}
+function compare(t) {
+  const s = shown();
+  if (!s || !s.node) return note('Nothing open beside to compare with');
+  if (s.node.path === t.path) return note('That is the file beside');
+  S.side.push({ cmp: [t, s.node] }); S.sideOn = S.side.length - 1;
+}
+// The folder a folder verb acts on: the folder under the cursor, or the one holding the file under it.
+function thisFolder() {
+  const e = under();
+  if (opens(e)) return e.home ? homeNode() : e;
+  return active() > 0 ? (S.chain[active() - 1].home ? homeNode() : S.chain[active() - 1]) : null;
+}
+function addPlace() {
+  const f = thisFolder();
+  if (!f) return note('Choose a folder first');
+  if (f.vol) return note("A drive's root is not made a place: choose a folder inside it");
+  const p = S.places.find((x) => low(x.path) === low(f.path));
+  if (p) return note(`${p.name} is a place already`);
+  S.places.push({ name: f.name, path: f.path });
+  note(`${f.name} added to Places`);
+}
+function findHere() {
+  const f = thisFolder();
+  if (!f) return note('Choose a folder first');
+  const p = placeOf(f);
+  if (!p) return note(`${dn(f)} is in no place: + adds it, then f searches it`);
+  const rel = f.path.slice(p.path.length).split(SYS.sep).filter(Boolean);
+  note(`Search opens on ${[p.name, ...rel].join(SYS.sep)}`);
+}
+let noteTimer = 0;
+function note(t) { S.note = t; clearTimeout(noteTimer); noteTimer = setTimeout(() => { S.note = ''; const n = $('#win .note'); if (n) n.remove(); }, 5000); }
+
+// ---- Go to ----------------------------------------------------------------------------------------------------------
+const isPath = (t) => (SYS.win ? /^([a-z]:|~|\\|\/)/i.test(t) || /[\\/]/.test(t) : /^[~/]/.test(t));
+function gotoLive(t) {
+  S.goto = t;
+  if (!t || isPath(t)) return;
+  const l = listAt(active());
+  const i = l.n ? l.find(t) : -1;
+  if (i >= 0) S.chain[active()] = l.at(i);
+}
+function gotoTab() {
+  const t = S.goto || '';
+  if (!isPath(t)) {
+    const l = listAt(active()); const i = l.n ? l.find(t) : -1;
+    if (i >= 0) { S.chain[active()] = l.at(i); S.goto = dn(l.at(i)); }
+    return;
+  }
+  const norm = SYS.win ? t.replace(/\//g, '\\') : t;
+  const cut = norm.lastIndexOf(SYS.sep);
+  const dir = norm.slice(0, cut + 1) || SYS.sep;
+  const part = norm.slice(cut + 1);
+  const chain = resolve(dir);
+  if (!chain) return;
+  const f = chain[chain.length - 1];
+  if (!opens(f) || f.noaccess || f.gen) return;
+  const hit = f.kids.filter((k) => (S.hidden || !k.hidden || part.startsWith('.')) && low(k.name).startsWith(low(part)));
+  if (!hit.length) return;
+  S.goto = dir + hit[0].name + (isFolderish(hit[0]) ? SYS.sep : '');
+}
+function gotoEnter() {
+  const t = (S.goto || '').trim();
+  S.goto = null;
+  if (!t || !isPath(t)) return;
+  const chain = resolve(t);
+  if (!chain) return note(`No folder or file at ${t}`);
+  jump(chain, true);
+}
+
+// ---- drawing --------------------------------------------------------------------------------------------------------
+function rowHTML(c, i, e) {
+  const cur = c.col === active() && S.chain[c.col] && S.chain[c.col].path === e.path;
+  const on = !cur && c.chosen && c.chosen.path === e.path;
+  const dim = e.hidden || LEFT_OUT.has(e.name);
+  const thumb = !isFolderish(e) && kindOf(e).read === 'image' && placeOf(e);
+  const icon = thumb ? `<span class="thumb" style="background:${picture(e, false)}"></span>` : ico(iconOf(e));
+  const title = e.vol ? ` title="${esc(e.mount)} · ${e.vol.type}"` : '';
+  return `<div class="r${cur ? ' cur' : ''}${on ? ' on' : ''}${dim ? ' dim' : ''}" role="option" id="r${c.col}-${i}" aria-selected="${cur || on}" data-act="row" data-col="${c.col}" data-i="${i}" style="top:${i * ROW}px"${title}>${icon}<span class="nm">${esc(dn(e))}</span>${e.link ? ico('link', 'ln') : ''}${isFolderish(e) ? ico('chev', 'ch') : ''}</div>`;
+}
+const total = (l) => l.n + (l.total > l.n ? 1 : 0);
+function drawRows(ci) {
+  const c = COLS[ci];
+  const el = document.getElementById('lb' + c.col);
+  if (!el || !c.L || !c.L.n) return;
+  const top = el.scrollTop, h = el.clientHeight || 600, n = total(c.L);
+  const from = Math.max(0, Math.floor(top / ROW) - 6), to = Math.min(n, Math.ceil((top + h) / ROW) + 6);
+  let html = '';
+  for (let i = from; i < to; i++) {
+    html += i < c.L.n ? rowHTML(c, i, c.L.at(i)) : `<div class="r end" role="option" aria-disabled="true" id="r${c.col}-end" style="top:${i * ROW}px"><span class="nm">the first ${c.L.n.toLocaleString('en-GB')} of ${c.L.total.toLocaleString('en-GB')}</span></div>`;
+  }
+  el.firstElementChild.innerHTML = html;
+}
+function columnHTML(c, last) {
+  const w = widthOf(c);
+  if (c.facts) return `<section class="c facts" style="width:${w}px" role="region" aria-label="Facts">${factsHTML(c.facts)}</section>`;
+  const dv = `<span class="dv" data-dv="${c.col}" title="Drag to widen; double click to fit"></span>`;
+  const head = c.cap ? `<div class="cc">${esc(c.cap)}</div>` : '';
+  let inner;
+  if (c.L.noaccess) inner = `<div class="noacc" role="note">No access<span>${esc(c.L.noaccess)}</span></div>`;
+  else if (c.L.reading) inner = '<div class="noacc" role="status">Reading…</div>';
+  else if (!c.L.n) inner = '<div class="noacc" role="note"><span>Empty</span></div>';
+  else {
+    const cur = c.col === active() ? S.chain[c.col] : null;
+    const ad = cur ? ` aria-activedescendant="r${c.col}-${c.L.indexOf(cur)}"` : '';
+    inner = `<div class="lb" id="lb${c.col}" role="listbox" aria-label="${esc(c.title)}" tabindex="${c.col === active() ? 0 : -1}"${ad}><div class="spc" style="height:${total(c.L) * ROW}px"></div></div>`;
+  }
+  return `<section class="c" style="width:${w}px" data-col="${c.col}">${head}${inner}${last ? '' : dv}</section>`;
+}
+function crumbsHTML() {
+  const parts = ['<button data-act="crumb" data-arg="-1">This computer</button>'];
+  S.chain.forEach((e, i) => { if (opens(e)) parts.push(`<i>›</i><button data-act="crumb" data-arg="${i}">${esc(dn(e))}</button>`); });
+  return `<nav class="crumbs" aria-label="Path">${parts.join('')}</nav>`;
+}
+function headHTML() {
+  const nav = `<button class="ib${S.back.length ? '' : ' off'}" data-act="back" title="Back · Alt+←" aria-label="Back">${ico('back', '')}</button><button class="ib${S.fwd.length ? '' : ' off'}" data-act="forward" title="Forward · Alt+→" aria-label="Forward">${ico('forward', '')}</button>`;
+  const mid = S.goto != null ? '<input class="goto" aria-label="Go to" placeholder="Go to" spellcheck="false" autocomplete="off">' : crumbsHTML();
+  const tools = `<button class="ib${S.hidden ? ' on' : ''}" data-act="hidden" title="Hidden names · ." aria-label="Hidden names" aria-pressed="${S.hidden}">${ico('hidden', '')}</button><button class="ib" data-act="addplace" title="Add as a place · +" aria-label="Add as a place">${ico('addplace', '')}</button>`;
+  return `<div class="head">${nav}${mid}${tools}</div>`;
+}
+function docPane(e, extra, sideEntry) {
+  const folder = e.parent ? dn(e.parent) : '';
+  const title = sideEntry && sideEntry.cmp ? `<b>${esc(sideEntry.cmp[0].name)}</b><i>~</i>${esc(sideEntry.cmp[1].name)}` : `${esc(folder)}<i>›</i><b>${esc(e.name)}</b>`;
+  const body = sideEntry && sideEntry.cmp ? compareOf(sideEntry.cmp[0], sideEntry.cmp[1]) : bodyOf(e);
+  return `<section class="pane${extra}"><div class="head"><span class="crumbs" style="padding-left:8px">${title}</span></div><div class="page">${body}</div></section>`;
+}
+function drawerHTML() {
+  const pinned = SYS.pinned.map((p) => { const c = resolve(p); const e = c && c[c.length - 1]; return e ? `<button class="drow" data-act="pin" data-arg="${esc(p)}">${ico(kindOf(e).icon, '')}<span class="t">${esc(e.name)}</span><span class="rt">${esc((placeOf(e) || {}).name || '')}</span></button>` : ''; }).join('');
+  const f = thisFolder();
+  const places = S.places.map((p, i) => {
+    const c = resolve(p.path); const node = c && c[c.length - 1];
+    let n = 0; const count = (x) => { (x.kids || []).forEach((k) => { if (!isFolderish(k)) n += 1; else count(k); }); }; if (node) count(node);
+    const cur = f && within(f.path, p.path);
+    return `<button class="drow${cur ? ' cur' : ''}" data-act="place" data-arg="${i}">${ico('folder', '')}<span class="t">${esc(p.name)}</span><span class="rt">${n} files</span></button>`;
+  }).join('');
+  return `<aside class="drawer" aria-label="Places"><div class="phead"><b>Places</b><span>${S.places.length} places</span><button class="hb" data-act="addplace" title="Add a place" aria-label="Add a place">${ico('plus', '')}</button><button class="hb" data-act="computer" title="This computer" aria-label="This computer">${ico('computer', '')}</button></div>
+    <div class="pbody"><div class="cap">Pinned</div>${pinned}<div class="cap">Places</div>${places}</div>
+    <div class="pfoot"><span><kbd>o</kbd>open</span><span><kbd>O</kbd>beside</span><span><kbd>~</kbd>compare</span><span><kbd>c</kbd>copy path</span><span><kbd>f</kbd>find</span></div></aside>`;
+}
+function render() {
+  const win = $('#win');
+  const hadFocus = !document.activeElement || document.activeElement === document.body || win.contains(document.activeElement) || $('#bench').contains(document.activeElement);
+  const keepX = S.scrollX;
+  COLS = S.main === 'cols' ? columns() : [];
+  // A network folder is listed again when the reader comes back to it: never watched.
+  const onScreen = new Set(COLS.map((c) => c.key));
+  for (const p of [...S.loaded]) if (!onScreen.has(p)) S.loaded.delete(p);
+  for (const c of COLS) if (c.L && c.L.reading && !pending.has(c.L.reading)) {
+    const p = c.L.reading; pending.add(p);
+    setTimeout(() => { pending.delete(p); if (COLS.some((x) => x.key === p)) { S.loaded.add(p); render(); } }, 450);
+  }
+  const colTitle = active() === 0 ? 'This computer' : dn(S.chain[active() - 1]);
+  const sd = shown();
+  const tabs = [`<button class="tab${S.main === 'cols' ? ' on' : ''}" data-act="tab" data-arg="cols">${esc(colTitle)}</button>`]
+    .concat(S.docs.map((d) => `<button class="tab${S.main === d.path ? ' on' : ''}" data-act="tab" data-arg="${esc(d.path)}">${esc(d.name)}</button>`))
+    .concat(S.side.map((s, i) => `<button class="tab${i === S.sideOn ? ' on2' : ''}${s.glance ? ' glance' : ''}" data-act="sidetab" data-arg="${i}">${esc(s.cmp ? s.cmp[0].name + ' ~ ' + s.cmp[1].name : s.node.name)}</button>`)).join('');
+  const rail = ['places', '-', 'metadata', 'outline', 'links', '-', 'search', 'transforms', '-', 'export', 'versions']
+    .map((x) => (x === '-' ? '<span class="rsep"></span>' : `<button class="rb${x === 'places' && S.drawer ? ' on' : ''}" data-act="${x === 'places' ? 'drawer' : ''}" title="${x.charAt(0).toUpperCase() + x.slice(1)}" aria-label="${x}"${x === 'places' ? ` aria-pressed="${S.drawer}"` : ''}>${rico(x)}</button>`)).join('');
+  let main;
+  if (S.main === 'cols') {
+    main = `<section class="pane main">${headHTML()}<div class="page" id="page" style="overflow:hidden"><div class="cols" id="cols">${COLS.map((c, i) => columnHTML(c, i === COLS.length - 1)).join('')}<span class="tail"></span></div>${S.note ? `<div class="note" role="status">${esc(S.note)}</div>` : ''}</div></section>`;
+  } else {
+    const d = S.docs.find((x) => x.path === S.main);
+    main = docPane(d, ' main', null);
+  }
+  const side = sd ? docPane(sd.node || sd.cmp[0], ' side', sd) : '';
+  win.innerHTML = `<div class="tabs"><div class="tablist" role="tablist">${tabs}</div><button class="ib${S.side.length ? ' on' : ''}" data-act="split" title="Split" aria-label="Split">${ico('split', '')}</button></div>
+    <div class="body"><nav class="rail" aria-label="Rail">${rail}<span class="sp"></span><button class="rb" title="Look" aria-label="Look">${rico('look')}</button><button class="rb" title="Settings" aria-label="Settings">${rico('settings')}</button></nav>${S.drawer ? drawerHTML() : ''}
+    <div class="centre" style="grid-template-columns:${sd ? '1fr 1fr' : '1fr'}">${main}${side}</div></div>`;
+  if (S.main === 'cols') {
+    COLS.forEach((c, i) => {
+      const el = document.getElementById('lb' + c.col);
+      if (!el) return;
+      let st = S.scrollY[c.key] || 0;
+      const ix = c.chosen ? c.L.indexOf(c.chosen) : -1;
+      const h = el.clientHeight;
+      // The last entry of a folder over the cap brings the line that says so into view with it.
+      const below = ix === c.L.n - 1 && c.L.total > c.L.n ? 2 : 1;
+      if (ix >= 0) { if (ix * ROW < st) st = ix * ROW; if ((ix + below) * ROW > st + h) st = (ix + below) * ROW - h; }
+      el.scrollTop = st; S.scrollY[c.key] = el.scrollTop;
+      drawRows(i);
+    });
+    // Sideways: keep the cursor's column and the next one in view.
+    const cols = $('#cols');
+    let left = 0; const lefts = COLS.map((c) => { const l = left; left += widthOf(c); return l; });
+    const a = active(), b = Math.min(COLS.length - 1, a + 1);
+    let x = keepX;
+    const right = lefts[b] + widthOf(COLS[b]);
+    if (right > x + cols.clientWidth) x = right - cols.clientWidth;
+    if (lefts[a] < x) x = lefts[a];
+    // and start on a whole column, never a sliver of one.
+    if (x > 0) x = lefts.find((l) => l >= x - 1) ?? x;
+    cols.scrollLeft = x; S.scrollX = cols.scrollLeft;
+    if (S.goto != null) { const g = $('#win .goto'); g.value = S.goto; g.focus(); g.setSelectionRange(g.value.length, g.value.length); }
+    else if (hadFocus) { const lb = document.getElementById('lb' + a); if (lb) lb.focus({ preventScroll: true }); }
+  }
+  bench();
+  fit();
+}
+
+// ---- the bench ------------------------------------------------------------------------------------------------------
+const SCENES = [
+  ['note', 'A note deep in Documents', 'win'], ['glance', 'Space on a note', 'win'], ['hidden', 'Hidden names in Home', 'win'], ['hiddenc', 'Hidden names in C:', 'win'],
+  ['node', 'Go to: node, in marxy', 'win'], ['latest', 'The link latest', 'win'], ['sysvol', 'System Volume Information', 'win'], ['pictures', 'Pictures inside a place', 'win'],
+  ['many', 'A folder of 100,000', 'win'], ['cap', 'A folder over the cap', 'win'], ['net', 'The network drive Z:', 'win'], ['cloud', 'A file kept online only', 'win'],
+  ['mail', 'macOS: ~/Library/Mail', 'mac'], ['tmp', 'macOS: /tmp', 'mac'], ['app', 'macOS: Preview.app', 'mac'], ['usr', 'macOS: /usr/share', 'mac'],
+];
+const KEYS = [
+  ['↑ ↓', 'move in the column'], ['Home End', 'first, last'], ['PgUp PgDn', 'a page'], ['→', 'into the folder, on its first entry'], ['←', 'the column before'],
+  ['Enter o', 'open here; on a folder, go in'], ['O', 'open beside'], ['Space', 'read beside, in a glance tab'], ['~', 'compare with the file beside'],
+  ['c', 'copy its path'], ['f', 'find in this folder'], ['+', 'add this folder as a place'], ['.', 'hidden names'], ['/ Ctrl+Shift+G', 'Go to; Tab completes'], ['Alt+← Alt+→', 'Back, Forward: jumps only'],
+];
+const DECISIONS = [
+  ['Where it sits', "Places' page, the folder page rebuilt"], ['The old folder page', 'replaced'], ['The whole disk', 'names anywhere, bytes on open'],
+  ['Network volumes', 'listed when entered, never watched'], ['Hidden names', 'hidden; . shows them dim'], ['Links', 'go where they lead'],
+  ['Reading a file', 'only on Space, Enter or o'], ['Packages on macOS', 'folders'], ['The build', 'tracker rows after the pages mechanism'],
+];
+function bench() {
+  const e = under();
+  const l = COLS.find((c) => c.col === active());
+  const drawn = document.querySelectorAll(`#lb${active()} .r`).length;
+  const now = [
+    ['computer', SYS.win ? 'Windows' : 'macOS'], ['cursor', e ? pathOf(e) : ''], ['hidden', S.hidden ? 'shown, dim' : 'hidden'],
+    ['beside', shown() ? (shown().cmp ? 'a comparison' : `${shown().node.name}${shown().glance ? ', a glance' : ''}`) : 'nothing'],
+    ['back', `${S.back.length} jumps; forward ${S.fwd.length}`], ['rows', l && l.L && l.L.n ? `${drawn} drawn of ${l.L.n.toLocaleString('en-GB')}` : '-'],
+  ];
+  $('#bench').innerHTML = `<h1>Marxy explorer <span>prototype</span></h1>
+  <p>The column page, drawn. Click in the window and use the keys; the window is the design, this column is not.</p>
+  <h2>Computer</h2><div class="sw"><button data-act="os" data-arg="win" class="${S.os === 'win' ? 'on' : ''}">Windows</button><button data-act="os" data-arg="mac" class="${S.os === 'mac' ? 'on' : ''}">macOS</button></div>
+  <h2>Try</h2>${SCENES.map(([id, t]) => `<button class="brow" data-sc="${id}"><span class="nm">${esc(t)}</span></button>`).join('')}
+  <h2>Now</h2>${now.map(([k, v]) => `<div class="brow"><span class="k">${esc(k)}</span><span class="nm" style="word-break:break-all">${esc(v)}</span></div>`).join('')}
+  <h2>Keys</h2>${KEYS.map(([k, v]) => `<div class="brow key"><span class="k" style="width:104px">${esc(k)}</span><span class="nm">${esc(v)}</span></div>`).join('')}
+  <h2>Decisions, as recommended</h2>${DECISIONS.map(([k, v]) => `<div class="brow dec"><span class="nm"><b>${esc(k)}</b>: ${esc(v)}</span></div>`).join('')}`;
+}
+function fit() {
+  const wrap = $('#fit');
+  const k = Math.min(1, (wrap.clientWidth - 40) / 1200, Math.max(0.4, (window.innerHeight - 40) / 720));
+  $('#win').style.setProperty('--k', String(k));
+  wrap.style.height = Math.ceil(720 * k + 40) + 'px';
+}
+function scene(id) {
+  const sc = SCENES.find((x) => x[0] === id);
+  reset(sc[2]);
+  const H = SYS.home, s = SYS.sep, at = (p) => jump(resolve(p, 0, true), false), into = (p) => jump(resolve(p), true);
+  switch (id) {
+    case 'note': at(`${H}${s}Documents${s}Notes${s}2026${s}2026-12-01 on margins.md`); break;
+    case 'glance': at(`${H}${s}Documents${s}Notes${s}2026${s}2026-12-01 on margins.md`); glance(under()); break;
+    case 'hidden': into(H); S.hidden = true; moveTo(1); break;
+    case 'hiddenc': into('C:\\'); S.hidden = true; moveTo(0); break;
+    case 'node': into(`${H}${s}Documents${s}projects${s}marxy`); S.goto = ''; gotoLive('node'); break;
+    case 'latest': at('D:\\builds\\latest'); break;
+    case 'sysvol': S.hidden = true; at('C:\\System Volume Information'); break;
+    case 'pictures': into(`${H}${s}Documents${s}Notes${s}pictures`); break;
+    case 'many': into('D:\\data\\readings'); break;
+    case 'cap': into('D:\\data\\cache-dump'); { const l = listAt(active()); S.chain[active()] = l.at(l.n - 1); } break;
+    case 'net': at('Z:\\'); break;
+    case 'cloud': at(`${H}${s}OneDrive${s}shared notes.md`); break;
+    case 'mail': at('~/Library/Mail'); break;
+    case 'tmp': at('/tmp'); break;
+    case 'app': at('/Applications/Preview.app'); break;
+    case 'usr': into('/usr/share'); break;
+  }
+  S.back = []; S.fwd = [];
+  if (S.goto != null) { render(); return; }
+  render();
+  const lb = document.getElementById('lb' + active()); if (lb) lb.focus({ preventScroll: true });
+}
+
+// ---- acts -----------------------------------------------------------------------------------------------------------
+const ACTS = {
+  row: (a, el) => { const c = +el.dataset.col; const l = listAt(c); S.chain = S.chain.slice(0, c); S.chain[c] = l.at(+el.dataset.i); S.main = 'cols'; },
+  crumb: (a) => { const i = +a; if (i < 0) jump([SYS.homeEntry], false); else jump(S.chain.slice(0, i + 1), true); },
+  back: () => goBack(),
+  forward: () => goForward(),
+  hidden: () => { S.hidden = !S.hidden; },
+  addplace: () => addPlace(),
+  computer: () => jump([SYS.homeEntry], false),
+  place: (a) => jump(resolve(S.places[+a].path), true),
+  pin: (a) => { const c = resolve(a); openHere(c[c.length - 1]); },
+  tab: (a) => { S.main = a; },
+  sidetab: (a) => { S.sideOn = +a; },
+  split: () => { S.side = []; S.sideOn = -1; },
+  drawer: () => { S.drawer = !S.drawer; },
+  os: (a) => reset(a),
+};
+document.addEventListener('click', (ev) => {
+  const sc = ev.target.closest('[data-sc]');
+  if (sc) { scene(sc.dataset.sc); return; }
+  const el = ev.target.closest('[data-act]');
+  if (!el || !ACTS[el.dataset.act]) return;
+  S.note = '';
+  ACTS[el.dataset.act](el.dataset.arg, el);
+  render();
+});
+document.addEventListener('dblclick', (ev) => {
+  const dv = ev.target.closest('[data-dv]');
+  if (dv) { fitColumn(+dv.dataset.dv); render(); return; }
+  const r = ev.target.closest('.r[data-act="row"]');
+  if (!r) return;
+  if (opens(under()) || under().link) goIn(); else { const t = fileOf(under()); if (t) openHere(t); }
+  render();
+});
+// A double click on a divider fits the longest name; measured once, from the column's names.
+let measureCtx = null;
+function fitColumn(colIx) {
+  const c = COLS.find((x) => x.col === colIx);
+  if (!c || !c.L || !c.L.n) return;
+  measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
+  measureCtx.font = '12.5px system-ui, "Segoe UI", sans-serif';
+  let longest = 0;
+  const n = Math.min(c.L.n, 5000); // scale: a generated folder's names all have the same shape
+  for (let i = 0; i < n; i++) longest = Math.max(longest, measureCtx.measureText(dn(c.L.at(i))).width);
+  S.widths[c.key] = Math.max(140, Math.min(560, Math.ceil(longest) + 10 + 14 + 7 + 7 + 12 + 8 + 14));
+}
+document.addEventListener('mousedown', (ev) => {
+  const dv = ev.target.closest('[data-dv]');
+  if (!dv) return;
+  ev.preventDefault();
+  const col = dv.parentElement, c = COLS.find((x) => x.col === +dv.dataset.dv);
+  const x0 = ev.clientX, w0 = col.getBoundingClientRect().width / (parseFloat(getComputedStyle($('#win')).getPropertyValue('--k')) || 1);
+  dv.classList.add('drag');
+  const move = (e) => { col.style.width = Math.max(140, Math.min(600, Math.round(w0 + e.clientX - x0))) + 'px'; };
+  // A press without a drag leaves the page as it is, so that a double click reaches the same divider.
+  const up = (e) => {
+    document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); dv.classList.remove('drag');
+    if (e.clientX !== x0) { S.widths[c.key] = parseInt(col.style.width, 10); render(); }
+  };
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', up);
+});
+document.addEventListener('scroll', (ev) => {
+  const t = ev.target;
+  if (!(t instanceof Element)) return;
+  if (t.classList.contains('lb')) { const i = COLS.findIndex((c) => 'lb' + c.col === t.id); if (i >= 0) { S.scrollY[COLS[i].key] = t.scrollTop; drawRows(i); } }
+  else if (t.id === 'cols') S.scrollX = t.scrollLeft;
+}, true);
+document.addEventListener('input', (ev) => {
+  if (!ev.target.classList.contains('goto')) return;
+  gotoLive(ev.target.value);
+  render();
+});
+document.addEventListener('keydown', (ev) => {
+  const t = ev.target;
+  if (t.classList && t.classList.contains('goto')) {
+    if (ev.key === 'Escape') { ev.preventDefault(); S.goto = null; render(); }
+    else if (ev.key === 'Tab') { ev.preventDefault(); gotoTab(); render(); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); gotoEnter(); render(); }
+    return;
+  }
+  if (t.closest && t.closest('#bench')) return;
+  const mod = ev.ctrlKey || ev.metaKey;
+  if (mod && ev.shiftKey && ev.key.toLowerCase() === 'g') { ev.preventDefault(); S.main = 'cols'; S.goto = ''; render(); return; }
+  if (ev.altKey && ev.key === 'ArrowLeft') { ev.preventDefault(); goBack(); render(); return; }
+  if (ev.altKey && ev.key === 'ArrowRight') { ev.preventDefault(); goForward(); render(); return; }
+  if (mod || ev.altKey || S.main !== 'cols') return;
+  const page = Math.max(1, Math.floor(((document.getElementById('lb' + active()) || {}).clientHeight || 600) / ROW) - 1);
+  const e = under();
+  const f = fileOf(e);
+  let done = true;
+  S.note = '';
+  switch (ev.key) {
+    case 'ArrowDown': moveTo(cursorIndex() + 1); break;
+    case 'ArrowUp': moveTo(cursorIndex() - 1); break;
+    case 'Home': moveTo(0); break;
+    case 'End': moveTo(Infinity); break;
+    case 'PageDown': moveTo(cursorIndex() + page); break;
+    case 'PageUp': moveTo(cursorIndex() - page); break;
+    case 'ArrowRight': goIn(); break;
+    case 'ArrowLeft': goOut(); break;
+    case 'Enter': case 'o': if (f) openHere(f); else goIn(); break;
+    case 'O': if (f) openBeside(f); else note('O opens a file beside'); break;
+    case ' ': if (f) glance(f); break;
+    case '~': if (f) compare(f); break;
+    case 'c': note(`Copied ${e.link ? e.path : pathOf(e)}`); break;
+    case 'f': findHere(); break;
+    case '+': addPlace(); break;
+    case '.': S.hidden = !S.hidden; break;
+    case '/': S.goto = ''; break;
+    default: done = false;
+  }
+  if (!done) return;
+  ev.preventDefault();
+  render();
+});
+window.addEventListener('resize', fit);
+reset('win');
+render();
+</script>
+</body>
+</html>
