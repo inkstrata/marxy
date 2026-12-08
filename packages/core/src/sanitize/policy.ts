@@ -15,8 +15,11 @@ export type AttributeRule =
   | { readonly kind: 'url'; readonly context: UrlContext }
   /** One of a fixed set of values, compared case-insensitively. */
   | { readonly kind: 'enum'; readonly values: readonly string[] }
-  /** A value matching a pattern exactly, or the attribute goes. */
-  | { readonly kind: 'pattern'; readonly pattern: RegExp }
+  /**
+   * A value matching a pattern exactly, or the attribute goes. `rendererPattern` is a second shape accepted only on a
+   * tag that carries this pass's secret provenance names, so only the renderer's own output can have it.
+   */
+  | { readonly kind: 'pattern'; readonly pattern: RegExp; readonly rendererPattern?: RegExp }
   /** A space-separated list; each token must match, and tokens that do not are dropped. */
   | { readonly kind: 'tokens'; readonly token: RegExp };
 
@@ -109,6 +112,12 @@ export const BLOCK_ELEMENTS: ReadonlySet<string> = new Set([
 
 /** An anchor, an id, a footnote label: conservative, and never a value a CSS selector can smuggle. */
 const IDENTIFIER = /^[A-Za-z][A-Za-z0-9_.:-]{0,64}$/;
+/**
+ * The ids the heading slugger makes from a heading's words: ASCII letters, digits, `-` and `_`, and anything past
+ * ASCII that is not a space, at any length and starting with any of them. No ASCII punctuation, space or control.
+ * Only for a heading the renderer wrote: an id in a document's own HTML is held to `IDENTIFIER`.
+ */
+const HEADING_ID = /^(?:[A-Za-z0-9_-]|[^\x00-\x7f\s])+$/u;
 /** Only the two families the renderer and the highlighter emit. */
 const CLASS_TOKEN = /^(?:language-[A-Za-z0-9#+._-]{1,32}|marxy-[a-z-]{1,32})$/;
 
@@ -367,6 +376,10 @@ export function withProvenance(
   const img = policy.elements.img;
   const elements: Record<string, ElementRule> = { ...policy.elements };
   if (img !== undefined) elements.img = { ...img, attributes: { ...img.attributes, [remoteAttr]: REMOTE_IMAGE_DEFERRED } };
+  for (const h of HEADINGS) {
+    const rule = elements[h];
+    if (rule !== undefined) elements[h] = { ...rule, attributes: { ...rule.attributes, id: { kind: 'pattern', pattern: IDENTIFIER, rendererPattern: HEADING_ID } } };
+  }
   if (names.speaker !== undefined) {
     for (const h of HEADINGS) {
       const rule = elements[h];
