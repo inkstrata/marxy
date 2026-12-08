@@ -126,7 +126,9 @@ changing structure, adding a mechanism, or fixing a bug that crosses modules.
 6. In scheduled runs the merge gate (`node scripts/auto/auto.mjs tick`) merges a pull request once an
    independent review approved its current head, CI is green and it touches no CODEOWNERS path; no agent
    merges. In a session the owner drives, merging is left to the owner. A pull request that needs the
-   owner's approval (CODEOWNERS paths, a `hold` label) waits for it. Do not merge or remove a branch
+   owner's approval (CODEOWNERS paths, a `hold` label) waits for it. When the owner tells an agent in a
+   session to merge, the agent posts the owner's override and lets the gate merge
+   ([the owner's override](scripts/auto/README.md#the-owners-override)). Do not merge or remove a branch
    another session is working on.
 
 The schedule that runs this cycle every night, and its budget and merge rules, are in

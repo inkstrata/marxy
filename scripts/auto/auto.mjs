@@ -68,17 +68,19 @@ async function status(args = []) {
 
 async function merge(args) {
   const dry = args.includes('--dry-run');
+  const only = flag(args, '--pr'); // one pull request now, as after the owner's override
   const { evaluatedPRs } = await import('./lib/dashboard.mjs');
   const { mergePR } = await import('./lib/github.mjs');
   // One merge per tick: the next pull request is judged again against the new main half an hour later.
   let merged = false;
   for (const pr of await evaluatedPRs()) {
-    const row = { at: new Date().toISOString(), number: pr.number, merge: pr.merge && !merged, reasons: pr.merge && merged ? ['one merge per tick'] : pr.reasons, dryRun: dry };
+    if (only && String(pr.number) !== String(only)) continue;
+    const row = { at: new Date().toISOString(), number: pr.number, merge: pr.merge && !merged, reasons: pr.merge && merged ? ['one merge per tick'] : pr.reasons, dryRun: dry, override: pr.override };
     if (row.merge && !dry) {
       try { mergePR(pr.number, pr.headRefOid); merged = true; } catch (e) { Object.assign(row, { merge: false, reasons: [`merge failed: ${first(e)}`] }); }
     } else if (row.merge) merged = true;
     if (!dry) appendJsonl('merge', row);
-    console.log(`#${row.number} ${row.merge ? (dry ? 'would merge' : 'merged') : 'held'}${row.reasons.length ? `: ${row.reasons.join('; ')}` : ''}`);
+    console.log(`#${row.number} ${row.merge ? (dry ? 'would merge' : 'merged') : 'held'}${row.override ? ' (owner override)' : ''}${row.reasons.length ? `: ${row.reasons.join('; ')}` : ''}`);
   }
 }
 

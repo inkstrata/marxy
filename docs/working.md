@@ -173,7 +173,7 @@ programs) stays in the tracker under its own heading until someone has tried it.
 `main` moves only through a pull request. In scheduled runs the merge gate, `node scripts/auto/auto.mjs tick`,
 merges it, and no agent does: the pull request is not a draft, its head is `agent/*`, an approve marker for
 its current head comes from a run and model other than its author's, the `ci` check is green, it touches no
-path in `.github/CODEOWNERS`, it has no `hold` label, GitHub calls it clean (merges happen at any hour). Anything else waits for the owner. In a session the owner drives, the owner merges. A
+path in `.github/CODEOWNERS`, it has no `hold` label, GitHub calls it clean (merges happen at any hour). Anything else waits for the owner. In a session the owner drives, the owner merges, or tells the agent to: the agent then posts the owner's override for the current head and the gate merges it ([the owner's override](../scripts/auto/README.md#the-owners-override)). A
 run lands with `pnpm verify --tier full` behind it. The pull request carries the tracker change (its rows
 removed), and for a run the new `work/ledger.md` row and the rewritten `work/STATE.md`. Then:
 
