@@ -2,7 +2,7 @@
 // keys and the wheel, at the pointer; pan by dragging. Pixels draw square from 300 %, a grid sits between them past
 // 800 %, and from 400 % the bar says the pixel under the pointer. Transparent pixels sit over checks, with Light and Dark
 // grounds for the tab. An EXIF orientation is applied. ← and → step through the folder's images in the same tab, with
-// Back; the strip shows when the folder holds three or more. The panel's fourth card is Image, the metadata slot EXIF.
+// Back; the strip of the folder's pictures, drawn by the pane as its Foot, shows when the folder holds three or more. The panel's fourth card is Image, the metadata slot EXIF.
 // Source is the bytes: the hex view, or for an SVG its text. An image this system cannot draw falls to the file card.
 // The cursor's parts are the picture (`#picture`) and the Image card's facts (`#facts/size`).
 import { accountKey } from '../frame/account.ts';
@@ -21,7 +21,7 @@ import { formatName, type ViewedFile } from './file.ts';
 import { aimAt, aimedAt } from './aim.ts';
 import { asItIs } from './exports.ts';
 import { createHexView, type HexView } from './hex.ts';
-import { viewerChanged, nextViewerId } from './signal.ts';
+import { viewerBell, viewerChanged, nextViewerId } from './signal.ts';
 import { tabState } from './tab-state.ts';
 import { treeParts } from '../parts/moves.ts';
 import { bytesBox, textBox } from '../parts/xray-box.ts';
@@ -29,7 +29,7 @@ import { offsetLabel } from '@marxy/core/src/viewer/hex.ts';
 import { imageStructure, type ImageStructure } from './image-chunks.ts';
 import { kindRow, kindSection } from './kind-sections.ts';
 import type { CardContext } from '../frame/cards/types.ts';
-import type { PaneViewer, PartTree, PartUnit, ViewerPlace, ViewMode } from './types.ts';
+import type { PaneViewer, PartTree, PartUnit, StripItem, ViewerPlace, ViewerStrip, ViewMode } from './types.ts';
 
 export interface ImageOptions {
   readonly shell: AppShell;
@@ -396,38 +396,31 @@ export function createImageViewer(o: ImageOptions): PaneViewer {
     return st.strip ?? (steps.images()?.length ?? 0) >= 3;
   };
 
-  function strip(): HTMLElement | null {
+  // The folder's pictures, the pane's Foot under the page. Items are made once per listing, not per draw.
+  const bell = viewerBell();
+  let stripFor: { all: readonly string[]; items: readonly StripItem[] } | null = null;
+  function stripItems(all: readonly string[]): readonly StripItem[] {
+    if (stripFor?.all === all) return stripFor.items;
+    const urls = new Map<string, string | null>();
+    const picture = (p: string): string | null => {
+      if (urls.has(p)) return urls.get(p) ?? null;
+      let url: string | null = null;
+      try {
+        url = WEBVIEW_DRAWS.has(extensionOf(p)) ? (p === path ? source() : shell.fileUrl(p)) : null;
+      } catch {
+        url = null;
+      }
+      urls.set(p, url);
+      return url;
+    };
+    const items = all.map((p): StripItem => ({ id: p, text: basename(p), picture: () => picture(p), badge: extensionOf(p).toUpperCase() || '?' }));
+    stripFor = { all, items };
+    return items;
+  }
+  function strip(m: ViewMode): ViewerStrip | null {
     const all = steps.images() ?? [];
-    if (all.length < 2 || !stripOn()) return null;
-    const row = el('div', 'marxy-imgstrip');
-    row.setAttribute('role', 'listbox');
-    row.setAttribute('aria-label', `Images in ${basename(dirname(path))}/`);
-    for (const p of all) {
-      const on = p === path;
-      const tile = el('button', 'marxy-imgthumb');
-      tile.type = 'button';
-      tile.setAttribute('role', 'option');
-      tile.setAttribute('aria-selected', String(on));
-      tile.title = basename(p);
-      const label = (): void => tile.replaceChildren(el('span', '', extensionOf(p).toUpperCase() || '?'));
-      if (WEBVIEW_DRAWS.has(extensionOf(p))) {
-        const t = el('img');
-        t.alt = '';
-        t.loading = 'lazy';
-        t.draggable = false;
-        t.addEventListener('error', label, { once: true });
-        try {
-          t.src = p === path ? source() : shell.fileUrl(p);
-          tile.append(t);
-        } catch {
-          label();
-        }
-      } else label();
-      tile.addEventListener('click', () => go(p));
-      row.append(tile);
-    }
-    requestAnimationFrame(() => row.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-    return row;
+    if (m !== 'rendered' || !host || !page || showsCard() || all.length < 2 || !stripOn()) return null;
+    return { label: `Images in ${basename(dirname(path))}/`, items: stripItems(all), current: path, pick: go, keys: 'list' };
   }
 
   function drawPage(into: HTMLElement): void {
@@ -449,8 +442,6 @@ export function createImageViewer(o: ImageOptions): PaneViewer {
     root.append(top.el);
     if (top.account) root.append(top.account);
     root.append(stage);
-    const row = strip();
-    if (row) root.append(row);
     page = { root, stage, box, img, grid, zoomValue: top.zoomValue, readout: top.readout, sizeSeg: top.sizeSeg };
     canvas = null;
     const url = source();
@@ -572,9 +563,11 @@ export function createImageViewer(o: ImageOptions): PaneViewer {
     folder();
     if (showsCard()) {
       cardInstead().show('rendered', host);
+      bell.ring();
       return;
     }
     drawPage(host);
+    bell.ring();
   }
 
   const reading = readingCard({
@@ -825,6 +818,7 @@ export function createImageViewer(o: ImageOptions): PaneViewer {
     },
     floor: binary ? { on: () => showsCard(), set: (on) => setCard(on) } : undefined,
     exports: () => (binary ? [asItIs(shell, file, 'image')] : []),
+    foot: { strip, heard: bell.heard },
     destroy() {
       resize?.disconnect();
       hex?.destroy();

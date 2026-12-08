@@ -111,8 +111,8 @@ export function installVerbBar(deps: VerbBarDeps, signal: AbortSignal): { refres
     const left = Math.max(r.left, 0);
     const right = Math.min(r.right, window.innerWidth);
     bar.style.left = `${(left + right) / 2}px`;
-    // A table page's parts bar sits at the pane's foot and is the pointer's way between tables and sheets: stand above it.
-    const parts = host.querySelector('.marxy-pbar')?.getBoundingClientRect();
+    // The pane's Foot and a workbook's bar of sheets sit at the pane's foot, the pointer's way between parts: stand above them.
+    const parts = host.querySelector('.marxy-foot, .marxy-pbar')?.getBoundingClientRect();
     const floor = parts && parts.height > 0 && parts.bottom > r.top ? Math.min(r.bottom, parts.top - 8) : r.bottom;
     bar.style.bottom = `${window.innerHeight - Math.min(floor, window.innerHeight) + 16}px`;
     bar.style.maxWidth = `${Math.max(right - left - 40, 120)}px`;

@@ -8,8 +8,8 @@
   "Marxy - clean"    Sunday 04:30: node scripts/auto/auto.mjs clean (at most 2 hours): old worktrees, branches and logs.
   The nightly and clean tasks wait until the owner has been idle for 10 minutes (up to 8 hours); all run at below-normal priority.
 
-  Both run hidden through conhost --headless, from the main checkout (two folders above this script), with
-  stdout and stderr appended to ~\.local\state\fleet\marxy\logs\<tick|nightly>.log. Same pattern as
+  All run hidden through conhost --headless and scripts\auto\run.cmd, from the main checkout (two folders above
+  this script), with stdout and stderr appended to ~\.local\state\fleet\marxy\logs\<tick|nightly|clean>.log. Same pattern as
   command-center's machines\osiris\tasks.ps1. marxy/scripts/auto/osiris.ps1
 
 .PARAMETER Status  Show the tasks. Changes nothing.
@@ -49,16 +49,15 @@ if ($Remove) {
     return
 }
 
-$node = (Get-Command node -ErrorAction Stop).Source
+$null = Get-Command node -ErrorAction Stop   # run.cmd starts the node on PATH
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 
-# conhost has no redirection of its own, so cmd.exe does it: /s keeps the outer quotes from being read as part of the command.
 function New-MarxyAction([string]$command) {
-    $log = Join-Path $logs "$command.log"
-    $script = Join-Path $repo 'scripts\auto\auto.mjs'
-    $line = '--headless cmd.exe /d /s /c ""{0}" "{1}" {2} >> "{3}" 2>&1"' -f $node, $script, $command, $log
-    New-ScheduledTaskAction -Execute 'conhost.exe' -WorkingDirectory $repo -Argument $line
+    # run.cmd does the quoting and the redirection: conhost --headless mangles the nested quotes cmd /s /c needs
+    # for a quoted node path, so a task written that way ran nothing and still reported success.
+    $launcher = Join-Path $repo 'scripts\auto\run.cmd'
+    New-ScheduledTaskAction -Execute 'conhost.exe' -WorkingDirectory $repo -Argument ('--headless cmd.exe /d /c "{0}" {1}' -f $launcher, $command)
 }
 function New-MarxySettings([TimeSpan]$limit, [switch]$WhenIdle) {
     # Priority 7 is below normal: a build never competes with a game.

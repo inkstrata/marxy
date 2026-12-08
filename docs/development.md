@@ -20,7 +20,9 @@ change is tracked and carried to `main` is in [working.md](working.md).
 WebKitGTK development packages (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`,
 `libayatana-appindicator3-dev`, `librsvg2-dev`, `libsoup-3.0-dev`, `libjavascriptcoregtk-4.1-dev`, `libssl-dev`,
 `libxdo-dev`, `patchelf`, a C toolchain). CI's `linux` job installs exactly that list on `ubuntu-latest`, and `xvfb` and
-`dbus` for the smoke launch, which runs on a virtual display. macOS bundles are signed ad hoc only, so a downloaded
+`dbus` for the smoke launch, which runs on a virtual display. On Arch the release build, the `.deb` and the AppImage need
+`webkit2gtk-4.1 gtk3 librsvg libsoup3 openssl base-devel`; the tray library, `xdotool` and `patchelf` are not needed for
+them. macOS bundles are signed ad hoc only, so a downloaded
 build needs its quarantine flag cleared (`xattr -dr com.apple.quarantine /Applications/Marxy.app`).
 
 ```bash
@@ -129,8 +131,8 @@ is a step for the machine's owner.
 
 ## An installer of a ref, kept and installed
 
-`pnpm work installer` runs `scripts/installer-macos.mjs` on macOS and `scripts/installer-windows.ps1` on
-Windows, with the workspace's paths.
+`pnpm work installer` runs `scripts/installer-macos.mjs` on macOS, `scripts/installer-linux.mjs` on Linux and
+`scripts/installer-windows.ps1` on Windows, with the workspace's paths.
 
 ### macOS
 
@@ -162,6 +164,36 @@ pnpm work installer --no-install --dmg               # build and keep the app an
 
 The build is ad-hoc signed, not notarized; built on the machine it runs on, it carries no quarantine flag
 and opens without a Gatekeeper prompt.
+
+### Linux
+
+```bash
+pnpm work installer                                  # origin/main, installed under ~/.local and opened
+pnpm work installer --ref agent/x --no-launch
+pnpm work installer --no-install                     # build and keep the .deb only
+pnpm work installer --uninstall
+```
+
+No root is needed. The `.deb` does not suit every distribution and the AppImage registers no file types, so
+the script installs the `.deb`'s contents for this user instead:
+
+1. Resolves and checks out the ref in `<checkout>-wt/app` as on macOS, and installs dependencies
+   (`scripts/lib/build-ref.mjs`).
+2. The web build, then `tauri build --bundles deb`. Checks the package's desktop entry passes files
+   (`%F`) and offers the table's types, and that the binary, the licences and the MIME package are in it.
+3. Keeps the `.deb` and a `BUILD.txt` in `builds/<date>-<time>-<commit>/` in the main checkout.
+4. Unless `--no-install`: stops if the installed Marxy is running, since it may be asking about unsaved
+   changes. Asks GIO what each offered type opens in without Marxy, then installs `bin/marxy` (swapped in by
+   a rename), `lib/Marxy/` (the licences, where Tauri looks beside the binary), the icons,
+   `share/mime/packages/marxy.xml` and `share/applications/marxy.desktop` with `Exec` set to the
+   installed binary, under `--prefix` (default `~/.local`, with `$XDG_DATA_HOME` for `share`), and
+   refreshes the MIME, desktop and icon databases.
+5. Writes the defaults to `~/.config/mimeapps.list` as [desktop-shell.md](desktop-shell.md#file-associations-on-linux)
+   describes (`--no-defaults` to skip), keeping the old list once as `mimeapps.list.pre-marxy`. Then opens
+   the app unless `--no-launch`.
+
+`marxy <files>` works from a terminal when `~/.local/bin` is on the PATH. `--uninstall` builds nothing: it
+removes those files, refreshes the databases and takes `marxy.desktop` out of `mimeapps.list`.
 
 ### Windows
 

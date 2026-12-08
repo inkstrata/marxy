@@ -219,8 +219,14 @@ field or editor takes it first. Leaving puts the frame back as it was.
 
 ## Panels
 
-The rail holds eight panels in this order; Alt+1 to Alt+8 show them, and the same key again folds the
-drawer back to the rail. Every panel has a head (name, subject, at most two buttons), a field, rows and
+The rail holds eight panels in this order, with Look and Settings at its foot; Alt+1 to Alt+8 show them, and
+the same key again folds the drawer back to the rail. `rail` in config.toml (Settings › Appearance › Rail)
+orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outline", "search"]`, a `"-"`
+starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
+has no button and no Alt+N; its command stays in the Line, and a panel that kept a chord from an earlier
+Marxy (Mod+Shift+E, Mod+Shift+F, Mod+Alt+R, Mod+Alt+V) keeps it. Look and Settings are not named in `rail`
+and stay at the foot. An unknown name or a second mention is dropped with a warning; with no `rail`, the
+rail is the one above. Every panel has a head (name, subject, at most two buttons), a field, rows and
 a foot whose verbs are buttons that act on the row under the cursor (Enter opens them all as a menu).
 
 A rail icon held under the pointer for 400 ms, or reached from the keyboard, shows a tip: the panel's
@@ -407,6 +413,7 @@ once. A changed row has a dot that resets it.
 | Appearance | Theme | `theme` | a bundled theme or a theme folder (Ink) |
 | Appearance | Variant | `variant` | Dark, Light, Follow the system (Dark) |
 | Appearance | Interface text size | `chrome_size` | 11–26 px (the theme's) |
+| Appearance | Rail | `rail` | the panels' buttons in order, a `-` between groups, typed as words (every panel) |
 | Appearance | Colour by language | `syntax` | table (each language's own colours) |
 | Reading | Text size | `size` | 15–50 px (20) |
 | Reading | Measure | `measure` | 45–80 characters (66) |
