@@ -130,7 +130,11 @@
     "longDescription": "A very fast document opener that sets text like a book. No telemetry. Never touches a byte you did not ask to change.",
     "linux": {
       "deb": {
-        "depends": []
+        "depends": [],
+        "desktopTemplate": "linux/marxy.desktop",
+        "files": {
+          "/usr/share/mime/packages/marxy.xml": "linux/marxy-mime.xml"
+        }
       }
     },
     "macOS": {
