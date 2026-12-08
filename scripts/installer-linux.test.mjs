@@ -48,6 +48,22 @@ test('the bundled entry passes files, offers the table, and gets the installed p
   assert.throws(() => installedEntry('[Desktop Entry]\nExec=marxy\n', '/b'), /%F/);
 });
 
+// The Linux bundle files each PNG under hicolor/<width>x<height>, with `@2` added for a name with `@2x`, which says
+// the folder holds images at twice that size. A 256-pixel image named 128x128@2x lands in 256x256@2, where nothing
+// asking for 256 pixels looks, so the list must also hold each size under its own name.
+test('the bundle\'s icons are the sizes their names say, and the usual launcher sizes are there', () => {
+  const conf = JSON.parse(readFileSync(new URL('tauri.conf.json', tauri), 'utf8'));
+  const sizes = new Set();
+  for (const name of conf.bundle.icon.filter(n => n.endsWith('.png'))) {
+    const png = readFileSync(new URL(name, tauri));
+    const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    const m = /(\d+)x(\d+)(@2x)?\.png$/.exec(name);
+    if (m) assert.deepEqual([w, h], [Number(m[1]) * (m[3] ? 2 : 1), Number(m[2]) * (m[3] ? 2 : 1)], name);
+    if (!m?.[3]) sizes.add(w);
+  }
+  for (const s of [32, 128, 256, 512]) assert.ok(sizes.has(s), `no ${s}-pixel icon under its own size`);
+});
+
 test('the default types are the Default-rank extensions\' types', () => {
   const conf = JSON.parse(readFileSync(new URL('tauri.conf.json', tauri), 'utf8'));
   const table = JSON.parse(readFileSync(new URL('linux/mime-types.json', tauri), 'utf8'));
