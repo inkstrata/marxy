@@ -2,7 +2,7 @@
 // the article and the bytes of the top-level blocks it touches. The copy verbs read the record, never the
 // live DOM selection, which a summoned palette takes away.
 import type { Source } from '@marxy/core';
-import { textFromRange } from './copy-text.ts';
+import { selectsAll, textFromRange } from './copy-text.ts';
 
 const hasProvenance = (el: Element): boolean => el.hasAttribute('data-marxy-s') && el.hasAttribute('data-marxy-e');
 
@@ -133,5 +133,10 @@ export function recordDrag(
   if (!range) return null;
   const text = textFromRange(range);
   if (text.trim().length === 0) return null;
-  return { text, range, src: blockRangeOf(article, range, file, blocks) };
+  // Select all is the document, not the blocks drawn when it was made: a long page still mounting has more to come, and
+  // the bytes of the whole parse are what Copy as markdown and the transforms read.
+  const src = selectsAll(range, article) && blocks.length > 0
+    ? { file, start: blocks[0]!.start, end: blocks[blocks.length - 1]!.end }
+    : blockRangeOf(article, range, file, blocks);
+  return { text, range, src };
 }
