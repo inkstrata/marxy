@@ -8,7 +8,7 @@ Facts below were read from the code at `15daa094` unless they say otherwise. Pat
 unless they start with a top-level folder.
 
 > **Ruled on 2026-12-08.** "Rulings: all recommended except we are renaming mods to kits." Every recommended answer
-> in section 7 stands, with *kit* for *mod*: the code's `mods/` became `kits/` in pull request PRKITS, and an
+> in section 7 stands, with *kit* for *mod*: the code's `mods/` became `kits/` in pull request 886, and an
 > optional kit is switched in `proposals`. #875 and #877 were merged by the owner the same day. Section 8, added
 > after the ruling, triages Notes, Git and Backup for prototyping, as the owner asked next. The text before it is
 > kept as written, with *mod* for *kit*.
@@ -405,7 +405,7 @@ made once you choose.
 
 ### The order, with the explorer
 
-The explorer (`../2026-12-08-explorer/`, its own pull request) waits for the same pages mechanism, so the order is:
+The explorer (`../2026-12-08-explorer/`, pull request 885) waits for the same pages mechanism, so the order is:
 
 1. The pages mechanism with the hue test (ruled; tracker F28).
 2. At the same time, Notes' button, panel and Side (F31) and the git spike (S18): neither needs the mechanism.
