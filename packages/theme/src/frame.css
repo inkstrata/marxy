@@ -684,12 +684,48 @@ body[data-marxy-frame] #marxy-main[data-marxy-split] .marxy-viewer-mount:not([hi
 /* In a viewer's column the line of meta keeps the space its caption had. */
 .marxy-viewer-mount .marxy-account { margin: 0 0 14px; }
 .marxy-archpage > .marxy-account { flex: none; margin: 0 0 12px; }
-.marxy-imgstrip { flex: none; display: flex; gap: 8px; padding: 10px 12px; overflow-x: auto; box-shadow: inset 0 1px 0 var(--marxy-frame-hair); }
-.marxy-imgthumb { flex: none; width: 76px; height: 56px; border-radius: 6px; background: var(--marxy-frame-chrome); box-shadow: inset 0 0 0 1px var(--marxy-frame-hair); overflow: hidden; display: grid; place-items: center; opacity: 0.72; }
-.marxy-imgthumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.marxy-imgthumb span { font-size: calc(10.5 * var(--marxy-c)); font-weight: 650; letter-spacing: 0.08em; color: var(--marxy-color-text-faint); }
-.marxy-imgthumb:hover { opacity: 1; }
-.marxy-imgthumb[aria-selected="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--marxy-color-text-strong); }
+
+/* The Foot: the strip a viewer offers (a database's tables, the folder's pictures), drawn by view/foot.ts after the pane's
+   viewer mount, whose bottom edge it lifts by its one height. Items sit at the left edges foot.ts works out, a window of
+   them at a time; it has no scrollbar to take its height, and the wheel scrolls it sideways. foot.ts reads the widths
+   of a picture item (76px) and a word item's room (12px a side) from these rules: change both together. */
+:root { --marxy-foot-h: 56px; }
+[data-marxy-foot] > .marxy-viewer-mount:not([hidden]) { height: calc(100vh - var(--marxy-foot-h)); }
+body[data-marxy-frame] #marxy-main .marxy-pane[data-marxy-foot] > .marxy-viewer-mount:not([hidden]) { bottom: var(--marxy-foot-h); height: auto; }
+.marxy-foot {
+  box-sizing: border-box; position: relative; height: var(--marxy-foot-h); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  background: var(--marxy-color-bg); box-shadow: inset 0 1px 0 var(--marxy-frame-hair-2); color: var(--marxy-color-text-secondary);
+  font-family: var(--marxy-face-chrome); font-size: calc(13.5 * var(--marxy-c));
+}
+.marxy-foot::-webkit-scrollbar { display: none; }
+body[data-marxy-frame] #marxy-main:not([data-marxy-split]) .marxy-pane > .marxy-foot {
+  position: fixed; left: var(--marxy-frame-left, 0px); right: var(--marxy-frame-right, 0px); bottom: 0; z-index: 4;
+}
+body[data-marxy-frame] #marxy-main[data-marxy-split] .marxy-pane > .marxy-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; }
+.marxy-foot-track { position: relative; height: 100%; }
+.marxy-foot-track > * { position: absolute; top: 0; bottom: 0; box-sizing: border-box; }
+.marxy-foot-label {
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; white-space: nowrap;
+  font-size: calc(10.5 * var(--marxy-c)); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--marxy-color-text-faint);
+}
+.marxy-foot-item {
+  display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0; border: 0; padding: 0 12px; background: none; font: inherit; white-space: nowrap;
+  color: var(--marxy-color-text-secondary); cursor: pointer; box-shadow: inset 0 2px 0 transparent;
+}
+.marxy-foot-item:hover { color: var(--marxy-color-text-strong); }
+.marxy-foot-item[aria-selected="true"] { color: var(--marxy-color-text-strong); font-weight: 650; background: var(--marxy-frame-chrome); box-shadow: inset 0 2px 0 var(--marxy-color-text-strong); }
+.marxy-foot-item:focus-visible { outline: 2px solid var(--marxy-color-accent); outline-offset: -2px; }
+.marxy-foot-count { font-size: calc(11 * var(--marxy-c)); font-weight: 400; color: var(--marxy-color-text-faint); font-variant-numeric: tabular-nums; }
+.marxy-foot-tile {
+  display: grid; place-items: center; width: 64px; height: 40px; border-radius: 5px; overflow: hidden; opacity: 0.72;
+  background: var(--marxy-frame-chrome); box-shadow: inset 0 0 0 1px var(--marxy-frame-hair);
+}
+.marxy-foot-tile img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.marxy-foot-item:hover .marxy-foot-tile, .marxy-foot-item[aria-selected="true"] .marxy-foot-tile { opacity: 1; }
+.marxy-foot-badge { font-size: calc(10.5 * var(--marxy-c)); font-weight: 650; letter-spacing: 0.08em; color: var(--marxy-color-text-faint); }
+.marxy-foot-probe { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
+/* Words are measured as the current item draws them, the widest they get. */
+.marxy-foot-probe .marxy-foot-name { font-weight: 650; }
 
 /* The bytes: offsets, sixteen bytes and their text a row, a window of rows at a time. hex.ts sets the row's width
    (--marxy-hex-per: 16, 8 or 4, whichever fits), the bytes' columns and the offset's digits; the columns never overlap. */
