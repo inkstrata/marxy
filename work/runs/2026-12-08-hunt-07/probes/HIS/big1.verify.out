@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-07/work/runs/2026-12-08-hunt-07/probes/HIS/big1.verify.mjs"
+small bytes 1441
+"delta row2" => 1 of 11
+"delta" => 1 of 50
+big2 bytes 1908894
+"delta row2" => 0 of 0
+"delta" => 1 of 60000

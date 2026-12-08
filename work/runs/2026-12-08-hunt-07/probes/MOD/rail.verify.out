@@ -1,0 +1,5 @@
+rail = []                  rail [] warn 0
+rail = ["Places"]          rail [] warn 1
+rail = ["places"]          rail ["places"] warn 0
+rail = ["places ", "x"]    rail [] warn 2
+rail = ["places", "x"]     rail ["places"] warn 1

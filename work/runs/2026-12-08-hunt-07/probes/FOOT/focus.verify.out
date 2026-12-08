@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-07/work/runs/2026-12-08-hunt-07/probes/FOOT/focus.verify.mjs"
+n items 8 {"l":"start","active":"BODY ","order":["stations:1:true","readings:2:false","surveys:3:false","tide_constants:4:false","daily_high:5:false","suspect_readings:6:false","sqlite_sequence:7:false","\u0000schema:8:false"],"role":"DIV"}
+{"l":"focus+Enter on item 1","active":"BODY ","order":["surveys:3:false","tide_constants:4:false","daily_high:5:false","suspect_readings:6:false","sqlite_sequence:7:false","\u0000schema:8:false","stations:1:false","readings:2:true"],"role":"DIV"}
+{"l":"click item 2","active":"BODY ","order":["surveys:3:false","tide_constants:4:false","suspect_readings:6:false","sqlite_sequence:7:false","\u0000schema:8:false","stations:1:false","readings:2:false","daily_high:5:true"],"role":"DIV"}
+{"l":"Right after click","active":"BODY ","order":["surveys:3:false","tide_constants:4:false","suspect_readings:6:false","sqlite_sequence:7:false","\u0000schema:8:false","stations:1:false","readings:2:false","daily_high:5:true"],"role":"DIV"}
+{"l":"Right again (keyboard path)","active":"BODY ","order":["surveys:3:false","tide_constants:4:false","suspect_readings:6:false","sqlite_sequence:7:false","\u0000schema:8:false","stations:1:false","readings:2:false","daily_high:5:true"],"role":"DIV"}
+0 pictures in D:\Dev\marxy-wt\hunt-07\work\shots\hunt-07-20261208-1903

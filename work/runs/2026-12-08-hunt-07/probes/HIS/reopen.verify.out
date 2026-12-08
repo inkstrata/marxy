@@ -1,0 +1,9 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-07/work/runs/2026-12-08-hunt-07/probes/HIS/reopen.verify.mjs"
+a scrolled {"y":2500,"sel":["a.txt"]}
+closed b (a shows) {"y":2500,"sel":["a.txt"]}
+b opened by command after close {"y":0,"sel":["b.txt"]}
+a by open {"y":2500,"sel":["a.txt"]}
+closed a {"y":0,"sel":["b.txt"]}
+a opened by command after close {"y":2500,"sel":["a.txt"]}
+a reopened Ctrl+Shift+T {"y":0,"sel":["a.txt"]}
+0 pictures in D:\Dev\marxy-wt\hunt-07\work\shots\hunt-07-20261208-1903

@@ -1,0 +1,6 @@
+input.drop at 2 in "b\r\nx\r\na\n" guarded "bX\nx\r\na\n" unguarded "b\rX\nx\r\na\n"
+input.type at 2 in "b\r\nx\r\na\n" guarded "bX\nx\r\na\n" unguarded "b\rX\nx\r\na\n"
+input.paste at 2 in "b\r\nx\r\na\n" guarded "bX\nx\r\na\n" unguarded "b\rX\nx\r\na\n"
+input.type at 1 in "b\r\nx\r\na\n" guarded "bX\r\nx\r\na\n" unguarded "bX\r\nx\r\na\n"
+caret after click at line end: 1 (2 = after CR, 1 = before CR)
+typed after click "bX\r\nx\r\na\n"

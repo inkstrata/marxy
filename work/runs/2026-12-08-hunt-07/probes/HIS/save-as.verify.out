@@ -1,0 +1,4 @@
+after rename {"steps":[{"path":"/X.md","here":false},{"path":"/A.md","here":false},{"path":"/A.md","here":false}],"at":2} canBack true
+back 0 -> /A.md {"steps":[{"path":"/X.md","here":false},{"path":"/A.md","here":false},{"path":"/A.md","here":false}],"at":2} canBack true
+back 1 -> /A.md {"steps":[{"path":"/X.md","here":false},{"path":"/A.md","here":false},{"path":"/A.md","here":false}],"at":2} canBack true
+back 2 -> /A.md {"steps":[{"path":"/X.md","here":false},{"path":"/A.md","here":false},{"path":"/A.md","here":false}],"at":2} canBack true

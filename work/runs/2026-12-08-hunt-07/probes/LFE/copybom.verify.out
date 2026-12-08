@@ -1,0 +1,3 @@
+bom-lf src {"file":"a.md","start":0,"end":13} bom true textOf FEFF true markdown FEFF true plain FEFF false
+bom-crlf src {"file":"a.md","start":0,"end":16} bom true textOf FEFF true markdown FEFF true plain FEFF false
+nobom src {"file":"a.md","start":0,"end":10} bom false textOf FEFF false markdown FEFF false plain FEFF false
