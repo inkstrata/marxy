@@ -1,0 +1,23 @@
+{
+  "os": "macos",
+  "sha": "c549433ffbae05cc259d63dc42659f80eb36021a",
+  "startedAt": "2026-12-08T11:53:33.903Z",
+  "finishedAt": "2026-12-08T11:57:17.234Z",
+  "verify": {
+    "ok": null,
+    "steps": [
+      {
+        "name": "browser",
+        "ok": true,
+        "seconds": 51
+      }
+    ],
+    "inconclusive": "slept"
+  },
+  "reruns": [],
+  "install": {
+    "ok": null,
+    "notes": "inconclusive: slept"
+  },
+  "slept": true
+}
