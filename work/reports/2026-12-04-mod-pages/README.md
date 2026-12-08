@@ -5,7 +5,7 @@ Read on `main` `2630d719`, 2026-12-04. Nothing here lands; the decision on real 
 
 > **Ruled on 2026-12-08.** Real pages, as the design recommended, and this report's first pull request, the
 > mechanism with the hue test, is the next build (tracker F28, added by pull request 881). The design's *mod* is now
-> a *kit* (the code's `mods/` became `kits/` in pull request 886). The folder page this report moves last is
+> a *kit* (the code's `mods/` becomes `kits/` in pull request 886). The folder page this report moves last is
 > redesigned as the explorer, Finder's column view over the whole disk (`../2026-12-08-explorer/`, pull request 885).
 
 ## Bottom line

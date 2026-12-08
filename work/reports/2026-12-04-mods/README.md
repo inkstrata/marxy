@@ -10,7 +10,7 @@ it, written the same evening when the owner asked for the build; it keeps the bu
 
 > **Ruled on 2026-12-08.** The owner took the recommended answer to each decision in section 11 but one: the
 > name. "Rulings: all recommended except we are renaming mods to kits." The thing this report calls a *mod* is a
-> **kit**: the code's `mods/` became `kits/` in pull request 886, and the reader will meet the word as *kit*.
+> **kit**: the code's `mods/` becomes `kits/` in pull request 886, and the reader will meet the word as *kit*.
 > The same ruling took the idea pass's amendments (`../2026-12-08-mods-next/`, pull request 881): an optional kit
 > is switched in `proposals`, `[strip]` is retired, and the Foot holds only what a page shows one at a time. Its
 > first new kit is Notes. The text below is kept as it was written, with *mod* for *kit*.

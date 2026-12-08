@@ -8,7 +8,7 @@ Facts below were read from the code at `15daa094` unless they say otherwise. Pat
 unless they start with a top-level folder.
 
 > **Ruled on 2026-12-08.** "Rulings: all recommended except we are renaming mods to kits." Every recommended answer
-> in section 7 stands, with *kit* for *mod*: the code's `mods/` became `kits/` in pull request 886, and an
+> in section 7 stands, with *kit* for *mod*: the code's `mods/` becomes `kits/` in pull request 886, and an
 > optional kit is switched in `proposals`. #875 and #877 were merged by the owner the same day. Section 8, added
 > after the ruling, triages Notes, Git and Backup for prototyping, as the owner asked next. The text before it is
 > kept as written, with *mod* for *kit*.
