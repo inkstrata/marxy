@@ -136,10 +136,11 @@ export function copyAsFromOperation(input: OperationInput, ref: { readonly path?
  * parsed as a document of its own for plain and rich text, or `ref.parsed` is used when it is the parse of exactly
  * this text; the markdown is the text, byte for byte.
  */
-export function copyAsFromText(text: string, ref: { readonly path?: string; readonly title?: string; readonly parsed?: ParsedText } = {}): CopyAsInput {
+export function copyAsFromText(text: string, ref: { readonly path?: string; readonly title?: string; readonly parsed?: ParsedText; readonly own?: ParsedText } = {}): CopyAsInput {
   let whole: OperationInput | null = null;
   // A parse of exactly this text, in an LF text with no byte-order mark, is the document this would build.
-  const held = !text.startsWith(BOM) && parseFits(text, ref.parsed) ? ref.parsed : undefined;
+  // `own` is a parse of exactly `text` whatever its line ends, its offsets the text's bytes.
+  const held = ref.own?.text === text ? ref.own : !text.startsWith(BOM) && parseFits(text, ref.parsed) ? ref.parsed : undefined;
   const parsed = (): OperationInput => {
     if (whole === null) {
       const bytes = new TextEncoder().encode(text);

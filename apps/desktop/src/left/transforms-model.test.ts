@@ -197,3 +197,17 @@ test('with no store parse to lend, a BOM file is parsed in slices: a document to
   const small = yieldsOf(String.fromCharCode(0xfeff) + '# Doc\n\nword\n');
   assert.ok(yieldsOf(text) > small, 'the parse itself yielded');
 });
+
+test('a file with a byte-order mark and LF line ends: a core row parses it in slices, and gives what the unmarked file gives, mark kept', () => {
+  const lf = '# Marked\n\n' + 'one line\nand the next of it\n\n'.repeat(20_000);
+  const run = (text: string): { pieces: number; text: string } => {
+    const steps = txItem('unwrap')!.steps(text, null);
+    let pieces = 0;
+    let r = steps.next();
+    for (; !r.done; r = steps.next()) pieces++;
+    return { pieces, text: r.value.text };
+  };
+  const marked = run(String.fromCharCode(0xfeff) + lf);
+  assert.ok(marked.pieces > 5, `${marked.pieces} pieces`);
+  assert.equal(marked.text, String.fromCharCode(0xfeff) + run(lf).text);
+});
