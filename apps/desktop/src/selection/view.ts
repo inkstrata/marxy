@@ -379,11 +379,10 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const scrollerOf = (record: PaneRecord): HTMLElement =>
     appHandle()?.panes().panes.find((pane) => pane.article === record.target.article)?.view.scroller ?? record.target.scroller;
 
-  /** Scroll the heading `fragment` names to the reading line of `record`'s pane; false when it is not on the page (yet). */
-  const scrollToFragment = (record: PaneRecord, fragment: string): boolean => {
+  /** Scroll the heading with `id` to the reading line of `record`'s pane; false when it is not on the page (yet). */
+  const scrollToFragment = (record: PaneRecord, id: string): boolean => {
     const { article } = record.target;
     const scroller = scrollerOf(record);
-    const id = fragment.startsWith('#') ? fragment.slice(1) : fragment;
     if (!id || !record.target.store()) return true;
     const target = article.querySelector(`#${CSS.escape(id)}`);
     if (!(target instanceof HTMLElement)) return false;
@@ -393,9 +392,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return true;
   };
 
-  /** The byte where the heading `fragment` names starts, from the parsed document, mounted or not. */
-  const headingByte = (record: PaneRecord, fragment: string): number | undefined => {
-    const id = fragment.startsWith('#') ? fragment.slice(1) : fragment;
+  /** The byte where the heading with `id` starts, from the parsed document, mounted or not. */
+  const headingByte = (record: PaneRecord, id: string): number | undefined => {
     const snap = record.target.store()?.snapshot();
     if (!id || !snap) return undefined;
     for (const [range, headingId] of headingIdsForDocument(snap.ast)) {
@@ -404,17 +402,28 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return undefined;
   };
 
+  /** The id a link's fragment names: without its `#`, percent-decoded once (as written when it does not decode). */
+  const fragmentId = (fragment: string): string => {
+    const written = fragment.startsWith('#') ? fragment.slice(1) : fragment;
+    try {
+      return decodeURIComponent(written);
+    } catch {
+      return written;
+    }
+  };
+
   /**
    * Land on a fragment. A long document mounts progressively, so the heading may not be on the page
    * yet: mount through it, at once, and land. An id the document has no heading for does nothing. It
    * never waits, so nothing can pull the page after the reader has moved on.
    */
   const landFragment = (record: PaneRecord, fragment: string): void => {
-    if (scrollToFragment(record, fragment)) return;
-    const byte = headingByte(record, fragment);
+    const id = fragmentId(fragment);
+    if (scrollToFragment(record, id)) return;
+    const byte = headingByte(record, id);
     if (byte === undefined) return;
     record.target.mountThrough(byte);
-    scrollToFragment(record, fragment);
+    scrollToFragment(record, id);
   };
 
   /** Nothing the reader clicked in the last document names anything in the next one (or in none). */
