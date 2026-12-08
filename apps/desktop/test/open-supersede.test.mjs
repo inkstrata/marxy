@@ -81,3 +81,23 @@ test('the file already open, settled and clean, is not read again when asked for
     assert.equal(await readsOf(page, '/r/note.md'), reads + 1, 'read again when asked to');
   });
 });
+
+test('a file rewritten while its open was making the page shows the new text once the watch is up', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+    await page.evaluate(() => {
+      const h = window.__marxyHandle;
+      const read = h.shell.readFile.bind(h.shell);
+      let rewritten = false;
+      h.shell.readFile = async (path) => {
+        const bytes = await read(path);
+        if (path === '/r/edit.md' && !rewritten) {
+          rewritten = true;
+          h.shell.plant('/r/edit.md', new TextEncoder().encode('# Version two\n\nThe second text, a little longer than the first.\n'));
+        }
+        return bytes;
+      };
+    });
+    await page.evaluate(() => window.__marxyHandle.open('/r/edit.md'));
+    await until(page, () => document.querySelector('.marxy-article h1')?.textContent === 'Version two', undefined, { timeout: 15_000 });
+  });
+});

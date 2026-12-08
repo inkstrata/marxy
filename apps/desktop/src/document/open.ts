@@ -196,12 +196,15 @@ const SLICED_BYTES = 64 * 1024;
  */
 const SLICED_ALONE_BYTES = 256 * 1024;
 
+/** A file's size and times: what says it may have changed. */
+type FileStamp = { size: number; mtimeMs: number; createdMs?: number };
+
 /**
  * The file's size and times when its store was kept warm. A return compares them with the file's now: a change whose
  * watch event has not arrived yet (the safety poll runs every two seconds, and is all a network or synced folder may
  * get) is read on return, not shown stale until the event.
  */
-const keptStat = new WeakMap<DocumentStore, Promise<{ size: number; mtimeMs: number; createdMs?: number } | null>>();
+const keptStat = new WeakMap<DocumentStore, Promise<FileStamp | null>>();
 
 /** What the reader decided about kinds, read as a file opens: the `[[kind]]` rules and `kinds.json`. */
 interface KindInputs {
@@ -239,6 +242,11 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   let asked = 0;
   let running = 0;
   const newerAsked = (): boolean => running !== 0 && asked > running;
+  /**
+   * The file's size and times as the open's read began, and for which file: the watch compares them with the file's
+   * when it starts, so a change made while the page was being made is not missed.
+   */
+  let readStamp: { file: string; stat: Promise<FileStamp | null> } | null = null;
   /** The store whose open finished with its folder watched: a repeat open of its file has nothing to read. */
   let settled: DocumentStore | null = null;
   /** What the open scratch document is called in the window title, if it was given a name. */
@@ -426,10 +434,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   }
 
   /** The file's size and times, or null. A shell without `stat` (a stand-in) gives null, and a return then reads the file. */
-  const statOf = (path: string): Promise<{ size: number; mtimeMs: number; createdMs?: number } | null> =>
-    Promise.resolve()
-      .then(() => shell.stat(path))
-      .catch(() => null);
+  const statOf = (path: string): Promise<FileStamp | null> => {
+    // Called at once, not a turn later: the stamp of a read is taken before the read is asked for.
+    try {
+      return Promise.resolve(shell.stat(path)).catch(() => null);
+    } catch {
+      return Promise.resolve(null);
+    }
+  };
 
   /** Whether `file` may differ from what its warm store holds: its size or times moved since the store was kept, or are unknown. */
   async function movedOnDisk(store: DocumentStore, file: string): Promise<boolean> {
@@ -541,6 +553,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     scratch?: OpenOptions['scratch'],
     kind: 'now' | 'keep' | 'launch' = 'now',
   ): Promise<RenderEvidence> {
+    readStamp = null;
     settled = null;
     // A file that opens in Source loads Source's code while the file is read, not after it.
     // A `[[kind]]` rule's `read` is known once the kind is decided, below; Source's code is warmed on the type's default.
@@ -592,6 +605,8 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       // What the head says the file is is read beside the file, not after it, and corrects its name before the kind,
       // the mode and the parse are decided. Without the shell's detection, or when it fails, the name alone decides.
       const detecting = shell.detectFiles?.([file]).then((found) => found[0] ?? null, () => null);
+      // Taken before the read, so a file rewritten while the page is made differs from it when the watch starts.
+      readStamp = { file, stat: statOf(file) };
       // A name that says binary, or says nothing, waits for the head first: bytes that are not text are never read whole
       // (a 2 GB file opens at once), and open as a page of the app's own. A certificate is PEM text or DER bytes: its head says which.
       const named = nameTypeOf(file);
@@ -997,14 +1012,26 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     if (!inSource && !openedInSource) view.showRenderedChrome();
     if (!scratch) {
       await config.offerThemeDocument(file);
-      if (current) await startWatch(current);
+      if (current) await startWatch(current, file);
     }
     await refreshTitle();
   }
 
-  /** The store's watch starts; once it is up, a repeat open of its file has nothing to read. */
-  async function startWatch(store: DocumentStore): Promise<void> {
+  /**
+   * The store's watch starts, and the file is compared with the read the page was made from: a change made while the page
+   * was being made happened before any event could be heard, and is read now as an event for it would be. A store with
+   * no stamp (taken from the registry, or a shell with no `stat`) was checked another way, or cannot be.
+   */
+  async function startWatch(store: DocumentStore, file: string): Promise<void> {
     const watch = await watches.watch(store);
+    const stamped = readStamp?.file === file ? readStamp : null;
+    readStamp = null;
+    if (stamped && current === store) {
+      const [then, now] = [await stamped.stat, await statOf(file)];
+      if (then && now && (now.size !== then.size || now.mtimeMs !== then.mtimeMs || now.createdMs !== then.createdMs)) {
+        await watch.catchUp().catch((e: unknown) => console.warn(`marxy: the change to ${file} made while it opened was not read: ${String(e)}`));
+      }
+    }
     if (current === store && watch.live()) settled = store;
   }
 
