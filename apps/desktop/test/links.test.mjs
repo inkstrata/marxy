@@ -260,3 +260,43 @@ test('a link to an id the document has no heading for does nothing', async () =>
     await browser.close();
   }
 });
+
+const NAMES = ['1. Intro', 'Café', 'Ok head', 'A heading whose name goes on and on, well past sixty-five characters, as some do'];
+const LINKS = ['#1-intro', '#caf%C3%A9', '#café', '#ok%2Dhead', './there.md#caf%C3%A9', `#${NAMES[3].toLowerCase().replace(/,/g, '').replace(/ /g, '-')}`];
+const THERE = [...Array.from({ length: 20 }, (_, i) => `${para(`Above ${i}`)}\n`), ...NAMES.map((n) => `## ${n}\n\n${para('Under')}\n`), ...Array.from({ length: 20 }, (_, i) => `${para(`Below ${i}`)}\n`)].join('\n');
+const HERE = [LINKS.map((to, i) => `[l${i}](${to})`).join(' '), '', THERE].join('\n');
+
+test('a link lands on a heading that is not plain ASCII, starts with a digit or is long, percent-encoded or not', async () => {
+  const files = { '/d/here.md': Buffer.from(HERE, 'utf8').toString('base64'), '/d/there.md': Buffer.from(THERE, 'utf8').toString('base64') };
+  // Which of the page's headings each link names, by place: typesetting may hyphenate their words.
+  const wanted = [0, 1, 1, 2, 1, 3];
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
+    await page.goto(`${base}app.html`);
+    await page.waitForFunction(() => typeof window.marxyApp?.start === 'function');
+    await page.evaluate(async ({ files }) => {
+      const handle = await window.marxyApp.start(files, ['/d/here.md']);
+      await handle.ready;
+      window.__marxyTestHandle = handle;
+      await handle.contentComplete();
+    }, { files });
+    for (const [i, at] of wanted.entries()) {
+      await page.evaluate((i) => {
+        document.documentElement.scrollTop = 0;
+        [...document.querySelectorAll('#doc a')].find((a) => a.textContent === `l${i}`).click();
+      }, i);
+      await page.waitForFunction((at) => {
+        const top = document.querySelectorAll('#doc h2')[at]?.getBoundingClientRect().top;
+        return top !== undefined && top > 200 && top < 420;
+      }, at, { timeout: 10000 }).catch(() => assert.fail(`${LINKS[i]} did not land on "${NAMES[at]}"`));
+      if (LINKS[i].startsWith('./')) {
+        assert.match(await page.evaluate(() => window.__marxyTestHandle.currentPath()), /there\.md$/);
+        await page.evaluate(() => window.__marxyTestHandle.open('/d/here.md'));
+        await page.waitForFunction(() => [...document.querySelectorAll('#doc a')].some((a) => a.textContent === 'l0'));
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});

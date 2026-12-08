@@ -399,7 +399,7 @@ function attributeValue(
     }
     case 'pattern': {
       const value = trimAsciiWhitespace(decodeReferences(raw ?? ''));
-      if (!rule.pattern.test(value)) return refuse(`${key} does not match ${String(rule.pattern)}`);
+      if (!rule.pattern.test(value) && !(rendererOwned && rule.rendererPattern?.test(value))) return refuse(`${key} does not match ${String(rule.pattern)}`);
       if ((key === 'id' || key === 'name') && !rendererOwned) {
         const lower = value.toLowerCase();
         const prefix = policy.reservedIdPrefix;

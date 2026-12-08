@@ -44,3 +44,24 @@ test('a heading never takes an id the page reserves: a footnote\'s, or a name th
   assert.deepEqual(ids('# T {#cookie}\n\n# U {#marxy-fnref-1}\n\n# V {#Marxy-x}\n\n# W {#fine}\n'), ['t', 'u', 'v', 'fine']);
   assert.deepEqual(ids('# Location\n\n# Location\n'), ['user-content-location', 'user-content-location-1']);
 });
+
+test('a heading keeps the id its words make: not plain ASCII, a digit first, or long', () => {
+  const long = 'word '.repeat(30).trim();
+  const md = `# 1. Intro\n\n## Café\n\n## Привет мир\n\n## 日本語\n\n## 🎉 Party\n\n## _private\n\n## ${long}\n`;
+  const ids = ['1-intro', 'café', 'привет-мир', '日本語', '🎉-party', '_private', long.replace(/ /g, '-')];
+  const { html, removed } = renderSafeHtml(md, { file: 't.md' });
+  assert.deepEqual([...html.matchAll(/<h\d id="([^"]*)"/g)].map((m) => m[1]), ids);
+  assert.deepEqual(removed, []);
+});
+
+test('an id in a document\'s own HTML is held to the strict shape, on a heading too', () => {
+  for (const id of ['café', '1-intro', 'a'.repeat(80), 'a b', 'location', 'marxy-fn-1']) {
+    for (const md of [`<h2 id="${id}">x</h2>\n`, `a <h2 id="${id}" data-marxy-s="0">x</h2> b\n`, `> <h2 id="${id}">x</h2>\n`]) {
+      const { html } = renderSafeHtml(md, { file: 't.md' });
+      assert.match(html, /<h2[ >]/, md);
+      assert.doesNotMatch(html, / id=/, md);
+    }
+  }
+  // A `{#id}` the author wrote with ASCII punctuation the slugger never makes stays off the page.
+  assert.doesNotMatch(renderSafeHtml('# T {#a/b}\n', { file: 't.md' }).html, / id=/);
+});
