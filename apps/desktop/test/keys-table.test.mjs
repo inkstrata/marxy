@@ -8,13 +8,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PANE_CHORDS } from '../src/pane/keys.ts';
+import { PANE_CHORDS, chordCommand } from '../src/pane/keys.ts';
 import { commands } from '../src/commands/index.ts';
 import { FOLD_KEYS } from '../src/source/depth-fold.ts';
 import { registryChord, canonicalCm } from '../src/source/structure.ts';
 import { PALETTE_CHORDS } from '../src/palette/chords.ts';
 import { MENU_COMMAND_IDS } from '../src/menu/menu-commands.ts';
-import { LEFT_PANELS } from '@marxy/core/src/layout/frame-storage.ts';
+import { railGroups, setRail } from '../src/mods/rail.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MAC = true;
@@ -66,7 +66,8 @@ function table(mac = MAC) {
     owners.set(chord, list);
   };
   for (const cmd of commands()) for (const spec of [cmd.key, ...(cmd.keys ?? [])].filter(Boolean)) claim(registryChord(spec, mac), cmd.id, 'command');
-  for (const chord of PANE_CHORDS) claim(paneChord(chord, mac), chord.command, 'pane');
+  // A rail button's row is its button's command, for the rail as it is; a button the rail does not have claims nothing.
+  for (const chord of PANE_CHORDS) if (chordCommand(chord) !== null) claim(paneChord(chord, mac), chordCommand(chord), 'pane');
   for (const { spec } of PALETTE_CHORDS) claim(registryChord(spec, mac), 'palette', 'palette');
   for (const item of menuAccelerators(mac)) claim(item.chord, item.command ?? MENU_OWNERS[item.id] ?? item.id, 'menu');
   for (const n of NATIVE_ITEMS) claim(registryChord(n.spec, mac), n.owner ?? `native:${n.spec}`, 'native');
@@ -211,7 +212,7 @@ test('the native menu accelerators are all in the table', () => {
   }
 });
 
-// The kept chords of the panels that replaced the branches (commands/frame.ts OLD_CHORD), by the panel that took each.
+// The kept chords of the panels that replaced the branches (`keys` in mods/registry.ts), by the panel that took each.
 const KEPT_CHORDS = { places: 'Mod+Shift+E', search: 'Mod+Shift+F', transforms: 'Mod+Alt+R', versions: 'Mod+Alt+V' };
 
 test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n and a kept chord per panel, Look, Clip, Settings and the tab keys', () => {
@@ -224,8 +225,8 @@ test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n
     assert.deepEqual(ownerOf('Mod+B'), ['source.format-bold', 'view.toggle-drawer'], where);
     assert.deepEqual(ownerOf('b'), ['view.toggle-drawer'], where);
     assert.deepEqual(ownerOf('Mod+Alt+B'), ['view.toggle-panel'], where);
-    // Each panel has Alt+n for its place on the rail, and the chord it kept from its branch, and each opens that panel and nothing else.
-    LEFT_PANELS.forEach((id, i) => {
+    // Each button has Alt+n for its place on the rail, and the chord it kept from its branch, and each opens that panel and nothing else.
+    railGroups().map((item) => item.mod.id).forEach((id, i) => {
       const cmd = commands().find((c) => c.id === `left.${id}`);
       assert.ok(cmd, `left.${id} is a command`);
       assert.equal(cmd.key, `Alt+${i + 1}`, `${where}: ${id}`);
@@ -248,14 +249,32 @@ test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n
   assert.deepEqual(mac.get(registryChord('Ctrl+Shift+Tab', true))?.map((c) => c.owner), ['tab.previous']);
   // The cycle's key leaves a text field and Source's editor alone; the panel and branch keys work from both.
   assert.equal(PANE_CHORDS.find((c) => c.command === 'view.toggle-drawer')?.notInEditor, true);
-  for (const [command, spec] of [...LEFT_PANELS.map((id, i) => [`left.${id}`, `Alt+${i + 1}`]), ...Object.entries(KEPT_CHORDS).map(([id, k]) => [`left.${id}`, k]), ['branch.look', 'Mod+Alt+T'], ['branch.clip', 'Mod+Alt+C']]) {
-    const chord = PANE_CHORDS.find((c) => c.command === command && paneChord(c, true) === registryChord(spec, true));
+  for (const [command, spec] of [...railGroups().map((item, i) => [item.mod.command, `Alt+${i + 1}`]), ...Object.entries(KEPT_CHORDS).map(([id, k]) => [`left.${id}`, k]), ['branch.look', 'Mod+Alt+T'], ['branch.clip', 'Mod+Alt+C']]) {
+    const chord = PANE_CHORDS.find((c) => chordCommand(c) === command && paneChord(c, true) === registryChord(spec, true));
     assert.ok(chord && !chord.notInEditor, `${command} answers ${spec} from the physical key`);
     for (const on of PLATFORMS) assert.equal(paneChord(chord, on), registryChord(spec, on), `${command} ${spec}`);
   }
   // Nothing is left of the retired chrome, nor of its rail of branches.
   const ids = new Set(commands().map((c) => c.id));
   for (const gone of ['view.toggle-sidebar', 'view.toggle-inspector', 'view.toggle-toolbar', 'view.toggle-status-bar', 'view.fold-workspace', 'view.metadata', 'branch.library', 'branch.find', 'branch.transform', 'branch.versions']) assert.ok(!ids.has(gone), gone);
+});
+test('Alt+n follows config.toml\'s rail: a reordered rail moves the chords, and a panel left out keeps only its kept chord', () => {
+  try {
+    setRail(['search', 'outline', '-', 'places']);
+    const owners = table();
+    const ownerOf = (spec) => [...new Set(owners.get(registryChord(spec, MAC))?.map((c) => c.owner))];
+    assert.deepEqual(ownerOf('Alt+1'), ['left.search']);
+    assert.deepEqual(ownerOf('Alt+2'), ['left.outline']);
+    assert.deepEqual(ownerOf('Alt+3'), ['left.places']);
+    assert.deepEqual(ownerOf('Alt+4'), [], 'no fourth button, no Alt+4');
+    const byId = new Map(commands().map((c) => [c.id, c]));
+    assert.equal(byId.get('left.search').key, 'Alt+1');
+    assert.equal(byId.get('left.versions').key, undefined, 'Versions has no button and no Alt+n');
+    assert.deepEqual(byId.get('left.versions').keys, ['Mod+Alt+V'], 'and keeps its kept chord');
+    assert.deepEqual(ownerOf('Mod+Alt+V'), ['left.versions']);
+  } finally {
+    setRail(null);
+  }
 });
 test('Source\'s fold keys are in the table, with the chords CodeMirror reads on each platform', () => {
   assert.ok(FOLD_KEYS.length >= 2);

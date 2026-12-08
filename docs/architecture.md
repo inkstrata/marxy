@@ -46,7 +46,7 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
 4. **Parse.** `parseMarkdown` (`packages/core/src/parse/parse.ts`) runs micromark with GFM, front matter
    and maths and converts the result to Marxy's tree, in which every node carries `src: {file, start,
    end}`, a byte range in the file (`packages/core/src/contracts/ast.ts`). Code and plain text become
-   pieces of up to 200 lines (`parseCode`). Markdown from 256 KB (from 64 KB with another pane on screen) is parsed,
+   pieces of up to 200 lines (`parseCode`). Markdown from 256 KB (from 64 KB with another pane on screen) is parsed in a worker (`document/parse-worker.ts`; where none can start, in slices on the page) and
    rendered and put in the page in slices, the event loop given back between them (`yieldToMain` in `scheduler/`, a message-channel task, never a timer); an edit reparses only the
    region it touched (`reparseMarkdown`), with the same result as a whole parse. Link reference and
    footnote definitions reach across the file, so each parse keeps an index of them (label, target,
@@ -61,7 +61,7 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    where each line begins and ends in the bytes (`reading/lines.ts`), the lines on screen drawn and the rest
    drawn as the page scrolls (`view/reading-lines.ts`). Markdown read so is not parsed: its Outline comes from a
    scan of the line index (`reading/heading-scan.ts`), and Show rendered (`read-as/show-rendered.ts`) opens it
-   again as its page, parsed in slices.
+   again as its page, parsed in the worker (in slices on the page where none can start).
 6. **Render and sanitise.** `renderDocumentSafeHtml` (`packages/core/src/render/pipeline.ts`) renders the
    tree to HTML and passes it through the allow-list sanitiser (`packages/core/src/sanitize/`). Provenance
    is written under per-render secret attribute names and published as `data-marxy-s` / `data-marxy-e`
@@ -86,6 +86,9 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
 
 Binary files skip the buffer: their viewer (`apps/desktop/src/viewers/`) reads what it needs through the
 shell (headers, ranges, archive entries, table pages) and draws its own page; Source shows the hex view.
+A viewer with a row of siblings to offer (a database's tables and views, the folder's pictures) feeds it as
+`PaneViewer.foot`, and the pane draws it as the Foot, a strip under the page (`view/foot.ts`): one height and one
+look for every kind, one per pane, a window of items at a time. The kind says what it holds and when it shows.
 
 ### The page as a byte model
 
@@ -154,7 +157,7 @@ read, and the card's `checked` row says the rest was not.
 ## Documents, edits and saves
 
 - **One store per path** (`apps/desktop/src/document/store.ts`, registry in `document/registry.ts`). A
-  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its
+  store holds the bytes on disk, the buffer, the tree, a node map, the history and a version. Its snapshot also carries the scale record (`snapshot().scale`, core's `scaleRecord`): bytes, lines and longest line always, blocks, list items, table rows, nodes and the nodes the page is predicted to hold under its article (`predictedNodes`, to compare with core's `NODE_BUDGET` of 10,000, one number for every engine) once the tree is made; counted once per version of the bytes and never forcing a lazy parse, so a feature that wants to know how big a file is reads it there instead of counting again. Its
   transitions (open, reload, apply, commit Source, undo, redo, save, rename, close) run one at a time and
   compute the next state fully before committing it. Two panes showing one file share its store; a Windows
   path names the same file, and so the same store, whatever the case of its letters or its `.` and `..`
@@ -168,6 +171,9 @@ read, and the card's `checked` row says the rest was not.
   (`view/rendered-view.ts`), so a return does not render it again. The store's parse is the only parse of
   the file: a panel that reads structure (Transforms' counts, Links' written paths, the Line's transforms, Copy
   as) borrows it (`textParse`, or `snapshot().ast` with its own text) and does not parse the bytes again.
+  Core's transforms read an LF copy without a byte-order mark; for a file that is not already that, the Transform
+  commands and Copy as take `transformParse`, the store's parse with its offsets and line ends restated for
+  the copy (`parse/lf-copy.ts` in core).
   Transforms works its counts out in short pieces after the list is drawn, and Links keeps what a
   version of the text says, so another file opening only places the links again. Closing
   tells the views at once, but what is held for the file (its encoding, the shell's record of the last
@@ -263,7 +269,7 @@ Folders under `apps/desktop/src/`:
 | --- | --- |
 | `app.ts`, `boot.ts`, `main.ts`, `close.ts`, `save.ts`, `title.ts` | composition root, boot, quit and close, save, window title |
 | `document/` | the store, the open path, encodings, live reload, scratch documents, entries held in memory, fork and new files |
-| `view/` | Read's page in a pane: show, mode switching, progressive mount; a table reading's rows, its sort and its row filter; a big file's lines |
+| `view/` | Read's page in a pane: show, mode switching, progressive mount; a table reading's rows, its sort and its row filter; a big file's lines; the Foot under a viewer's page |
 | `render/` | rendering passes: highlighting and its worker, colour tiers, maths, images, diagrams, long lines (a run of more than 4096 characters with no space gets a `<wbr>` every 4096 and `font-kerning: none` through `marxy-long-run`, in Markdown, mail and Word/RTF pages), incremental replacement, invisible characters, link labels |
 | `source/` | the CodeMirror editor and its frame, language support, replace, folding, editorconfig, stray bytes, notes about a file |
 | `selection/` | the Markdown cursor, pointer selection, the verb bar and verb menu, the key dispatcher |
@@ -273,6 +279,7 @@ Folders under `apps/desktop/src/`:
 | `palette/`, `line/` | the Line: view, scopes, search ranking, history, chords |
 | `pane/` | panes, splits, the divider, focus, pane chords |
 | `frame/` | the window frame: tab row, pane head and crumbs, spine, app pages, folder page, the page's line of meta and its account (How this is shown), cards, menus |
+| `mods/` | the mod table (`registry.ts`). A mod is a named part of the app that may have a button in the rail and brings a panel, a drawer branch or a dialog: the eight panels, Look, Settings and Clip. Each row gives its name, the rail tip's second line, its glyph and place in the rail (a rule above it starts a group), its command, any chord of its own or kept from a retired branch, and lazy loaders, so each panel and branch stays its own chunk. The rail, its tips, the drawer's heads, the commands that show each mod and their chords are read from it; `mods/rail.ts` holds the rail's order, the table's own or config.toml's `rail` (set by `applyAppConfig`); the rail draws again when it changes, and `Alt+1` to `Alt+9` are its buttons in order, read by the commands' keys, the tips and the pane chords. Core's `LEFT_PANELS` stays the list of panels a `frame.json` may name, and a compile-time check holds the rows that have a panel equal to it |
 | `left/` | the rail and drawer, and the eight panels in `left/panels/`; a list of hundreds of rows drawn a window at a time (`row-window.ts`) |
 | `viewers/` | the file card, hex, image, PDF, media, sheet, SQLite, font, mail, HTML page, archive, office (Word documents and decks, Word 97-2003 ones read by the shell) and book (EPUB) viewers |
 | `kinds/` | kind-specific views: table lens, log view, transcript view, kind profiles |

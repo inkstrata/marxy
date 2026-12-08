@@ -90,6 +90,8 @@ export async function landAt(byte: number, length?: number, line?: number): Prom
   if (!handle || !pane) return false;
   if (pane.view.mode === 'source' && pane.content.store()) {
     await handle.jumpToSource(byte);
+    // The caret goes where the line is, so the next key edits there and not at the top of the file.
+    handle.focusSource();
     return true;
   }
   if (handle.selection.cursorReady()) {

@@ -1,5 +1,5 @@
-// The left section: a rail of eight panels in four groups with Look and Settings at its foot, and a
-// drawer that shows one panel in one frame (head, top, body, and a foot that is the verb bar of the row under the
+// The left section: a rail of the mods' buttons (mods/registry.ts: eight panels in four groups, Look and Settings at its
+// foot), and a drawer that shows one panel in one frame (head, top, body, and a foot that is the verb bar of the row under the
 // panel cursor). The panel cursor has the page's keys; panels add no key listeners of their own. Contract:
 // The frame (frame/frame.ts) places the rail and drawer; this draws them.
 import { LEFT_PANELS, type CardId } from '@marxy/core/src/layout/frame-storage.ts';
@@ -9,9 +9,11 @@ import { icon, railIcon } from '../frame/icons.ts';
 import { anchorBelow, openMenu } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
-import { openStudio } from '../look/commands.ts';
 import { notify } from '../notices/index.ts';
-import { CARD_PANEL, EXTRA_NAMES, PANEL_LOADERS, PANEL_NAMES, RAIL_GROUPS, RAIL_LINES, addPanelCommands, panelKey } from './registry.ts';
+import { modKey, onRail, railGroups } from '../mods/rail.ts';
+import { modName, modOf, railMods } from '../mods/registry.ts';
+import type { ModDef } from '../mods/types.ts';
+import { CARD_PANEL, addPanelCommands } from './registry.ts';
 import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEvent, RowOptions, Verb } from './types.ts';
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
 import { enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
@@ -101,9 +103,9 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     clearTimeout(restTimer);
     tip.hidden = true;
   };
-  const showTip = (b: HTMLElement, id: PanelId | 'look' | 'settings', name: string, chord: string): void => {
+  const showTip = (b: HTMLElement, m: ModDef): void => {
     clearTimeout(restTimer);
-    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', name), ' ', h('small', '', chordText(chord))), ' ', h('span', 'marxy-l-tip-2', RAIL_LINES[id]));
+    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', chordText(modKey(m) ?? ''))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
     const r = b.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 6)}px`;
     tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
@@ -118,21 +120,21 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   rail.addEventListener('scroll', hideTip, { passive: true });
   rail.addEventListener('pointerenter', onRailEnter);
   rail.addEventListener('pointerleave', onRailLeave);
-  const railButton = (id: PanelId | 'look' | 'settings', name: string, chord: string, run: () => void): HTMLButtonElement => {
+  const railButton = (m: ModDef, glyph: NonNullable<ModDef['rail']>['glyph'], run: () => void): HTMLButtonElement => {
     const b = h('button', 'marxy-l-rb');
     b.type = 'button';
-    b.dataset.marxyLeft = id;
-    b.setAttribute('aria-label', name);
+    b.dataset.marxyLeft = m.id;
+    b.setAttribute('aria-label', m.name);
     b.setAttribute('aria-pressed', 'false');
-    b.append(railIcon(id));
+    b.append(railIcon(glyph));
     b.addEventListener('pointerenter', () => {
       clearTimeout(restTimer);
-      if (warm) showTip(b, id, name, chord);
-      else restTimer = window.setTimeout(() => showTip(b, id, name, chord), TIP_REST);
+      if (warm) showTip(b, m);
+      else restTimer = window.setTimeout(() => showTip(b, m), TIP_REST);
     });
     b.addEventListener('pointerleave', hideTip);
     b.addEventListener('focus', () => {
-      if (b.matches(':focus-visible')) showTip(b, id, name, chord);
+      if (b.matches(':focus-visible')) showTip(b, m);
     });
     b.addEventListener('blur', hideTip);
     b.addEventListener('mousedown', (e) => e.preventDefault());
@@ -140,7 +142,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       hideTip();
       run();
     });
-    railButtons.set(id, b);
+    railButtons.set(m.id, b);
     return b;
   };
   const badgeKeys = new Map<PanelId, string>();
@@ -157,33 +159,45 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       badgeKeys.set(id, key);
       b.querySelector('.marxy-l-badge')?.remove();
       if (!mark) {
-        b.setAttribute('aria-label', PANEL_NAMES[id]);
+        b.setAttribute('aria-label', modName(id));
         continue;
       }
       const dot = !mark.text;
       b.append(h('span', `marxy-l-badge marxy-l-${mark.tone ?? 'faint'}${dot ? ' marxy-l-dot' : ''}`, dot ? '' : mark.text));
-      b.setAttribute('aria-label', `${PANEL_NAMES[id]}, ${mark.say}`);
+      b.setAttribute('aria-label', `${modName(id)}, ${mark.say}`);
     }
   }
-  rail.replaceChildren();
-  RAIL_GROUPS.forEach((group, i) => {
-    if (i > 0) rail.append(h('span', 'marxy-l-rule'));
-    for (const id of group)
-      rail.append(
-        railButton(id, PANEL_NAMES[id], panelKey(id), () => {
-          if (shownId() === id && extra === null && host.drawerShown()) {
-            if (drawer.contains(document.activeElement)) toPage();
-            store.update({ leftMode: 'rail' });
-          } else view.show(id, undefined, false);
-        }),
-      );
+  /** A rail button's press: a panel shows (or, shown, shuts to the rail), a branch toggles in the drawer, Look opens the Studio. */
+  const pressOf = (m: ModDef): (() => void) => {
+    if (m.branch) return () => view.toggleExtra(m.id as ExtraId, true);
+    if (!m.panel) return () => void m.open?.();
+    const id = m.id as PanelId;
+    return () => {
+      if (shownId() === id && extra === null && host.drawerShown()) {
+        if (drawer.contains(document.activeElement)) toPage();
+        store.update({ leftMode: 'rail' });
+      } else view.show(id, undefined, false);
+    };
+  };
+  /** The rail from its order (config.toml's `rail`, or the table's own), Look and Settings at its foot; again when the order changes. */
+  function drawRail(): void {
+    hideTip();
+    railButtons.clear();
+    badgeKeys.clear();
+    rail.replaceChildren();
+    for (const { mod, gap } of railGroups()) {
+      if (gap) rail.append(h('span', 'marxy-l-rule'));
+      if (mod.rail) rail.append(railButton(mod, mod.rail.glyph, pressOf(mod)));
+    }
+    rail.append(h('span', 'marxy-rail-grow'));
+    for (const m of railMods('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
+  }
+  drawRail();
+  const offRail = onRail(() => {
+    if (gone) return;
+    drawRail();
+    view.sync();
   });
-  rail.append(
-    h('span', 'marxy-rail-grow'),
-    // Look is the Studio: the whole window, not a branch of the drawer.
-    railButton('look', EXTRA_NAMES.look, 'Mod+Alt+T', () => void openStudio()),
-    railButton('settings', EXTRA_NAMES.settings, 'Mod+,', () => view.toggleExtra('settings', true)),
-  );
 
   // ---- panels ----------------------------------------------------------------------------------------------------
   function contextOf(def: PanelDef<any>): PanelContext<any> {
@@ -228,7 +242,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (have) return Promise.resolve(have);
     let wait = loading.get(id);
     if (!wait) {
-      wait = PANEL_LOADERS[id]().then(
+      wait = modOf(id).panel!().then(
         (m) => {
           view.register(m.default);
           addPanelCommands(safe(() => m.default.commands?.() ?? [], []));
@@ -238,7 +252,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         (error: unknown) => {
           loading.delete(id);
           console.warn(`marxy: the ${id} panel could not be loaded`, error);
-          notify({ kind: 'error', text: `${PANEL_NAMES[id]} could not be loaded · show it again to try once more.` });
+          notify({ kind: 'error', text: `${modName(id)} could not be loaded · show it again to try once more.` });
           return null;
         },
       );
@@ -384,10 +398,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     const id = shownId();
     const def = defs.get(id);
     if (!def) {
-      headEl.replaceChildren(h('b', '', PANEL_NAMES[id]));
+      headEl.replaceChildren(h('b', '', modName(id)));
       topEl.replaceChildren();
       bodyEl.replaceChildren();
-      describeBody(bodyEl, PANEL_NAMES[id]);
+      describeBody(bodyEl, modName(id));
       if (document.activeElement === bodyEl) drawer.focus({ preventScroll: true });
       point(null);
       drawFoot();
@@ -405,7 +419,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       const caret = field !== undefined && act instanceof HTMLInputElement ? [act.selectionStart, act.selectionEnd] : null;
       const same = bodyEl.dataset.marxyLeft === id;
       const scroll = bodyEl.scrollTop;
-      headEl.replaceChildren(h('b', '', def.name), h('span', 'marxy-l-subject', safe(() => def.subject(ctx), '')));
+      headEl.replaceChildren(h('b', '', modName(def.id)), h('span', 'marxy-l-subject', safe(() => def.subject(ctx), '')));
       for (const b of safe(() => def.buttons?.(ctx) ?? [], []).slice(0, 2)) {
         const button = h('button', 'marxy-l-hb', b.icon ? icon(b.icon) : b.label);
         button.type = 'button';
@@ -424,7 +438,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         console.warn(`marxy: the ${id} panel could not be drawn`, error);
       }
       const win = windowOf(bodyEl);
-      describeBody(bodyEl, def.name, win?.nests);
+      describeBody(bodyEl, modName(def.id), win?.nests);
       // Rows coming or going moves the keys between the drawer and its list.
       if (document.activeElement === drawer || document.activeElement === bodyEl) focusKeys();
       nameControls(topEl);
@@ -473,7 +487,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (document.activeElement === bodyEl) drawer.focus({ preventScroll: true });
     point(null);
     const subject = extra.id === 'settings' ? 'config.toml' : (handle.panes().focused.path()?.split(/[\\/]/).pop() ?? '');
-    headEl.replaceChildren(h('b', '', EXTRA_NAMES[extra.id]), h('span', 'marxy-l-subject', subject));
+    headEl.replaceChildren(h('b', '', modName(extra.id)), h('span', 'marxy-l-subject', subject));
     topEl.replaceChildren();
     if (extra.hosted.el.parentElement !== bodyEl) bodyEl.replaceChildren(extra.hosted.el);
     footEl.replaceChildren(extra.hosted.foot);
@@ -485,7 +499,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (def?.light) {
       const was = [...bodyEl.querySelectorAll<HTMLElement>('.marxy-l-prow.marxy-l-at')];
       safe(() => def.light?.(contextOf(def), bodyEl), undefined);
-      describeLit(bodyEl, def.name, was, windowOf(bodyEl)?.nests);
+      describeLit(bodyEl, modName(def.id), was, windowOf(bodyEl)?.nests);
     }
   }
 
@@ -752,6 +766,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     },
     destroy() {
       gone = true;
+      offRail();
       listening.abort();
       clearTimeout(idle);
       clearTimeout(restTimer);

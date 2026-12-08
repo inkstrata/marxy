@@ -29,6 +29,7 @@ lists or a list names a file that is gone.
 | `browser-tests.mjs` | `node scripts/browser-tests.mjs [--jobs n] test/<file>.test.mjs ...` | runs desktop browser test files over one shared dev server, build and WebKit |
 | `work.mjs` | `pnpm work` | the workspace, the tracker, starting and clearing worktrees ([docs/working.md](../docs/working.md)) |
 | `installer-macos.mjs` | `pnpm work installer` (macOS) | builds Marxy.app from a ref, checks its seal, keeps a copy, installs it, registers it with Launch Services and writes the `marxy` command |
+| `installer-linux.mjs` | `pnpm work installer` (Linux) | builds the .deb from a ref, keeps it, installs its contents under `~/.local`, registers the desktop entry and MIME types and sets the defaults without taking over another app's types; `--uninstall` removes it |
 | `installer-windows.ps1` | `pnpm work installer` (Windows) | builds, signs, keeps and installs a Windows installer of a ref |
 | `ask.mjs` | `pnpm work ask` | questions for the owner as a page in the default theme, and their answers ([docs/working.md](../docs/working.md#questions-for-the-owner)) |
 
@@ -105,6 +106,7 @@ in [docs/testing.md](../docs/testing.md#measurement-tools).
 | `lib/perf-record.mjs` | the read-merge-write of `results/perf.json` shared by two test suites |
 | `lib/interactions-record.mjs` | the record of `measure-interactions.mjs`: its shape, medians, the comparison of two records and their tables |
 | `lib/big-files.mjs` | big files of every shape a reader opens (Markdown of several shapes, text, code, JSON, CSV, JSON Lines, logs, diffs, HTML, YAML) at any size, deterministic, for growth probes and `measure-scale.mjs` |
+| `lib/build-ref.mjs` | the source half of `pnpm work installer`: a ref checked out in the installer's worktree with `main` merged in, and its dependencies |
 | `lib/workspace.mjs` | the workspace around the checkout, worktrees and branch states |
 | `lib/todo.mjs` | the tracker's reader |
 | `lib/ask.mjs` | a question set's format, its check, the page it is drawn as, and the cleaning of answers sent back |

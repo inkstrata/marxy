@@ -146,15 +146,15 @@ function* eachLine(text: string, sel: LineSel | null, run: (line: string, i: num
 
 // Core takes the parse only when it is of exactly the text it reads (`withParse`): the whole file as LF text, not a
 // selection's lines. Core's transform is one call; the parse it would otherwise make is the costly part, so it is handed
-// one (a row that reads no structure parses nothing): the store's for LF text, or, for text with CRLF or CR line ends (core reads the LF copy), an LF parse made here in
+// one (a row that reads no structure parses nothing): the store's for LF text, or, for text with CRLF or CR line ends or a byte-order mark (core reads the LF copy), an LF parse made here in
 // slices, a piece per turn of the panel's budget and shared by every row.
 const core = (id: string) =>
   function* (text: string, sel: LineSel | null, parsed?: ParsedText | null): Steps {
-    const given = sel === null && text.includes('\r') && transformById(id)?.outsideCode ? yield* lfParsed(text) : parsed;
+    const given = sel === null && (text.includes('\r') || text.startsWith('\uFEFF')) && transformById(id)?.outsideCode ? yield* lfParsed(text) : parsed;
     return yield* onRegion(text, sel, (part) => runTransform(id, part, given ? { parsed: given } : undefined));
   };
 
-/** The last LF parse made here for a text whose line ends are not LF. */
+/** The last LF parse made here for a text with CR line ends or a mark. */
 let lfOwn: ParsedText | null = null;
 
 /** The Markdown parse of the LF copy core's transforms read of `text` (CRs and a byte-order mark gone), in slices; null if it cannot be made. */

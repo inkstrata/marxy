@@ -10,11 +10,12 @@ import assert from 'node:assert/strict';
 import { byteModelOf, createByteModel } from './position/byte-model.ts';
 import { createBuffer, splice } from './buffer/buffer.ts';
 import { diffLines } from './diff/lines.ts';
+import { lfParseOf } from './parse/lf-copy.ts';
 import { parseMarkdown } from './parse/parse.ts';
 import { reparseMarkdown } from './parse/reparse.ts';
 import { BLOCKS } from './parse/testing/structured.ts';
 import { indexLines } from './reading/lines.ts';
-import { readingOf } from './reading/index.ts';
+import { carriesMarkdown, readingOf } from './reading/index.ts';
 import { byteScale, parseScale } from './scale/record.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
 import { sanitizeHtml } from './sanitize/sanitize-html.ts';
@@ -90,6 +91,14 @@ test('one small edit near the end of a long page is reparsed in no more than lin
   holds('reparse after an append', (runs) => growth(make, ({ before, after, previous }) => reparseMarkdown(previous, before, after, { file: 'big.md' }), { small: SMALL, runs }));
 });
 
+test('a parse is restated for the LF copy of a file with CR line ends in linear time', () => {
+  const make = (n: number) => {
+    const bytes = enc(MARKDOWN.blocks!(n).replace(/\n/g, '\r\n'));
+    return { bytes, ast: parseMarkdown(bytes, { file: 'big.md' }) };
+  };
+  holds('lfParseOf', (runs) => growth(make, ({ bytes, ast }) => lfParseOf(bytes, ast), { small: SMALL, runs }));
+});
+
 test('a buffer is made and spliced in linear time', () => {
   const make = (n: number) => createBuffer('/big.md', enc(MARKDOWN.prose!(n)));
   holds('splice', (runs) => growth(make, (buffer) => splice(buffer, { file: '/big.md', start: 10, end: 12 }, 'xy'), { small: SMALL * 4, runs }));
@@ -150,6 +159,12 @@ for (const [path, make] of Object.entries(READINGS)) {
     holds(`readingOf ${path}`, (runs) => growth((n) => enc(make(n)), (bytes) => readingOf(path, bytes), { small: SMALL, runs }));
   });
 }
+
+test('the Markdown-marks check of plain text grows with the text, whatever its lines', () => {
+  for (const [shape, line] of Object.entries({ words: 'tide and the harbour wall', 'unclosed targets': '[a](b'.repeat(40) })) {
+    holds(`carriesMarkdown ${shape}`, (runs) => growth((n) => fill(n, () => `${line}\n`), (text) => carriesMarkdown(text), { small: SMALL, runs }));
+  }
+});
 
 test('a line diff of two long texts with a few changes grows with the texts', () => {
   const make = (n: number) => {

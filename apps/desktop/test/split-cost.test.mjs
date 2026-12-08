@@ -202,7 +202,7 @@ const signatureOf = (article) =>
 const contentComplete = (page) =>
   page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'mark' && c.args[0] === 'content_complete'), null, { timeout: 60_000 });
 
-test('a large document opened beside another is read in slices and is the page it is when opened alone', async () => {
+test('a large document opened beside another is parsed in the worker and is the page it is when opened alone', async () => {
   const body = toText(generateLarge(300 * 1024));
   // The same large file, once with a footnote (the sliced render declines it and renders whole) and once without.
   for (const [name, text] of [['plain', body], ['with a footnote', `${body}\n\nA note.[^n]\n\n[^n]: The note.\n`]]) {
@@ -218,13 +218,11 @@ test('a large document opened beside another is read in slices and is the page i
       await contentComplete(page);
       const beside = await page.evaluate(`(${signatureOf})(window.__marxyHandle.panes().panes[1].article)`);
       assert.ok(alone.length > 100, `${name}: the document is long`);
-      // Read in slices when the parse can be cut (a footnote's `]:` makes it one parse), and whole as ever alone.
+      // Made in the parse worker, a footnote's `]:` and all, and whole as ever alone.
       const parsedAs = await marks(page, 'parsed');
       assert.equal(parsedAs.length, 2, `${name}: each document was parsed once`);
       assert.equal(parsedAs[0], '', `${name}: the first pane's small document was parsed whole`);
-      if (name === 'plain') assert.match(parsedAs[1], /^slices=(\d+)$/);
-      if (name === 'plain') assert.ok(Number(/\d+/.exec(parsedAs[1])[0]) > 10, `${name}: ${parsedAs[1]}`);
-      else assert.equal(parsedAs[1], 'slices=0');
+      assert.equal(parsedAs[1], 'worker', `${name}: the parse was made in the worker`);
       assert.deepEqual(beside, alone, `${name}: beside is the page alone`);
       // The small pane's page was not touched by the large one's open.
       const left = await page.evaluate(`(${signatureOf})(window.__marxyHandle.panes().panes[0].article)`);
@@ -245,7 +243,7 @@ function taskDocument() {
   return { text, line };
 }
 
-test('a store that changes while the second pane reads it in slices leaves a page that is the store as it is', async () => {
+test('a store that changes while the second pane reads it leaves a page that is the store as it is', async () => {
   const { text, line } = taskDocument();
   assert.ok(text.length > 100 * 1024, 'the document is read in slices');
   await withPage(async (page) => {
@@ -290,7 +288,7 @@ test('a store that changes while the second pane reads it in slices leaves a pag
   });
 });
 
-test('closing a pane while its document is read in slices stops the work and leaves nothing on the page', async () => {
+test('closing a pane while its document is being read stops the work and leaves nothing on the page', async () => {
   const body = toText(generateLarge(1024 * 1024));
   await withPage(async (page) => {
     await bootTwoPanes(page, { files: { '/r/small.md': SMALL, '/r/big.md': body }, open: ['/r/small.md'] });

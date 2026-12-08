@@ -1,9 +1,9 @@
 // The mode toggle and history travel, as registry commands. The chords and the exceptions
 // are the ones the three private listeners had: history keys belong to the editor in Source and to
-// text fields (decided in `historyAllowed`), and link history wins over the palette's session
-// history.
+// text fields (decided in `historyAllowed`), and back and forward step the focused pane's one history,
+// the same the head's buttons step.
 import { historyKeyBelongsToEditor } from '../palette/keys.ts';
-import { appHandle, palette } from './app-handle.ts';
+import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
 
 let listing = 0;
@@ -41,6 +41,13 @@ function paletteIsOpen(): boolean {
   return dialog instanceof HTMLDialogElement && dialog.open;
 }
 
+/** The keys and the head's buttons share one history, the focused pane's: the key presses what the button would. */
+async function stepFocused(dir: -1 | 1): Promise<void> {
+  if (paletteIsOpen()) return;
+  const tabs = appHandle()?.frame().tabs;
+  if (tabs) await tabs.step(tabs.model.focused, dir);
+}
+
 export function navigationCommands(): readonly Command[] {
   return [
     {
@@ -63,11 +70,7 @@ export function navigationCommands(): readonly Command[] {
       global: true,
       group: 'view',
       when: historyAllowed,
-      run: async () => {
-        if (paletteIsOpen()) return;
-        if (appHandle()?.selection.back()) return;
-        palette()?.back();
-      },
+      run: () => stepFocused(-1),
     },
     {
       id: 'nav.forward',
@@ -77,10 +80,7 @@ export function navigationCommands(): readonly Command[] {
       global: true,
       group: 'view',
       when: historyAllowed,
-      run: async () => {
-        if (paletteIsOpen()) return;
-        palette()?.forward();
-      },
+      run: () => stepFocused(1),
     },
   ];
 }

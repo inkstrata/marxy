@@ -6,6 +6,24 @@ import { placeRange, walkText } from '../find/walk.ts';
 import type { ViewerFind } from './types.ts';
 
 type Registry = { set(name: string, h: unknown): void; delete(name: string): boolean };
+type HighlightCtor = new () => { priority: number; add(r: Range): unknown };
+
+/** Registers the marks: every match but the current one, and the current one above them. Added one at a time, since
+ * a spread of tens of thousands of ranges into the constructor overflows the call's argument limit. */
+export function paintMarks(reg: Registry, Ctor: HighlightCtor, found: readonly Range[], current: number): void {
+  if (found.length === 0) {
+    reg.delete(FIND_HIGHLIGHT);
+    reg.delete(FIND_CURRENT_HIGHLIGHT);
+    return;
+  }
+  const rest = new Ctor();
+  for (let i = 0; i < found.length; i++) if (i !== current) rest.add(found[i]!);
+  reg.set(FIND_HIGHLIGHT, rest);
+  const cur = new Ctor();
+  if (current >= 0 && found[current]) cur.add(found[current]!);
+  cur.priority = 1;
+  reg.set(FIND_CURRENT_HIGHLIGHT, cur);
+}
 
 /** Find over `page()`'s body, scrolled by its root; null while no page is drawn. */
 export function pageFind(page: () => { readonly root: HTMLElement; readonly body: HTMLElement } | null): ViewerFind {
@@ -14,17 +32,9 @@ export function pageFind(page: () => { readonly root: HTMLElement; readonly body
   const registry = (): Registry | null => (globalThis as { CSS?: { highlights?: Registry } }).CSS?.highlights ?? null;
   function paint(): void {
     const reg = registry();
-    const Ctor = (globalThis as { Highlight?: new (...r: Range[]) => { priority: number } }).Highlight;
+    const Ctor = (globalThis as { Highlight?: HighlightCtor }).Highlight;
     if (!reg || !Ctor) return;
-    if (found.length === 0) {
-      reg.delete(FIND_HIGHLIGHT);
-      reg.delete(FIND_CURRENT_HIGHLIGHT);
-      return;
-    }
-    reg.set(FIND_HIGHLIGHT, new Ctor(...found.filter((_, i) => i !== current)));
-    const cur = new Ctor(...(current >= 0 && found[current] ? [found[current]!] : []));
-    cur.priority = 1;
-    reg.set(FIND_CURRENT_HIGHLIGHT, cur);
+    paintMarks(reg, Ctor, found, current);
   }
   return {
     async run(re, progress) {

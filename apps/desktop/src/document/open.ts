@@ -8,7 +8,7 @@ import { KIND_HEAD_BYTES, lastChunkedParse, parseMarkdownChunked, slicesWithin, 
 import { detectFileKind, emptyKindsEnvelope, ruleReadFor, type KindsEnvelope } from '@marxy/core/src/kind/show-as.ts';
 import { fileTypeFor, nameTypeOf, noteContent, noteSniffed, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { setsPlainReading } from '@marxy/core/src/reading/index.ts';
-import { LINES_READ_ONLY_FROM, linesTier } from '@marxy/core/src/reading/lines.ts';
+import { LINES_READ_ONLY_FROM, linesTier, UNCUT_SLICE_BYTES } from '@marxy/core/src/reading/lines.ts';
 import { parseConfig } from '@marxy/theme';
 import { buildNodeMapInSlices } from '../render/post.ts';
 import { parseInWorker, parseWorkerAvailable } from './parse-worker.ts';
@@ -186,8 +186,6 @@ function byteChange(bytes: Uint8Array, next: Uint8Array): { start: number; end: 
 
 /** A document of at least this many bytes is read in slices while another pane is on screen; below it the work is a frame or less. */
 const SLICED_BYTES = 64 * 1024;
-/** The longest stretch of a text that is parsed behind its page without a place to cut it. */
-const UNCUT_SLICE_BYTES = 256 * 1024;
 /**
  * A document of at least this many bytes is read in slices even alone on screen. Its bytes say little of what its page
  * costs: a megabyte of short blocks (lists, quotes, tables) is half a million elements, and made whole it held the window

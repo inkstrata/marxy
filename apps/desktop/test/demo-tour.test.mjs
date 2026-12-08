@@ -221,7 +221,7 @@ test('a photo is a page with its folder a step away, a HEIC falls to the card, a
     await open('images/harbour-at-low-water.jpg');
     await page.waitForFunction(() => (document.querySelector('.marxy-imgpic')?.naturalWidth ?? 0) > 0);
     await page.waitForFunction(() => document.querySelector('.marxy-imgbar-pos')?.textContent === '4 of 8 in images/');
-    assert.equal(await page.$$eval('.marxy-imgstrip .marxy-imgthumb', (els) => els.length), 8);
+    assert.equal(await page.$$eval('.marxy-foot .marxy-foot-item', (els) => els.length), 8);
     assert.deepEqual(await cardTitles(page), ['Reading', 'Facts', 'EXIF', 'Image']);
     await page.click('.marxy-imgstage');
     await page.keyboard.press('ArrowRight');

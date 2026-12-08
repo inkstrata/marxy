@@ -171,3 +171,33 @@ test('a code file hands over nothing: its AST is code blocks, not a Markdown par
   const again = s.textParse();
   assert.ok(again && again.doc === s.snapshot().ast && again.doc !== markdown.doc, 'renamed back, the pair is of the current parse');
 });
+
+test('a file with CR line ends or a byte-order mark: the transform and Copy as are handed the store\'s parse and cost no parse', () => {
+  const lf = bigDocument(100_000);
+  for (const [name, mark, eol] of [['CRLF', '', '\r\n'], ['CR', '', '\r'], ['BOM', '\uFEFF', '\n']] as const) {
+    const text = mark + lf.replace(/\n/g, eol);
+    const scratch = fromScratch(text);
+    // Source's text never holds the mark; it keeps the file's line ends.
+    const shown = mark ? text.slice(1) : text;
+    const sourceScratch = (resetProseCaches(), copyAs(shown, null));
+    const s = store(text);
+    resetProseCaches();
+    const at = parseCount();
+    const held = s.transformParse();
+    assert.ok(held, name);
+    assert.equal(s.transformParse(), held, `${name}: one copy per version`);
+    const sheet = sheetOn(text, held);
+    assert.equal(sheet.first, scratch.first, name);
+    const snap = s.snapshot();
+    const copies = COPY_TARGETS.filter((t) => t.id === 'jira' || t.id === 'plain' || t.id === 'json-string').map((t) => {
+      const own = snap.buffer.text === shown ? { text: shown, doc: snap.ast } : undefined;
+      const out = t.build(copyAsFromText(shown, { path: PATH, parsed: held, ...(own ? { own } : {}) }));
+      return JSON.stringify([t.id, out.text, out.html ?? null]);
+    });
+    assert.equal(parseCount(), at, `${name}: no second parse`);
+    assert.deepEqual(copies, sourceScratch, name);
+  }
+  const lazy = store(lf.replace(/\n/g, '\r\n'), { lazy: true });
+  assert.equal(lazy.transformParse(), null);
+  assert.equal(lazy.parsed(), false, 'asking did not make its parse');
+});

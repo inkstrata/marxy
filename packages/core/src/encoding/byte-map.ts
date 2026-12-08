@@ -290,6 +290,8 @@ function byteAtUnits(text: Uint8Array, units: number, utf16: boolean): number {
     else hi = mid - 1;
   }
   let b = lo * STEP;
+  // The count at a checkpoint includes a character that starts before it, so a checkpoint inside one resumes at the next start.
+  while (b < text.length && (text[b]! & 0xc0) === 0x80) b++;
   let have = at(lo);
   while (b < text.length) {
     const v = text[b]!;

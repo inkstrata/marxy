@@ -139,6 +139,8 @@
     "data-marxy-tree-from",
     "data-marxy-tree-source",
     "data-marxy-part",
+    "data-marxy-foot",
+    "data-marxy-foot-item",
     "data-marxy-card",
     "data-marxy-gap",
     "data-marxy-rank",
@@ -252,6 +254,7 @@
   ],
   "customProperties": [
     "--marxy-verb-room",
+    "--marxy-foot-h",
     "--marxy-row-bg",
     "--marxy-row-ink",
     "--marxy-row-strong",

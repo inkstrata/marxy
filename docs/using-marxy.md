@@ -50,13 +50,15 @@ Each pane shows its document in one of two modes.
   byte range it came from, so the cursor, copy and edits always name exact bytes.
 - **Source** is a CodeMirror 6 editor over the file's exact text (`source/editor.ts`): line numbers and
   folding for code, wrapping for prose, the file's own line endings and indent, invisible characters
-  and bytes that are not UTF-8 marked and kept. A frame around it shows the encoding, line endings,
+  and bytes that are not UTF-8 marked and kept. In a file whose lines end in both ways, a CR and its LF are one
+  step for the caret and one unit for End, Backspace, Delete and Enter, so a line ending you did not touch stays
+  (`source/line-ending-guard.ts`). A frame around it shows the encoding, line endings,
   indent, size, the caret's line, column and byte, and marks for find hits and notes about the file.
   The column ruler shows only while the column guide is on. A binary file's Source is its hex view.
 
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
-left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
+left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
 
 In Read, fenced blocks in Markdown are read as what they hold (a JSON fence as a tree, a CSV fence as a
 table, a session, a patch, a log, a Mermaid diagram), maths is set with KaTeX, local images are shown,
@@ -149,7 +151,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot | `left/frame.ts`, `left/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot | `left/frame.ts`, `mods/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
@@ -216,8 +218,14 @@ field or editor takes it first. Leaving puts the frame back as it was.
 
 ## Panels
 
-The rail holds eight panels in this order; Alt+1 to Alt+8 show them, and the same key again folds the
-drawer back to the rail. Every panel has a head (name, subject, at most two buttons), a field, rows and
+The rail holds eight panels in this order, with Look and Settings at its foot; Alt+1 to Alt+8 show them, and
+the same key again folds the drawer back to the rail. `rail` in config.toml (Settings › Appearance › Rail)
+orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outline", "search"]`, a `"-"`
+starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
+has no button and no Alt+N; its command stays in the Line, and a panel that kept a chord from an earlier
+Marxy (Mod+Shift+E, Mod+Shift+F, Mod+Alt+R, Mod+Alt+V) keeps it. Look and Settings are not named in `rail`
+and stay at the foot. An unknown name or a second mention is dropped with a warning; with no `rail`, the
+rail is the one above. Every panel has a head (name, subject, at most two buttons), a field, rows and
 a foot whose verbs are buttons that act on the row under the cursor (Enter opens them all as a menu).
 
 A rail icon held under the pointer for 400 ms, or reached from the keyboard, shows a tip: the panel's
@@ -351,7 +359,7 @@ earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Noth
 ## Find and replace
 
 - **Find in Read** (Mod+F): literal and case-insensitive, with typographic folding (straight quotes match
-  curly ones, `--` matches a dash); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
+  curly ones, `--` matches a dash; a space matches a line break, so a phrase wrapped across lines in the source is found); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
   opens folds. A long Markdown page still being drawn is found whole: the count is the file's from the first key, and a match not yet drawn is drawn when you step to it. The count follows the text the page ends up with: once KaTeX has drawn a formula its TeX source is no longer counted, nor is the elided tail of a code line over 1,000 characters. On a long page the query is matched when you pause in typing, not on every key. In a PDF it searches the text layer, page by page. Where find reads in passes (a PDF's pages, a big file's lines, a long table's rows), while a new query is still reading the count is that query's matches so far with "still counting" after it (or "counting…" before any), never the last query's. When the page is matched again (it changed, or was remade from disk) the match you were on is kept, and until the count reaches it the line reads "M so far · still counting", never a place past the total. While a count is still running, stepping does not guess at matches not yet counted: Next from the last match counted (or from a kept match past it) stays where you are rather than wrap to the first, and Previous from a kept match past the count goes to the last match counted. The field belongs to the document it was opened on:
   another document in its pane puts it away, and it comes back, with its words, when that document is shown
   again, in either pane.
@@ -404,6 +412,7 @@ once. A changed row has a dot that resets it.
 | Appearance | Theme | `theme` | a bundled theme or a theme folder (Ink) |
 | Appearance | Variant | `variant` | Dark, Light, Follow the system (Dark) |
 | Appearance | Interface text size | `chrome_size` | 11–26 px (the theme's) |
+| Appearance | Rail | `rail` | the panels' buttons in order, a `-` between groups, typed as words (every panel) |
 | Appearance | Colour by language | `syntax` | table (each language's own colours) |
 | Reading | Text size | `size` | 15–50 px (20) |
 | Reading | Measure | `measure` | 45–80 characters (66) |

@@ -47,6 +47,8 @@ export interface Command {
   readonly keys?: readonly string[];
   /** Runs even when focus is in an editable, such as Source mode's editor. */
   readonly global?: boolean;
+  /** A held key runs it again for every repeat (movement, text size, tab cycling); without it only the first press of a held key runs. */
+  readonly repeats?: true;
   readonly group: 'document' | 'selection' | 'view' | 'app' | 'transform';
   /** `false`: a door with a row of its own elsewhere (the toolbar's Transform button), so the palette does not list it. */
   readonly listed?: false;

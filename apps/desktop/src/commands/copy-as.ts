@@ -69,8 +69,12 @@ async function sourceInput(): Promise<CopyAsInput | null> {
   const path = pathOfOpen();
   // With nothing selected, or all of it, this is the whole file: the store's parse of it, when it is exactly this text.
   const whole = from === to || (from === 0 && to === state.doc.length);
-  const parsed = whole ? (appHandle()?.document()?.textParse() ?? undefined) : undefined;
-  return copyAsFromText(text, { ...(path === undefined ? {} : { path }), ...(parsed === undefined ? {} : { parsed }) });
+  const store = whole ? appHandle()?.document() : null;
+  const parsed = store?.transformParse() ?? undefined;
+  // A file with CR line ends: the editor's text is the file's, so plain and rich text read the store's own parse of it.
+  const snap = parsed === undefined || !text.includes('\r') ? null : store!.snapshot();
+  const own = snap?.buffer.text === text ? { text, doc: snap.ast } : undefined;
+  return copyAsFromText(text, { ...(path === undefined ? {} : { path }), ...(parsed === undefined ? {} : { parsed }), ...(own === undefined ? {} : { own }) });
 }
 
 /** Rendered: the selection, else the document. A drag copies as the reader sees it; a block, from its bytes. */
@@ -108,7 +112,7 @@ function renderedInput(): CopyAsInput | null {
   const copy = copyAsFromOperation(input, ref);
   // With nothing selected this is the whole document: the store's parse of its bytes, when the text is exactly those
   // bytes. The targets that run a transform use it only if they read exactly that text.
-  const parsed = sel.kind === 'none' ? handle.document()?.textParse() : null;
+  const parsed = sel.kind === 'none' ? handle.document()?.transformParse() : null;
   return parsed ? { ...copy, parsed } : copy;
 }
 

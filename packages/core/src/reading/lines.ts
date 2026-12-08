@@ -11,9 +11,25 @@ import { ansiAccount, ansiClasses, ansiEscClasses, ansiRuns } from '../log/ansi.
 import { LOG_ORPHAN_RANK } from '../highlight/line-classes.ts';
 import type { Pace } from '../data/table-view.ts';
 import type { ScannedHeadings } from './heading-scan.ts';
+import { slicesWithin } from '../parse/chunked.ts';
 
 /** From this size a log, text or code file is read as lines. */
 export const LINES_FROM = 5 * 1024 * 1024;
+/**
+ * From this size plain text that the Markdown parse cannot cut (no blank line, or a link definition) is read as lines too:
+ * its parse is one task, about 0.4 s a megabyte, which the lines reading spares.
+ */
+export const UNCUT_LINES_FROM = 1024 * 1024;
+/** The longest stretch of such a text one parse task may take (what `slicesWithin` is asked). */
+export const UNCUT_SLICE_BYTES = 256 * 1024;
+
+/** Whether plain text can be cut into parse slices of at most UNCUT_SLICE_BYTES, asked once for each array of bytes. */
+const cuttable = new WeakMap<Uint8Array, boolean>();
+function cutsInSlices(bytes: Uint8Array): boolean {
+  let known = cuttable.get(bytes);
+  if (known === undefined) cuttable.set(bytes, (known = slicesWithin(bytes, UNCUT_SLICE_BYTES)));
+  return known;
+}
 /** From this size Read does not edit a file read as lines; Source still does. */
 export const LINES_READ_ONLY_FROM = 32 * 1024 * 1024;
 /**
@@ -62,8 +78,9 @@ export function markdownPastLines(path: string, bytes: Uint8Array): boolean {
  */
 export function linesTier(path: string, bytes: Uint8Array, kind: string | null): LinesTier | null {
   // A line's place is held in 32 bits; the open limit is far below that, and a file past it is never lines.
-  if (bytes.length < LINES_FROM || bytes.length >= 0xffffffff) return null;
+  if (bytes.length < UNCUT_LINES_FROM || bytes.length >= 0xffffffff) return null;
   const type = fileTypeFor(path);
+  if (bytes.length < LINES_FROM) return uncutText(path, bytes, kind, type) ? 'text' : null;
   // Markdown's own page is the parse of the whole file, the cost lines spare: it is drawn only when asked for.
   if (type.kind === 'markdown') return markdownPastLines(path, bytes) && !renderedChosen(path) ? 'markdown' : null;
   if (type.viewer !== 'text' || type.kind === 'binary') return null;
@@ -72,6 +89,14 @@ export function linesTier(path: string, bytes: Uint8Array, kind: string | null):
   if (lang === 'diff' || lang === 'terminal') return null;
   if (!isUtf8(bytes)) return null;
   return lang === 'log' ? 'log' : 'text';
+}
+
+/** Plain text (a .txt, a README) of 1 to 5 MB whose parse cannot be cut into slices, in UTF-8, that no kind makes a page of. */
+function uncutText(path: string, bytes: Uint8Array, kind: string | null, type: ReturnType<typeof fileTypeFor>): boolean {
+  if (type.viewer !== 'text' || type.kind === 'markdown' || type.reading !== 'prose') return false;
+  const lang = pageLangOf(path, kind);
+  if (lang === 'diff' || lang === 'terminal' || lang === 'log') return false;
+  return isUtf8(bytes) && !cutsInSlices(bytes);
 }
 
 export interface ReadingLines {

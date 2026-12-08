@@ -3,11 +3,13 @@
 // and double hyphens. The folding is applied to the query, never to the text.
 
 const NBSP = '\\u00A0';
+// A typed space also matches the newline a hard-wrapped paragraph keeps in its text, and a tab.
+const SPACE = `[ ${NBSP}\\t\\r\\n]`;
 
 /**
  * Flags `giu`. Regex metacharacters are escaped; then `'` matches a straight or curly single quote,
  * `"` a straight or curly double quote, `---` an em dash, `--` an en dash, `...` an ellipsis, and a
- * space a space or a non-breaking space. Empty input returns null.
+ * space a space, a non-breaking space, a tab or a line break. Empty input returns null.
  */
 export function compileQuery(input: string): RegExp | null {
   if (input.length === 0) return null;
@@ -29,7 +31,7 @@ export function compileQuery(input: string): RegExp | null {
       i += ch.length;
       if (ch === "'") source += '[\'\\u2018\\u2019]';
       else if (ch === '"') source += '["\\u201C\\u201D]';
-      else if (ch === ' ') source += `[ ${NBSP}]`;
+      else if (ch === ' ') source += SPACE;
       else source += ch.replace(/[\\^$.*+?()[\]{}|\/]/g, '\\$&');
     }
   }

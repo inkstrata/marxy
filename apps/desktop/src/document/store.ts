@@ -9,7 +9,7 @@
 // here writes except `save`; `dirty` is derived as `buffer ≠ disk`. Transitions run one at a time
 // on the store's own queue.
 
-import { codeLanguageOf, createBuffer, parseCode, parseMarkdown, parserOf, reparseMarkdown, splice, type Buffer, type Document, type Edit, type FileParser, type Kind, type ParsedText } from '@marxy/core';
+import { byteScale, codeLanguageOf, createBuffer, lfParseOf, parseCode, parseMarkdown, parserOf, parseScale, reparseMarkdown, splice, type Buffer, type ByteScale, type ParseScale, type ScaleRecord, type Document, type Edit, type FileParser, type Kind, type ParsedText } from '@marxy/core';
 import { buildNodeMap, type NodeMap } from '../render/post.ts';
 import { leaveSourceMode } from '../source/buffer-commit.ts';
 import { writeBeside } from './fork.ts';
@@ -64,6 +64,12 @@ export interface DocumentSnapshot {
   readonly buffer: Buffer;
   readonly ast: Document;
   readonly nodeMap: NodeMap;
+  /**
+   * How big this version of the bytes is: the byte facts always, the parse facts once the store has a parse (reading
+   * this never makes one). Made on the first read for a version of the bytes and held with it, so every feature that asks
+   * gets the same record and none counts again; a held snapshot's record is its own version's.
+   */
+  readonly scale: ScaleRecord;
   /** +1 on every committed transition. */
   readonly version: number;
   /** Derived: `disk === null` or the buffer's bytes differ from it. */
@@ -120,6 +126,13 @@ export interface DocumentStore {
    * is what `parseMarkdown(bytes)` gives. Pure: it changes nothing.
    */
   textParse(): ParsedText | null;
+  /**
+   * What a transform reads of this version: `textParse`'s pair, or, for a Markdown file with a byte-order mark or CR
+   * line ends, the LF copy with the store's parse restated for it (`lfParseOf`: no second parse), made on the first ask
+   * and held like the pair. Its offsets are the copy's, not the file's, so it is only for core's transforms. Null as
+   * `textParse` is for a lazy store, a code file or bytes that are not UTF-8.
+   */
+  transformParse(): ParsedText | null;
   /** Called after every committed transition. A subscriber that throws is logged and skipped. */
   subscribe(cb: (snap: DocumentSnapshot, change: Transition) => void): () => void;
   /**
@@ -397,8 +410,34 @@ function pushed(past: readonly Edit[], edit: Edit): readonly Edit[] {
   return next.length > HISTORY_DEPTH ? next.slice(next.length - HISTORY_DEPTH) : next;
 }
 
-function freezeSnapshot(state: State): DocumentSnapshot {
+/**
+ * The scale record of whatever the store holds now. The byte facts are kept for one array of bytes and the parse facts for
+ * one parse, so an edit counts the bytes once (not once per reader) and a rename, a save or a reread of the same bytes
+ * counts nothing.
+ */
+function scaleKeeper(): (state: State) => ScaleRecord {
+  let bytes: { readonly of: Uint8Array; readonly facts: ByteScale } | null = null;
+  let parse: { readonly of: Document; readonly facts: ParseScale } | null = null;
+  let record: { readonly bytes: ByteScale; readonly parse: ParseScale | null; readonly value: ScaleRecord } | null = null;
+  return (state) => {
+    if (bytes === null || bytes.of !== state.buffer.bytes) bytes = { of: state.buffer.bytes, facts: byteScale(state.buffer.bytes) };
+    // A parse nobody has made is not made for a count.
+    let facts: ParseScale | null = null;
+    if (state.tree.made) {
+      const ast = state.tree.get().ast;
+      if (parse === null || parse.of !== ast) parse = { of: ast, facts: parseScale(ast) };
+      facts = parse.facts;
+    }
+    if (record === null || record.bytes !== bytes.facts || record.parse !== facts) {
+      record = { bytes: bytes.facts, parse: facts, value: Object.freeze(facts ? { ...bytes.facts, ...facts } : { ...bytes.facts }) };
+    }
+    return record.value;
+  };
+}
+
+function freezeSnapshot(state: State, scaleOf: (state: State) => ScaleRecord): DocumentSnapshot {
   const { tree } = state;
+  let scale: ScaleRecord | null = null;
   return Object.freeze({
     path: state.path,
     disk: state.disk,
@@ -409,6 +448,13 @@ function freezeSnapshot(state: State): DocumentSnapshot {
     },
     get nodeMap() {
       return tree.get().nodeMap;
+    },
+    // Held once whole; until a lazy store has parsed, each ask looks again, so a snapshot never keeps a record without the parse facts it could have.
+    get scale() {
+      if (scale !== null) return scale;
+      const made = scaleOf(state);
+      if (made.nodes !== undefined) scale = made;
+      return made;
     },
     version: state.version,
     dirty: state.disk === null || !sameBytes(state.disk, state.buffer.bytes),
@@ -472,7 +518,8 @@ export function openDocumentStore(
     bytesVersion: 0,
     previousDisk: null,
   };
-  let snap = freezeSnapshot(state);
+  const scaleOf = scaleKeeper();
+  let snap = freezeSnapshot(state, scaleOf);
   let closed = false;
   /** The disk's bytes a reload refused to adopt over the reader's edits: the pending choice. */
   let pending: Uint8Array | null = null;
@@ -483,6 +530,8 @@ export function openDocumentStore(
   let queued = 0;
   /** `textParse`'s pair for the bytes it was made for: replaced when the bytes are another array, so never one of an older version. */
   let heldPair: { readonly bytes: Uint8Array; readonly ast: Document; readonly pair: ParsedText | null } | null = null;
+  /** `transformParse`'s restated copy, for the parse it was made from. */
+  let heldCopy: { readonly ast: Document; readonly pair: ParsedText | null } | null = null;
   const subscribers = new Set<(snap: DocumentSnapshot, change: Transition) => void>();
 
   const commit = (next: Omit<State, 'version' | 'bytesVersion'>, change: Transition): void => {
@@ -490,7 +539,8 @@ export function openDocumentStore(
     state = { ...next, version, bytesVersion: next.buffer.bytes === state.buffer.bytes ? state.bytesVersion : version };
     // The pair held for older bytes is let go at once, so a 1 MB text is not kept for a buffer that no longer exists.
     if (heldPair !== null && heldPair.bytes !== state.buffer.bytes) heldPair = null;
-    snap = freezeSnapshot(state);
+    if (state.buffer.bytes !== snap.buffer.bytes) heldCopy = null;
+    snap = freezeSnapshot(state, scaleOf);
     for (const cb of [...subscribers]) {
       try {
         cb(snap, change);
@@ -544,6 +594,13 @@ export function openDocumentStore(
       // The pair is for these bytes and this very parse: a rename re-parses the same bytes, so the bytes alone are not the key.
       if (heldPair?.bytes !== bytes || heldPair.ast !== ast) heldPair = { bytes, ast, pair: textPairOf(bytes, ast) };
       return heldPair.pair;
+    },
+    transformParse() {
+      const pair = store.textParse();
+      if (pair !== null || !state.tree.made || parserOfPath(state.path, chosen) !== 'markdown') return pair;
+      const ast = state.tree.get().ast;
+      if (heldCopy?.ast !== ast) heldCopy = { ast, pair: lfParseOf(state.buffer.bytes, ast) };
+      return heldCopy.pair;
     },
 
     subscribe(cb) {

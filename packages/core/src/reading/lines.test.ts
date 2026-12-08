@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   indexLines,
   LINES_FROM,
+  UNCUT_LINES_FROM,
   LINES_READ_ONLY_FROM,
   LineHeights,
   lineHtml,
@@ -44,6 +45,27 @@ test('the tier starts at 5 MB, for a log, plain text, code or Markdown, and neve
   assert.equal(linesTier('/a.md', over, 'article'), 'markdown', 'whatever kind its text suggests');
   for (const path of ['/a.json', '/a.csv', '/a.jsonl', '/a.patch', '/a.html', '/a.session', '/a.png']) assert.equal(linesTier(path, over, null), null, path);
   assert.equal(linesTier('/a.txt', over, 'diff'), null, 'a .txt read as a patch keeps the patch page');
+});
+
+test('plain text of 1 to 5 MB the parse cannot cut is read as lines; text with blank lines keeps its page', () => {
+  const size = UNCUT_LINES_FROM + 1000;
+  const solid = big(size);
+  assert.equal(linesTier('/a.txt', solid, null), 'text', 'no blank line: one paragraph, one parse task');
+  assert.equal(linesTier('/README', solid, null), 'text');
+  assert.equal(linesTier('/a.txt', big(UNCUT_LINES_FROM - 100), null), null, 'under 1 MB it is parsed as before');
+  const paragraphs = enc('a line of text\n'.repeat(20) + '\n');
+  const cut = new Uint8Array(Math.ceil(size / paragraphs.length) * paragraphs.length);
+  for (let at = 0; at < cut.length; at += paragraphs.length) cut.set(paragraphs, at);
+  assert.equal(linesTier('/a.txt', cut, null), null, 'blank lines give the parse places to cut');
+  const defined = enc('[a]: https://example.com\n');
+  const withDefinition = new Uint8Array(cut.length + defined.length);
+  withDefinition.set(cut);
+  withDefinition.set(defined, cut.length);
+  assert.equal(linesTier('/a.txt', withDefinition, null), 'text', 'a definition makes the parse whole');
+  assert.equal(linesTier('/a.md', solid, null), null, 'Markdown keeps its page until 5 MB');
+  assert.equal(linesTier('/a.log', solid, 'log'), null, 'a log under 5 MB keeps its page');
+  assert.equal(linesTier('/a.ts', solid, 'code'), null, 'code under 5 MB keeps its page');
+  assert.equal(setsPlainReading('/a.txt', solid, null), true);
 });
 
 test('text that is not UTF-8 keeps its own page', () => {

@@ -1,0 +1,37 @@
+// What a row of the mod table says. A mod is a named part of the app that may have a button in the rail and brings a
+// panel, a drawer branch or a dialog. A row is data and loads nothing: its code is behind the loaders, read the first
+// time it is shown.
+import type { RailIconName } from '../frame/icons.ts';
+import type { BranchModule } from '../left/host-branch.ts';
+import type { PanelDef } from '../left/types.ts';
+
+export interface ModDef {
+  readonly id: string;
+  /** Its name: the rail button's accessible name, the tip's first line, the drawer's head. */
+  readonly name: string;
+  /** The rail tip's second line: what the button is for. */
+  readonly line?: string;
+  /**
+   * Its button. `group`: in the rail's groups, where its place gives it `Alt+N`; `foot`: at the rail's foot. `gap`: a rule
+   * above it, starting a group. Absent: no button.
+   */
+  readonly rail?: { readonly glyph: RailIconName; readonly at: 'group' | 'foot'; readonly gap?: boolean };
+  /** The command that shows it. */
+  readonly command: string;
+  /** The command's title in the Line, when it is not "<name>: show the panel". */
+  readonly title?: string;
+  /** Its chord when its place in the rail does not give it one. */
+  readonly key?: string;
+  /** Chords kept from the branch it replaced. */
+  readonly keys?: readonly string[];
+  /** A branch's command runs from a text field or Source too (panels' always do). */
+  readonly global?: boolean;
+  /** Shown by its key, the keys go to its field (Search). */
+  readonly fieldFirst?: boolean;
+  /** A panel in the drawer. */
+  readonly panel?: () => Promise<{ readonly default: PanelDef<any> }>;
+  /** A branch drawn whole in the drawer. */
+  readonly branch?: () => Promise<BranchModule>;
+  /** Neither: a dialog of its own (Look is the Studio). */
+  readonly open?: () => Promise<void>;
+}

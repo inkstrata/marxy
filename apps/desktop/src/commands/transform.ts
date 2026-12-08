@@ -107,7 +107,7 @@ async function renderedTarget(ctx: AppContext, opts: { readonly part?: boolean }
   const origin = focusOrigin(handle.panes());
   // The whole document, read from the store's bytes: the store's own parse of them, if it holds one. Never for a selection.
   const whole = scope === 'document' && range.start === 0 && range.end === bytes.length;
-  const held = whole && exact ? store.textParse() : null;
+  const held = whole && exact ? store.transformParse() : null;
   return {
     text,
     scope,
@@ -143,9 +143,9 @@ async function sourceTarget(opts: { readonly part?: boolean } = {}): Promise<She
   const text = state.doc.sliceString(from, to, state.lineBreak);
   const doc = state.doc;
   const path = editor.buffer.path;
-  // With nothing selected, the editor's whole text. The store's parse is offered when it is that text exactly (it is not
-  // while typing has not been folded in, or for a file with CRLF or a byte-order mark): the steps compare the text.
-  const held = main || fence ? null : (appHandle()?.document()?.textParse() ?? null);
+  // With nothing selected, the editor's whole text. The store's parse is offered (of the LF copy, for a file with CR line
+  // ends or a mark); the steps compare the text, so one that typing has not been folded into is not taken.
+  const held = main || fence ? null : (appHandle()?.document()?.transformParse() ?? null);
   const part = fence ? partLabel(doc.lineAt(fence.from).number, doc.lineAt(Math.max(fence.from, fence.to - 1)).number) : undefined;
   return {
     text,
