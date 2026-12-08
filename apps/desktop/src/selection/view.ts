@@ -134,7 +134,7 @@ export interface SelectionTarget {
    * Opens a document through this pane's open path. Over unsaved edits the promise settles once the reader
    * is asked, so anything that must follow the move goes in the options (`OpenOptions`).
    */
-  open(path: string, opts?: Pick<OpenOptions, 'onCommitted' | 'onLanded'>): Promise<void>;
+  open(path: string, opts?: Pick<OpenOptions, 'onCommitted' | 'onLanded' | 'onGivenUp'>): Promise<void>;
   currentPath(): string | null;
   /** Mounts every block up to the one holding `byte` (a link to a heading not yet on the page). */
   mountThrough(byte: number): void;
@@ -533,8 +533,15 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
     // Over unsaved edits the reader is asked first: the history entry waits for their choice and is made
     // when the open commits, the landing once the page is set. A Dismiss leaves both undone.
+    const { history, index } = record.nav;
     await record.target.open(target, {
       onCommitted: () => recordNavOpen(record, target),
+      // Asked past by a newer open before its page was shown: Back must not land on it.
+      onGivenUp: () => {
+        record.nav.history = history;
+        record.nav.index = index;
+        historyMoved();
+      },
       onLanded: () => {
         if (fragment) landFragment(record, fragment);
       },
@@ -1141,7 +1148,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       };
       // The step back counts once the open commits, before the page flips, so a press while it is still
       // finishing steps on from it; a Dismiss over unsaved edits keeps the place.
-      void target.open(nav.history[index]!, { onCommitted: () => { nav.index = index; settle(); } }).then(settle, settle);
+      const was = nav.index;
+      void target.open(nav.history[index]!, { onCommitted: () => { nav.index = index; settle(); }, onGivenUp: () => { nav.index = was; historyMoved(); } }).then(settle, settle);
       return true;
     },
     selectBlockAtByte(byte) {
