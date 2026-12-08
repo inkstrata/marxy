@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Types Marxy opens by default that shared-mime-info lacks or gives to something else. Installed to
+  mime/packages/marxy.xml by the .deb and by scripts/installer-linux.mjs. Every glob here is the
+  type mime-types.json gives its extension (registry.test.ts holds them equal).
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/markdown">
+    <!-- .mdx is also a Sega 32X ROM; the higher weight makes a document of that name Markdown. -->
+    <glob pattern="*.mdx" weight="60"/>
+    <glob pattern="*.mdown"/>
+  </mime-type>
+  <mime-type type="application/jsonl">
+    <comment>JSON Lines</comment>
+    <sub-class-of type="text/plain"/>
+    <alias type="application/x-ndjson"/>
+    <glob pattern="*.jsonl"/>
+    <glob pattern="*.ndjson"/>
+  </mime-type>
+</mime-info>

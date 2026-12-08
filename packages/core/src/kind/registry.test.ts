@@ -128,6 +128,44 @@ test('on Windows the Markdown association and the installer hooks together offer
   assert.equal(/WriteReg\w+\s+HKCU\s+"Software\\Classes\\\.\$\{EXT\}"\s+""/.test(hooks), false, 'no extension default is written');
 });
 
+// Linux associates by MIME type, not by extension. linux/mime-types.json gives each extension Marxy offers the
+// freedesktop type a file of that name has, or lists it as untyped (it reaches Marxy as text/plain, or by its bytes).
+// The desktop entry offers every type; the Default-rank extensions' types are the ones Marxy is made the default for.
+test('on Linux the MIME table, the desktop entry and the MIME package cover every type Marxy has a page for', () => {
+  const dir = new URL('../../../../apps/desktop/src-tauri/', import.meta.url);
+  const conf = JSON.parse(readFileSync(new URL('tauri.conf.json', dir), 'utf8')).bundle;
+  const table = JSON.parse(readFileSync(new URL('linux/mime-types.json', dir), 'utf8')) as { types: Record<string, string[]>; untyped: string[] };
+  const typeOf = new Map<string, string>();
+  for (const [mime, exts] of Object.entries(table.types)) {
+    assert.match(mime, /^[a-z]+\/[A-Za-z0-9.+-]+$/, mime);
+    for (const e of exts) {
+      assert.equal(typeOf.has(e), false, `${e} is listed twice`);
+      typeOf.set(e, mime);
+    }
+  }
+  for (const e of table.untyped) assert.equal(typeOf.has(e), false, `${e} is both typed and untyped`);
+  assert.deepEqual([...typeOf.keys(), ...table.untyped].sort(), openWithExtensions().sort());
+  // Types shared-mime-info gives to something else must not be offered under that name.
+  for (const [e, mime] of [['ts', 'application/typescript'], ['c', 'text/x-csrc'], ['mdx', 'text/markdown'], ['vb', 'text/x-vb'], ['otf', 'font/otf'], ['pm', 'application/x-perl']]) assert.equal(typeOf.get(e), mime, e);
+  for (const e of ['tsx', 'pls', 'mdc', 'pm6']) assert.ok(table.untyped.includes(e), `${e} has only a wrong system type`);
+
+  // Every Default-rank extension has a type, so it can be made the default; none of them is a catch-all.
+  const defaults = (conf.fileAssociations as { ext: string[]; rank?: string }[]).filter((a) => a.rank === 'Default').flatMap((a) => a.ext);
+  for (const e of defaults) assert.ok(typeOf.has(e), `${e} is ranked Default but has no type`);
+  for (const e of defaults) assert.ok(!['text/plain', 'application/octet-stream'].includes(typeOf.get(e) ?? ''), e);
+
+  const entry = readFileSync(new URL(conf.linux.deb.desktopTemplate, dir), 'utf8');
+  assert.equal(/^MimeType=(.*)$/m.exec(entry)?.[1], `${Object.keys(table.types).join(';')};`, 'MimeType lists the table\'s types, in its order');
+  assert.match(entry, /^Exec=\{\{exec\}\} %F$/m, 'the files opened are passed on');
+
+  const pkg = readFileSync(new URL(conf.linux.deb.files['/usr/share/mime/packages/marxy.xml'], dir), 'utf8');
+  for (const block of pkg.matchAll(/<mime-type type="([^"]+)">([\s\S]*?)<\/mime-type>/g)) {
+    assert.ok(block[1] in table.types, `${block[1]} is defined but not offered`);
+    for (const g of block[2].matchAll(/<glob pattern="\*\.([^"]+)"/g)) assert.equal(typeOf.get(g[1]), block[1], `*.${g[1]}`);
+  }
+  for (const e of ['jsonl', 'ndjson', 'mdown']) assert.match(pkg, new RegExp(`pattern="\\*\\.${e}"`), `${e} needs a type the system lacks`);
+});
+
 // One registry, every surface. Each row's sample paths resolve to the row, and open (detectFileKind), the index
 // (classify, entryFromCandidate), Show as (a choice set and forgotten), the icon's language and the parse all agree with it.
 const samples = (row: FileTypeRow): string[] => [
