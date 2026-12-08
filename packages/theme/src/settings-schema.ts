@@ -48,7 +48,8 @@ export type Control =
   | { readonly kind: 'toggle' }
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
   | { readonly kind: 'range'; readonly min: number; readonly max: number; readonly step: number; readonly unit: string }
-  | { readonly kind: 'text'; readonly placeholder: string }
+  /** `list`: the words typed are written as a list of strings, in order (`rail`). */
+  | { readonly kind: 'text'; readonly placeholder: string; readonly list?: boolean }
   /** Tables (`[[kind]]`, `[strip]`, `[linux]`): shown with what they hold, edited in config.toml. */
   | { readonly kind: 'table' };
 
@@ -184,6 +185,18 @@ export const SETTINGS: readonly SettingRow[] = [
     default: null,
     defaultLabel: 'set by the theme',
     read: (c) => c.chromeSize,
+    resettable: true,
+  },
+  {
+    key: 'rail',
+    category: 'appearance',
+    label: 'Rail',
+    description: 'Its buttons, top to bottom; a dash starts a group. A panel left out keeps its command in the Line.',
+    words: ['rail', 'buttons', 'panels', 'order', 'icons', 'alt'],
+    control: { kind: 'text', placeholder: 'places - metadata outline links', list: true },
+    default: null,
+    defaultLabel: 'Every panel',
+    read: (c) => (c.rail === null ? null : c.rail.join(' ')),
     resettable: true,
   },
   {
@@ -460,6 +473,8 @@ function sameValue(raw: unknown, effective: SettingValue): boolean {
   if (typeof raw === 'number' && typeof effective === 'number') return raw === effective;
   // A numeric choice (version_copies) is written as a string by the page and may be a bare number by hand.
   if (typeof raw === 'number' && typeof effective === 'string') return String(raw) === effective;
+  // A list shown as its words (rail): the same unless the parse dropped or collapsed something the file says.
+  if (Array.isArray(raw) && typeof effective === 'string') return raw.join(' ') === effective;
   return raw === effective;
 }
 
@@ -520,7 +535,9 @@ export function writeFor(row: SettingRow, input: string | boolean | number): { r
   }
   if (c.kind === 'text') {
     const text = String(input).trim();
-    return text === '' ? { remove: true } : { toml: tomlString(text) };
+    if (text === '') return { remove: true };
+    if (c.list) return { toml: `[${text.split(/[\s,]+/).map(tomlString).join(', ')}]` };
+    return { toml: tomlString(text) };
   }
   return null;
 }

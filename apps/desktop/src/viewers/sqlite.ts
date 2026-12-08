@@ -1,5 +1,4 @@
-// A SQLite database as the table page: its tables and views in the bar at the
-// page's foot, Schema last; rows 200 at a time in stored order with Earlier, Later and Go to row, never sorted; each
+// A SQLite database as the table page: its tables and views in the pane's Foot under the page, Schema last; rows 200 at a time in stored order with Earlier, Later and Go to row, never sorted; each
 // column with its declared type under its name, numbers to the right, NULL grey and italic. A cell picked is the passing
 // Cell card; a BLOB is its size there, and its first bytes, what it seems to be and Open it on the card. A view runs
 // when opened, read-only and stopped at a time cap. How it is read (with its WAL, alone, a copy in memory) is said in
@@ -47,12 +46,11 @@ import { fileCardElement } from './card.ts';
 import type { ViewedFile } from './file.ts';
 import { asItIs } from './exports.ts';
 import { createHexView, type HexView } from './hex.ts';
-import { partsBar } from './parts-bar.ts';
-import { nextViewerId, viewerChanged } from './signal.ts';
+import { nextViewerId, viewerBell, viewerChanged } from './signal.ts';
 import { csvExport, openHeld, tablesReadingCard } from './table-cards.ts';
 import { readAlone, setReadAlone } from './table-choices.ts';
 import { bytesBox, textBox } from '../parts/xray-box.ts';
-import type { PaneViewer, PartTree, PartUnit, ViewerExport, ViewerPlace, ViewMode } from './types.ts';
+import type { PaneViewer, PartTree, PartUnit, StripItem, ViewerExport, ViewerPlace, ViewerStrip, ViewMode } from './types.ts';
 import css from './tables.css?inline';
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
@@ -404,20 +402,25 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
     if (db.schemaMore) wrap.append(el('p', 'marxy-tbl-note', 'sqlite_master holds more entries than the page reads.'));
   }
 
-  function bar(): HTMLElement {
+  // The tables, the views and SQLite's own, Schema set apart at the end: the pane draws them as its Foot.
+  const bell = viewerBell();
+  let stripFor: { db: DbSummary; items: readonly StripItem[] } | null = null;
+  function stripItems(): readonly StripItem[] {
+    if (stripFor?.db === db) return stripFor.items;
     const c = dbCounts(db);
-    const item = (p: DbPart) => ({ id: p.name, name: p.name, count: p.rows === null ? undefined : n2(p.rows) });
-    return partsBar({
-      label: `Tables and views in ${basename(path)}`,
-      groups: [
-        { label: 'Tables', items: c.tables.map(item) },
-        { label: 'Views', items: c.views.map((p) => ({ id: p.name, name: p.name })) },
-        { label: 'SQLite’s', items: c.internal.map(item) },
-      ],
-      end: { id: SCHEMA, name: 'Schema' },
-      selected: state.part,
-      pick: pickPart,
-    });
+    const item = (group: string, p: DbPart, count: boolean): StripItem => ({ id: p.name, text: p.name, group, count: count && p.rows !== null ? n2(p.rows) : undefined });
+    const items = [
+      ...c.tables.map((p) => item('Tables', p, true)),
+      ...c.views.map((p) => item('Views', p, false)),
+      ...c.internal.map((p) => item('SQLite’s', p, true)),
+      { id: SCHEMA, text: 'Schema', apart: true },
+    ];
+    stripFor = { db, items };
+    return items;
+  }
+  function strip(m: ViewMode): ViewerStrip | null {
+    if (m !== 'rendered' || state.asCard) return null;
+    return { label: `Tables and views in ${basename(path)}`, items: stripItems(), current: state.part, pick: (id) => void pickPart(id), keys: 'tabs' };
   }
 
   function tablePage(): HTMLElement {
@@ -441,7 +444,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
     const part = partOf(state.part);
     if (state.part === SCHEMA || !part) schemaPage(wrap);
     else rowsPage(part, wrap);
-    pageEl.append(wrap, bar());
+    pageEl.append(wrap);
     return pageEl;
   }
 
@@ -476,12 +479,14 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
     }
     if (state.asCard) {
       host.replaceChildren(cardPage());
+      bell.ring();
       return;
     }
     const pageEl = tablePage();
     host.replaceChildren(pageEl);
     pageEl.scrollTop = top;
     paintMarks();
+    bell.ring();
   }
 
   const tiers = [
@@ -907,6 +912,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
       return mode === 'rendered' && state.asCard ? 'rendered' : 'source';
     },
     exports: (m) => (m === 'rendered' ? exports() : [asItIs(shell, file, 'file')]),
+    foot: { strip, heard: bell.heard },
     destroy() {
       hex?.destroy();
       hex = null;

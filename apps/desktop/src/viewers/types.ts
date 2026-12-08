@@ -79,7 +79,52 @@ export interface PaneViewer {
   outline?(): ViewerOutline | null;
   /** The crumbs after the file's name: the chain of contents entries the reading line is under, outermost first. */
   chain?(): readonly ViewerCrumb[];
+  /** A row of the page's siblings (a database's tables, the folder's pictures): the pane draws it under the page, as the Foot. */
+  foot?: ViewerFoot;
   destroy(): void;
+}
+
+/**
+ * What a kind offers the Foot. The kind says what the strip holds and when it shows; the pane draws it, one height and
+ * one look for every kind, a strip per pane.
+ */
+export interface ViewerFoot {
+  /** The strip in `mode`, or null while there is none to show. */
+  strip(mode: ViewMode): ViewerStrip | null;
+  /** Hears when the strip changed (its items, the current one, shown or not); returns what stops it. */
+  heard(changed: () => void): () => void;
+}
+
+export interface ViewerStrip {
+  /** What it lists, for its accessible name: "Tables and views in gauges.sqlite", "Images in images/". */
+  readonly label: string;
+  readonly items: readonly StripItem[];
+  /** The item the page shows, or null. */
+  readonly current: string | null;
+  pick(id: string): void;
+  /**
+   * `tabs`: a tab list, one stop for Tab, and ← → Home End on it pick along (a database's tables). `list`: every item
+   * a stop, and the page's own keys step (the image page's ← and →, which go round the folder).
+   */
+  readonly keys: 'tabs' | 'list';
+}
+
+export interface StripItem {
+  readonly id: string;
+  /** Its word; a picture's name, said as its tooltip. */
+  readonly text: string;
+  /** Small, after the word: a table's rows. */
+  readonly count?: string;
+  /**
+   * A picture item's address, asked for only when its tile is drawn (a folder may hold thousands); the tile shows `badge`
+   * when it gives none, or the picture will not draw.
+   */
+  picture?(): string | null;
+  readonly badge?: string;
+  /** The small capitals before the first item of a group: "Tables". */
+  readonly group?: string;
+  /** Set apart at the strip's end: a database's Schema. */
+  readonly apart?: boolean;
 }
 
 /** A page's own contents, as the Outline lists them: a book's chapters, read and never rearranged. */

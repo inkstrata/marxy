@@ -1,6 +1,6 @@
-// The bar at the foot of a table page (decision "one kind of bar"): a database's tables, views and SQLite's
-// own, with Schema last; a workbook's sheets, hidden ones in italic and marked. It sits inside the page, under the rows,
-// and stays in view at the pane's foot while the rows scroll. A tab list: a press picks, ← and → move along it.
+// The bar at the foot of a workbook's page: its sheets, hidden ones in italic and marked. It sits inside the page, under
+// the rows, and stays in view at the pane's foot while the rows scroll. A tab list: a press picks, ← and → move along it.
+// A database's tables are the pane's Foot instead (`view/foot.ts`), which draws the same tab list a window at a time.
 import { el } from '../frame/dom.ts';
 
 export interface BarItem {

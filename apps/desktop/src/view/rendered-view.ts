@@ -46,6 +46,7 @@ import type { LaunchMeasure, RenderEvidence } from '../startup/measure.ts';
 import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
+import { createFoot, type Foot } from './foot.ts';
 
 /** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
 interface MountedSourceEditor {
@@ -544,6 +545,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const hideViewerMount = (): void => {
     if (viewerMount && !viewerMount.hidden) viewerMount.hidden = true;
   };
+  /** The strip a viewer offers, drawn under its page (`foot.ts`); made with the mount it sits under. */
+  let foot: Foot | null = null;
   /** The block open for editing in place; closed before the page under it is set again. */
   let blockEdit: BlockEdit | null = null;
   let sourceEditor: MountedSourceEditor | null = null;
@@ -937,8 +940,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       sourceHost.hidden = true;
       mount.hidden = false;
       viewer.show(mode, mount);
+      (foot ??= createFoot(mount)).show(viewer, mode);
       return;
     }
+    foot?.hide();
     if (viewer) viewer.hide();
     hideViewerMount();
     if (mode === 'source') {
@@ -1904,6 +1909,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   function clear(keepSourceShowing = false): void {
     if (viewer) {
+      foot?.hide();
       viewer.destroy();
       viewer = null;
       viewerMount?.replaceChildren();
@@ -2834,6 +2840,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     store = next;
     follow(next);
     const landing = opts?.at === undefined ? undefined : byteOfLanding(opts.at);
+    // An open with no place to land on (a file never read before) starts at its top, not at the offset the last document was left at.
+    if (landing === undefined) scroller.scrollTop = 0;
     if (opts?.viewer) viewer = opts.viewer;
     if (opts?.source === true) return showInSource(next, { ...opts, at: landing });
     if (opts?.viewer) return showUnderViewer(next, opts);
@@ -3091,6 +3099,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     clear,
     destroy() {
       clear();
+      foot?.destroy();
+      foot = null;
       unwire();
       scrollListeners.clear();
       life.abort();

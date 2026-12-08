@@ -1,5 +1,5 @@
 // A SQLite database and a spreadsheet as the table page:
-// the bar of parts at the page's foot, rows 200 at a time with Earlier, Later and Go to row, the Cell card and a BLOB
+// the tables in the pane's Foot, a workbook's sheets in the bar at its page's foot, rows 200 at a time with Earlier, Later and Go to row, the Cell card and a BLOB
 // opened into memory, a view run, the schema, the WAL read and the file alone as a choice, a locked file read from a
 // copy, an encrypted one falling to the card; a workbook's values in its own formats, Formulas, merges, hidden sheets
 // and the 2,000-row draw. The browser build answers from what the desktop's readers gave for the demo's files
@@ -29,7 +29,10 @@ const FILES = {
   '/r/sheets/harbour-dues-1999.xls': bytes('sheets/harbour-dues-1999.xls'),
 };
 
-const tabs = (page) => page.$$eval('.marxy-pbar-tab', (els) => els.map((e) => `${e.querySelector('.marxy-pbar-name').textContent}${e.getAttribute('aria-selected') === 'true' ? '*' : ''}`));
+// A database's tables are the pane's Foot; a workbook's sheets, the bar inside its page. Both are tab lists.
+const TAB = ':is(.marxy-foot-item, .marxy-pbar-tab)';
+const NAME = ':is(.marxy-foot-name, .marxy-pbar-name)';
+const tabs = (page) => page.$$eval('.marxy-foot-item', (els) => els.map((e) => `${e.querySelector('.marxy-foot-name').textContent}${e.getAttribute('aria-selected') === 'true' ? '*' : ''}`));
 // The passing cards (This byte, Cell, Glyph) are the part under the cursor, Metadata's "This part".
 const factsOf = async (page, id) => {
   await (id.startsWith('now-') ? showPanel(page, 'metadata') : showCardPanel(page, id));
@@ -42,17 +45,17 @@ const head = (page) => page.evaluate(() => {
   return g && !g.hidden ? { text: g.textContent, tier: g.hasAttribute('data-marxy-tier') } : null;
 });
 const pickPart = async (page, name) => {
-  // A click on a cell puts the parts cursor there; its verb bar stands above the parts bar, so the tab is pressed as it is.
+  // A click on a cell puts the parts cursor there; its verb bar stands above the strip of parts, so the tab is pressed as it is.
   const clear = await page.evaluate(() => {
     const bar = document.querySelector('.marxy-verb-bar');
     if (!bar || bar.hidden) return true;
     const a = bar.getBoundingClientRect();
-    const b = document.querySelector('.marxy-pbar').getBoundingClientRect();
+    const b = document.querySelector('.marxy-foot, .marxy-pbar').getBoundingClientRect();
     return a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right;
   });
-  assert.equal(clear, true, 'the verb bar sits clear of the parts bar');
-  await page.click(`.marxy-pbar-tab:has(.marxy-pbar-name:text-is("${name}"))`);
-  await page.waitForFunction((name) => document.querySelector('.marxy-pbar-tab[aria-selected="true"] .marxy-pbar-name')?.textContent === name, name);
+  assert.equal(clear, true, 'the verb bar sits clear of the strip of parts');
+  await page.click(`${TAB}:has(${NAME}:text-is("${name}"))`);
+  await page.waitForFunction(([name, sel]) => document.querySelector(sel)?.textContent === name, [name, `${TAB}[aria-selected="true"] ${NAME}`]);
 };
 const gridRow = (page, i) => page.$eval(`.marxy-tbl-grid tbody tr:nth-child(${i + 1})`, (tr) => [...tr.children].map((c) => c.textContent));
 
@@ -62,15 +65,15 @@ test('a database opens as the table page: its parts in the bar at the foot, Sche
     assert.equal(await page.getAttribute('[data-marxy-viewer]', 'data-marxy-viewer'), 'sqlite');
     assert.equal(await page.textContent('.marxy-tbl-line'), 'SQLite 3 · 4 tables, 2 views, 2 indexes, 1 trigger · 300.0 KB');
     assert.deepEqual(await tabs(page), ['stations*', 'readings', 'surveys', 'tide_constants', 'daily_high', 'suspect_readings', 'sqlite_sequence', 'Schema']);
-    assert.deepEqual(await page.$$eval('.marxy-pbar-label', (els) => els.map((e) => e.textContent)), ['Tables', 'Views', 'SQLite’s']);
+    assert.deepEqual(await page.$$eval('.marxy-foot-label', (els) => els.map((e) => e.textContent)), ['Tables', 'Views', 'SQLite’s']);
     assert.equal(await page.textContent('.marxy-tbl-sub'), 'table · 6 rows · 7 columns');
     assert.deepEqual(await page.$$eval('.marxy-tbl-grid thead th', (ths) => ths.map((t) => t.innerText.replace(/\n/g, ' '))), ['id INTEGER · key', 'name TEXT', 'lat REAL', 'lon REAL', 'opened TEXT', 'notes TEXT', 'photo BLOB']);
     assert.deepEqual(await gridRow(page, 1), ['2', 'Ferry Steps', '50.114', '-4.7388', '1991-09-03', 'Float gauge; read by the ferry crew each morning.', 'BLOB · 17.0 KB']);
     assert.equal(await page.$eval('.marxy-tbl-grid tbody tr:nth-child(4) td[data-marxy-col="6"]', (td) => [td.textContent, td.classList.contains('marxy-tbl-null'), getComputedStyle(td).fontStyle].join()), 'NULL,true,italic');
     assert.equal(await page.$eval('.marxy-tbl-grid tbody tr:nth-child(1) td[data-marxy-col="2"]', (td) => getComputedStyle(td).textAlign), 'right', 'numbers to the right');
     assert.match(await page.textContent('.marxy-tbl .marxy-account-body'), /Rows are in the order they are stored, by rowid, 200 at a time\. They are never sorted/);
-    // The bar is inside the page, under the rows.
-    assert.equal(await page.$eval('.marxy-pbar', (n) => n.parentElement.classList.contains('marxy-tpage')), true);
+    // The tables are the pane's Foot, under the page.
+    assert.equal(await page.$eval('.marxy-foot', (n) => n.previousElementSibling?.classList.contains('marxy-viewer-mount') && n.parentElement.classList.contains('marxy-pane')), true);
     // Metadata: Reading, Database, Facts; Outline: Tables.
     assert.deepEqual((await cardsOf(page)).map((c) => c.title), ['Reading', 'Facts', 'Database', 'Tables']);
     assert.match(await cardText(page, 'reading'), /Shown as a SQLite database/);
@@ -156,9 +159,9 @@ test('rows come 200 at a time with Earlier, Later and Go to row; a view runs and
     assert.ok((await page.textContent('.marxy-tpage')).includes('A trigger runs only when something writes, and nothing here writes: these never run.'));
     assert.ok((await page.$$eval('.marxy-sql-kw', (els) => els.map((e) => e.textContent))).includes('TRIGGER'));
     // ← and → move along the bar.
-    await page.focus('.marxy-pbar-tab[aria-selected="true"]');
+    await page.focus('.marxy-foot-item[aria-selected="true"]');
     await page.keyboard.press('ArrowLeft');
-    await page.waitForFunction(() => document.querySelector('.marxy-pbar-tab[aria-selected="true"] .marxy-pbar-name')?.textContent === 'sqlite_sequence');
+    await page.waitForFunction(() => document.querySelector('.marxy-foot-item[aria-selected="true"] .marxy-foot-name')?.textContent === 'sqlite_sequence');
   });
 });
 

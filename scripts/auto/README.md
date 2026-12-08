@@ -244,7 +244,8 @@ reached about 10,000 lines against about 12,000 of product and was torn out. Gro
 | `lib/state.mjs` | local run logs and the `auto-state` data branch |
 | `lib/github.mjs` | the `gh` calls, with the contributor's token |
 | `lib/dashboard.mjs` | collects the state and renders the dashboard issue |
-| `osiris.ps1` | registers `tick` and `nightly` in Task Scheduler on Osiris (`nightly` only when idle) |
+| `osiris.ps1` | registers `tick`, `nightly` and `clean` in Task Scheduler on Osiris (`nightly` and `clean` only when idle) |
+| `run.cmd` | what those tasks start: one `auto.mjs` command, its output appended to `logs/<command>.log` in the state folder |
 | `eris/` | `eris/install.sh` and `eris/marxy-auto.plist`: the hourly launchd agent on Eris |
 | `set/` | `set/install.sh`, `set/marxy-auto.service` and `set/marxy-auto.timer`: the hourly systemd user timer on Set |
 | `size.test.mjs` | the size guard |
