@@ -320,7 +320,6 @@ function copyRow(ctx: Ctx, store: DocumentStore | null, path: string, v: ListedV
 
 const panel: PanelDef<VersionsState> = {
   id: 'versions',
-  name: 'Versions',
   rest: ABOUT,
   init: () => ({ gen: 0, list: null, all: null, copies: null, data: null, reading: new Set() }),
   subject: (ctx) => {

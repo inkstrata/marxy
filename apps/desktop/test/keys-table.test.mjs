@@ -211,7 +211,7 @@ test('the native menu accelerators are all in the table', () => {
   }
 });
 
-// The kept chords of the panels that replaced the branches (commands/frame.ts OLD_CHORD), by the panel that took each.
+// The kept chords of the panels that replaced the branches (`keys` in mods/registry.ts), by the panel that took each.
 const KEPT_CHORDS = { places: 'Mod+Shift+E', search: 'Mod+Shift+F', transforms: 'Mod+Alt+R', versions: 'Mod+Alt+V' };
 
 test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n and a kept chord per panel, Look, Clip, Settings and the tab keys', () => {

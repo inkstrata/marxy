@@ -577,7 +577,6 @@ function emptyNote(sc: Scope): string {
 
 const panel: PanelDef<SearchState> = {
   id: 'search',
-  name: 'Search',
   field: true,
   rest: 'Tab comes here. J K walk the matches and the page follows; Space ticks a file.',
   init: () => ({ q: '', r: '', case: false, regex: false, word: false, scope: 'ws', dir: null, tick: new Map(), shut: new Set(), more: new Set(), files: FILE_STEP, peek: false, res: null, key: '', qkey: '', run: 0, pending: false, first: null, indexRev: 0 }),

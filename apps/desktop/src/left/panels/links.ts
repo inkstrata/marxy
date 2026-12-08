@@ -114,7 +114,6 @@ function pageTo(ctx: Ctx, pane: PaneView, line: number): void {
 
 const panel: PanelDef<LinksState> = {
   id: 'links',
-  name: 'Links',
   field: true,
   rest: 'Tab comes here. J K walk the places, and the page follows; O goes to what a link names.',
   init: () => ({ q: '', open: new Map(), more: new Set(), allFiles: new Set() }),

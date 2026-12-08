@@ -273,6 +273,7 @@ Folders under `apps/desktop/src/`:
 | `palette/`, `line/` | the Line: view, scopes, search ranking, history, chords |
 | `pane/` | panes, splits, the divider, focus, pane chords |
 | `frame/` | the window frame: tab row, pane head and crumbs, spine, app pages, folder page, the page's line of meta and its account (How this is shown), cards, menus |
+| `mods/` | the mod table (`registry.ts`). A mod is a named part of the app that may have a button in the rail and brings a panel, a drawer branch or a dialog: the eight panels, Look, Settings and Clip. Each row gives its name, the rail tip's second line, its glyph and place in the rail (a rule above it starts a group), its command, any chord of its own or kept from a retired branch, and lazy loaders, so each panel and branch stays its own chunk. The rail, its tips, the drawer's heads, the commands that show each mod and their chords are read from it; `Alt+1` to `Alt+9` follow the rail's order. Core's `LEFT_PANELS` stays the list of panels a `frame.json` may name, and a compile-time check holds the rows that have a panel equal to it |
 | `left/` | the rail and drawer, and the eight panels in `left/panels/`; a list of hundreds of rows drawn a window at a time (`row-window.ts`) |
 | `viewers/` | the file card, hex, image, PDF, media, sheet, SQLite, font, mail, HTML page, archive, office (Word documents and decks, Word 97-2003 ones read by the shell) and book (EPUB) viewers |
 | `kinds/` | kind-specific views: table lens, log view, transcript view, kind profiles |
