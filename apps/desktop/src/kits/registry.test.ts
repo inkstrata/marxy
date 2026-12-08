@@ -1,22 +1,22 @@
 // The rail written out a second time, on purpose: the order, the rules between groups, the names, the tips, the chords
-// and the command ids the mod table gives. A change to any of them is a change the reader sees, and is made here too.
+// and the command ids the kit table gives. A change to any of them is a change the reader sees, and is made here too.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEFT_PANELS } from '@marxy/core/src/layout/frame-storage.ts';
-import { modKey, railKey } from './rail.ts';
-import { MODS, modName, railMods } from './registry.ts';
-import type { ModDef } from './types.ts';
+import { kitKey, railKey } from './rail.ts';
+import { KITS, kitName, railKits } from './registry.ts';
+import type { KitDef } from './types.ts';
 
-const rows: readonly ModDef[] = MODS;
+const rows: readonly KitDef[] = KITS;
 
 test('the rail: eight panels in four groups, then Look and Settings at its foot; Clip has no button', () => {
   const groups: string[][] = [];
-  for (const m of railMods('group')) {
+  for (const m of railKits('group')) {
     if (m.rail?.gap || groups.length === 0) groups.push([]);
     groups.at(-1)!.push(m.id);
   }
   assert.deepEqual(groups, [['places'], ['metadata', 'outline', 'links'], ['search', 'transforms'], ['export', 'versions']]);
-  assert.deepEqual(railMods('foot').map((m) => m.id), ['look', 'settings']);
+  assert.deepEqual(railKits('foot').map((m) => m.id), ['look', 'settings']);
   assert.equal(rows.find((m) => m.id === 'clip')?.rail, undefined);
   for (const m of rows) if (m.rail) assert.equal(m.rail.glyph, m.id, `${m.id} draws its own glyph`);
 });
@@ -30,7 +30,7 @@ test('the panels are core\'s, in core\'s order, and each loads its own module', 
 
 test('names, and the tip\'s second line', () => {
   assert.deepEqual(
-    rows.map((m) => [m.id, modName(m.id as never), m.line ?? null]),
+    rows.map((m) => [m.id, kitName(m.id as never), m.line ?? null]),
     [
       ['places', 'Places', 'The folders you read from'],
       ['metadata', 'Metadata', 'What this file is, and how it is read'],
@@ -49,7 +49,7 @@ test('names, and the tip\'s second line', () => {
 
 test('commands and chords: Alt+1 to Alt+8 by the rail, the kept chords, and Look, Clip and Settings\' own', () => {
   assert.deepEqual(
-    rows.map((m) => [m.command, modKey(m) ?? null, m.keys ?? []]),
+    rows.map((m) => [m.command, kitKey(m) ?? null, m.keys ?? []]),
     [
       ['left.places', 'Alt+1', ['Mod+Shift+E']],
       ['left.metadata', 'Alt+2', []],

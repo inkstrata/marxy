@@ -19,7 +19,7 @@ import { applyBundledTheme, currentThemeName, inferHomeFromConfig, resolveThemeC
 import { setProposals } from '../proposals/state.ts';
 import { setVerbsOn } from '../selection/verbs-on.ts';
 import { setReviewChanges } from '../changes/review.ts';
-import { setRail } from '../mods/rail.ts';
+import { setRail } from '../kits/rail.ts';
 
 /** What the launch's kind decision has from the pre-paint config read. */
 /** The kind rules and choices the launch already read, for the index: its first walk reads neither file again. */

@@ -1,14 +1,14 @@
-// The mod table: every part of the app with a place in the rail or the drawer, in the rail's order. The rail, its tips,
+// The kit table: every part of the app with a place in the rail or the drawer, in the rail's order. The rail, its tips,
 // the drawer's heads, the commands that show each one and their chords are all read from here. Data, and lazy loaders
 // with literal paths so each panel and branch stays its own chunk; nothing here is read at startup but the rows.
 // The order of the rows decides two things: the rail's own order (the buttons at `group` top to bottom, then those at
-// `foot`), which config.toml's `rail` may replace for the group (mods/rail.ts, which also gives each button its Alt+N),
+// `foot`), which config.toml's `rail` may replace for the group (kits/rail.ts, which also gives each button its Alt+N),
 // and the order the commands are listed in, which is why Clip, with no button, sits between Look and Settings as its
 // command always has.
 import type { PanelId } from '../left/types.ts';
-import type { ModDef } from './types.ts';
+import type { KitDef } from './types.ts';
 
-export const MODS = [
+export const KITS = [
   {
     id: 'places',
     name: 'Places',
@@ -108,26 +108,26 @@ export const MODS = [
     global: true,
     branch: () => import('../frame/branches/settings.ts'),
   },
-] as const satisfies readonly ModDef[];
+] as const satisfies readonly KitDef[];
 
-type Row = (typeof MODS)[number];
-export type ModId = Row['id'];
-/** The mods drawn whole in the drawer as a branch: Settings and Clip. */
-export type BranchModId = Extract<Row, { readonly branch: unknown }>['id'];
-type PanelModId = Extract<Row, { readonly panel: unknown }>['id'];
+type Row = (typeof KITS)[number];
+export type KitId = Row['id'];
+/** The kits drawn whole in the drawer as a branch: Settings and Clip. */
+export type BranchKitId = Extract<Row, { readonly branch: unknown }>['id'];
+type PanelKitId = Extract<Row, { readonly panel: unknown }>['id'];
 
 // The rows with a panel are exactly core's panel ids (the ids a frame.json may name): neither can gain one alone.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const panelsAgree: Same<PanelModId, PanelId> = true;
+const panelsAgree: Same<PanelKitId, PanelId> = true;
 void panelsAgree;
 
-const BY_ID: ReadonlyMap<string, ModDef> = new Map(MODS.map((m) => [m.id, m]));
+const BY_ID: ReadonlyMap<string, KitDef> = new Map(KITS.map((m) => [m.id, m]));
 
-export function modOf(id: ModId): ModDef {
+export function kitOf(id: KitId): KitDef {
   return BY_ID.get(id)!;
 }
 
-export const modName = (id: ModId): string => modOf(id).name;
+export const kitName = (id: KitId): string => kitOf(id).name;
 
-/** The rows with a button at `at`, in the table's order: the rail's own, before config.toml's `rail` (mods/rail.ts). */
-export const railMods = (at: 'group' | 'foot'): readonly ModDef[] => MODS.filter((m: ModDef) => m.rail?.at === at);
+/** The rows with a button at `at`, in the table's order: the rail's own, before config.toml's `rail` (kits/rail.ts). */
+export const railKits = (at: 'group' | 'foot'): readonly KitDef[] => KITS.filter((m: KitDef) => m.rail?.at === at);

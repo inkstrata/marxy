@@ -1,11 +1,11 @@
-// What a row of the mod table says. A mod is a named part of the app that may have a button in the rail and brings a
+// What a row of the kit table says. A kit is a named part of the app that may have a button in the rail and brings a
 // panel, a drawer branch or a dialog. A row is data and loads nothing: its code is behind the loaders, read the first
 // time it is shown.
 import type { RailIconName } from '../frame/icons.ts';
 import type { BranchModule } from '../left/host-branch.ts';
 import type { PanelDef } from '../left/types.ts';
 
-export interface ModDef {
+export interface KitDef {
   readonly id: string;
   /** Its name: the rail button's accessible name, the tip's first line, the drawer's head. */
   readonly name: string;

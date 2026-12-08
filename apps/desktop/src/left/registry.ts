@@ -1,4 +1,4 @@
-// What the left section keeps beside the mod table (mods/registry.ts): where the retired cards went, and the commands of
+// What the left section keeps beside the kit table (kits/registry.ts): where the retired cards went, and the commands of
 // the panels read so far.
 import type { CardId } from '@marxy/core/src/layout/frame-storage.ts';
 import type { Command } from '../commands/registry.ts';

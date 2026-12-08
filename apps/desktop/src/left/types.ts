@@ -6,13 +6,13 @@ import type { Command } from '../commands/registry.ts';
 import type { DocumentStore } from '../document/store.ts';
 import type { IconName } from '../frame/icons.ts';
 import type { FramePane } from '../frame/types.ts';
-import type { BranchModId } from '../mods/registry.ts';
+import type { BranchKitId } from '../kits/registry.ts';
 
 export type PanelId = LeftPanelId;
 export type PaneView = FramePane;
 
-/** What the drawer can show besides a panel: the mods drawn whole as a branch (Settings, Clip). Look is the Studio. */
-export type ExtraId = BranchModId;
+/** What the drawer can show besides a panel: the kits drawn whole as a branch (Settings, Clip). Look is the Studio. */
+export type ExtraId = BranchKitId;
 
 export interface HeadButton {
   /** A glyph or a short word, drawn when there is no icon. */
@@ -42,7 +42,7 @@ export interface PanelContext<S> {
 }
 
 export interface PanelDef<S = unknown> {
-  /** Its name, its glyph and its place in the rail are its row in the mod table (mods/registry.ts). */
+  /** Its name, its glyph and its place in the rail are its row in the kit table (kits/registry.ts). */
   readonly id: PanelId;
   /** The panel has a field in `top`; showing the panel with an argument focuses it. */
   readonly field?: boolean;

@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RAIL_GAP, RAIL_IDS, parseConfig } from '@marxy/theme';
-import { modKey, onRail, railGroups, railKey, railNth, setRail } from './rail.ts';
-import { modOf, railMods } from './registry.ts';
+import { kitKey, onRail, railGroups, railKey, railNth, setRail } from './rail.ts';
+import { kitOf, railKits } from './registry.ts';
 
-const drawn = (): string => railGroups().map((item) => `${item.gap ? '| ' : ''}${item.mod.id}`).join(' ');
+const drawn = (): string => railGroups().map((item) => `${item.gap ? '| ' : ''}${item.kit.id}`).join(' ');
 const configured = (toml: string): readonly string[] | null => parseConfig(new TextEncoder().encode(toml)).config.rail;
 
 test('the ids rail may name are the table\'s buttons in the rail\'s groups, and the gap is "-"', () => {
-  assert.deepEqual([...RAIL_IDS], railMods('group').map((m) => m.id));
+  assert.deepEqual([...RAIL_IDS], railKits('group').map((m) => m.id));
   assert.equal(RAIL_GAP, '-');
 });
 
@@ -28,8 +28,8 @@ test('a configured order gives the buttons, the rules and Alt+n; a panel left ou
     assert.equal(railKey('search'), 'Alt+1');
     assert.equal(railKey('outline'), 'Alt+3');
     assert.equal(railKey('versions'), null);
-    assert.equal(modKey(modOf('versions')), undefined);
-    assert.equal(modKey(modOf('settings')), 'Mod+,', 'the foot keeps its own chords');
+    assert.equal(kitKey(kitOf('versions')), undefined);
+    assert.equal(kitKey(kitOf('settings')), 'Mod+,', 'the foot keeps its own chords');
     assert.equal(railNth(4), null);
     setRail([]);
     assert.equal(drawn(), '');
