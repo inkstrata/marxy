@@ -7,6 +7,7 @@
 
 import { closeVerbMenu } from '../selection/verb-menu.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
+import { railMods } from '../mods/registry.ts';
 
 export interface PaneChord {
   /** `KeyboardEvent.code`. */
@@ -44,15 +45,10 @@ export const PANE_CHORDS: readonly PaneChord[] = [
   { code: 'KeyR', alt: true, command: 'left.transforms' },
   { code: 'KeyT', alt: true, command: 'branch.look' },
   { code: 'KeyV', alt: true, command: 'left.versions' },
-  // The left section's panels, Alt+1 to Alt+8 without Mod.
-  { code: 'Digit1', alt: true, bare: true, command: 'left.places' },
-  { code: 'Digit2', alt: true, bare: true, command: 'left.metadata' },
-  { code: 'Digit3', alt: true, bare: true, command: 'left.outline' },
-  { code: 'Digit4', alt: true, bare: true, command: 'left.links' },
-  { code: 'Digit5', alt: true, bare: true, command: 'left.search' },
-  { code: 'Digit6', alt: true, bare: true, command: 'left.transforms' },
-  { code: 'Digit7', alt: true, bare: true, command: 'left.export' },
-  { code: 'Digit8', alt: true, bare: true, command: 'left.versions' },
+  // The rail's buttons, Alt+1 to Alt+9 without Mod, by their place in the rail (mods/registry.ts railKey).
+  ...railMods('group')
+    .slice(0, 9)
+    .map((m, i): PaneChord => ({ code: `Digit${i + 1}`, alt: true, bare: true, command: m.command })),
   { code: 'KeyW', alt: true, bare: true, command: 'tab.close' },
   // A Source editor keeps these: Cmd+Alt+[ and ] are its fold keys on a Mac.
   { code: 'BracketRight', alt: true, command: 'nav.beside-next', notInEditor: true },

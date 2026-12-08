@@ -1,10 +1,10 @@
-// The frame's commands: the fold, the left section (its modes, each panel, Settings and Clip in the drawer, Look the
-// Studio), and the window's tabs. The chords are run on the physical key by pane/keys.ts, so they work from a Source editor and on
-// any layout; `key` documents them for the finder.
-import { LEFT_PANELS } from '@marxy/core/src/layout/frame-storage.ts';
-import { PANEL_NAMES, panelCommands, panelKey } from '../left/registry.ts';
+// The frame's commands: the fold, the left section (each mod of the rail and the drawer: a panel, Settings and Clip in the
+// drawer, Look the Studio), and the window's tabs. The chords are run on the physical key by pane/keys.ts, so they work
+// from a Source editor and on any layout; `key` documents them for the finder.
+import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
-import { openStudio } from '../look/commands.ts';
+import { MODS, modKey } from '../mods/registry.ts';
+import type { ModDef } from '../mods/types.ts';
 import { paneChordRunning } from '../pane/keys.ts';
 import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
@@ -12,18 +12,13 @@ import type { Command } from './registry.ts';
 const frame = () => appHandle()?.frame() ?? null;
 const has = (): boolean => frame() !== null;
 
-/** The chord each panel kept from the branch it replaced. */
-const OLD_CHORD: Partial<Record<PanelId, string>> = { places: 'Mod+Shift+E', search: 'Mod+Shift+F', transforms: 'Mod+Alt+R', versions: 'Mod+Alt+V' };
-/** Search is its field until its rows are drawn: shown by its key, the keys go to the field. */
-const FIELD_FIRST = new Set<PanelId>(['search']);
-
-function panelCommand(id: PanelId): Command {
-  const old = OLD_CHORD[id];
+function panelCommand(m: ModDef): Command {
+  const id = m.id as PanelId;
   return {
-    id: `left.${id}`,
-    title: `${PANEL_NAMES[id]}: show the panel`,
-    key: panelKey(id),
-    ...(old ? { keys: [old] } : {}),
+    id: m.command,
+    title: m.title ?? `${m.name}: show the panel`,
+    key: modKey(m),
+    ...(m.keys ? { keys: [...m.keys] } : {}),
     global: true,
     group: 'view',
     when: has,
@@ -38,25 +33,41 @@ function panelCommand(id: PanelId): Command {
         frame()?.store.update({ leftMode: 'rail' });
         return;
       }
-      left.show(id, FIELD_FIRST.has(id) ? '' : undefined);
+      left.show(id, m.fieldFirst ? '' : undefined);
     },
   };
 }
 
-function extraCommand(id: ExtraId, key: string, title: string): Command {
+function branchCommand(m: ModDef): Command {
   return {
-    id: id === 'settings' ? 'view.settings' : `branch.${id}`,
-    title,
-    key,
-    global: id === 'settings',
+    id: m.command,
+    title: m.title ?? m.name,
+    key: modKey(m),
+    global: m.global === true,
     group: 'view',
     when: has,
     async run(ctx) {
       ctx.closePalette();
-      frame()?.left.toggleExtra(id);
+      frame()?.left.toggleExtra(m.id as ExtraId);
     },
   };
 }
+
+function openCommand(m: ModDef): Command {
+  return {
+    id: m.command,
+    title: m.title ?? m.name,
+    key: modKey(m),
+    group: 'view',
+    when: has,
+    async run(ctx) {
+      ctx.closePalette();
+      await m.open?.();
+    },
+  };
+}
+
+const ROWS: readonly ModDef[] = MODS;
 
 const row = () => frame()?.tabs ?? null;
 
@@ -115,22 +126,10 @@ export function frameCommands(): readonly Command[] {
         frame()?.store.update({ leftMode: 'rail' });
       },
     },
-    ...LEFT_PANELS.map(panelCommand),
+    ...ROWS.filter((m) => m.panel).map(panelCommand),
     ...panelCommands(),
-    {
-      // The rail's Look: the Studio, where the drawer's look branch was.
-      id: 'branch.look',
-      title: 'Look: open the Studio',
-      key: 'Mod+Alt+T',
-      group: 'view',
-      when: has,
-      async run(ctx) {
-        ctx.closePalette();
-        await openStudio();
-      },
-    },
-    extraCommand('clip', 'Mod+Alt+C', 'Clip (in the drawer)'),
-    extraCommand('settings', 'Mod+,', 'Settings'),
+    // Look is the Studio, where the drawer's look branch was; Settings and Clip are branches in the drawer.
+    ...ROWS.filter((m) => !m.panel).map((m) => (m.branch ? branchCommand(m) : openCommand(m))),
     {
       id: 'tab.next',
       title: 'Next tab',

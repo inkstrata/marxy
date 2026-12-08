@@ -64,7 +64,8 @@ import { appHandle } from '../commands/app-handle.ts';
 import { orTypeRows, referenceRows, tabRows } from '../line/go-rows.ts';
 import { drawLinePreview, isLinePreview, type LinePreview, type LineRow } from '../line/rows.ts';
 import { scopeRows, type ScopeEnv } from '../line/scopes-rows.ts';
-import { footHints, KEEP_IN, PANEL_NAMES, PLACEHOLDER, scopeOf, type ScopeId } from '../line/scopes.ts';
+import { footHints, KEEP_IN, PLACEHOLDER, scopeOf, type ScopeId } from '../line/scopes.ts';
+import { modName } from '../mods/registry.ts';
 import {
   adoptHistory,
   emptySession,
@@ -676,7 +677,7 @@ function fillFooter(foot: HTMLElement, doc: PaletteOwnerDocument, mac: boolean, 
   const chord = (spec: string) => keyLabel(spec, mac);
   const items = [hint(['↑', '↓'], 'move'), ...footHints(scope).map(([spec, what]) => hint([chord(spec)], what))];
   const panel = KEEP_IN[scope];
-  if (panel !== undefined) items.push(hint([chord('Tab')], `keep it in ${PANEL_NAMES[panel]}`));
+  if (panel !== undefined) items.push(hint([chord('Tab')], `keep it in ${modName(panel)}`));
   items.push(hint([chord('Escape') === '⎋' ? 'esc' : 'Esc'], 'close', true));
   foot.replaceChildren(...items);
 }

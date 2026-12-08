@@ -820,7 +820,6 @@ function markAt(ctx: Ctx, body: HTMLElement, follow = false): void {
 
 const panel: PanelDef<OutlineState> = {
   id: 'outline',
-  name: 'Outline',
   field: true,
   rest: 'Tab comes here. J K move, O goes there; drag a row, or Alt ↑ ↓, to move its section.',
   init: () => ({ q: '', shut: new Set(), starts: new Map(), units: new Map(), depth: new Map() }),

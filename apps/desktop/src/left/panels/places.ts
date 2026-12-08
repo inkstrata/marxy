@@ -179,7 +179,6 @@ function open(ctx: PanelContext<PlacesState>, path: string, e?: RowEvent): void 
 
 const panel: PanelDef<PlacesState> = {
   id: 'places',
-  name: 'Places',
   field: true,
   rest: 'Tab comes here. J K move, L opens a folder.',
   init: () => ({ q: '', order: 'name', show: 'folders', onlyOpen: false, dots: true, kind: null, sel: new Set(), g: new Map(), open: new Set() }),

@@ -493,7 +493,6 @@ function render(ctx: Ctx, body: HTMLElement): void {
 
 const panel: PanelDef<ExportState> = {
   id: 'export',
-  name: 'Export',
   rest: 'What, as what, then its options. Nothing here changes a file.',
   init: () => ({ what: null, as: {}, opt: { manifest: true, notes: true, patches: false, pointed: false, pages: false }, look: 'worn', folds: 'shown', notes: false, paper: 'A4', last: null }),
   take(ctx, arg) {
