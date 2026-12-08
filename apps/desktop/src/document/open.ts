@@ -4,7 +4,7 @@
 // `createOpenPath` returns, never module state, so a second app instance in one page starts clean.
 // Every edit, save and fold of the open document goes through its store here.
 import { keepBeforeOverwrite } from '../versions/recorder.ts';
-import { KIND_HEAD_BYTES, lastChunkedParse, parseMarkdownChunked, slicesWithin, type Buffer, type Document, type DetectResult, type KindRule, readsAsPage } from '@marxy/core';
+import { Abandoned, KIND_HEAD_BYTES, lastChunkedParse, parseMarkdownChunked, slicesWithin, type Buffer, type Document, type DetectResult, type KindRule, readsAsPage } from '@marxy/core';
 import { detectFileKind, emptyKindsEnvelope, ruleReadFor, type KindsEnvelope } from '@marxy/core/src/kind/show-as.ts';
 import { fileTypeFor, nameTypeOf, noteContent, noteSniffed, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { setsPlainReading } from '@marxy/core/src/reading/index.ts';
@@ -229,6 +229,13 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   /** Where the reader was in a viewer whose file was renamed on disk, for the page opened at its new name. */
   let carriedPlace: ViewerPlace | undefined;
   let closed = false;
+  /**
+   * The opens asked for so far, and the number of the open that is running (0 when none can be given up). An open stops at
+   * its next slice once a newer one was asked for: the reader has moved on, and the newer open waits on its queue place.
+   */
+  let asked = 0;
+  let running = 0;
+  const newerAsked = (): boolean => running !== 0 && asked > running;
   /** What the open scratch document is called in the window title, if it was given a name. */
   let scratchLabel: string | undefined;
   /** The folder the open scratch document's Save As opens in, if it was made for one. */
@@ -645,6 +652,8 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // A store another pane holds is parsed only when it never was: Markdown read as lines and then asked to be shown
     // rendered (Show rendered) is parsed here in slices and handed to it, as its page would otherwise parse it whole.
     // This pane's own store, held by no other, closes with this open: the file is parsed for the store made in its place.
+    // Nothing of this page is made for an open the reader has already asked past.
+    if (newerAsked()) throw new Abandoned();
     const heldNow = deps.stores?.held(file) ?? null;
     const holding = heldNow && !(heldNow === current && (deps.stores?.views(heldNow) ?? 0) <= 1) ? heldNow : null;
     if (
@@ -655,10 +664,10 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       !(await kindAhead().then((ahead) => plainRead(ahead) || readsAsPage(file, ahead)))
     ) {
       const parsing = holding ? holding.snapshot().buffer.bytes : bytes;
-      const large0 = await parseLarge(parsing, file, () => closed);
+      const large0 = await parseLarge(parsing, file, () => closed || newerAsked());
       const ast = large0.ast;
       parsedAs = large0.as;
-      const made = { ast, nodeMap: await buildNodeMapInSlices(ast, yieldToEventLoop, undefined, () => closed) };
+      const made = { ast, nodeMap: await buildNodeMapInSlices(ast, yieldToEventLoop, undefined, () => closed || newerAsked()) };
       if (closed) throw new Error('closed while the document was read');
       if (!holding) preparsed = made;
       else if (!holding.parsed()) holding.takeParse(parsing, made);
@@ -731,6 +740,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       at: lands,
       start,
       sliced: slices,
+      aborted: newerAsked,
       source: opensInSource,
       viewer: textViewer,
       onMounted: () => {
@@ -1006,6 +1016,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       view.landOn(at);
       return;
     }
+    const before = { current, viewing };
     const chunks = gate();
     // Until this open ends, a mode press is dropped: it meant the page the reader was looking at.
     const endOpen = view.beginOpen();
@@ -1031,6 +1042,16 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       // Nothing of the last document may outlive the page that showed it.
       if (claimedOpen && claimedOpen !== current) release(claimedOpen);
       claimedOpen = null;
+      // Given up for a newer open: that page is the one the reader asked for, and no failure is shown for this one. Where
+      // nothing was replaced yet, the page that was on screen stays until the newer open puts its own in its place.
+      if (e instanceof Abandoned && newerAsked()) {
+        if (current !== before.current || viewing !== before.viewing) {
+          teardownDocument(false, keepLeaving && file !== currentPath());
+          detected = null;
+          setPaneKind(doc.closest('section.marxy-pane'), null);
+        }
+        return;
+      }
       teardownDocument(false, keepLeaving && file !== currentPath());
       detected = null;
       setPaneKind(doc.closest('section.marxy-pane'), null);
@@ -1042,16 +1063,27 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   }
 
   function open(file: string, opts?: OpenOptions): Promise<void> {
-    const run = () =>
-      serially(async () => {
+    const run = () => {
+      // A scratch document is made from bytes already in hand, and its callers wait for it to land: it is never given up.
+      const ticket = ++asked;
+      const givenUp = (): boolean => !opts?.scratch && ticket < asked;
+      return serially(async () => {
+        // Asked past while it waited for the open before it: the reader never saw this one, and nothing is read for it.
+        if (givenUp()) return;
         // The document already on screen, asked for again with nowhere to go (a second launch, Finder, a
         // drag, the palette on the current document): reading it back from disk would drop unsaved edits.
         if (file === currentPath() && opts?.at === undefined && hasUnsavedChanges()) return;
         opts?.onCommitted?.();
-        await openReplacing(file, opts?.at, opts?.scratch);
+        running = opts?.scratch ? 0 : ticket;
+        try {
+          await openReplacing(file, opts?.at, opts?.scratch);
+        } finally {
+          running = 0;
+        }
         // Only once `file` is on screen: after a confirmed "Save and open" too, never on the old document.
-        if (currentPath() === file) opts?.onLanded?.();
+        if (currentPath() === file && !givenUp()) opts?.onLanded?.();
       });
+    };
     // Another document over unsaved edits asks first (save / discard / dismiss), as a close does. Moving
     // within the open document, or opening with nothing unsaved, goes straight through.
     // Only this pane's unsaved edits ask, and the notice names, sits in and saves this pane's
