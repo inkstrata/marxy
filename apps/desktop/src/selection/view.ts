@@ -188,8 +188,8 @@ export interface RenderedSelection {
   /** The block carrier (`[data-marxy-s]`) last pressed on in this article, or null: where Jump to source starts. */
   lastPointerCarrier(): Element | null;
   /**
-   * Records a keyboard-made DOM selection now rather than at its `selectionchange`, which is a queued task: a
-   * Mod+C pressed right after Mod+A would otherwise copy the selection made before it.
+   * Records a DOM selection not yet recorded now rather than at its `selectionchange`, which is a queued task: a
+   * Mod+C pressed right after Mod+A, or on a busy page, would otherwise copy the selection made before it.
    */
   recordLive?(): void;
   /** The first pane's page was set again: re-resolve the selection on it and mark it. */
@@ -801,8 +801,20 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const onKeyDown = (ev: KeyboardEvent): void => {
     if (ev.key !== 'Shift' && ev.key !== 'Control' && ev.key !== 'Meta' && ev.key !== 'Alt' && ev.key.toLowerCase() !== 'c') keyedSinceChange = true;
   };
+  // The DOM selection's ends when its `selectionchange` was last handled. `selectionchange` is a queued task, and a key
+  // pressed on a busy page (one still mounting) can be handled before it: ends that differ at Mod+C mean a change whose
+  // event has not come yet, made by no key (a script, assistive technology).
+  type Ends = readonly [globalThis.Node | null, number, globalThis.Node | null, number];
+  const liveEnds = (): Ends => {
+    const domSel = window.getSelection();
+    if (!domSel || domSel.rangeCount === 0) return [null, 0, null, 0];
+    const range = domSel.getRangeAt(0);
+    return [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+  };
+  let seenEnds: Ends = [null, 0, null, 0];
   const onSelectionChange = (): void => {
     keyedSinceChange = false;
+    seenEnds = liveEnds();
     if (pointerDown) return;
     const domSel = window.getSelection();
     if (!domSel || domSel.isCollapsed || domSel.rangeCount === 0) return;
@@ -1159,8 +1171,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       return active.pointerCarrier;
     },
     recordLive() {
-      // Only a keyboard change its `selectionchange` has not reached yet: a mouse drag was recorded at its pointer-up.
-      if (keyedSinceChange) onSelectionChange();
+      // Only a change its `selectionchange` has not reached yet: a mouse drag was recorded at its pointer-up.
+      if (keyedSinceChange || liveEnds().some((end, i) => end !== seenEnds[i])) onSelectionChange();
     },
     afterRender() {
       afterRenderOf(owner);

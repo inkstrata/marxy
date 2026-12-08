@@ -183,6 +183,30 @@ test('a selection from the start to the last drawn character copies that passage
   });
 });
 
+test('Mod+C handled before its selection\'s selectionchange event copies that selection', async () => {
+  await withPage(async (page, mod) => {
+    const before = await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').length);
+    // On a busy page the key can be handled before the queued `selectionchange` of a selection made without a key: the
+    // chord is sent in the same task as the selection, so it always is here.
+    const chosen = await page.evaluate((mod) => {
+      const p = document.querySelectorAll('#doc p')[1];
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      const key = { key: 'c', code: 'KeyC', bubbles: true, cancelable: true, ctrlKey: mod === 'Control', metaKey: mod === 'Meta' };
+      document.body.dispatchEvent(new KeyboardEvent('keydown', key));
+      return range.toString();
+    }, mod);
+    const copied = await page.waitForFunction((n) => {
+      const writes = window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem');
+      if (writes.length <= n) return null;
+      return new TextDecoder().decode(writes[n].args[0].find((r) => /plain/.test(r.type)).bytes);
+    }, before, { timeout: 30_000 }).then((h) => h.jsonValue());
+    assert.equal(copied.trim(), chosen.trim());
+  });
+});
+
 /** A page long enough to mount in pieces, with `middle` after its first paragraph and "zephyr" in the first and last. */
 function mediumDocument(middle) {
   const parts = ['# Medium\n', 'Intro zephyr.', ...middle];
