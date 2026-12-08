@@ -2898,6 +2898,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       setModeChrome('rendered');
       dropRetiredSource();
     }
+    // An open with no place to land on (a file never read before) starts at its top, not at the offset the last document was left at.
+    if (landing === undefined) scroller.scrollTop = 0;
     // Only the first screens go in now; images are checked before any block reaches the page.
     mountDocument(html, file, reading ? null : partsPage(file, made.ast, buffer), landing, opts?.start, inert);
     afterRender();
