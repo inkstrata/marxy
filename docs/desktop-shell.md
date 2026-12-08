@@ -18,6 +18,8 @@ which implements the `Shell` interface of `packages/shell-api`.
 - `tauri.windows.conf.json` (replaces the base arrays on Windows): file drops handled by the app
   (`dragDropEnabled: false`), the signing command, and a file association for Markdown only (the rest are offered by the installer
   hooks, below).
+- `bundle.linux.deb`: the desktop entry template (the AppImage uses it too) and the MIME package in
+  `src-tauri/linux/` (below).
 - Content-Security-Policy: `default-src 'none'; script-src 'self'; style-src 'self';
   style-src-attr 'unsafe-inline'`, images, fonts and media from `marxy-file:` (and images from
   `marxy-remote:`), `connect-src` limited to IPC and `marxy-file:`. No `http(s)` source.
@@ -37,7 +39,7 @@ which implements the `Shell` interface of `packages/shell-api`.
 - **Not declared**: programs, installers and packages (`app`, `pkg`, `dmg`, `exe`, `apk`, `deb`, `rpm`, `iso`, `jar`),
   which Marxy only describes, never opens as a document.
 
-Windows is separate and unchanged (below).
+Windows and Linux are separate (below).
 
 ### File associations on Windows
 
@@ -61,6 +63,45 @@ certificates, bytes no viewer reads) are not offered.
 Uninstall deletes those values and keys, and an `OpenWithProgids` or extension key left with nothing
 in it; both ends call `SHChangeNotify(SHCNE_ASSOCCHANGED)`. The list of extensions in the hooks is
 held equal to the registry by `packages/core/src/kind/registry.test.ts`.
+
+### File associations on Linux
+
+Linux desktops associate an app with MIME types, not extensions, and a file's type comes from the
+shared-mime-info database (by its name, then its bytes). `src-tauri/linux/` holds what the `.deb` needs for that
+(`bundle.linux.deb` in `tauri.conf.json`); the AppImage takes the desktop entry and not the MIME package, and
+registers nothing until something integrates it:
+
+- `mime-types.json` gives each extension in `openWithExtensions()` the freedesktop type a file of that name
+  has, checked by hand rather than taken from the database: shared-mime-info gives `.ts` to Qt Linguist,
+  `.tsx` to Tiled, `.mdx` to a Sega 32X ROM, `.vb` to a Virtual Boy ROM and `.pls` to a playlist. An
+  extension with no type of its own, or only a wrong one, is listed as untyped; a text file of that name is
+  sniffed as `text/plain`, which Marxy is offered for, so it still reaches Marxy in "Open with".
+- `marxy.desktop` is the desktop entry template. It passes the opened files (`Exec=marxy %F`), and its
+  `MimeType` key lists every type in the table, so Marxy is offered in "Open with" for all of them.
+  `StartupWMClass=marxy` matches the window's app id (the binary's name), which is how a dock pairs the
+  window with the entry.
+- `marxy-mime.xml` is installed as `mime/packages/marxy.xml`. It adds the types Marxy is the default for
+  that the database lacks: `.mdown` and `.mdx` as `text/markdown` (`.mdx` at a higher weight than the ROM),
+  and JSON Lines (`application/jsonl`, `.jsonl` and `.ndjson`). The other Markdown spellings are offered
+  as text, as they are on Windows.
+
+`registry.test.ts` holds the table equal to `openWithExtensions()`, the template's `MimeType` equal to the
+table, every glob in the MIME package equal to the table's type for it, and every Default-rank extension
+typed.
+
+A package lists types; it sets no defaults. `pnpm work installer` on Linux (`scripts/installer-linux.mjs`,
+in [development.md](development.md)) installs the same files for one user and then writes
+`~/.config/mimeapps.list` by the macOS tiers:
+
+- A type the user already chose an app for is left alone.
+- The types of the Default-rank extensions (Markdown; logs, data and mail) become Marxy's.
+- Every other type that had a handler keeps it, written down as that type's default. An entry in the user's
+  own `applications` folder comes before the system's for every type it lists, so without this Marxy would
+  quietly become the default for code, JSON, images and PDFs.
+- A type no app handled is left to Marxy.
+
+The previous list is kept once as `mimeapps.list.pre-marxy`. `--uninstall` removes the files and takes
+`marxy.desktop` out of the list; the other apps written there stay, since they were the defaults before.
 
 ### Dependencies by purpose (`Cargo.toml`)
 

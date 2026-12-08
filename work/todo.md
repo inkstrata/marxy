@@ -158,6 +158,7 @@ Whole-page fixes the windowed-pages research parks (D-05): above the node budget
 | R18 | Round 16's review residue: the held-open queue is unbounded while no boot listens; a cap would drop opens silently, so it needs a rule for what to do past one (`runs/2026-11-24-round-16/README.md`) | After round 16 lands | S |
 | R19 | Waves 1 to 4 residue: the warm store is lost after a same-tab link and Back and after a cross-file replace; `typeset-view`'s block-list patch applies in about half the cases (`STATE.md`, "Risks") | Speed, not correctness | S |
 | L35 | Transforms that rescan from every `[^` (`transforms/clean.ts`) or `](` (`transforms/case.ts`) on one long line may be quadratic | Found reviewing the link-scan fix (2026-11-27). Measure on a long line before fixing | S |
+| L36 | `scripts/installer-macos.mjs` still has its own copy of the ref checkout, merge and install steps that `scripts/lib/build-ref.mjs` now holds for the Linux installer: move macOS onto the lib | A structural change kept out of the Linux installer's pull request (`linux-install`); it needs a run of `pnpm work installer` on a Mac to prove | S |
 | B22 | In an archive or embed preview, a broken (unparseable) data file of 256 KB or more that is not UTF-8 is drawn as every line (the pane is fine) | `render/embed-page.ts` reads the reading's lines as UTF-8 only, and `unreadable` (`reading/index.ts`) windows UTF-8 files only: decode the entry for the reading as the pane does (`textForStore`), then window it | S |
 
 ## Housekeeping
