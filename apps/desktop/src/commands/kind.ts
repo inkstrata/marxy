@@ -117,8 +117,8 @@ async function reopen(handle: NonNullable<ReturnType<typeof appHandle>>, path: s
   const { panes, focused } = handle.panes();
   const others = panes.filter((pane) => pane !== focused && pane.path() === path);
   try {
-    await handle.open(path);
-    for (const pane of others) if (pane.path() === path) await pane.content.open(path);
+    await handle.open(path, { reread: true });
+    for (const pane of others) if (pane.path() === path) await pane.content.open(path, { reread: true });
   } catch (e) {
     say(KIND_SAYS.reopenFailed(path, e));
   }

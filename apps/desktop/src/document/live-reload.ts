@@ -60,6 +60,8 @@ export interface DocumentWatch {
    * write right after it is seen.
    */
   moved(): Promise<void>;
+  /** Whether the folder is being watched now: false when it could not be watched, so nothing tells the page of a change. */
+  live(): boolean;
 }
 
 /**
@@ -550,5 +552,9 @@ export async function watchDocument(
 
   moving = watchFolderOf(watchedPath);
   await moving;
-  return { close, moved: () => moving };
+  return {
+    close,
+    moved: () => moving,
+    live: () => current !== null,
+  };
 }

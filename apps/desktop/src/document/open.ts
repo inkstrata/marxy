@@ -59,6 +59,8 @@ import { editsOnlyInSource, entryGone, entryLine, entrySignals, heldEntry, isArc
  * `onCommitted` (a pane's `open` only) runs once the open goes ahead, before anything is read or shown, and
  * on the same terms (never on a Dismiss): state that must not lag the page across its awaits, such as a link
  * history, is set there.
+ * `reread` asks for the file to be read again even when it is the settled, clean document on screen: a choice that changes how
+ * a file is read (its kind, encoding or source reading) is applied by opening it again.
  * `scratch` is what a scratch path (`untitled.ts`) opens: the bytes the document was born with, and a label
  * for its window title, and `saveIn`, the folder its Save As opens in (*New file here*). A scratch path another pane
  * already shows needs none.
@@ -67,6 +69,7 @@ export interface OpenOptions {
   readonly at?: number;
   readonly onLanded?: () => void;
   readonly onCommitted?: () => void;
+  readonly reread?: boolean;
   readonly scratch?: { readonly bytes: Uint8Array; readonly label?: string; readonly saveIn?: string };
 }
 
@@ -236,6 +239,8 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   let asked = 0;
   let running = 0;
   const newerAsked = (): boolean => running !== 0 && asked > running;
+  /** The store whose open finished with its folder watched: a repeat open of its file has nothing to read. */
+  let settled: DocumentStore | null = null;
   /** What the open scratch document is called in the window title, if it was given a name. */
   let scratchLabel: string | undefined;
   /** The folder the open scratch document's Save As opens in, if it was made for one. */
@@ -398,6 +403,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   function teardownDocument(keepSourceShowing = false, keep = false): void {
     view.clear(keepSourceShowing);
     viewing = null;
+    settled = null;
     viewerWatch?.close();
     viewerWatch = null;
     // The store goes with its page: a transition still queued on it is refused, not applied elsewhere.
@@ -535,6 +541,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     scratch?: OpenOptions['scratch'],
     kind: 'now' | 'keep' | 'launch' = 'now',
   ): Promise<RenderEvidence> {
+    settled = null;
     // A file that opens in Source loads Source's code while the file is read, not after it.
     // A `[[kind]]` rule's `read` is known once the kind is decided, below; Source's code is warmed on the type's default.
     if (landingModeForPath(file) === 'source') view.warmSource(file);
@@ -990,9 +997,15 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     if (!inSource && !openedInSource) view.showRenderedChrome();
     if (!scratch) {
       await config.offerThemeDocument(file);
-      if (current) await watches.watch(current);
+      if (current) await startWatch(current);
     }
     await refreshTitle();
+  }
+
+  /** The store's watch starts; once it is up, a repeat open of its file has nothing to read. */
+  async function startWatch(store: DocumentStore): Promise<void> {
+    const watch = await watches.watch(store);
+    if (current === store && watch.live()) settled = store;
   }
 
   async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true): Promise<void> {
@@ -1062,6 +1075,11 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     }
   }
 
+  /** The open document's open ended with its folder watched and nothing unsaved or waiting on the reader: disk and page agree. */
+  function isSettledAndClean(): boolean {
+    return current !== null && settled === current && view.document() !== null && !hasUnsavedChanges() && current.conflict() === null;
+  }
+
   function open(file: string, opts?: OpenOptions): Promise<void> {
     const run = () => {
       // A scratch document is made from bytes already in hand, and its callers wait for it to land: it is never given up.
@@ -1073,6 +1091,12 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
         // The document already on screen, asked for again with nowhere to go (a second launch, Finder, a
         // drag, the palette on the current document): reading it back from disk would drop unsaved edits.
         if (file === currentPath() && opts?.at === undefined && hasUnsavedChanges()) return;
+        // Settled, clean and watched, its page is what the file holds: nothing is read or parsed again.
+        if (file === currentPath() && opts?.at === undefined && !opts?.scratch && !opts?.reread && isSettledAndClean()) {
+          opts?.onCommitted?.();
+          opts?.onLanded?.();
+          return;
+        }
         opts?.onCommitted?.();
         running = opts?.scratch ? 0 : ticket;
         try {

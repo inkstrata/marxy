@@ -65,3 +65,19 @@ test('an open still waiting behind another is dropped when a newer one is asked 
     assert.equal(await readsOf(page, '/r/big.md'), 0, 'the file the reader never saw is not read');
   });
 });
+
+test('the file already open, settled and clean, is not read again when asked for again', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.open('/r/note.md'));
+    await until(page, () => document.querySelector('.marxy-article h1')?.textContent === 'Note');
+    const reads = await readsOf(page, '/r/note.md');
+    const marks = (await fileReadMarks(page)).length;
+    await page.evaluate(() => window.__marxyHandle.open('/r/note.md'));
+    assert.equal(await readsOf(page, '/r/note.md'), reads, 'no second read');
+    assert.equal((await fileReadMarks(page)).length, marks, 'no second open was made');
+    assert.equal(await heading(page), 'Note');
+    // Asked to read it again (a choice that changes how it is read), it is read again.
+    await page.evaluate(() => window.__marxyHandle.open('/r/note.md', { reread: true }));
+    assert.equal(await readsOf(page, '/r/note.md'), reads + 1, 'read again when asked to');
+  });
+});

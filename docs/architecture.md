@@ -197,7 +197,7 @@ read, and the card's `checked` row says the rest was not.
   state file) is checked against the shell's record of what it last read there. A copy of the replaced bytes is
   kept (`versions/`) before the save resolves: for a save in place once the shell has accepted it, so a refused
   save keeps nothing; for a Save As onto a file, before the write.
-- **Opens in a pane** (`document/open.ts`) run one at a time on the view's queue, and the newest wins: an open the reader has asked past (a second `open` while it waits, or while its file is read, parsed or drawn) stops at its next slice, shows no failure and leaves the page to the newer one, so a small file opened behind a 3 MB one shows at once. A scratch document is never given up.
+- **Opens in a pane** (`document/open.ts`) run one at a time on the view's queue, and the newest wins: an open the reader has asked past (a second `open` while it waits, or while its file is read, parsed or drawn) stops at its next slice, shows no failure and leaves the page to the newer one, so a small file opened behind a 3 MB one shows at once. A scratch document is never given up. The file already open, with its open finished, its folder watched and nothing unsaved or held for a choice, is not read or parsed again when asked for with nowhere to go; it is on screen already, unless the caller asks for it to be read again (`reread`: a kind, encoding or source reading choice is applied by opening the file again).
 - **Live reload** (`document/live-reload.ts`): each store watches its file's folder. A change is read,
   decoded, and adopted with each view's place carried through it; with unsaved edits, the disk's
   version is held aside instead and the reader chooses. A log that grew (the log page, or Lines) is not read
