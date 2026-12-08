@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { isAltGraphText, isMacOptionText, paneChordFor } from './keys.ts';
+import { chordCommand, isAltGraphText, isMacOptionText, paneChordFor, type PaneChord } from './keys.ts';
 
 const press = (init: { key: string; code: string; altGraph?: boolean; shiftKey?: boolean }) => ({
   key: init.key,
@@ -46,8 +46,8 @@ test('Option on a Mac types ASCII punctuation: German Option+5 is [ and UK Optio
 });
 
 test('Option+digit that types no ASCII (US Option+1 is the inverted bang) is still the panel chord; Windows unchanged', () => {
-  assert.equal(paneChordFor(option('¡', 'Digit1'), true)?.command, 'left.places');
+  assert.equal(chordCommand(paneChordFor(option('¡', 'Digit1'), true) as PaneChord), 'left.places');
   assert.equal(paneChordFor(option('∑', 'KeyW'), true)?.command, 'tab.close');
-  assert.equal(paneChordFor(option('5', 'Digit5'), false)?.command, 'left.search');
+  assert.equal(chordCommand(paneChordFor(option('5', 'Digit5'), false) as PaneChord), 'left.search');
   assert.equal(isMacOptionText(option('[', 'Digit5'), false), false);
 });

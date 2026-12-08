@@ -3,7 +3,8 @@
 // from a Source editor and on any layout; `key` documents them for the finder.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
-import { MODS, modKey } from '../mods/registry.ts';
+import { modKey } from '../mods/rail.ts';
+import { MODS } from '../mods/registry.ts';
 import type { ModDef } from '../mods/types.ts';
 import { paneChordRunning } from '../pane/keys.ts';
 import { appHandle } from './app-handle.ts';

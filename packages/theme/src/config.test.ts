@@ -571,6 +571,35 @@ test('[strip] more than four tools warns and truncates; a strip that is not a ta
   assert.equal(odd.warnings.length, 1);
 });
 
+test('rail orders the buttons, with gaps; absent is the app\'s own rail', () => {
+  const { config, warnings, unknownKeys } = parseText('rail = ["search", "-", "places", "outline"]\n');
+  assert.deepEqual(config.rail, ['search', '-', 'places', 'outline']);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(unknownKeys, []);
+  assert.equal(parseText('').config.rail, null);
+});
+
+test('rail: gaps at the ends or doubled collapse without a word; an empty list is kept', () => {
+  assert.deepEqual(parseText('rail = ["-", "-", "places", "-", "-", "links", "-"]\n').config.rail, ['places', '-', 'links']);
+  assert.deepEqual(parseText('rail = ["-"]\n').config.rail, []);
+  const empty = parseText('rail = []\n');
+  assert.deepEqual(empty.config.rail, []);
+  assert.deepEqual(empty.warnings, []);
+});
+
+test('rail: an unknown id and a repeat warn and are dropped; a gap they leave doubled collapses; not a list is ignored', () => {
+  const { config, warnings } = parseText('rail = ["places", "-", "clip", "settings", "-", "places", "links"]\n');
+  assert.deepEqual(config.rail, ['places', '-', 'links']);
+  assert.equal(warnings.length, 3, warnings.join('\n'));
+  assert.ok(warnings.some((w) => /"clip" is not a panel/.test(w)));
+  assert.ok(warnings.some((w) => /"places" is listed twice/.test(w)));
+  for (const odd of ['rail = "places"\n', 'rail = [1, 2]\n']) {
+    const r = parseText(odd);
+    assert.equal(r.config.rail, null, odd);
+    assert.equal(r.warnings.length, 1, odd);
+  }
+});
+
 // removeTopLevelKey: the Settings page's reset takes one line out and leaves every other byte.
 
 test('removeTopLevelKey on a commented file removes one line and leaves every other byte', () => {

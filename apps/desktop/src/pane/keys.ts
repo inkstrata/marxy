@@ -7,7 +7,7 @@
 
 import { closeVerbMenu } from '../selection/verb-menu.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
-import { railMods } from '../mods/registry.ts';
+import { railNth } from '../mods/rail.ts';
 
 export interface PaneChord {
   /** `KeyboardEvent.code`. */
@@ -17,7 +17,9 @@ export interface PaneChord {
   /** The Control key as well as `Mod`: a chord of its own on a Mac, with no spelling elsewhere. */
   readonly ctrl?: boolean;
   /** The registry command it runs. */
-  readonly command: string;
+  readonly command?: string;
+  /** Or the command of the rail's `button`th button, whatever the rail holds when the key is pressed (`Alt+N`). */
+  readonly button?: number;
   /** Left to a Source editor or a text field, where the chord is the editor's own (Mod+B is Bold there). */
   readonly notInEditor?: boolean;
   /** Pressed without `Mod`: Alt+W closes a tab. */
@@ -45,16 +47,19 @@ export const PANE_CHORDS: readonly PaneChord[] = [
   { code: 'KeyR', alt: true, command: 'left.transforms' },
   { code: 'KeyT', alt: true, command: 'branch.look' },
   { code: 'KeyV', alt: true, command: 'left.versions' },
-  // The rail's buttons, Alt+1 to Alt+9 without Mod, by their place in the rail (mods/registry.ts railKey).
-  ...railMods('group')
-    .slice(0, 9)
-    .map((m, i): PaneChord => ({ code: `Digit${i + 1}`, alt: true, bare: true, command: m.command })),
+  // The rail's buttons, Alt+1 to Alt+9 without Mod: the Nth button, whatever config.toml's `rail` put there.
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): PaneChord => ({ code: `Digit${n}`, alt: true, bare: true, button: n })),
   { code: 'KeyW', alt: true, bare: true, command: 'tab.close' },
   // A Source editor keeps these: Cmd+Alt+[ and ] are its fold keys on a Mac.
   { code: 'BracketRight', alt: true, command: 'nav.beside-next', notInEditor: true },
   { code: 'BracketLeft', alt: true, command: 'nav.beside-previous', notInEditor: true },
   { code: 'KeyN', alt: true, command: 'notices.focus' },
 ];
+
+/** The registry command `chord` runs now: its own, or the rail button's; null for a button the rail does not have. */
+export function chordCommand(chord: PaneChord): string | null {
+  return chord.button === undefined ? (chord.command ?? null) : (railNth(chord.button)?.command ?? null);
+}
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey'> & {
   getModifierState?(key: string): boolean;
@@ -161,7 +166,8 @@ export function installPaneKeys(deps: PaneKeysDeps): () => void {
       event.stopPropagation();
       return;
     }
-    const command = deps.commands().find((c) => c.id === chord.command);
+    const id = chordCommand(chord);
+    const command = id === null ? undefined : deps.commands().find((c) => c.id === id);
     if (!command) return;
     const ctx = deps.context();
     if (!command.when(ctx)) {

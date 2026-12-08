@@ -96,7 +96,7 @@ test('writeFor: a toggle writes a bare boolean, a range a rounded number inside 
 test('what writeFor writes parses back to the value chosen, for every choice of every row', () => {
   for (const row of SETTINGS) {
     const c = row.control;
-    const inputs: (string | boolean | number)[] = c.kind === 'toggle' ? [true, false] : c.kind === 'choice' ? c.options.map((o) => o.value) : c.kind === 'range' ? [c.min, c.max] : c.kind === 'text' ? ['a "b" \\ c', 'x y'] : [];
+    const inputs: (string | boolean | number)[] = c.kind === 'toggle' ? [true, false] : c.kind === 'choice' ? c.options.map((o) => o.value) : c.kind === 'range' ? [c.min, c.max] : c.kind === 'text' && c.list ? ['places - outline', 'search versions'] : c.kind === 'text' ? ['a "b" \\ c', 'x y'] : [];
     for (const input of inputs) {
       const w = writeFor(row, input);
       assert.ok(w, `${row.key} ${String(input)}`);
