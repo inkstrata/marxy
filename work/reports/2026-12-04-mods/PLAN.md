@@ -22,6 +22,11 @@ pull request.
 
 ## What is assumed
 
+Ruled on 2026-12-08: every assumption below stands but the name, which is *kit* (the code's `mods/` became
+`kits/` in pull request 886), and the first new kit is Notes. "After this run" is ruled too: its row 1 is the
+next build, then a kit context (a panel's context without the app handle), as the idea pass recommended
+(`../2026-12-08-mods-next/`, pull request 881).
+
 | Decision (spec, section 11) | Assumed | First exercised | To undo |
 | --- | --- | --- | --- |
 | The name | *mod*, lowercase, in code and architecture docs | stage 1 (identifiers) | a rename in code; no config or UI says it before stage 6 |
@@ -320,3 +325,5 @@ it needs instead of reaching for `appHandle()`.
 | 2026-12-04 | Stage 2, the rail's order | `agent/rail-order` (on `agent/mods-registry`) | [#875](https://github.com/inkstrata/marxy/pull/875) | open; review: approve | `rail = [...]` in config.toml plus a Settings row; Alt+N follows the rail. verify 11/12 (browser 638 pass, 3 fail: the two above, and `left-work` Alt+6 CRLF timing, which passes alone 31/31); 10 named browser files 128/128; build and smoke pass; `check:tauri` 120/0. Default rail picture identical to `main`. Rebase onto `main` after #874: `git rebase --onto origin/main c4f70636`. |
 | 2026-12-04 | Stage 3, the spike | `agent/mod-pages-spike` | [#876](https://github.com/inkstrata/marxy/pull/876) | draft, `hold`; review: approve | report `work/reports/2026-12-04-mod-pages/README.md`. Shape 2 (a viewer picked by address) fits all three overlay pages, but does not exist on `main`: no `marxy:` document address is made since #773 and `createViewer` has no branch for one; 20 files still refuse such a path. First pull request: the address branch plus the hue test (S to M). No proof branch built (usage). |
 | 2026-12-04 | Stage 5, the Foot | `agent/foot-strip` | [#877](https://github.com/inkstrata/marxy/pull/877) | open; review: approve (no test pins the Foot's teardown: two mutations survive) | `PaneViewer.foot` + `view/foot.ts` (windowed); SQLite tables and the image strip drawn as one strip under the page; keys unchanged (SQLite stops at the ends, images wrap). verify 11/12 (browser 466 pass, 4 fail: `archive-held-kinds` and `reading-lines` pass alone; two `links` fail identically on `main` `b540701d`); build and smoke pass; `check:tauri` 120/0. Workbook sheet bar now differs: tracker F27. `[strip]` name clash flagged, not renamed. |
+| 2026-12-08 | Stages 1, 2 and 5 land | | #874, #875, #877 | merged by the owner | The decisions ruled the same day: every recommended answer but the name, which is *kit*. |
+| 2026-12-08 | The name | `agent/kits-rename` | [#886](https://github.com/inkstrata/marxy/pull/886) | open | `mods/` is `kits/`: `KITS`, `KitDef`, `KitId`, `kitOf`, `kitName`, `railKits`, `kitKey`; the docs that name the folder follow. Nothing the reader sees changes. |
