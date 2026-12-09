@@ -30,7 +30,8 @@ export GH_TOKEN=$(gh auth token -u inkstrata)          # PowerShell: $env:GH_TOK
    `plan` object to a temp file and run `node scripts/auto/auto.mjs usage --json <file>`. If the tool is not
    there, run `node scripts/auto/auto.mjs gate`: blind mode, at most 2 builders and 3 hours.
 4. Read the answer: `allowed`, `reason`, `noNewAgents`, `stopAt`, `allowancePct`, `sweep`, `blind`. Not
-   allowed: write the summary (section 7) with the reason and stop.
+   allowed: write the summary (section 7) with the reason and stop. A `now` run is never refused: the gate always
+   says `allowed: true`; read `noNewAgents`, `blind` and `reason` (section 6b).
 5. Gate again before every new agent and at least every 30 minutes. `noNewAgents` (the 5-hour soft stop at
    75%) means finish what is running and start nothing. A hard stop (85%) or `stopAt` reached: tell every
    builder to commit, push and open its work as a draft pull request now, then go to section 7.
@@ -186,8 +187,12 @@ Structure, Big files) as in section 6. Never pull from next week's plan before t
 
 The owner asked in this session for work to start now. Job id `now` everywhere a step says `<job>` (run id
 `now-<YYYYMMDD>-<HHMM>`, `run start|end --job now`, `usage --json <file> --job now`, `record now`). The gate runs it
-at any hour, the owner's window included, on a 60% soft and 70% hard 5-hour line, for at most 3 hours (`stopAt`),
-and only with a usage reading: there is no blind now run. In the Friday final sweep it follows section 6a.
+at any hour, the owner's window included, on a 60% soft and 70% hard 5-hour line, for at most 3 hours (`stopAt`).
+A now run always starts: the owner's direct command is never refused. The weekly reserve neither refuses nor stops
+it (`reservePct` and `headroomPct` are information), and with no usage reading it runs blind (at most 2 builders).
+The 5-hour lines pace it: `noNewAgents` from 60%; from 70% builders push drafts, and a run that starts already
+past 70% answers `allowed: true`, `noNewAgents: true`, reason "5-hour hard line reached: carry-over and reading
+only". The Friday final sweep does not apply to it.
 
 - Work as in night mode: carry-over, asks, the week's queue, top-up. No hunt and no intake unless the owner asked.
 - The owner-session rule (section 1, point 6) does not apply: the owner asked, and the session they asked in is

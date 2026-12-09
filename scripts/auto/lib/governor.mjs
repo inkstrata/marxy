@@ -17,8 +17,9 @@ export const POLICY = {
   blind: { maxBuilders: 2, maxHours: 3 },
   // Job profiles other than the default night/day/research-night rules. research-now serves research the owner
   // marked "run now", and now a Marxy run the owner started by asking: any hour, because they asked, but a
-  // stricter 5-hour line so that the owner coming back still has room.
-  profiles: { 'research-now': ASKED, now: ASKED },
+  // stricter 5-hour line so that the owner coming back still has room. `now` (always) is never refused: the weekly
+  // reserve and a missing usage reading do not stop it, and the 5-hour lines only pace it once it runs.
+  profiles: { 'research-now': ASKED, now: { ...ASKED, always: true } },
 };
 
 const HOUR = 3600e3;
@@ -122,7 +123,7 @@ export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profi
   };
   const refuse = (reason, base = out) => ({ ...base, allowed: false, reason });
   const l = localParts(now, policy.tz);
-  const fsw = policy.finalSweep;
+  const fsw = prof?.always ? null : policy.finalSweep;
   if (fsw && l.weekday === fsw.weekday && l.hour >= fsw.from && l.hour < fsw.until) return decideFinal({ now, l, usage, policy, out, refuse });
   if (!prof?.ignoreWindow && l.hour >= policy.ownerWindow.start && l.hour < policy.ownerWindow.end) return refuse('owner window');
 
@@ -140,16 +141,16 @@ export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profi
   out.stopAt = stopAt.toISOString();
 
   // A run in the owner's own hours needs the meter to protect their allowance; blind is for the quiet night only.
-  if (!usage && prof?.ignoreWindow) return refuse(`${profile} needs a usage reading`);
+  if (!usage && prof?.ignoreWindow && !prof.always) return refuse(`${profile} needs a usage reading`);
   if (!usage) {
     const capEnd = new Date(Math.min(stopAt.getTime(), now.getTime() + policy.blind.maxHours * HOUR));
-    return {
-      ...out, allowed: true, stopAt: capEnd.toISOString(),
-      reason: `blind: usage unreadable, at most ${policy.blind.maxBuilders} builders for ${policy.blind.maxHours} hours`,
-    };
+    const reason = `blind: usage unreadable, at most ${policy.blind.maxBuilders} builders for ${policy.blind.maxHours} hours`;
+    return { ...out, allowed: true, stopAt: capEnd.toISOString(), reason };
   }
 
-  if (fh.pct >= line.hard) return refuse('5-hour hard stop');
+  // An always profile is allowed even past the hard line, but only for carry-over and reading.
+  const hard = fh.pct >= line.hard;
+  if (hard && !prof?.always) return refuse('5-hour hard stop');
   out.noNewAgents = fh.pct >= line.soft;
 
   const w = policy.weekly;
@@ -165,7 +166,7 @@ export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profi
   const headroom = 100 - reserve - weeklyPct;
   out.reservePct = round1(reserve);
   out.headroomPct = round1(headroom);
-  if (headroom <= 0) return refuse('weekly reserve');
-  out.allowancePct = round1(out.sweep ? headroom : headroom / slotsUntilReset(now, policy));
-  return { ...out, allowed: true, reason: out.noNewAgents ? '5-hour soft limit: no new agents' : 'ok' };
+  if (headroom <= 0 && !prof?.always) return refuse('weekly reserve');
+  out.allowancePct = round1(Math.max(0, out.sweep ? headroom : headroom / slotsUntilReset(now, policy)));
+  return { ...out, allowed: true, reason: hard ? '5-hour hard line reached: carry-over and reading only' : out.noNewAgents ? '5-hour soft limit: no new agents' : 'ok' };
 }

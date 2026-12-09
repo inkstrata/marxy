@@ -78,14 +78,30 @@ test('research-now keeps the weekly reserve, and an unknown profile is the defau
   assert.equal(decide({ now: la('2026-11-24T15:00:00'), usage: usage({ weekly: 90 }), profile: 'research-now' }).reason, 'weekly reserve');
   assert.equal(decide({ now: la('2026-11-24T00:20:00'), usage: usage({ five: 76 }), profile: 'whatever' }).noNewAgents, true);
 });
+// A Marxy run the owner started by asking never refuses: only the 5-hour lines pace it once it runs.
+test('now is always allowed: weekly reserve, no reading and the hard line do not refuse it', () => {
+  const at = (u) => decide({ now: la('2026-11-24T15:00:00'), usage: u ?? null, profile: 'now' });
+  const over = at(usage({ weekly: 90 }));
+  assert.deepEqual([over.allowed, over.headroomPct < 0, over.allowancePct, over.reservePct], [true, true, 0, 60]);
+  const blind = at(null);
+  assert.deepEqual([blind.allowed, blind.blind, blind.stopAt], [true, true, iso('2026-11-24T18:00:00')]);
+  const hard = at(usage({ five: 71, resets: iso('2026-11-24T17:00:00') }));
+  assert.deepEqual([hard.allowed, hard.noNewAgents, hard.reason], [true, true, '5-hour hard line reached: carry-over and reading only']);
+  // The Friday final sweep (28 Nov is a Saturday; 27 Nov 15:00 is Friday) does not refuse it either.
+  assert.equal(decide({ now: la('2026-11-27T19:58:00'), usage: null, profile: 'now' }).allowed, true);
+});
+test('research-now keeps refusing on the weekly reserve, a missing reading and the hard line', () => {
+  const rn = (u) => decide({ now: la('2026-11-24T15:00:00'), usage: u, profile: 'research-now' });
+  assert.equal(rn(usage({ weekly: 90 })).allowed, false);
+  assert.equal(rn(null).allowed, false);
+  assert.equal(rn(usage({ five: 71, resets: iso('2026-11-24T17:00:00') })).allowed, false);
+});
 // A Marxy run the owner started by asking: the same rules as research-now, at any hour.
 test('now runs in the owner window on the research-now line, and needs a usage reading', () => {
   const at = (five, u = usage({ five, resets: iso('2026-11-24T17:00:00') })) => decide({ now: la('2026-11-24T15:00:00'), usage: u, profile: 'now' });
   assert.deepEqual([at(20).allowed, at(20).stopAt], [true, iso('2026-11-24T18:00:00')]);
   assert.equal(at(61).noNewAgents, true);
-  assert.equal(at(71).reason, '5-hour hard stop');
-  assert.equal(at(0, usage({ weekly: 90 })).reason, 'weekly reserve');
-  assert.equal(at(0, null).reason, 'now needs a usage reading');
+
   // A morning run started by asking may run into the afternoon: the 14:00 block rule is the night's, not the owner's.
   assert.equal(decide({ now: la('2026-11-24T11:00:00'), usage: usage(), profile: 'now' }).allowed, true);
 });
