@@ -1,0 +1,15 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-07/work/runs/2026-12-08-hunt-07/probes/HIS/find1.verify.mjs"
+article html <h1 id="head" data-marxy-s="0" data-marxy-e="6" dir="auto">Head</h1>
+<p data-marxy-s="8" data-marxy-e="28" dir="auto">first para ends here</p>
+<p data-marxy-s="30" data-marxy-e="48" dir="auto">second para starts</p>
+<blockquote data-marxy-s="50" data-marxy-e="61" dir="auto">
+<p data-marxy-s="52" data-marxy-e="61">quote end</p>
+</blockquote>
+<p data-marxy-s="63" data-marxy-e="71" dir="auto">last on
+"here second" => 1 of 1
+"Head first" => 1 of 1
+"end last" => 0 of 0
+"starts quote" => 0 of 0
+"ends here" => 1 of 1
+"end of" => 0 of 0
+0 pictures in D:\Dev\marxy-wt\hunt-07\work\shots\hunt-07-20261208-1902

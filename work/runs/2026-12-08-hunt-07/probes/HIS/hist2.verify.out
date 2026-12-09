@@ -1,0 +1,12 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-07/work/runs/2026-12-08-hunt-07/probes/HIS/hist2.verify.mjs"
+CONTROL back to a 2500
+CONTROL open b by command after Back (expect 1500) 1500
+back to c 2500
+FORWARD to d (expect 1500) 0
+back to c again (expect 2500) 0
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-07/work/runs/2026-12-08-hunt-07/probes/HIS/hist2.verify.mjs"
+CONTROL back to a 2500
+CONTROL open b by command after Back (expect 1500) 1500
+back to c 2500
+FORWARD to d (expect 1500) 0
+back to c again (expect 2500) 0

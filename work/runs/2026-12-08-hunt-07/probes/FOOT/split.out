@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "../../work/runs/2026-12-08-hunt-07/probes/FOOT/split.mjs"
+{"l":"one","panes":[{"attr":true,"foot":"360-1440@844-900","mount":"360-1440@80-844","pos":"fixed"}],"allFoots":1}
+{"l":"split","panes":[{"attr":true,"foot":"360-900@844-900","mount":"360-900@80-844","pos":"absolute"},{"attr":false,"foot":null,"mount":"900-1440@80-900","pos":null}],"allFoots":1}
+shot split
+{"l":"back to one","panes":[{"attr":true,"foot":"360-900@844-900","mount":"360-900@80-844","pos":"absolute"},{"attr":false,"foot":null,"mount":"900-1440@80-900","pos":null}],"allFoots":1}
+1 pictures in D:\Dev\marxy-wt\hunt-07\work\shots\hunt-07-20261208-1901

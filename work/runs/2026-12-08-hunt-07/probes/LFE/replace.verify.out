@@ -1,0 +1,4 @@
+"\\s+$" -> "a  \r\nb\nc" matches 2
+"\\s*$" -> "a  \r\nb!!\nc!!" matches 4
+" +$" -> "a\r\nb\nc\r\n" matches 2
+"[ \\t]+(?=\\r?$)" -> "a\r\nb\nc\r\n" matches 2

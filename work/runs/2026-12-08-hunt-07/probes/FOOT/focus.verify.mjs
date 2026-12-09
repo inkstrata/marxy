@@ -1,0 +1,20 @@
+export default async ({ boot }) => {
+  const page = await boot('data/gauges.sqlite');
+  const info = (l) => page.evaluate((l) => ({ l, active: (document.activeElement?.tagName ?? '') + ' ' + (document.activeElement?.getAttribute('data-marxy-foot-item') ?? ''), order: [...document.querySelectorAll('.marxy-foot-item')].map((i) => i.getAttribute('data-marxy-foot-item') + ':' + i.getAttribute('aria-posinset') + ':' + i.getAttribute('aria-selected')), role: document.querySelector('[role=tablist]')?.tagName }), l);
+  const items = await page.$$('.marxy-foot-item');
+  console.log('n items', items.length, JSON.stringify(await info('start')));
+  await items[1].focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  console.log(JSON.stringify(await info('focus+Enter on item 1')));
+  const again = await page.$$('.marxy-foot-item');
+  await again[2].click();
+  await page.waitForTimeout(500);
+  console.log(JSON.stringify(await info('click item 2')));
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(500);
+  console.log(JSON.stringify(await info('Right after click')));
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(500);
+  console.log(JSON.stringify(await info('Right again (keyboard path)')));
+};
