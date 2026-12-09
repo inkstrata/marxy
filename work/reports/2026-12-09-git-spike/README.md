@@ -12,9 +12,12 @@ which is the one command the evidence says `git` cannot make safe by overrides.
 
 Why, in four lines:
 
-1. `rev-list`, `log --format=<fixed placeholders>` and `cat-file blob|-p|--batch` ran nothing the repository names,
-   even with no protection at all (Git for Windows 2.52.0, hostile repository, section 2). The overrides are a second
-   layer, not the first.
+1. `rev-list` and `cat-file blob|-p|--batch` ran nothing the repository names, even with no protection at all (Git for
+   Windows 2.52.0, hostile repository, section 2). **`log --format` is not safe bare**: a repository that sets
+   `log.showSignature=true` makes it verify signed commits and spawn the PGP, SSH and x509 programs it names (section
+   2, third repository). It is safe with `--no-show-signature`, `-c log.showSignature=false` and all four signature
+   programs overridden, which the hardened command in section 3 carries. The overrides are therefore load-bearing for
+   `log`, not a second layer.
 2. What does run programs is a different set of commands and options (`log -p`, `cat-file --textconv|--filters`,
    `status`, `diff`, `checkout`, the `%G?` placeholders), and for the driver settings among them (`diff.<name>.textconv`,
    `filter.<name>.smudge|clean`) no `-c` override can be written ahead of time, because the repository chooses `<name>`.
@@ -31,8 +34,8 @@ Sources are the Git documentation for the version tested (2.52.0); a claim with 
 | Command | Reads from config | Can run a program named by the repository? |
 | --- | --- | --- |
 | `git rev-list HEAD` | repository format, `core.repositoryFormatVersion`, `extensions.*`, `core.alternates` data paths, `replace` refs, `core.commitGraph`; the include chain | Tested: no, bare and hardened. |
-| `git log --format=%H%x09%an%x09%at%x09%s` | the same, plus `log.*`, `i18n.logOutputEncoding`, mailmap files | Tested: no. Pager only starts on a terminal; Marxy pipes, so never (`core.pager`, `pager.<cmd>`: [git-config](https://git-scm.com/docs/git-config)). |
-| `git log --format=%G?` (or any `%G*`) | `gpg.program`, `gpg.<format>.program` | **Yes, when a commit carries a signature.** Tested: git tried to spawn the named program (section 2). Never use `%G*`. [gpg config](https://raw.githubusercontent.com/git/git/v2.52.0/Documentation/config/gpg.adoc). |
+| `git log --format=%H%x09%an%x09%at%x09%s` | the same, plus `log.*`, `i18n.logOutputEncoding`, mailmap files, **`log.showSignature`** and, through it, `gpg.program`, `gpg.openpgp.program`, `gpg.ssh.program`, `gpg.x509.program` | **Yes, if the repository sets `log.showSignature=true` and a commit is signed**: tested for PGP, SSH and x509 (section 2). With the overrides in section 3: no. Pager only starts on a terminal; Marxy pipes, so never (`core.pager`, `pager.<cmd>`: [git-config](https://git-scm.com/docs/git-config)). |
+| `git log --format=%G?` (or any `%G*`) | the four signature programs | **Yes, when a commit carries a signature.** Tested: git tried to spawn the named program (section 2). Never use `%G*`. [gpg config](https://raw.githubusercontent.com/git/git/v2.52.0/Documentation/config/gpg.adoc). |
 | `git log -p`, `diff`, `cat-file --textconv` | `diff.<driver>.textconv`, `diff.external`, `.gitattributes` `diff=` | **Yes.** Tested: textconv fired; `diff.external` fired for `diff`. |
 | `git cat-file --filters` | `filter.<driver>.smudge`, `.clean`, `.process` | **Yes.** Tested: smudge fired. [git-cat-file](https://git-scm.com/docs/git-cat-file) (it applies the configured filters). |
 | `git cat-file blob <sha>`, `-p`, `--batch`, `--batch-check` | the object store only | Tested: no. These take an object id, not a path, so no attributes are consulted. |
@@ -70,7 +73,7 @@ Condensed (marker names that appeared; none = nothing ran):
 
 Two things to read off this table. The overrides did their job for the program settings they name (fsmonitor,
 hooks, `diff.external` all went quiet), and they did nothing for the driver settings, as predicted: the three
-read commands were safe before any override was added.
+`rev-list` and `cat-file` were safe before any override was added; `log` was safe only until the repository set `log.showSignature` (third repository, below).
 
 The second repository in the same script tests one setting at a time (`probe-hostile.out.txt`, second half):
 
@@ -80,7 +83,24 @@ The second repository in the same script tests one setting at a time (`probe-hos
 | `core.fsmonitor` | `status --porcelain` | **yes**; with `-c core.fsmonitor=false`: no |
 | `include.path` / `includeIf` supplying `core.fsmonitor` | `status` | **yes**; with `-c core.fsmonitor=false`: no |
 | `gpg.program` | `log --format=%G? <signed commit>` | **spawn attempted** (`cannot spawn <the named path>`); with `-c gpg.program=false`: not |
-| `gpg.program` | `log --format=%H <signed commit>` | no |
+| `gpg.program` | `log --format=%H <signed commit>`, `log.showSignature` unset | no |
+
+Third repository, `log.showSignature=true` set in `.git/config`, one PGP, one SSH and one x509 signed commit, every
+signature program a non-existent path so a spawn attempt shows on stderr (`probe-hostile.out.txt`, last block). Plain
+`git log --format=%H -1 <commit>` for each of the three:
+
+| Invocation | Programs spawned |
+| --- | --- |
+| bare | openpgp, ssh, x509 (all three) |
+| the earlier version of this report's command (`-c gpg.program=false` only) | ssh, x509 |
+| `-c log.showSignature=false` only | none |
+| `log --no-show-signature` only | none |
+| the four `-c gpg.*.program=false` overrides only | none |
+| `--no-show-signature` plus `-c log.showSignature=false` | none |
+| both, plus the four program overrides (the hardened command) | none |
+
+The earlier version of this report said plain `log --format` was safe and listed one program override; the review
+caught that, and this section replaces it.
 | `core.pager`, `core.sshCommand` | `log -1`, `rev-list` (piped, no network) | no |
 
 (In the first repository `fsmonitor` did not show on `status`, though it does in the second: the script's
@@ -97,7 +117,8 @@ Precedence: config files, then `GIT_CONFIG_COUNT/KEY_n/VALUE_n`, then `git -c`, 
 | `GIT_CONFIG_GLOBAL=NUL` (Windows) / `/dev/null` (macOS) | no per-user config. Rust starts `git.exe` directly, so on Windows use `NUL`; `/dev/null` is an MSYS path | `NUL` tested from PowerShell: `rev-list --count` and `log` ran, config origin lists only `.git/config` |
 | `-c core.fsmonitor=false` | stops fsmonitor, including one delivered by `include` | tested (second repo) |
 | `-c core.hooksPath=<empty dir or NUL>` | hooks never run by the read commands anyway; belt and braces | tested: quiet |
-| `-c gpg.program=false`, `-c gpg.openpgp.program=false`, `-c gpg.ssh.program=false`, `-c gpg.x509.program=false` | stops `%G*` spawning; moot if `%G*` is never asked for | `gpg.program` tested |
+| `-c log.showSignature=false` and `log --no-show-signature` | stops `log` verifying signatures at all; needed because the repository can set `log.showSignature=true` | tested: none spawned |
+| `-c gpg.program=false`, `-c gpg.openpgp.program=false`, `-c gpg.ssh.program=false`, `-c gpg.x509.program=false` | stops signature verification spawning, from `%G*` or from `log.showSignature` | all three kinds tested (second table, section 2) |
 | `-c core.sshCommand=`, `-c credential.helper=`, `-c core.askPass=` | only reached by network commands, which are never run | not reachable by the three commands |
 | `--no-pager`, `GIT_PAGER=cat` | no pager | pager never started when piped |
 | `--no-optional-locks` / `GIT_OPTIONAL_LOCKS=0` | no index refresh writes | docs ([git](https://git-scm.com/docs/git#Documentation/git.txt---no-optional-locks)); the three commands do not touch the index |
@@ -110,17 +131,25 @@ The invocations, as a fixed list (the argument vector is built by Marxy, the rep
 
 ```
 git --no-pager --no-optional-locks --no-replace-objects \
-    -c core.fsmonitor=false -c core.hooksPath=<empty> -c gpg.program=false -c core.pager=cat \
+    -c core.fsmonitor=false -c core.hooksPath=<empty> -c core.pager=cat -c log.showSignature=false \n    -c gpg.program=false -c gpg.openpgp.program=false -c gpg.ssh.program=false -c gpg.x509.program=false \
     -C <repo> rev-list <ref> [-- <path>]
-... log --no-ext-diff --no-textconv --format=%H%x09%at%x09%an%x09%s%x00 <ref> [-- <path>]
+... log --no-show-signature --no-ext-diff --no-textconv --format=%H%x09%at%x09%an%x09%s%x00 <ref> [-- <path>]
 ... cat-file --batch            (stdin: <commit>:<path> lines; or `cat-file blob <sha>` for one)
-env: GIT_CONFIG_NOSYSTEM=1  GIT_CONFIG_GLOBAL=NUL|/dev/null  GIT_TERMINAL_PROMPT=0
+env: start EMPTY (not Marxy's own environment), then set only PATH, SYSTEMROOT (Windows) or HOME (macOS: an empty
+     temp folder), GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=NUL|/dev/null, GIT_TERMINAL_PROMPT=0
 ```
 
 A check Marxy can keep: `probe-hostile.sh` re-run in CI against whatever `git` the runner has, failing if any marker
 appears for the three read commands. That turns a new Git release's behaviour into a test failure.
 
-Rules that carry the safety: no `-p`, `--patch`, `--textconv`, `--filters`, `diff`, `status`, `checkout`; no `%G*`;
+**Inherited environment.** Git reads many `GIT_*` variables, and several name programs or inject config:
+`GIT_CONFIG_PARAMETERS` and `GIT_CONFIG_COUNT/KEY_n/VALUE_n` (config), `GIT_EXTERNAL_DIFF`, `GIT_PAGER`,
+`GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `GIT_EXEC_PATH`, `GIT_DIR`, `GIT_OBJECT_DIRECTORY`,
+`GIT_ALTERNATE_OBJECT_DIRECTORIES` ([git, Environment Variables](https://git-scm.com/docs/git#_git_commits) lists
+them). Marxy may be started from a shell that set any of them, so the child process is built from an empty environment
+plus the few names above, not by setting four variables on top of what it inherited. Docs only; not tested here.
+
+Rules that carry the safety: no `-p`, `--patch`, `--textconv`, `--filters`, `diff`, `status`, `checkout`; no `%G*`, and `log.showSignature` forced off with all four signature programs overridden;
 object ids, not worktree paths, for `cat-file`; never pass `safe.directory`; no shell (argument vector, not a string).
 
 ## 4. macOS from documentation (not tested here)
@@ -166,13 +195,20 @@ not git's.
 
 ## 6. Follow-up
 
-History (read-only: a file's commits after the copies Marxy kept, open as it was) can be built on section 3 as is.
+History (read-only: a file's commits after the copies Marxy kept, open as it was) can be built on section 3 as is. Its CI test must include signed commits of all three kinds (PGP, SSH, x509) with `log.showSignature=true` set in the repository, not only the commands the first probe covered.
 Its row replaces S18 in the tracker. The Git kit (status, stage, commit) is a separate decision: it needs `status`,
 which this spike found is unsafe by overrides on `git`; decide between gix's status and a guarded `git` (blank every
 driver found by enumerating config) when that kit comes.
 
 ## What was not checked
 
+- **Network paths on Windows (unchecked).** `objects/info/alternates`, `include.path`, `mailmap.file` and a `.git`
+  file's `gitdir:` can each name a `\host\share` UNC path, and reading it makes Windows contact that host (an SMB
+  connection that can leak the user's NTLM hash). Not tested here. Recommendation: refuse a repository whose `.git`
+  file or `objects/info/alternates` names a UNC path (Marxy reads those two small files itself, as data, before
+  starting git), refuse one whose `.git/config` has an `include.path` or `mailmap.file` starting with `\` or `//`, and
+  pass `-c mailmap.file= -c mailmap.blob=` with `--no-mailmap`-style plain placeholders (no `%aN`). Whether the
+  repository's own folder may be a network share is the reader's choice, outside this spike.
 - macOS at all (documentation only); Git for Windows only at 2.52.0.
 - `safe.directory` and foreign-owned repositories (needs admin to set up).
 - Compile size, binary size and timing of gix (no build).

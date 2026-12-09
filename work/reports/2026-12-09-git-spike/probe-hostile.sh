@@ -102,9 +102,44 @@ for c in "log --format=%G? signed" "log --format=%H signed"; do
 one "gpg.program, -c override" gpg.program "sh $W/gpg.sh" -c gpg.program=false log --format=%G? signed
 one "core.pager (not a tty)" core.pager "sh $W/pager.sh" log -1
 one "core.sshCommand" core.sshCommand "sh $W/ssh.sh" rev-list HEAD
-echo "temp: $ROOT"
 # gpg.program is spawned as a bare program (no shell), so a script cannot be named here; the spawn attempt itself is the evidence
 git config gpg.program "$W/does-not-exist-gpg"
 echo "-- gpg.program, %G? on a signed commit, stderr:"; git log --format=%G? signed 2>&1 | head -2
 echo "-- same with -c gpg.program=false:"; git -c gpg.program=false log --format=%G? signed 2>&1 | head -2
 echo "-- same with %H only:"; git log --format=%H signed 2>&1 | head -2
+
+# ---- third repository: log.showSignature set by the repository, commits signed three ways ----
+# A signed commit carries its signature in a gpgsig header; git picks the verifier from the header's first line.
+# Every signature program is a path that does not exist, so a spawn attempt shows as "cannot spawn <path>" on stderr.
+echo; echo "== third repo: log.showSignature=true, PGP + SSH + x509 signed commits, plain 'log --format=%H' =="
+R3="$ROOT/repo3"; mkdir -p "$R3"; cd "$R3"; git init -q -b main .; git config core.autocrlf false
+echo a > a; git add a; git -c user.name=t -c user.email=t@e commit -q -m base
+T=$(git rev-parse HEAD^{tree}); P=$(git rev-parse HEAD)
+signed() { # name, first line, last line
+  printf 'tree %s\nparent %s\nauthor t <t@e> 1 +0000\ncommitter t <t@e> 1 +0000\ngpgsig %s\n \n AAAA\n %s\n\n%s\n' "$T" "$P" "$2" "$3" "$1" \
+   | git hash-object -t commit -w --stdin --literally; }
+S1=$(signed pgp "-----BEGIN PGP SIGNATURE-----" "-----END PGP SIGNATURE-----")
+S2=$(signed ssh "-----BEGIN SSH SIGNATURE-----" "-----END SSH SIGNATURE-----")
+S3=$(signed x509 "-----BEGIN SIGNED MESSAGE-----" "-----END SIGNED MESSAGE-----")
+git update-ref refs/heads/pgp "$S1"; git update-ref refs/heads/ssh "$S2"; git update-ref refs/heads/x509 "$S3"
+echo x > "$ROOT/allowed_signers"
+git config log.showSignature true
+git config gpg.program "$W/prog-pgp"; git config gpg.openpgp.program "$W/prog-openpgp"
+git config gpg.ssh.program "$W/prog-ssh"; git config gpg.ssh.allowedSignersFile "$W/allowed_signers"
+git config gpg.x509.program "$W/prog-x509"
+sig() { # label, git args before 'log'
+  local label="$1"; shift
+  local got; got=$(for b in pgp ssh x509; do timeout 8 git "$@" log --format=%H -1 $b 2>&1 >/dev/null </dev/null; done | grep -o 'prog-[a-z0-9]*' | sort -u | tr '\n' ' ')
+  printf '%-52s | programs spawned: %s\n' "$label" "${got:-(none)}"
+}
+OLD="-c core.fsmonitor=false -c core.hooksPath=/dev/null -c gpg.program=false -c core.pager=cat"
+PROGS="-c gpg.program=false -c gpg.openpgp.program=false -c gpg.ssh.program=false -c gpg.x509.program=false"
+sig "bare" 
+sig "report's old command (gpg.program only)" $OLD
+sig "-c log.showSignature=false only" -c log.showSignature=false
+sig "four -c gpg.*.program overrides only" $PROGS
+echo "-- --no-show-signature is an option of log, so these are written out:"
+one3() { local label="$1"; shift; local got; got=$(for b in pgp ssh x509; do timeout 8 git "$@" log --no-show-signature --format=%H -1 $b 2>&1 >/dev/null </dev/null; done | grep -o 'prog-[a-z0-9]*' | sort -u | tr '\n' ' '); printf '%-52s | programs spawned: %s\n' "$label" "${got:-(none)}"; }
+one3 "log --no-show-signature only"
+one3 "log --no-show-signature + -c log.showSignature=false" -c log.showSignature=false
+one3 "hardened: both + four program overrides" -c log.showSignature=false $PROGS

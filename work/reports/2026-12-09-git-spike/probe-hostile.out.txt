@@ -1,12 +1,12 @@
-repo: /tmp/tmp.75bE0b1mMM/repo
+repo: /tmp/tmp.Ubmp95URhL/repo
 git version 2.52.0.windows.1
 == bare ==
 bare       | rev-list HEAD                                                  | (none)
 bare       | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
 bare       | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
 bare       | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
-bare       | cat-file -p d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a           | (none)
-bare       | cat-file --batch-check <<< d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a | (none)
+bare       | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+bare       | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
 bare       | log -p HEAD                                                    | smudge textconv 
 bare       | log --show-signature -1                                        | (none)
 bare       | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
@@ -20,8 +20,8 @@ flags      | rev-list HEAD                                                  | (n
 flags      | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
 flags      | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
 flags      | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
-flags      | cat-file -p d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a           | (none)
-flags      | cat-file --batch-check <<< d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a | (none)
+flags      | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+flags      | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
 flags      | log -p HEAD                                                    | smudge textconv 
 flags      | log --show-signature -1                                        | (none)
 flags      | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
@@ -35,8 +35,8 @@ flags+env  | rev-list HEAD                                                  | (n
 flags+env  | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
 flags+env  | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
 flags+env  | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
-flags+env  | cat-file -p d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a           | (none)
-flags+env  | cat-file --batch-check <<< d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a | (none)
+flags+env  | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+flags+env  | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
 flags+env  | log -p HEAD                                                    | smudge textconv 
 flags+env  | log --show-signature -1                                        | (none)
 flags+env  | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
@@ -50,8 +50,8 @@ env        | rev-list HEAD                                                  | (n
 env        | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
 env        | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
 env        | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
-env        | cat-file -p d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a           | (none)
-env        | cat-file --batch-check <<< d6baf8fd718deaa4e1cb5c58d9e69c7cfacce04a | (none)
+env        | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+env        | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
 env        | log -p HEAD                                                    | smudge textconv 
 env        | log --show-signature -1                                        | (none)
 env        | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
@@ -75,11 +75,20 @@ gpg.program (%G? format)     | git log --format=%H signed | (none)
 gpg.program, -c override     | git -c gpg.program=false log --format=%G? signed | (none)
 core.pager (not a tty)       | git log -1                 | (none)
 core.sshCommand              | git rev-list HEAD          | (none)
-temp: /tmp/tmp.75bE0b1mMM
 -- gpg.program, %G? on a signed commit, stderr:
-error: cannot spawn C:/Users/<user>/AppData/Local/Temp/tmp.75bE0b1mMM/does-not-exist-gpg: No such file or directory
+error: cannot spawn C:/Users/<user>/AppData/Local/Temp/tmp.Ubmp95URhL/does-not-exist-gpg: No such file or directory
 N
 -- same with -c gpg.program=false:
 N
 -- same with %H only:
 2c2845981bb008a2eea2ca6d8314da56a714eb58
+
+== third repo: log.showSignature=true, PGP + SSH + x509 signed commits, plain 'log --format=%H' ==
+bare                                                 | programs spawned: prog-openpgp prog-ssh prog-x509 
+report's old command (gpg.program only)              | programs spawned: prog-ssh prog-x509 
+-c log.showSignature=false only                      | programs spawned: (none)
+four -c gpg.*.program overrides only                 | programs spawned: (none)
+-- --no-show-signature is an option of log, so these are written out:
+log --no-show-signature only                         | programs spawned: (none)
+log --no-show-signature + -c log.showSignature=false | programs spawned: (none)
+hardened: both + four program overrides              | programs spawned: (none)
