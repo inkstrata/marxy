@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 07:00 PT. Week of 2026-12-04.
+Updated Dec 9, 07:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -70,12 +70,12 @@ none
 
 ## Health
 - main CI: success, 5h ago
-- windows: ok, verify failed, 1h ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
-- macos: ok, verify ok, 10h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 2h ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
+- macos: ok, verify ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 31h ago
+- last cleanup macos: 32h ago
 
 ## Budget
-- last usage reading: 5h ago
+- last usage reading: 6h ago
 - automation this week: 41% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
