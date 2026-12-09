@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 8, 09:54 PT. Week of 2026-12-04.
+Updated Dec 9, 00:31 PT. Week of 2026-12-04.
 
 ## Last runs
-- night: night-20261208-0030: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: owner is using Claude, and the night's allowance is... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-08-night.md))
-- day: day-20261208-0849: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: the run's allowance went to one fix and its review (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-08-day.md))
-- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
-- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
-- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
+- night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
+- day: day-20261208-0849: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: the run's allowance went to one fix and its review (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-08-day.md))
+- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
+- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
+- plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
 ## Asks
 none
@@ -53,8 +53,6 @@ none
 - #867 fix(keys): a held page key runs its command once
 - #868 fix(reading): read plain text the parse cannot cut as lines from 1 MiB
 - #869 fix(find): a typed space matches a line break in the page text
-**2026-12-02**
-- #856 fix(parse): read the store's parse in the changelog tools, outline move and Transforms on a BOM file
 
 ## Waiting for you
 - PR #887 feat(auto): the owner can tell an agent to merge, and the g...: waits for the owner: CODEOWNERS paths AGENTS.md, docs/working.md, scripts/auto/README.md...
@@ -65,13 +63,13 @@ none
 - R21 Decide the mods design, one pull request at a time. The build started on 2026-12-04 on the spec's r...
 
 ## Health
-- main CI: success, 3h ago
+- main CI: success, 18h ago
 - windows: no data yet
-- macos: inconclusive (slept), verify failed, 2h ago, inconclusive: slept
+- macos: ok, verify ok, 4h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 10h ago
+- last cleanup macos: 25h ago
 
 ## Budget
-- last usage reading: 0m ago
-- automation this week: 35% of the weekly limit
+- last usage reading: 1m ago
+- automation this week: 38% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
