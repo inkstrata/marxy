@@ -189,3 +189,54 @@ test('a session transcript opened for the first time starts at its top', async (
     await browser.close();
   }
 });
+
+const focusedIs = (page, path) =>
+  page.waitForFunction((p) => window.__h.panes().focused.path() === p && document.querySelector('article')?.childElementCount > 0, path);
+const near = (got, want, what) => assert.ok(Math.abs(got - want) < 120, `${what}: at ${got}, kept ${want}`);
+
+test('Forward lands on the place the file was left at, and Back after it on the place of the file it left', async (launch) => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    await boot(page);
+    await scrollTo(page, 2500);
+    const keptA = await y(page);
+    await open(page, '/r/b.md');
+    await scrollTo(page, 1500);
+    const keptB = await y(page);
+    await page.keyboard.press('Alt+ArrowLeft');
+    await focusedIs(page, '/r/a.md');
+    await settled(page);
+    near(await y(page), keptA, 'Back');
+    await page.keyboard.press('Alt+ArrowRight');
+    await focusedIs(page, '/r/b.md');
+    await settled(page);
+    near(await y(page), keptB, 'Forward');
+    await page.keyboard.press('Alt+ArrowLeft');
+    await focusedIs(page, '/r/a.md');
+    await settled(page);
+    near(await y(page), keptA, 'Back after Forward');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a closed tab reopened with Mod+Shift+T lands on the place it was closed at', async (launch) => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    await boot(page);
+    await open(page, '/r/b.md');
+    await scrollTo(page, 2500);
+    const kept = await y(page);
+    await page.keyboard.press('Alt+w');
+    await focusedIs(page, '/r/a.md');
+    await settled(page);
+    await page.keyboard.press('Control+Shift+t');
+    await focusedIs(page, '/r/b.md');
+    await settled(page);
+    near(await y(page), kept, 'Reopen');
+  } finally {
+    await browser.close();
+  }
+});
