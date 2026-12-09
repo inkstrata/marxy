@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 14:30 PT. Week of 2026-12-04.
+Updated Dec 9, 15:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -21,6 +21,7 @@ none
 
 ## Changelog
 **2026-12-09**
+- #891 plan(week): re-plan 2026-12-04: the landed pieces, then the kits
 - #893 fix(frame): Forward and a reopened tab land at the file's kept place
 - #896 feat(pages): a marxy: address opens a page of the app's own, the hue test first
 - #895 docs(reports): git spike, reading history without running what a repository names
