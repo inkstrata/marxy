@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 01:00 PT. Week of 2026-12-04.
+Updated Dec 9, 01:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -15,12 +15,14 @@ none
 - 1 The tick and nightly tasks run their command: `osiris.ps1` registers... (S): not started
 - 2 The node budget constant and the parse's node prediction wired into t... (S): merged #878
 - 3 The rest of one parse per version: `commands/transform.ts` and `comma... (S): merged #879
-- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (ready to merge)
+- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (merge state is UNKNOWN, not CLEAN)
 - 5 The parse worker starts in the browser build (worker bundle resolved... (S): not started
 - 6 One history for Back and Forward that the keys and the head's buttons... (S): not started
 
 ## Changelog
 **2026-12-09**
+- #890 docs(work): bug hunt 07: 14 findings, 9 rows
+- #887 feat(auto): the owner can tell an agent to merge, and the gate honours it
 - #888 docs(work): the kits rulings, written into the design, the spike and the idea pass, with a triage of Notes, Git and Backup
 - #886 refactor(kits): the mod table is the kit table
 - #889 fix(export): saving a page no longer repeats the whole document after its first block
@@ -59,21 +61,20 @@ none
 - #869 fix(find): a typed space matches a line break in the page text
 
 ## Waiting for you
-- PR #887 feat(auto): the owner can tell an agent to merge, and the g...: waits for the owner: CODEOWNERS paths AGENTS.md, docs/working.md, scripts/auto/README.md...
 - R23 The explorer's nine decisions: where it sits (the folder page rebuilt in columns, as Places' page),...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
-- R21 Decide the mods design, one pull request at a time. The build started on 2026-12-04 on the spec's r...
+- R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
 
 ## Health
 - main CI: pending, 0m ago
 - windows: no data yet
-- macos: ok, verify ok, 4h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify ok, 5h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 25h ago
+- last cleanup macos: 26h ago
 
 ## Budget
-- last usage reading: 29m ago
+- last usage reading: 59m ago
 - automation this week: 40% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
