@@ -45,6 +45,7 @@ import { runBudgeted } from '../budgeted-worker.ts';
 import type { SearchDone, SearchJob } from '../search.worker.ts';
 import type { PanelContext, PanelDef, RowEvent, Verb } from '../types.ts';
 import { btns, ck, empty, fld, h, hint, hit, lab, row, sec, sg, stack, tool } from '../ui.ts';
+import { isAppPage } from '../../document/page-address.ts';
 
 interface Group {
   readonly path: string;
@@ -131,7 +132,7 @@ function scopeOf(ctx: PanelContext<SearchState>): Scope {
   const entries = handle.index.entries();
   if (st.scope === 'file' && here !== null) return { id: 'file', name: basename(here), where: here, paths: [here] };
   const dir = st.scope === 'dir' ? (st.dir ?? (here !== null && !isUntitled(here) ? dirname(here) : null)) : null;
-  const open = handle.panes().panes.map((p) => p.path()).filter((p): p is string => p !== null && !p.startsWith('marxy:'));
+  const open = handle.panes().panes.map((p) => p.path()).filter((p): p is string => p !== null && !isAppPage(p));
   if (dir !== null) {
     const under = (p: string): boolean => p.startsWith(`${dir.replace(/\/$/, '')}/`);
     const paths = entries.filter((e) => under(e.path) && !inDot(e.path, dir) && searchable(e.path, e.kind)).map((e) => e.path);

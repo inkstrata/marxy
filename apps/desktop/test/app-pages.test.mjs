@@ -56,3 +56,67 @@ test('an address no page has is a failed page that says so', async () => {
     assert.match(await p.evaluate(() => document.querySelector('[data-marxy-failed]').textContent), /no page called no-such-page/);
   });
 });
+
+test('layout.json and the history never name a page of the app, so a restart finds nothing missing', async () => {
+  await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
+    await p.evaluate((a) => window.__marxyHandle.open(a, { target: 'other' }), HUE);
+    await p.waitForSelector(PRIMARY);
+    await p.waitForTimeout(400);
+    await p.evaluate(() => window.__marxyHandle.shell.quit(0));
+    const writes = await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic').map((c) => [c.args[0], new TextDecoder().decode(c.args[1])]));
+    const layout = writes.filter(([path]) => /layout\.json$/.test(path));
+    assert.ok(layout.length > 0, 'the layout was written');
+    for (const [path, text] of writes) assert.ok(!text.includes('marxy:'), `${path} names a page of the app: ${text}`);
+    assert.deepEqual(JSON.parse(layout.at(-1)[1]).columns.map((c) => c.path), ['/docs/a.md']);
+    const noted = await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'noteRecent').map((c) => c.args[0]));
+    assert.ok(noted.every((a) => !String(a).includes('marxy:')), `Recent heard of a page: ${noted}`);
+  });
+});
+
+test('Run the hue test while it is open brings its tab forward and leaves its trials as they are', async () => {
+  await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
+    const run = () => p.evaluate(() => window.__marxyHandle.commands().find((c) => c.id === 'view.hue-test').run({}));
+    await run();
+    await p.waitForSelector(PRIMARY);
+    await p.click(PRIMARY);
+    await p.waitForSelector('[data-marxy-app-page="hue-test"] .marxy-hue-trial');
+    await p.evaluate((a) => window.__marxyHandle.open(a, { target: 'other' }), '/docs/a.md');
+    await p.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/docs/a.md');
+    await run();
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, HUE);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-marxy-app-page]').length), 1, 'one hue test page');
+    assert.equal(await p.evaluate(() => document.querySelector('[data-marxy-app-page] .marxy-hue-trial') !== null), true, 'its trial is still on screen');
+  });
+});
+
+test('Alt+Left on a part tab of a page moves the tab and does not go Back', async () => {
+  await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
+    await p.evaluate((a) => window.__marxyHandle.open(a), HUE);
+    await p.waitForSelector(PRIMARY);
+    await p.evaluate(() => {
+      const nav = document.createElement('nav');
+      nav.className = 'marxy-pbar';
+      const b = document.createElement('button');
+      b.id = 'probe-tab';
+      b.textContent = 'Sheet';
+      nav.append(b);
+      document.querySelector('[data-marxy-app-page]').prepend(nav);
+      b.focus();
+    });
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForTimeout(300);
+    assert.deepEqual(await pathsShown(p), [HUE]);
+  });
+});
+
+test('Back and Forward step a pane showing an image', async () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64').toString('latin1');
+  await withFrame({ files: { ...files, '/docs/dot.png': png }, open: ['/docs/a.md'] }, async (p) => {
+    await p.evaluate(() => window.__marxyHandle.open('/docs/dot.png'));
+    await p.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/docs/dot.png' && document.querySelector('[data-marxy-viewer]') !== null);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/docs/a.md');
+    await p.keyboard.press('Alt+ArrowRight');
+    await p.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/docs/dot.png');
+  });
+});

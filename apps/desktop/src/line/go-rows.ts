@@ -7,6 +7,7 @@ import { landAtLine } from './go.ts';
 import { fuzzy, referenceQuery, resolveReference } from './refs.ts';
 import type { LineRow } from './rows.ts';
 import { SCOPES } from './scopes.ts';
+import { isAppPage } from '../document/page-address.ts';
 
 const basename = (p: string): string => p.slice(Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')) + 1);
 
@@ -56,7 +57,7 @@ export function tabRows(q: string, here: string | null): LineRow[] {
         group: 'Open',
         title: name,
         marks: m.idx,
-        detail: t.path.startsWith('marxy:') || isUntitled(t.path) ? '' : t.path,
+        detail: isAppPage(t.path) || isUntitled(t.path) ? '' : t.path,
         run: (how) => void handle?.open(t.path, how.beside ? { target: 'other' } : undefined),
         keep: { panel: 'places', arg: { reveal: t.path } },
       },

@@ -3,13 +3,14 @@ import { lineOf } from '@marxy/core';
 import type { AppShell } from '../app.ts';
 import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
+import { isAppPage } from '../document/page-address.ts';
 
 type EditorShell = AppShell & { revealInExternalEditor?(path: string, line?: number): Promise<void> };
 
 /** A file on disk: not the bundled pieces and About, which live at `marxy:` paths. */
 function editablePath(): string | null {
   const path = appHandle()?.currentPath() ?? null;
-  return path && !path.startsWith('marxy:') ? path : null;
+  return path && !isAppPage(path) ? path : null;
 }
 
 /** 1-based: the cursor's line in Source, the reading position's line in Rendered. */

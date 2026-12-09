@@ -31,6 +31,7 @@ import { onTray, trayPieces } from '../../tray/tray.ts';
 import { onChangesSummary } from '../../changes/state.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { btns, ck, empty, h, hint, rd, row, sec, sg, tog } from '../ui.ts';
+import { isAppPage } from '../../document/page-address.ts';
 
 export interface ExportState {
   what: ExportWhat | null;
@@ -115,7 +116,7 @@ function job(ctx: Ctx): Job {
   const doc = ctx.doc();
   // A file a viewer shows as bytes has no store: its path is the pane's.
   const shown = doc?.path ?? ctx.pane()?.path() ?? null;
-  const path = shown !== null && !shown.startsWith('marxy:') ? shown : null;
+  const path = shown !== null && !isAppPage(shown) ? shown : null;
   const store = doc?.store ?? null;
   const kind = path ? kindOf(ctx, path) : null;
   const part = kind?.text ? partOf(ctx, store) : null;

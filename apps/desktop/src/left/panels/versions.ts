@@ -30,6 +30,7 @@ import { VERSIONS_PER_FILE, type ListedVersion, type Listing, type NotKept, type
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { CLEAR_AGES, copiesWords, inAllWords, sizeWords, skippedWords, whenWords, whyWords } from '../versions-model.ts';
 import { btns, empty, h, kv, row, sec, sg } from '../ui.ts';
+import { isAppPage } from '../../document/page-address.ts';
 
 export interface VersionsState {
   /** Bumped by every change to the copies (a keep, a clear, the panel's own acts): the lists are read again. */
@@ -191,7 +192,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const pane = ctx.pane();
   // A file a viewer shows as bytes has no store: its path is the pane's, and its copies are listed all the same.
   const shown = doc?.path ?? pane?.path() ?? null;
-  const path = shown !== null && !shown.startsWith('marxy:') ? shown : null;
+  const path = shown !== null && !isAppPage(shown) ? shown : null;
   if (path === null) {
     body.append(empty(handle.panes().focused.path() === null ? 'Nothing is open. Open a file to see its earlier copies.' : 'Versions belong to a file, and this page is not one. Open a file to see its earlier copies.'));
     return;

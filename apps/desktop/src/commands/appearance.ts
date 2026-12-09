@@ -77,6 +77,15 @@ async function useTheme(ctx: AppContext, name: BundledThemeName): Promise<void> 
   }
 }
 
+/** The hue test: the tab already showing it comes forward with its trials as they are, else it opens in the focused pane. */
+async function openHueTestPage(): Promise<void> {
+  const handle = appHandle();
+  if (!handle) return;
+  const shown = handle.panes().panes.find((p) => p.path() === HUE_TEST_PAGE);
+  if (shown) handle.panes().focus(shown);
+  else await handle.open(HUE_TEST_PAGE);
+}
+
 export function appearanceCommands(): readonly Command[] {
   return [
     ...THEME_COMMANDS.map(
@@ -131,7 +140,7 @@ export function appearanceCommands(): readonly Command[] {
       global: true,
       group: 'view',
       when: () => true,
-      run: async () => appHandle()?.open(HUE_TEST_PAGE),
+      run: async () => openHueTestPage(),
     },
     {
       id: 'view.text-default',
