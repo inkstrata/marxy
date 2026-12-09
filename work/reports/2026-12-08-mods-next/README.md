@@ -7,6 +7,12 @@ A pass, not a build: nothing in `apps/`, `packages/` or `docs/` changes. It star
 Facts below were read from the code at `15daa094` unless they say otherwise. Paths are under `apps/desktop/src/`
 unless they start with a top-level folder.
 
+> **Ruled on 2026-12-08.** "Rulings: all recommended except we are renaming mods to kits." Every recommended answer
+> in section 7 stands, with *kit* for *mod*: the code's `mods/` becomes `kits/` in pull request 886, and an
+> optional kit is switched in `proposals`. #875 and #877 were merged by the owner the same day. Section 8, added
+> after the ruling, triages Notes, Git and Backup for prototyping, as the owner asked next. The text before it is
+> kept as written, with *mod* for *kit*.
+
 ## Bottom line
 
 - **Land what is built before adding to it.** The mod table is on `main` (#874). The rail's order (#875) and the
@@ -318,19 +324,98 @@ tinted tags or pill rows; bytes are the document."
 
 ## 7. Decisions for you
 
-- [ ] **#875 and #877.** Rebase #875 onto `main` and re-review its head (recommended now; any session can do it),
-      then merge both.
-- [ ] **The seven decisions.** The spec's recommended answers, with this pass's amendment: optional mods switch in
-      `proposals`, so the word *mod* stays in code (recommended); or as the spec has them.
-- [ ] **`[strip]`.** Retire it, a setting that does nothing (recommended); or rebuild a kind's tools in the head.
-- [ ] **The Foot's rule.** Siblings the page shows one at a time, and dials (recommended); or let each kind decide.
-- [ ] **The next build.** The pages mechanism with the hue test, then the mod context (recommended).
-- [ ] **The first new mod.** Notes (recommended); History; Binder; Git or Backup as the spec has them.
-- [ ] **Beside the frame.** History's spike, Binder, F27: which may start now, as tracker rows for the night runs or
-      as sessions of their own.
-- [ ] **Commonplace and Read aloud.** Wanted, or not yet.
+Ruled on 2026-12-08; each ruling follows its question in bold. The last two had no recommendation and stay open.
 
-## 8. What this pass did not do
+- [x] **#875 and #877.** Rebase #875 onto `main` and re-review its head (recommended now; any session can do it),
+      then merge both. **Both merged by the owner.**
+- [x] **The seven decisions.** The spec's recommended answers, with this pass's amendment: optional mods switch in
+      `proposals`, so the word *mod* stays in code (recommended); or as the spec has them. **As recommended, but the
+      name is *kit*, in the code too.**
+- [x] **`[strip]`.** Retire it, a setting that does nothing (recommended); or rebuild a kind's tools in the head.
+      **Retire it.**
+- [x] **The Foot's rule.** Siblings the page shows one at a time, and dials (recommended); or let each kind decide.
+      **As recommended.**
+- [x] **The next build.** The pages mechanism with the hue test, then the mod context (recommended). **As
+      recommended.**
+- [x] **The first new mod.** Notes (recommended); History; Binder; Git or Backup as the spec has them. **Notes.**
+- [ ] **Beside the frame.** History's spike, Binder, F27: which may start now, as tracker rows for the night runs or
+      as sessions of their own. *History's spike is in section 8's order; Binder and F27 are open.*
+- [ ] **Commonplace and Read aloud.** Wanted, or not yet.
+- [ ] **Backup's shape** (section 8, added after the ruling). Where the copies go, and Marxy's own things to one
+      file and back (recommended); or the places copied elsewhere, as the spec drew it; or not yet.
+
+## 8. Triage for prototyping: Notes, Git, Backup
+
+Asked on 2026-12-08, after the ruling: "Triage the different ideas for prototyping: Notes, Backup, Git." Each needs a
+different kind of prototype, because each has a different open question.
+
+| | Notes | Git | Backup |
+| --- | --- | --- | --- |
+| The question a prototype answers | Does one kit hold together with a button, a panel, two pages and the Side, on code that exists? | Can Marxy read a repository's history without running anything the repository names? | What is backed up, and to where? |
+| What exists | the notes sidecar (`notes/store.ts`), the tray (`tray/tray.ts`), the reply page; the badge rule allows its count | the spec's drawing (`../2026-12-04-mods/git.png`); Versions' list of copies, which History feeds | the Versions panel's Backup: copies kept per file (5, 20 or 100), kept in Marxy's data folder, export all as a zip, clear older |
+| What blocks it | its two pages wait for the pages mechanism; nothing blocks the rest | the safe way to run git, not yet chosen | your answer |
+| The prototype | code, behind `proposals = { notes = true }`: the button, the panel and the Side first; the pages when the mechanism lands | a spike that ends in a report, as #876 did: which settings each git command reads, on Windows and macOS; git started directly against a Rust reader of the object store | a drawing of the Backup page in the shape you choose |
+| Fences it meets | none | nothing a file holds is run; no network, so no fetch or push | it writes outside the reader's files; a log of what each run copied comes close to "reports what changed" |
+| Size | M: the panel S, the pages with the mechanism | the spike S; History M; the Git kit L | S to M for the recommended shape; L for copying places |
+| Verdict | **prototype first, now** | **spike now, beside the frame; History after the kit context** | **wait for your answer; then draw it** |
+
+### Notes: first, in code
+
+1. A row in the kit table, `notes`, behind the proposal `notes`, off by default. Its button is the ninth, so
+   `Alt+9`, and `rail` moves it. Its badge counts the notes in this file: state the reader made.
+2. The drawer panel, as section 5 has it: every note grouped by file (this file, this place, the rest), then the
+   tray's pieces; `o` goes to the note, `e` edits it, `d` removes it, `y` collects its part, `/` filters.
+3. Going to a note from another file opens that file beside, at the note's lines: the Side.
+4. When the pages mechanism lands: the reply page (`Y`) and the tray (`T`) as real pages, a tab each, with Back.
+5. Export's feed: every note, or a place's, as Markdown.
+
+Steps 1 to 3 need neither the pages mechanism nor the kit context, so they can start at once. What they prove is
+the kit's switch (the ruled amendment: a proposal, not `kits = {}`), its button and badge, its panel and its use of
+the Side, all on stored notes that already follow their lines through edits.
+
+### Git: a spike first, then History
+
+1. **The spike** (S, a report). Which settings `git rev-list`, `git log --format` and `git cat-file blob` consult,
+   with `-c` overrides for those that name programs (`core.fsmonitor`, `core.hooksPath`, diff and text-conversion
+   drivers, `core.pager`), on Git for Windows and on macOS. On macOS, `/usr/bin/git` is a stub that asks to install
+   the command-line tools when they are missing: Marxy must find that out without starting the stub, since nothing
+   it starts may open a prompt. Against that, a Rust reader of the object store: what it costs in size, whether it
+   passes the dependency allow-list and the licence gate, and how long a file with 10,000 commits takes. The report
+   picks one, with its safety argument.
+2. **History** (M), on the spike's answer: a file's commits in Versions after the copies Marxy kept; compare, open as
+   it was, restore as a staged change. Read-only. After the kit context, since it feeds Versions.
+3. **The Git kit** (L): changed files, stage, commit, as the spec drew it. It writes into the repository, so it comes
+   after History, and only if it is still wanted then.
+
+### Backup: your answer first
+
+Marxy already backs up the reader's work in one sense: before a save replaces a file, Versions keeps a copy. The
+spec drew something else, a page that copies places elsewhere. Three shapes:
+
+1. **Where the copies go** (recommended): the copies Marxy keeps can go to a folder you choose, another drive or a
+   synced folder, as well as the data folder. S.
+2. **Marxy's own things** (recommended): settings, notes, pins, sets and looks out to one file and back in, to move
+   to another machine or recover after a reinstall. Reading places (`positions.json`) stay out: they are a record of
+   what was read. S to M.
+3. **The places copied elsewhere** (not recommended): a copier of folders, with mirrors, deletions and conflicts to
+   handle. The system's own backup and git do it better, and it writes far outside the reader's files. L.
+
+The first two make a small Backup page out of the Versions panel's section of that name. Its prototype is a drawing,
+made once you choose.
+
+### The order, with the explorer
+
+The explorer (`../2026-12-08-explorer/`, pull request 885) waits for the same pages mechanism, so the order is:
+
+1. The pages mechanism with the hue test (ruled; tracker F28).
+2. At the same time, Notes' button, panel and Side (F31) and the git spike (S18): neither needs the mechanism.
+3. The kit context (F29). `[strip]` retired (F30) whenever a night run has room.
+4. The explorer's change to the shell, once you have ruled on its decisions; it needs your approval.
+5. The real pages: Notes' reply page and tray, then the explorer's columns in place of the folder page.
+6. History.
+7. Backup, in the shape you choose.
+
+## 9. What this pass did not do
 
 - No code, no prototype, nothing measured. Sizes are guesses on the spec's scale.
 - The git settings that name programs are listed from memory of git's documentation. History's spike checks which
@@ -340,3 +425,6 @@ tinted tags or pill rows; bytes are the document."
 - "Nothing reads `[strip]`" rests on a search of `apps/desktop/src` for the key and its parsed field; the tool
   commands it named (a log's "follow tail", a table's "column stats") still exist and are reached from the Line.
 - Notes and Binder are drawn in words and one sketch only; neither has been put in front of you.
+- The triage (section 8) changed no code either. That `/usr/bin/git` on macOS is a stub which asks to install the
+  command-line tools is from memory, not tried; the Backup panel's facts were read at `1e481bde`
+  (`left/panels/versions.ts`).

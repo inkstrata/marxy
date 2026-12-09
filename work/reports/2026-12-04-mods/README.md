@@ -8,6 +8,13 @@ and `check.mjs` clicks through it and checks what it says. The four pictures are
 `page.mjs` builds this report as one HTML page with the prototype in it. `PLAN.md` is the plan to build
 it, written the same evening when the owner asked for the build; it keeps the build's progress.
 
+> **Ruled on 2026-12-08.** The owner took the recommended answer to each decision in section 11 but one: the
+> name. "Rulings: all recommended except we are renaming mods to kits." The thing this report calls a *mod* is a
+> **kit**: the code's `mods/` becomes `kits/` in pull request 886, and the reader will meet the word as *kit*.
+> The same ruling took the idea pass's amendments (`../2026-12-08-mods-next/`, pull request 881): an optional kit
+> is switched in `proposals`, `[strip]` is retired, and the Foot holds only what a page shows one at a time. Its
+> first new kit is Notes. The text below is kept as it was written, with *mod* for *kit*.
+
 ## Bottom line
 
 - **The idea holds, and most of it is already true.** Every feature Marxy has is a named thing that takes
@@ -423,15 +430,22 @@ Three notes on cost:
 
 ## 11. Decisions for the owner
 
-- [ ] **The name.** *mod* (recommended), *kit*, or another.
-- [ ] **The places.** *Rail, Drawer, Page, Side, Foot* (recommended), or others from section 3.
-- [ ] **Kinds.** Same places, own registry (recommended); or one registry; or leave kinds out of this.
-- [ ] **Real pages.** Pages that are not documents get a tab, Back and beside (recommended); or keep the
-      overlay.
-- [ ] **A panel in the Side.** Bring back a right-hand column for a mod's second panel, for instance
-      Metadata beside Outline: yes; only for mods that need it (recommended); or no.
-- [ ] **When.** Stage 1 now as a structure change; or after the release decision (tracker row R14).
-- [ ] **The first new mod.** Git, Backup, or neither yet.
+Ruled on 2026-12-08; each ruling follows its question in bold.
+
+- [x] **The name.** *mod* (recommended), *kit*, or another. **Kit.**
+- [x] **The places.** *Rail, Drawer, Page, Side, Foot* (recommended), or others from section 3. **As
+      recommended.**
+- [x] **Kinds.** Same places, own registry (recommended); or one registry; or leave kinds out of this. **As
+      recommended.**
+- [x] **Real pages.** Pages that are not documents get a tab, Back and beside (recommended); or keep the
+      overlay. **As recommended.**
+- [x] **A panel in the Side.** Bring back a right-hand column for a mod's second panel, for instance
+      Metadata beside Outline: yes; only for mods that need it (recommended); or no. **As recommended.**
+- [x] **When.** Stage 1 now as a structure change; or after the release decision (tracker row R14). **Now:**
+      stage 1 (#874), the rail's order (#875) and the Foot (#877) landed on 2026-12-08.
+- [x] **The first new mod.** Git, Backup, or neither yet. **Notes**, as the idea pass recommended (pull request
+      881). Git starts as History, after a spike on running git safely, and Backup waits on its questions (that
+      report's triage).
 
 ## 12. What this report did not do
 
