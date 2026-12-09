@@ -138,26 +138,14 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
 
   /** What each slot last showed, and through which store: a new path through the same store is a rename. */
   const last = new Map<number, { path: string | null; store: unknown }>();
-  /** Where each pane was in each document it left from the row or the head (`slot\npath`), for coming back to it. */
-  const places = new Map<string, number>();
   let drawn = '';
 
   const paneAt = (slot: number): FramePane | undefined => panes().panes.find((p) => p.slot === slot);
-  const placeKey = (slot: number, path: string): string => `${slot}\n${path}`;
-
-  /** Notes where `pane` is in what it shows now, before it is moved off it. */
-  function remember(pane: FramePane): void {
-    const path = pane.path();
-    if (path === null || pane.view.viewer()?.binary === true) return;
-    places.set(placeKey(pane.slot, path), pane.view.position().byteOffset);
-  }
 
   async function openAt(pane: FramePane, path: string, how: 'activate' | 'back' | 'forward', tabId?: number, landed?: () => void): Promise<boolean> {
-    remember(pane);
     intend(pane.host, path, how, tabId);
-    const at = places.get(placeKey(pane.slot, path));
+    // No place is passed: the open takes the one the position store keeps for the file, as every other open does.
     await panes().openIn(pane.slot, path, {
-      at,
       onLanded: () => {
         panes().focus(pane);
         landed?.();
