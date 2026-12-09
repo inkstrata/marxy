@@ -40,6 +40,7 @@ export const VIEWER_NAMES: Readonly<Record<PaneViewer['kind'], string>> = {
   media: 'A recording',
   office: 'A document',
   book: 'A book',
+  app: 'A page of Marxy',
 };
 
 export const KIND_NAMES: Readonly<Record<Kind, string>> = {

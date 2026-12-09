@@ -8,7 +8,9 @@ import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { heldEntry, isArchiveEntry } from '../document/entries.ts';
+import { isAppPage } from '../document/page-address.ts';
 import { entryShell, nestedReader } from './archive-entries.ts';
+import { createAppPageViewer } from './app-pages.ts';
 import { createCardViewer } from './card.ts';
 import { bytesChosen } from '../read-as/bytes-choice.ts';
 import { gatherFile, type ViewedFile } from './file.ts';
@@ -41,6 +43,8 @@ const DB_LOG = /\.(sqlite3?|db3?)-(wal|shm)$/i;
 
 export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   const { path } = o;
+  // A page of the app's own is no file: its address picks the page, and nothing is read for it.
+  if (isAppPage(path)) return createAppPageViewer({ path });
   // An archive's entry is held in memory: its viewer reads it from there, and nothing of it names a place on disk.
   const entry = isArchiveEntry(path);
   // An archive's entry is read by the shell's own readers from the archive; a message's attachment or a database's

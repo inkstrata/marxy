@@ -176,8 +176,8 @@ test('the accent: a fence\'s word in Source takes its language\'s colour, at 3 :
 
 test('the hue test runs code trials beside the log and patch ones and reports each kind', async () => {
   await withFrame({ files: FILES, open: ['/r/a.md'] }, async (page) => {
-    await page.evaluate(async () => (await import('/src/frame/hue-test.ts')).openHueTest());
-    await page.click('.marxy-apppage [data-marxy-primary]');
+    await page.evaluate(() => window.__marxyHandle.open('marxy:hue-test'));
+    await page.click('[data-marxy-app-page="hue-test"] [data-marxy-primary]');
     const kinds = [];
     for (let k = 0; k < 18; k++) {
       await page.waitForSelector('.marxy-hue-trial');

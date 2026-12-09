@@ -28,7 +28,8 @@ export function withPaletteListing<T>(fn: () => T): T {
  * dispatcher; the rule the old listeners used, `historyKeyBelongsToEditor`, decides here instead.
  */
 function historyAllowed(): boolean {
-  if (appHandle()?.openDocument() == null) return false;
+  // A page with no text store (an image, a page of the app's own) has a history to step as much as a document has.
+  if (appHandle()?.panes().focused.path() == null) return false;
   if (listing > 0) return true;
   if (paletteIsOpen()) return false;
   const source = document.getElementById('marxy-source');

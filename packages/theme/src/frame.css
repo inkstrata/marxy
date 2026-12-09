@@ -559,6 +559,7 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
   position: fixed; z-index: 30; inset: var(--marxy-frame-tabs, 0px) var(--marxy-frame-right, 0px) 0 var(--marxy-frame-left, 0px); overflow: auto;
   background: var(--marxy-color-bg); color: var(--marxy-color-text); font-family: var(--marxy-face-chrome);
 }
+.marxy-apppage-page { height: 100%; overflow: auto; }
 .marxy-apppage-column { max-width: 760px; margin: 0 auto; padding: 36px 32px 80px; }
 .marxy-apppage-wide { max-width: 980px; }
 .marxy-apppage-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding: 0 12px 0 24px; background: var(--marxy-color-bg); box-shadow: 0 1px 0 var(--marxy-color-rule); }
