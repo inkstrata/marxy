@@ -194,12 +194,12 @@ export const CONFLICT_COPY_NOT_IN_ENCODING = (encoding: string, reason: string):
   ),
 });
 
-// `[strip]` and `[[kind]]` parse warnings of config.toml, shown once.
+// `[[kind]]` parse warnings of config.toml, shown once.
 
 const MAX_SHOWN = 3;
 const FIX = 'fix it in config.toml';
 
-/** The refusal text for one parser warning, or null when it is not about `[strip]` or `[[kind]]`. Said in plain words, not the parser's. */
+/** The refusal text for one parser warning, or null when it is not about `[[kind]]`. Said in plain words, not the parser's. */
 export function configWarningText(warning: string): string | null {
   const rule = /^kind (\d+) (.*)$/.exec(warning);
   if (rule !== null) {
@@ -221,18 +221,11 @@ export function configWarningText(warning: string): string | null {
   const dropped = /^more than (\d+) kind rules; kind (\d+) dropped$/.exec(warning);
   if (dropped !== null) return `[[kind]] rule ${dropped[2]} is dropped, since only ${dropped[1]} rules are read · the first ${dropped[1]} apply · ${FIX}`;
   if (warning.startsWith('kind must be')) return `[[kind]] is not a list of tables, so it is ignored · no kind rules apply · ${FIX}`;
-  if (warning.startsWith('strip must be')) return `[strip] is not a table of kind = [tools], so it is ignored · every strip keeps its default tools · ${FIX}`;
-  let m: RegExpExecArray | null;
-  if ((m = /^strip\.(.+?) is not one of the kinds/.exec(warning)) !== null) return `[strip] ${m[1]} is not a kind, so the entry is ignored · the other entries apply · ${FIX}`;
-  if ((m = /^strip\.(.+?) must be a list of tool names/.exec(warning)) !== null) return `[strip] ${m[1]} is not a list of tool names, so the entry is ignored · the other entries apply · ${FIX}`;
-  if ((m = /^strip\.(.+?): "(.*)" is not a tool/.exec(warning)) !== null) return `[strip] ${m[1]} lists "${m[2]}", which is not a tool, so that tool is left out · the other tools apply · ${FIX}`;
-  if ((m = /^strip\.(.+?): "(.*)" is listed twice/.exec(warning)) !== null) return `[strip] ${m[1]} lists "${m[2]}" twice, so the repeat is left out · the other tools apply · ${FIX}`;
-  if ((m = /^strip\.(.+?) lists more than (\d+) tools/.exec(warning)) !== null) return `[strip] ${m[1]} lists more than ${m[2]} tools, so the rest are left out · the first ${m[2]} apply · ${FIX}`;
   return null;
 }
 
 /**
- * Shows each `[strip]` / `[[kind]]` warning of a config read as a `refused` notice. The same set of warnings read again
+ * Shows each `[[kind]]` warning of a config read as a `refused` notice. The same set of warnings read again
  * (a reload of an unchanged file) shows nothing; a changed set shows afresh; a clean read forgets. Nothing is written.
  */
 export function createConfigWarningReporter(notify: (input: NoticeInput) => unknown = defaultNotify): (warnings: readonly string[]) => void {
@@ -244,7 +237,7 @@ export function createConfigWarningReporter(notify: (input: NoticeInput) => unkn
     shown = signature;
     for (const text of texts.slice(0, MAX_SHOWN)) notify({ kind: 'refused', text });
     if (texts.length > MAX_SHOWN) {
-      notify({ kind: 'refused', text: `${texts.length - MAX_SHOWN} more problems in config.toml, in [strip] or [[kind]] · the rest of config.toml applies · fix them in config.toml, and any still wrong show when it is next read` });
+      notify({ kind: 'refused', text: `${texts.length - MAX_SHOWN} more problems in config.toml, in [[kind]] · the rest of config.toml applies · fix them in config.toml, and any still wrong show when it is next read` });
     }
   };
 }
