@@ -76,8 +76,9 @@ Fable is used only when the owner ticked it in the plan pull request's Decisions
 - `usage` and `gate` take `--job <id>`: `now` (a Marxy run the owner asked for, above) and `research-now` (the research queue's
   "run now" requests) select a profile (any hour,
   5-hour line 60% soft and 70% hard, at most 3 hours; the presence check still applies), and any other job, such as
-  `research-night`, gets the default rules. `now` ignores the weekly reserve and the Friday final sweep and is never refused for a
-  missing reading or the 5-hour hard line; `research-now` keeps all of them. The research queue's calls with `--job research-night` and `--job research-now` land with
+  `research-night`, gets the default rules. `now` ignores the weekly reserve (no `allowancePct`) and the Friday final
+  sweep and is never refused for a missing reading or the 5-hour hard line; `research-now` keeps all of them.
+  The research queue's calls with `--job research-night` and `--job research-now` land with
   ijdio/command-center#41; nothing calls them yet. `research-now` with no usage reading is refused.
 - `auto.mjs run start|end --job <id> --run <run-id>` brackets each job, so the weekly meter's growth during
   runs is counted as the automation's and the rest as the owner's.

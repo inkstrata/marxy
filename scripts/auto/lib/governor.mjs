@@ -167,6 +167,7 @@ export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profi
   out.reservePct = round1(reserve);
   out.headroomPct = round1(headroom);
   if (headroom <= 0 && !prof?.always) return refuse('weekly reserve');
-  out.allowancePct = round1(Math.max(0, out.sweep ? headroom : headroom / slotsUntilReset(now, policy)));
+  // The weekly meter does not size an always run, so it gets no allowance (as when blind).
+  if (!prof?.always) out.allowancePct = round1(out.sweep ? headroom : headroom / slotsUntilReset(now, policy));
   return { ...out, allowed: true, reason: hard ? '5-hour hard line reached: carry-over and reading only' : out.noNewAgents ? '5-hour soft limit: no new agents' : 'ok' };
 }

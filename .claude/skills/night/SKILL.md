@@ -190,9 +190,10 @@ The owner asked in this session for work to start now. Job id `now` everywhere a
 at any hour, the owner's window included, on a 60% soft and 70% hard 5-hour line, for at most 3 hours (`stopAt`).
 A now run always starts: the owner's direct command is never refused. The weekly reserve neither refuses nor stops
 it (`reservePct` and `headroomPct` are information), and with no usage reading it runs blind (at most 2 builders).
-The 5-hour lines pace it: `noNewAgents` from 60%; from 70% builders push drafts, and a run that starts already
-past 70% answers `allowed: true`, `noNewAgents: true`, reason "5-hour hard line reached: carry-over and reading
-only". The Friday final sweep does not apply to it.
+`allowancePct` does not size it (null): builders follow the normal caps, 3, or 2 when blind. The 5-hour lines pace
+it and never refuse it: `noNewAgents` from 60%; from 70% the gate answers `allowed: true`, `noNewAgents: true`,
+reason "5-hour hard line reached: carry-over and reading only". On that reason the run acts as section 1 point 5
+says for a hard stop (builders push drafts, then section 7); on `noNewAgents` it starts nothing new. The Friday final sweep does not apply to it.
 
 - Work as in night mode: carry-over, asks, the week's queue, top-up. No hunt and no intake unless the owner asked.
 - The owner-session rule (section 1, point 6) does not apply: the owner asked, and the session they asked in is

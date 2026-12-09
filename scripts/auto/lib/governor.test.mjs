@@ -82,12 +82,12 @@ test('research-now keeps the weekly reserve, and an unknown profile is the defau
 test('now is always allowed: weekly reserve, no reading and the hard line do not refuse it', () => {
   const at = (u) => decide({ now: la('2026-11-24T15:00:00'), usage: u ?? null, profile: 'now' });
   const over = at(usage({ weekly: 90 }));
-  assert.deepEqual([over.allowed, over.headroomPct < 0, over.allowancePct, over.reservePct], [true, true, 0, 60]);
+  assert.deepEqual([over.allowed, over.headroomPct < 0, over.allowancePct, over.reservePct], [true, true, null, 60]);
   const blind = at(null);
   assert.deepEqual([blind.allowed, blind.blind, blind.stopAt], [true, true, iso('2026-11-24T18:00:00')]);
   const hard = at(usage({ five: 71, resets: iso('2026-11-24T17:00:00') }));
   assert.deepEqual([hard.allowed, hard.noNewAgents, hard.reason], [true, true, '5-hour hard line reached: carry-over and reading only']);
-  // The Friday final sweep (28 Nov is a Saturday; 27 Nov 15:00 is Friday) does not refuse it either.
+  // The Friday final sweep (27 Nov, 19:58, after its stop time) does not refuse it either.
   assert.equal(decide({ now: la('2026-11-27T19:58:00'), usage: null, profile: 'now' }).allowed, true);
 });
 test('research-now keeps refusing on the weekly reserve, a missing reading and the hard line', () => {
