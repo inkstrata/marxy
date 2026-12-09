@@ -1,0 +1,11 @@
+count: 0
+size-pack: 3.01 MiB
+    97 ms  git -c core.fsmonitor=false -c core.pager=cat rev-list HEAD  (10000 lines)
+   109 ms  git -c core.fsmonitor=false -c core.pager=cat log --format=%H%x09%an%x09%at%x09%s HEAD  (10000 lines)
+   121 ms  git -c core.fsmonitor=false -c core.pager=cat log --format=%H%x09%at%x09%s --no-ext-diff --no-textconv -- a.txt  (10000 lines)
+   135 ms  git -c core.fsmonitor=false -c core.pager=cat log --format=%H%x09%at%x09%s --no-ext-diff --no-textconv -- b.txt  (2000 lines)
+    95 ms  git -c core.fsmonitor=false -c core.pager=cat rev-list --count HEAD  (1 lines)
+    65 ms  git -c core.fsmonitor=false -c core.pager=cat cat-file blob HEAD:a.txt  (3 lines)
+78 ms  cat-file --batch of 2000 blobs (one process)
+2129 ms  50 separate cat-file processes (Windows process start dominates)
+temp: /tmp/tmp.6MVQgUD2Cq
