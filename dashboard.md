@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 9, 11:30 PT. Week of 2026-12-04.
+Updated Dec 9, 11:52 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
 - day: day-20261209-0849: queue 3 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: not allowed (weekly reserve) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-day.md))
-- now: now-20261209-0131: queue 6 unstarted, ready rows several, hunt yield 0, stopped: not allowed: weekly reserve (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-now.md))
+- now: now-20261209-1151: queue not read, ready rows not read, hunt yield 0, stopped: not allowed: weekly reserve (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
@@ -76,6 +76,6 @@ none
 - last cleanup macos: 36h ago
 
 ## Budget
-- last usage reading: 3h ago
+- last usage reading: 0m ago
 - automation this week: 42% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
