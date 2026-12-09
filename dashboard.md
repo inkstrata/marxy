@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 14:00 PT. Week of 2026-12-04.
+Updated Dec 9, 14:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -21,6 +21,7 @@ none
 
 ## Changelog
 **2026-12-09**
+- #893 fix(frame): Forward and a reopened tab land at the file's kept place
 - #896 feat(pages): a marxy: address opens a page of the app's own, the hue test first
 - #895 docs(reports): git spike, reading history without running what a repository names
 - #894 refactor(config): retire the [strip] table, key, Settings row and notices
@@ -74,12 +75,12 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: ok, verify failed, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
-- macos: ok, verify ok, 17h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
+- macos: ok, verify ok, 18h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 38h ago
+- last cleanup macos: 39h ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 42% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
