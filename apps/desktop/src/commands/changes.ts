@@ -22,12 +22,13 @@ import { appHandle } from './app-handle.ts';
 import { partRange } from './cursor.ts';
 import { historyCanRedo, historyCanUndo, redoDocumentEdit, undoDocumentEdit } from './edits.ts';
 import type { AppContext, Command } from './registry.ts';
+import { isAppPage } from '../document/page-address.ts';
 
 const ready = (): boolean => appHandle()?.selection.cursorReady() === true;
 const hasPart = (ctx: AppContext): boolean => ready() && partRange(ctx.selection) !== null;
 
 /** A document a change may be staged on: open, a file or a scratch, not one of Marxy's own pages. */
-const changeable = (ctx: AppContext): boolean => ctx.document !== null && !ctx.document.snapshot().path.startsWith('marxy:');
+const changeable = (ctx: AppContext): boolean => ctx.document !== null && !isAppPage(ctx.document.snapshot().path);
 
 /** The run of sibling blocks the cursor is on: a part, or a run of them. Null for a section or no cursor. */
 function blocksOf(ctx: AppContext): { first: Block; last: Block } | null {

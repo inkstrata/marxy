@@ -6,6 +6,7 @@ import type { DocumentStore } from './document/store.ts';
 import { entryRefusal, isArchiveEntry } from './document/entries.ts';
 import { documentName, isUntitled } from './document/untitled.ts';
 import { ensureNoticesRegion, focusedPane, noticeLine, notify, placeNotice, removeNotice, SOURCE_HELD_APART } from './notices/index.ts';
+import { isAppPage } from './document/page-address.ts';
 
 export type SaveResult = 'saved' | 'unchanged' | 'cancelled' | 'failed';
 
@@ -35,7 +36,7 @@ function shellErrorMessage(err: unknown, fallback: string): string {
 }
 
 function readOnlyNoticeName(path: string): string {
-  if (path.startsWith('marxy:')) return basename(path) || 'about.md';
+  if (isAppPage(path)) return basename(path) || 'about.md';
   return basename(path);
 }
 
@@ -103,7 +104,7 @@ export async function save(
     path = picked;
   }
 
-  if (path.startsWith('marxy:')) {
+  if (isAppPage(path)) {
     notify({
       kind: 'refused',
       text: `${readOnlyNoticeName(path)} is part of Marxy and cannot be saved · nothing was written · Save as… to keep a copy.`,

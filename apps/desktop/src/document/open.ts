@@ -50,6 +50,7 @@ import { openDocumentStore, openUntitledStore, parserOfPath, type DocumentSnapsh
 import { readCertificates } from '@marxy/core/src/viewer/cert.ts';
 import { guardSaveAsDialog } from './save-as-guard.ts';
 import { documentName, isUntitled } from './untitled.ts';
+import { isAppPage } from './page-address.ts';
 import { editsOnlyInSource, entryGone, entryLine, entrySignals, heldEntry, isArchiveEntry, LINES_READ_ONLY_WORDS, readOnlyStore } from './entries.ts';
 
 /**
@@ -567,6 +568,11 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   ): Promise<RenderEvidence> {
     readStamp = null;
     settled = null;
+    // A page of the app's own is no file: nothing is read, detected, marked opened or watched for it.
+    if (isAppPage(file)) {
+      claimedOpen = null;
+      return showViewerFor(file, null, at);
+    }
     // A file that opens in Source loads Source's code while the file is read, not after it.
     // A `[[kind]]` rule's `read` is known once the kind is decided, below; Source's code is warmed on the type's default.
     if (landingModeForPath(file) === 'source') view.warmSource(file);
@@ -894,9 +900,9 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
         for (const follow of [...followers]) follow(null);
       },
     });
-    if (ownsTitle()) document.title = `${file.split('/').pop()} — Marxy`;
+    if (ownsTitle()) document.title = `${documentName(file)} — Marxy`;
     // An entry is in memory, and nothing on disk changes it.
-    if (!isArchiveEntry(file)) void watchViewer(file);
+    if (!isArchiveEntry(file) && !isAppPage(file)) void watchViewer(file);
     return evidence;
   }
 
@@ -999,7 +1005,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
 
   /** A viewer's folder is held at idle, after its decoders have had the thread; nothing in the viewer waits for the index. */
   function holdViewerFolder(file: string): void {
-    if (isUntitled(file)) return;
+    if (isUntitled(file) || isAppPage(file)) return;
     void whenIdle(async () => holdFolder(file)).catch(() => undefined);
   }
 
@@ -1089,7 +1095,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     try {
       await readAndShow(file, at, chunks.promise, scratch, again && detected !== null ? 'keep' : 'now');
       chunks.release();
-      if (!isUntitled(file) && !isArchiveEntry(file)) {
+      if (!isUntitled(file) && !isArchiveEntry(file) && !isAppPage(file)) {
         persistence.trackOpen(file, () => index.rootFor(file));
         // Not for a reload of what is already open: the list is of what the reader opened.
         if (!again) void shell.noteRecent?.(file);

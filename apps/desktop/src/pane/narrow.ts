@@ -79,7 +79,7 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
       if (stays.path() !== null && isTransient(stays.path()!)) {
         declined = true;
         notify(
-          { kind: 'info', text: 'Both documents here are unsaved scratch pages with no other copy, so Marxy keeps them side by side, narrow. Widen the window or close one.' },
+          { kind: 'info', text: 'Both documents here are scratch pages or pages of Marxy, with no other copy, so Marxy keeps them side by side, narrow. Widen the window or close one.' },
           { pane: stays.host },
         );
         return;

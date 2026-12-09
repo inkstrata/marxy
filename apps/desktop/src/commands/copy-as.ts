@@ -26,6 +26,7 @@ import { appHandle } from './app-handle.ts';
 import { writeCopy } from './copy-write.ts';
 import { inFindField, paletteIsOpen } from './paste.ts';
 import type { AppContext, Command } from './registry.ts';
+import { isAppPage } from '../document/page-address.ts';
 
 /** Where the pointer last was, in viewport coordinates: one object written per event, nothing else (bind.ts feeds it). */
 let pointer: { readonly x: number; readonly y: number } | null = null;
@@ -54,7 +55,7 @@ function inSourceMode(): boolean {
 
 const pathOfOpen = (): string | undefined => {
   const path = appHandle()?.currentPath() ?? null;
-  return path === null || (isUntitled(path) || path.startsWith('marxy:')) ? undefined : path;
+  return path === null || (isUntitled(path) || isAppPage(path)) ? undefined : path;
 };
 
 /** Source: the selected text exactly as the editor holds it (its own line endings), else the whole file. */

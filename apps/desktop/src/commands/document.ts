@@ -16,6 +16,7 @@ import { clearDiskChangedChooseNotices } from '../notices/disk.ts';
 import { SOURCE_HELD_APART } from '../notices/index.ts';
 import { forkOpenDocument, newFile, newFileHere, openFilePath } from '../document/new-file.ts';
 import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
+import { isAppPage } from '../document/page-address.ts';
 
 export { attachDocumentEdits } from './edits.ts';
 
@@ -73,7 +74,7 @@ export function wireArticle(
 /** Save needs a real file: an open document whose path is not one of Marxy's own pages. */
 function canSaveOpenDocument(ctx: AppContext): boolean {
   const store = ctx.document;
-  return store !== null && !store.snapshot().path.startsWith('marxy:');
+  return store !== null && !isAppPage(store.snapshot().path);
 }
 
 /** A change on disk is waiting over unsaved edits for the reader to choose: the store holds it. */
