@@ -171,7 +171,7 @@ export interface RenderedView {
    */
   show(
     store: DocumentStore,
-    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; source?: boolean; viewer?: PaneViewer },
+    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; aborted?: () => boolean; source?: boolean; viewer?: PaneViewer },
   ): Promise<RenderEvidence>;
   /**
    * A file that is not a text buffer: `viewer` draws Read and Source in the pane's viewer mount, and there is
@@ -2844,7 +2844,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /** The render half of an open: the store's snapshot into the article through the `render` mark. */
   async function show(
     next: DocumentStore,
-    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; source?: boolean; viewer?: PaneViewer },
+    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; aborted?: () => boolean; source?: boolean; viewer?: PaneViewer },
   ): Promise<RenderEvidence> {
     if (store !== null || viewer !== null) clear(true);
     pageStale = false;
@@ -2862,7 +2862,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // The parse is read through the snapshot only where the page needs it: a reading is set from the bytes alone, and a
     // store that left its parse for later (open.ts) is not made to make it here.
     let tree: Pick<DocumentSnapshot, 'ast' | 'nodeMap'> = opened;
-    const abandoned = (): boolean => store !== next;
+    const abandoned = (): boolean => store !== next || opts?.aborted?.() === true;
     // A large document beside another pane: rendered, then parsed into the inert body, in slices. A document
     // the sliced render declines (raw HTML left open) is rendered whole, as ever.
     const slicedPolicy = trust.policyFor(file);

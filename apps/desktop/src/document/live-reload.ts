@@ -60,6 +60,13 @@ export interface DocumentWatch {
    * write right after it is seen.
    */
   moved(): Promise<void>;
+  /** Whether the folder is being watched now: false when it could not be watched, so nothing tells the page of a change. */
+  live(): boolean;
+  /**
+   * Reads the file as a watch event for it would and reloads the page if disk differs from it: what happened to the file
+   * between the open's read and this watch is otherwise never heard. For a caller already on the view's queue.
+   */
+  catchUp(): Promise<void>;
 }
 
 /**
@@ -550,5 +557,11 @@ export async function watchDocument(
 
   moving = watchFolderOf(watchedPath);
   await moving;
-  return { close, moved: () => moving };
+  return {
+    close,
+    moved: () => moving,
+    live: () => current !== null,
+    // Run directly, never queued: the caller is on the view's queue already (an open that has just started this watch).
+    catchUp: () => handleDocumentWatch([{ kind: 'modified', path: store.snapshot().path }]),
+  };
 }

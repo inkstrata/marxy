@@ -4,7 +4,7 @@
 // `createOpenPath` returns, never module state, so a second app instance in one page starts clean.
 // Every edit, save and fold of the open document goes through its store here.
 import { keepBeforeOverwrite } from '../versions/recorder.ts';
-import { KIND_HEAD_BYTES, lastChunkedParse, parseMarkdownChunked, slicesWithin, type Buffer, type Document, type DetectResult, type KindRule, readsAsPage } from '@marxy/core';
+import { Abandoned, KIND_HEAD_BYTES, lastChunkedParse, parseMarkdownChunked, slicesWithin, type Buffer, type Document, type DetectResult, type KindRule, readsAsPage } from '@marxy/core';
 import { detectFileKind, emptyKindsEnvelope, ruleReadFor, type KindsEnvelope } from '@marxy/core/src/kind/show-as.ts';
 import { fileTypeFor, nameTypeOf, noteContent, noteSniffed, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { setsPlainReading } from '@marxy/core/src/reading/index.ts';
@@ -59,6 +59,10 @@ import { editsOnlyInSource, entryGone, entryLine, entrySignals, heldEntry, isArc
  * `onCommitted` (a pane's `open` only) runs once the open goes ahead, before anything is read or shown, and
  * on the same terms (never on a Dismiss): state that must not lag the page across its awaits, such as a link
  * history, is set there.
+ * `reread` asks for the file to be read again even when it is the settled, clean document on screen: a choice that changes how
+ * a file is read (its kind or its source reading) is applied by opening it again.
+ * `onGivenUp` runs instead of `onLanded` when the open went ahead (`onCommitted` ran) and was then stopped because a newer open
+ * was asked for: what `onCommitted` recorded for a page that was never shown is undone there.
  * `scratch` is what a scratch path (`untitled.ts`) opens: the bytes the document was born with, and a label
  * for its window title, and `saveIn`, the folder its Save As opens in (*New file here*). A scratch path another pane
  * already shows needs none.
@@ -67,6 +71,8 @@ export interface OpenOptions {
   readonly at?: number;
   readonly onLanded?: () => void;
   readonly onCommitted?: () => void;
+  readonly reread?: boolean;
+  readonly onGivenUp?: () => void;
   readonly scratch?: { readonly bytes: Uint8Array; readonly label?: string; readonly saveIn?: string };
 }
 
@@ -193,12 +199,16 @@ const SLICED_BYTES = 64 * 1024;
  */
 const SLICED_ALONE_BYTES = 256 * 1024;
 
+/** A file's size and times: what says it may have changed. */
+type FileStamp = { size: number; mtimeMs: number; createdMs?: number };
+const sameStamp = (a: FileStamp, b: FileStamp): boolean => a.size === b.size && a.mtimeMs === b.mtimeMs && a.createdMs === b.createdMs;
+
 /**
  * The file's size and times when its store was kept warm. A return compares them with the file's now: a change whose
  * watch event has not arrived yet (the safety poll runs every two seconds, and is all a network or synced folder may
  * get) is read on return, not shown stale until the event.
  */
-const keptStat = new WeakMap<DocumentStore, Promise<{ size: number; mtimeMs: number; createdMs?: number } | null>>();
+const keptStat = new WeakMap<DocumentStore, Promise<FileStamp | null>>();
 
 /** What the reader decided about kinds, read as a file opens: the `[[kind]]` rules and `kinds.json`. */
 interface KindInputs {
@@ -229,6 +239,27 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   /** Where the reader was in a viewer whose file was renamed on disk, for the page opened at its new name. */
   let carriedPlace: ViewerPlace | undefined;
   let closed = false;
+  /**
+   * The opens asked for so far, and the number of the open that is running (0 when none can be given up). An open stops at
+   * its next slice once a newer one was asked for: the reader has moved on, and the newer open waits on its queue place.
+   */
+  let asked = 0;
+  let running = 0;
+  const newerAsked = (): boolean => running !== 0 && asked > running;
+  /**
+   * The file's size and times as the open's read began, and for which file: the watch compares them with the file's
+   * when it starts, so a change made while the page was being made is not missed.
+   */
+  let readStamp: { file: string; stat: Promise<FileStamp | null> } | null = null;
+  /**
+   * The store whose open finished with its folder watched: a repeat open of its file has nothing to read unless the file's
+   * size or times moved since `settledStamp`, and then reads it through `settledWatch`.
+   */
+  let settled: DocumentStore | null = null;
+  let settledStamp: FileStamp | null = null;
+  let settledWatch: DocumentWatch | null = null;
+  /** The open that ran last was stopped for a newer one. */
+  let gaveUp = false;
   /** What the open scratch document is called in the window title, if it was given a name. */
   let scratchLabel: string | undefined;
   /** The folder the open scratch document's Save As opens in, if it was made for one. */
@@ -391,6 +422,8 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   function teardownDocument(keepSourceShowing = false, keep = false): void {
     view.clear(keepSourceShowing);
     viewing = null;
+    settled = null;
+    settledWatch = null;
     viewerWatch?.close();
     viewerWatch = null;
     // The store goes with its page: a transition still queued on it is refused, not applied elsewhere.
@@ -413,10 +446,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   }
 
   /** The file's size and times, or null. A shell without `stat` (a stand-in) gives null, and a return then reads the file. */
-  const statOf = (path: string): Promise<{ size: number; mtimeMs: number; createdMs?: number } | null> =>
-    Promise.resolve()
-      .then(() => shell.stat(path))
-      .catch(() => null);
+  const statOf = (path: string): Promise<FileStamp | null> => {
+    // Called at once, not a turn later: the stamp of a read is taken before the read is asked for.
+    try {
+      return Promise.resolve(shell.stat(path)).catch(() => null);
+    } catch {
+      return Promise.resolve(null);
+    }
+  };
 
   /** Whether `file` may differ from what its warm store holds: its size or times moved since the store was kept, or are unknown. */
   async function movedOnDisk(store: DocumentStore, file: string): Promise<boolean> {
@@ -528,6 +565,8 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     scratch?: OpenOptions['scratch'],
     kind: 'now' | 'keep' | 'launch' = 'now',
   ): Promise<RenderEvidence> {
+    readStamp = null;
+    settled = null;
     // A file that opens in Source loads Source's code while the file is read, not after it.
     // A `[[kind]]` rule's `read` is known once the kind is decided, below; Source's code is warmed on the type's default.
     if (landingModeForPath(file) === 'source') view.warmSource(file);
@@ -578,6 +617,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       // What the head says the file is is read beside the file, not after it, and corrects its name before the kind,
       // the mode and the parse are decided. Without the shell's detection, or when it fails, the name alone decides.
       const detecting = shell.detectFiles?.([file]).then((found) => found[0] ?? null, () => null);
+      // Taken before the read, so a file rewritten while the page is made differs from it when the watch starts.
+      const stamping = statOf(file);
+      readStamp = { file, stat: stamping };
+      // The stamp comes back before the read goes out: a write between the two would be neither in the bytes nor in the stamp.
+      const readFileAfterStamp = async (): Promise<Uint8Array> => {
+        await stamping;
+        return shell.readFile(file);
+      };
       // A name that says binary, or says nothing, waits for the head first: bytes that are not text are never read whole
       // (a 2 GB file opens at once), and open as a page of the app's own. A certificate is PEM text or DER bytes: its head says which.
       const named = nameTypeOf(file);
@@ -589,12 +636,12 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
           await applying;
           return showViewerFor(file, signals, at);
         }
-        bytes = await shell.readFile(file);
+        bytes = await readFileAfterStamp();
       } else if (!detecting && named?.kind === 'binary') {
         await applying;
         return showViewerFor(file, null, at);
       } else {
-        bytes = await shell.readFile(file);
+        bytes = await readFileAfterStamp();
         if (detecting) noteContent(file, (signals = await detecting));
       }
       // Text that is not UTF-8 is read as its BOM, a guess or the reader's choice says: the store holds it as UTF-8.
@@ -645,6 +692,8 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // A store another pane holds is parsed only when it never was: Markdown read as lines and then asked to be shown
     // rendered (Show rendered) is parsed here in slices and handed to it, as its page would otherwise parse it whole.
     // This pane's own store, held by no other, closes with this open: the file is parsed for the store made in its place.
+    // Nothing of this page is made for an open the reader has already asked past.
+    if (newerAsked()) throw new Abandoned();
     const heldNow = deps.stores?.held(file) ?? null;
     const holding = heldNow && !(heldNow === current && (deps.stores?.views(heldNow) ?? 0) <= 1) ? heldNow : null;
     if (
@@ -655,10 +704,10 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       !(await kindAhead().then((ahead) => plainRead(ahead) || readsAsPage(file, ahead)))
     ) {
       const parsing = holding ? holding.snapshot().buffer.bytes : bytes;
-      const large0 = await parseLarge(parsing, file, () => closed);
+      const large0 = await parseLarge(parsing, file, () => closed || newerAsked());
       const ast = large0.ast;
       parsedAs = large0.as;
-      const made = { ast, nodeMap: await buildNodeMapInSlices(ast, yieldToEventLoop, undefined, () => closed) };
+      const made = { ast, nodeMap: await buildNodeMapInSlices(ast, yieldToEventLoop, undefined, () => closed || newerAsked()) };
       if (closed) throw new Error('closed while the document was read');
       if (!holding) preparsed = made;
       else if (!holding.parsed()) holding.takeParse(parsing, made);
@@ -731,6 +780,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       at: lands,
       start,
       sliced: slices,
+      aborted: newerAsked,
       source: opensInSource,
       viewer: textViewer,
       onMounted: () => {
@@ -980,13 +1030,39 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     if (!inSource && !openedInSource) view.showRenderedChrome();
     if (!scratch) {
       await config.offerThemeDocument(file);
-      if (current) await watches.watch(current);
+      if (current) await startWatch(current, file);
     }
     await refreshTitle();
   }
 
+  /**
+   * The store's watch starts, and the file is compared with the read the page was made from: a change made while the page
+   * was being made happened before any event could be heard, and is read now as an event for it would be. A store with
+   * no stamp (taken from the registry, or a shell with no `stat`) was checked another way, or cannot be.
+   */
+  async function startWatch(store: DocumentStore, file: string): Promise<void> {
+    const watch = await watches.watch(store);
+    const stamped = readStamp?.file === file ? readStamp : null;
+    readStamp = null;
+    let shown: FileStamp | null = null;
+    if (current === store) {
+      const now = await statOf(file);
+      const then = stamped ? await stamped.stat : now;
+      if (then && now && !sameStamp(then, now)) {
+        await watch.catchUp().catch((e: unknown) => console.warn(`marxy: the change to ${file} made while it opened was not read: ${String(e)}`));
+      }
+      shown = now;
+    }
+    if (current === store && watch.live()) {
+      settled = store;
+      settledStamp = shown;
+      settledWatch = watch;
+    }
+  }
+
   async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true): Promise<void> {
     if (closed) return;
+    gaveUp = false;
     keepLeaving = keep;
     const openPath = currentPath();
     // A scratch document asked for again, with no bytes to open it from: it is already here, and nothing
@@ -1006,6 +1082,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       view.landOn(at);
       return;
     }
+    const before = { current, viewing };
     const chunks = gate();
     // Until this open ends, a mode press is dropped: it meant the page the reader was looking at.
     const endOpen = view.beginOpen();
@@ -1031,6 +1108,17 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       // Nothing of the last document may outlive the page that showed it.
       if (claimedOpen && claimedOpen !== current) release(claimedOpen);
       claimedOpen = null;
+      // Given up for a newer open: that page is the one the reader asked for, and no failure is shown for this one. Where
+      // nothing was replaced yet, the page that was on screen stays until the newer open puts its own in its place.
+      if (e instanceof Abandoned && newerAsked()) {
+        gaveUp = true;
+        if (current !== before.current || viewing !== before.viewing) {
+          teardownDocument(false, keepLeaving && file !== currentPath());
+          detected = null;
+          setPaneKind(doc.closest('section.marxy-pane'), null);
+        }
+        return;
+      }
       teardownDocument(false, keepLeaving && file !== currentPath());
       detected = null;
       setPaneKind(doc.closest('section.marxy-pane'), null);
@@ -1041,17 +1129,63 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     }
   }
 
+  /** The open document's open ended with its folder watched and nothing unsaved or waiting on the reader: disk and page agree. */
+  function isSettledAndClean(): boolean {
+    return current !== null && settled === current && view.document() !== null && !hasUnsavedChanges() && current.conflict() === null;
+  }
+
+  /**
+   * Whether the settled page is still what the file holds. The watch says so when it hears of a change, but its event can be
+   * late (a network or synced folder is polled every two seconds): the file's size and times are compared with the ones the
+   * page was made under, and a change is read now, as that event would. False when that cannot be told (no `stat`).
+   */
+  async function stillCurrent(file: string): Promise<boolean> {
+    const then = settledStamp;
+    const watch = settledWatch;
+    if (!then || !watch) return false;
+    const now = await statOf(file);
+    if (!now) return false;
+    if (!sameStamp(then, now)) {
+      await watch.catchUp();
+      settledStamp = now;
+    }
+    return true;
+  }
+
   function open(file: string, opts?: OpenOptions): Promise<void> {
-    const run = () =>
-      serially(async () => {
+    const run = () => {
+      // A scratch document is made from bytes already in hand, and its callers wait for it to land: it is never given up.
+      const ticket = ++asked;
+      const givenUp = (): boolean => !opts?.scratch && ticket < asked;
+      return serially(async () => {
+        // Asked past while it waited for the open before it: the reader never saw this one, and nothing is read for it.
+        if (givenUp()) return;
         // The document already on screen, asked for again with nowhere to go (a second launch, Finder, a
         // drag, the palette on the current document): reading it back from disk would drop unsaved edits.
         if (file === currentPath() && opts?.at === undefined && hasUnsavedChanges()) return;
+        // Settled, clean and watched, its page is what the file holds: nothing is read or parsed again.
+        if (file === currentPath() && opts?.at === undefined && !opts?.scratch && !opts?.reread && isSettledAndClean() && (await stillCurrent(file))) {
+          opts?.onCommitted?.();
+          opts?.onLanded?.();
+          return;
+        }
         opts?.onCommitted?.();
-        await openReplacing(file, opts?.at, opts?.scratch);
+        running = opts?.scratch ? 0 : ticket;
+        try {
+          await openReplacing(file, opts?.at, opts?.scratch);
+        } finally {
+          running = 0;
+        }
+        // Stopped for a newer open: what was recorded for it is undone, and it never lands.
+        if (gaveUp) {
+          gaveUp = false;
+          opts?.onGivenUp?.();
+          return;
+        }
         // Only once `file` is on screen: after a confirmed "Save and open" too, never on the old document.
         if (currentPath() === file) opts?.onLanded?.();
       });
+    };
     // Another document over unsaved edits asks first (save / discard / dismiss), as a close does. Moving
     // within the open document, or opening with nothing unsaved, goes straight through.
     // Only this pane's unsaved edits ask, and the notice names, sits in and saves this pane's
