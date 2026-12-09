@@ -423,7 +423,6 @@ once. A changed row has a dot that resets it.
 | Source | Show whitespace | `show_whitespace` | on / off (off) |
 | Source | Column guide | `column_guide` | Per file, On, Off (Per file; column 80 or `.editorconfig`) |
 | Content types | How folders are read | `kind` | `[[kind]]` rules: `glob`, `is`, `read` |
-| Content types | Tools a kind shows | `strip` | `[strip]` table, at most four tools per kind |
 | Accessibility | Contrast | `contrast` | System, More, Normal (System) |
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |

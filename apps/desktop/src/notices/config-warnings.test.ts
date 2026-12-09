@@ -1,4 +1,4 @@
-// a malformed [strip] or [[kind]] reaches the reader once, as a refusal naming the rule; a good config says nothing.
+// a malformed [[kind]] reaches the reader once, as a refusal naming the rule; a good config says nothing.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseConfig } from '@marxy/theme/src/config.ts';
@@ -18,13 +18,10 @@ test('a bad [[kind]] rule shows one refusal that names the rule', () => {
   assert.match(h.shown[0]!.text, /^\[\[kind\]\] rule 2 has no glob, so it is skipped · the other rules apply · fix it in config\.toml$/);
 });
 
-test('a bad [strip] entry shows one refusal that names the entry', () => {
+test('a leftover [strip] table, retired, says nothing', () => {
   const h = harness();
   h.report(warningsOf('[strip]\nreport = ["outline", "nope"]\n'));
-  assert.equal(h.shown.length, 1);
-  assert.equal(h.shown[0]!.kind, 'refused');
-  assert.match(h.shown[0]!.text, /^\[strip\] report lists "nope", which is not a tool, so that tool is left out · the other tools apply/);
-  assert.match(h.shown[0]!.text, /fix it in config\.toml/);
+  assert.deepEqual(h.shown, []);
 });
 
 test('a good config shows nothing', () => {
@@ -35,11 +32,11 @@ test('a good config shows nothing', () => {
 
 test('a reload of an unchanged file does not repeat the warning; a changed one does', () => {
   const h = harness();
-  const bad = warningsOf('[strip]\nreport = ["nope"]\n');
+  const bad = warningsOf('[[kind]]\nis = "report"\n');
   h.report(bad);
   h.report(bad);
   assert.equal(h.shown.length, 1);
-  h.report(warningsOf('[strip]\ncode = ["nope"]\n'));
+  h.report(warningsOf('[[kind]]\nglob = "a"\n'));
   assert.equal(h.shown.length, 2);
   h.report([]);
   h.report(bad);
@@ -48,17 +45,17 @@ test('a reload of an unchanged file does not repeat the warning; a changed one d
 
 test('more than three problems show three, then one count that says where the rest are', () => {
   const h = harness();
-  h.report(warningsOf('[strip]\nreport = ["a", "b", "c", "d", "e"]\n'));
+  h.report(warningsOf('[[kind]]\nis = "a"\n'.repeat(5)));
   assert.equal(h.shown.length, 4);
-  assert.match(h.shown[3]!.text, /^2 more problems in config\.toml, in \[strip\] or \[\[kind\]\] · /);
+  assert.match(h.shown[3]!.text, /^2 more problems in config\.toml, in \[\[kind\]\] · /);
 });
 
 test('each parser warning reads as plain words, with no parser semicolons', () => {
   const all = warningsOf(
-    '[[kind]]\nglob = "a"\nis = "nope"\n[[kind]]\nglob = "rel/x"\nis = "log"\n[[kind]]\nglob = "**/x"\nis = "log"\nread = "yes"\n' +
-      '[strip]\nreport = ["outline", "outline", "x"]\nzzz = ["outline"]\ncode = "no"\n',
+    '[[kind]]\nglob = "a"\nis = "nope"\n[[kind]]\nglob = "rel/x"\nis = "log"\n[[kind]]\nglob = "**/x"\nis = "log"\nread = "yes"\n',
   );
   const texts = all.map((w) => configWarningText(w));
+  assert.ok(texts.length >= 3);
   for (const t of texts) {
     assert.ok(t !== null);
     assert.doesNotMatch(t, /; |skipped.*skipped/);

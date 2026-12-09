@@ -1,4 +1,4 @@
-// The wiring: a malformed [[kind]] or [strip] in config.toml reaches the reader as a refusal through the real
+// The wiring: a malformed [[kind]] in config.toml reaches the reader as a refusal through the real
 // launch (theme/app-config.ts) and through the strip's own re-read (workspace/kind-chip.ts), not only through the reporter.
 // The real app over the memory shell, in WebKit (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
@@ -32,7 +32,7 @@ const refusals = (page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('.marxy-notice[data-notice-kind="refused"]')]
       .map((n) => n.textContent.trim())
-      .filter((t) => /config\.toml/.test(t) && /\[\[kind\]\]|\[strip\]/.test(t)),
+      .filter((t) => /config\.toml/.test(t) && /\[\[kind\]\]/.test(t)),
   );
 
 test('launch: a malformed [[kind]] rule is shown as a refusal that names the rule and the file', async () => {
@@ -41,14 +41,5 @@ test('launch: a malformed [[kind]] rule is shown as a refusal that names the rul
     const shown = await refusals(page);
     assert.equal(shown.length, 1, shown.join(' | '));
     assert.match(shown[0], /\[\[kind\]\] rule 2/);
-  });
-});
-
-test('launch: a malformed [strip] entry is shown as a refusal that names the entry', async () => {
-  await withPage('[strip]\nreport = ["outline", "nope"]\n', async (page) => {
-    await page.waitForFunction(() => document.querySelector('.marxy-notice[data-notice-kind="refused"]') !== null);
-    const shown = await refusals(page);
-    assert.equal(shown.length, 1, shown.join(' | '));
-    assert.match(shown[0], /\[strip\] report/);
   });
 });
