@@ -1,4 +1,4 @@
-// The left section: a rail of the mods' buttons (mods/registry.ts: eight panels in four groups, Look and Settings at its
+// The left section: a rail of the kits' buttons (kits/registry.ts: eight panels in four groups, Look and Settings at its
 // foot), and a drawer that shows one panel in one frame (head, top, body, and a foot that is the verb bar of the row under the
 // panel cursor). The panel cursor has the page's keys; panels add no key listeners of their own. Contract:
 // The frame (frame/frame.ts) places the rail and drawer; this draws them.
@@ -10,9 +10,9 @@ import { anchorBelow, openMenu } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
-import { modKey, onRail, railGroups } from '../mods/rail.ts';
-import { modName, modOf, railMods } from '../mods/registry.ts';
-import type { ModDef } from '../mods/types.ts';
+import { kitKey, onRail, railGroups } from '../kits/rail.ts';
+import { kitName, kitOf, railKits } from '../kits/registry.ts';
+import type { KitDef } from '../kits/types.ts';
 import { CARD_PANEL, addPanelCommands } from './registry.ts';
 import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEvent, RowOptions, Verb } from './types.ts';
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
@@ -103,9 +103,9 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     clearTimeout(restTimer);
     tip.hidden = true;
   };
-  const showTip = (b: HTMLElement, m: ModDef): void => {
+  const showTip = (b: HTMLElement, m: KitDef): void => {
     clearTimeout(restTimer);
-    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', chordText(modKey(m) ?? ''))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
+    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', chordText(kitKey(m) ?? ''))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
     const r = b.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 6)}px`;
     tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
@@ -120,7 +120,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   rail.addEventListener('scroll', hideTip, { passive: true });
   rail.addEventListener('pointerenter', onRailEnter);
   rail.addEventListener('pointerleave', onRailLeave);
-  const railButton = (m: ModDef, glyph: NonNullable<ModDef['rail']>['glyph'], run: () => void): HTMLButtonElement => {
+  const railButton = (m: KitDef, glyph: NonNullable<KitDef['rail']>['glyph'], run: () => void): HTMLButtonElement => {
     const b = h('button', 'marxy-l-rb');
     b.type = 'button';
     b.dataset.marxyLeft = m.id;
@@ -159,16 +159,16 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       badgeKeys.set(id, key);
       b.querySelector('.marxy-l-badge')?.remove();
       if (!mark) {
-        b.setAttribute('aria-label', modName(id));
+        b.setAttribute('aria-label', kitName(id));
         continue;
       }
       const dot = !mark.text;
       b.append(h('span', `marxy-l-badge marxy-l-${mark.tone ?? 'faint'}${dot ? ' marxy-l-dot' : ''}`, dot ? '' : mark.text));
-      b.setAttribute('aria-label', `${modName(id)}, ${mark.say}`);
+      b.setAttribute('aria-label', `${kitName(id)}, ${mark.say}`);
     }
   }
   /** A rail button's press: a panel shows (or, shown, shuts to the rail), a branch toggles in the drawer, Look opens the Studio. */
-  const pressOf = (m: ModDef): (() => void) => {
+  const pressOf = (m: KitDef): (() => void) => {
     if (m.branch) return () => view.toggleExtra(m.id as ExtraId, true);
     if (!m.panel) return () => void m.open?.();
     const id = m.id as PanelId;
@@ -185,12 +185,12 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     railButtons.clear();
     badgeKeys.clear();
     rail.replaceChildren();
-    for (const { mod, gap } of railGroups()) {
+    for (const { kit, gap } of railGroups()) {
       if (gap) rail.append(h('span', 'marxy-l-rule'));
-      if (mod.rail) rail.append(railButton(mod, mod.rail.glyph, pressOf(mod)));
+      if (kit.rail) rail.append(railButton(kit, kit.rail.glyph, pressOf(kit)));
     }
     rail.append(h('span', 'marxy-rail-grow'));
-    for (const m of railMods('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
+    for (const m of railKits('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
   }
   drawRail();
   const offRail = onRail(() => {
@@ -242,7 +242,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (have) return Promise.resolve(have);
     let wait = loading.get(id);
     if (!wait) {
-      wait = modOf(id).panel!().then(
+      wait = kitOf(id).panel!().then(
         (m) => {
           view.register(m.default);
           addPanelCommands(safe(() => m.default.commands?.() ?? [], []));
@@ -252,7 +252,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         (error: unknown) => {
           loading.delete(id);
           console.warn(`marxy: the ${id} panel could not be loaded`, error);
-          notify({ kind: 'error', text: `${modName(id)} could not be loaded · show it again to try once more.` });
+          notify({ kind: 'error', text: `${kitName(id)} could not be loaded · show it again to try once more.` });
           return null;
         },
       );
@@ -398,10 +398,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     const id = shownId();
     const def = defs.get(id);
     if (!def) {
-      headEl.replaceChildren(h('b', '', modName(id)));
+      headEl.replaceChildren(h('b', '', kitName(id)));
       topEl.replaceChildren();
       bodyEl.replaceChildren();
-      describeBody(bodyEl, modName(id));
+      describeBody(bodyEl, kitName(id));
       if (document.activeElement === bodyEl) drawer.focus({ preventScroll: true });
       point(null);
       drawFoot();
@@ -419,7 +419,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       const caret = field !== undefined && act instanceof HTMLInputElement ? [act.selectionStart, act.selectionEnd] : null;
       const same = bodyEl.dataset.marxyLeft === id;
       const scroll = bodyEl.scrollTop;
-      headEl.replaceChildren(h('b', '', modName(def.id)), h('span', 'marxy-l-subject', safe(() => def.subject(ctx), '')));
+      headEl.replaceChildren(h('b', '', kitName(def.id)), h('span', 'marxy-l-subject', safe(() => def.subject(ctx), '')));
       for (const b of safe(() => def.buttons?.(ctx) ?? [], []).slice(0, 2)) {
         const button = h('button', 'marxy-l-hb', b.icon ? icon(b.icon) : b.label);
         button.type = 'button';
@@ -438,7 +438,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         console.warn(`marxy: the ${id} panel could not be drawn`, error);
       }
       const win = windowOf(bodyEl);
-      describeBody(bodyEl, modName(def.id), win?.nests);
+      describeBody(bodyEl, kitName(def.id), win?.nests);
       // Rows coming or going moves the keys between the drawer and its list.
       if (document.activeElement === drawer || document.activeElement === bodyEl) focusKeys();
       nameControls(topEl);
@@ -487,7 +487,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (document.activeElement === bodyEl) drawer.focus({ preventScroll: true });
     point(null);
     const subject = extra.id === 'settings' ? 'config.toml' : (handle.panes().focused.path()?.split(/[\\/]/).pop() ?? '');
-    headEl.replaceChildren(h('b', '', modName(extra.id)), h('span', 'marxy-l-subject', subject));
+    headEl.replaceChildren(h('b', '', kitName(extra.id)), h('span', 'marxy-l-subject', subject));
     topEl.replaceChildren();
     if (extra.hosted.el.parentElement !== bodyEl) bodyEl.replaceChildren(extra.hosted.el);
     footEl.replaceChildren(extra.hosted.foot);
@@ -499,7 +499,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (def?.light) {
       const was = [...bodyEl.querySelectorAll<HTMLElement>('.marxy-l-prow.marxy-l-at')];
       safe(() => def.light?.(contextOf(def), bodyEl), undefined);
-      describeLit(bodyEl, modName(def.id), was, windowOf(bodyEl)?.nests);
+      describeLit(bodyEl, kitName(def.id), was, windowOf(bodyEl)?.nests);
     }
   }
 

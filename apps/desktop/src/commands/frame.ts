@@ -1,11 +1,11 @@
-// The frame's commands: the fold, the left section (each mod of the rail and the drawer: a panel, Settings and Clip in the
+// The frame's commands: the fold, the left section (each kit of the rail and the drawer: a panel, Settings and Clip in the
 // drawer, Look the Studio), and the window's tabs. The chords are run on the physical key by pane/keys.ts, so they work
 // from a Source editor and on any layout; `key` documents them for the finder.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
-import { modKey } from '../mods/rail.ts';
-import { MODS } from '../mods/registry.ts';
-import type { ModDef } from '../mods/types.ts';
+import { kitKey } from '../kits/rail.ts';
+import { KITS } from '../kits/registry.ts';
+import type { KitDef } from '../kits/types.ts';
 import { paneChordRunning } from '../pane/keys.ts';
 import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
@@ -13,12 +13,12 @@ import type { Command } from './registry.ts';
 const frame = () => appHandle()?.frame() ?? null;
 const has = (): boolean => frame() !== null;
 
-function panelCommand(m: ModDef): Command {
+function panelCommand(m: KitDef): Command {
   const id = m.id as PanelId;
   return {
     id: m.command,
     title: m.title ?? `${m.name}: show the panel`,
-    key: modKey(m),
+    key: kitKey(m),
     ...(m.keys ? { keys: [...m.keys] } : {}),
     global: true,
     group: 'view',
@@ -39,11 +39,11 @@ function panelCommand(m: ModDef): Command {
   };
 }
 
-function branchCommand(m: ModDef): Command {
+function branchCommand(m: KitDef): Command {
   return {
     id: m.command,
     title: m.title ?? m.name,
-    key: modKey(m),
+    key: kitKey(m),
     global: m.global === true,
     group: 'view',
     when: has,
@@ -54,11 +54,11 @@ function branchCommand(m: ModDef): Command {
   };
 }
 
-function openCommand(m: ModDef): Command {
+function openCommand(m: KitDef): Command {
   return {
     id: m.command,
     title: m.title ?? m.name,
-    key: modKey(m),
+    key: kitKey(m),
     group: 'view',
     when: has,
     async run(ctx) {
@@ -68,7 +68,7 @@ function openCommand(m: ModDef): Command {
   };
 }
 
-const ROWS: readonly ModDef[] = MODS;
+const ROWS: readonly KitDef[] = KITS;
 
 const row = () => frame()?.tabs ?? null;
 

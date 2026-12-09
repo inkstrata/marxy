@@ -7,7 +7,7 @@
 
 import { closeVerbMenu } from '../selection/verb-menu.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
-import { railNth } from '../mods/rail.ts';
+import { railNth } from '../kits/rail.ts';
 
 export interface PaneChord {
   /** `KeyboardEvent.code`. */

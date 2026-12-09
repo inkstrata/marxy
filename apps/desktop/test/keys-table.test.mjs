@@ -14,7 +14,7 @@ import { FOLD_KEYS } from '../src/source/depth-fold.ts';
 import { registryChord, canonicalCm } from '../src/source/structure.ts';
 import { PALETTE_CHORDS } from '../src/palette/chords.ts';
 import { MENU_COMMAND_IDS } from '../src/menu/menu-commands.ts';
-import { railGroups, setRail } from '../src/mods/rail.ts';
+import { railGroups, setRail } from '../src/kits/rail.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MAC = true;
@@ -212,7 +212,7 @@ test('the native menu accelerators are all in the table', () => {
   }
 });
 
-// The kept chords of the panels that replaced the branches (`keys` in mods/registry.ts), by the panel that took each.
+// The kept chords of the panels that replaced the branches (`keys` in kits/registry.ts), by the panel that took each.
 const KEPT_CHORDS = { places: 'Mod+Shift+E', search: 'Mod+Shift+F', transforms: 'Mod+Alt+R', versions: 'Mod+Alt+V' };
 
 test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n and a kept chord per panel, Look, Clip, Settings and the tab keys', () => {
@@ -226,7 +226,7 @@ test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n
     assert.deepEqual(ownerOf('b'), ['view.toggle-drawer'], where);
     assert.deepEqual(ownerOf('Mod+Alt+B'), ['view.toggle-panel'], where);
     // Each button has Alt+n for its place on the rail, and the chord it kept from its branch, and each opens that panel and nothing else.
-    railGroups().map((item) => item.mod.id).forEach((id, i) => {
+    railGroups().map((item) => item.kit.id).forEach((id, i) => {
       const cmd = commands().find((c) => c.id === `left.${id}`);
       assert.ok(cmd, `left.${id} is a command`);
       assert.equal(cmd.key, `Alt+${i + 1}`, `${where}: ${id}`);
@@ -249,7 +249,7 @@ test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n
   assert.deepEqual(mac.get(registryChord('Ctrl+Shift+Tab', true))?.map((c) => c.owner), ['tab.previous']);
   // The cycle's key leaves a text field and Source's editor alone; the panel and branch keys work from both.
   assert.equal(PANE_CHORDS.find((c) => c.command === 'view.toggle-drawer')?.notInEditor, true);
-  for (const [command, spec] of [...railGroups().map((item, i) => [item.mod.command, `Alt+${i + 1}`]), ...Object.entries(KEPT_CHORDS).map(([id, k]) => [`left.${id}`, k]), ['branch.look', 'Mod+Alt+T'], ['branch.clip', 'Mod+Alt+C']]) {
+  for (const [command, spec] of [...railGroups().map((item, i) => [item.kit.command, `Alt+${i + 1}`]), ...Object.entries(KEPT_CHORDS).map(([id, k]) => [`left.${id}`, k]), ['branch.look', 'Mod+Alt+T'], ['branch.clip', 'Mod+Alt+C']]) {
     const chord = PANE_CHORDS.find((c) => chordCommand(c) === command && paneChord(c, true) === registryChord(spec, true));
     assert.ok(chord && !chord.notInEditor, `${command} answers ${spec} from the physical key`);
     for (const on of PLATFORMS) assert.equal(paneChord(chord, on), registryChord(spec, on), `${command} ${spec}`);

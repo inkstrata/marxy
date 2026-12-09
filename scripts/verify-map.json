@@ -24,7 +24,7 @@
     "apps/desktop/src/line": ["line.test.mjs","line-slow-pattern.test.mjs"],
     "apps/desktop/src/look": ["close-joins.test.mjs","look.test.mjs","studio-code-adapts-file.test.mjs","studio-compare-sheet-fit.test.mjs","studio-themes.test.mjs","studio-tone-type-page.test.mjs"],
     "apps/desktop/src/menu": ["joins.test.mjs","menu-teardown.test.mjs","keys-table.test.mjs","no-displacement.test.mjs"],
-    "apps/desktop/src/mods": ["left-frame.test.mjs","frame-drawer.test.mjs","frame-chrome.test.mjs","keys-table.test.mjs","page-states.test.mjs","demo-tour.test.mjs","full-screen.test.mjs","frame-minimap.test.mjs","pane-set.test.mjs","line.test.mjs","rail-order.test.mjs"],
+    "apps/desktop/src/kits": ["left-frame.test.mjs","frame-drawer.test.mjs","frame-chrome.test.mjs","keys-table.test.mjs","page-states.test.mjs","demo-tour.test.mjs","full-screen.test.mjs","frame-minimap.test.mjs","pane-set.test.mjs","line.test.mjs","rail-order.test.mjs"],
     "apps/desktop/src/notes": ["changes.test.mjs","joins.test.mjs","margin-notes.test.mjs"],
     "apps/desktop/src/notices": ["notices-pill.test.mjs","page-furniture.test.mjs","no-displacement.test.mjs","source-notices-grid.test.mjs"],
     "apps/desktop/src/palette": ["line-kind.test.mjs","palette-content.test.mjs","palette-index.test.mjs","palette-input-guards.test.mjs","palette-preview.test.mjs","palette-rows.test.mjs","palette.test.mjs","typing.test.mjs","lazy-chunks.test.mjs","release-csp.test.mjs"],

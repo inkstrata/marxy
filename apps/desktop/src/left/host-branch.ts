@@ -5,7 +5,7 @@ import { el } from '../frame/dom.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import { onWritten } from '../theme/written.ts';
-import { modOf } from '../mods/registry.ts';
+import { kitOf } from '../kits/registry.ts';
 import type { ExtraId } from './types.ts';
 
 export interface BranchContext {
@@ -48,7 +48,7 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch 
       first.focus({ preventScroll: true });
     } else if (tries > 0) requestAnimationFrame(() => focusNow(tries - 1));
   };
-  const ready = modOf(id).branch!().then(
+  const ready = kitOf(id).branch!().then(
     (mod) => {
       if (gone) return;
       try {

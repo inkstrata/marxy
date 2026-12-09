@@ -46,8 +46,8 @@ const COMMAND_KEYS = new Set(['name', 'run', 'prints']);
 const KIND_KEYS = new Set(['glob', 'is', 'read']);
 
 /**
- * Every id `rail` may name: the mods with a button in the rail's groups (`apps/desktop/src/mods/registry.ts`), restated
- * because theme cannot import the app (`mods/rail.test.ts` holds the two equal). Look and Settings stay at the rail's
+ * Every id `rail` may name: the kits with a button in the rail's groups (`apps/desktop/src/kits/registry.ts`), restated
+ * because theme cannot import the app (`kits/rail.test.ts` holds the two equal). Look and Settings stay at the rail's
  * foot and are not named. `RAIL_GAP` is a rule between groups.
  */
 export const RAIL_IDS: readonly string[] = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions'];
