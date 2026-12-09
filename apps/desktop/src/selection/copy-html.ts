@@ -57,10 +57,10 @@ function clean(root: Node): void {
 }
 
 /** Sanitised HTML for a range of the page; '' when it is empty. Built in an inert document: nothing in it loads. */
-export function htmlFromRange(range: Range): string {
+export function htmlFromRange(range: Range, exact = false): string {
   if (range.collapsed) return '';
   const box = inertDocument().createElement('div');
-  box.append(cloneRangeInert(range));
+  box.append(cloneRangeInert(range, exact));
   clean(box);
   // Reading the markup of a detached container, never writing any: the sanitiser is the second line.
   const html = box.innerHTML;

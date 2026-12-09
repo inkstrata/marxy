@@ -67,7 +67,7 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
       r.setStartBefore(run[0]);
       r.setEndAfter(run[1]);
     } else r.selectNode(el);
-    out.push(htmlFromRange(r));
+    out.push(htmlFromRange(r, true));
     const first = o.lineOf(Math.max(s, o.range?.start ?? s));
     const last = o.lineOf(Math.max(first, Math.min(e, o.range?.end ?? e) - 1));
     for (let i = 0; i < notes.length; i++) {
@@ -100,7 +100,7 @@ export function partText(article: HTMLElement, range: { readonly start: number; 
     r.setStartBefore(tops[0]!);
     r.setEndAfter(tops.at(-1)!);
   }
-  const text = textFromRange(r);
+  const text = textFromRange(r, true);
   return text.endsWith('\n') ? text : `${text}\n`;
 }
 
