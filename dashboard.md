@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 05:30 PT. Week of 2026-12-04.
+Updated Dec 9, 06:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -69,8 +69,8 @@ none
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
 
 ## Health
-- main CI: success, 3h ago
-- windows: no data yet
+- main CI: success, 4h ago
+- windows: ok, verify failed, 7m ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
 - macos: ok, verify ok, 9h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 30h ago
