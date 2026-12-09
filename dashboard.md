@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 00:59 PT. Week of 2026-12-04.
+Updated Dec 9, 01:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -15,12 +15,14 @@ none
 - 1 The tick and nightly tasks run their command: `osiris.ps1` registers... (S): not started
 - 2 The node budget constant and the parse's node prediction wired into t... (S): merged #878
 - 3 The rest of one parse per version: `commands/transform.ts` and `comma... (S): merged #879
-- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (merge state is UNKNOWN, not CLEAN)
+- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (ready to merge)
 - 5 The parse worker starts in the browser build (worker bundle resolved... (S): not started
 - 6 One history for Back and Forward that the keys and the head's buttons... (S): not started
 
 ## Changelog
 **2026-12-09**
+- #888 docs(work): the kits rulings, written into the design, the spike and the idea pass, with a triage of Notes, Git and Backup
+- #886 refactor(kits): the mod table is the kit table
 - #889 fix(export): saving a page no longer repeats the whole document after its first block
 **2026-12-08**
 - #861 fix(find): select all copies the whole file's bytes; find counts again after KaTeX and the code pass
@@ -65,13 +67,13 @@ none
 - R21 Decide the mods design, one pull request at a time. The build started on 2026-12-04 on the spec's r...
 
 ## Health
-- main CI: in_progress, 0m ago
+- main CI: pending, 0m ago
 - windows: no data yet
 - macos: ok, verify ok, 4h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 25h ago
 
 ## Budget
-- last usage reading: 28m ago
+- last usage reading: 29m ago
 - automation this week: 40% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
