@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 9, 01:30 PT. Week of 2026-12-04.
+Updated Dec 9, 01:32 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
 - day: day-20261208-0849: queue 0 unstarted, ready rows 16, hunt yield 0 confirmed, stopped: the run's allowance went to one fix and its review (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-08-day.md))
-- now: now-20261204-1727: queue 1 unstarted (L27 waits on #860), ready rows 25, hunt yield n/a, stopped: topped-up pieces done (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-now.md))
+- now: now-20261209-0131: queue 6 unstarted, ready rows several, hunt yield 0, stopped: not allowed: weekly reserve (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
@@ -15,7 +15,7 @@ none
 - 1 The tick and nightly tasks run their command: `osiris.ps1` registers... (S): not started
 - 2 The node budget constant and the parse's node prediction wired into t... (S): merged #878
 - 3 The rest of one parse per version: `commands/transform.ts` and `comma... (S): merged #879
-- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (merge state is UNKNOWN, not CLEAN)
+- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): PR #884 open (ready to merge)
 - 5 The parse worker starts in the browser build (worker bundle resolved... (S): not started
 - 6 One history for Back and Forward that the keys and the head's buttons... (S): not started
 
@@ -68,13 +68,13 @@ none
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: pending, 2m ago
 - windows: no data yet
 - macos: ok, verify ok, 5h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 26h ago
 
 ## Budget
-- last usage reading: 59m ago
+- last usage reading: 0m ago
 - automation this week: 40% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
