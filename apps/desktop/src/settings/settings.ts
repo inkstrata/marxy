@@ -490,7 +490,6 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const wrap = el('div', 'marxy-settings-table-control');
     const summary =
       row.key === 'kind' ? plural(read.config.kindRules.length, 'rule', 'rules')
-      : row.key === 'strip' ? plural(Object.keys(read.config.strip).length, 'kind with its own tools', 'kinds with their own tools')
       : row.key === 'command' ? plural(read.config.commands.length, 'command', 'commands')
       : read.config.linuxWeightOffset === null ? 'Not set' : `weight_offset = ${read.config.linuxWeightOffset}`;
     const out = mark(el('span', 'marxy-settings-table-summary', summary));
