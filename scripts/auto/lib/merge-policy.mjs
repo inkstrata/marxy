@@ -1,4 +1,5 @@
-// The deterministic merge gate's rules. No agent merges; this decides from the PR's own record.
+// The deterministic merge gate's rules. No agent merges on its own judgement; this decides from the PR's own record,
+// and the owner's override, written down by the agent they told, is part of that record.
 
 import { localParts, zonedTime, POLICY } from './governor.mjs';
 import { ownedFiles } from './codeowners.mjs';
@@ -8,7 +9,7 @@ import { ownedFiles } from './codeowners.mjs';
 export const CONTRIBUTOR = 'inkstrata';
 
 // The kind must be a whole word, so "marxy-review-foo" is no review, and the attributes stop at the first "-->".
-const KIND = String.raw`<!--\s*marxy-(author|review|intake)(?=\s|-->)((?:(?!-->)[\s\S])*)-->`;
+const KIND = String.raw`<!--\s*marxy-(author|review|intake|override)(?=\s|-->)((?:(?!-->)[\s\S])*)-->`;
 const MARKER = new RegExp(KIND, 'g');
 const MARKER_LINE = new RegExp(`^${KIND}$`);
 const ATTR = /([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+))/g;
@@ -18,6 +19,7 @@ const SHA = /^[0-9a-f]{40}$/i;
 function wellFormed(m) {
   if (m.kind === 'review') return (m.verdict === 'approve' || m.verdict === 'changes') && SHA.test(m.head ?? '') && !!m.run && !!m.model;
   if (m.kind === 'author') return !!m.run && !!m.model;
+  if (m.kind === 'override') return SHA.test(m.head ?? '') && !!m.session;
   return SHA.test(m.head ?? '');
 }
 
@@ -33,7 +35,7 @@ export function parseMarkers(text) {
 }
 
 // The first line of each kind of automation comment, as the review and night skills write them.
-const OPENING = { review: 'Independent review:', intake: 'Intake:' };
+const OPENING = { review: 'Independent review:', intake: 'Intake:', override: 'Owner override:' };
 
 /** Non-empty lines, trimmed, and the well-formed marker that is the whole of the last one (a `>` quote line never is). */
 function lastLineMarker(text) {
@@ -104,6 +106,16 @@ function reviewReasons(pr, author, automation) {
   return [];
 }
 
+// The owner's override of the current head, posted by the agent the owner told to merge, or null. A newer owner
+// comment or changes verdict on that head (or a time that cannot be read) withdraws it.
+function ownerOverride(pr, { automation, owner }) {
+  const head = String(pr.headRefOid ?? '').toLowerCase();
+  const o = automation.filter((m) => m.kind === 'override' && m.head.toLowerCase() === head).sort((a, b) => b.at - a.at)[0];
+  const later = (t) => !(t < o.at);
+  if (!o || Number.isNaN(o.at) || owner.some(later)) return null;
+  return automation.some((m) => m.kind === 'review' && m.verdict === 'changes' && m.head.toLowerCase() === head && later(m.at)) ? null : o;
+}
+
 function checkReasons(checks = []) {
   const reasons = [];
   const up = (s) => String(s ?? '').toUpperCase();
@@ -154,17 +166,18 @@ export function evaluate(pr, { now = new Date(), ownerRules = [], lastResetAt, m
   // A record that does not say (an older caller) is refused rather than trusted.
   const headOwner = String(pr.headRepositoryOwner ?? '').toLowerCase();
   if (pr.isCrossRepository !== false || headOwner !== CONTRIBUTOR) reasons.push('pull request is not from this repository');
-  if (!String(pr.headRefName ?? '').startsWith('agent/')) reasons.push('head branch is not agent/*');
-  if (!author) reasons.push('no author marker');
-  reasons.push(...reviewReasons(pr, author, comments.automation));
+  // An override stands in for what waits on a person, never for CI, a red main, the merge state or a plan's intake.
+  const override = ownerOverride(pr, comments);
+  const personal = [!String(pr.headRefName ?? '').startsWith('agent/') && 'head branch is not agent/*', !author && 'no author marker'];
+  if (!override) reasons.push(...personal.filter(Boolean), ...reviewReasons(pr, author, comments.automation));
   reasons.push(...checkReasons(pr.checks));
 
-  const owned = ownedFiles(pr.files ?? [], ownerRules);
+  const owned = override ? [] : ownedFiles(pr.files ?? [], ownerRules);
   if (owned.length) {
     const more = owned.length > 3 ? ` and ${owned.length - 3} more` : '';
     reasons.push(`waits for the owner: CODEOWNERS paths ${owned.slice(0, 3).join(', ')}${more}`);
   }
-  if (labels.includes('hold')) reasons.push('labelled hold');
+  if (labels.includes('hold') && !override) reasons.push('labelled hold');
   if (mainHold && !labels.includes('fix-main')) reasons.push(mainHold);
   if (pr.mergeStateStatus !== 'CLEAN') reasons.push(`merge state is ${pr.mergeStateStatus ?? 'unknown'}, not CLEAN`);
   // A plan is known by its branch as well as its label, so a missing label cannot skip the intake rule.
@@ -172,5 +185,5 @@ export function evaluate(pr, { now = new Date(), ownerRules = [], lastResetAt, m
     reasons.push(...planReasons(pr, lastResetAt ?? lastReset(now), comments));
   }
 
-  return { merge: reasons.length === 0, reasons };
+  return { merge: reasons.length === 0, reasons, ...(override && { override: { session: override.session } }) };
 }

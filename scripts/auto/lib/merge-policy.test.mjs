@@ -277,3 +277,48 @@ test('a fix-main label exempts only the red-main hold', () => {
   assert.ok(!red.reasons.includes(hold));
   assert.match(mainRedReason(null), /no finished ci run/);
 });
+
+// The owner's override, as an agent posts it after the owner told it in a session to merge.
+const overrideComment = (s, head = HEAD, session = 'local_abc', author = CONTRIBUTOR) =>
+  ({ author, body: `Owner override: merge it\n\n> merge it\n<!-- marxy-override head=${head} session=${session} -->`, createdAt: at(s) });
+const waiting = {
+  body: 'plain', comments: [], labels: [{ name: 'hold' }], headRefName: 'feature/x', files: ['.github/workflows/ci.yml'],
+};
+
+test('an owner override merges what waits on a person: hold, CODEOWNERS, no review, no author marker, any branch', () => {
+  const pr = validPr({ ...waiting, comments: [overrideComment('2026-11-24T08:00:00')] });
+  assert.deepEqual(run(pr), { merge: true, reasons: [], override: { session: 'local_abc' } });
+  assert.equal(run(validPr(waiting)).merge, false);
+});
+
+test('an owner override never waives CI, a red main, the merge state, a draft or a fork', () => {
+  const base = { ...waiting, comments: [overrideComment('2026-11-24T08:00:00')] };
+  assert.match(run(validPr({ ...base, checks: [] })).reasons.join(), /ci has not passed/);
+  assert.match(run(validPr(base), { mainHold: 'main is red: fix it first' }).reasons.join(), /main is red/);
+  assert.match(run(validPr({ ...base, mergeStateStatus: 'DIRTY' })).reasons.join(), /DIRTY/);
+  assert.match(run(validPr({ ...base, isDraft: true })).reasons.join(), /draft/);
+  assert.match(run(validPr({ ...base, isCrossRepository: true })).reasons.join(), /not from this repository/);
+});
+
+test('an owner override is for one head, and only in its own comment shape by the contributor', () => {
+  const held = (comments) => run(validPr({ ...waiting, comments })).merge;
+  assert.equal(held([overrideComment('2026-11-24T08:00:00', OLD)]), false);
+  assert.equal(held([overrideComment('2026-11-24T08:00:00', HEAD, 'local_abc', 'someone')]), false);
+  assert.equal(held([{ author: CONTRIBUTOR, body: `merge it\n<!-- marxy-override head=${HEAD} session=s -->`, createdAt: at('2026-11-24T08:00:00') }]), false);
+  assert.equal(held([{ author: CONTRIBUTOR, body: `Owner override: merge it\n<!-- marxy-override head=${HEAD} -->`, createdAt: at('2026-11-24T08:00:00') }]), false);
+});
+
+test('an owner comment or a changes verdict after the override withdraws it; one before does not', () => {
+  const owner = (s) => ({ author: CONTRIBUTOR, body: 'wait', createdAt: at(s) });
+  const pr = (comments) => run(validPr({ ...waiting, comments })).merge;
+  assert.equal(pr([overrideComment('2026-11-24T08:00:00'), owner('2026-11-24T08:30:00')]), false);
+  assert.equal(pr([owner('2026-11-24T07:00:00'), overrideComment('2026-11-24T08:00:00')]), true);
+  assert.equal(pr([overrideComment('2026-11-24T08:00:00'), reviewComment('changes', '2026-11-24T08:30:00')]), false);
+  assert.equal(pr([reviewComment('changes', '2026-11-24T07:00:00'), overrideComment('2026-11-24T08:00:00')]), true);
+  assert.equal(pr([{ ...overrideComment('2026-11-24T08:00:00'), createdAt: 'never' }]), false);
+});
+
+test('an owner override does not skip a plan pull request\'s intake', () => {
+  const r = run(validPr({ ...waiting, labels: [{ name: 'plan' }], comments: [overrideComment('2026-11-24T08:00:00')] }));
+  assert.match(r.reasons.join(), /plan has no intake/);
+});
