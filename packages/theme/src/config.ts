@@ -50,7 +50,7 @@ const KIND_KEYS = new Set(['glob', 'is', 'read']);
  * because theme cannot import the app (`kits/rail.test.ts` holds the two equal). Look and Settings stay at the rail's
  * foot and are not named. `RAIL_GAP` is a rule between groups.
  */
-export const RAIL_IDS: readonly string[] = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions'];
+export const RAIL_IDS: readonly string[] = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions', 'notes'];
 export const RAIL_GAP = '-';
 
 /** What a config.toml created by the first appended rule starts with. */

@@ -1,6 +1,7 @@
 // What a row of the kit table says. A kit is a named part of the app that may have a button in the rail and brings a
 // panel, a drawer branch or a dialog. A row is data and loads nothing: its code is behind the loaders, read the first
 // time it is shown.
+import type { ProposalId } from '@marxy/theme';
 import type { RailIconName } from '../frame/icons.ts';
 import type { BranchModule } from '../left/host-branch.ts';
 import type { PanelDef } from '../left/types.ts';
@@ -16,6 +17,16 @@ export interface KitDef {
    * above it, starting a group. Absent: no button.
    */
   readonly rail?: { readonly glyph: RailIconName; readonly at: 'group' | 'foot'; readonly gap?: boolean };
+  /**
+   * The proposal that switches it (Settings › Proposals). Off, the kit has no button, no `Alt+N` and its command does not
+   * run; on, it takes its place in the rail as any row does.
+   */
+  readonly proposal?: ProposalId;
+  /**
+   * Its panel is read as soon as its button is drawn, not when first shown, so the button's badge is there from the start.
+   * For a kit whose badge is the reason to look at it.
+   */
+  readonly badgeFirst?: boolean;
   /** The command that shows it. */
   readonly command: string;
   /** The command's title in the Line, when it is not "<name>: show the panel". */

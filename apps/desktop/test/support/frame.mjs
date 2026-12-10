@@ -180,10 +180,10 @@ export const frameNow = (page) =>
     pressed: [...document.querySelectorAll('.marxy-rail .marxy-l-rb[aria-pressed="true"]')].map((b) => b.dataset.marxyLeft),
   }));
 
-const PANELS = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions'];
+const PANELS = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions', 'notes'];
 
 /**
- * Waits until the drawer shows `id`: one of the eight panels, or `look`, `settings` or `clip` (the branches it
+ * Waits until the drawer shows `id`: one of the panels, or `look`, `settings` or `clip` (the branches it
  * still hosts); null waits for the drawer to be shut.
  */
 export const drawerShows = (page, id) =>

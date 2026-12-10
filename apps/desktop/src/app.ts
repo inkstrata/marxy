@@ -89,7 +89,8 @@ export async function startApp(
   // Made below, once the panes they read exist; read only when the page changes.
   let selection: RenderedSelection | null = null;
   let handleRef: AppHandle | null = null;
-  // What a page of the app's own is given: made once, from the handle, the first time a page opens.
+  // The kit context: made once, from the handle, as soon as there is one; what a page of the app's own is given, and
+  // what the left frame spreads into each panel's context.
   let kitRef: KitContext | null = null;
   const focused = () => panes.focused.content;
   const at = (paneHost?: HTMLElement) => (paneHost ? panes.panes.find((p) => p.host === paneHost)?.content ?? null : focused());
@@ -117,7 +118,7 @@ export async function startApp(
       measure,
       rootFor: (path) => index.rootFor(path),
     },
-    open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => (kitRef ??= handleRef && kitContextOf(handleRef)) },
+    open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => kitRef },
     selection: () => selection,
     context: () => buildAppContext(handleRef),
   });
@@ -256,6 +257,7 @@ export async function startApp(
     },
   };
   handleRef = handle;
+  const kit = (kitRef = kitContextOf(handle));
   // The registry's one key dispatcher runs wherever the app does (it used to be Mod+E's own listener
   // here); the palette mount and the selection harness call the same idempotent install.
   setAppHandle(handle);
@@ -272,7 +274,7 @@ export async function startApp(
     },
     { signal: life.signal },
   );
-  frame = mountFrame(handle, frameStore, { sayGuess: () => true });
+  frame = mountFrame(handle, frameStore, { sayGuess: () => true, kit });
   // A closed tab may leave a repository nothing shows: the index lets go of it.
   const offTabRemoved = onTabRemoved(() => void setTimeout(() => void index.sweep().catch(() => undefined), 0));
   // The close guard asks about each pane's document, in that pane: quitting walks every unsaved one,

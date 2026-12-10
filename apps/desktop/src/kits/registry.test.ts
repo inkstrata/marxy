@@ -9,13 +9,14 @@ import type { KitDef } from './types.ts';
 
 const rows: readonly KitDef[] = KITS;
 
-test('the rail: eight panels in four groups, then Look and Settings at its foot; Clip has no button', () => {
+test('the rail: eight panels in four groups, Notes (a proposal) in a fifth, then Look and Settings at its foot; Clip has no button', () => {
   const groups: string[][] = [];
   for (const m of railKits('group')) {
     if (m.rail?.gap || groups.length === 0) groups.push([]);
     groups.at(-1)!.push(m.id);
   }
-  assert.deepEqual(groups, [['places'], ['metadata', 'outline', 'links'], ['search', 'transforms'], ['export', 'versions']]);
+  assert.deepEqual(groups, [['places'], ['metadata', 'outline', 'links'], ['search', 'transforms'], ['export', 'versions'], ['notes']]);
+  assert.deepEqual(rows.filter((m) => m.proposal).map((m) => [m.id, m.proposal]), [['notes', 'notes']]);
   assert.deepEqual(railKits('foot').map((m) => m.id), ['look', 'settings']);
   assert.equal(rows.find((m) => m.id === 'clip')?.rail, undefined);
   for (const m of rows) if (m.rail) assert.equal(m.rail.glyph, m.id, `${m.id} draws its own glyph`);
@@ -40,6 +41,7 @@ test('names, and the tip\'s second line', () => {
       ['transforms', 'Transforms', 'Change the text, staged as a patch'],
       ['export', 'Export', 'Save it as a page, a PDF or text'],
       ['versions', 'Versions', 'Copies kept before each save'],
+      ['notes', 'Notes', 'Every note you wrote, and the tray'],
       ['look', 'Look', 'Themes, type and measure, in the Studio'],
       ['clip', 'Clip', null],
       ['settings', 'Settings', 'Every line of config.toml'],
@@ -59,6 +61,8 @@ test('commands and chords: Alt+1 to Alt+8 by the rail, the kept chords, and Look
       ['left.transforms', 'Alt+6', ['Mod+Alt+R']],
       ['left.export', 'Alt+7', []],
       ['left.versions', 'Alt+8', ['Mod+Alt+V']],
+      // Off by default (its proposal): no place in the rail, so no Alt+9 until it is switched on.
+      ['left.notes', null, []],
       ['branch.look', 'Mod+Alt+T', []],
       ['branch.clip', 'Mod+Alt+C', []],
       ['view.settings', 'Mod+,', []],
