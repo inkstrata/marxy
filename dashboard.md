@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 10, 00:59 PT. Week of 2026-12-04.
+Updated Dec 10, 01:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261210-0030: queue 0 unstarted, ready rows 12, hunt yield n/a, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-night.md))
