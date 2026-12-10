@@ -192,6 +192,13 @@ right after the element appeared, before the pass that draws the rest of it; a b
 and a real race in the app that a slow machine shows (a redraw that depends on another panel being open). The first three are
 the test's to fix with the kit; the last is the app's: run the file with eight busy processes beside it to find it.
 
+The `browser-nightly` workflow runs every browser test file on `windows-latest` each night
+(`scripts/browser-nightly.mjs`): the suite two files at a time, then the files of `scripts/browser-timing.json` (those
+that time a stall or a wait over a 1 to 2 MB file) one at a time after it, so no other file's load lands on what they
+time. Each red file is then run alone up to three times: one that passes every time is listed `load`, any other `real`,
+in `red-files.txt` with the logs and timings; the run is red only when a red is real. A file that times work over a big
+file joins `browser-timing.json` (`scripts/browser-nightly.test.mjs` keeps every name there a mapped test file).
+
 Size and seed knobs for the heavier tests:
 
 | Variable | Effect |

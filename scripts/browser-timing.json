@@ -1,0 +1,13 @@
+{
+  "_note": "Browser test files that hold a timing over a big file (a stall, a wait for a 1 to 2 MB open, a ceiling on a 20,000-row page). The browser-nightly workflow runs them one at a time after the rest of the suite (scripts/browser-nightly.mjs), so the load of two files side by side on a hosted runner cannot turn them red. docs/testing.md has the rules.",
+  "files": [
+    "compare.test.mjs",
+    "left-work.test.mjs",
+    "log.test.mjs",
+    "long-line.test.mjs",
+    "outline-rows.test.mjs",
+    "plain-text-large.test.mjs",
+    "source-open-stall.test.mjs",
+    "split-cost.test.mjs"
+  ]
+}
