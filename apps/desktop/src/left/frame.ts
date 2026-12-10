@@ -11,6 +11,7 @@ import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import { kitKey, onRail, railGroups } from '../kits/rail.ts';
+import { kitContextOf } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
 import { CARD_PANEL, addPanelCommands } from './registry.ts';
@@ -18,6 +19,7 @@ import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEven
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
 import { enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
 import { hostExtra, type HostedBranch } from './host-branch.ts';
+import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
 
 export interface LeftHost {
@@ -65,6 +67,7 @@ const caps = (bind: string): string => (bind.length === 1 ? bind : bind.replace(
 
 export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost): LeftView {
   const { handle, store } = host;
+  const kit = kitContextOf(handle);
   const defs = new Map<PanelId, PanelDef<any>>();
   const loading = new Map<PanelId, Promise<PanelDef<any> | null>>();
   const states = new Map<PanelId, unknown>();
@@ -204,18 +207,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     const known = contexts.get(def.id);
     if (known) return known;
     if (!states.has(def.id)) states.set(def.id, def.init ? def.init() : {});
-    const ctx: PanelContext<any> = {
-      handle,
-      pane() {
-        const p = handle.panes().focused;
-        return p.path() === null ? null : p;
-      },
-      doc() {
-        const p = handle.panes().focused;
-        const path = p.path();
-        const s = p.content.store();
-        return path !== null && s ? { path, store: s } : null;
-      },
+    // A kit's panel is typed to take KitPanelContext and is handed exactly that; the frame's calls keep one shape.
+    const ctx = panelContext(def, handle, kit, {
       st: states.get(def.id),
       redraw: () => {
         if (shownId() === def.id) draw();
@@ -223,16 +216,11 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       light: () => {
         if (shownId() === def.id) light();
       },
-      rev() {
-        let n = 0;
-        for (const p of handle.panes().panes) n = (n * 31 + (p.content.store()?.snapshot().version ?? 0) + (p.path()?.length ?? 0)) | 0;
-        return n;
-      },
       cursorTo(key) {
         cursorOf.set(def.id, key);
         aimed.set(def.id, key);
       },
-    };
+    }) as PanelContext<any>;
     contexts.set(def.id, ctx);
     return ctx;
   }
