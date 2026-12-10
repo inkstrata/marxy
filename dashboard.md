@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 20:30 PT. Week of 2026-12-04.
+Updated Dec 9, 21:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -22,11 +22,12 @@ none
 - 8 Forward and a reopened tab land at the file's kept place: every open... (M): merged #893
 - 9 Pages: a `marxy:` address opens a page of the app's own, the hue test... (M): merged #896
 - 10 Retire `[strip]`: the key, its Settings row and its notices go; *stri... (S): merged #894
-- 11 A kit's context: a kit's panel is given what it needs, not the app ha... (S): not started
+- 11 A kit's context: a kit's panel is given what it needs, not the app ha... (S): merged #899
 - 12 Spike: git on a repository Marxy did not make, without running anythi... (S): merged #895
 
 ## Changelog
 **2026-12-09**
+- #899 refactor(kits): a kit's context, given to pages and kits' panels without the app handle
 - #891 plan(week): re-plan 2026-12-04: the landed pieces, then the kits
 - #893 fix(frame): Forward and a reopened tab land at the file's kept place
 - #896 feat(pages): a marxy: address opens a page of the app's own, the hue test first
@@ -82,13 +83,13 @@ none
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
 
 ## Health
-- main CI: success, 6h ago
+- main CI: in_progress, 0m ago
 - windows: ok, verify failed, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
 - macos: ok, verify ok, 24h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 45h ago
 
 ## Budget
-- last usage reading: 36m ago
+- last usage reading: 1h ago
 - automation this week: 42% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
