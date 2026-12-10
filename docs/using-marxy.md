@@ -219,7 +219,7 @@ field or editor takes it first. Leaving puts the frame back as it was.
 
 ## Panels
 
-The rail holds eight panels in this order, with Look and Settings at its foot; Alt+1 to Alt+8 show them, and
+The rail holds eight panels in this order (a ninth, Notes, when its proposal is on), with Look and Settings at its foot; Alt+1 to Alt+8 show them (Alt+9 Notes), and
 the same key again folds the drawer back to the rail. `rail` in config.toml (Settings › Appearance › Rail)
 orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outline", "search"]`, a `"-"`
 starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
@@ -233,7 +233,8 @@ A rail icon held under the pointer for 400 ms, or reached from the keyboard, sho
 name, its key and what it is for. Once one tip shows, the next follows at once until the pointer has
 been off the rail for 600 ms (`left/frame.ts`). Badges on the rail mark what the reader has made in a
 panel: Search's matches while a query stands, Transforms' staged edits, a dot on Versions while the
-file is unsaved, and links that lead nowhere once Links has found them.
+file is unsaved, links that lead nowhere once Links has found them, and the notes you wrote on this file
+on Notes.
 
 Keys inside a panel: Tab on the page hands the keys to the panel and Esc or Tab gives them back;
 `j` `k` and the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens a row's verb
@@ -340,6 +341,14 @@ the disk's version; "Take the version on disk" discards the edits.
   never in the file, and follow their lines through edits. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or
   write out as `<name>.reply.md`.
+- **Notes in the rail** (the proposal `notes`, off by default): a ninth button, Notes (Alt+9 in the
+  rail's own order; `rail` moves it), whose badge counts the notes in the focused file. Its panel lists
+  every note, grouped by file: this file, then the other files of its place, then the rest; after them,
+  the tray's pieces. `o` or Enter goes to a note, in place when it is this file's and beside, at its
+  lines, when it is another's (`O` always beside); `e` edits it (Enter keeps, Esc leaves it as it was,
+  emptied it is removed); `d` removes it; `y` collects its part in the tray; `/` filters notes and pieces
+  by their words or path. On a tray piece `e` writes its line of note and `d` takes it out. Switched off,
+  the button, its Alt+9 and its command are gone; the notes stay where they are.
 - **Notes about a file** (Source only): an unclosed fence, a heading that skips a level, a backticked
   path that does not exist, marked on the editor's edge.
 
@@ -452,6 +461,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
 | `compare_files` | on | Compare two files from the tab menu |
 | `table_aids` | on | table aids |
 | `log_zone` | on | log times in your own time zone |
+| `notes` | off | Notes in the rail: every note, by file, then the tray |
 
 ## Menus and notices
 

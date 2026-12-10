@@ -1,4 +1,4 @@
-// Settings › Proposals: the eleven proposals, each a switch that writes config.toml's `proposals` line
+// Settings › Proposals: the twelve proposals, each a switch that writes config.toml's `proposals` line
 // at once (naming only those that differ from their defaults, the rest of the file untouched) and takes effect without
 // a restart. Playwright WebKit.
 import { strict as assert } from 'node:assert';
@@ -11,8 +11,8 @@ after(() => closeHarness());
 
 const FILES = { '/r/A.md': '# A\n\nThe first file.\n', '/r/B.md': '# B\n\nThe second file.\n' };
 const CONFIG = '# Mine, kept as written.\ncontrast = "normal"\n';
-const PROPOSALS = ['minimap', 'glance', 'pairs', 'drag', 'inspector', 'paging', 'notes_in_place', 'sets', 'compare_files', 'table_aids', 'log_zone'];
-const OFF_BY_DEFAULT = new Set(['glance']);
+const PROPOSALS = ['minimap', 'glance', 'pairs', 'drag', 'inspector', 'paging', 'notes_in_place', 'sets', 'compare_files', 'table_aids', 'log_zone', 'notes'];
+const OFF_BY_DEFAULT = new Set(['glance', 'notes']);
 
 const config = (page) => fileText(page, '/config');
 /** Flips proposal `id` and waits until config.toml is no longer `before`. */
@@ -22,11 +22,11 @@ async function flip(page, id, before) {
   return config(page);
 }
 
-test('Settings › Proposals lists the eleven, each switch as config.toml says; a switch writes the proposals line at once', async () => {
+test('Settings › Proposals lists the twelve, each switch as config.toml says; a switch writes the proposals line at once', async () => {
   await withFrame({ files: FILES, open: ['/r/A.md', '/r/B.md'], config: CONFIG }, async (page, { mod }) => {
     await page.keyboard.press(`${mod}+,`);
     await drawerShows(page, 'settings');
-    await page.waitForSelector('[data-marxy-setting="proposals.log_zone"]');
+    await page.waitForSelector('[data-marxy-setting="proposals.notes"]');
     const rows = await page.$$eval('[data-marxy-setting^="proposals."]', (els) => els.map((e) => [e.dataset.marxySetting.slice('proposals.'.length), e.querySelector('input').checked]));
     assert.deepEqual(rows, PROPOSALS.map((id) => [id, !OFF_BY_DEFAULT.has(id)]));
     assert.equal(await page.textContent('[data-marxy-setting="proposals.glance"] code.marxy-setting-key'), 'proposals.glance');
@@ -57,6 +57,15 @@ test('Settings › Proposals lists the eleven, each switch as config.toml says; 
     assert.equal(text, CONFIG);
     await page.waitForFunction(() => document.querySelector('.marxy-tabbar .marxy-tab')?.draggable === true);
     assert.equal(await page.isVisible('.marxy-tabbar .marxy-tab-pair'), true);
+
+    // Notes on: its button joins the rail at once; off again, it goes.
+    assert.equal(await page.locator('.marxy-rail .marxy-l-rb[data-marxy-left="notes"]').count(), 0);
+    text = await flip(page, 'notes', text);
+    assert.equal(text, `${CONFIG}proposals = { notes = true }\n`);
+    await page.waitForSelector('.marxy-rail .marxy-l-rb[data-marxy-left="notes"]');
+    text = await flip(page, 'notes', text);
+    assert.equal(text, CONFIG);
+    await page.waitForSelector('.marxy-rail .marxy-l-rb[data-marxy-left="notes"]', { state: 'detached' });
   });
 });
 

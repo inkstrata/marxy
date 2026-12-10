@@ -1,6 +1,7 @@
 // The rail's order: the table's own, or what config.toml's `rail` says (applyAppConfig sets it, at launch and after each
 // write). The rail draws from it and draws again when it changes; a button's place in it gives its Alt+N, read by the
 // command's key, the rail's tip and the pane chords alike.
+import { onProposals, proposalOn } from '../proposals/state.ts';
 import { kitOf, railKits, type KitId } from './registry.ts';
 import type { KitDef } from './types.ts';
 
@@ -14,11 +15,15 @@ export interface RailItem {
 let named: readonly string[] | null = null;
 const listeners = new Set<() => void>();
 
+/** Whether a kit is on: always, unless a proposal switches it and that proposal is off. */
+export const kitOn = (m: KitDef): boolean => m.proposal === undefined || proposalOn(m.proposal);
+
 function ownRail(): RailItem[] {
-  return railKits('group').map((kit, i) => ({ kit, gap: i > 0 && kit.rail?.gap === true }));
+  const on = railKits('group').filter(kitOn);
+  return on.map((kit, i) => ({ kit, gap: i > 0 && kit.rail?.gap === true }));
 }
 
-/** The buttons of the rail's groups, top to bottom. Look and Settings, at its foot, are not among them. */
+/** The buttons of the rail's groups, top to bottom; a kit switched off by its proposal has none. Look and Settings, at its foot, are not among them. */
 export function railGroups(): readonly RailItem[] {
   if (named === null) return ownRail();
   const own = new Set(railKits('group').map((m) => m.id));
@@ -30,6 +35,8 @@ export function railGroups(): readonly RailItem[] {
       gap = id === '-' && out.length > 0;
       continue;
     }
+    // A kit switched off keeps no place, and leaves the rule before it to the next button.
+    if (!kitOn(kitOf(id as KitId))) continue;
     out.push({ kit: kitOf(id as KitId), gap });
     gap = false;
   }
@@ -42,6 +49,12 @@ export function setRail(next: readonly string[] | null): void {
   named = next === null ? null : [...next];
   for (const cb of [...listeners]) cb();
 }
+
+// A kit's proposal switched in Settings adds or takes away its button, as a change of `rail` does.
+onProposals((now, before) => {
+  if (!railKits('group').some((m) => m.proposal !== undefined && now[m.proposal] !== before[m.proposal])) return;
+  for (const cb of [...listeners]) cb();
+});
 
 /** `cb` hears each change of the rail's order; returns the off switch. */
 export function onRail(cb: () => void): () => void {

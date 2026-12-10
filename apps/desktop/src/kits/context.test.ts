@@ -1,7 +1,7 @@
 // The kit context is all a kit gets: its five members and nothing that leads back to the app handle, for a page and for a
 // kit's panel alike. The type-level half is checked by `tsc` (the `@ts-expect-error` lines fail it if they stop erring).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { panelContext } from '../left/panel-context.ts';
@@ -60,6 +60,12 @@ test('open goes to the focused pane, or beside it', async () => {
   await kit.open('/a.md');
   await kit.open('/b.md', { beside: true });
   assert.deepEqual(opened, [['/a.md', {}], ['/b.md', { target: 'other' }]]);
+});
+
+test('open at a line the file is not yet read for opens it, and goes no further than that without its bytes', async () => {
+  const { handle, opened } = fakeHandle();
+  await kitContextOf(handle).open('/c.md', { beside: true, line: 7 });
+  assert.deepEqual(opened, [['/c.md', { target: 'other' }]]);
 });
 
 test('run runs a registered command that may run now, and says false for one that is missing or may not', async () => {
@@ -133,5 +139,18 @@ test('a page of the app’s own reaches the app only through what it is given', 
   assert.ok(modules.length > 0, 'the pages are found');
   for (const source of [pages, ...modules.map((m) => read(`../viewers/${m}`))]) {
     assert.doesNotMatch(source, /appHandle\(|commands\/app-handle\.ts|app-types\.ts/);
+  }
+});
+
+test('a kit’s modules and a kit’s panels reach the app only through what they are given', () => {
+  const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
+  // The context itself is where the handle becomes the context: the one module of a kit that names it.
+  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'context.ts');
+  const panels = readdirSync(new URL('../left/panels/', import.meta.url))
+    .filter((f) => f.endsWith('.ts'))
+    .filter((f) => /^\s*kit: true,/m.test(read(`../left/panels/${f}`)));
+  assert.ok(kits.includes('rail.ts') && panels.includes('notes.ts'), `the kit modules are found: ${[...kits, ...panels].join(', ')}`);
+  for (const [name, source] of [...kits.map((f) => [f, read(`./${f}`)]), ...panels.map((f) => [f, read(`../left/panels/${f}`)])]) {
+    assert.doesNotMatch(source!, /appHandle\(|commands\/app-handle\.ts|app-types\.ts|\.handle\b/, `${name} reaches past its context`);
   }
 });

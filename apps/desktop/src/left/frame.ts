@@ -11,7 +11,7 @@ import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import { kitKey, onRail, railGroups } from '../kits/rail.ts';
-import { kitContextOf } from '../kits/context.ts';
+import type { KitContext } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
 import { CARD_PANEL, addPanelCommands } from './registry.ts';
@@ -24,6 +24,8 @@ import { windowOf } from './row-window.ts';
 
 export interface LeftHost {
   readonly handle: AppHandle;
+  /** The kit context the composition root built: spread into each panel's context, the one a page is given too. */
+  readonly kit: KitContext;
   readonly frame: Frame;
   readonly store: FrameStore;
   /** The drawer was asked for: in a narrow window it comes over the page. */
@@ -67,7 +69,7 @@ const caps = (bind: string): string => (bind.length === 1 ? bind : bind.replace(
 
 export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost): LeftView {
   const { handle, store } = host;
-  const kit = kitContextOf(handle);
+  const { kit } = host;
   const defs = new Map<PanelId, PanelDef<any>>();
   const loading = new Map<PanelId, Promise<PanelDef<any> | null>>();
   const states = new Map<PanelId, unknown>();
@@ -194,6 +196,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     }
     rail.append(h('span', 'marxy-rail-grow'));
     for (const m of railKits('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
+    // A kit whose badge is why one looks at it is read now, so its badge is there before it is first shown.
+    for (const { kit } of railGroups()) if (kit.badgeFirst && kit.panel) void ensure(kit.id as PanelId);
   }
   drawRail();
   const offRail = onRail(() => {
@@ -211,7 +215,9 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     const ctx = panelContext(def, handle, kit, {
       st: states.get(def.id),
       redraw: () => {
+        // Not shown, its badge may still have changed (a note added from the page): the rail reads it again.
         if (shownId() === def.id) draw();
+        else badges();
       },
       light: () => {
         if (shownId() === def.id) light();

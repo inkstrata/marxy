@@ -20,6 +20,7 @@ import { installNotesStore } from '../notes/store.ts';
 import { installMarginNotes } from '../notes/margin.ts';
 import { installAccount } from './account.ts';
 import { installPartNotes } from '../notes/part-notes.ts';
+import type { KitContext } from '../kits/context.ts';
 import { mountLeft, type LeftView } from '../left/frame.ts';
 import { installLeftKeys } from '../left/keys.ts';
 import { markPainted, mayRead } from '../left/painted.ts';
@@ -50,7 +51,7 @@ function mainOf(handle: AppHandle): HTMLElement {
   return main;
 }
 
-export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonly sayGuess: () => boolean }): Frame {
+export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonly sayGuess: () => boolean; readonly kit: KitContext }): Frame {
   const body = document.body;
   const main = document.getElementById('marxy-main') ?? mainOf(handle);
   const panes = () => handle.panes();
@@ -223,6 +224,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
 
   const leftView: LeftView = mountLeft(rail, drawerEl, {
     handle,
+    kit: opts.kit,
     frame,
     store,
     visit() {
