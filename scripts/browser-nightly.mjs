@@ -54,6 +54,15 @@ export async function rerun(runOnce, runs) {
 /** The lines of red-files.txt. */
 export const redLines = reds => reds.map(r => `${r.class} ${r.file}`);
 
+/**
+ * A GitHub Actions warning per `load` file: a night with only load reds is green, and the warning keeps each one on
+ * the run's page, so a file that is red under load night after night is still seen.
+ */
+export const loadWarnings = reds =>
+  reds
+    .filter(r => r.class === 'load')
+    .map(r => `::warning title=Load red in browser-nightly::${r.file} failed in the ${r.group} run and passed ${r.passes} of ${r.runs} alone`);
+
 export function parseArgs(argv) {
   const o = { logs: null, jobs: 2, reruns: 3 };
   for (let i = 0; i < argv.length; i++) {
@@ -119,6 +128,7 @@ async function main() {
   }
 
   const lines = redLines(summary.reds);
+  if (process.env.GITHUB_ACTIONS === 'true') for (const w of loadWarnings(summary.reds)) console.log(w);
   writeFileSync(join(o.logs, 'red-files.txt'), lines.length ? `${lines.join('\n')}\n` : '');
   writeFileSync(join(o.logs, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
   if (process.env.GITHUB_STEP_SUMMARY) {

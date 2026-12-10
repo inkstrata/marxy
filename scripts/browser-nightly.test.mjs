@@ -4,8 +4,27 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classify, parseArgs, parseRedFiles, redLines, rerun, splitGroups, timingFiles } from './browser-nightly.mjs';
+import { classify, loadWarnings, parseArgs, parseRedFiles, redLines, rerun, splitGroups, timingFiles } from './browser-nightly.mjs';
 import { allBrowserTests } from './verify.mjs';
+
+test('loadWarnings: one Actions warning per load file, none for a real one, so a green night still shows its load reds', () => {
+  const reds = [
+    { file: 'test/block-cache.test.mjs', group: 'suite', class: 'load', passes: 3, runs: 3 },
+    { file: 'test/window.test.mjs', group: 'suite', class: 'real', passes: 0, runs: 3 },
+    { file: 'test/compare.test.mjs', group: 'timing', class: 'load', passes: 3, runs: 3 },
+  ];
+  assert.deepEqual(loadWarnings(reds), [
+    '::warning title=Load red in browser-nightly::test/block-cache.test.mjs failed in the suite run and passed 3 of 3 alone',
+    '::warning title=Load red in browser-nightly::test/compare.test.mjs failed in the timing run and passed 3 of 3 alone',
+  ]);
+  assert.deepEqual(loadWarnings([]), []);
+});
+
+test('the workflow uploads the logs and red-files.txt on a green night too', () => {
+  const wf = readFileSync(join(ROOT, '.github/workflows/browser-nightly.yml'), 'utf8');
+  assert.match(wf, /node scripts\/browser-nightly\.mjs/);
+  assert.match(wf, /- uses: actions\/upload-artifact@v4\n\s+if: always\(\)\n\s+with:\n\s+name: browser-nightly-logs/);
+});
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 

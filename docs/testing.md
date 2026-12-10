@@ -196,7 +196,8 @@ The `browser-nightly` workflow runs every browser test file on `windows-latest` 
 (`scripts/browser-nightly.mjs`): the suite two files at a time, then the files of `scripts/browser-timing.json` (those
 that time a stall or a wait over a 1 to 2 MB file) one at a time after it, so no other file's load lands on what they
 time. Each red file is then run alone up to three times: one that passes every time is listed `load`, any other `real`,
-in `red-files.txt` with the logs and timings; the run is red only when a red is real. A file that times work over a big
+in `red-files.txt` with the logs and timings; the run is red only when a red is real, and each
+`load` file is a warning on the run's page, so a green night still shows it. A file that times work over a big
 file joins `browser-timing.json` (`scripts/browser-nightly.test.mjs` keeps every name there a mapped test file).
 
 Size and seed knobs for the heavier tests:
