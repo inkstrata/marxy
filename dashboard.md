@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 10, 15:00 PT. Week of 2026-12-04.
+Updated Dec 10, 15:04 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261210-0030: queue 0 unstarted, ready rows 12, hunt yield n/a, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-night.md))
 - day: day-20261210-0848: queue 0 unstarted, ready rows 12, hunt yield 0 confirmed, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-day.md))
-- now: now-20261209-1954: queue 1 unstarted (F29), ready rows 13, hunt yield 0 confirmed (targeted hunt on #897: 1 by-design), stopped: queue empty (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-now.md))
+- now: now-20261210-1350: queue 0 unstarted, ready rows 12, hunt yield n/a, stopped: work done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261204-0819: week of 2026-12-04 planned in #862: six pieces (B56 tick and nightly task action, L27, B36 rest, B37, B23, B44); last w... (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-plan.md))
 
@@ -82,6 +82,7 @@ none
 - #869 fix(find): a typed space matches a line break in the page text
 
 ## Waiting for you
+- PR #906 docs(work): the explorer, fifteen concepts and a first synt...: labelled hold
 - PR #898 ci: a nightly red only for a real red, and a hung aesthetic...: waits for the owner: CODEOWNERS paths .github/workflows/browser-nightly.yml
 - PR #892 feat(auto): a now run always starts: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
 - R23 The explorer's nine decisions: where it sits (the folder page rebuilt in columns, as Places' page),...
@@ -91,13 +92,13 @@ none
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: pending, 4m ago
 - windows: ok, verify failed, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 28m ago
+- last usage reading: 32m ago
 - automation this week: 47% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
