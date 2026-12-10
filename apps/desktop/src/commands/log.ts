@@ -9,10 +9,11 @@ import { dismiss, notify } from '../notices/index.ts';
 import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { countHidden, type HiddenCount, firstErrorOffset, hasLevelWords, LEVELS, levelOf, NO_LEVEL_WORDS, type Level } from '../kinds/log-filter.ts';
 import { appHandle } from './app-handle.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import { linesViewIn, type LinesView } from '../view/reading-lines.ts';
 import type { AppContext, Command } from './registry.ts';
 
-const yieldNow = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const yieldNow = (): Promise<void> => yieldToMain();
 
 /** Resolves once the frame that follows has been drawn: a task queued from inside a frame's callback runs after its paint. */
 const afterPaint = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));

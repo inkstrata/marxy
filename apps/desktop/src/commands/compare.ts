@@ -10,6 +10,7 @@
 // anything.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { unifiedDiff, type UnifiedDiff } from '@marxy/core';
+import { yieldToMain } from '../scheduler/index.ts';
 import { textOfFileBytes } from '../document/encoding.ts';
 import { openScratch } from '../document/scratch.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
@@ -183,7 +184,7 @@ export async function compareTwoFiles(from: string, to: string, say: Say = sayBy
 }
 
 /** One task of the event loop, so the notice and the keystroke that follow are not behind the diff's work. */
-const yieldToUi = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const yieldToUi = (): Promise<void> => yieldToMain();
 
 type Say = AppContext['showNotice'];
 const sayByNotice: Say = (text, opts) => {

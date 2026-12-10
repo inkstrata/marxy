@@ -18,6 +18,7 @@ import { fileBytesOfText } from '../document/encoding.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { notify } from '../notices/index.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import { inferHomeFromConfig } from '../theme/user-theme.ts';
 import { createVersionStore, notKept, sameBytes, VERSION_LIMITS, VERSIONS_PER_FILE, type NotKept, type VersionReason, type VersionStore } from './store.ts';
 
@@ -138,7 +139,7 @@ export function versionRecorder(): VersionRecorder | null {
   return current;
 }
 
-const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const nextTask = (): Promise<void> => yieldToMain('background');
 
 interface Tracked {
   last: DocumentSnapshot;

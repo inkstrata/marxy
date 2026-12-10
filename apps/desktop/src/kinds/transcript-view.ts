@@ -39,6 +39,7 @@ import { buildAppContext } from '../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { isMac } from '../platform.ts';
 import { plural } from '../frame/dom.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 
 /** The root's attribute (scripts/registry.json): the deriver that made the view. */
 export const DERIVED_ATTRIBUTE = 'data-marxy-derived';
@@ -52,17 +53,8 @@ const SLICE_BYTES = 256 * 1024;
 const SLICE_MS = 8;
 
 
-/** Gives the loop back through a message, not a timer (a timer's clamp would add 4 ms a slice). */
-function yieldNow(): Promise<void> {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(null);
-  });
-}
+/** Gives the loop back through the scheduler, the one owner of the yield. */
+const yieldNow = (): Promise<void> => yieldToMain();
 
 export type Only = 'you' | 'agent' | null;
 

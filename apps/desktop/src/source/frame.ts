@@ -39,6 +39,7 @@ import {
 } from './frame-facts.ts';
 import { ByteCursor } from './frame-bytes.ts';
 import { findNotes, notesLabel, pathCheckerFor } from './notes.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import { createRuler, type Ruler } from './ruler.ts';
 import { guideColumn } from './theme-bridge.ts';
 
@@ -385,9 +386,9 @@ export function createSourceFrame(parent: HTMLElement, initial: Buffer, opts: So
           return;
         }
       }
-      setTimeout(step, 0);
+      void yieldToMain('background').then(step);
     };
-    setTimeout(step, 0);
+    void yieldToMain('background').then(step);
   };
 
   /** Find matches, while the find panel is open: where the query matches, at the height of each. In slices. */
