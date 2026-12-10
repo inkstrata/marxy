@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 21:30 PT. Week of 2026-12-04.
+Updated Dec 9, 22:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-09**
+- #897 perf(core): an edit decodes only around itself, not the whole file
 - #900 fix(links): Within this file finds a heading by the id a click lands on
 - #899 refactor(kits): a kit's context, given to pages and kits' panels without the app handle
 - #891 plan(week): re-plan 2026-12-04: the landed pieces, then the kits
