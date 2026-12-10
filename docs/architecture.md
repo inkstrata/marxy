@@ -40,7 +40,12 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    by the shell into UTF-8 with a byte map back to the file (`apps/desktop/src/document/encoding.ts`).
 2. **Buffer.** `createBuffer` (`packages/core/src/buffer/buffer.ts`) keeps the bytes as they are (no BOM
    stripped, no line endings changed) and derives the text, the UTF-16-to-byte offsets, the BOM and the
-   line-ending style. `splice` is the only producer of new bytes.
+   line-ending style. `splice` is the only producer of new bytes. It makes the new buffer's text, offsets and
+   line-ending style from the old buffer's, so an edit costs the edit and one copy of the bytes, not a decode of
+   the file: only the bytes around the edit are decoded (widened to where a decode can stop and start again, at
+   most four bytes each way, which keeps a byte that is not UTF-8 read the same), the offsets answer each side of
+   the edit from the old table (`splicedOffsets` in `parse/byte-offsets.ts`, a list of pieces; past 256 pieces one
+   whole decode starts it over), and the line endings are recounted only one byte around the edit.
 3. **Type and kind.** `fileTypeOf` and `detectKind` (`packages/core/src/kind/`) decide the reading,
    the viewer, the mode it opens in and the kind ([file-kinds.md](file-kinds.md)).
 4. **Parse.** `parseMarkdown` (`packages/core/src/parse/parse.ts`) runs micromark with GFM, front matter

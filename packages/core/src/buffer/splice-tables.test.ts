@@ -140,3 +140,12 @@ test('long runs of random splices over stray bytes, CRLF, CR, a mark and astral 
     assertSameAsWhole(buffer, `round ${round} end`);
   }
 });
+
+test('more edits than the table keeps pieces for start it over from one whole decode, and every edit still agrees', () => {
+  let buffer = createBuffer('/many.txt', join('line one\r\n', [0xe9], ' line two\n'.repeat(50)));
+  for (let step = 0; step < 400; step++) {
+    const start = (step * 37) % (buffer.bytes.length + 1);
+    buffer = splice(buffer, { file: buffer.path, start, end: Math.min(buffer.bytes.length, start + (step % 3)) }, step % 2 ? 'ab' : '\n');
+    if (step % 25 === 0 || step > 395) assertSameAsWhole(buffer, `edit ${step}`);
+  }
+});
