@@ -1,20 +1,27 @@
 // The pages of the app's own, picked by address (`marxy:<name>`, document/page-address.ts): each is a `PaneViewer`, so it
 // has a tab, Back, a place beside and the pane's keys as any file has. A page has no bytes: nothing is read or saved,
 // and what it shows is gone when its tab closes. The one page so far is the hue test.
+// A page is given its column and the kit context (kits/context.ts), and nothing else: it reaches the app only through
+// what that context offers, never through the app handle.
 import { appPageName } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
+import type { KitContext } from '../kits/context.ts';
 import { nextViewerId } from './signal.ts';
 import type { PaneViewer } from './types.ts';
 
-/** Draws each page into `column`, an empty element the viewer owns; the names are page-address.ts's. */
-const PAGES: Readonly<Record<string, (column: HTMLElement) => Promise<void>>> = {
+/** Draws each page into `column`, an empty element the viewer owns, given `kit`; the names are page-address.ts's. */
+export type AppPage = (column: HTMLElement, kit: KitContext) => Promise<void>;
+
+const PAGES: Readonly<Record<string, AppPage>> = {
+  // The hue test is the page alone: it asks nothing of the app.
   'hue-test': async (column) => (await import('../frame/hue-test.ts')).mountHueTest(column),
 };
 
-export function createAppPageViewer(o: { readonly path: string }): PaneViewer {
-  const { path } = o;
+export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
+  const { path, kit } = o;
   const made = PAGES[appPageName(path)];
   if (!made) throw new Error(`Marxy has no page called ${appPageName(path)}.`);
+  if (!kit) throw new Error(`The page ${appPageName(path)} was opened with nothing to act in the app with.`);
   const id = nextViewerId();
   let page: HTMLElement | null = null;
 
@@ -32,7 +39,7 @@ export function createAppPageViewer(o: { readonly path: string }): PaneViewer {
         page.setAttribute('data-marxy-app-page', appPageName(path));
         const column = el('div', 'marxy-apppage-column marxy-apppage-wide');
         page.append(column);
-        void made(column).catch((e: unknown) => column.replaceChildren(el('p', '', `This page could not be drawn · ${e instanceof Error ? e.message : String(e)}`)));
+        void made(column, kit).catch((e: unknown) => column.replaceChildren(el('p', '', `This page could not be drawn · ${e instanceof Error ? e.message : String(e)}`)));
       }
       host.replaceChildren(page);
     },
