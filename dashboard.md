@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 10, 08:49 PT. Week of 2026-12-04.
+Updated Dec 10, 09:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261210-0030: queue 0 unstarted, ready rows 12, hunt yield n/a, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-night.md))
@@ -88,13 +88,13 @@ none
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
 
 ## Health
-- main CI: success, 7h ago
+- main CI: success, 8h ago
 - windows: ok, verify failed, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 1h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 2d ago
 
 ## Budget
-- last usage reading: 0m ago
-- automation this week: 46% of the weekly limit
+- last usage reading: 11m ago
+- automation this week: 47% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
