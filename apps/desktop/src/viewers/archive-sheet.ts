@@ -8,6 +8,7 @@ import type { EntryReading } from '@marxy/core/src/viewer/archive-reading.ts';
 import { FILE_TYPES } from '@marxy/core/src/kind/registry.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import { holdTile, releaseTiles } from '../document/entries.ts';
 import { el, plural } from '../frame/dom.ts';
 import { setMarked, spokenText } from '../frame/model/metadata-marks.ts';
@@ -112,7 +113,7 @@ interface Filler {
   destroy(): void;
 }
 
-const yieldTask = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+const yieldTask = (): Promise<void> => yieldToMain('background');
 
 /** `root`: the scroller the tiles are seen through (null: the window). */
 function createFiller(d: TileDeps, root: HTMLElement | null): Filler {

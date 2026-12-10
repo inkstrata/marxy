@@ -12,6 +12,7 @@ import { lineStartsOf } from '@marxy/core/src/util/text.ts';
 import { protectedSpans } from '@marxy/core/src/transforms/prose.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { appHandle } from '../commands/app-handle.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import { inferHomeFromConfig } from '../theme/user-theme.ts';
 import { resolveMentioned, type Mentioned } from '../frame/model/links.ts';
 
@@ -52,7 +53,7 @@ export interface FindNotesOptions {
   readonly checkPath: PathChecker | null;
 }
 
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const tick = (): Promise<void> => yieldToMain('background');
 
 /**
  * Where a backticked path is written: the first place `` `path` `` stands in the text outside code (a path is only found in

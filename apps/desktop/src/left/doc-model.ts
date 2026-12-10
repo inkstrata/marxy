@@ -6,6 +6,7 @@ import { logStamp } from '@marxy/core/src/log/head.ts';
 import { summariseLog, type LogSummary } from '@marxy/core/src/log/summary.ts';
 import { linesLogShape, logLinesOf } from '@marxy/core/src/reading/lines.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import { maxOf, minOf } from '@marxy/core/src/util/spread.ts';
 
 /** What `..` never climbs above: a drive `C:`, a share `//host/share`, `//?/C:` or `//?/UNC/host/share`; '' for POSIX. */
@@ -273,7 +274,7 @@ export function logShapeFor(
   if (lines.shape) return { ...lines.shape, byByte: true };
   if (!reading.has(lines)) {
     reading.add(lines);
-    const yieldNow = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+    const yieldNow = (): Promise<void> => yieldToMain('background');
     void linesLogShape(lines, { yieldNow, budgetMs: 8, aborted: () => bytesNow() !== lines.bytes }).then((made) => {
       reading.delete(lines);
       if (made) ready();

@@ -5,6 +5,7 @@
 // fields. Source is the bytes, the hex view, as for any file that is not text. The bytes come a range at a
 // time through the shell, so a large PDF is never read whole. Export writes the file, its text, or that text as Markdown.
 import { accountKey } from '../frame/account.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import {
   PX_PER_PT,
@@ -374,7 +375,7 @@ export function createPdfViewer(o: PdfOptions): PaneViewer {
         }
         if (destroyed) return;
         if (changed && page) relayout();
-        await new Promise((r) => setTimeout(r, 0));
+        await yieldToMain('background');
       }
     } finally {
       learning = false;
