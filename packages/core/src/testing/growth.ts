@@ -43,17 +43,7 @@ export function growth<T>(make: (size: number) => T, run: (input: T) => unknown,
   const large = small * factor;
   const a = make(small);
   const b = make(large);
-  const time = (input: T): number => {
-    const t = cpuNow();
-    let n = 0;
-    let took = 0;
-    do {
-      run(input);
-      n++;
-      took = cpuNow() - t;
-    } while (took < RESOLVE_MS);
-    return took / n;
-  };
+  const time = (input: T): number => cpuMsPerRun(() => run(input));
   time(a);
   time(b);
   let smallMs = Number.POSITIVE_INFINITY;
@@ -65,6 +55,19 @@ export function growth<T>(make: (size: number) => T, run: (input: T) => unknown,
   // A floor of a hundredth of a millisecond keeps a run too fast to time from dividing by zero.
   const exponent = Math.log(Math.max(largeMs, 0.01) / Math.max(smallMs, 0.01)) / Math.log(factor);
   return { small, large, smallMs, largeMs, exponent };
+}
+
+/** The CPU time of one run of `run`, repeated until the clock has moved well past its step. */
+export function cpuMsPerRun(run: () => unknown): number {
+  const t = cpuNow();
+  let n = 0;
+  let took = 0;
+  do {
+    run();
+    n++;
+    took = cpuNow() - t;
+  } while (took < RESOLVE_MS);
+  return took / n;
 }
 
 /** One line for an assertion message: sizes, times and the exponent. */

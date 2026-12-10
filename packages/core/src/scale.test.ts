@@ -20,7 +20,7 @@ import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
 import { sanitizeHtml } from './sanitize/sanitize-html.ts';
-import { describeGrowth, type Growth, growth } from './testing/growth.ts';
+import { cpuMsPerRun, describeGrowth, type Growth, growth } from './testing/growth.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 
@@ -108,6 +108,36 @@ test('a parse is restated for the LF copy of a file with CR line ends in linear 
 test('a buffer is made and spliced in linear time', () => {
   const make = (n: number) => createBuffer('/big.md', enc(MARKDOWN.prose!(n)));
   holds('splice', (runs) => growth(make, (buffer) => splice(buffer, { file: '/big.md', start: 10, end: 12 }, 'xy'), { small: SMALL * 4, runs }));
+});
+
+// An edit is a splice, so its cost is the edit and one copy of the file's bytes: the text, the offset table and the line
+// endings come from the buffer before it, and only the bytes around the edit are decoded. A file with a byte that is not
+// UTF-8 is no dearer, though decoding it whole goes byte by byte. Held as a multiple of the copy at 4 MB, where a whole
+// decode costs twenty to a hundred copies.
+test('a one-byte splice costs about a copy of the bytes, whatever the file holds', () => {
+  const COPIES = 5;
+  const prose = enc(MARKDOWN.prose!(4 * 1024 * 1024));
+  const accented = enc(MARKDOWN.prose!(4 * 1024 * 1024).replaceAll('reader', 'lecteur égaré'));
+  const stray = new Uint8Array(prose);
+  stray[1000] = 0xe9;
+  for (const [shape, bytes] of [['ASCII', prose], ['accented', accented], ['one byte not UTF-8', stray]] as const) {
+    const buffer = createBuffer('/big.md', bytes);
+    let at = bytes.length >> 1;
+    while (bytes[at]! >= 0x80) at++;
+    const measure = (): { edit: number; copy: number } => {
+      let edit = Number.POSITIVE_INFINITY;
+      let copy = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 3; i++) {
+        edit = Math.min(edit, cpuMsPerRun(() => splice(buffer, { file: '/big.md', start: at, end: at + 1 }, 'x')));
+        copy = Math.min(copy, cpuMsPerRun(() => new Uint8Array(bytes)));
+      }
+      return { edit, copy };
+    };
+    let m = measure();
+    if (m.edit >= COPIES * m.copy) m = measure();
+    const said = `${shape}: a splice of ${Math.round(bytes.length / 1024)} KB took ${m.edit.toFixed(2)} ms, a copy ${m.copy.toFixed(2)} ms`;
+    assert.ok(m.edit < COPIES * m.copy, `${said}; the bound is ${COPIES} copies`);
+  }
 });
 
 test('the line index of a big text file grows with the file', () => {
