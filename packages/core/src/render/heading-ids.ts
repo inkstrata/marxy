@@ -103,3 +103,22 @@ export function headingIdsForDocument(document: Document): Map<string, string> {
   }
   return ids;
 }
+
+/** The id a link's fragment names: without its `#`, percent-decoded once (as written when it does not decode). */
+export function fragmentId(fragment: string): string {
+  const written = fragment.startsWith('#') ? fragment.slice(1) : fragment;
+  try {
+    return decodeURIComponent(written);
+  } catch {
+    return written;
+  }
+}
+
+/** Where the heading with each id starts, by its byte: the ids the page gives (`headingIdsForDocument`), the first heading for an id two share. */
+export function headingStartsById(document: Document): Map<string, number> {
+  const starts = new Map<string, number>();
+  for (const [range, id] of headingIdsForDocument(document)) {
+    if (!starts.has(id)) starts.set(id, Number(range.slice(0, range.indexOf('-'))));
+  }
+  return starts;
+}

@@ -67,6 +67,9 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    is written under per-render secret attribute names and published as `data-marxy-s` / `data-marxy-e`
    only on the sanitised output, so a document cannot forge them. A heading the renderer wrote keeps the id its
    words make, past ASCII and at any length; an `id` in a document's own HTML is held to a short ASCII shape.
+   Those ids are `headingIdsForDocument`'s (`render/heading-ids.ts`), and a link's anchor is read by its `fragmentId`:
+   a click and the Links panel both find a heading through `headingStartsById`, so what Links says leads nowhere is
+   what a click cannot land on.
 7. **Mount.** `apps/desktop/src/view/rendered-view.ts` puts the page into the pane: two screens from the
    landing place at once, the rest in idle slices (`render/progressive.ts`), one a frame, each cut by the elements it
    brings (3,000) and put in with one insertion, with no layout read inside it; find and a copy of the whole page also read the blocks not yet appended
