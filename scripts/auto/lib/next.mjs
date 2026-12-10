@@ -18,9 +18,7 @@ export function nextSteps(f) {
   // Without GitHub the unstarted pieces cannot be told from started ones, so nothing starts blind.
   if (f.offline) return [{ step: 'stop', reason: 'GitHub unreachable' }];
   const steps = [];
-  const prs = f.prsNeedingBuilder || [];
-  const unstarted = f.queueUnstarted || [];
-  const ready = f.readyRows || [];
+  const [prs, unstarted, ready] = [f.prsNeedingBuilder || [], f.queueUnstarted || [], f.readyRows || []];
   if (prs.length) steps.push({ step: 'carry-over', reason: `${prs.length} pull request(s) need a builder`, prs });
   // The owner's asks come before the week's queue: the plan was made without them, and they were asked for by name.
   if (f.asksUnstarted?.length) steps.push({ step: 'ask', reason: `${f.asksUnstarted.length} unstarted ask(s) from the owner`, asks: f.asksUnstarted });
@@ -36,6 +34,8 @@ export function nextSteps(f) {
   }
   // The day run must not hunt again after the night's hunt.
   if (f.weekday === TUESDAY && !f.huntToday) steps.push({ step: 'hunt', reason: "Tuesday's regular hunt" });
+  // The owner's boost (governor POLICY.boost): a run with nothing to build hunts and then plans more work, once a run.
+  if (f.boost && !steps.length && !f.dryThisRun) steps.push({ step: 'hunt', reason: 'boost: no new work' }, { step: 'replan', reason: 'boost: plan more work' });
   if (!steps.length) {
     const why = f.finalSweep || f.sweep ? 'sweep night with no ready rows and no hunt due' : 'queue empty, no ready rows, no hunt due';
     steps.push({ step: 'stop', reason: why });
@@ -100,7 +100,7 @@ export function runCounts(rows, runId) {
   const starts = rows.map((r, i) => (r.event === 'start' && (!runId || r.run === runId) ? i : -1)).filter((i) => i >= 0);
   const mine = rows.slice(starts.length ? starts.at(-1) : 0).filter((r) => r.event === 'note' && (!runId || r.run === runId));
   const n = (kind) => mine.filter((r) => r.kind === kind).length;
-  return { topUpsThisRun: n('top-up'), smallHuntsThisRun: n('small-hunt'), targetedHuntsThisRun: n('targeted-hunt') };
+  return { topUpsThisRun: n('top-up'), smallHuntsThisRun: n('small-hunt'), targetedHuntsThisRun: n('targeted-hunt'), dryThisRun: n('hunt') + n('replan') };
 }
 
 // A saved run state is resumable only for the same job, under 6 hours old, and while its run has not ended.
@@ -138,5 +138,6 @@ export function gatherFacts(collected, { root, now = new Date(), runId } = {}) {
     weekday: l.weekday,
     sweep: l.weekday === 4 || (l.weekday === 5 && l.hour < POLICY.lastBlockEnd),
     finalSweep,
+    boost: !!POLICY.boost && now >= new Date(POLICY.boost.starts) && now < new Date(POLICY.boost.ends),
   };
 }

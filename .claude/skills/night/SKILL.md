@@ -117,7 +117,7 @@ reviewed and gated like any other. Building takes the other half.
 ## 4. Pick from the queue
 
 Follow `status.next.steps` in order (`auto.mjs status --run <run-id>`); `next.facts` says why. The steps are
-`carry-over`, `ask`, `queue`, `top-up`, `small-hunt`, `hunt` and `stop` (the reason goes in the summary).
+`carry-over`, `ask`, `queue`, `top-up`, `small-hunt`, `hunt`, `replan` and `stop` (the reason goes in the summary).
 
 **Top-up:** take the step's rows into this run and build them like queue pieces. Record them with
 `auto.mjs run note --job <job> --run <run-id> --kind top-up --data <rows>`, and list them in the summary as
@@ -185,7 +185,11 @@ Structure, Big files) as in section 6. Never pull from next week's plan before t
 **The boost (10-15 Dec 2026).** While the gate says `boost: true`, every mode works as in final mode above:
 any hour, the 6a order of work with as many `work/todo.md` rows as the budget allows (not one top-up), the
 owner-session rule off, `lightOnly` when the owner is at the machine, 80% soft and 90% hard, stop by `stopAt`
-(5 hours a run). The owner asked for the week to be spent on Marxy; the 90% line protects them.
+(5 hours a run). The owner asked for the week to be spent on Marxy; the 90% line protects them. A run with no
+work left gets `hunt` then `replan`, once a run: the hunt as on Tuesday (any axis not hunted this week, record
+`--kind hunt`), then an Opus planner that reads the `plan-week` skill and adds the next pieces from `work/todo.md`
+and the hunt's rows to this week's `## Queue` (unique Branch cells) on `agent/replan-<date>`, reviewed and gated
+like any other pull request; record `--kind replan`. Once it merges, the next run builds from it.
 
 ## 6b. Now mode
 

@@ -178,7 +178,8 @@ merge log records the session the override came from.
 Marxy. Every Marxy job, `now` included, gets the final sweep's rules at any hour: no owner window or 14:00-block
 rule, a flat 2% weekly reserve with the whole headroom as the allowance, the 5-hour line at 80% soft and 90% hard,
 and a stop 5 hours after the gate (or at the boost's end). The gate answers `boost: true`. `research-now` keeps its
-own rules. Delete the entry once it has ended.
+own rules. When a run finds no work, `next.mjs` offers a full `hunt` and then a `replan` (more pieces into the
+week's queue), once a run, instead of `stop`. Delete the entry once it has ended.
 
 The weekly limits reset Friday 20:00 and what is left is lost, so from Friday 14:00 to 20:00 the governor stops
 protecting the owner's window and spends it (`POLICY.finalSweep`). In that window `decide()` skips the
