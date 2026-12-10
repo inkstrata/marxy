@@ -14,6 +14,7 @@ import { parseConfig } from '@marxy/theme';
 import { bundledThemeName } from '../theme/bundled-themes.ts';
 import { applyBundledTheme, currentThemeName } from '../theme/user-theme.ts';
 import type { BundledThemeName } from '../theme/bundled-themes.ts';
+import { openAppPageOnce } from './app-page-open.ts';
 import { appHandle } from './app-handle.ts';
 import type { AppContext, Command } from './registry.ts';
 import { HUE_TEST_PAGE } from '../document/page-address.ts';
@@ -81,9 +82,7 @@ async function useTheme(ctx: AppContext, name: BundledThemeName): Promise<void> 
 async function openHueTestPage(): Promise<void> {
   const handle = appHandle();
   if (!handle) return;
-  const shown = handle.panes().panes.find((p) => p.path() === HUE_TEST_PAGE);
-  if (shown) handle.panes().focus(shown);
-  else await handle.open(HUE_TEST_PAGE);
+  await openAppPageOnce(handle, HUE_TEST_PAGE);
 }
 
 export function appearanceCommands(): readonly Command[] {

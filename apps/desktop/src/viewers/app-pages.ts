@@ -1,20 +1,26 @@
 // The pages of the app's own, picked by address (`marxy:<name>`, document/page-address.ts): each is a `PaneViewer`, so it
 // has a tab, Back, a place beside and the pane's keys as any file has. A page has no bytes: nothing is read or saved,
-// and what it shows is gone when its tab closes. The one page so far is the hue test.
+// and what it shows is gone when its tab closes. The pages are the hue test, the tray and a file's reply.
 // A page is given its column and the kit context (kits/context.ts), and nothing else: it reaches the app only through
 // what that context offers, never through the app handle.
-import { appPageName } from '../document/page-address.ts';
+import { appPageName, appPageSubject } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
 import type { KitContext } from '../kits/context.ts';
 import { nextViewerId } from './signal.ts';
 import type { PaneViewer } from './types.ts';
 
-/** Draws each page into `column`, an empty element the viewer owns, given `kit`; the names are page-address.ts's. */
-export type AppPage = (column: HTMLElement, kit: KitContext) => Promise<void>;
+/**
+ * Draws each page into `column`, an empty element the viewer owns, given `kit` and what the page is about (the address
+ * after its name); the names are page-address.ts's. A page that listens to something gives back what lets go of it.
+ */
+export type AppPage = (column: HTMLElement, kit: KitContext, subject: string | null) => Promise<void | (() => void)>;
 
 const PAGES: Readonly<Record<string, AppPage>> = {
   // The hue test is the page alone: it asks nothing of the app.
   'hue-test': async (column) => (await import('../frame/hue-test.ts')).mountHueTest(column),
+  // The tray and a file's reply read the tray and the notes, and hand the reader on only through the kit context.
+  tray: async (column, kit) => (await import('../tray/page.ts')).mountTray(column, kit),
+  reply: async (column, kit, subject) => (subject ? (await import('../tray/page.ts')).mountReply(column, kit, subject) : undefined),
 };
 
 export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
@@ -24,6 +30,8 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
   if (!kit) throw new Error(`The page ${appPageName(path)} was opened with nothing to act in the app with.`);
   const id = nextViewerId();
   let page: HTMLElement | null = null;
+  let letGo: (() => void) | null = null;
+  let destroyed = false;
 
   return {
     path,
@@ -39,7 +47,14 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
         page.setAttribute('data-marxy-app-page', appPageName(path));
         const column = el('div', 'marxy-apppage-column marxy-apppage-wide');
         page.append(column);
-        void made(column, kit).catch((e: unknown) => column.replaceChildren(el('p', '', `This page could not be drawn · ${e instanceof Error ? e.message : String(e)}`)));
+        void made(column, kit, appPageSubject(path))
+          .then((off) => {
+            if (!off) return;
+            // Closed before it was drawn: what it listens to is let go of at once.
+            if (destroyed) off();
+            else letGo = off;
+          })
+          .catch((e: unknown) => column.replaceChildren(el('p', '', `This page could not be drawn · ${e instanceof Error ? e.message : String(e)}`)));
       }
       host.replaceChildren(page);
     },
@@ -50,6 +65,9 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
     key: () => false,
     panelKey: () => `app:${id}`,
     destroy() {
+      destroyed = true;
+      letGo?.();
+      letGo = null;
       page?.remove();
       page = null;
     },

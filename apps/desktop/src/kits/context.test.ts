@@ -1,4 +1,4 @@
-// The kit context is all a kit gets: its five members and nothing that leads back to the app handle, for a page and for a
+// The kit context is all a kit gets: its eight members and nothing that leads back to the app handle, for a page and for a
 // kit's panel alike. The type-level half is checked by `tsc` (the `@ts-expect-error` lines fail it if they stop erring).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ function reachable(root: object, depth = 3): unknown[] {
   return out;
 }
 
-test('the kit context has its five members, is frozen, and holds nothing that is the app handle', () => {
+test('the kit context has its eight members, is frozen, and holds nothing that is the app handle', () => {
   const { handle } = fakeHandle();
   const kit = kitContextOf(handle);
   assert.deepEqual(Object.keys(kit).sort(), [...KIT_CONTEXT_KEYS].sort());
@@ -87,6 +87,24 @@ test('doc is the focused document, and null on a page of the app’s own or noth
   const onPage = kitContextOf(fakeHandle({ focused: { path: () => 'marxy:hue-test', content: { store: () => null } } }).handle);
   assert.equal(onPage.doc(), null);
   assert.equal(kitContextOf(fakeHandle().handle).doc(), null);
+});
+
+test('writeNew writes a new file and never over one: the next name is the first free', async () => {
+  const written = new Map<string, Uint8Array>([['/r/a.md', new Uint8Array()]]);
+  const { handle } = fakeHandle();
+  (handle as unknown as { shell: unknown }).shell = {
+    markOpened: async () => undefined,
+    writeFileNew: async (path: string, bytes: Uint8Array) => {
+      if (written.has(path)) throw Object.assign(new Error('exists'), { code: 'exists' });
+      written.set(path, bytes);
+    },
+    readFile: async (path: string) => written.get(path) ?? Promise.reject(new Error('missing')),
+  };
+  const kit = kitContextOf(handle);
+  assert.equal(await kit.writeNew('/r/', 'a', 'x'), '/r/a-2.md');
+  assert.equal(await kit.writeNew('/r', 'b', 'y'), '/r/b.md');
+  assert.equal(await kit.textOf('/r/b.md'), 'y');
+  assert.equal(await kit.textOf('/r/none.md'), null);
 });
 
 const own = { st: { n: 1 }, redraw() {}, light() {}, cursorTo() {} };

@@ -385,7 +385,7 @@ test('app pages, the tray and bytes: plain sentences, nothing thrown', async () 
     await page.keyboard.press('y');
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /^Collected/.test(n.textContent)));
     await page.evaluate(() => window.__marxyHandle.commands().find((c) => c.id === 'tray.open').run({}));
-    await page.waitForSelector('.marxy-apppage[aria-label="Tray"]');
+    await page.waitForSelector('[data-marxy-app-page="tray"]');
     await show(page, 'export');
     assert.equal(await subject(page), '1 piece in the tray', 'the tray is what is exported');
     assert.ok((await row(page, 'a:trmd')).on, 'as Markdown');
@@ -394,13 +394,35 @@ test('app pages, the tray and bytes: plain sentences, nothing thrown', async () 
     await button(page, 'Save ');
     await written(page, '/out/tray.md');
     assert.match(await fileText(page, '/out/tray.md'), /What is in scope\.[\s\S]*pg16-upgrade-plan\.md:7`/, 'the tray as Markdown, each piece with its source');
-    await page.click('.marxy-apppage-bar button');
     await page.evaluate(() => window.__marxyHandle.open('/r/blob.bin'));
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/r/blob.bin');
     await show(page, 'export');
     assert.ok((await row(page, 'a:raw')) && !(await row(page, 'a:text')), 'bytes: as stored, and no plain text');
     await show(page, 'versions');
     await page.waitForFunction(() => /None yet\./.test(document.querySelector('.marxy-drawer .marxy-l-body').textContent));
+  });
+});
+
+test('Export offers every note, and the notes of the file\'s place, as Markdown with each line quoted', async () => {
+  await withFrame({ files: FILES, open: [PG] }, async (page) => {
+    await page.evaluate(async () => {
+      const { setNotes } = await import('/src/notes/store.ts');
+      setNotes('/r/plans/pg16-upgrade-plan.md', [{ l0: 6, l1: 7, key: 'What is in scope.', text: 'Is this enough?' }]);
+      setNotes('/r/vendor-drop-notes.md', [{ l0: 0, l1: 1, key: '', text: 'Elsewhere' }]);
+    });
+    await show(page, 'export');
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-body')?.textContent?.includes('Every note'));
+    await click(page, 'w:notes');
+    assert.equal(await subject(page), '2 files with notes');
+    assert.ok((await row(page, 'a:nmd')).on, 'as Markdown');
+    await queueSave(page, '/out/notes.md');
+    await button(page, 'Save ');
+    await written(page, '/out/notes.md');
+    const feed = await fileText(page, '/out/notes.md');
+    assert.match(feed, /^# Notes\n\n## `\/r\/plans\/pg16-upgrade-plan\.md`\n\n### Line 5\n\n> What is in scope\.\n\nIs this enough\?\n/);
+    assert.match(feed, /## `\/r\/vendor-drop-notes\.md`/);
+    await click(page, 'w:placeNotes');
+    assert.ok(!(await subject(page)).includes('2 files'), 'a place has its own count');
   });
 });
 

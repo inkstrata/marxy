@@ -6,9 +6,12 @@
 import type { AppHandle } from '../app-types.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { storeFor } from '../changes/state.ts';
+import { buildAppContext } from '../selection/bind.ts';
+import { writeCopy } from '../commands/copy-write.ts';
 import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
 import { notify } from '../notices/index.ts';
+import { basename } from '@marxy/core/src/index-model/paths.ts';
 
 /** The focused pane's open document: its path and its store. */
 export interface KitDoc {
@@ -33,10 +36,19 @@ export interface KitContext {
   doc(): KitDoc | null;
   /** The folders in Places, in their order. */
   places(): readonly string[];
+  /** Puts `text` on the pasteboard and says `said` (the copy path every copy takes); false when the shell refused. */
+  copy(text: string, said: string): Promise<boolean>;
+  /** The text of `path` as a pane holds it now (unsaved changes too), else as it is on disk; null when neither can be read. */
+  textOf(path: string): Promise<string | null>;
+  /**
+   * Writes `text` as a new Markdown file `stem.md` in `dir` (`stem-2.md` and on when that is taken): never over a file. The
+   * path written, or null when it could not be, with the reader told why.
+   */
+  writeNew(dir: string, stem: string, text: string): Promise<string | null>;
 }
 
 /** The context's members, all of them: a test holds the context to these, so a new one is a decision made here. */
-export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places'] as const satisfies readonly (keyof KitContext)[];
+export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew'] as const satisfies readonly (keyof KitContext)[];
 
 /** The byte line `line` (1-based) of `path` starts at, read from the pane that holds it; null when none does yet. */
 function byteAt(path: string, line: number): number | null {
@@ -74,5 +86,32 @@ export function kitContextOf(handle: AppHandle): KitContext {
       return path !== null && store ? { path, store } : null;
     },
     places: () => handle.index.roots(),
+    copy: (text: string, said: string) => writeCopy(buildAppContext(handle), { text }, said),
+    async textOf(path: string) {
+      const held = storeFor(path)?.snapshot().buffer.text;
+      if (held !== undefined) return held;
+      try {
+        return new TextDecoder().decode(await handle.shell.readFile(path));
+      } catch {
+        return null;
+      }
+    },
+    async writeNew(dir: string, stem: string, text: string) {
+      const bytes = new TextEncoder().encode(text);
+      for (let n = 1; n <= 200; n++) {
+        const path = `${dir.replace(/[\\/]+$/, '')}/${stem}${n === 1 ? '' : `-${n}`}.md`;
+        try {
+          // The reader asked for this file to be made: the name is theirs, though its folder (an index root) is read-only.
+          await handle.shell.markOpened?.(path).catch(() => undefined);
+          await handle.shell.writeFileNew(path, bytes);
+          return path;
+        } catch (e) {
+          if ((e as { code?: unknown })?.code === 'exists' || /exists/i.test(String((e as { message?: unknown })?.message ?? e))) continue;
+          notify({ kind: 'error', text: `Could not write ${basename(path)}: ${String((e as { message?: unknown })?.message ?? e)} · nothing was written` });
+          return null;
+        }
+      }
+      return null;
+    },
   });
 }
