@@ -94,7 +94,7 @@ test('writeNew writes a new file in a place and never over one: the next name is
   const marked: string[] = [];
   const { handle } = fakeHandle({ roots: ['/r'] });
   (handle as unknown as { shell: unknown }).shell = {
-    exists: async (path: string) => written.has(path),
+    stat: async (path: string) => (written.has(path) ? {} : Promise.reject(new Error("not-found"))),
     markOpened: async (path: string) => void marked.push(path),
     writeFileNew: async (path: string, bytes: Uint8Array) => {
       if (written.has(path)) throw Object.assign(new Error('exists'), { code: 'exists' });
@@ -115,7 +115,7 @@ test('writeNew refuses a folder that is in no place: nothing is marked and nothi
   const wrote: string[] = [];
   const { handle } = fakeHandle({ roots: ['/r'] });
   (handle as unknown as { shell: unknown }).shell = {
-    exists: async () => false,
+    stat: async () => Promise.reject(new Error("not-found")),
     markOpened: async (path: string) => void marked.push(path),
     writeFileNew: async (path: string) => void wrote.push(path),
   };
