@@ -126,6 +126,8 @@ test('writeNew refuses a folder that is in no place: nothing is marked and nothi
   assert.equal(inPlace('/rival', ['/r']), false, 'a folder that only starts with a place’s name is not in it');
   // The refusal says so in a notice (no window here to draw it in); what matters is that it comes before anything is marked or written.
   for (const dir of ['/elsewhere', '/rival']) await kit.writeNew(dir, 'x', 'x').catch(() => undefined);
+  // A stem that is a path would leave the folder the check was made on.
+  for (const stem of ['../../x', 'a/b', 'a\\b', '..', 'C:x', '']) await kit.writeNew('/r', stem, 'x').catch(() => undefined);
   assert.deepEqual([marked, wrote], [[], []]);
 });
 

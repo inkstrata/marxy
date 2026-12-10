@@ -42,7 +42,7 @@ export interface KitContext {
   textOf(path: string): Promise<string | null>;
   /**
    * Writes `text` as a new Markdown file `stem.md` in `dir` (`stem-2.md` and on when that is taken): never over a file, and
-   * only in a folder inside one of the places (a folder elsewhere is refused with a notice). The path written, or null when it
+   * only in a folder inside one of the places (a folder elsewhere is refused with a notice), and `stem` is one file name (a separator, `..` or a drive in it is refused). The path written, or null when it
    * could not be, with the reader told why.
    */
   writeNew(dir: string, stem: string, text: string): Promise<string | null>;
@@ -107,6 +107,11 @@ export function kitContextOf(handle: AppHandle): KitContext {
     },
     async writeNew(dir: string, stem: string, text: string) {
       const folder = dir.replace(/[\\/]+$/, '');
+      // A stem is one file name: a separator, `..` or a drive would carry the file out of the folder checked below.
+      if (stem === '' || /[\\/:]|\.\./.test(stem)) {
+        notify({ kind: 'refused', text: `${stem} is not a file name · nothing was written` });
+        return null;
+      }
       if (!inPlace(folder, handle.index.roots())) {
         notify({ kind: 'refused', text: `${basename(folder) || folder} is not in a place · nothing was written · add its folder to Places first` });
         return null;
