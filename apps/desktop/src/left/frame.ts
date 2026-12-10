@@ -162,6 +162,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       const key = mark ? `${mark.tone ?? 'faint'}|${mark.text ?? ''}|${mark.say}` : '';
       if ((badgeKeys.get(id) ?? '') === key) continue;
       badgeKeys.set(id, key);
+      // scale: one query inside one rail button, for each rail entry
       b.querySelector('.marxy-l-badge')?.remove();
       if (!mark) {
         b.setAttribute('aria-label', kitName(id));
