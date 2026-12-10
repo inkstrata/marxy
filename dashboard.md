@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 20:00 PT. Week of 2026-12-04.
+Updated Dec 9, 20:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
@@ -73,6 +73,7 @@ none
 - #869 fix(find): a typed space matches a line break in the page text
 
 ## Waiting for you
+- PR #898 ci: a nightly red only for a real red, and a hung aesthetic...: waits for the owner: CODEOWNERS paths .github/workflows/browser-nightly.yml
 - PR #892 feat(auto): a now run always starts: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
 - R23 The explorer's nine decisions: where it sits (the folder page rebuilt in columns, as Places' page),...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
@@ -81,13 +82,13 @@ none
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
 
 ## Health
-- main CI: success, 5h ago
-- windows: ok, verify failed, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
-- macos: ok, verify ok, 23h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- main CI: success, 6h ago
+- windows: ok, verify failed, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261209-0552-f049585d\Mar...
+- macos: ok, verify ok, 24h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 44h ago
+- last cleanup macos: 45h ago
 
 ## Budget
-- last usage reading: 6m ago
+- last usage reading: 36m ago
 - automation this week: 42% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
