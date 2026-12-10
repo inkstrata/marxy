@@ -36,7 +36,7 @@ const WATCHED = `${PAGE}, ${FENCED}`;
 function mayChangeRoot(r: MutationRecord, root: Element | null): boolean {
   if (r.type === 'childList') {
     // The typesetter adds line spans all through the page as it sets it; only a node holding a page or a fence matters.
-    // scale: one query inside one added node, which is a bounded fragment of the page
+    // scale: one subtree scan for each node a mutation added, stopping at its first match; a rerender can add the whole page, and it is scanned once
     for (const n of r.addedNodes) if (n.nodeType === 1 && ((n as Element).matches(WATCHED) || (n as Element).querySelector(WATCHED) !== null)) return true;
     if (root !== null) for (const n of r.removedNodes) if (n.contains(root)) return true;
     return false;

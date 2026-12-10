@@ -168,6 +168,8 @@ export function createFontViewer(o: FontOptions): PaneViewer {
   const tab = (): FontTab => fontTab(tabState(paneHost, path), path);
   if (tab().face >= count) tab().face = 0;
   let host: HTMLElement | null = null;
+  /** The slider and the readout of each axis the face's axes box drew, by axis tag: set once when the box is built. */
+  let axisControls = new Map<string, { input: HTMLInputElement; out: HTMLElement }>();
   let mode: ViewMode = 'rendered';
   let hex: HexView | null = null;
   let asCard = false;
@@ -250,12 +252,10 @@ export function createFontViewer(o: FontOptions): PaneViewer {
     const style = host.querySelector('.marxy-font-style');
     if (style) style.textContent = styleAt(f, next);
     for (const a of f.axes) {
-      // scale: one query for each variation axis a font declares, at most a dozen
-      const input = host.querySelector<HTMLInputElement>(`.marxy-font-axis input[aria-label="${CSS.escape(a.name)}"]`);
-      if (input && Number(input.value) !== next[a.tag]) input.value = String(next[a.tag]);
-      // scale: one query for each variation axis a font declares, at most a dozen
-      const out = input?.closest('.marxy-font-axis')?.querySelector('.marxy-font-axis-value');
-      if (out) out.textContent = n2(Math.round((next[a.tag] ?? a.default) * 10) / 10);
+      const c = axisControls.get(a.tag);
+      if (!c) continue;
+      if (Number(c.input.value) !== next[a.tag]) c.input.value = String(next[a.tag]);
+      c.out.textContent = n2(Math.round((next[a.tag] ?? a.default) * 10) / 10);
     }
     const on = instanceAt(f, next);
     host.querySelectorAll('.marxy-font-named .marxy-chip').forEach((chip, k) => chip.setAttribute('aria-pressed', String(f.instances[k] === on)));
@@ -287,6 +287,7 @@ export function createFontViewer(o: FontOptions): PaneViewer {
   function axesBox(f: FaceFacts): HTMLElement {
     const box = el('div', 'marxy-font-axes');
     const values = valuesNow();
+    axisControls = new Map();
     for (const a of f.axes.filter((x) => !x.hidden)) {
       const label = el('label', 'marxy-font-axis');
       const name = el('span', 'marxy-font-axis-name', `${a.name} `);
@@ -299,7 +300,9 @@ export function createFontViewer(o: FontOptions): PaneViewer {
       input.value = String(values[a.tag] ?? a.default);
       input.setAttribute('aria-label', a.name);
       input.addEventListener('input', () => setValues({ ...valuesNow(), [a.tag]: Number(input.value) }));
-      label.append(name, input, el('span', 'marxy-font-axis-value', n2(values[a.tag] ?? a.default)), el('span', 'marxy-font-axis-range', `${n2(a.min)} to ${n2(a.max)}`));
+      const out = el('span', 'marxy-font-axis-value', n2(values[a.tag] ?? a.default));
+      axisControls.set(a.tag, { input, out });
+      label.append(name, input, out, el('span', 'marxy-font-axis-range', `${n2(a.min)} to ${n2(a.max)}`));
       box.append(label);
     }
     if (f.instances.length > 0) {
