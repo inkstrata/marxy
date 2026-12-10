@@ -3,6 +3,7 @@
 // the end in one call when the query is rare or absent: 2 s on a 50 MB file, every pause in the typing.
 import type { EditorState } from '@codemirror/state';
 import type { SearchQuery } from '@codemirror/search';
+import { yieldToMain } from '../scheduler/index.ts';
 
 /** What one stretch may cost; the next stretch is sized from the last one's rate. */
 const SLICE_MS = 8;
@@ -15,7 +16,7 @@ export interface FindScan {
   /** Asked before each stretch: true stops the scan (a new query, an edit, the panel closed). */
   readonly cancelled: () => boolean;
   readonly cap: number;
-  /** Gives the event loop back between stretches. Default `setTimeout(next, 0)`. */
+  /** Gives the event loop back between stretches. Default `yieldToMain` (the input lane). */
   readonly later?: (next: () => void) => void;
   /** Characters in the first stretch, before any rate is known. */
   readonly first?: number;
@@ -25,7 +26,7 @@ export interface FindScan {
 export function scanFindInSlices(state: EditorState, query: SearchQuery, opts: FindScan): void {
   const found: { from: number; to: number }[] = [];
   const length = state.doc.length;
-  const later = opts.later ?? ((next) => setTimeout(next, 0));
+  const later = opts.later ?? ((next) => void yieldToMain('input').then(next));
   let at = 0;
   let size = opts.first ?? 65_536;
   const step = (): void => {

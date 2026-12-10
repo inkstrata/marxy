@@ -37,6 +37,8 @@ const RAIL = {
   transforms: '<path d="M3 6.3h11l-2.4-2.4M15 11.7H4l2.4 2.4"/>',
   export: '<path d="M9 11.2V3M6 5.9l3-3 3 3M3.5 9.6v5h11v-5"/>',
   versions: '<path d="M3.3 9.2a5.8 5.8 0 1 0 1.8-4.4M3.2 3.2v2.7h2.7M9 6.2v3.1l2.2 1.4"/>',
+  // A note card with its corner turned: what you wrote beside a file.
+  notes: '<path d="M3.5 3h11v8.2l-3.3 3.3H3.5z"/><path d="M14.5 11.2h-3.3v3.3M6 6.5h6M6 9h4"/>',
   look: '<text x="9" y="13.2" text-anchor="middle" font-size="11" font-weight="700" stroke="none" fill="currentColor" font-family="Georgia,serif">Aa</text>',
   // A gear of six teeth: eight close up at 18 px under a 1.4 stroke. A ring of rays read as brightness beside Look.
   settings:

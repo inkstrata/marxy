@@ -62,6 +62,7 @@ import { buildAppContext } from '../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { isMac } from '../platform.ts';
 import { plural } from '../frame/dom.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 
 /** The mount's attribute while a lens covers its Source (scripts/registry.json). */
 const LENS_ATTRIBUTE = 'data-marxy-lens';
@@ -80,17 +81,8 @@ const WIDTH_SAMPLE = 200;
 /** At most this many places a count lists. */
 const PLACES = 12;
 
-/** A slice of work gives the loop back through a message, not a timer: a timer's clamp would make each slice cost 4 ms more. */
-function yieldNow(): Promise<void> {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(null);
-  });
-}
+/** Gives the loop back through the scheduler, the one owner of the yield. */
+const yieldNow = (): Promise<void> => yieldToMain();
 
 
 /** What an unreadable row says of the lines its quote reached into: they are drawn as rows, and may belong to it. */

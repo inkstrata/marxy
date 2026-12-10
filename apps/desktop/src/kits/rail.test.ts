@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RAIL_GAP, RAIL_IDS, parseConfig } from '@marxy/theme';
-import { kitKey, onRail, railGroups, railKey, railNth, setRail } from './rail.ts';
+import { PROPOSAL_DEFAULTS } from '@marxy/theme';
+import { setProposals } from '../proposals/state.ts';
+import { kitKey, kitOn, onRail, railGroups, railKey, railNth, setRail } from './rail.ts';
 import { kitOf, railKits } from './registry.ts';
 
 const drawn = (): string => railGroups().map((item) => `${item.gap ? '| ' : ''}${item.kit.id}`).join(' ');
@@ -50,5 +52,37 @@ test('a change is heard once; the same order again is not a change', () => {
   } finally {
     off();
     setRail(null);
+  }
+});
+
+test('a kit switched by a proposal has no button and no Alt+9 while it is off; on, it is the ninth, and the rail hears the switch', () => {
+  const root = { toggleAttribute() {} } as unknown as HTMLElement;
+  let heard = 0;
+  const off = onRail(() => heard++);
+  try {
+    setRail(null);
+    assert.equal(kitOn(kitOf('notes')), false, 'off by default');
+    assert.equal(railKey('notes'), null);
+    assert.equal(railNth(9), null);
+    setProposals({ ...PROPOSAL_DEFAULTS, notes: true }, root);
+    assert.equal(heard, 1, 'switching it on redraws the rail');
+    assert.equal(drawn(), 'places | metadata outline links | search transforms | export versions | notes');
+    assert.equal(railKey('notes'), 'Alt+9');
+    assert.equal(railNth(9)?.id, 'notes');
+    // A configured rail that names it gives it its place only while it is on, and keeps the rule before it for the next.
+    setRail(['notes', '-', 'places']);
+    assert.equal(drawn(), 'notes | places');
+    setProposals(PROPOSAL_DEFAULTS, root);
+    assert.equal(drawn(), 'places');
+    setRail(['search', '-', 'notes', 'places']);
+    assert.equal(drawn(), 'search | places');
+    setProposals({ ...PROPOSAL_DEFAULTS, minimap: !PROPOSAL_DEFAULTS.minimap }, root);
+    const before = heard;
+    setProposals(PROPOSAL_DEFAULTS, root);
+    assert.equal(heard, before, 'another proposal is not a change of the rail');
+  } finally {
+    off();
+    setRail(null);
+    setProposals(PROPOSAL_DEFAULTS, root);
   }
 });

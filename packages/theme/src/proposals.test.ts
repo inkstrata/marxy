@@ -5,9 +5,10 @@ import { PROPOSAL_DEFAULTS, PROPOSALS, parseProposals, proposalsAfter } from './
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 
-test('every proposal is on by default but Glance tabs, which changes what a click does', () => {
-  assert.deepEqual(PROPOSALS.filter((p) => !p.default).map((p) => p.id), ['glance']);
+test('every proposal is on by default but Glance tabs, which changes what a click does, and Notes, a kit being tried', () => {
+  assert.deepEqual(PROPOSALS.filter((p) => !p.default).map((p) => p.id), ['glance', 'notes']);
   assert.equal(parseConfig(enc('')).config.proposals.glance, false);
+  assert.equal(parseConfig(enc('')).config.proposals.notes, false);
 });
 
 test('the file names a proposal by its key; anything else warns and keeps the default', () => {

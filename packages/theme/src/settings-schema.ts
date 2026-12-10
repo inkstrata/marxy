@@ -359,7 +359,7 @@ export const SETTINGS: readonly SettingRow[] = [
     category: 'proposals',
     label: 'Proposals',
     description: 'Ways of working to try, each on or off. Only the ones that differ from their defaults are written, as one inline table.',
-    words: ['minimap', 'glance', 'preview tabs', 'pairs', 'drag', 'inspector', 'character', 'paging', 'space', 'footnotes', 'sets', 'compare', 'table', 'time zone', 'experiments'],
+    words: ['minimap', 'glance', 'preview tabs', 'pairs', 'drag', 'inspector', 'character', 'paging', 'space', 'footnotes', 'sets', 'compare', 'table', 'time zone', 'notes panel', 'experiments'],
     control: { kind: 'table' },
     default: null,
     defaultLabel: 'Every proposal at its default',

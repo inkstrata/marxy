@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseMarkdown } from '../parse/parse.ts';
-import { authoredHeadingId, HeadingIdSlugger, headingIdsForDocument } from './heading-ids.ts';
+import { authoredHeadingId, fragmentId, HeadingIdSlugger, headingIdsForDocument, headingStartsById } from './heading-ids.ts';
 import { renderSafeHtml } from './pipeline.ts';
 
 test('github-slugger duplicate suffixes are -1 then -2', () => {
@@ -64,4 +64,22 @@ test('an id in a document\'s own HTML is held to the strict shape, on a heading 
   }
   // A `{#id}` the author wrote with ASCII punctuation the slugger never makes stays off the page.
   assert.doesNotMatch(renderSafeHtml('# T {#a/b}\n', { file: 't.md' }).html, / id=/);
+});
+
+test('a fragment names its heading by the id the page gives it, percent-decoded once', () => {
+  const md = '# snake_case name\n\n## a -- b\n\n## Repeat\n\n## Repeat\n\n## Custom {#my-id}\n\n> ## Café\n';
+  const doc = parseMarkdown(md, { file: 't.md' });
+  const starts = headingStartsById(doc);
+  const at = (fragment: string): string | undefined => {
+    const byte = starts.get(fragmentId(fragment));
+    return byte === undefined ? undefined : md.slice(byte, md.indexOf('\n', byte));
+  };
+  assert.equal(at('#snake_case-name'), '# snake_case name');
+  assert.equal(at('#a----b'), '## a -- b');
+  assert.equal(at('#repeat'), '## Repeat');
+  assert.equal(starts.get('repeat-1'), md.lastIndexOf('## Repeat'));
+  assert.equal(at('#my-id'), '## Custom {#my-id}');
+  assert.equal(at('caf%C3%A9'), '## Café', 'a heading inside a quote, by a percent-encoded fragment without its #');
+  assert.equal(at('#nowhere'), undefined);
+  assert.equal(fragmentId('#100%'), '100%', 'a fragment that does not decode is read as written');
 });

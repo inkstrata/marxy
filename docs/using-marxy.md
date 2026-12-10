@@ -219,7 +219,7 @@ field or editor takes it first. Leaving puts the frame back as it was.
 
 ## Panels
 
-The rail holds eight panels in this order, with Look and Settings at its foot; Alt+1 to Alt+8 show them, and
+The rail holds eight panels in this order (a ninth, Notes, when its proposal is on), with Look and Settings at its foot; Alt+1 to Alt+8 show them (Alt+9 Notes), and
 the same key again folds the drawer back to the rail. `rail` in config.toml (Settings › Appearance › Rail)
 orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outline", "search"]`, a `"-"`
 starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
@@ -233,7 +233,8 @@ A rail icon held under the pointer for 400 ms, or reached from the keyboard, sho
 name, its key and what it is for. Once one tip shows, the next follows at once until the pointer has
 been off the rail for 600 ms (`left/frame.ts`). Badges on the rail mark what the reader has made in a
 panel: Search's matches while a query stands, Transforms' staged edits, a dot on Versions while the
-file is unsaved, and links that lead nowhere once Links has found them.
+file is unsaved, links that lead nowhere once Links has found them, and the notes you wrote on this file
+on Notes.
 
 Keys inside a panel: Tab on the page hands the keys to the panel and Esc or Tab gives them back;
 `j` `k` and the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens a row's verb
@@ -258,7 +259,7 @@ Outline is drawn whole and follows the page the same way.
 | Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open as a folder page, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
 | Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
-| Links | links to files here (each checked), links that lead nowhere, links within the file, links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
+| Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
 | Search | find and replace with match case, regular expression and whole word, in this file, its folder or every place; a regular expression searches off the main thread for at most 1.5 seconds, and one that backtracks too long (`(a+)+$`) is stopped with "This pattern is too slow to search: simplify it", with no matches and no Replace offered; results grouped by file, a hundred files drawn at a time (a last row draws the next hundred; the count and Stage cover them all); a log or JSON Lines file starts unticked, and its row says Replace leaves it alone until ticked | `r` replace on this line, `o` go, `y` collect; "Stage N places in M files" stages every replacement as an unsaved change, one undo step per file; save a search |
 | Transforms | text transforms for the selection or the whole file, grouped: space, lines, Markdown, JSON, bytes, and the reader's own commands; each row says how many lines it would change | Enter stages it, `p` peeks the patch, `u` undoes |
 | Export | this file, the selection, the files ticked in Places, or the tray, as a web page, a PDF (through the system's print), Markdown or the file as written, plain text, JSON Lines (tables), one combined page, or a zip bundle with a manifest, notes, unsaved changes as patches and the files linked | options: the look worn or plain, paper size, folded sections, notes in the margin; Copy instead of saving for text forms |
@@ -340,6 +341,14 @@ the disk's version; "Take the version on disk" discards the edits.
   never in the file, and follow their lines through edits. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or
   write out as `<name>.reply.md`.
+- **Notes in the rail** (the proposal `notes`, off by default): a ninth button, Notes (Alt+9 in the
+  rail's own order; `rail` moves it), whose badge counts the notes in the focused file. Its panel lists
+  every note, grouped by file: this file, then the other files of its place, then the rest; after them,
+  the tray's pieces. `o` or Enter goes to a note, in place when it is this file's and beside, at its
+  lines, when it is another's (`O` always beside); `e` edits it (Enter keeps, Esc leaves it as it was,
+  emptied it is removed); `d` removes it; `y` collects its part in the tray; `/` filters notes and pieces
+  by their words or path. On a tray piece `e` writes its line of note and `d` takes it out. Switched off,
+  the button, its Alt+9 and its command are gone; the notes stay where they are.
 - **Notes about a file** (Source only): an unclosed fence, a heading that skips a level, a backticked
   path that does not exist, marked on the editor's edge.
 
@@ -452,6 +461,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
 | `compare_files` | on | Compare two files from the tab menu |
 | `table_aids` | on | table aids |
 | `log_zone` | on | log times in your own time zone |
+| `notes` | off | Notes in the rail: every note, by file, then the tray |
 
 ## Menus and notices
 

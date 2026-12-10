@@ -3,7 +3,7 @@
 // from a Source editor and on any layout; `key` documents them for the finder.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
-import { kitKey } from '../kits/rail.ts';
+import { kitKey, kitOn } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
 import { paneChordRunning } from '../pane/keys.ts';
@@ -12,6 +12,8 @@ import type { Command } from './registry.ts';
 
 const frame = () => appHandle()?.frame() ?? null;
 const has = (): boolean => frame() !== null;
+/** A kit's command runs while the frame is there and the kit is on (its proposal, when it has one). */
+const kitHas = (m: KitDef) => (): boolean => has() && kitOn(m);
 
 function panelCommand(m: KitDef): Command {
   const id = m.id as PanelId;
@@ -22,7 +24,7 @@ function panelCommand(m: KitDef): Command {
     ...(m.keys ? { keys: [...m.keys] } : {}),
     global: true,
     group: 'view',
-    when: has,
+    when: kitHas(m),
     async run(ctx) {
       ctx.closePalette();
       const left = frame()?.left;
