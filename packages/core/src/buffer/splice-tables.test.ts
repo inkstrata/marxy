@@ -8,8 +8,8 @@ import { byteToUtf16, createBuffer, fromText, splice, type Buffer } from './buff
 import { sourceTextOf } from './source-text.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
-const join = (...parts: (string | number[])[]): Uint8Array => {
-  const chunks = parts.map((p) => (typeof p === 'string' ? enc(p) : Uint8Array.from(p)));
+const join = (...parts: (string | number[] | Uint8Array)[]): Uint8Array => {
+  const chunks = parts.map((p) => (typeof p === 'string' ? enc(p) : p instanceof Uint8Array ? p : Uint8Array.from(p)));
   const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
   let at = 0;
   for (const c of chunks) {
