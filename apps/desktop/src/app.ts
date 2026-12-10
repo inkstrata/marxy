@@ -35,6 +35,7 @@ import { flushingOnExit } from './startup/exit-flush.ts';
 import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
+import { kitContextOf, type KitContext } from './kits/context.ts';
 export type { AppAction, AppHandle, AppShell, OpenDocument, OpenDocumentState } from './app-types.ts';
 
 /** The page's measure in px as the reader's look sets it, read from a page laid out for no file and taken away at once. */
@@ -88,6 +89,8 @@ export async function startApp(
   // Made below, once the panes they read exist; read only when the page changes.
   let selection: RenderedSelection | null = null;
   let handleRef: AppHandle | null = null;
+  // What a page of the app's own is given: made once, from the handle, the first time a page opens.
+  let kitRef: KitContext | null = null;
   const focused = () => panes.focused.content;
   const at = (paneHost?: HTMLElement) => (paneHost ? panes.panes.find((p) => p.host === paneHost)?.content ?? null : focused());
   const trust = createTrustController({
@@ -114,7 +117,7 @@ export async function startApp(
       measure,
       rootFor: (path) => index.rootFor(path),
     },
-    open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null },
+    open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => (kitRef ??= handleRef && kitContextOf(handleRef)) },
     selection: () => selection,
     context: () => buildAppContext(handleRef),
   });

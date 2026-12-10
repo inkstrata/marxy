@@ -6,6 +6,7 @@ import { encryptedWhy } from '@marxy/core/src/viewer/tables.ts';
 import { imageFactsFromBytes } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
+import type { KitContext } from '../kits/context.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { heldEntry, isArchiveEntry } from '../document/entries.ts';
 import { isAppPage } from '../document/page-address.ts';
@@ -36,6 +37,8 @@ export interface ViewerInputs {
   readonly embed?: { open(): void };
   /** Where the page keeps the reader's place across launches, for a page that keeps one (a book's). */
   readonly remember?: ViewerMemory;
+  /** What a page of the app's own is given to act in the app (kits/context.ts); a page opened without it cannot be drawn. */
+  readonly kit?: KitContext;
 }
 
 /** A SQLite database's write-ahead log or its index, by the name SQLite gives them beside it. */
@@ -44,7 +47,7 @@ const DB_LOG = /\.(sqlite3?|db3?)-(wal|shm)$/i;
 export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   const { path } = o;
   // A page of the app's own is no file: its address picks the page, and nothing is read for it.
-  if (isAppPage(path)) return createAppPageViewer({ path });
+  if (isAppPage(path)) return createAppPageViewer({ path, kit: o.kit });
   // An archive's entry is held in memory: its viewer reads it from there, and nothing of it names a place on disk.
   const entry = isArchiveEntry(path);
   // An archive's entry is read by the shell's own readers from the archive; a message's attachment or a database's

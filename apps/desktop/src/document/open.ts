@@ -18,6 +18,7 @@ import { confirmLeaveDocument } from '../close.ts';
 import { setFrontispiece, showFrontispiece } from '../frontispiece/mount.ts';
 import type { PieceSource } from '../frontispiece/pieces.ts';
 import type { IndexService } from '../index/service.ts';
+import type { KitContext } from '../kits/context.ts';
 import { setPaneKind } from '../pane/dom.ts';
 import { clearDismissForPath } from '../notices/blocked.ts';
 import { clearNotices, notify, paneOf } from '../notices/index.ts';
@@ -119,6 +120,8 @@ export interface OpenPathDeps {
   sliced?(): boolean;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
   ownsTitle?(): boolean;
+  /** What a page of the app's own is given (kits/context.ts); null before the app is made. */
+  kit?(): KitContext | null;
 }
 
 export interface OpenPath {
@@ -876,7 +879,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     const place = carriedPlace;
     carriedPlace = undefined;
     const { createViewer } = await import('../viewers/index.ts');
-    const made = await createViewer({ shell, path: file, signals, paneHost: paneHostOf(), place, remember: rememberFor(file) });
+    const made = await createViewer({ shell, path: file, signals, paneHost: paneHostOf(), place, remember: rememberFor(file), kit: deps.kit?.() ?? undefined });
     const byte = typeof at === 'number' ? at : at?.byteOffset;
     const mode = byte !== undefined && made.land ? made.land(byte) : undefined;
     if (closed) {
