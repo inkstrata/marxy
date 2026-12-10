@@ -12,7 +12,7 @@ import {
   type Inline,
   type Node,
 } from '@marxy/core';
-import { headingIdsForDocument } from '@marxy/core/src/render/heading-ids.ts';
+import { fragmentId, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { readingPage } from '../parts/reading-parts.ts';
@@ -396,20 +396,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const headingByte = (record: PaneRecord, id: string): number | undefined => {
     const snap = record.target.store()?.snapshot();
     if (!id || !snap) return undefined;
-    for (const [range, headingId] of headingIdsForDocument(snap.ast)) {
-      if (headingId === id) return Number(range.slice(0, range.indexOf('-')));
-    }
-    return undefined;
-  };
-
-  /** The id a link's fragment names: without its `#`, percent-decoded once (as written when it does not decode). */
-  const fragmentId = (fragment: string): string => {
-    const written = fragment.startsWith('#') ? fragment.slice(1) : fragment;
-    try {
-      return decodeURIComponent(written);
-    } catch {
-      return written;
-    }
+    return headingStartsById(snap.ast).get(id);
   };
 
   /**

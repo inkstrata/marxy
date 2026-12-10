@@ -17,6 +17,7 @@ import { BLOCKS } from './parse/testing/structured.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
 import { byteScale, parseScale } from './scale/record.ts';
+import { headingStartsById } from './render/heading-ids.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
 import { sanitizeHtml } from './sanitize/sanitize-html.ts';
 import { describeGrowth, type Growth, growth } from './testing/growth.ts';
@@ -81,6 +82,11 @@ for (const shape of ['prose', 'blocks', 'tables', 'references']) {
     holds(`render ${shape}`, (runs) => growth(make, (doc) => renderDocumentSafeHtml(doc), { small: SMALL, runs }));
   });
 }
+
+test('where each heading id starts, for a page of many headings, grows with the page', () => {
+  const make = (n: number) => parseMarkdown(enc(MARKDOWN.headings!(n)), { file: 'big.md' });
+  holds('headingStartsById', (runs) => growth(make, (doc) => headingStartsById(doc).size, { small: SMALL, runs }));
+});
 
 test('one small edit near the end of a long page is reparsed in no more than linear time', () => {
   const make = (n: number) => {
