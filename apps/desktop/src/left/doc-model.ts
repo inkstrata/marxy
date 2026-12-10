@@ -144,7 +144,7 @@ export function hexRows(bytes: Uint8Array, rows: number, mark: readonly [number,
   return out;
 }
 
-/** Lowercase words and digits joined by hyphens: a heading's anchor as the page gives it. */
+/** Lowercase words and digits joined by hyphens: the Outline's key for a heading row. Not the page's id for it, which is core's `headingIdsForDocument`. */
 export function slugOf(text: string): string {
   return text
     .toLowerCase()

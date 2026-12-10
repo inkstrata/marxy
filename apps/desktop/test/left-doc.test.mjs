@@ -381,6 +381,32 @@ test('Links of the plan: 1 to a file here, 1 nowhere, 1 within, 1 outside, a wri
   });
 });
 
+// Headings whose ids a looser rule than the page's gets wrong, each named by a link the way a click reads it.
+const ANCHORS = '/w/notes/anchors.md';
+const ANCHOR_LINKS = ['#snake_case-name', '#a----b', '#repeat-1', '#my-id', '#caf%C3%A9', '#nowhere'];
+const ANCHORS_TEXT = [
+  ANCHOR_LINKS.map((to, i) => `[l${i}](${to})`).join(' '),
+  '## snake_case name\n\nOne.',
+  '## a -- b\n\nTwo.',
+  '## Repeat\n\nThree.',
+  '## Repeat\n\nFour.',
+  '## Custom {#my-id}\n\nFive.',
+  '## Café\n\nSix.\n',
+].join('\n\n');
+
+test('Within this file finds the heading a link lands on: an underscore, two hyphens, a repeat, an {#id}, percent-encoded', async () => {
+  await withFrame({ files: { '/w/.git/HEAD': 'ref: refs/heads/main\n', [ANCHORS]: ANCHORS_TEXT }, open: [ANCHORS] }, async (page) => {
+    await showPanel(page, 'links');
+    await page.waitForSelector('.marxy-drawer [data-marxy-left-row^="a:"]');
+    const said = await page.$$eval('.marxy-drawer [data-marxy-left-row^="a:"]', (els) => els.map((e) => [e.dataset.marxyLeftRow.slice(2), e.querySelector('.marxy-l-as')?.textContent ?? '']));
+    assert.deepEqual(said, ANCHOR_LINKS.map((w) => [w, w === '#nowhere' ? 'no such heading' : '']), 'only the anchor no heading has is said to lead nowhere');
+    // The repeat puts the cursor on the second Repeat, where a click on its link lands.
+    await row(page, 'a:#repeat-1').click();
+    const second = Buffer.from(ANCHORS_TEXT.slice(0, ANCHORS_TEXT.lastIndexOf('## Repeat')), 'utf8').length;
+    await page.waitForSelector(`.marxy-article h2.marxy-cursor[data-marxy-s="${second}"]`, { timeout: 5000 }).catch(async () => assert.fail(`the cursor is on ${await page.evaluate(() => document.querySelector('.marxy-article .marxy-cursor')?.dataset.marxyS)}, not ${second}`));
+  });
+});
+
 test('a file pointing at the plan is listed, and a click opens it at its line', async () => {
   await withFrame({ files: FILES, open: [PLAN] }, async (page) => {
     await showPanel(page, 'links');
