@@ -156,6 +156,7 @@ test('the sliced jobs give the loop back through the scheduler, not a zero timer
     'kinds/table-lens.ts',
     'kinds/transcript-view.ts',
     'left/doc-model.ts',
+    'left/panels/transforms.ts',
     'source/find-scan.ts',
     'source/frame.ts',
     'source/notes.ts',
