@@ -166,6 +166,7 @@ export function drawLogPiece(code: HTMLElement): void {
   let before = entryBefore(code, zone);
   for (const line of code.querySelectorAll<HTMLElement>('.marxy-line')) {
     const time = timeOf(line);
+    // scale: one lookup inside one log line's own spans
     const level = line.getElementsByClassName(LOG_LEVEL_CLASS)[0];
     // A head has a time, a level or both: a shape may write only one of them.
     set(line, 'marxyRank', time === null && level === undefined ? null : String(logRankOf(level?.textContent ?? '') ?? 1));

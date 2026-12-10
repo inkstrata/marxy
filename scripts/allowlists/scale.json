@@ -79,27 +79,19 @@
       "queue-in-loop": 2
     },
     "apps/desktop/src/kinds/quiet-dates.ts": {
-      "query-in-loop": 1,
       "spread-call": 1
     },
     "apps/desktop/src/kinds/table-lens.ts": {
       "spread-call": 3
     },
     "apps/desktop/src/kinds/transcript-view.ts": {
-      "line-split": 1,
-      "query-in-loop": 2
-    },
-    "apps/desktop/src/left/aria.ts": {
-      "query-in-loop": 2
+      "line-split": 1
     },
     "apps/desktop/src/left/doc-links.ts": {
       "line-split": 1
     },
     "apps/desktop/src/left/doc-model.ts": {
       "line-split": 1
-    },
-    "apps/desktop/src/left/frame.ts": {
-      "query-in-loop": 1
     },
     "apps/desktop/src/left/panels/metadata.ts": {
       "line-split": 1,
@@ -141,12 +133,6 @@
       "layout-in-loop": 8,
       "query-in-loop": 2
     },
-    "apps/desktop/src/notices/disk.ts": {
-      "query-in-loop": 2
-    },
-    "apps/desktop/src/notices/index.ts": {
-      "query-in-loop": 2
-    },
     "apps/desktop/src/palette/history.ts": {
       "queue-in-loop": 2
     },
@@ -164,11 +150,7 @@
       "line-split": 1,
       "query-in-loop": 6
     },
-    "apps/desktop/src/parts/reading-parts.ts": {
-      "query-in-loop": 1
-    },
     "apps/desktop/src/parts/tree-folds.ts": {
-      "query-in-loop": 1,
       "queue-in-loop": 1
     },
     "apps/desktop/src/paste/html-to-markdown.ts": {
@@ -189,9 +171,6 @@
     "apps/desktop/src/proposals/table-aids.ts": {
       "layout-in-loop": 2
     },
-    "apps/desktop/src/render/diagram.ts": {
-      "query-in-loop": 1
-    },
     "apps/desktop/src/render/highlight-queue.ts": {
       "queue-in-loop": 1
     },
@@ -199,16 +178,11 @@
       "layout-in-loop": 1,
       "line-split": 3
     },
-    "apps/desktop/src/render/link-dest.ts": {
-      "query-in-loop": 1
-    },
     "apps/desktop/src/render/log-page.ts": {
-      "line-split": 1,
-      "query-in-loop": 1
+      "line-split": 1
     },
     "apps/desktop/src/render/math.ts": {
-      "line-split": 1,
-      "query-in-loop": 2
+      "line-split": 1
     },
     "apps/desktop/src/render/palette-preview.ts": {
       "line-split": 1
@@ -338,9 +312,6 @@
     },
     "apps/desktop/src/viewers/card.ts": {
       "spread-call": 1
-    },
-    "apps/desktop/src/viewers/font.ts": {
-      "query-in-loop": 2
     },
     "apps/desktop/src/viewers/hex.ts": {
       "spread-call": 2

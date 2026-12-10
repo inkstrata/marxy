@@ -79,9 +79,9 @@ test('runCounts counts notes after the run start only', () => {
     { event: 'start', run: 'night-1' }, { event: 'note', run: 'night-1', kind: 'top-up' },
     { event: 'start', run: 'night-2' }, { event: 'note', run: 'night-2', kind: 'small-hunt' }, { event: 'note', run: 'night-2', kind: 'state' },
   ];
-  assert.deepEqual(runCounts(r, 'night-2'), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0 });
-  assert.deepEqual(runCounts(r), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0 });
-  assert.deepEqual(runCounts(r, 'night-1'), { topUpsThisRun: 1, smallHuntsThisRun: 0, targetedHuntsThisRun: 0 });
+  assert.deepEqual(runCounts(r, 'night-2'), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0, dryThisRun: 0 });
+  assert.deepEqual(runCounts(r), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0, dryThisRun: 0 });
+  assert.deepEqual(runCounts(r, 'night-1'), { topUpsThisRun: 1, smallHuntsThisRun: 0, targetedHuntsThisRun: 0, dryThisRun: 0 });
 });
 
 test('needsBuilder: changes, red checks, behind or conflicting, but not held', () => {
@@ -149,4 +149,12 @@ test('a saved state resumes only for the same job, young and not ended', () => {
   assert.equal(resumable(state, [], 'night', Date.parse('2026-12-01T16:30:00Z')), null);
   assert.equal(resumable(state, [{ event: 'end', run: 'night-1' }], 'night', now), null);
   assert.equal(resumable(null, [], 'night', now), null);
+});
+
+test('boost: a run with no work hunts and then replans, once a run', () => {
+  const dry = { weekday: 3, huntsThisWeek: 2, daysSinceHunt: 0 };
+  assert.deepEqual(nextSteps({ ...dry, boost: true }).map((s) => s.step), ['hunt', 'replan']);
+  assert.deepEqual(nextSteps({ ...dry, boost: true, dryThisRun: 2 }).map((s) => s.step), ['stop']);
+  assert.deepEqual(nextSteps(dry).map((s) => s.step), ['stop']);
+  assert.equal(nextSteps({ ...dry, boost: true, queueUnstarted: [{ n: 1 }] })[0].step, 'queue');
 });

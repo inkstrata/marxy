@@ -51,6 +51,7 @@ export function diskChangedChooseNotice(target?: NoticeTarget): void {
 export function clearDiskChangedChooseNotices(): void {
   if (typeof document === 'undefined') return;
   for (const line of document.querySelectorAll<HTMLElement>('.marxy-notice[data-notice-id]')) {
+    // scale: one query inside one notice line; notices are few
     if (line.querySelector('.marxy-notice-text')?.textContent === DISK_CHANGED_CHOOSE) dismiss(Number(line.dataset.noticeId));
   }
 }
@@ -72,6 +73,7 @@ export function fileOnDiskNotice(target?: NoticeTarget): void {
   if (!pane?.hasAttribute(GONE)) return;
   pane.removeAttribute(GONE);
   for (const line of (target?.pane ?? document).querySelectorAll<HTMLElement>('.marxy-notice[data-notice-id]')) {
+    // scale: one query inside one notice line; notices are few
     if (line.querySelector('.marxy-notice-text')?.textContent === FILE_REMOVED_ON_DISK) dismiss(Number(line.dataset.noticeId));
   }
 }

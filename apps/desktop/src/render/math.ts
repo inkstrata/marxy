@@ -86,6 +86,7 @@ export async function applyMath(article: HTMLElement): Promise<void> {
 
   const lineBox = parseFloat(getComputedStyle(article).lineHeight);
   for (const pre of blocks) {
+    // scale: one query inside one math block's own subtree
     const src = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
     pre.style.minHeight = `${sourceLineCount(src) * lineBox}px`;
   }
@@ -97,6 +98,7 @@ export async function applyMath(article: HTMLElement): Promise<void> {
   // more run on the same page): a formula set twice is read back from KaTeX's own output.
   for (const pre of blocks) {
     if (pre.dataset.marxyDone === 'math') continue;
+    // scale: one query inside one math block's own subtree
     const target = pre.querySelector('code') ?? pre;
     const src = (target.textContent ?? '').replace(/\n$/, '');
     setFormula(katex, src, target as HTMLElement, true);
