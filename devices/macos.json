@@ -1,18 +1,9 @@
 {
   "os": "macos",
-  "sha": "cd0a3d425fd675745bd9e117b1d060bf2987f89a",
-  "startedAt": "2026-12-09T04:37:30.169Z",
-  "finishedAt": "2026-12-09T04:40:28.192Z",
-  "verify": {
-    "ok": true,
-    "steps": [
-      {
-        "name": "browser",
-        "ok": true,
-        "seconds": 53
-      }
-    ]
-  },
+  "sha": "7aa74d497d9c7271bb6b288b167dd36e10e5d775",
+  "startedAt": "2026-12-10T15:20:09.125Z",
+  "finishedAt": "2026-12-10T15:22:08.944Z",
+  "verify": null,
   "reruns": [],
   "install": {
     "ok": true,
