@@ -425,7 +425,7 @@ test('Export offers every note, and the notes of the file\'s place, as Markdown 
     const place = await page.evaluate((p) => window.__marxyHandle.index.roots().filter((r) => p.startsWith(`${r.replace(/\/+$/, '')}/`)).sort((a, b) => b.length - a.length)[0] ?? null, PG);
     assert.ok(place !== null, 'the plan is in a place');
     await click(page, 'w:placeNotes');
-    assert.equal(await subject(page), `2 files with notes in ${place.split('/').pop()}`);
+    assert.equal(await subject(page), `1 file with notes in ${place.split('/').pop()}`, 'only the plan is under its place; the vendor note is outside it');
   });
 });
 
