@@ -45,6 +45,7 @@ export async function applyDiagrams(article: HTMLElement, regrid: () => void): P
   const measure = measureIn(face);
   for (const pre of pres) {
     if (!pre.isConnected || pre.hasAttribute(DONE)) continue;
+    // scale: one query inside one diagram block's own subtree
     const code = pre.querySelector('code');
     const text = code?.textContent ?? '';
     const id = `mm${++drawings}-`;

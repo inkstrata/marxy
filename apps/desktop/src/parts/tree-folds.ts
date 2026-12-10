@@ -32,6 +32,7 @@ function depthOf(d: Element, root: Element): number {
 function keyOf(d: Element, root: Element): string {
   const steps: string[] = [];
   for (let at: Element | null = d; at && root.contains(at); at = at.parentElement?.closest(BRANCH) ?? null) {
+    // scale: one query inside one branch's own summary, for each ancestor branch
     const key = at.querySelector(':scope > summary > .marxy-tree-key, :scope > summary > .marxy-tree-index');
     steps.unshift(key?.textContent ?? '?');
   }

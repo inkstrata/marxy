@@ -335,6 +335,7 @@ function focusNotice(line: HTMLElement): void {
 export function focusNewestNotice(pane?: HTMLElement): boolean {
   const panes = [pane, focusedPane(), ...document.querySelectorAll<HTMLElement>('section.marxy-pane')];
   for (const p of panes) {
+    // scale: one query inside one pane's notice region; panes are few
     const region = p?.querySelector<HTMLElement>(':scope > [role="status"]');
     const line = region ? shown(region).at(-1) : undefined;
     if (line !== undefined) {
@@ -358,6 +359,7 @@ export function notify(input: NoticeInput, target: NoticeTarget = {}): number {
     if (
       el.parentElement === region &&
       el.dataset.noticeKind === line.dataset.noticeKind &&
+      // scale: one query inside one notice line; notices are few
       el.querySelector('.marxy-notice-text')?.textContent === input.text
     ) {
       dismissNotice(openId);

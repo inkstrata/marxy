@@ -105,6 +105,7 @@ export function describeRow(row: HTMLElement, tree: boolean): void {
 /** Names the controls a panel drew without one: a segmented choice by the label before it. */
 export function nameControls(root: HTMLElement): void {
   for (const g of root.querySelectorAll<HTMLElement>('.marxy-l-sg:not([aria-label])')) {
+    // scale: queries run inside one panel row's own subtree
     const near = g.closest('.marxy-l-prow')?.querySelector('.marxy-l-nm') ?? g.closest('.marxy-l-tool, .marxy-l-fld')?.querySelector('.marxy-l-lab, .marxy-l-lb');
     const name = squash(near?.textContent ?? '');
     if (name) g.setAttribute('aria-label', name);

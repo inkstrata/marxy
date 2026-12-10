@@ -250,8 +250,10 @@ export function createFontViewer(o: FontOptions): PaneViewer {
     const style = host.querySelector('.marxy-font-style');
     if (style) style.textContent = styleAt(f, next);
     for (const a of f.axes) {
+      // scale: one query for each variation axis a font declares, at most a dozen
       const input = host.querySelector<HTMLInputElement>(`.marxy-font-axis input[aria-label="${CSS.escape(a.name)}"]`);
       if (input && Number(input.value) !== next[a.tag]) input.value = String(next[a.tag]);
+      // scale: one query for each variation axis a font declares, at most a dozen
       const out = input?.closest('.marxy-font-axis')?.querySelector('.marxy-font-axis-value');
       if (out) out.textContent = n2(Math.round((next[a.tag] ?? a.default) * 10) / 10);
     }

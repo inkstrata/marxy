@@ -9,6 +9,7 @@ export function applyLinkDestinations(root: ParentNode): void {
   const doc = root instanceof Document ? root : root.ownerDocument;
   if (doc === null) return;
   for (const a of root.querySelectorAll('a[href]')) {
+    // scale: one query inside one link's own children
     if (a.querySelector(`.${DEST}`) !== null) continue;
     const dest = linkDestinationLabel(a.getAttribute('href') ?? '');
     if (dest === null) continue;
