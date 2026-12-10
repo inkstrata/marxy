@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
-import { KIT_CONTEXT_KEYS, kitContextOf, type KitContext } from './context.ts';
+import { inPlace, KIT_CONTEXT_KEYS, kitContextOf, type KitContext } from './context.ts';
 
 const PANEL_KEYS = ['pane', 'st', 'redraw', 'light', 'rev', 'cursorTo'];
 
@@ -89,11 +89,13 @@ test('doc is the focused document, and null on a page of the app’s own or noth
   assert.equal(kitContextOf(fakeHandle().handle).doc(), null);
 });
 
-test('writeNew writes a new file and never over one: the next name is the first free', async () => {
+test('writeNew writes a new file in a place and never over one: the next name is the first free, and only it is marked', async () => {
   const written = new Map<string, Uint8Array>([['/r/a.md', new Uint8Array()]]);
-  const { handle } = fakeHandle();
+  const marked: string[] = [];
+  const { handle } = fakeHandle({ roots: ['/r'] });
   (handle as unknown as { shell: unknown }).shell = {
-    markOpened: async () => undefined,
+    exists: async (path: string) => written.has(path),
+    markOpened: async (path: string) => void marked.push(path),
     writeFileNew: async (path: string, bytes: Uint8Array) => {
       if (written.has(path)) throw Object.assign(new Error('exists'), { code: 'exists' });
       written.set(path, bytes);
@@ -102,9 +104,29 @@ test('writeNew writes a new file and never over one: the next name is the first 
   };
   const kit = kitContextOf(handle);
   assert.equal(await kit.writeNew('/r/', 'a', 'x'), '/r/a-2.md');
+  assert.deepEqual(marked, ['/r/a-2.md'], 'the file that was there is not marked: it stays out of reach');
   assert.equal(await kit.writeNew('/r', 'b', 'y'), '/r/b.md');
   assert.equal(await kit.textOf('/r/b.md'), 'y');
   assert.equal(await kit.textOf('/r/none.md'), null);
+});
+
+test('writeNew refuses a folder that is in no place: nothing is marked and nothing is written', async () => {
+  const marked: string[] = [];
+  const wrote: string[] = [];
+  const { handle } = fakeHandle({ roots: ['/r'] });
+  (handle as unknown as { shell: unknown }).shell = {
+    exists: async () => false,
+    markOpened: async (path: string) => void marked.push(path),
+    writeFileNew: async (path: string) => void wrote.push(path),
+  };
+  const kit = kitContextOf(handle);
+  assert.equal(inPlace('/r', ['/r/']), true);
+  assert.equal(inPlace('/r/plans', ['/r']), true);
+  assert.equal(inPlace('/elsewhere', ['/r']), false);
+  assert.equal(inPlace('/rival', ['/r']), false, 'a folder that only starts with a place’s name is not in it');
+  // The refusal says so in a notice (no window here to draw it in); what matters is that it comes before anything is marked or written.
+  for (const dir of ['/elsewhere', '/rival']) await kit.writeNew(dir, 'x', 'x').catch(() => undefined);
+  assert.deepEqual([marked, wrote], [[], []]);
 });
 
 const own = { st: { n: 1 }, redraw() {}, light() {}, cursorTo() {} };

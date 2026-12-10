@@ -21,6 +21,7 @@ import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
 import { notify } from '../../notices/index.ts';
+import { yieldToMain } from '../../scheduler/index.ts';
 import { linesOf } from '../../notes/anchor.ts';
 import { allNotes, notesFor, onNotes } from '../../notes/store.ts';
 import { buildAppContext } from '../../selection/bind.ts';
@@ -122,6 +123,8 @@ function placeOf(path: string | null, places: readonly string[], noted: readonly
 async function notesFeedOf(handle: AppHandle, title: string, paths: readonly string[]): Promise<string> {
   const files: NotesOfFile[] = [];
   for (const path of paths) {
+    // Each file is read and split in turn: the page is let paint between them, however many files have notes.
+    await yieldToMain();
     const held = storeOf(handle, path)?.snapshot().buffer.bytes;
     const bytes = held ?? (await diskOf(handle, path).catch(() => new Uint8Array()));
     files.push({ path, lines: linesOf(new TextDecoder().decode(bytes)), notes: notesFor(path) });

@@ -38,11 +38,12 @@ export interface KitContext {
   places(): readonly string[];
   /** Puts `text` on the pasteboard and says `said` (the copy path every copy takes); false when the shell refused. */
   copy(text: string, said: string): Promise<boolean>;
-  /** The text of `path` as a pane holds it now (unsaved changes too), else as it is on disk; null when neither can be read. */
+  /** The text of `path` as a pane holds it now (unsaved changes too), else its bytes on disk read as UTF-8 (other bytes come back as replacement characters); null when neither can be read. */
   textOf(path: string): Promise<string | null>;
   /**
-   * Writes `text` as a new Markdown file `stem.md` in `dir` (`stem-2.md` and on when that is taken): never over a file. The
-   * path written, or null when it could not be, with the reader told why.
+   * Writes `text` as a new Markdown file `stem.md` in `dir` (`stem-2.md` and on when that is taken): never over a file, and
+   * only in a folder inside one of the places (a folder elsewhere is refused with a notice). The path written, or null when it
+   * could not be, with the reader told why.
    */
   writeNew(dir: string, stem: string, text: string): Promise<string | null>;
 }
@@ -54,6 +55,14 @@ export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 
 function byteAt(path: string, line: number): number | null {
   const bytes = storeFor(path)?.snapshot().buffer.bytes;
   return bytes ? (byteOfLine(bytes, Math.max(1, line)) ?? 0) : null;
+}
+
+/** Whether `folder` is one of `places` or inside one: a folder that only starts with a place's name is not. */
+export function inPlace(folder: string, places: readonly string[]): boolean {
+  return places.some((r) => {
+    const root = r.replace(/[\\/]+$/, '');
+    return folder === root || folder.startsWith(`${root}/`);
+  });
 }
 
 /** The kit context over the app: each call reads the handle when it runs, so it is built once and stays true. */
@@ -97,11 +106,18 @@ export function kitContextOf(handle: AppHandle): KitContext {
       }
     },
     async writeNew(dir: string, stem: string, text: string) {
+      const folder = dir.replace(/[\\/]+$/, '');
+      if (!inPlace(folder, handle.index.roots())) {
+        notify({ kind: 'refused', text: `${basename(folder) || folder} is not in a place · nothing was written · add its folder to Places first` });
+        return null;
+      }
       const bytes = new TextEncoder().encode(text);
       for (let n = 1; n <= 200; n++) {
-        const path = `${dir.replace(/[\\/]+$/, '')}/${stem}${n === 1 ? '' : `-${n}`}.md`;
+        const path = `${folder}/${stem}${n === 1 ? '' : `-${n}`}.md`;
+        // A name that is taken is left alone: it is not marked, so the file under it stays as unread as it was.
+        if (await handle.shell.exists(path).catch(() => false)) continue;
         try {
-          // The reader asked for this file to be made: the name is theirs, though its folder (an index root) is read-only.
+          // The reader asked for this file to be made: only this name is theirs, though its folder (an index root) is read-only.
           await handle.shell.markOpened?.(path).catch(() => undefined);
           await handle.shell.writeFileNew(path, bytes);
           return path;

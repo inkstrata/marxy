@@ -419,10 +419,13 @@ test('Export offers every note, and the notes of the file\'s place, as Markdown 
     await button(page, 'Save ');
     await written(page, '/out/notes.md');
     const feed = await fileText(page, '/out/notes.md');
-    assert.match(feed, /^# Notes\n\n## `\/r\/plans\/pg16-upgrade-plan\.md`\n\n### Line 5\n\n> What is in scope\.\n\nIs this enough\?\n/);
+    assert.match(feed, /^# Notes\n\n## `\/r\/plans\/pg16-upgrade-plan\.md`\n\n### Line 7\n\n> What is in scope\.\n\nIs this enough\?\n/);
     assert.match(feed, /## `\/r\/vendor-drop-notes\.md`/);
+    // The notes of the file's place: the files under the place that holds it, named by it.
+    const place = await page.evaluate((p) => window.__marxyHandle.index.roots().filter((r) => p.startsWith(`${r.replace(/\/+$/, '')}/`)).sort((a, b) => b.length - a.length)[0] ?? null, PG);
+    assert.ok(place !== null, 'the plan is in a place');
     await click(page, 'w:placeNotes');
-    assert.ok(!(await subject(page)).includes('2 files'), 'a place has its own count');
+    assert.equal(await subject(page), `2 files with notes in ${place.split('/').pop()}`);
   });
 });
 
