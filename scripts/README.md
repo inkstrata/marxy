@@ -100,6 +100,7 @@ in [docs/testing.md](../docs/testing.md#measurement-tools).
 | `browser-smoke.json` | the browser test files a pull request runs on a hosted macOS runner (`ci.yml`, job `browser-smoke`); `browser-smoke.test.mjs` keeps them sleep-free |
 | `browser-windows.json` | the browser test files proved on a hosted Windows runner (workflow `browser-windows`, run by hand); `browser-smoke.test.mjs` keeps them sleep-free |
 | `browser-timing.json` | the browser test files that time work over a big file; the `browser-nightly` workflow runs them apart, one at a time (`browser-nightly.mjs`) |
+| `lib/hang.mjs` | a cap on a wait that can hang, one retry of work that hung, a close given a time limit (the aesthetics gate's renders) |
 | `lib/repo.mjs` | the repository root, a file walk, staged and changed files, the checks' failure format |
 | `lib/imports.mjs` | import specifiers and `invoke(` calls read from the TypeScript syntax tree |
 | `lib/stale.mjs` | what `pnpm work clean --stale` may remove: the rules for old worktrees, leftover folders and branches |
