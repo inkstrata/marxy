@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 9, 17:30 PT. Week of 2026-12-04.
+Updated Dec 9, 18:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261209-0830: queue 3 unstarted, ready rows several, hunt yield 0, stopped: not allowed: owner is using this machine (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-09-night.md))
