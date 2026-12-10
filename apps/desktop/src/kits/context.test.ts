@@ -1,0 +1,137 @@
+// The kit context is all a kit gets: its five members and nothing that leads back to the app handle, for a page and for a
+// kit's panel alike. The type-level half is checked by `tsc` (the `@ts-expect-error` lines fail it if they stop erring).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import type { AppHandle } from '../app-types.ts';
+import { panelContext } from '../left/panel-context.ts';
+import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
+import { KIT_CONTEXT_KEYS, kitContextOf, type KitContext } from './context.ts';
+
+const PANEL_KEYS = ['pane', 'st', 'redraw', 'light', 'rev', 'cursorTo'];
+
+interface FakePane {
+  path(): string | null;
+  content: { store(): unknown };
+}
+
+/** As much of an app handle as the context reads, and a record of what was asked of it. */
+function fakeHandle(o: { focused?: FakePane; roots?: string[]; commands?: unknown[] } = {}) {
+  const opened: [string, unknown][] = [];
+  const focused = o.focused ?? { path: () => null, content: { store: () => null } };
+  const handle = {
+    open: async (path: string, opts: unknown) => void opened.push([path, opts]),
+    panes: () => ({ focused, panes: [focused] }),
+    index: { roots: () => o.roots ?? [] },
+    commands: () => o.commands ?? [],
+    selection: { runtime: () => null },
+    document: () => null,
+    shell: {},
+  } as unknown as AppHandle;
+  return { handle, opened };
+}
+
+/** Every value reachable from `root` through its own properties, a few levels down. */
+function reachable(root: object, depth = 3): unknown[] {
+  const out: unknown[] = [];
+  const walk = (v: unknown, d: number): void => {
+    out.push(v);
+    if (d === 0 || v === null || (typeof v !== 'object' && typeof v !== 'function')) return;
+    for (const k of Object.getOwnPropertyNames(v)) {
+      if (k === 'caller' || k === 'arguments' || k === 'prototype') continue;
+      walk((v as Record<string, unknown>)[k], d - 1);
+    }
+  };
+  walk(root, depth);
+  return out;
+}
+
+test('the kit context has its five members, is frozen, and holds nothing that is the app handle', () => {
+  const { handle } = fakeHandle();
+  const kit = kitContextOf(handle);
+  assert.deepEqual(Object.keys(kit).sort(), [...KIT_CONTEXT_KEYS].sort());
+  assert.ok(Object.isFrozen(kit));
+  assert.ok(!reachable(kit).includes(handle), 'the handle is not reachable from the context');
+});
+
+test('open goes to the focused pane, or beside it', async () => {
+  const { handle, opened } = fakeHandle();
+  const kit = kitContextOf(handle);
+  await kit.open('/a.md');
+  await kit.open('/b.md', { beside: true });
+  assert.deepEqual(opened, [['/a.md', {}], ['/b.md', { target: 'other' }]]);
+});
+
+test('run runs a registered command that may run now, and says false for one that is missing or may not', async () => {
+  const ran: string[] = [];
+  const command = (id: string, when: boolean) => ({ id, when: () => when, run: async () => void ran.push(id) });
+  const { handle } = fakeHandle({ commands: [command('view.yes', true), command('view.no', false)] });
+  const kit = kitContextOf(handle);
+  assert.equal(await kit.run('view.yes'), true);
+  assert.equal(await kit.run('view.no'), false);
+  assert.equal(await kit.run('view.none'), false);
+  assert.deepEqual(ran, ['view.yes']);
+});
+
+test('doc is the focused document, and null on a page of the app’s own or nothing; places are the roots', () => {
+  const store = { snapshot: () => ({}) };
+  const onDoc = kitContextOf(fakeHandle({ focused: { path: () => '/a.md', content: { store: () => store } }, roots: ['/r', '/s'] }).handle);
+  assert.deepEqual(onDoc.doc(), { path: '/a.md', store });
+  assert.deepEqual(onDoc.places(), ['/r', '/s']);
+  const onPage = kitContextOf(fakeHandle({ focused: { path: () => 'marxy:hue-test', content: { store: () => null } } }).handle);
+  assert.equal(onPage.doc(), null);
+  assert.equal(kitContextOf(fakeHandle().handle).doc(), null);
+});
+
+const own = { st: { n: 1 }, redraw() {}, light() {}, cursorTo() {} };
+
+test('a kit’s panel is handed the kit context and its own part, frozen, with no app handle', () => {
+  const { handle } = fakeHandle();
+  const kit = kitContextOf(handle);
+  const ctx = panelContext({ kit: true }, handle, kit, own);
+  assert.deepEqual(Object.keys(ctx).sort(), [...KIT_CONTEXT_KEYS, ...PANEL_KEYS].sort());
+  assert.ok(Object.isFrozen(ctx));
+  assert.ok(!('handle' in ctx));
+  assert.ok(!reachable(ctx).includes(handle), 'the handle is not reachable from a kit panel’s context');
+  assert.equal(ctx.st, own.st);
+});
+
+test('a panel built into the app is handed the same context and the handle beside it', () => {
+  const { handle } = fakeHandle();
+  const ctx = panelContext({}, handle, kitContextOf(handle), own);
+  assert.deepEqual(Object.keys(ctx).sort(), [...KIT_CONTEXT_KEYS, ...PANEL_KEYS, 'handle'].sort());
+  assert.equal('handle' in ctx && ctx.handle, handle);
+});
+
+test('a kit’s panel cannot name the handle, and must say it is a kit’s', () => {
+  // Never called: what is checked here is that these lines type as the comments say.
+  const panel: KitPanelDef<{ n: number }> = {
+    id: 'outline',
+    kit: true,
+    subject: (ctx) => ctx.doc()?.path ?? '',
+    render(ctx) {
+      void ctx.open('/a.md', { beside: true });
+      ctx.say('said');
+      void ctx.run('view.find');
+      void ctx.places();
+      // @ts-expect-error a kit's panel is given no app handle
+      void ctx.handle;
+    },
+  };
+  // @ts-expect-error a panel typed to the kit's context says so with `kit: true`
+  const unmarked: KitPanelDef = { id: 'outline', subject: () => '', render() {} };
+  // A built-in panel's context holds the kit's: a kit's panel registers where any panel does.
+  const asAny: PanelDef<any> = panel;
+  const narrow = (ctx: KitPanelContext<unknown>): KitContext => ctx;
+  assert.ok(asAny && unmarked && narrow);
+});
+
+test('a page of the app’s own reaches the app only through what it is given', () => {
+  const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
+  const pages = read('../viewers/app-pages.ts');
+  const modules = [...pages.matchAll(/import\('(\.\.\/[^']+)'\)/g)].map((m) => m[1]!);
+  assert.ok(modules.length > 0, 'the pages are found');
+  for (const source of [pages, ...modules.map((m) => read(`../viewers/${m}`))]) {
+    assert.doesNotMatch(source, /appHandle\(|commands\/app-handle\.ts|app-types\.ts/);
+  }
+});

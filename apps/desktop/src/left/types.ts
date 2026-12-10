@@ -3,9 +3,9 @@
 import type { LeftPanelId } from '@marxy/core/src/layout/frame-storage.ts';
 import type { AppHandle } from '../app-types.ts';
 import type { Command } from '../commands/registry.ts';
-import type { DocumentStore } from '../document/store.ts';
 import type { IconName } from '../frame/icons.ts';
 import type { FramePane } from '../frame/types.ts';
+import type { KitContext } from '../kits/context.ts';
 import type { BranchKitId } from '../kits/registry.ts';
 
 export type PanelId = LeftPanelId;
@@ -22,11 +22,13 @@ export interface HeadButton {
   run(e: MouseEvent): void;
 }
 
-export interface PanelContext<S> {
-  readonly handle: AppHandle;
+/**
+ * What a kit's panel is given: the kit context (open, say, run, the focused document, the places) and the panel's own
+ * part, and no app handle. A panel declared as a kit's (`KitPanelDef`) is handed this and nothing more.
+ */
+export interface KitPanelContext<S> extends KitContext {
   /** The focused pane and its open document; null when it shows an app page or nothing. */
   pane(): PaneView | null;
-  doc(): { readonly path: string; readonly store: DocumentStore } | null;
   /** The panel's own state, made once by `init`, kept while the window lives. Never persisted by the frame. */
   readonly st: S;
   redraw(): void;
@@ -41,32 +43,43 @@ export interface PanelContext<S> {
   cursorTo(key: string): void;
 }
 
-export interface PanelDef<S = unknown> {
+/** What a panel built into the app is given: a kit's panel context and the whole app handle, which a kit's panel never gets. */
+export interface PanelContext<S> extends KitPanelContext<S> {
+  readonly handle: AppHandle;
+}
+
+/** A panel; `C` is the context its calls are given: the app's (`PanelContext`) or a kit's (`KitPanelContext`). */
+export interface PanelDef<S = unknown, C extends KitPanelContext<S> = PanelContext<S>> {
   /** Its name, its glyph and its place in the rail are its row in the kit table (kits/registry.ts). */
   readonly id: PanelId;
   /** The panel has a field in `top`; showing the panel with an argument focuses it. */
   readonly field?: boolean;
   /** The foot's words while the keys are not in the panel. */
   readonly rest?: string;
+  /** A kit's panel: the frame hands it `KitPanelContext`, with no app handle in it (`KitPanelDef`). */
+  readonly kit?: boolean;
   init?(): S;
   /** Grey text beside the name in the head: what the panel is about now (a file name, a folder, a count). */
-  subject(ctx: PanelContext<S>): string;
+  subject(ctx: C): string;
   /** At most two icon buttons at the head's right. */
-  buttons?(ctx: PanelContext<S>): readonly HeadButton[];
+  buttons?(ctx: C): readonly HeadButton[];
   /** Called by `left.show(id, arg)`: a query from the Line, a path to reveal. */
-  take?(ctx: PanelContext<S>, arg: unknown): void;
+  take?(ctx: C, arg: unknown): void;
   /** Fill `body` (scrolls) and `top` (does not; the field goes here). Runs on every redraw: cheap or cached. */
-  render(ctx: PanelContext<S>, body: HTMLElement, top: HTMLElement): void;
+  render(ctx: C, body: HTMLElement, top: HTMLElement): void;
   /** Cheap update when the page scrolls or the cursor moves: move a marker, never rebuild. */
-  light?(ctx: PanelContext<S>, body: HTMLElement): void;
+  light?(ctx: C, body: HTMLElement): void;
   /** Commands the panel adds to the registry (so the Line lists them). */
   commands?(): readonly Command[];
   /**
    * A mark on the panel's rail button for state the reader made (a query's matches, staged changes), never for what a file
    * merely holds. Read on every redraw and page change: only read what the panel already worked out.
    */
-  badge?(ctx: PanelContext<S>): RailBadge | null;
+  badge?(ctx: C): RailBadge | null;
 }
+
+/** A kit's panel: its calls are given the kit's context alone, and the frame holds it to that. */
+export type KitPanelDef<S = unknown> = PanelDef<S, KitPanelContext<S>> & { readonly kit: true };
 
 export interface RailBadge {
   /** A small number; none draws a dot. */
