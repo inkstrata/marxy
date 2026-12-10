@@ -1,4 +1,4 @@
-// The kit context is all a kit gets: its five members and nothing that leads back to the app handle, for a page and for a
+// The kit context is all a kit gets: its eight members and nothing that leads back to the app handle, for a page and for a
 // kit's panel alike. The type-level half is checked by `tsc` (the `@ts-expect-error` lines fail it if they stop erring).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
-import { KIT_CONTEXT_KEYS, kitContextOf, type KitContext } from './context.ts';
+import { inPlace, KIT_CONTEXT_KEYS, kitContextOf, type KitContext } from './context.ts';
 
 const PANEL_KEYS = ['pane', 'st', 'redraw', 'light', 'rev', 'cursorTo'];
 
@@ -46,7 +46,7 @@ function reachable(root: object, depth = 3): unknown[] {
   return out;
 }
 
-test('the kit context has its five members, is frozen, and holds nothing that is the app handle', () => {
+test('the kit context has its eight members, is frozen, and holds nothing that is the app handle', () => {
   const { handle } = fakeHandle();
   const kit = kitContextOf(handle);
   assert.deepEqual(Object.keys(kit).sort(), [...KIT_CONTEXT_KEYS].sort());
@@ -87,6 +87,48 @@ test('doc is the focused document, and null on a page of the app’s own or noth
   const onPage = kitContextOf(fakeHandle({ focused: { path: () => 'marxy:hue-test', content: { store: () => null } } }).handle);
   assert.equal(onPage.doc(), null);
   assert.equal(kitContextOf(fakeHandle().handle).doc(), null);
+});
+
+test('writeNew writes a new file in a place and never over one: the next name is the first free, and only it is marked', async () => {
+  const written = new Map<string, Uint8Array>([['/r/a.md', new Uint8Array()]]);
+  const marked: string[] = [];
+  const { handle } = fakeHandle({ roots: ['/r'] });
+  (handle as unknown as { shell: unknown }).shell = {
+    stat: async (path: string) => (written.has(path) ? {} : null),
+    markOpened: async (path: string) => void marked.push(path),
+    writeFileNew: async (path: string, bytes: Uint8Array) => {
+      if (written.has(path)) throw Object.assign(new Error('exists'), { code: 'exists' });
+      written.set(path, bytes);
+    },
+    readFile: async (path: string) => written.get(path) ?? Promise.reject(new Error('missing')),
+  };
+  const kit = kitContextOf(handle);
+  assert.equal(await kit.writeNew('/r/', 'a', 'x'), '/r/a-2.md');
+  assert.deepEqual(marked, ['/r/a-2.md'], 'the file that was there is not marked: it stays out of reach');
+  assert.equal(await kit.writeNew('/r', 'b', 'y'), '/r/b.md');
+  assert.equal(await kit.textOf('/r/b.md'), 'y');
+  assert.equal(await kit.textOf('/r/none.md'), null);
+});
+
+test('writeNew refuses a folder that is in no place: nothing is marked and nothing is written', async () => {
+  const marked: string[] = [];
+  const wrote: string[] = [];
+  const { handle } = fakeHandle({ roots: ['/r'] });
+  (handle as unknown as { shell: unknown }).shell = {
+    stat: async () => null,
+    markOpened: async (path: string) => void marked.push(path),
+    writeFileNew: async (path: string) => void wrote.push(path),
+  };
+  const kit = kitContextOf(handle);
+  assert.equal(inPlace('/r', ['/r/']), true);
+  assert.equal(inPlace('/r/plans', ['/r']), true);
+  assert.equal(inPlace('/elsewhere', ['/r']), false);
+  assert.equal(inPlace('/rival', ['/r']), false, 'a folder that only starts with a place’s name is not in it');
+  // The refusal says so in a notice (no window here to draw it in); what matters is that it comes before anything is marked or written.
+  for (const dir of ['/elsewhere', '/rival']) await kit.writeNew(dir, 'x', 'x').catch(() => undefined);
+  // A stem that is a path would leave the folder the check was made on.
+  for (const stem of ['../../x', 'a/b', 'a\\b', '..', 'C:x', '']) await kit.writeNew('/r', stem, 'x').catch(() => undefined);
+  assert.deepEqual([marked, wrote], [[], []]);
 });
 
 const own = { st: { n: 1 }, redraw() {}, light() {}, cursorTo() {} };

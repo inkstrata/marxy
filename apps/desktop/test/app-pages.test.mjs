@@ -57,6 +57,35 @@ test('an address no page has is a failed page that says so', async () => {
   });
 });
 
+test('the tray is a tab with Back; a piece’s source opens its file beside, the tray kept', async () => {
+  await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
+    await p.evaluate(async () => (await import('/src/tray/tray.ts')).collect({ path: '/docs/a.md', first: 3, last: 3, text: 'Some words.', note: '' }));
+    await p.evaluate(() => window.__marxyHandle.open('marxy:tray'));
+    await p.waitForSelector('[data-marxy-app-page="tray"] .marxy-piece');
+    assert.ok((await rowOf(p)).includes('Tray*'), `the tab row: ${await rowOf(p)}`);
+    await p.click('[data-marxy-app-page="tray"] .marxy-piece-src');
+    await p.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/docs/a.md');
+    assert.deepEqual(await pathsShown(p), ['marxy:tray', '/docs/a.md']);
+    // The tray stays as it was, and draws what is collected while it is not in front.
+    await p.evaluate(async () => (await import('/src/tray/tray.ts')).clearTray());
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-marxy-app-page="tray"] .marxy-piece').length), 0);
+  });
+});
+
+test('a file’s reply is a tab that follows its notes, and lets go of them when its tab closes', async () => {
+  await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
+    await p.evaluate(async () => (await import('/src/notes/store.ts')).setNotes('/docs/a.md', [{ l0: 2, l1: 3, key: 'Some words.', text: 'Check this' }]));
+    await p.evaluate(() => window.__marxyHandle.open('marxy:reply:/docs/a.md'));
+    await p.waitForSelector('[data-marxy-app-page="reply"] .marxy-piece');
+    assert.ok((await rowOf(p)).includes('Reply to a.md*'), `the tab row: ${await rowOf(p)}`);
+    assert.match(await p.textContent('[data-marxy-app-page="reply"] .marxy-piece'), /Check this/);
+    await p.evaluate(async () => (await import('/src/notes/store.ts')).setNotes('/docs/a.md', []));
+    await p.waitForFunction(() => document.querySelectorAll('[data-marxy-app-page="reply"] .marxy-piece').length === 0);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/docs/a.md');
+  });
+});
+
 test('layout.json and the history never name a page of the app, so a restart finds nothing missing', async () => {
   await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
     await p.evaluate((a) => window.__marxyHandle.open(a, { target: 'other' }), HUE);

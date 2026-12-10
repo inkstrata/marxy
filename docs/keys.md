@@ -152,5 +152,5 @@ panel's foot ([using-marxy.md](using-marxy.md#panels)).
 ## Menus and notices
 
 In a verb menu: ↑ ↓ Home End move, Enter or Space run, Esc or Tab close. A focused notice: Esc dismisses,
-Tab and the arrows step through its buttons. App pages (tray, reply) close with Esc; in them `j` and `k`
+Tab and the arrows step through its buttons. The tray and the reply page are tabs: Back (Alt+←) returns to the document they replaced, and a piece's source button opens its file beside, at its lines. In them `j` and `k`
 move, and in the tray Alt+↑/↓ reorder, `d` removes and `n` edits the note.

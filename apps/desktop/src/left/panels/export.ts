@@ -15,14 +15,15 @@ import { partRange } from '../../commands/cursor.ts';
 import type { Command } from '../../commands/registry.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
-import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesMarkdown, pointedPaths, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind } from '../../export/model.ts';
+import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
 import { lookColours, partHtml, partText, printPane, type Folds } from '../../export/page.ts';
 import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
 import { notify } from '../../notices/index.ts';
+import { yieldToMain } from '../../scheduler/index.ts';
 import { linesOf } from '../../notes/anchor.ts';
-import { notesFor, onNotes } from '../../notes/store.ts';
+import { allNotes, notesFor, onNotes } from '../../notes/store.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { lineStarts } from '../../line/refs.ts';
 import { lineSpan, partLabel } from '../../selection/cursor.ts';
@@ -31,7 +32,8 @@ import { onTray, trayPieces } from '../../tray/tray.ts';
 import { onChangesSummary } from '../../changes/state.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { btns, ck, empty, h, hint, rd, row, sec, sg, tog } from '../ui.ts';
-import { isAppPage } from '../../document/page-address.ts';
+import { isUntitled } from '../../document/untitled.ts';
+import { isAppPage, TRAY_PAGE } from '../../document/page-address.ts';
 
 export interface ExportState {
   what: ExportWhat | null;
@@ -72,6 +74,9 @@ interface Job {
   readonly part: Part | null;
   readonly ticked: readonly string[];
   readonly tray: number;
+  /** The files that have notes, and those of them in the focused file's place (null when it is in none). */
+  readonly noted: readonly string[];
+  readonly place: { readonly name: string; readonly noted: readonly string[] } | null;
   readonly can: Readonly<Record<ExportWhat, boolean>>;
   readonly forms: readonly ExportForm[];
   readonly as: ExportAs | null;
@@ -101,6 +106,32 @@ function partOf(ctx: Ctx, store: DocumentStore | null): Part | null {
   return { start: r.start, end: r.end, first: span.first, last: span.last, short: lines, label: name ? `${name}, ${lines}` : lines };
 }
 
+/** The Places folder `path` is in (the longest that holds it) and which of the `noted` files are under it; null when it is in none. */
+function placeOf(path: string | null, places: readonly string[], noted: readonly string[]): { readonly name: string; readonly noted: readonly string[] } | null {
+  if (path === null) return null;
+  let best: string | null = null;
+  for (const root of places) {
+    const r = root.replace(/[\\/]+$/, '');
+    if ((path === r || path.startsWith(`${r}/`)) && (best === null || r.length > best.length)) best = r;
+  }
+  if (best === null) return null;
+  const under = best;
+  return { name: basename(under), noted: noted.filter((p) => p.startsWith(`${under}/`)) };
+}
+
+/** Every note of `paths` as one Markdown file: the text each quotes is read as a pane holds it, else from disk. */
+async function notesFeedOf(handle: AppHandle, title: string, paths: readonly string[]): Promise<string> {
+  const files: NotesOfFile[] = [];
+  for (const path of paths) {
+    // Each file is read and split in turn: the page is let paint between them, however many files have notes.
+    await yieldToMain();
+    const held = storeOf(handle, path)?.snapshot().buffer.bytes;
+    const bytes = held ?? (await diskOf(handle, path).catch(() => new Uint8Array()));
+    files.push({ path, lines: linesOf(new TextDecoder().decode(bytes)), notes: notesFor(path) });
+  }
+  return notesFeed(title, files);
+}
+
 function tickedOf(handle: AppHandle): string[] {
   const places = handle.frame().left.stateOf('places') as { readonly sel?: ReadonlySet<string> } | undefined;
   if (!places?.sel?.size) return [];
@@ -109,7 +140,8 @@ function tickedOf(handle: AppHandle): string[] {
   return [...places.sel].filter((p) => known.has(p));
 }
 
-const trayShown = (): boolean => document.querySelector('.marxy-apppage[aria-label="Tray"]') !== null;
+/** The tray's page is in front: Export is about the tray before anything else. */
+const trayShown = (ctx: Ctx): boolean => ctx.pane()?.path() === TRAY_PAGE;
 
 function job(ctx: Ctx): Job {
   const st = ctx.st;
@@ -122,15 +154,17 @@ function job(ctx: Ctx): Job {
   const part = kind?.text ? partOf(ctx, store) : null;
   const ticked = tickedOf(ctx.handle);
   const tray = trayPieces().length;
-  const can = { file: path !== null, selection: part !== null, ticked: ticked.length > 0, tray: tray > 0 };
-  const what = st.what && can[st.what] ? st.what : defaultWhat(can, trayShown(), ticked.length);
+  const noted = [...allNotes().keys()].filter((p) => !isUntitled(p) && (allNotes().get(p)?.length ?? 0) > 0).sort((a, b) => a.localeCompare(b)); // scale: one entry per file the reader noted
+  const place = placeOf(path, ctx.places(), noted);
+  const can = { file: path !== null, selection: part !== null, ticked: ticked.length > 0, tray: tray > 0, notes: noted.length > 0, placeNotes: (place?.noted.length ?? 0) > 0 };
+  const what = st.what && can[st.what] ? st.what : defaultWhat(can, trayShown(ctx), ticked.length);
   const forms = what ? formsFor(what, kind) : [];
   const as = what ? chosenAs(what, forms, st.as[what]) : null;
   const fileName = path ? basename(path) : '';
   const sets = (ctx.handle.frame().store.state.sets ?? []) as readonly TabSet[];
-  const base = what === 'ticked' ? bundleBase(ticked, sets) : what === 'tray' ? 'tray' : what === 'selection' && part ? `${stemOf(fileName)}-lines-${part.first}-${part.last}` : stemOf(fileName) || 'export';
+  const base = what === 'ticked' ? bundleBase(ticked, sets) : what === 'tray' ? 'tray' : what === 'notes' ? 'notes' : what === 'placeNotes' ? `${place?.name ?? 'place'}-notes` : what === 'selection' && part ? `${stemOf(fileName)}-lines-${part.first}-${part.last}` : stemOf(fileName) || 'export';
   const name = as && what ? exportName(as, what, base, fileName) : base;
-  return { what, path, store, kind, part, ticked, tray, can, forms, as, base, name };
+  return { what, path, store, kind, part, ticked, tray, noted, place, can, forms, as, base, name };
 }
 
 function subjectOf(J: Job): string {
@@ -143,6 +177,10 @@ function subjectOf(J: Job): string {
       return `${plural(J.ticked.length, 'file', 'files')} ticked in Places`;
     case 'tray':
       return `${plural(J.tray, 'piece', 'pieces')} in the tray`;
+    case 'notes':
+      return `${plural(J.noted.length, 'file', 'files')} with notes`;
+    case 'placeNotes':
+      return `${plural(J.place?.noted.length ?? 0, 'file', 'files')} with notes in ${J.place?.name ?? 'the place'}`;
     default:
       return '';
   }
@@ -313,6 +351,9 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
     const files: { path: string; text: string }[] = [];
     for (const p of J.ticked) files.push({ path: p, text: new TextDecoder().decode(storeOf(handle, p)?.snapshot().buffer.bytes ?? (await diskOf(handle, p))) });
     text = joinedMarkdown(files);
+  } else if (J.as === 'nmd') {
+    if (J.what === 'placeNotes' && J.place) text = await notesFeedOf(handle, `Notes in ${J.place.name}`, J.place.noted);
+    else text = await notesFeedOf(handle, 'Notes', J.noted);
   } else if (J.as === 'trmd') text = piecesAsMarkdown(trayPieces());
   else if (J.as === 'brief') text = briefOf(piecesAsMarkdown(trayPieces()), trayPieces().length);
   if (bytes === null) bytes = enc.encode(text ?? '');
@@ -400,7 +441,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const J = job(ctx);
   st.selKey = J.part ? `${J.part.start}-${J.part.end}` : '';
   if (!J.what) {
-    body.append(empty(handle.panes().focused.path() === null && !trayShown() ? 'Nothing is open. Open a file, or tick files in Places, to export them.' : 'Export works on a file, the files ticked in Places, or the tray. This page is none of them.'));
+    body.append(empty(handle.panes().focused.path() === null && !trayShown(ctx) ? 'Nothing is open. Open a file, or tick files in Places, to export them.' : 'Export works on a file, the files ticked in Places, or the tray. This page is none of them.'));
     return;
   }
   const pick = (id: ExportWhat) => (): void => {
@@ -417,6 +458,8 @@ function render(ctx: Ctx, body: HTMLElement): void {
     what('selection', 'The selection', J.part?.label ?? 'nothing selected'),
     what('ticked', 'The files ticked in Places', J.ticked.length ? `${J.ticked.length} · ${kb(J.ticked.reduce((n, p) => n + sizeOf(handle, p), 0))}` : 'none ticked'),
     what('tray', 'The tray', J.tray ? plural(J.tray, 'piece', 'pieces') : 'empty'),
+    what('notes', 'Every note', J.noted.length ? plural(J.noted.length, 'file', 'files') : 'none written'),
+    what('placeNotes', J.place ? `The notes in ${J.place.name}` : 'The notes in this place', J.place?.noted.length ? plural(J.place.noted.length, 'file', 'files') : J.place ? 'none written' : 'no place here'),
   );
 
   const form = J.forms.find((f) => f.id === J.as);

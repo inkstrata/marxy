@@ -18,11 +18,12 @@ import { lineSpan } from '../selection/cursor.ts';
 import { pieceOf, pieceRef } from '../tray/markdown.ts';
 import { collect } from '../tray/tray.ts';
 import { verbsOn } from '../selection/verbs-on.ts';
+import { openAppPageOnce } from './app-page-open.ts';
 import { appHandle } from './app-handle.ts';
 import { partRange } from './cursor.ts';
 import { historyCanRedo, historyCanUndo, redoDocumentEdit, undoDocumentEdit } from './edits.ts';
 import type { AppContext, Command } from './registry.ts';
-import { isAppPage } from '../document/page-address.ts';
+import { isAppPage, replyPageOf, TRAY_PAGE } from '../document/page-address.ts';
 
 const ready = (): boolean => appHandle()?.selection.cursorReady() === true;
 const hasPart = (ctx: AppContext): boolean => ready() && partRange(ctx.selection) !== null;
@@ -265,8 +266,7 @@ export function changesCommands(): readonly Command[] {
       async run() {
         const handle = appHandle();
         if (!handle) return;
-        const { openTrayPage } = await import('../tray/page.ts');
-        openTrayPage(handle);
+        await openAppPageOnce(handle, TRAY_PAGE);
       },
     },
     {
@@ -294,8 +294,7 @@ export function changesCommands(): readonly Command[] {
         const handle = appHandle();
         const store = ctx.document;
         if (!handle || !store) return;
-        const { openReplyPage } = await import('../tray/page.ts');
-        openReplyPage(handle, store.snapshot().path, () => store.snapshot().buffer.text);
+        await openAppPageOnce(handle, replyPageOf(store.snapshot().path));
       },
     },
   ];
