@@ -227,11 +227,9 @@ test('09: y collects; T opens the tray; d removes; Copy all as Markdown holds th
     await page.click('[data-marxy-app-page] [data-marxy-page-act="copy"]');
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
     assert.equal(await clipboard(page), '> The first paragraph of the plan.\n\n— `/r/plan.md:3`\n\nCheck the range\n');
-    await page.waitForFunction(() => window.__marxyHandle.index.roots().length > 0);
+    await page.waitForFunction(() => window.__marxyHandle.index.roots().length > 0, undefined, { timeout: 8000 });
     await page.click('[data-marxy-app-page] [data-marxy-page-act="file"]');
-    await page.waitForFunction(() => window.__marxyHandle.currentPath()?.endsWith('gathered.md'), undefined, { timeout: 8000 }).catch(async (e) => {
-      throw new Error(`${e.message} roots=${await page.evaluate(() => JSON.stringify(window.__marxyHandle.index.roots()))} notices=${await page.evaluate(() => document.querySelector('#marxy-notices')?.textContent)}`);
-    });
+    await page.waitForFunction(() => window.__marxyHandle.currentPath()?.endsWith('gathered.md'));
     const written = await page.evaluate(() => window.__marxyHandle.currentPath());
     assert.equal(await diskText(page, written), '# Gathered\n\n> The first paragraph of the plan.\n\n— `/r/plan.md:3`\n\nCheck the range\n');
   });

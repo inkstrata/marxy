@@ -115,7 +115,7 @@ export function kitContextOf(handle: AppHandle): KitContext {
       for (let n = 1; n <= 200; n++) {
         const path = `${folder}/${stem}${n === 1 ? '' : `-${n}`}.md`;
         // A name that is taken is left alone: it is not marked, so the file under it stays as unread as it was.
-        if (await handle.shell.stat(path).then(() => true, () => false)) continue;
+        if ((await handle.shell.stat(path).catch(() => null)) !== null) continue;
         try {
           // The reader asked for this file to be made: only this name is theirs, though its folder (an index root) is read-only.
           await handle.shell.markOpened?.(path).catch(() => undefined);
