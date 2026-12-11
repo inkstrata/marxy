@@ -7,6 +7,13 @@ it and checks what each drawing says, and the pictures are of the sheet. It foll
 before (`../2026-12-08-explorer/`, pull request 885, merged), which drew one answer; this pass draws fifteen and
 puts them side by side.
 
+> **Ruled on 2026-12-10.** The owner took the first cut with three changes: no spines (columns scroll sideways,
+> as Finder's do), files are read when the cursor rests on them (the rule of reading only when asked was "too
+> restrictive"), and Atlas becomes a kit of its own. The owner may refine the column page further. Each ruling
+> follows its question in section 8; R23's nine are ruled with it (`../2026-12-08-explorer/`, section 8). The build
+> is tracker rows F34 (shell), F35 (column page), F36 (glance), F37 (Atlas) and F38 (later verbs). The text below
+> is kept as it was written.
+
 ## Bottom line
 
 - **Fifteen concepts, drawn and clickable**: six in columns, seven that are not, two past your fences. All fifteen
@@ -315,21 +322,32 @@ The first cut crosses none of them.
 
 Each is a switch on the sheet's last page. The recommended answer is first.
 
-- [ ] **1. One kit or two.** Places grows this page; or a new Files kit with a rail button.
-- [ ] **2. Where a file is previewed.** The Side, as a page; or the last column; or a panel in the Side; or the
+- [x] **1. One kit or two.** Places grows this page; or a new Files kit with a rail button.
+      **Places grows this page; no rail button.**
+- [x] **2. Where a file is previewed.** The Side, as a page; or the last column; or a panel in the Side; or the
       Page (Ladder, Filmstrip).
-- [ ] **3. When a file is read.** On Space, then it follows the cursor; or on each Space only, as the design of
+      **The Side, as a read-only preview tab: one tab, reused; Enter or `o` opens the file as a real tab on the Page.**
+- [x] **3. When a file is read.** On Space, then it follows the cursor; or on each Space only, as the design of
       8 December; or whenever the cursor rests.
-- [ ] **4. Where the facts go.** No pane: the next column, the glance's head line, Metadata fed; or an inspector
+      **Whenever the cursor rests.** Space opens the glance and it then reads what the cursor rests on (about 150 ms); with it closed, the column after a file shows the file's first lines, as Finder's does. A file kept online only is never fetched on rest: the glance says so and offers Fetch. On rest it reads at most about 2 MB, marked; Enter opens the whole. A kind Marxy does not read gets a facts card (name, kind, size, dates, path) with *Open with*.
+- [x] **4. Where the facts go.** No pane: the next column, the glance's head line, Metadata fed; or an inspector
       panel in the Side; or a line in the Foot; or under every name.
-- [ ] **5. When the window is narrow.** Fold to spines, then one column; or scroll sideways, as Finder does; or
+      **No pane, as recommended**, with the first lines added to the facts column (decision 3).
+- [x] **5. When the window is narrow.** Fold to spines, then one column; or scroll sideways, as Finder does; or
       move to the Drawer (Ladder).
-- [ ] **6. A second view, to sort by.** Yes, the Outline's table; or yes, the Contents page; or columns only.
-- [ ] **7. Go, a scope of the Line.** Yes, with the peek; or without it; or no.
-- [ ] **8. Siblings in the Foot, once a file is open.** Yes; or no.
-- [ ] **9. Weigh a folder (Atlas).** Later, as a verb you ask for; or in the first build; or no.
-- [ ] **10. Set two folders side by side (Commander).** Later, as a verb; or no.
-- [ ] **11. "Any device".** Each device reads its own disk; or devices also read each other (Fleet).
+      **Scroll sideways, as Finder does**, with the path as crumbs over the columns; one column and a sheet at 600 px. No spines.
+- [x] **6. A second view, to sort by.** Yes, the Outline's table; or yes, the Contents page; or columns only.
+      **Yes, the table, in the first build.**
+- [x] **7. Go, a scope of the Line.** Yes, with the peek; or without it; or no.
+      **Later** (F38).
+- [x] **8. Siblings in the Foot, once a file is open.** Yes; or no.
+      **Later** (F38).
+- [x] **9. Weigh a folder (Atlas).** Later, as a verb you ask for; or in the first build; or no.
+      **A kit of its own** (F37): a rail button, the map on the Page, ranked rows in the Drawer, and *Weigh this folder* from the explorer. It weighs only when asked, keeps the weights with their date, shows them as stale next time, and *Reweigh* refreshes.
+- [x] **10. Set two folders side by side (Commander).** Later, as a verb; or no.
+      **Later, as a verb** (F38).
+- [x] **11. "Any device".** Each device reads its own disk; or devices also read each other (Fleet).
+      **Each device reads its own disk.**
 
 How these sit with the nine decisions of 8 December (tracker R23): 1 is its *where it sits*, 3 is its *reading a
 file* and 6 reopens its *old folder page*, each now with drawn alternatives. Its other six (the whole disk,
