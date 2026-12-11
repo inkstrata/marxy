@@ -6,7 +6,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { b64, harnessBase } from './support/two-pane.mjs';
-import { idle, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -51,7 +51,7 @@ test('a palette chunk that cannot be read is said in a notice, and the collectio
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.keyboard.press(`${await mod(page)}+KeyK`);
-    await idle(page);
+    await elapsed(page, 200);
     assert.equal(await page.evaluate(() => document.getElementById('marxy-palette')?.hasAttribute('open') ?? false), false);
     assert.deepEqual(errors, []);
   } finally {
@@ -83,7 +83,7 @@ test('a palette chord pressed before a slow chunk lands opens the palette when i
     const open = () => page.evaluate(() => document.getElementById('marxy-palette')?.hasAttribute('open') ?? false);
     assert.equal(await page.evaluate(() => window.__h === undefined), true, 'the chunk is still on its way');
     await page.keyboard.press(`${key}+KeyK`);
-    await idle(page);
+    await elapsed(page, 150);
     assert.equal(await open(), false, 'nothing to open yet');
     await page.evaluate(() => window.__booted);
     assert.ok(Date.now() - t0 >= 1400, 'the boot did wait for the chunk, as the test arranged');
@@ -120,7 +120,7 @@ async function bootWithSlowChunk(during) {
     assert.equal(await page.evaluate(() => window.__h === undefined), true, 'the chunk is still on its way');
     await during(page, await mod(page));
     await page.evaluate(() => window.__booted);
-    await idle(page);
+    await elapsed(page, 300);
     return await page.evaluate(() => ({
       open: document.getElementById('marxy-palette')?.hasAttribute('open') ?? false,
       modal: document.getElementById('gap-modal')?.hasAttribute('open') ?? false,

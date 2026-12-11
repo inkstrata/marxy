@@ -13,7 +13,7 @@ import { build } from './support/shared-vite.mjs';
 import { injectStyleNonces, loadConfiguredCsp, releaseStyleCsp } from '../../../scripts/check-csp.mjs';
 import { b64, closeHarness, harnessBase, routeSkeleton, shippedSkeleton } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
-import { idle, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -308,7 +308,7 @@ for (const mode of MODES) {
       await idle(split.page);
       await split.page.keyboard.press('ControlOrMeta+Digit2');
       await split.page.waitForSelector('.marxy-source-mount .cm-content .cm-line');
-      await idle(split.page);
+      await elapsed(split.page, 700);
       const editors = await measure(split.page);
       assert.equal(editors.length, 1, 'Split holds one Source half');
       assertFills(editors[0], 'split');

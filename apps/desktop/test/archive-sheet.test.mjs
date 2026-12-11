@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
-import { frames, idle, until } from './support/kit.mjs';
+import { elapsed, frames, until } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -141,7 +141,7 @@ test('2. tiles out of view are not filled; scrolled, the new ones are and the ol
   await withFrame({ files: { ...FILES, [NOTES]: storedZip(many) }, open: [NOTES] }, async (page) => {
     await asSheet(page);
     await page.waitForSelector(`${tile('n-000.md')} .marxy-embed h1`);
-    await idle(page);
+    await elapsed(page, 400);
     const count = () =>
       page.evaluate(() => {
         const s = document.querySelector('.marxy-arch-sheet');
@@ -161,7 +161,7 @@ test('2. tiles out of view are not filled; scrolled, the new ones are and the ol
       s.scrollTop = s.scrollHeight;
     });
     await page.waitForSelector(`${tile('n-239.md')} .marxy-embed h1`);
-    await idle(page);
+    await elapsed(page, 400);
     const afterward = await count();
     assert.ok(afterward.filled > 0 && afterward.filled <= 48, `${afterward.filled} filled`);
     assert.ok(afterward.out <= 300, `a filled tile ${Math.round(afterward.out)} px out of view`);

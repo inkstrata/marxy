@@ -9,7 +9,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
-import { idle, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -102,7 +102,7 @@ test('link over unsaved edits, Dismiss: the page does not move and the history r
     await followLink(page);
     await asked(page);
     await choose(page, 'Dismiss');
-    await idle(page);
+    await elapsed(page, 500);
     const after = await state(page);
     assert.deepEqual(after, before, 'nothing in the current document changed (path, mode, edit, scroll, writes)');
     assert.equal(await guideLanded(page), false, "linky.md's own Guide heading was not scrolled to");
@@ -161,7 +161,7 @@ test('Edit collection over unsaved edits, Dismiss: the document stays in Rendere
     await editCollection(page);
     await asked(page);
     await choose(page, 'Dismiss');
-    await idle(page);
+    await elapsed(page, 500);
     assert.deepEqual(await state(page), before, 'still linky.md, still Rendered, edit kept');
     assert.equal(before.mode, 'rendered');
   } finally {
@@ -340,7 +340,7 @@ test('two Back presses in quick succession step back twice', async () => {
     const page = await bootThree(browser);
     assert.deepEqual(await page.evaluate(() => [window.__h.selection.back(), window.__h.selection.back()]), [true, true]);
     await pathIs(page, '/repo/linky.md');
-    await idle(page);
+    await elapsed(page, 300);
     assert.equal(await page.evaluate(() => window.__h.selection.back()), false);
   } finally {
     await browser.close();

@@ -8,7 +8,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
-import { idle, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
 const desktopRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const test = (name, fn) => nodeTest(name, { skip }, fn);
@@ -81,7 +81,7 @@ test('Option+Arrow and Cmd+[ inside the Source editor are the editor\'s, not pal
     await page.keyboard.type('typed text');
     for (const chord of ['Alt+ArrowLeft', 'Alt+ArrowRight', `${await modOf(page)}+BracketLeft`, `${await modOf(page)}+BracketRight`]) {
       await page.keyboard.press(chord);
-      await idle(page);
+      await elapsed(page, 150);
       assert.equal(await current(page), '/repo/README.md', `${chord} must not navigate`);
       assert.equal(await page.evaluate(() => document.body.dataset.marxyMode), 'source');
       assert.match(await page.evaluate(() => document.querySelector('.cm-content').textContent), /typed text/);
@@ -89,7 +89,7 @@ test('Option+Arrow and Cmd+[ inside the Source editor are the editor\'s, not pal
     // Focus off the editor while Source is still showing: still not history.
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press('Alt+ArrowLeft');
-    await idle(page);
+    await elapsed(page, 150);
     assert.equal(await current(page), '/repo/README.md');
   } finally {
     await browser.close();
@@ -117,7 +117,7 @@ test('Escape with focus off the input (native dialog cancel) leaves the palette 
     assert.equal(await dialogOpen(page), true);
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press('Escape');
-    await idle(page);
+    await elapsed(page, 100);
     assert.equal(await dialogOpen(page), false);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
     assert.equal(await dialogOpen(page), true, 'the next Cmd+P summons rather than "dismissing" a closed dialog');

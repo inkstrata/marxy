@@ -4,7 +4,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
-import { elapsed, idle } from './support/kit.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -86,7 +86,7 @@ test('a burst of scroll events asks for one animation frame from the minimap in 
     await page.evaluate(() => window.__marxyHandle.toggleMode());
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-mmap')].filter((s) => !s.hidden).length === 1);
     // Past the strip's own settling after the mode change, so only the burst is counted.
-    await idle(page);
+    await elapsed(page, 500);
     const frames = await page.evaluate(async () => {
       let n = 0;
       const raf = window.requestAnimationFrame.bind(window);
@@ -107,7 +107,7 @@ test('a burst of scroll events asks for one animation frame from the minimap in 
 test('a page that fits the window does not scroll: the tab row is not added to the window\'s height', async () => {
   await withFrame({ files: { '/r/short.md': '# Short\n\nOne line.\n' }, open: ['/r/short.md'], viewport: { width: 1200, height: 700 } }, async (page) => {
     await page.waitForSelector('.marxy-article h1');
-    await idle(page);
+    await elapsed(page, 300);
     const { tall, tabs } = await page.evaluate(() => ({
       tall: document.documentElement.scrollHeight - window.innerHeight,
       tabs: document.querySelector('.marxy-tabbar')?.getBoundingClientRect().height ?? 0,

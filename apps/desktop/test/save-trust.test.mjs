@@ -264,11 +264,11 @@ test('a failed trust write says so, shows no success and leaves the document as 
     await page.waitForFunction(() => /disk full/.test(document.getElementById('marxy-notices')?.textContent ?? ''));
     assert.doesNotMatch((await notices(page)).join('\n'), /Showing HTML/);
     assert.equal(await page.evaluate(() => !!document.querySelector('#doc details')), false);
-    await idle(page);
+    await elapsed(page, 200);
     assert.deepEqual(errors, [], 'no unhandled rejection');
     // The in-memory grant was rolled back: reopening does not show HTML that was never saved.
     await page.evaluate(() => __h.open('/d/B.md'));
-    await idle(page);
+    await elapsed(page, 400);
     assert.equal(await page.evaluate(() => !!document.querySelector('#doc details')), false);
   } finally {
     await browser.close();

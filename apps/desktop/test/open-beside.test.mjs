@@ -6,7 +6,7 @@ import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { PANE_CHORDS, paneChordFor } from '../src/pane/keys.ts';
 import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
-import { idle, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 const plain = (name, fn) => nodeTest(name, fn);
@@ -226,7 +226,7 @@ test('900 px: Mod+Alt+\\ shows the fit notice naming 973 px and opens no palette
   await withPage(900, async (page) => {
     await boot(page, { open: ['/r/note-1.md', '/r/B.md', '/r/A.md'] });
     await beside(page);
-    await idle(page);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), false);
     assert.deepEqual(await paths(page), ['/r/A.md']);
     assert.deepEqual((await notices(page, 0)).map((n) => n.text), [FIT]);
@@ -236,7 +236,7 @@ test('900 px: Mod+Alt+\\ shows the fit notice naming 973 px and opens no palette
     // 972 is still too narrow; 973 holds two columns.
     await page.setViewportSize({ width: 972, height: 900 });
     await beside(page);
-    await idle(page);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), false);
     await page.setViewportSize({ width: 973, height: 900 });
     await beside(page);
@@ -258,7 +258,7 @@ test('in a Source editor Mod+Alt+\\ is CodeMirror\'s (indent selection): open be
       window.addEventListener('keydown', (e) => window.__seen.push({ code: e.code, prevented: e.defaultPrevented }));
     });
     await beside(page);
-    await idle(page);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), false, 'no palette from inside the editor');
     assert.deepEqual(await paths(page), ['/r/A.md'], 'no second pane');
     const seen = await page.evaluate(() => window.__seen.filter((k) => k.code === 'Backslash'));
@@ -279,7 +279,7 @@ test('a row opened beside from a palette that is already up, in a window too nar
     await page.keyboard.press('ControlOrMeta+KeyP');
     await page.fill('#marxy-palette .marxy-palette-query', 'Bravo');
     await page.keyboard.press('ControlOrMeta+Enter');
-    await idle(page);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), true, 'the palette stays up');
     assert.deepEqual(await paths(page), ['/r/A.md']);
     assert.ok((await paletteNotice(page)).startsWith(FIT), 'the notice says what the fit notice says');
@@ -302,7 +302,7 @@ test('open beside a dirty document in the other pane asks in that pane and repla
     await beside(page);
     assert.deepEqual(await rows(page), ['Charlie', 'Note one'], 'the dirty document on screen is not offered');
     await page.keyboard.press('Enter');
-    await idle(page);
+    await elapsed(page, 400);
     assert.deepEqual(await paths(page), ['/r/A.md', '/r/B.md'], 'nothing replaced yet');
     assert.deepEqual(await notices(page, 1), [
       { text: 'B.md has changes that are not saved.', buttons: ['Save and open', 'Open without saving', 'Dismiss'] },
@@ -310,7 +310,7 @@ test('open beside a dirty document in the other pane asks in that pane and repla
     assert.deepEqual(await notices(page, 0), [], 'the left pane is not asked');
     assert.equal(await focusedSlot(page), 0, 'focus has not moved to a pane that is still waiting');
     await page.locator('#marxy-notices-2 .marxy-notice button', { hasText: 'Dismiss' }).click();
-    await idle(page);
+    await elapsed(page, 200);
     assert.deepEqual(await paths(page), ['/r/A.md', '/r/B.md'], 'Dismiss keeps the document');
   });
 });
@@ -322,7 +322,7 @@ test('Alt+Arrow without Mod is history, not a pane chord: with the right pane fo
     await focus(page, 1);
     await page.keyboard.press('Alt+ArrowLeft');
     await page.keyboard.press('Alt+ArrowRight');
-    await idle(page);
+    await elapsed(page, 200);
     assert.equal(await focusedSlot(page), 1);
     // And with Mod, they are the chords.
     await page.keyboard.press('ControlOrMeta+Alt+ArrowLeft');

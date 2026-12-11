@@ -525,8 +525,8 @@ test(`Transforms: Alt+6 on a half-megabyte Markdown file with ${ends} line ends 
       { timeout: 90_000 },
     );
     const worst = await page.evaluate(() => (clearInterval(window.__beat.timer), window.__beat.worst));
-    // One row was one task of many seconds before, and a CRLF file's LF parse was one task of 1.4 s: only a stop of that
-    // size fails; the figure itself is recorded.
+    // The figure is recorded; only a stop of seconds fails, since a hosted runner stops for up to half a second here. What
+    // still guards the CRLF file's LF parse (once one task of 1.4 s) is the pieces check in transforms-model.test.ts.
     holdBudget(assert, `${ends} half-megabyte Transforms: the longest the window stopped`, worst, 3000);
     assert.deepEqual(await asOf(page, 't:renumber-list'), { as: '3000 lines', dim: false });
     assert.deepEqual(await asOf(page, 't:tick-all'), { as: '3000 lines', dim: false });

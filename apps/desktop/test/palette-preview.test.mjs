@@ -240,7 +240,7 @@ test('a preview of a Markdown file with a remote image fetches nothing and leave
     await boot(page);
     // The control: the page can be seen making a request, so a quiet list below means something.
     await page.evaluate(() => fetch('https://control.invalid/x').catch(() => {}));
-    await idle(page);
+    await elapsed(page, 200);
     assert.ok(external.some((u) => u.includes('control.invalid')), 'the harness sees a request when one is made');
     external.length = 0;
     await openPalette(page);
@@ -323,7 +323,7 @@ test('a narrow palette has no column and reads nothing', async () => {
       await openPalette(page);
       const mark = await callCount(page);
       await page.locator('#marxy-palette .marxy-palette-query').fill('lib.py');
-      await idle(page);
+      await elapsed(page, 700);
       const col = await page.evaluate(() => {
         const el = document.querySelector('#marxy-palette .marxy-palette-aside');
         return { display: getComputedStyle(el).display, text: el.textContent };

@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { idle, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 import { build } from './support/shared-vite.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -150,7 +150,7 @@ test('02-readme-real-world.md: the notice offers no image control, only HTML and
     assert.doesNotMatch(chrome.text, /Load images|Images will load|selected hosts|Details/);
     await page.locator('#marxy-notices .marxy-notice-dismiss').first().click();
     assert.deepEqual(await noticeTexts(page), []);
-    await idle(page);
+    await elapsed(page, 300);
     assert.deepEqual(requests, [], 'no request left the page');
   } finally {
     await browser.close();
