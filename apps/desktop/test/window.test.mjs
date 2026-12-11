@@ -242,6 +242,8 @@ test('a long page\'s spine has a tick for every heading, in order, down to its f
   const many = Array.from({ length: 1500 }, (_, i) => section(`Part ${i}`, 2, 6).join('\n')).join('\n');
   await withFrame({ files: { '/w/long.md': many }, open: ['/w/long.md'] }, async (page) => {
     await page.waitForFunction(() => document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick').length === 1500, null, { timeout: 60_000 });
+    // The ticks are all there while the page is still being set; the last one reaches the foot when the mount is done.
+    await page.waitForFunction(() => parseFloat([...document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')].at(-1)?.style.top) > 95, null, { timeout: 60_000 }).catch(() => {});
     const tops = await page.$$eval('[data-marxy-pane="0"] .marxy-spine-tick', (ts) => ts.map((t) => parseFloat(t.style.top)));
     assert.ok(tops.every((t, i) => i === 0 || t >= tops[i - 1]), 'the ticks run in order down the spine');
     assert.ok(tops.at(-1) > 95, `the last part sits at the spine's foot (${tops.at(-1)} %)`);

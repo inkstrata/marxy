@@ -5,7 +5,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { elapsed, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, holdBudget, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -235,5 +235,7 @@ test('a regenerated 1 MB file: the diff does not block the page, and the time is
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === 'untitled');
     const doc = await textOf(page, 0);
     assert.ok(doc.includes('-## Item 7000\n+## Item 7000 (revised)\n'), doc.slice(0, 400));
-    assert.ok(m.worst < 400, `the page stalled for ${m.worst} ms`);
+    // 400 ms on a laptop; a hosted Windows runner stalled 935 to 1370 ms here (browser-nightly 48708039886, main 48755701153).
+    // The ceiling is far above that and far below a diff run whole in one task, which is what this guards.
+    holdBudget(assert, 'compare: longest main-thread gap, 1 MB regenerated file', m.worst, 4000);
   }, { files: { [A]: regenerated(false) } }));
