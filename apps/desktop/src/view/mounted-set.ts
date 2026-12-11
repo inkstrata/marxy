@@ -14,7 +14,9 @@
 // around a place, measured when asked, which `currentPosition` and `scrollTopForPosition` search exactly as they searched
 // the whole page's block list. A hold asks for the place the reader saw before a relayout, when the page no longer shows
 // it: `look(y)` reads the blocks around the reading line when the reader's view of the page changes (a scroll, a place
-// put back) and again on the frame after the table moved under it, and `seen()` answers from that, as last seen. The table chooses where to look; the answer is read from the page, so a height still
+// put back) and again on the frame after the table moved under it, and `seen()` answers from that, as last seen. A map of
+// the whole page (the spine) asks `places()`, which answers from the table's heights alone, two boxes read for any number
+// of marks. For the others the table chooses where to look; the answer is read from the page, so a height still
 // estimated costs a few more reads, never a wrong place. A long list or table is one top-level block: its inner blocks
 // are listed once per change to what it holds (a second MutationObserver, over the article's subtree, hears an element
 // that could be one come or go, not the type set inside them) and searched by halving, so a place read while scrolling
@@ -90,7 +92,8 @@ export interface MountedSet {
   /**
    * Reads the inner blocks around `y` (relative to the article's top) now and keeps them, tops and all, as the page last
    * seen there; read again at the same `y` on the frame after the table moves. Null: the reader is at the top, nothing to
-   * keep. While the table cannot answer (the article hidden) what was last seen is kept.
+   * keep, and what was kept is let go. While the table cannot answer (the article hidden) what was last seen is kept as
+   * long as `y` lies among its blocks, and let go once it does not.
    */
   look(y: number | null): void;
   /**
@@ -99,11 +102,28 @@ export interface MountedSet {
    */
   seen(): BlockList | null;
   /**
+   * Where the page puts every byte it holds, by the table alone: for a map of the whole page (the spine), which places
+   * thousands of marks and cannot measure a block for each. A record's top is its prefix sum of measured heights (an
+   * estimate only for a record not yet laid out), and a byte inside a record sits down it by its share of the record's
+   * bytes. Two boxes are read, however long the page. Null when the table cannot answer (no Markdown page, nothing
+   * mounted, the article not laid out). The answer stands for the table as it is now: ask again after `onMoved`.
+   */
+  places(): TablePlaces | null;
+  /**
    * `fn` is called on the next frame after the table moved, when something read a place from it since it last moved:
-   * for a reader that keeps a place it read. `look` is one.
+   * for a reader that keeps a place it read. `look` and `places` are such reads.
    */
   onMoved(fn: () => void): () => void;
   destroy(): void;
+}
+
+/** The page's bytes placed by the table, in CSS pixels from the article's top (`MountedSet.places`). */
+export interface TablePlaces {
+  /** The y of `byte`, for a byte in the mounted part. */
+  yOf(byte: number): number;
+  /** The foot of the last record in the page, and the byte it ends at. */
+  readonly mountedEnd: number;
+  readonly mountedBytes: number;
 }
 
 /** Top-level blocks a window reaches each way for one with inner blocks: past figures, rules and notes with none. */
@@ -476,12 +496,42 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
 
   function look(y: number | null): void {
     lookY = y;
-    if (y === null) return;
+    if (y === null) {
+      // At the top there is no place to keep: a hold there puts the top back.
+      lookSeen = null;
+      return;
+    }
     const blocks = near(y, false);
-    // Not laid out (hidden for Source, a hidden tab): the page as last shown stays what was seen.
-    if (blocks === null || ast === null) return;
+    if (blocks === null || ast === null) {
+      // Not laid out (hidden for Source, a hidden tab): the page as last shown stays what was seen, while the reading
+      // line is still among the blocks kept. Past them the reader has moved on: what was kept would put a hold on
+      // whichever of them is nearest, a block the reader no longer sees.
+      if (lookSeen !== null && !within(lookSeen.blocks, y)) lookSeen = null;
+      return;
+    }
     stats.looks += 1;
     lookSeen = { ast, blocks };
+  }
+
+  /** Whether `y` lies between the top of the first of `blocks` and the foot of the last. */
+  function within(blocks: BlockList, y: number): boolean {
+    const first = blocks[0];
+    const end = blocks[blocks.length - 1];
+    return first !== undefined && end !== undefined && y >= first.top && y <= end.top + end.height;
+  }
+
+  function places(): TablePlaces | null {
+    const unit = opts.unit();
+    if (!(unit > 0) || !ready()) return null;
+    const m = model!;
+    const end = lastNow();
+    const origin = article.getBoundingClientRect().top;
+    const zero = topPx(0, origin);
+    return {
+      mountedEnd: zero + m.topUnits(end + 1) * unit,
+      mountedBytes: m.startByte(end + 1),
+      yOf: (byte) => zero + m.unitsOfAnchor(m.anchorAtByte(byte)) * unit,
+    };
   }
 
   // The page moved under the reading line with no scroll (a pass set the paragraphs above it, an image came in): what the
@@ -525,6 +575,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
       return blocks.length > 0 ? blocks : null;
     },
     look,
+    places,
     seen() {
       // Kept for another parse (a reload, another document): its bytes are not this page's. Asked without reading the
       // page, so the parse is checked against the one the view shows, not brought up to date.

@@ -72,8 +72,11 @@
     "apps/desktop/src/kinds/quiet-dates.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/kinds/table-lens.ts": {
-      "spread-call": 3
+    "apps/desktop/src/kinds/table-lens/draw.ts": {
+      "spread-call": 2
+    },
+    "apps/desktop/src/kinds/table-lens/info.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/kinds/transcript-view.ts": {
       "line-split": 1
