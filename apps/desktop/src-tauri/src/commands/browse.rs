@@ -1,0 +1,360 @@
+//! The explorer's own commands: `mark_browsed` (a folder the reader went to), `browse_dir` (its listing, links and hidden
+//! names kept and flagged) and `read_rest` (the first bytes of a file directly in it). `read_dir` beside them serves
+//! places, search and the index, and leaves links and unreadable entries out on purpose; the explorer shows everything
+//! a folder holds, so it lists for itself. The scope's rule for a browsed folder is in src/scope.rs (`Need::Rest` and
+//! `browse`).
+
+use std::fs;
+use std::io::Read;
+use std::path::Path;
+use std::sync::RwLock;
+use std::time::UNIX_EPOCH;
+
+use serde::Serialize;
+
+use crate::commands::fs::{denied_name, off_main_shell};
+use crate::error::ShellError;
+use crate::scope::{self, Need, OpenedSet};
+
+/// The most entries one listing returns; `total` still counts every one.
+pub const MAX_BROWSE_ENTRIES: usize = 100_000;
+
+/// The most one read on rest returns, whatever the caller asks for.
+pub const MAX_REST_BYTES: u64 = 2 * 1024 * 1024;
+
+/// Where a link leads, as the link itself says (made absolute against its folder), and what is there.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkTo {
+    pub to: String,
+    /// `file`, `folder`, `nowhere` (nothing is there), or `share` (a network share's name, never looked up: the lookup
+    /// would answer with the reader's credentials).
+    pub leads: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowseEntry {
+    pub path: String,
+    pub name: String,
+    /// A folder, or a link that leads to one.
+    pub is_dir: bool,
+    pub size: u64,
+    pub mtime_ms: u64,
+    /// A name that starts with a dot, or one the system marks hidden (the hidden or system attribute on Windows, the
+    /// hidden flag on macOS).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<LinkTo>,
+    /// Why search leaves this folder out: `denied` (a folder of tools and builds, `node_modules`, `target`) or `dot`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub left_out: Option<&'static str>,
+    /// Listed by the folder, but the system would not say what it is.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub no_access: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Browsed {
+    /// At most `MAX_BROWSE_ENTRIES`, in path order.
+    pub entries: Vec<BrowseEntry>,
+    /// Every entry the folder holds, kept or not.
+    pub total: usize,
+}
+
+fn mtime_ms(meta: &fs::Metadata) -> u64 {
+    meta.modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Whether the system marks the entry hidden; `meta` is the entry's own, not what a link leads to.
+fn system_hidden(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const HIDDEN: u32 = 0x2;
+        const SYSTEM: u32 = 0x4;
+        meta.file_attributes() & (HIDDEN | SYSTEM) != 0
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        const UF_HIDDEN: u32 = 0x8000;
+        meta.st_flags() & UF_HIDDEN != 0
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = meta;
+        false
+    }
+}
+
+/// Where the link at `child` (in `folder`) leads and what is there, with the metadata to list it by when that is known.
+fn link_of(folder: &Path, child: &Path) -> (LinkTo, Option<fs::Metadata>) {
+    let said = fs::read_link(child).unwrap_or_default();
+    let to = scope::plain(&if said.is_absolute() {
+        said
+    } else {
+        folder.join(said)
+    });
+    let shown = to.to_string_lossy().into_owned();
+    if scope::names_a_share(&to) {
+        return (
+            LinkTo {
+                to: shown,
+                leads: "share",
+            },
+            None,
+        );
+    }
+    match fs::metadata(child) {
+        Ok(m) => (
+            LinkTo {
+                to: shown,
+                leads: if m.is_dir() { "folder" } else { "file" },
+            },
+            Some(m),
+        ),
+        Err(_) => (
+            LinkTo {
+                to: shown,
+                leads: "nowhere",
+            },
+            None,
+        ),
+    }
+}
+
+/// One entry of a listing.
+fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
+    let name = entry.file_name().to_string_lossy().into_owned();
+    let child = folder.join(entry.file_name());
+    let path = child.to_string_lossy().into_owned();
+    let dot = name.starts_with('.');
+    let Ok(own) = entry.metadata() else {
+        return BrowseEntry {
+            path,
+            hidden: dot,
+            name,
+            is_dir: false,
+            size: 0,
+            mtime_ms: 0,
+            link: None,
+            left_out: None,
+            no_access: true,
+        };
+    };
+    let hidden = dot || system_hidden(&own);
+    if own.file_type().is_symlink() {
+        let (link, followed) = link_of(folder, &child);
+        let is_dir = link.leads == "folder";
+        let (size, mtime) = match &followed {
+            Some(m) if m.is_file() => (m.len(), mtime_ms(m)),
+            _ => (0, mtime_ms(&own)),
+        };
+        return BrowseEntry {
+            path,
+            name,
+            is_dir,
+            size,
+            mtime_ms: mtime,
+            hidden,
+            link: Some(link),
+            left_out: None,
+            no_access: false,
+        };
+    }
+    let is_dir = own.is_dir();
+    let left_out = if !is_dir {
+        None
+    } else if denied_name(&name) {
+        Some("denied")
+    } else if dot {
+        Some("dot")
+    } else {
+        None
+    };
+    BrowseEntry {
+        path,
+        name,
+        is_dir,
+        size: if is_dir { 0 } else { own.len() },
+        mtime_ms: mtime_ms(&own),
+        hidden,
+        link: None,
+        left_out,
+        no_access: false,
+    }
+}
+
+/// The listing of `canonical`, a judged folder; `dir` is how the caller named it.
+pub(crate) fn list_all(dir: &str, canonical: &Path, limit: usize) -> Result<Browsed, ShellError> {
+    let entries = fs::read_dir(canonical).map_err(|e| io_or_permission(dir, e))?;
+    let mut out = Vec::new();
+    let mut total = 0usize;
+    // An entry that fails to come back at all has no name to show; one whose metadata fails is listed as no access.
+    for entry in entries.flatten() {
+        total += 1;
+        if out.len() < limit {
+            out.push(entry_of(canonical, &entry));
+        }
+    }
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(Browsed {
+        entries: out,
+        total,
+    })
+}
+
+fn io_or_permission(path: &str, e: std::io::Error) -> ShellError {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => ShellError::not_found(path, format!("{path}: not found")),
+        std::io::ErrorKind::PermissionDenied => {
+            ShellError::permission(path, format!("{path}: no access ({e})"))
+        }
+        _ => ShellError::io(path, e.to_string()),
+    }
+}
+
+/// `browse_dir`'s body: a folder held for `Folder` (browsed, a place, an opened file's folder), held open and its handle
+/// judged while it is listed, as `read_dir` does.
+pub fn browse_dir_in(set: &RwLock<OpenedSet>, dir: &str) -> Result<Browsed, ShellError> {
+    let canonical = scope::check(set, dir, Need::Folder)?;
+    let folder = scope::open_held(&canonical).map_err(|e| io_or_permission(dir, e))?;
+    if !scope::handle_is(&folder, &canonical) {
+        return Err(ShellError::outside(dir));
+    }
+    if !folder.metadata().is_ok_and(|m| m.is_dir()) {
+        return Err(ShellError::invalid(dir, format!("{dir}: not a folder")));
+    }
+    let listed = list_all(dir, &canonical, MAX_BROWSE_ENTRIES);
+    drop(folder);
+    listed
+}
+
+/// `read_rest`'s body: at most `max` bytes (never past `MAX_REST_BYTES`) from the start of a regular file held for
+/// `Rest`. A link is judged by where it leads, and the handle opened must be on that very file and still held.
+pub fn read_rest_in(set: &RwLock<OpenedSet>, path: &str, max: u64) -> Result<Vec<u8>, ShellError> {
+    let canonical = scope::check(set, path, Need::Rest)?;
+    // Asked before the open too: Windows refuses to open a folder this way, and the answer should say what it is.
+    if !fs::metadata(&canonical).is_ok_and(|m| m.is_file()) {
+        return Err(ShellError::invalid(
+            path,
+            format!("{path}: not a regular file"),
+        ));
+    }
+    let file = scope::open_unblocked(&canonical).map_err(|e| io_or_permission(path, e))?;
+    if !scope::handle_in(set, &file, &canonical, Need::Rest) {
+        return Err(ShellError::outside(path));
+    }
+    if !file.metadata().is_ok_and(|m| m.is_file()) {
+        return Err(ShellError::invalid(
+            path,
+            format!("{path}: not a regular file"),
+        ));
+    }
+    let mut out = Vec::new();
+    file.take(max.min(MAX_REST_BYTES))
+        .read_to_end(&mut out)
+        .map_err(|e| ShellError::io(path, e.to_string()))?;
+    Ok(out)
+}
+
+/// Whether `path` (canonical) is on a network volume: a share, a drive Windows says is remote, a volume macOS does not
+/// call local, or a Linux mount of a network file system. A browsed folder there is never watched: watching a share
+/// polls it.
+pub fn on_network(path: &Path) -> bool {
+    if scope::names_a_share(path) {
+        return true;
+    }
+    on_network_volume(path)
+}
+
+#[cfg(windows)]
+fn on_network_volume(path: &Path) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetDriveTypeW(root: *const u16) -> u32;
+    }
+    const DRIVE_REMOTE: u32 = 4;
+    let Some(std::path::Component::Prefix(prefix)) = path.components().next() else {
+        return false;
+    };
+    let mut root: Vec<u16> = prefix.as_os_str().encode_wide().collect();
+    root.extend(['\\' as u16, 0]);
+    // SAFETY: `root` is a NUL-terminated wide string that lives through the call.
+    unsafe { GetDriveTypeW(root.as_ptr()) == DRIVE_REMOTE }
+}
+
+#[cfg(unix)]
+fn on_network_volume(path: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: `st` is written by statfs only; `c` is NUL-terminated and lives through the call.
+    let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statfs(c.as_ptr(), &mut st) } != 0 {
+        return false;
+    }
+    remote_statfs(&st)
+}
+
+#[cfg(target_os = "macos")]
+fn remote_statfs(st: &libc::statfs) -> bool {
+    (st.f_flags as u64) & (libc::MNT_LOCAL as u64) == 0
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn remote_statfs(st: &libc::statfs) -> bool {
+    // NFS, SMB, CIFS, SMB2, NCP, AFS, Coda: the file systems a mount reaches over the network by.
+    const REMOTE: [u64; 7] = [
+        0x6969,
+        0x517B,
+        0xFF53_4D42,
+        0xFE53_4D42,
+        0x564C,
+        0x5346_414F,
+        0x7375_7245,
+    ];
+    REMOTE.contains(&((st.f_type as u64) & 0xFFFF_FFFF))
+}
+
+#[cfg(not(any(windows, unix)))]
+fn on_network_volume(_path: &Path) -> bool {
+    false
+}
+
+/// The reader went into `dir` in the explorer: it is listed and its own files are read on rest from now on (src/scope.rs,
+/// `browse`). Never kept on disk.
+#[tauri::command]
+pub async fn mark_browsed(dir: String) -> Result<String, ShellError> {
+    off_main_shell(&dir.clone(), move || {
+        scope::browse(scope::opened(), &dir).map(|c| c.to_string_lossy().into_owned())
+    })
+    .await
+}
+
+/// A folder's entries for the explorer: links (with where they lead), hidden names, the folders search leaves out and
+/// entries the system will not describe, all flagged; at most `MAX_BROWSE_ENTRIES`, with the count of all.
+#[tauri::command]
+pub async fn browse_dir(dir: String) -> Result<Browsed, ShellError> {
+    off_main_shell(&dir.clone(), move || browse_dir_in(scope::opened(), &dir)).await
+}
+
+/// The first `max` bytes (at most 2 MB) of a file directly in a browsed folder, or one otherwise held for reading, as a
+/// raw IPC body.
+#[tauri::command]
+pub async fn read_rest(path: String, max: u64) -> Result<tauri::ipc::Response, ShellError> {
+    off_main_shell(&path.clone(), move || {
+        read_rest_in(scope::opened(), &path, max)
+    })
+    .await
+    .map(tauri::ipc::Response::new)
+}

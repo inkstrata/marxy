@@ -1,5 +1,6 @@
 // A kit's context: what a kit's page or panel is given to act in the app, and all it is given. It opens a path, here or
-// beside; says a notice; runs a command by id; reads the focused document and the places. It holds no app handle and
+// beside; says a notice; runs a command by id; reads the focused document and the places; lists and reads on rest the
+// folders the reader goes into in the explorer (`files`). It holds no app handle and
 // hands none out, so a kit reaches only what it is passed, and each new page or panel is given this one narrow
 // context instead of inventing its own. The composition root builds it once from the handle (`kitContextOf`); the
 // left frame spreads it into a panel's context (left/panel-context.ts), the open path hands it to a page.
@@ -12,6 +13,7 @@ import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
 import { notify } from '../notices/index.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
+import type { BrowseListing, FileStat } from '@marxy/shell-api';
 
 /** The focused pane's open document: its path and its store. */
 export interface KitDoc {
@@ -23,6 +25,22 @@ export interface KitDoc {
 export interface KitOpen {
   readonly beside?: boolean;
   readonly line?: number;
+}
+
+/**
+ * The explorer's calls to the shell, and no others: a folder the reader went into is marked browsed, then listed, its
+ * entries stat'ed and a file directly in it read on rest (the shell's rule: flat, never a write). A call given a signal
+ * that aborts rejects with an `AbortError`, and what the shell answers after is dropped.
+ */
+export interface KitFiles {
+  /** Marks `dir` browsed for a gesture of the reader's (a key, a click, a crumb, a restored tab); its canonical path. */
+  mark(dir: string): Promise<string>;
+  /** The folder's entries, hidden names, links and entries with no access flagged; at most 100,000, with the count. */
+  list(dir: string, signal?: AbortSignal): Promise<BrowseListing>;
+  /** One entry's facts; null when it is not there. */
+  stat(path: string): Promise<FileStat | null>;
+  /** At most `max` bytes (2 MB at most) from the start of a file directly in a browsed folder. */
+  rest(path: string, max: number, signal?: AbortSignal): Promise<Uint8Array>;
 }
 
 export interface KitContext {
@@ -46,10 +64,12 @@ export interface KitContext {
    * could not be, with the reader told why.
    */
   writeNew(dir: string, stem: string, text: string): Promise<string | null>;
+  /** The explorer's listing and read on rest (`KitFiles`). */
+  readonly files: KitFiles;
 }
 
 /** The context's members, all of them: a test holds the context to these, so a new one is a decision made here. */
-export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew'] as const satisfies readonly (keyof KitContext)[];
+export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files'] as const satisfies readonly (keyof KitContext)[];
 
 /** The byte line `line` (1-based) of `path` starts at, read from the pane that holds it; null when none does yet. */
 function byteAt(path: string, line: number): number | null {
@@ -65,9 +85,41 @@ export function inPlace(folder: string, places: readonly string[]): boolean {
   });
 }
 
+/** The explorer's calls (`KitFiles`) over the handle's shell, read when each call runs. */
+export const KIT_FILES_KEYS = ['mark', 'list', 'stat', 'rest'] as const satisfies readonly (keyof KitFiles)[];
+
+function aborted(): Error {
+  return new DOMException('the explorer moved on', 'AbortError');
+}
+
+/** `start()` unless `signal` aborts first: it is never started once aborted, and what it answers after an abort is dropped. */
+function until<T>(start: () => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return start();
+  if (signal.aborted) return Promise.reject(aborted());
+  const work = start();
+  return new Promise<T>((resolve, reject) => {
+    const stop = (): void => reject(aborted());
+    signal.addEventListener('abort', stop, { once: true });
+    work.then(
+      (v) => { signal.removeEventListener('abort', stop); resolve(v); },
+      (e: unknown) => { signal.removeEventListener('abort', stop); reject(e); },
+    );
+  });
+}
+
+function filesOf(handle: AppHandle): KitFiles {
+  return Object.freeze({
+    mark: (dir: string) => handle.shell.markBrowsed(dir),
+    list: (dir: string, signal?: AbortSignal) => until(() => handle.shell.browseDir(dir), signal),
+    stat: (path: string) => handle.shell.stat(path),
+    rest: (path: string, max: number, signal?: AbortSignal) => until(() => handle.shell.readRest(path, max), signal),
+  });
+}
+
 /** The kit context over the app: each call reads the handle when it runs, so it is built once and stays true. */
 export function kitContextOf(handle: AppHandle): KitContext {
   return Object.freeze({
+    files: filesOf(handle),
     async open(path: string, o?: KitOpen) {
       const where = o?.beside ? { target: 'other' as const } : {};
       if (o?.line === undefined) return handle.open(path, where);
