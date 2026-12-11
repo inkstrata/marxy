@@ -521,6 +521,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
 
   function pumpPictures(): void {
     while (picsRunning < PICTURES_AT_ONCE && picQueue.length > 0 && alive) {
+      // scale: one entry per plan cell, and the plan is capped in cells
       const index = picQueue.shift()!;
       picsRunning++;
       void drawPicture(index).finally(() => {
