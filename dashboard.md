@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 04:00 PT. Week of 2026-12-04.
+Updated Dec 11, 04:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #918 feat(view): a Markdown page's geometry table mounts its blocks and answers the reader's place
 - #926 feat(core): a JSON node index with lazy expansion and leaf decoding on demand
 - #924 test(browser): hosted-Windows reds in compare, plain-text-large, single-instance and outline-rows
 - #925 test(timing): make timing-sensitive unit tests robust on a loaded runner
@@ -106,12 +107,12 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: ok, verify failed, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- windows: ok, verify failed, 23h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 15h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 65% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
