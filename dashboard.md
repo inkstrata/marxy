@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 09:12 PT. Week of 2026-12-04.
+Updated Dec 11, 09:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #942 perf(view): a Markdown page builds its whole block list only when the table cannot answer
 - #941 refactor(archive): finish splitting the archive viewer into modules
 - #939 test(scale): make the transform and list-parse growth checks robust on a loaded runner
 - #940 perf(buffer): block Source text and edit fold read only the block
@@ -116,13 +117,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 11m ago
-- windows: ok, verify failed, 27h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 10m ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- main CI: pending, 0m ago
+- windows: ok, verify failed, 28h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- macos: ok, 28m ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 0m ago
-- automation this week: 81% of the weekly limit
+- last usage reading: 18m ago
+- automation this week: 82% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
