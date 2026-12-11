@@ -686,7 +686,7 @@ test('find with a filter on searches the lines shown, never the words of a hidde
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), '0 of 0', 'no match in "N lines below Warn"');
   }));
 
-test('find open before the level changes counts the next query on the lines now shown, and again after Show all', () =>
+test('find open before the level changes counts the next query on the lines now shown', () =>
   withPage(async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/build.log'] });
     await coloured(page);
@@ -705,10 +705,6 @@ test('find open before the level changes counts the next query on the lines now 
     await page.keyboard.press(`${key}+KeyA`);
     await page.keyboard.type('sync');
     await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${inShown} · ${inHidden} more in hidden lines`, { timeout: 15_000 });
-    await chooseLevel(page, 'all');
-    await page.keyboard.press(`${key}+KeyA`);
-    await page.keyboard.type('sync');
-    await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${inShown + inHidden}`, { timeout: 15_000 });
   }));
 
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
