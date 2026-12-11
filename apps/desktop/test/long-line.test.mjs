@@ -129,8 +129,10 @@ test('a 2 MB line of words is read as it was, the typesetter leaves it to the en
     const shown = await page.evaluate(() => {
       // The reading's account of how it shows the file is a paragraph too, ahead of the file's text.
       const p = document.querySelector('#doc .marxy-prose > p');
+      if (!p) return { diag: document.getElementById('doc').outerHTML.replace(/>[^<]{200,}</g, '>[long]<').slice(0, 3000) };
       return { text: p.textContent, set: p.classList.contains('marxy-set'), lines: p.querySelectorAll('.marxy-lb').length, wbr: p.querySelectorAll('wbr').length };
     });
+    assert.ok(!shown.diag, shown.diag);
     assert.ok(shown.text.replaceAll(' ', ' ') === text, 'the text is the file\'s');
     assert.equal(shown.set, false, 'past the typesetter\'s limit the paragraph is not set');
     assert.equal(shown.lines, 0, 'and has none of its breaks');

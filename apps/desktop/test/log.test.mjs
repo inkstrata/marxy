@@ -998,6 +998,20 @@ test(`a log of ${process.env.MARXY_LOG_MB ?? 4.5} MB: first text does not wait f
 
 test('a filter chosen while the log is still being put on the page filters every piece that arrives, before it is drawn', () =>
   withPage(async (page) => {
+    // The mount waits while its article reads as hidden: hold the page part-mounted until the filter is chosen, so a
+    // fast runner cannot finish the mount first. Released right after the level is set.
+    await page.addInitScript(() => {
+      window.__holdMount = true;
+      document.addEventListener('DOMContentLoaded', () => {
+        const doc = document.getElementById('doc');
+        if (!doc) return;
+        Object.defineProperty(doc, 'hidden', {
+          configurable: true,
+          get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
+          set(v) { this.toggleAttribute('hidden', Boolean(v)); },
+        });
+      });
+    });
     await bootLarge(page, 4);
     await page.waitForFunction(() => window.__firstText !== null, null, { timeout: 60_000 });
     await page.evaluate(PAGE_HELPERS);
@@ -1009,6 +1023,7 @@ test('a filter chosen while the log is still being put on the page filters every
       const stillMounting = window.__complete === null;
       const piecesThen = document.querySelectorAll('#doc pre.language-log').length;
       filter.setLevel(levelOf('warn'));
+      window.__holdMount = false;
       // Every frame from here on: a line below Warn painted in a piece that is drawn.
       let violations = 0;
       let running = true;

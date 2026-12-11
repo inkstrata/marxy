@@ -194,8 +194,11 @@ test('Source colours a fence too long for the shared store once, and does not as
       // The editor's modules as the app's own code imports them, so the view and the plugin share one CodeMirror.
       const text = await (await fetch('/src/source/colour.ts')).text();
       const viewUrl = [...text.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]).find((u) => u.includes('codemirror_view'));
-      const { EditorView } = await import(viewUrl);
-      const { markdown } = await import(viewUrl.replace('codemirror_view', 'codemirror_lang-markdown'));
+      let EditorView, markdown;
+      try {
+        ({ EditorView } = await import(viewUrl));
+        ({ markdown } = await import(viewUrl.replace('codemirror_view', 'codemirror_lang-markdown')));
+      } catch (e) { throw new Error(`${e.message} :: ${viewUrl} :: ${[...text.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]).join(' ')}`); }
       const { fenceColour } = await import('/src/source/colour.ts');
       const line = 'const a = 1;';
       const body = Array.from({ length: Math.ceil(200_000 / (line.length + 1)) }, () => line).join('\n');
