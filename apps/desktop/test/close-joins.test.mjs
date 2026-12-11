@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness, harnessBase } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -60,7 +61,7 @@ async function keep(page, mod, text, panel) {
   await page.keyboard.press(`${mod}+KeyK`);
   await page.waitForSelector('#marxy-palette[open]');
   await page.keyboard.type(text);
-  await page.waitForTimeout(400);
+  await idle(page);
   await page.keyboard.press('Tab');
   await page.waitForSelector('#marxy-palette:not([open])', { state: 'attached' });
   await page.waitForFunction((id) => document.querySelector(`.marxy-drawer .marxy-l-body[data-marxy-left="${id}"] .marxy-l-cur`), panel);
@@ -182,7 +183,7 @@ test('Close the others keeps a tab whose changes no pane shows, and does nothing
     await tab('c.md').click({ button: 'right' });
     await page.locator('[role="menuitem"]', { hasText: 'Close the others' }).click();
     await page.waitForFunction(() => /plan\.md has changes/.test([...document.querySelectorAll('.marxy-notice-text')].map((n) => n.textContent).join(' ')));
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.deepEqual(await names(), before, 'the show was refused: every tab stays');
     // From plan.md, shown: c.md and d.md go; a.md and b.md hold changes, so they stay.
     await tab('plan.md').click({ button: 'right' });
@@ -236,7 +237,7 @@ test('6: = keeps the rows of a table holding the words, in the Line and in Outli
     await page.keyboard.press(`${mod}+KeyK`);
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('=france');
-    await page.waitForTimeout(300);
+    await idle(page);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"] .marxy-reading-table').getAttribute('data-marxy-row-filter') === 'france');
     assert.deepEqual(await shownRows(), ['Brest', 'Nantes']);
@@ -294,7 +295,7 @@ test('4: one lens: the Line\'s % and Metadata\'s rows share it; it survives a re
     await page.keyboard.press('Shift+Digit5');
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('open tasks');
-    await page.waitForTimeout(150);
+    await idle(page);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"] .marxy-article').getAttribute('data-marxy-lens') === 'Open tasks');
     assert.deepEqual(await shown(page), ['h1', 'h2', 'ul'], 'the open task\'s list and the headings above it');
@@ -307,7 +308,7 @@ test('4: one lens: the Line\'s % and Metadata\'s rows share it; it survives a re
       document.documentElement.style.setProperty('--marxy-size-body', '24px');
       await window.__marxyHandle.relayout();
     });
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.deepEqual(await shown(page), ['h1', 'h2', 'ul'], 'kept across the relayout');
     await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
     await page.keyboard.press('Escape');

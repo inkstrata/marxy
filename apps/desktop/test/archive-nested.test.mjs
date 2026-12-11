@@ -10,6 +10,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -222,15 +223,15 @@ test('an entry\'s tab of any kind, with each panel shown, names no path to the s
       await goTo(page, id);
       await page.keyboard.press('o');
       await waitPane(page, re);
-      await page.waitForTimeout(400);
+      await idle(page);
       for (const panel of ['Links', 'Outline', 'Metadata', 'Places', 'Search']) {
         await page.click(`.marxy-rail .marxy-l-rb[aria-label="${panel}"]`).catch(() => {});
-        await page.waitForTimeout(250);
+        await idle(page);
       }
       await page.click('[data-marxy-pane="0"] .marxy-head .marxy-crumbs button, [data-marxy-pane="0"] .marxy-head .marxy-crumbs a').catch(() => {});
       await page.keyboard.press('Escape');
     }
-    await page.waitForTimeout(800);
+    await idle(page);
     assert.deepEqual(await relativePaths(page), [], 'no relative path reaches the shell');
     await nothingWrittenNoEntryAsked(page, SURVEY);
   });

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -51,7 +52,7 @@ test('a data table runs to the pane edge through a column of words before it kee
   for (const width of [1100, 1700]) {
     await withFrame({ files: FILES, open: ['/r/runs.jsonl'], frame: RAIL, viewport: { width, height: 800 } }, async (page) => {
       await page.waitForSelector('.marxy-reading-scroll');
-      await page.waitForTimeout(300);
+      await idle(page);
       const g = await geometry(page, '.marxy-reading-scroll');
       assert.ok(Math.abs(g.left - g.textLeft) < 1, `${width}: the table keeps the text's left edge`);
       if (width === 1100) {
@@ -74,7 +75,7 @@ test('a long monospace line wraps at the pane edge, not the prose measure; prose
   for (const width of [1000, 1600]) {
     await withFrame({ files: FILES, open: ['/r/code.md'], frame: RAIL, viewport: { width, height: 800 } }, async (page) => {
       await page.waitForSelector('.marxy-article pre');
-      await page.waitForTimeout(300);
+      await idle(page);
       const g = await geometry(page, '.marxy-article pre');
       const p = await geometry(page, '.marxy-article > p');
       assert.ok(p.right <= p.textRight + 1, `${width}: the paragraph keeps the measure`);
@@ -112,7 +113,7 @@ test('a wide diagram keeps its drawn width and scrolls in its own box, its capti
       assert.notEqual(faded[0], 'none', `${width}: the drawing fades at its edge`);
       assert.equal(faded[2], false, `${width}: the caption is outside the faded box`);
       // The scrollbar may take the box's height: the page below must still sit on the baseline grid.
-      await page.waitForTimeout(400);
+      await idle(page);
       const off = await page.evaluate(() => {
         const article = document.querySelector('.marxy-article');
         const unit = Number.parseFloat(getComputedStyle(article.querySelector(':scope > p')).lineHeight) / 2;

@@ -7,6 +7,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -70,7 +71,7 @@ const copyOf = async (page, mod, pick) => {
     window.getSelection().removeAllRanges();
     window.getSelection().addRange(range);
   }, { A, pick: pick.toString() });
-  await page.waitForTimeout(50);
+  await idle(page);
   await page.keyboard.press(`${mod}+c`);
   await page.waitForFunction((n) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').length > n, before);
   return page.evaluate(() => {
@@ -131,7 +132,7 @@ test('an x-ray survives a re-render, follows an edit above it, and goes with a p
         await store.apply({ range: { file: store.snapshot().path, start, end: start + new TextEncoder().encode(find).length }, replacement, label: 'test' });
       }, { find, replacement });
     await edit('The first paragraph of the plan.', 'The first paragraph of the plan, now longer\nand over two lines.');
-    await page.waitForTimeout(1000);
+    await idle(page);
     console.log(await page.evaluate((A) => [document.querySelector(`${A} p`)?.outerHTML, new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes).slice(0, 120)], A));
     await page.waitForFunction((A) => document.querySelector(`${A} p`)?.textContent.includes('over two'), A);
     let boxes = await xray(page);
@@ -226,7 +227,7 @@ test('a fold and an x-ray stay on their parts when the section is promoted, demo
     assert.deepEqual((await folds(page)).folded, folded, 'demoted');
     await page.keyboard.press('Alt+ArrowUp');
     await page.waitForFunction(() => window.__marxyHandle.document().snapshot().version > 0 && new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes).indexOf('## Later') < new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes).indexOf('## Scope'));
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.deepEqual((await folds(page)).folded, folded, 'moved up');
     assert.deepEqual(await ray(), [[12, 13, 14]], 'the x-ray before it all along');
   });
