@@ -4,17 +4,11 @@
 // not lost. Dev-server URLs stand for the chunks (`/src/palette/view.ts`, `/src/workspace/panels.ts`): aborting
 // or delaying one is what a lost or slow chunk file is.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase } from './support/two-pane.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PALETTE_CHUNK = '**/src/palette/view.ts*';
 const files = {
@@ -26,7 +20,7 @@ const noticeTexts = (page) => page.$$eval('.marxy-notice-text', (els) => els.map
 const mod = (page) => page.evaluate(() => navigator.platform).then((p) => (p === 'MacIntel' ? 'Meta' : 'Control'));
 
 test('a palette chunk that cannot be read is said in a notice, and the collection, the watches and the page still run', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.route(PALETTE_CHUNK, (route) => route.abort());
@@ -57,7 +51,7 @@ test('a palette chunk that cannot be read is said in a notice, and the collectio
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.keyboard.press(`${await mod(page)}+KeyK`);
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await page.evaluate(() => document.getElementById('marxy-palette')?.hasAttribute('open') ?? false), false);
     assert.deepEqual(errors, []);
   } finally {
@@ -66,7 +60,7 @@ test('a palette chunk that cannot be read is said in a notice, and the collectio
 });
 
 test('a palette chord pressed before a slow chunk lands opens the palette when it lands, and the collection does not wait for it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.route(PALETTE_CHUNK, async (route) => {
@@ -89,7 +83,7 @@ test('a palette chord pressed before a slow chunk lands opens the palette when i
     const open = () => page.evaluate(() => document.getElementById('marxy-palette')?.hasAttribute('open') ?? false);
     assert.equal(await page.evaluate(() => window.__h === undefined), true, 'the chunk is still on its way');
     await page.keyboard.press(`${key}+KeyK`);
-    await page.waitForTimeout(150);
+    await elapsed(page, 150);
     assert.equal(await open(), false, 'nothing to open yet');
     await page.evaluate(() => window.__booted);
     assert.ok(Date.now() - t0 >= 1400, 'the boot did wait for the chunk, as the test arranged');
@@ -108,7 +102,7 @@ test('a palette chord pressed before a slow chunk lands opens the palette when i
 
 /** Boots with the palette chunk held back 1.5 s; `during` acts in that gap, then the boot is awaited. */
 async function bootWithSlowChunk(during) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.route(PALETTE_CHUNK, async (route) => {
@@ -126,7 +120,7 @@ async function bootWithSlowChunk(during) {
     assert.equal(await page.evaluate(() => window.__h === undefined), true, 'the chunk is still on its way');
     await during(page, await mod(page));
     await page.evaluate(() => window.__booted);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     return await page.evaluate(() => ({
       open: document.getElementById('marxy-palette')?.hasAttribute('open') ?? false,
       modal: document.getElementById('gap-modal')?.hasAttribute('open') ?? false,

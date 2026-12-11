@@ -25,6 +25,26 @@ export function renderCorpus(file) {
   return renderSafeHtml(readFileSync(new URL(`fixtures/corpus/${file}`, root)), { file }).html;
 }
 
+const LOSS_RETRIES = 2;
+
+/** Whether an error says the browser went away under the call. A page that crashed (`Target crashed`) is not that: it may be the typesetter's doing. */
+const browserLost = (error) => /has been closed|browser has disconnected|Browser closed/i.test(String(error?.message ?? error));
+
+/** Runs `fn`, again after a lost browser, and only when the browser is really gone, so a page the typesetter broke still fails. */
+async function retryIfLost(fn, isGone = () => true) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (attempt >= LOSS_RETRIES || !browserLost(error) || !isGone()) throw error;
+    }
+  }
+}
+
+function launchWithRetry() {
+  return retryIfLost(() => launchWebkit());
+}
+
 /** Starts the page server; `close()` when done. */
 export async function startHarness() {
   const pages = new Map();
@@ -46,8 +66,17 @@ export async function startHarness() {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await launchWebkit();
+  let browser = await launchWithRetry();
   let n = 0;
+
+  /** A fresh browser when WebKit died (a hosted runner under load kills it): the launch is retried, not the assertion. */
+  async function liveBrowser() {
+    if (!browser.isConnected()) {
+      await browser.close().catch(() => {});
+      browser = await launchWithRetry();
+    }
+    return browser;
+  }
 
   /**
    * A page with `html` in the article. The typesetter is on `window.typeset` and the grid pass has run
@@ -64,10 +93,18 @@ window.typeset = typeset; window.immediateScheduler = immediateScheduler;
 const doc = document.getElementById('doc'); void doc.offsetHeight; await document.fonts.ready;
 window.lineBox = parseFloat(getComputedStyle(doc).lineHeight); typeset.snapToGrid(doc, window.lineBox); window.harnessReady = true;</script>
 </body></html>`);
-    const page = await browser.newPage({ viewport: { width, height } });
-    await page.goto(origin + path);
-    await page.waitForFunction(() => window.harnessReady === true);
-    return page;
+    const load = async () => {
+      const page = await (await liveBrowser()).newPage({ viewport: { width, height } });
+      try {
+        await page.goto(origin + path);
+        await page.waitForFunction(() => window.harnessReady === true);
+      } catch (error) {
+        await page.close().catch(() => {});
+        throw error;
+      }
+      return page;
+    };
+    return retryIfLost(load, () => !browser.isConnected());
   }
 
   return {

@@ -8,12 +8,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const demo = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo', 'archives');
 const SURVEY = '/r/archives/harbour-survey-2026.zip';
@@ -260,7 +259,7 @@ test('an image in a README preview is its alt text and is never asked for', asyn
   const zip = deflatedZip([['pics/README.md', readme], ['pics/chart.png', 'not a png'], ['pics/logo.png', 'not a png']]);
   await withFrame({ files: { ...FILES, [PICS]: zip }, open: [PICS] }, async (page) => {
     await page.waitForSelector(`${body} h1`);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     const got = await page.evaluate((sel) => ({
       imgs: document.querySelectorAll(`${sel} img`).length,
       notes: [...document.querySelectorAll(`${sel} .marxy-palette-prev-image`)].map((n) => n.textContent),

@@ -115,6 +115,7 @@ export function createSandboxFrame(o: SandboxOptions): SandboxFrame {
     const boxes: HTMLElement[] = [];
     for (const a of d.querySelectorAll('a[data-marxy-href]')) {
       const href = a.getAttribute('data-marxy-href') ?? '';
+      // scale: every link in the frame, reads only (the boxes join the page in one replaceChildren), so one layout
       for (const r of a.getClientRects()) {
         if (r.width === 0 || r.height === 0) continue;
         const box = document.createElement('span');

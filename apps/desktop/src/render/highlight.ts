@@ -704,6 +704,7 @@ class FileColour {
     const onScreen: number[] = [];
     const rest: number[] = [];
     for (const k of waiting) {
+      // scale: the near pieces whose runs have not arrived yet (`near` only grows), reads only, so one layout
       const box = this.pieces[k]!.getBoundingClientRect();
       (box.bottom > 0 && box.top < h ? onScreen : rest).push(k);
     }

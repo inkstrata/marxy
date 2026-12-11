@@ -8,10 +8,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { register } from 'node:module';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
 register('./support/tauri-stub-hooks.mjs', import.meta.url);
 globalThis.navigator ??= { platform: 'MacIntel' };
@@ -20,9 +19,6 @@ const { shell } = await import('../src/shell/tauri.ts');
 const enc = (s) => new TextEncoder().encode(s);
 const dec = (b) => new TextDecoder().decode(b);
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -63,7 +59,7 @@ async function open(browser, files, argv) {
     window.__h = handle;
     window.__sh = handle.shell;
   }, { files, argv });
-  await page.waitForTimeout(300);
+  await elapsed(page, 300);
   return page;
 }
 
@@ -95,7 +91,7 @@ const clickCheckbox = async (page, i) => {
   await page.evaluate((i) =>
     document.querySelectorAll('#doc input[type=checkbox]')[i].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })), i);
   await page.waitForFunction((b) => new TextDecoder().decode(__h.openDocument().buffer.bytes) !== b, before);
-  await page.waitForTimeout(150);
+  await elapsed(page, 150);
 };
 const clickAction = (page, label) =>
   page.evaluate((label) => {
@@ -121,7 +117,7 @@ const A = '# T\n\n- [ ] one\n- [ ] two\n';
 const files = { '/d/a.md': b64(A), '/d/b.md': b64('# B\n') };
 
 async function withPage(fn, f = files) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openForSave(browser, f, ['/d/a.md']);
     await fn(page);
@@ -133,7 +129,7 @@ async function withPage(fn, f = files) {
 test('1: opening the path that is already open keeps its unsaved edits', () => withPage(async (page) => {
   await clickCheckbox(page, 0);
   await page.evaluate(() => __h.open('/d/a.md'));
-  await page.waitForTimeout(500);
+  await elapsed(page, 500);
   assert.equal(await buffer(page), '# T\n\n- [x] one\n- [ ] two\n');
   assert.equal(await dirty(page), true);
   assert.deepEqual(await notices(page), [], 'no prompt: nothing is being left');
@@ -146,7 +142,7 @@ test('2: a rename followed while the buffer has unsaved edits keeps them, dirty,
     __sh.emit([{ kind: 'renamed', path: '/d/a.md', to: '/d/moved.md' }]);
   });
   await page.waitForFunction(() => __h.currentPath() === '/d/moved.md');
-  await page.waitForTimeout(400);
+  await elapsed(page, 400);
   assert.equal(await buffer(page), '# T\n\n- [x] one\n- [ ] two\n');
   assert.equal(await dirty(page), true);
   assert.match(await lastTitle(page), / •$/);
@@ -169,9 +165,9 @@ test('3: "Save and close" does not close over an edit made while it saved', () =
   await slowWrites(page);
   await page.evaluate(() => __sh.emitCloseRequested());
   await clickAction(page, 'Save and close');
-  await page.waitForTimeout(100);
+  await elapsed(page, 100);
   await clickCheckbox(page, 1); // while the write is pending
-  await page.waitForTimeout(1200);
+  await elapsed(page, 1200);
   assert.equal(await confirmCalls(page), 0, 'the window did not close');
   assert.equal(await buffer(page), '# T\n\n- [x] one\n- [x] two\n');
   assert.equal(await dirty(page), true);
@@ -186,9 +182,9 @@ test('3b: "Save and open" does not open over an edit made while it saved', () =>
   await slowWrites(page);
   await page.evaluate(() => __h.open('/d/b.md'));
   await clickAction(page, 'Save and open');
-  await page.waitForTimeout(100);
+  await elapsed(page, 100);
   await clickCheckbox(page, 1);
-  await page.waitForTimeout(1200);
+  await elapsed(page, 1200);
   assert.equal(await page.evaluate(() => __h.currentPath()), '/d/a.md');
   assert.equal(await dirty(page), true);
 }));
@@ -211,7 +207,7 @@ test('5: an edit made while a save was in flight can still be undone', () => wit
   await clickCheckbox(page, 0);
   await slowWrites(page);
   const saving = page.evaluate(() => marxyHarnessSave());
-  await page.waitForTimeout(100);
+  await elapsed(page, 100);
   await clickCheckbox(page, 1);
   assert.equal(await saving, 'saved');
   await page.keyboard.press(`${mod}+KeyZ`);
@@ -237,7 +233,7 @@ test('9: leaving Source for Rendered is one undo entry', () => withPage(async (p
   await typeInSource(page);
   await page.keyboard.press(`${mod}+KeyE`);
   await page.waitForFunction(() => new TextDecoder().decode(__h.openDocument().buffer.bytes).startsWith('# T typed'));
-  await page.waitForTimeout(300);
+  await elapsed(page, 300);
   await page.keyboard.press(`${mod}+KeyZ`);
   await page.waitForFunction(() => new TextDecoder().decode(__h.openDocument().buffer.bytes) === '# T\n\n- [ ] one\n- [ ] two\n');
   assert.equal(await dirty(page), false);

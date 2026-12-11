@@ -5,11 +5,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { elapsed, frames, openBrowser, scrollSettled, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1' ? 'no webkit' : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const modKey = process.platform === 'darwin' ? 'Meta' : 'Control';
@@ -109,7 +107,7 @@ const scrollSourceToLine = (page, n) => page.evaluate(({ n, y }) => {
   scroller.scrollTop = Math.round(contentTop + n * lineH + lineH / 2 - y);
 }, { n, y: READING_LINE });
 async function withPage(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     await fn(page, browser);
@@ -134,10 +132,10 @@ test('an edit in Source, a scroll far away and Mod+E: the block under the readin
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
     await settle(page);
     await toSource(page);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     await typeAtStart(page, ' E');
     await scrollSourceToLine(page, Math.floor(wrappedMd.split('\n').length * 0.8));
-    await page.waitForTimeout(300);
+    await scrollSettled(page, '#marxy-source .cm-scroller', 18);
     const inSource = await sourceAtReadingLine(page);
     await toRendered(page);
     const first = await renderedAtReadingLine(page);
@@ -165,7 +163,7 @@ test('a file written externally with CRLF while Source shows is not dirty after 
       shell.emit([{ kind: 'modified', path: '/d/short.md' }]);
     }, NL(shortMd, '\r\n'));
     await page.waitForFunction(() => window.__marxyHandle.document().snapshot().buffer.eol === 'crlf');
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     await toRendered(page);
     assert.equal(await isDirty(page), false, 'leaving Source after a reload from disk changed nothing');
     assert.deepEqual(await bufferBytes(page), [...Buffer.from(NL(shortMd, '\r\n'))]);
@@ -229,15 +227,15 @@ test('Show source and then an immediate open of another file: the next Mod+E com
     await page.evaluate(() => {
       window.__jump = window.__marxyHandle.jumpToSource(0);
     });
-    for (let i = 0; i < 200 && gate.hits === 0; i++) await page.waitForTimeout(10);
+    for (let i = 0; i < 200 && gate.hits === 0; i++) await frames(page, 1);
     assert.ok(gate.hits > 0, 'Source was on its way');
     await page.evaluate(() => {
       window.__open = window.__marxyHandle.open('/d/other.md');
     });
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     gate.release();
     await page.evaluate(() => Promise.all([window.__jump, window.__open]));
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     await page.evaluate(() => {
       window.__commits = [];
       const store = window.__marxyHandle.document();
@@ -252,12 +250,12 @@ test('Show source and then an immediate open of another file: the next Mod+E com
     assert.ok(await showsOther(), `${landedIn} shows ${JSON.stringify((await shows()).slice(0, 40))}, not the other document`);
     await page.keyboard.press(`${modKey}+e`);
     await drained(page);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     assert.notEqual(await mode(page), landedIn);
     assert.ok(await showsOther(), 'the other mode shows the closed document');
     await page.keyboard.press(`${modKey}+e`);
     await drained(page);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     assert.equal(await mode(page), landedIn);
     assert.deepEqual(await page.evaluate(() => window.__commits.filter((c) => c !== '# Other\n\nOther text.')), [], 'the closed document was folded into the new store');
     assert.equal(await page.evaluate(() => window.__marxyHandle.document().snapshot().canUndo), false, 'nothing was committed');
@@ -276,16 +274,16 @@ for (const [name, path, text] of [['inventory.py', '/d/inventory.py', inventoryP
       await boot(page, { [path]: b64(text) }, [path]);
       await page.waitForFunction(() => document.querySelector('#marxy-source .cm-line') || document.querySelector('#doc [data-marxy-s]'));
       if (await mode(page) !== 'source') await toSource(page);
-      await page.waitForTimeout(300);
+      await elapsed(page, 300);
       await scrollSourceToLine(page, 45);
-      await page.waitForTimeout(400);
+      await scrollSettled(page, '#marxy-source .cm-scroller', 24);
       const before = await readingByte(page);
       const bytes = Buffer.from(text);
       assert.match(lineAt(bytes, before), /^(value_04\d|P0\d\d line \d)/, lineAt(bytes, before));
       await toRendered(page);
       await settle(page);
       await toSource(page);
-      await page.waitForTimeout(400);
+      await elapsed(page, 400);
       const after = await readingByte(page);
       assert.equal(lineAt(bytes, after), lineAt(bytes, before), `byte ${before} became ${after}`);
     });
@@ -353,7 +351,7 @@ test('a .rst edited in Source and left at once, before its Markdown parse was ev
     await page.keyboard.press(`${modKey}+e`);
     await page.keyboard.press(`${modKey}+e`);
     await drained(page);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     assert.equal(await mode(page), 'rendered');
     assert.ok((await docText(page)).includes('ZZ'), 'Rendered shows the edit');
     assert.deepEqual(await bufferBytes(page), [...withTyped(original, 'ZZ')]);
@@ -396,7 +394,7 @@ async function staleCase({ files, path, cause, setup, wanted, typeset = true, re
     // Every element of the page Rendered holds before Source: a page set again has none of these marks.
     await page.evaluate(() => { for (const el of document.querySelectorAll('#doc *')) el.__old = true; });
     await toSource(page);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     await setup?.(page);
     await page.evaluate(() => {
       const article = document.getElementById('doc');
@@ -406,7 +404,7 @@ async function staleCase({ files, path, cause, setup, wanted, typeset = true, re
       window.__observer.observe(article, { subtree: true, childList: true, attributes: true, characterData: true });
     });
     await cause(page);
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     const quiet = await page.evaluate(() => ({
       mutations: window.__mutations + window.__observer.takeRecords().length,
       repaints: performance.getEntriesByName('marxy:repaint').length - window.__repaints,
@@ -540,7 +538,7 @@ for (const [from, to] of [['/d/a.py', '/d/b.py'], ['/d/a.md', '/d/b.py'], ['/d/a
       await boot(page, { [from]: b64(a), [to]: b64(b) }, [from]);
       await settle(page);
       if ((await mode(page)) !== 'source') await toSource(page);
-      await page.waitForTimeout(300);
+      await elapsed(page, 300);
       await slowMarks(page, 100);
       await page.evaluate(() => {
         window.__frames = [];
@@ -579,11 +577,11 @@ for (const [from, to] of [['/d/a.md', '/d/b.md'], ['/d/a.py', '/d/b.py']]) {
       await boot(page, { [from]: b64(a), [to]: b64(b) }, [from]);
       await settle(page);
       if ((await mode(page)) !== 'source') await toSource(page);
-      await page.waitForTimeout(300);
+      await elapsed(page, 300);
       // The open reads its file slowly: the old store is gone and the new page is not there yet for 600 ms.
       await slowMarks(page, 600, 'file_read');
       await page.evaluate((p) => { window.__open = window.__marxyHandle.open(p); }, to);
-      await page.waitForTimeout(300);
+      await elapsed(page, 300);
       assert.equal(await page.evaluate(() => window.__marxyHandle.currentPath()), null, 'the open was not in its gap');
       const during = await sourceHostState(page);
       assert.ok(during.text.length > 0, 'nothing of the old text stayed on screen');

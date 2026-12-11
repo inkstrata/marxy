@@ -5,17 +5,11 @@
 // bytes of its blocks), what find matches and highlights, and what a transform applied to the paragraph writes. The real app
 // over the memory shell, in WebKit, with real keys (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { frames, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 let seed = 12345;
 const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) >>> 8;
@@ -50,7 +44,7 @@ function pointAt(offset) {
 }
 
 async function withApp(fn, doc = DOC) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await bootTwoPanes(page, { files: { [A]: doc }, open: [A], guard: true });
@@ -96,7 +90,7 @@ async function withApp(fn, doc = DOC) {
           sel.addRange(range);
           document.dispatchEvent(new Event('selectionchange'));
         }, { from, to, which });
-        await page.waitForTimeout(80);
+        await frames(page, 5);
       },
       /** What the app made of the selection: its kind, text, and the bytes of the blocks a drag touches. */
       selection: () => page.evaluate(() => {
@@ -228,7 +222,7 @@ test('a drag across a break selects the same bytes as on the page without breaks
     await page.evaluate(() => document.getSelection().removeAllRanges());
     const point = await page.evaluate(pointAt, 9000);
     await page.mouse.click(point.x, point.y);
-    await page.waitForTimeout(100);
+    await idle(page);
     const clicked = await s.selection();
     assert.equal(clicked.kind, 'node');
     assert.deepEqual(clicked.src, { start: RUN_START, end: RUN_START + RUN.length });
@@ -241,7 +235,7 @@ test('a drag across a break selects the same bytes as on the page without breaks
     await page.evaluate(() => document.getSelection().removeAllRanges());
     const again = await page.evaluate(pointAt, 9000);
     await page.mouse.click(again.x, again.y);
-    await page.waitForTimeout(100);
+    await idle(page);
     const clickedUnsplit = await s.selection();
     assert.equal(clickedUnsplit.kind, clicked.kind);
     assert.deepEqual(clickedUnsplit.src, clicked.src);

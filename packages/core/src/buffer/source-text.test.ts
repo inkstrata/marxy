@@ -12,6 +12,7 @@ import {
   encodeSourceText,
   holdsStrayBytes,
   readableText,
+  sourceByteLength,
   sourceTextOf,
   sourceTextOfRange,
   sourceToTextOffset,
@@ -162,4 +163,31 @@ test('byteToSourceOffset and sourceTextOfRange: a byte is the unit that begins t
   assert.equal(sourceTextOfRange(buffer, { file: '/r.md', start: 1, end: 5 }), '\u{1F600}');
   assert.equal(sourceTextOfRange(buffer, { file: '/r.md', start: 6, end: 9 }), '\udc82é');
   assert.throws(() => sourceTextOfRange(buffer, { file: '/r.md', start: 2, end: 5 }), RangeError);
+});
+
+test('sourceTextOfRange: every range of a file with strays reads as the same part of the whole Source text', () => {
+  // Valid ranges decode on their own; a range with a stray, or cut inside a character, takes the whole text. All agree.
+  const buffer = createBuffer('/r.md', bytesOf('\u00e9a', [0xff, 0xe2, 0x82], '\u{1F600}', [0x80], 'z\u20ac'));
+  const text = sourceTextOf(buffer).text;
+  const n = buffer.bytes.length;
+  for (let start = 0; start <= n; start++) {
+    for (let end = start; end <= n; end++) {
+      const range = { file: '/r.md', start, end };
+      const from = byteToSourceOffset(buffer, start);
+      const to = byteToSourceOffset(buffer, end);
+      if (from < 0 || to < 0) assert.throws(() => sourceTextOfRange(buffer, range), RangeError, `${start}-${end}`);
+      else assert.equal(sourceTextOfRange(buffer, range), text.slice(from, to), `${start}-${end}`);
+    }
+  }
+});
+
+test('sourceByteLength: the bytes a part of a Source text names, without encoding it', () => {
+  const text = 'a\u00e9\u20ac\u{1F600}\udcff\udc80b';
+  for (let from = 0; from <= text.length; from++) {
+    for (let to = from; to <= text.length; to++) {
+      // A pair cut in half is not a character: only the whole text's cuts at a boundary are asked.
+      if ((from > 0 && text.charCodeAt(from - 1) >= 0xd800 && text.charCodeAt(from - 1) < 0xdc00 && from < text.length && text.charCodeAt(from) >= 0xdc00 && text.charCodeAt(from) < 0xe000 && from === 5) || to === 5) continue;
+      assert.equal(sourceByteLength(text, from, to), encodeSourceText(text.slice(from, to)).length, `${from}-${to}`);
+    }
+  }
 });

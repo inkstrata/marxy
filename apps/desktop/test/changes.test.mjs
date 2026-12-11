@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -35,7 +36,7 @@ async function diskUntil(page, path, want) {
       }
     }, path);
     if (text !== null && want(text)) return text;
-    await page.waitForTimeout(50);
+    await idle(page);
   }
   throw new Error(`${path} never became what was wanted`);
 }
@@ -178,7 +179,7 @@ test('Alt+Down moves nothing with focus in the tab row or under a dialog; from t
       d.showModal();
     });
     await keys(page, 'Alt+ArrowDown');
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await bufferText(page), PLAN, 'not moved from the tab row or the dialog');
     await page.evaluate(() => document.getElementById('probe-dialog').remove());
     await blur(page);
@@ -244,7 +245,7 @@ test('10a, 10b: n opens a note box in the margin of a wide pane; typing survives
     await page.keyboard.type('half typed');
     // A page set again mid-edit keeps what was typed.
     await page.evaluate(() => window.__marxyHandle.relayout());
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-mnote-field')?.value), 'half typed');
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('Check the range');
@@ -300,7 +301,7 @@ test('10c and re-anchoring: at 760 px the note sits under its part; it follows i
       const store = window.__marxyHandle.document();
       await store.apply({ range: { file: '/r/plan.md', start: 0, end: 0 }, replacement: 'Added.\n\n', label: 'test', baseVersion: store.snapshot().version });
     });
-    for (let i = 0; i < 60 && (await page.evaluate(async () => (await import('/src/notes/store.ts')).notesFor('/r/plan.md')[0]?.l0)) !== 4; i++) await page.waitForTimeout(50);
+    await page.waitForFunction(async () => (await import('/src/notes/store.ts')).notesFor('/r/plan.md')[0]?.l0 === 4);
     assert.equal(await page.evaluate(async () => (await import('/src/notes/store.ts')).notesFor('/r/plan.md')[0]?.l0), 4, 'the note followed its line');
     await page.waitForFunction(() => document.querySelector('.marxy-mnote')?.previousElementSibling?.textContent.startsWith('The first paragraph'));
   });
@@ -322,8 +323,8 @@ test('a kept note open for change follows its line when lines are added above un
       const store = window.__marxyHandle.document();
       await store.apply({ range: { file: '/r/plan.md', start: 0, end: 0 }, replacement: 'Added.\n\n', label: 'test', baseVersion: store.snapshot().version });
     });
-    for (let i = 0; i < 60 && (await notes())[0]?.[0] !== 4; i++) await page.waitForTimeout(50);
-    await page.waitForTimeout(150);
+    await page.waitForFunction(async () => (await import('/src/notes/store.ts')).notesFor('/r/plan.md')[0]?.l0 === 4);
+    await idle(page);
     await page.focus('.marxy-mnote-field');
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-mnote-field').value), 'Keep me once');
     await page.keyboard.press('Control+Enter');

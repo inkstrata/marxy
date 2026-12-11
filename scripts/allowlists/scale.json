@@ -24,7 +24,6 @@
     },
     "apps/desktop/src/find/view.ts": {
       "layout-in-loop": 10,
-      "query-in-loop": 1,
       "spread-call": 1
     },
     "apps/desktop/src/frame/address.ts": {
@@ -36,9 +35,6 @@
     "apps/desktop/src/frame/cards/file.ts": {
       "line-split": 1
     },
-    "apps/desktop/src/frame/crumbs.ts": {
-      "layout-in-loop": 1
-    },
     "apps/desktop/src/frame/folder-page.ts": {
       "spread-call": 1
     },
@@ -48,12 +44,7 @@
     "apps/desktop/src/frame/hue-test.ts": {
       "spread-call": 3
     },
-    "apps/desktop/src/frame/spine.ts": {
-      "layout-in-loop": 1
-    },
     "apps/desktop/src/frame/tab-row.ts": {
-      "layout-in-loop": 7,
-      "query-in-loop": 4,
       "spread-call": 2
     },
     "apps/desktop/src/frame/window-tabs.ts": {
@@ -81,8 +72,11 @@
     "apps/desktop/src/kinds/quiet-dates.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/kinds/table-lens.ts": {
-      "spread-call": 3
+    "apps/desktop/src/kinds/table-lens/draw.ts": {
+      "spread-call": 2
+    },
+    "apps/desktop/src/kinds/table-lens/info.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/kinds/transcript-view.ts": {
       "line-split": 1
@@ -175,7 +169,6 @@
       "queue-in-loop": 1
     },
     "apps/desktop/src/render/highlight.ts": {
-      "layout-in-loop": 1,
       "line-split": 3
     },
     "apps/desktop/src/render/log-page.ts": {
@@ -187,18 +180,8 @@
     "apps/desktop/src/render/palette-preview.ts": {
       "line-split": 1
     },
-    "apps/desktop/src/render/post.ts": {
-      "layout-in-loop": 6
-    },
-    "apps/desktop/src/render/progressive.ts": {
-      "layout-in-loop": 2
-    },
     "apps/desktop/src/render/tasks.ts": {
       "layout-in-loop": 1
-    },
-    "apps/desktop/src/render/wide-tables.ts": {
-      "layout-in-loop": 6,
-      "query-in-loop": 4
     },
     "apps/desktop/src/render/word-diff.ts": {
       "spread-call": 1
@@ -279,36 +262,27 @@
     "apps/desktop/src/versions/store.ts": {
       "queue-in-loop": 1
     },
-    "apps/desktop/src/view/block-list.ts": {
-      "layout-in-loop": 2,
-      "query-in-loop": 1
-    },
     "apps/desktop/src/view/reading-lines.ts": {
-      "layout-in-loop": 3,
       "spread-call": 1
     },
     "apps/desktop/src/view/reading-rows.ts": {
-      "layout-in-loop": 3,
       "spread-call": 1
     },
     "apps/desktop/src/view/rendered-view.ts": {
       "layout-in-loop": 1,
-      "line-split": 1,
-      "query-in-loop": 1
+      "line-split": 1
+    },
+    "apps/desktop/src/viewers/archive-page.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/viewers/archive-reveal.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/viewers/archive-sheet.ts": {
-      "queue-in-loop": 1
-    },
-    "apps/desktop/src/viewers/archive.ts": {
-      "query-in-loop": 1,
-      "queue-in-loop": 1,
-      "spread-call": 2
+    "apps/desktop/src/viewers/archive-rows.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/viewers/book.ts": {
-      "layout-in-loop": 3
+      "layout-in-loop": 1
     },
     "apps/desktop/src/viewers/card.ts": {
       "spread-call": 1
@@ -321,7 +295,6 @@
     },
     "apps/desktop/src/viewers/image.ts": {
       "line-split": 1,
-      "query-in-loop": 4,
       "spread-call": 1
     },
     "apps/desktop/src/viewers/mail.ts": {
@@ -332,31 +305,16 @@
       "spread-call": 1
     },
     "apps/desktop/src/viewers/office.ts": {
-      "layout-in-loop": 1,
-      "query-in-loop": 1,
       "spread-call": 1
-    },
-    "apps/desktop/src/viewers/page-find.ts": {
-      "layout-in-loop": 1
     },
     "apps/desktop/src/viewers/pdf-blocks.ts": {
       "spread-call": 4
     },
     "apps/desktop/src/viewers/pdf.ts": {
-      "query-in-loop": 1,
-      "queue-in-loop": 1,
       "spread-call": 2
     },
     "apps/desktop/src/viewers/sandbox.ts": {
-      "layout-in-loop": 1,
       "spread-call": 1
-    },
-    "apps/desktop/src/viewers/sheet.ts": {
-      "layout-in-loop": 2
-    },
-    "apps/desktop/src/viewers/sqlite.ts": {
-      "layout-in-loop": 1,
-      "queue-in-loop": 1
     },
     "apps/desktop/src/viewers/table-cards.ts": {
       "line-split": 1
@@ -376,7 +334,13 @@
     "packages/core/src/derive/transcript-html.ts": {
       "line-split": 2
     },
+    "packages/core/src/highlight/grammar.ts": {
+      "line-split": 3
+    },
     "packages/core/src/highlight/session.ts": {
+      "line-split": 1
+    },
+    "packages/core/src/highlight/terminal-lines.ts": {
       "line-split": 1
     },
     "packages/core/src/index-model/entry.ts": {
@@ -419,8 +383,12 @@
     "packages/core/src/office/xml.ts": {
       "dynamic-regexp": 1
     },
+    "packages/core/src/operations/copy-command.ts": {
+      "line-split": 1
+    },
     "packages/core/src/operations/front-matter-value.ts": {
-      "dynamic-regexp": 1
+      "dynamic-regexp": 1,
+      "line-split": 1
     },
     "packages/core/src/operations/plain-text.ts": {
       "line-split": 1
@@ -434,11 +402,17 @@
     "packages/core/src/reading/part-choices.ts": {
       "queue-in-loop": 1
     },
+    "packages/core/src/reading/parts.ts": {
+      "line-split": 1
+    },
     "packages/core/src/reading/tree-jsonc.ts": {
       "dynamic-regexp": 1
     },
     "packages/core/src/reading/tree.ts": {
       "dynamic-regexp": 1,
+      "line-split": 1
+    },
+    "packages/core/src/render/frontmatter.ts": {
       "line-split": 1
     },
     "packages/core/src/sanitize/sanitize-html.ts": {
@@ -509,14 +483,13 @@
       "queue-in-loop": 1
     },
     "packages/typeset/src/grid.ts": {
-      "layout-in-loop": 5,
       "query-in-loop": 1
     },
     "packages/typeset/src/hang.ts": {
       "query-in-loop": 1
     },
     "packages/typeset/src/index.ts": {
-      "layout-in-loop": 9,
+      "layout-in-loop": 2,
       "query-in-loop": 3,
       "queue-in-loop": 1,
       "spread-call": 1

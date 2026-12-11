@@ -65,17 +65,25 @@ function columnsOf(box: HTMLElement): { ends: number[]; figures: boolean[] } {
   }
   if (!row) return { ends: [], figures: [] };
   const width = row.cells.length;
-  const rows = [...box.querySelectorAll('tr')].slice(0, 9).filter((r) => r.cells.length === width && r.querySelector('td'));
+  const firstRows: HTMLTableRowElement[] = [];
+  for (const r of box.querySelectorAll('tr')) {
+    firstRows.push(r);
+    if (firstRows.length >= 9) break;
+  }
+  // scale: at most 9 rows, collected above with a break
+  const rows = firstRows.filter((r) => r.cells.length === width && r.querySelector('td'));
   const edge = box.getBoundingClientRect();
   // Right to left, the first column is at the right and `scrollLeft` is zero there and negative as the box scrolls on.
   const rtl = getComputedStyle(box).direction === 'rtl';
   const origin = rtl ? edge.right - (box.offsetWidth - box.clientWidth - box.clientLeft) - box.scrollLeft : edge.left + box.clientLeft - box.scrollLeft;
   return {
     ends: [...row.cells].map((cell) => {
+      // scale: the cells of one row (the columns), reads only
       const at = cell.getBoundingClientRect();
       return rtl ? origin - at.left : at.right - origin;
     }),
     figures: [...row.cells].map((_, i) => {
+      // scale: the cells of one row (the columns), reads only
       if (rows[0] && /^(right|end)$/.test(getComputedStyle(rows[0].cells[i]!).textAlign)) return true;
       const filled = rows.map((r) => r.cells[i]!.textContent?.trim() ?? '').filter((t) => t !== '');
       return filled.length > 0 && filled.every(isFigure);
@@ -109,11 +117,15 @@ export function measureBoxes(boxes: readonly HTMLElement[]): HTMLElement[] {
     box.style.removeProperty('--marxy-table-cut');
   }
   const read = boxes.map((box) => {
+    // scale: the read step of measureBoxes: every read, then every write
     const room = box.clientWidth;
+    // scale: the read step: reads only
     if (room === 0 || box.scrollWidth <= room + 1) return null;
     const left = Math.abs(box.scrollLeft);
+    // scale: the read step: reads only
     if (box.matches(DIAGRAMS)) return { ends: [], figures: [], room, left, full: box.scrollWidth, drawing: true };
     const { ends, figures } = columnsOf(box);
+    // scale: the read step: reads only
     return ends.length < 2 ? null : { ends, figures, room, left, full: box.scrollWidth, drawing: false };
   });
   const moved: HTMLElement[] = [];
@@ -178,6 +190,7 @@ export function installWideTables(article: HTMLElement, changed: (box: HTMLEleme
     for (const entry of entries) {
       // A diagram is drawn into its block after the page is set: any change of its size is measured again.
       if (entry.target instanceof HTMLElement && entry.target.matches(DRAWABLE)) {
+        // scale: one diagram, queried inside its own block
         const scroller = entry.target.querySelector<HTMLElement>(DIAGRAMS);
         if (scroller) added.add(scroller);
         soon();
@@ -200,8 +213,10 @@ export function installWideTables(article: HTMLElement, changed: (box: HTMLEleme
       for (const node of record.addedNodes) {
         if (!(node instanceof HTMLElement)) continue;
         if (node.matches(BOXES)) added.add(node);
+        // scale: each added node once, inside its own subtree
         for (const box of node.querySelectorAll<HTMLElement>(BOXES)) added.add(box);
         if (node.matches(DRAWABLE)) resized.observe(node);
+        // scale: each added node once, inside its own subtree
         for (const pre of node.querySelectorAll<HTMLElement>(DRAWABLE)) resized.observe(pre);
       }
     if (added.size > 0) soon();

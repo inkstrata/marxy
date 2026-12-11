@@ -15,7 +15,7 @@ decodes only around itself (#897), and the first kits: one table for the rail an
 #886), pages of the app's own at `marxy:` addresses (#896), a kit's context (#899) and Notes (#901, #904).
 
 The merge tick runs every half hour again since 9 December (#866 and a re-run of `osiris.ps1`), so approved work
-merges between agent runs. The Windows nightly runs every night but is red for three test faults (`todo.md`, B85).
+merges between agent runs. The Windows nightly runs every night but is red for three test faults (`todo.md`, B159).
 On macOS 14 browser test files still fail (M4). Linux installs for one user (#880) but nobody has run it on a
 desktop (M3). Round 16 and wave 5 never landed; their rows are being rebuilt (M1).
 
@@ -66,7 +66,7 @@ Symlink cases skip on Windows without Developer Mode. On macOS they run.
 ## Verification
 
 **Newest nightly, Windows, `7aa74d49`** (2026-12-10, Osiris): 17 of 20 steps pass; `unit-core`, `unit-scripts` and
-`check:tauri` (119 pass, 1 fail) fail on test faults, not app faults (`todo.md`, B85). The installer built,
+`check:tauri` (119 pass, 1 fail) fail on test faults, not app faults (`todo.md`, B159). The installer built,
 installed and passed its smoke launch. macOS (Eris) reported the same day: install and pull ok, smoke skipped,
 no verify.
 
@@ -136,7 +136,7 @@ All of it is in `todo.md`; the week's order is in `weeks/2026-12-11.md`.
 - **Open pull request:** #892 (a now run always starts), waiting for the owner, its checks red.
 - **Carry over:** M1 (the lost branches' rows, rebuilt on `main`), M3 (Linux on a desktop), M4 (14 browser files
   on macOS), M5 (hosted Windows browser files).
-- **The cycle:** B84 (after #892), B85 (the Windows nightly's three reds), A1, A2.
+- **The cycle:** B84 (after #892), B159 (the Windows nightly's three reds), A1, A2.
 - **Next:** the explorer, F34 to F46 in the plan's order; F32 (git history); E22's readers.
 - **Big files:** B58, L33, L22, L23, L10, L28 and the rest in build order.
 - **To try in a real window:** W5 to W12 and B11.
@@ -154,7 +154,7 @@ Lost with the Windows checkout (M1), and what survives of each:
 
 ## Risks and loose ends
 
-- **Red every night.** The Windows nightly fails three tests that are faults of the tests (B85), and
+- **Red every night.** The Windows nightly fails three tests that are faults of the tests (B159), and
   `browser-nightly` has nine real reds on a hosted runner (B81 to B83), so a new regression can still hide.
 - **Owner merges gate the explorer.** Its first two pieces touch `src-tauri/capabilities/`, a CODEOWNERS path;
   every later piece waits on them.

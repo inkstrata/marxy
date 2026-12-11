@@ -1,8 +1,8 @@
 // What Export offers for a page of the app's own ("Export, for these pages"): the file as it is, every byte
 // under a name the reader chooses, and for an archive its listing as text. Nothing is converted: the app would be
 // inventing a page that is not there.
-import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { extensionOf, firstBytes, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
+import { firstBytes, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
 import type { ArchiveListing } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { ViewedFile } from './file.ts';

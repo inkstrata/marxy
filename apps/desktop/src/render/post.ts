@@ -112,11 +112,14 @@ export function buildBlocksByRange(article: HTMLElement): BlockList {
   const candidates = [...article.querySelectorAll<HTMLElement>('[data-marxy-s]')].filter((el) => {
     // A sorted table is one block: its rows are in the view's order, not the file's, and the list must run in the file's.
     const sorted = el.closest('[data-marxy-sorted]');
+    // scale: the whole mounted page, reads only, so one layout
     if (sorted) return el === sorted && el.getBoundingClientRect().height > 0;
     // Inside a folded branch there is no box, and asking each such element for its box or style would resolve it one at a
     // time: a tree of thousands of folded values made that the page's slowest step.
     if (el.parentElement?.closest('details:not([open])')) return false;
+    // scale: the whole mounted page, reads only, so one layout
     if (!RANGE_DISPLAYS.has(getComputedStyle(el).display)) return false;
+    // scale: the whole mounted page, reads only, so one layout
     return el.getBoundingClientRect().height > 0;
   });
   const inner = new Set(candidates);
@@ -127,26 +130,47 @@ export function buildBlocksByRange(article: HTMLElement): BlockList {
   const blocks: Block[] = [];
   for (const el of candidates) {
     if (!inner.has(el)) continue;
+    // scale: the whole mounted page, reads only, so one layout
     const rect = el.getBoundingClientRect();
     blocks.push({ el, start: Number(el.getAttribute('data-marxy-s')), top: rect.top - origin, height: rect.height });
   }
   return blocks;
 }
 
-export function buildBlocks(article: HTMLElement, map: NodeMap): BlockList {
-  const candidates = [...article.querySelectorAll<HTMLElement>(BLOCK_CARRIERS)].filter(
-    (el) => BLOCK_DISPLAYS.has(getComputedStyle(el).display) && nodeFor(map, el) !== undefined,
-  );
+/** `candidates` (in document order) without any that holds another of them, looking no higher than `stop`. */
+function innermost(candidates: readonly HTMLElement[], stop: Element | null): HTMLElement[] {
   const inner = new Set(candidates);
   for (const el of candidates) {
-    for (let up = el.parentElement; up !== null && up !== article; up = up.parentElement) inner.delete(up);
+    for (let up = el.parentElement; up !== null && up !== stop; up = up.parentElement) inner.delete(up);
   }
+  return candidates.filter((el) => inner.has(el));
+}
+
+const blockCandidate = (el: HTMLElement, map: NodeMap): boolean =>
+  // scale: asked of the carriers of the whole mounted page or of one block, reads only, so one layout
+  BLOCK_DISPLAYS.has(getComputedStyle(el).display) && nodeFor(map, el) !== undefined;
+
+export function buildBlocks(article: HTMLElement, map: NodeMap): BlockList {
+  const blocks = innermost([...article.querySelectorAll<HTMLElement>(BLOCK_CARRIERS)].filter((el) => blockCandidate(el, map)), article);
   const origin = article.getBoundingClientRect().top;
-  const blocks: Block[] = [];
-  for (const el of candidates) {
-    if (!inner.has(el)) continue;
+  return blocks.map((el) => {
+    // scale: the whole mounted page, reads only, so one layout
     const rect = el.getBoundingClientRect();
-    blocks.push({ el, start: Number(el.getAttribute('data-marxy-s')), top: rect.top - origin, height: rect.height });
-  }
-  return blocks;
+    return { el, start: Number(el.getAttribute('data-marxy-s')), top: rect.top - origin, height: rect.height };
+  });
+}
+
+/**
+ * The entries `buildBlocks` would make inside `block`, one top-level child of the article (itself included), in
+ * document order, unmeasured: the whole page's block list is these, top-level block by top-level block. A position is
+ * read from the few top-level blocks around one place (`view/mounted-set.ts`).
+ */
+/** Whether `node` is or holds an element `innerBlocks` could count: what changes a block's inner blocks, unlike type set in it. */
+export const holdsBlocks = (node: globalThis.Node): boolean =>
+  node instanceof Element && (node.matches(BLOCK_CARRIERS) || node.querySelector(BLOCK_CARRIERS) !== null);
+
+export function innerBlocks(block: HTMLElement, map: NodeMap): HTMLElement[] {
+  const found = [...block.querySelectorAll<HTMLElement>(BLOCK_CARRIERS)];
+  const all = block.matches(BLOCK_CARRIERS) ? [block].concat(found) : found;
+  return innermost(all.filter((el) => blockCandidate(el, map)), block.parentElement);
 }

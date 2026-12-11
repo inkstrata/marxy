@@ -2,19 +2,18 @@
 // canvas and its colours in the list; the File tab shows the look's file and says which and how much; each tab's
 // controls change the canvas and the look in the store.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PLAN = ['# Plan', '', 'The first paragraph of the plan, long enough to wrap at least once in a column.', '', 'A second paragraph.', ''].join('\n');
 const FILES = { '/r/plans/plan.md': PLAN, '/look.toml': 'on = true\nlook = "paper"\nmode = "day"\nlean = false\n' };
 
 const open = (page, tab) => page.evaluate(async (tab) => (await import('/src/studio/studio.ts')).openStudioSurface(tab), tab);
 const store = (page) => page.evaluate(async () => (await import('/src/look/store.ts')).lookState());
-const settle = (page) => page.waitForTimeout(400);
+const settle = (page) => idle(page);
 const dock = (page) => page.locator('.marxy-studio-dockbody');
 const tab = (page, name) => page.locator('.marxy-studio-tabs .marxy-studio-tab', { hasText: new RegExp(`^${name}$`) }).click();
 
@@ -58,7 +57,7 @@ test('the Code tab puts a language on the canvas and its colours, measured, in t
 
     const pick = async (name) => {
       await dock(page).locator('.marxy-studio-code-langs button', { hasText: new RegExp(`^${name}$`) }).click();
-      await page.waitForTimeout(350);
+      await idle(page);
     };
     await pick('Rust');
     const r = await list(page);
@@ -77,11 +76,11 @@ test('the Code tab puts a language on the canvas and its colours, measured, in t
     assert.ok(p.ratios.every((x) => x >= 4.5), `and in Python: ${p.ratios}`);
 
     await dock(page).getByRole('radio', { name: 'One set for all' }).click();
-    await page.waitForTimeout(400);
+    await idle(page);
     const one = await list(page);
     assert.equal(one.lang, '', 'one set for all: the list is in the shared colours');
     assert.match(one.head, /^Each token, measured$/, 'and its heading says so');
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.equal((await store(page)).tweaks.paper?.perLanguage, false, 'the look in the store has one set for all');
 
     await tab(page, 'Tone');

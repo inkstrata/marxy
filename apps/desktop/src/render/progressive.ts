@@ -21,7 +21,10 @@ export interface ProgressiveMount {
   readonly complete: Promise<void>;
   /** True when the whole document is in the article. */
   isComplete(): boolean;
-  /** Appends synchronously until the block containing `byte` and `screens` screens below it are in. */
+  /**
+   * Appends synchronously until the block containing `byte` and `screens` screens below it are in. A Markdown page's
+   * view asks this only through its geometry table (`view/mounted-set.ts`), the one way its blocks are mounted.
+   */
   ensureThrough(byte: number): void;
   /** Stops appending; nothing more is added (a new open, a teardown). */
   cancel(): void;
@@ -186,7 +189,9 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     while (from.firstChild !== null) {
       const last = into.lastElementChild;
       if (last !== null) {
+        // scale: stops once `screens` of height is filled; a pass moves FILL_BATCH blocks
         const top = (target ?? article).getBoundingClientRect().top;
+        // scale: same bound: the screen fill
         if (last.getBoundingClientRect().bottom - top >= need) break;
       }
       let n = 0;

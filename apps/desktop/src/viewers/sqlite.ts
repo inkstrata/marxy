@@ -638,6 +638,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
               if (got.columns && from === 0) header = [...got.columns];
               const rows = got.rows.map((r, i) => {
                 const vals = r.map(dbCsvValue);
+                // scale: one row's columns
                 if (part.rowid) vals.unshift(String(got.rowids?.[i] ?? ''));
                 return vals;
               });
@@ -846,6 +847,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
         const rows = drawn();
         if (state.cell && page) return rows[state.cell.row] ?? rows[0] ?? null;
         const top = host?.querySelector('.marxy-tpage')?.getBoundingClientRect().top ?? 0;
+        // scale: walks from the top to the view, reads only, so one layout
         return rows.find((_, i) => (drawnRow(page!.from + i)?.getBoundingClientRect().bottom ?? 0) > top) ?? rows[0] ?? null;
       },
       sibling(u, dir) {
