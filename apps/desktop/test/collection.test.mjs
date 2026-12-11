@@ -9,13 +9,9 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
 import { parseCollection } from '@marxy/core/src/index-model/collection.ts';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -79,7 +75,7 @@ async function search(page, mod, query) {
 }
 
 test('declared /b and /a follow the open repository /c; a denied draft never appears; dropping /b needs no restart', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -176,7 +172,7 @@ const follow = (page) => page.evaluate(async () => {
 });
 
 test('both commands are in the palette', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/c/README.md');
     const rows = await search(page, mod, '>collection');
@@ -188,7 +184,7 @@ test('both commands are in the palette', async () => {
 });
 
 test('Add on an empty config directory writes the template and one root, and the palette searches it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/a/notes.md');
     assert.equal(await readToml(page), null, 'no collection.toml yet');
@@ -212,7 +208,7 @@ test('Add on an empty config directory writes the template and one root, and the
 });
 
 test('Add keeps every byte of a hand-edited CRLF file and lists the new root last', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     // Comments, CRLF, a deny table, and no final newline.
     const hand = '# mine\r\n\r\n[[root]]\r\npath = "/b"   # kept\r\n\r\n[deny]\r\nglobs = ["**/drafts/**"]';
@@ -231,7 +227,7 @@ test('Add keeps every byte of a hand-edited CRLF file and lists the new root las
 });
 
 test('Add twice writes once, and a folder written another way counts as declared', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/a/notes.md');
     await runCommand(page, mod, 'Add this folder');
@@ -253,7 +249,7 @@ test('Add twice writes once, and a folder written another way counts as declared
 });
 
 test('Add refuses a file that is not TOML and a filesystem root, and changes nothing', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const broken = '[[root\npath = = "/b"\n';
     const { page, mod } = await boot(browser, '/a/notes.md', { '/collection.toml': enc(broken) });
@@ -275,7 +271,7 @@ test('Add refuses a file that is not TOML and a filesystem root, and changes not
 });
 
 test('Edit collection creates the template when absent and opens it in Source showing its bytes', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/c/README.md');
     // Marxy's config folder lives inside the repository /c, as a reader's might.
@@ -313,7 +309,7 @@ test('Edit collection creates the template when absent and opens it in Source sh
 });
 
 test("Add escapes a folder named it's, keeps every prior byte and parses back to that path", async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const hand = '# mine\r\n[[root]]\r\npath = "/b"\r\n';
     const { page, mod } = await boot(browser, "/it's/notes.md", {
@@ -367,7 +363,7 @@ async function bootWatched(page, files, opts) {
 }
 
 test('a file written temp-then-rename into a watched folder is listed after the batch; deleting it removes it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const mod = await bootWatched(page, watchedFiles());
@@ -435,7 +431,7 @@ test('a file written temp-then-rename into a watched folder is listed after the 
 });
 
 test('one changed file prepares one row, not the whole index; a burst of 20 events writes the snapshot once', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const mod = await bootWatched(page, watchedFiles());
@@ -474,7 +470,7 @@ test('one changed file prepares one row, not the whole index; a burst of 20 even
 });
 
 test('a folder the shell refuses to watch says so in the palette, and summoning the palette walks it again once', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const mod = await bootWatched(page, watchedFiles(), { refuseTreeWatch: true });
@@ -499,7 +495,7 @@ test('a folder the shell refuses to watch says so in the palette, and summoning 
 });
 
 test('a folder that leaves collection.toml but stays a recent root keeps its entries and stops being watched', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const files = {
@@ -543,7 +539,7 @@ test('a folder that leaves collection.toml but stays a recent root keeps its ent
 });
 
 test('a change to the open document, heard by its folder watch and its tree watch, reloads it once', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await bootWatched(page, watchedFiles());
@@ -600,7 +596,7 @@ async function openedBy(page, mod, query) {
 }
 
 test('three checkouts of one repository list one AGENTS.md: the open checkout\'s', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -639,7 +635,7 @@ test('three checkouts of one repository list one AGENTS.md: the open checkout\'s
 });
 
 test('one declared root holding several checkouts folds the same way', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -669,7 +665,7 @@ test('one declared root holding several checkouts folds the same way', async () 
 });
 
 test('the empty state keeps every copy: pinned documents are never folded', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);

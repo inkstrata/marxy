@@ -4,17 +4,11 @@
 // set. One paragraph set again is some twenty of them, so the bound is under one. WebKit, over the shipped
 // skeleton and the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
-import { frames, openBrowser, scrollSettled } from './support/kit.mjs';
+import { test as nodeTest } from 'node:test';
+import { harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { frames, openBrowser, scrollSettled, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 400_000 }, fn);
-after(() => closeHarness());
 
 /** Fewer than one paragraph's worth of the typesetter's writes. */
 const MOST_WRITES = 10;

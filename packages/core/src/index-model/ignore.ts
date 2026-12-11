@@ -1,6 +1,7 @@
 // `.gitignore` / `.ignore` matching. A deny-listed name still wins over a negation.
 
 import { isDeniedName, isDeniedPath } from './deny.ts';
+import { lfLinesOf } from '../util/text.ts';
 
 /** One pattern from a `.gitignore` or `.ignore` file. */
 export interface IgnoreRule {
@@ -18,7 +19,7 @@ export interface IgnoreRule {
  */
 export function parseIgnore(text: string, baseDir = ''): IgnoreRule[] {
   const rules: IgnoreRule[] = [];
-  for (const raw of text.split(/\r?\n/)) {
+  for (const raw of lfLinesOf(text)) {
     const parsed = parseLine(raw, baseDir);
     if (parsed) rules.push(parsed);
   }

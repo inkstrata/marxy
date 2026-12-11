@@ -74,7 +74,8 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    words make, past ASCII and at any length; an `id` in a document's own HTML is held to a short ASCII shape.
    Those ids are `headingIdsForDocument`'s (`render/heading-ids.ts`), and a link's anchor is read by its `fragmentId`:
    a click and the Links panel both find a heading through `headingStartsById`, so what Links says leads nowhere is
-   what a click cannot land on.
+   what a click cannot land on. A click lands through the view's `landOn`, as an open lands on a place: held while the
+   page is set, and newer than a place an open still under way was asked to land on, which then gives way to it.
 7. **Mount.** `apps/desktop/src/view/rendered-view.ts` puts the page into the pane: two screens from the
    landing place at once, the rest in idle slices (`render/progressive.ts`), one a frame, each cut by the elements it
    brings (3,000) and put in with one insertion, with no layout read inside it; find and a copy of the whole page also read the blocks not yet appended
@@ -108,9 +109,48 @@ records tile the file and a blank line belongs to the block above it. The height
 and size (`estimateUnits`) until something measures it. Where a block starts, in bytes or in units, is a prefix sum
 rebuilt lazily from the first record that changed, so `splice` over blocks costs the blocks it replaces and the blocks
 after them move with no work of their own. An `Anchor` (block, byte, grid units into the block) names a place that
-`resolve` finds again after an edit by its byte. `position/geometry.ts` holds the rules for settling measured boxes
-(`settleRecords`) and searching them. Nothing in the app reads the model yet: no adapter measures blocks and no reader
-asks it for a place.
+`resolve` finds again after an edit by its byte. `position/geometry.ts` holds the rules for settling the model against the page (`settleUnits`) and for searching
+outward from a guess (`firstPastFrom`).
+
+The model is the page's geometry table. Its DOM half is the mounted-set adapter (`view/mounted-set.ts`), one per
+rendered view, over a Markdown page (a reading, a derived view and plain text keep their own block lists):
+
+- **The only way in.** Blocks are mounted through `mountThrough(byte)`, which asks the
+  progressive mount for them; the view never asks the mount itself. The idle chunks the mount adds on its own and the
+  blocks a reload replaces are heard through a MutationObserver on the article's children, and each element is matched
+  to its record by the byte it starts at, so a record exists for every block, mounted or not, and one not yet mounted
+  keeps its estimate. A child with no byte range (a note in the margin) has no record.
+- **Measured by notification.** A ResizeObserver over the mounted blocks reports the ones that changed size once a
+  frame, after layout, so reading tops in its callback forces nothing. A reported record's height is the difference of
+  its top and the next record's, each rounded to grid units (half a line, the step the baseline grid puts every top on), so the heights above any record add up to its rounded top
+  and no rounding piles up; the records below move with the prefix sums, with no loop over them. A margin that changed
+  with no block changing size is found from the end of the page by halving. A record that draws nothing (a link
+  definition) is 0 tall. While the article is hidden (Source, a hidden tab) nothing is measured, and the table keeps the
+  page as last shown. A reload builds the table again from the new parse, and a block the reload kept keeps its height.
+- **Readers ask it for a place.** The reader's place as the page stands (the view's `position` and `blockPosition`,
+  which persistence, splits, live reload and the panels read) and putting a place back (`restore`) read the inner
+  blocks (a list's items, a quote's paragraphs) around the reading line or the byte, measured when asked: `near(y)` and
+  `nearByte(byte)`. A long list or table is one top-level block, so its inner blocks are listed once per change to what
+  it holds (heard through a MutationObserver over the article's subtree that ignores type set inside them) and searched
+  by halving; a read measures a few dozen boxes however long the block is. The table's heights only choose where
+  to look; the answer is read from the page, so a height still estimated costs a few more reads, never a wrong place.
+  `onMoved` tells a reader who read a place in the frame before the table heard of that frame's layout, on the next
+  frame.
+- **The holds read it as last seen.** A hold (a resize burst, a scroller moved between panes, a new face, a change made
+  in place) keeps the place the reader saw before the relayout, which the page no longer shows when the hold is made.
+  So at each scroll the view hears or makes, and on the frame after the table moved under the reading line (`onMoved`),
+  the view has the table `look` at the reading line: the blocks around it are read then and kept, tops and all, and
+  `seen()` answers from them with no layout read. What a hold puts back, the landing anchor and the leave from Source
+  are put back through `nearByte` on the page as it is set now; the place read before a re-render (a reload, a repaint)
+  or on entering Source is the page as it stands, through `near`. At the top of the page nothing is kept, and while
+  the page is hidden what was seen is kept only while the reading line is among its blocks.
+- **The spine maps the whole page from it.** The spine places a tick or mark for every heading, find hit and change,
+  thousands on a long page, so it cannot measure a block for each: it asks `places()`, which reads two boxes and
+  answers every byte from the table's heights (a byte inside a block sits down it by its share of the block's bytes),
+  and it is drawn again when the table tells it the page moved (`onMoved`). The crumbs and the Outline's mark read the
+  reader's place through the view's `position`, from the table. The view still keeps the whole block list
+  (`render/post.ts`, `buildBlocks`) beside the table, built again at every grid pass, for the places the table cannot
+  answer; a reading, a derived view and plain text keep their own lists, and the spine reads those.
 
 ### Work on untrusted files
 
@@ -292,7 +332,7 @@ Folders under `apps/desktop/src/`:
 | `kits/` | the kit table (`registry.ts`). A kit is a named part of the app that may have a button in the rail and brings a panel, a drawer branch or a dialog: the eight panels, Notes, Look, Settings and Clip. A row may name the proposal that switches it (`proposal`): off, it has no button, no `Alt+N` and its command does not run (`kitOn`); `badgeFirst` reads its panel when its button is drawn, so its badge is there before it is first shown. Each row gives its name, the rail tip's second line, its glyph and place in the rail (a rule above it starts a group), its command, any chord of its own or kept from a retired branch, and lazy loaders, so each panel and branch stays its own chunk. The rail, its tips, the drawer's heads, the commands that show each kit and their chords are read from it; `kits/rail.ts` holds the rail's order, the table's own or config.toml's `rail` (set by `applyAppConfig`); the rail draws again when it changes, and `Alt+1` to `Alt+9` are its buttons in order, read by the commands' keys, the tips and the pane chords. Core's `LEFT_PANELS` stays the list of panels a `frame.json` may name, and a compile-time check holds the rows that have a panel equal to it. The kit context (`context.ts`) is what a kit is given, and all it is given: open a path here or beside (at a line, when asked), say a notice, run a command by id, the focused document, the places, copy to the pasteboard, a file's text as a pane holds it (else from disk), and write a new file that is never over another (its folder must be in a place, and its stem is one file name), with no app handle in it or reachable from it. The composition root (`app.ts`) builds it once and hands the one context to the open path, for pages, and to the left frame, for panels. A page of the app's own is given it; a kit's panel (`kit: true`, `KitPanelDef`) is given it with its own part (`KitPanelContext`: the pane, its state, redraw, light, rev, the cursor), frozen. The eight panels built in are given that and the app handle too (`PanelContext`), since each reads more than a kit may (the shell, the index, the selection, other panels' state). Notes (`left/panels/notes.ts`) is the first kit's panel: it reads the notes' store and the tray through their owners, and goes to a note through the context. A test holds the kit modules and the kits' panels to importing no app handle |
 | `left/` | the rail and drawer, and the eight panels and Notes in `left/panels/`; a list of hundreds of rows drawn a window at a time (`row-window.ts`) |
 | `viewers/` | the pages of the app's own picked by a `marxy:` address (`app-pages.ts`), the file card, hex, image, PDF, media, sheet, SQLite, font, mail, HTML page, archive, office (Word documents and decks, Word 97-2003 ones read by the shell) and book (EPUB) viewers |
-| `kinds/` | kind-specific views: table lens, log view, transcript view, kind profiles |
+| `kinds/` | kind-specific views: table lens (`kinds/table-lens/`), log view, transcript view, kind profiles |
 | `read-as/` | the Read-as ladder and the bytes choice |
 | `changes/`, `tray/`, `notes/`, `versions/` | staged changes and the changes page; the tray and reply page; margin notes; earlier copies |
 | `export/`, `transform/` | export forms and writing; the transform sheet and chains |

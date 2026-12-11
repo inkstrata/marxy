@@ -4,18 +4,14 @@
 // The 1 MB first-text test here guards that first text never waits for the whole file; the
 // three 1 MB reading-position tests are in progressive-large.test.mjs, which is slow.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { generateDense, generateLarge } from '../../../scripts/perf-harness.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -61,7 +57,7 @@ after(() => closeHarness());
 let bigShared;
 function bigPage() {
   bigShared ??= (async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await boot(page, { '/docs/big.md': b64(BIG) }, ['/docs/big.md']);
@@ -183,7 +179,7 @@ test('while chunks arrive, each grid pass from the appended blocks leaves every 
   // the same task as the pass (the block list it builds is the hook), so nothing laid out later can
   // stand in for it. The typesetter is off, so every pass in between is a `from` pass, and the
   // document carries islands the pass has to pad: copies of 01 alone are on the grid by CSS.
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page, { '/docs/small.md': b64(SMALL), '/docs/islands.md': b64(ISLANDS) }, ['/docs/small.md'], { typeset: false });
@@ -235,14 +231,14 @@ test('while chunks arrive, each grid pass from the appended blocks leaves every 
 });
 
 test('opening a second document while chunks are pending leaves one typesetter, one observer and no stray nodes', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page, { '/docs/big.md': b64(BIG), '/docs/small.md': b64(SMALL) }, ['/docs/big.md']);
     assert.equal(await page.evaluate(() => window.__complete), false, 'chunks are still pending when the second open starts');
     await page.evaluate(() => window.__h.open('/docs/small.md'));
     // Longer than the 1 MB document's chunks would take: none of them may land in the new article.
-    await page.waitForTimeout(3000);
+    await elapsed(page, 3000);
     const whole = await wholeMount(page);
     const seen = await page.evaluate(() => ({
       counts: window.__h.debugCounts(),
@@ -260,7 +256,7 @@ test('opening a second document while chunks are pending leaves one typesetter, 
 });
 
 test('a corpus document goes in whole: first_screen names all of its blocks and contentComplete resolves at once', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page, { '/docs/01-long-technical.md': b64(CORPUS) }, ['/docs/01-long-technical.md']);
@@ -289,7 +285,7 @@ test('idle chunks are cut by the elements they bring, read no layout, and leave 
   // A chunk sized by a layout read after it paid for the layout of everything already in, which grows with every chunk:
   // the chunks shrank to a few blocks and each cost more than the last. Here every chunk is held to its share of
   // elements, nothing in a chunk reads the layout, and the article ends exactly as the whole page.
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page, { '/docs/small.md': b64(SMALL), '/docs/dense.md': b64(DENSE_SMALL) }, ['/docs/small.md']);
@@ -348,7 +344,7 @@ test('a dense Markdown file under a megabyte opened alone is parsed in the worke
   // Bytes say little of what a page costs: 400 KB of short blocks is a quarter of a million elements, and made whole in
   // one task it held the window for seconds before first text. Such a file is parsed, rendered and put in the page in
   // slices even with no other pane on screen.
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page, { '/docs/dense.md': b64(DENSE) }, ['/docs/dense.md']);

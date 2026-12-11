@@ -5,17 +5,11 @@
 // Source editor is not styled by a profile. The app boots on the shipped skeleton and its inline default theme
 // over the memory shell, so these are the rules the app ships.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
-import { openBrowser } from './support/kit.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 async function withPage(fn) {
   const browser = await openBrowser();

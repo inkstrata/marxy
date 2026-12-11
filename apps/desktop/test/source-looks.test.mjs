@@ -6,14 +6,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -93,7 +89,7 @@ async function expectToken(page, text, tokenVar) {
 }
 
 test('Source tokens carry the --marxy-tok-* colours (TypeScript and Markdown, both variants)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     // Night and Paper, named (NIGHT_PAPER): under Ink, the default, as under Fjord, Source's first
@@ -149,7 +145,7 @@ const spansOf = (page) => page.evaluate(() => {
 });
 
 test('Source: a Python file uses at least nine token colours and leaves no keyword, decorator, class name or escape in the text colour', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     for (const variant of ['dark', 'light']) {
       const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
@@ -174,7 +170,7 @@ test('Source: a Python file uses at least nine token colours and leaves no keywo
 });
 
 test('Source: Markdown headings, link, URL, code, list and quote marks take token colours, and every row stays one line box', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}app.html`);
@@ -220,7 +216,7 @@ async function setTextSize(page, px) {
 }
 
 test('Source sets its own type: 14 on 21 at the default, scaling with the reader\'s text size', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -256,7 +252,7 @@ test('Source sets its own type: 14 on 21 at the default, scaling with the reader
 });
 
 test('the gutter takes its padding from the line box, not CodeMirror\'s 3px and 5px; the numbers are tabular and secondary', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -285,7 +281,7 @@ test('the gutter takes its padding from the line box, not CodeMirror\'s 3px and 
 });
 
 test('Source takes the article\'s weight: the body weight token plus the platform offset, not 400', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -313,7 +309,7 @@ test('Source takes the article\'s weight: the body weight token plus the platfor
 });
 
 test('nothing at rest: no tinted line without the caret, and a fold chevron only over the gutter', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -346,7 +342,7 @@ test('nothing at rest: no tinted line without the caret, and a fold chevron only
 });
 
 test('active line is a colour-mix of theme tokens; the fold gutter shows only with line numbers', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -378,7 +374,7 @@ test('active line is a colour-mix of theme tokens; the fold gutter shows only wi
 });
 
 test('changing variant or size re-themes the same editor, keeping selection and undo', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -418,7 +414,7 @@ test('changing variant or size re-themes the same editor, keeping selection and 
 });
 
 test('the search panel is painted from tokens', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -446,7 +442,7 @@ test('the search panel is painted from tokens', async () => {
 });
 
 test('a search match carries the edge; the current match is outlined', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, '/src/a.ts', TS);
@@ -481,7 +477,7 @@ test('a search match carries the edge; the current match is outlined', async () 
 });
 
 test('a theme that is dark under the light variant gives Source the dark base theme, and the head is not watched in a loop', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     // The page is read only through calls that return at once, each raced against a Node-side deadline: a reconfigure loop keeps

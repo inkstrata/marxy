@@ -13,17 +13,20 @@ import { parseMarkdown } from './parse.ts';
 import type { Block, Inline } from '../contracts/ast.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
-const ms = (text: string): number => {
+const once = (text: string): number => {
   const t0 = cpuNow();
   parseMarkdown(text, { file: '/long.md' });
   return cpuNow() - t0;
 };
 
+/** The fastest of three runs, after the caller's warm-up: a pause on a shared runner lands on one run, not all of them. */
+const ms = (text: string): number => Math.min(once(text), once(text), once(text));
+
 /** The same lines as one paragraph and as one paragraph each: the first may cost a few times the second, not n times. */
 function proportionate(name: string, lines: string[]): void {
   const apart = lines.join('\n\n');
   const together = lines.join('\n');
-  ms(apart);
+  once(apart);
   const separate = ms(apart);
   const one = ms(together);
   assert.ok(one < Math.max(separate * 4, 300), `${name}: one paragraph ${one.toFixed(0)} ms, ${lines.length} paragraphs ${separate.toFixed(0)} ms`);
