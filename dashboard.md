@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 08:53 PT. Week of 2026-12-04.
+Updated Dec 11, 09:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #941 refactor(archive): finish splitting the archive viewer into modules
 - #939 test(scale): make the transform and list-parse growth checks robust on a loaded runner
 - #940 perf(buffer): block Source text and edit fold read only the block
 - #936 feat(frame): the spine places its marks from the page's geometry table
@@ -115,7 +116,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 22m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 27h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: failed, verify ok, 1h ago, pull failed; installer exit 0 (no-install, /Applications untouched);...
 - linux: no data yet
