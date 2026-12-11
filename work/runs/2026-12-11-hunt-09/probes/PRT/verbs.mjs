@@ -11,7 +11,7 @@ export default async ({ boot, open, plantText }) => {
   const page = await boot('plans/pg16-upgrade-plan.md');
   const real = process.env.REAL;
   const items = [['fixture:notebooks/tide-heights.ipynb', null, 'k j j'], ['fixture:notebooks/tide-heights.ipynb', null, 'k j j l'], ['fixture:notebooks/tide-heights.ipynb', null, 'k j j j l'], ['fixture:transcripts/2026-10-12-session.jsonl', null, 'k'], ['fixture:sessions/2026-10-13-deploy.txt', null, 'k'], ['fixture:archives/harbour-survey-2026.zip', null, 'k']];
-  const plan = [...Object.entries(FILES).flatMap(([n, [t, a, b]]) => [[n, t, a], [n, t, b]]), ...items];
+  const plan = [...Object.entries(FILES).flatMap(([n, [t, a, b]]) => [[n, t, a], [n, t, b]]), ...(process.env.NOFIX ? [] : items)];
   for (const [name, text, seq] of plan) {
     const verbs = (process.env.VERBS || 'x y z v n o').split(' ');
     for (const verb of verbs) {

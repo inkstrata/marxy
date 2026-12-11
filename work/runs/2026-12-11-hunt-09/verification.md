@@ -498,3 +498,108 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S2 (agrees)
 - Fix hint: as SCL-05; the test copies a short CSV and expects the rows tab-separated, one per line, with no note text.
 - Checked by: verifier I, 2026-12-11
+
+### LNC-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LNC/lines.verify.mjs (lines.verify.out) on my own file (fence on line 3): LF [[3,5]], CR-only [[1,1]], mixed (CRLF, CR, CR, LF) [[2,3]]. parts.ts:239-243 counts 0x0a only; the screens (metadata.ts:383, read-part.ts:68, guess.ts:70) read firstLine/lastLine from it, not driven in a window. No doc makes LF-only counting intended (Source counts CR as a line end)
+- Severity: S3 (agrees)
+- Fix hint: share the CR-aware line counter of doc-model.ts `lineStartsOf` in core; unit test in packages/core over CR and mixed text
+- Checked by: verifier J, 2026-12-11
+
+### LNC-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LNC/lines.verify.mjs (lines.verify.out): `searchContent` on a CR-only file gives line 1 with preview "one two see target here four" (whole file); a mixed file (CR, CRLF, LF) whose match is on line 4 gives line 3; the LF file is right. Links panel click not driven; the Rust twin (search.rs) was read, not run
+- Severity: S3 (agrees)
+- Fix hint: content-search.ts:141-148,254 and search.rs treat CR (not followed by LF) as a line end; core test over CR-only and mixed text, then the Rust test
+- Checked by: verifier J, 2026-12-11
+
+### LNC-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LNC/lines.verify.mjs (lines.verify.out): the same three log lines give counts [0,2,0,1] with LF and CRLF, [0,1,0,0] with lone CR. The Outline reaches it for a small log: doc-model.ts:273 `logShapeFor` calls `logShapeOf` unless the log is read as big-file lines. The CRLF time-strip drift claim (offset steps by length+1) is read from doc-model.ts:235-246, not driven
+- Severity: S3 (agrees)
+- Fix hint: split on /\r\n|\r|\n/ in summariseLog and logShapeOf with real offsets; test with a CR-only log
+- Checked by: verifier J, 2026-12-11
+
+### LNC-04 verdict
+- Verdict: PLAUSIBLE
+- Proof: probes/LNC/lines.verify.mjs (lines.verify.out) runs the two helpers' steps verbatim (cards/index.ts:109-119 `startsOf`, compare.ts:124-128 `sizeWords`): five lines joined by LF give 5 and 5, by lone CR give 1 and 1. Copied, not the real functions (both are module-private), and the card and Compare card not driven in a window, so the screen words are inferred
+- Severity: S3 (agrees)
+- Fix hint: use the CR-aware lineStartsOf (doc-model.ts:30) in both; export a shared counter
+- Checked by: verifier J, 2026-12-11
+
+### LEG-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LEG/leg14.verify.mjs with my own files (output probes/LEG/leg14.verify.out): UTF-8 control gets title "Ostrich ledger" and 2 headings; the UTF-16BE twin gets the file name as title and 0 headings; a Latin-1 file gets title "Caf� r�sum� vellum" and headings "D�j� heading". Matches the catcher's p5 for LE and Shift_JIS
+- Severity: S2 (agrees)
+- Fix hint: decode the head with the shell's encoding detection (as `decode_text` / document/encoding.ts does) before `headingsFromMarkdown` in index/walk.ts:146 and service.ts:723; test: plant a UTF-16 and a Latin-1 .md, index, assert title and headings
+- Checked by: verifier K, 2026-12-11
+
+### LEG-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LEG/leg14.verify.mjs (output probes/LEG/leg14.verify.out) with a different file than the catcher's: an open Latin-1 file of 60 bytes (`...43,97,102,233...`) exported "as written" is 65 bytes (`...195,169...`, UTF-8). The catcher's probes/LEG/p7.out shows the same for UTF-16LE (158 to 78 bytes, BOM gone). The zip path (diskOf -> snap.buffer.bytes) was not driven, only read
+- Severity: S2 (agrees)
+- Fix hint: export.ts:312 and diskOf :200 should take the file's real bytes (heldEncoding(path).raw) or re-encode; test: open a Latin-1 file, export as written, compare bytes with the file
+- Checked by: verifier K, 2026-12-11
+
+### LEG-03 verdict
+- Verdict: BY-DESIGN
+- Proof: docs/desktop-shell.md:290 (Content search): "Literal, byte for byte ... there is no regular expression and no decoding, so a UTF-16 file (its NULs mark it binary) is skipped and a legacy code page matches on its bytes." The panel (search.ts:179-190) does exactly that, so the misses are the documented limit. Residual (not the finding's claim): the result gives no note that files were skipped, and a file found only when open is the open-versus-closed inconsistency the doc does not mention
+- Severity: S3 (was S2)
+- Fix hint: if wanted, a separate row: search decoded text of non-UTF-8 files, or say "N files skipped" in the result head
+- Checked by: verifier K, 2026-12-11
+
+### LEG-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LEG/leg04.verify.mjs (output probes/LEG/leg04.verify.out): Ctrl+K "be16" (UTF-16BE+BOM twin of a UTF-8 control) lists "be16.md Article 136 B" and the preview column says "Not text, so there is nothing to show". Shift_JIS mojibake: catcher's pictures only (probes/LEG/out10), same cause as LEG-01 for the title
+- Severity: S3 (agrees)
+- Fix hint: decode headOf's bytes through the shell's encoding detection before filePreview (palette/view.ts:1461)
+- Checked by: verifier K, 2026-12-11
+
+### LEG-05 verdict
+- Verdict: PLAUSIBLE
+- Proof: probes/LEG/leg14.verify.out ("LEG-05 raw head decode"): the shell's readHead on a UTF-16BE file gives FE FF 00 23 ..., and `new TextDecoder().decode` of it (the last step of textThroughLine, peek-read.ts:48) gives `��\u0000#\u0000 \u0000O...`; catcher's probes/LEG/peek.out runs the function itself. links.ts:65 passes that text straight to the peek. The panel's `p` key was not driven (as the catcher also could not); what would drive it is a real-window or a shots scenario that focuses a Links place row and presses p
+- Severity: S3 (agrees)
+- Fix hint: peek-read.ts should decode through the shell's encoding detection; also counts lines on raw bytes (10/13) which are wrong for UTF-16
+- Checked by: verifier K, 2026-12-11
+
+### LEG-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LEG/leg06.verify.mjs (output probes/LEG/leg06.verify.out): three files ticked in Places (state `sel` set, then Export with what ticked, as One Markdown file, Save), none open: the UTF-8 file comes out right, the UTF-16LE one as `��#\u0000 \u0000S\u0000i...` and the Shift_JIS one as `# ���{�� notes`. md1 (export.ts:352) confirmed; pages, notes and `pointedFrom` were not driven, only read (they share diskOf and a UTF-8 decode); ticking was set in the panel's state, not by Space
+- Severity: S2 (agrees)
+- Fix hint: one helper that gives a path's text as the reader sees it (store text, else decode the closed file with the shell's detection) used by md1, pageHtmlOf, notesFeedOf, bundleFiles and pointedFrom; related to CMP-01 (same cause in compare.ts), different code
+- Checked by: verifier K, 2026-12-11
+
+### CMP-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CMP/enc.verify.mjs (enc.verify.out), the other direction from the catcher's: open the UTF-16 tide-notes, Ctrl+K `~harbourmaster` (the closed Windows-1252 file): its − lines read `HARBOUR MASTER'S OFFICE � NOTE...` and `�All vessels...` (dash and curly quotes become U+FFFD) while the open UTF-16 side reads right. compare.ts:145-149 `bytesOf` returns the store's decoded bytes for an open file, raw `peekFile` bytes otherwise, and `textOfFileBytes` (used at :247 for Versions) is not applied. Memory shell; the Tauri readFile is raw bytes too by the same call
+- Severity: S2 (agrees)
+- Fix hint: run the closed file's bytes through `textOfFileBytes(shell, path, bytes)` in `bytesOf`; test: compare a Latin-1 closed file with an open one, assert no U+FFFD
+- Checked by: verifier J, 2026-12-11
+
+### CMP-02 verdict
+- Verdict: CONFIRMED
+- Proof: changes/patch.ts:28 passes `aLabel: path, bLabel: path`; I wrote a patch with absolute-path headers beside a real file and ran git here: plain `git apply` gives `No such file or directory` (path read as relative, first part stripped), `git apply -p0` gives `error: invalid path 'C:/Users/...'` (rc 128), as the catcher says. No doc promises a git-applicable patch (using-marxy.md only says "the patch saving would make"), so it is a missing nicety more than a break, and `patch` accepts the form
+- Severity: S3 (agrees)
+- Fix hint: label `a/<basename or relative>` and `b/...` in changesOf; test: patch text starts with `--- a/`
+- Checked by: verifier J, 2026-12-11
+
+### CMP-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CMP/prev.verify.test.mjs (prev.verify.out; run as a browser test copied to test/ and removed): after an outside change, two of the reader's own saves, `compare.since-reload` is still listed (`listed: true`, `dirty: false`) and its page holds the outside change plus `+MY OWN EDIT`, `+FIRST OWN`, `+SECOND OWN` ("4 lines added, 1 removed"), so own edits accumulate. Cause at store.ts:794-795 (save keeps `previousDisk`). docs/using-marxy.md:367 says the page is what changed on disk at the last reload
+- Severity: S3 (agrees)
+- Fix hint: a save clears `previousDisk` or the command compares the reload's two sides kept apart; test: reload, edit, save, assert the command is not offered
+- Checked by: verifier J, 2026-12-11
+
+### CMP-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CMP/words.verify.test.mjs (words.verify.out), own prose-length words (6 chars each) and the unsaved-changes compare: 100 words (605 chars) and 160 (965) mark 1 deleted and 1 added word; 170 (1,025) and 190 (1,145) mark 0 and 0. The cut is the 1,000-character highlighter line cap (docs/file-kinds.md:468, which says nothing of word marks); word-diff.ts:40 `whole()` skips a cut row on purpose, but docs/using-marxy.md:367 promises "changed words marked" and the page says nothing when it skips. An ordinary prose paragraph on one line often exceeds 1,000 characters
+- Severity: S3 (agrees)
+- Fix hint: mark words from the row's source in `paint` even when the highlighter cut the row, or say on the page that marking was skipped; test: 200-word line, one word changed, expect one mark each side
+- Checked by: verifier J, 2026-12-11
+
+### CMP-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CMP/rename.verify.test.mjs (rename.verify.out; browser test, copied and removed): after `store.rename('/d/renamed.md')` with unsaved changes, `changesOfStore(store).patch` still starts `--- /d/a.md`; after one more edit it reads `--- /d/renamed.md`, so the stale cache (state.ts:31-35 keyed by bytes and disk only) is the cause. Driven at store level, not through Places' rename dialog or the page's Copy button
+- Severity: S3 (agrees)
+- Fix hint: add `path` to the cache key in changesOfStore; test: edit, rename, assert the patch names the new path
+- Checked by: verifier J, 2026-12-11

@@ -1090,3 +1090,47 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: code reading only: export.ts:200-205 (`diskOf` for a closed file is `shell.peekFile`/`readFile`), :352 and :281; the open-file side of the same inconsistency is proved in LEG-02 (probes/LEG/p7.mjs). Not driven: ticking files needs Places clicks the shots harness did not reach in the budget
 - Confidence: medium
 - Found by: catcher LEG, 2026-12-11
+
+### PRT-06 · `x` on a log entry or a patch hunk or line is offered in the bar and does nothing
+- Severity: S3 dead verb
+- Domain: cursor / log, patch
+- Where: apps/desktop/src/parts/reading-parts.ts:196-204 (`xray: r ? () => (i.xray(r), null) : undefined`), apps/desktop/src/parts/commands.ts (`depths.xray` answers when `head.xray` is defined), apps/desktop/src/depths/dress.ts:541 (`toggleXray` draws only next to a rendered block)
+- Repro: open fixtures/demo/logs/build-2026-10-14.log (or a patch); click into the page; `k` to any entry (or a hunk, or `l` into its lines); the bar reads `c copy | C cite | x x-ray | \ source | ...`; press `x`
+- Expected: the stored bytes of the entry drawn under it (as a row of JSON Lines or a CSV row does), or no `x` in the bar
+- Actual: nothing is drawn (no `.marxy-xray` element, page text unchanged, no notice); pressing again does nothing either. The same `x` on a CSV row, a JSON Lines record, a JSON node and a notebook cell draws its box. (On a CSV or notebook-output cell the bar correctly leaves `x` out.)
+- Evidence: probes/PRT/verbs.mjs (VERBS="x y"), probes/PRT/verbs.raw: app.log:3 and :2, m.patch:4–6 and :4 each `x: NOTHING CHANGED`; probes/PRT/xlog.mjs on the demo log: `.marxy-xray` 0 before and 0 after, notices empty.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### PRT-07 · Two columns with the same header give their cells the same address, and a cite of a cell names the header, not the place
+- Severity: S3 wrong address
+- Domain: cursor / table cells
+- Where: apps/desktop/src/parts/reading-parts.ts:225-240 (`columnOf` names the column by header text; the cell's `address` is `:<line>#<header>` while its `id` is by place)
+- Repro: plant `q.csv` = `id,name,note,name\r\n1,"Smith, J","line one\r\nline two",x\r\n2,"say ""hi""",,y\r\n`; `k` to row 2, `l`, then `j` across the row, `C` on the second and fourth cells
+- Expected: each cell's address names where it is (`#B`/`#D`, `#2`/`#4`, or the header with its number), and a header with a comma or a `#` in it cannot be mistaken for a separator
+- Actual: cell 2 (`say "hi"`) and cell 4 (`y`) both read `q.csv:4#name` in the bar and in `C`'s source line (`> y` — `/demo/q.csv:4#name`), so the address of the quote does not find the cell. A header `Smith, J` (a file with no header row, so the first record is the header) reads `q.csv:3#Smith, J`. The code's own comment says "By place, not header: a table may name two columns alike" for the id, but the address and the tray piece keep the header. `c` on a quoted cell copies the decoded value (`say "hi"`), while `c` on the row copies the stored bytes (`"say ""hi"""`).
+- Evidence: probes/PRT/plant.mjs (ONLY=q.csv SEQ="k k l j j j j"), probes/PRT/plant-q.csv.cells.out; probes/PRT/verbs.raw line 7 (`q.csv:3#Smith, J`).
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### PRT-08 · `v` ("only this", documented for every part) does nothing on a CSV, a log, a patch, a JSON tree or a JSON Lines page, and says nothing
+- Severity: S3 dead verb
+- Domain: cursor / commands
+- Where: apps/desktop/src/parts/commands.ts (`partsAware` has a branch for `cursor.copy`, `depths.xray`, `depths.fold`, `tray.collect`, `note.write` ... and none for `depths.focus`); apps/desktop/src/commands/depths.ts:143-160 (`when: hasPart(ctx)` reads the Markdown selection)
+- Repro: plant or open a CSV, a log, a patch, a JSON file; click into the page; `k` to a part (the bar shows its address); press `v`
+- Expected: only that part stays on the page (docs/keys.md: "`v` only this part on the page (again or Esc to show everything)"; docs/using-marxy.md: "show only it (`v`)"), or a refusal in words as `z` gives ("Folding works on a tree's nodes ...")
+- Actual: nothing changes (no hidden elements, no notice) on every kind tried; the bar does not list `v` for these parts, and `z` on the same part says why it cannot act. A reader pressing `v` cannot tell whether the key is dead or the part is.
+- Evidence: probes/PRT/verbs.mjs (NOFIX=1 VERBS="v z n Backslash"), probes/PRT/verbs2.raw: `v: NOTHING CHANGED` for q.csv:3, app.log:3, l.jsonl:2, m.patch:4–6, j.json:1; `z` on the same parts gives a notice.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### PRT-09 · On a one-line JSON file every node has the same address, and a copied node has lost its key
+- Severity: S3 wrong address
+- Domain: cursor / tree
+- Where: apps/desktop/src/parts/reading-parts.ts:196-199 (`mk`: a node's address is only its lines, `:1`); the node's range is its value alone (`c` holds `1.0e3`, not `"n": 1.0e3`)
+- Repro: plant `j.json` = `{"a\"b": "x\ny \u00e9", "n": 1.0e3, "arr": [1, [2, 3]], "é": {"k": null}, "dup": 1, "dup": 2}`; `k` or `j` across the nodes; read the bar; `c`, `C`
+- Expected: the bar and the quote's source say which node (a path such as `.arr[1][0]`, or the key), as `#cell=7` and `#Sheet!F5` do for the other kinds
+- Actual: `a"b`, `n`, `arr`, `é`, both `dup`s and (after `l`) their children all read `j.json:1`. `c` gives only the value (`1.0e3`, `[1, [2, 3]]`, `1`, `2`), `C` quotes it as `> 1` with source `j.json:1`; two `dup` nodes quote as `> 1` and `> 2` from the same place. Minified JSON (an API response, a package-lock, a .jsonl-less export) is the common shape; a pretty-printed file hides this because each node has its own line.
+- Evidence: probes/PRT/plant.mjs (ONLY=j.json), probes/PRT/plant-j.json.out. Related to the tray's `partPiece`, which turns `:1` into first=last=1 for the tray as well.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11

@@ -1,5 +1,5 @@
 const FILES = {
-  'data/release.json': null, 'data/ci.yaml': null, 'data/p95-latency.csv': null, 'data/index-runs.jsonl': null,
+  'data/release.json': null, 'sheets/tide-log-2026.xlsx': null, 'mail/low-water-notice.eml': null, 'data/ci.yaml': null, 'data/p95-latency.csv': null, 'data/index-runs.jsonl': null,
   'logs/build-2026-10-14.log': null, 'patches/fix-refresh-header.patch': null, 'sessions/2026-10-13-deploy.txt': null,
   'transcripts/2026-10-12-session.jsonl': null, 'notebooks/tide-heights.ipynb': null, 'archives/harbour-survey-2026.zip': null,
 };

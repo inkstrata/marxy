@@ -1,0 +1,82 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PRT/verbs.mjs"
+q.csv [k k k] q.csv:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   v: NOTHING CHANGED
+q.csv [k k k] q.csv:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   z: notices: "" -> "Folding works on a tree’s nodes and on a document’s sections; this page has none to fold."
+q.csv [k k k] q.csv:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   n: NOTHING CHANGED
+q.csv [k k k] q.csv:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   Backslash: verbs: "c copy|C cite|x x-ray|\\ source|r read as|y collect|n note|Enter all" -> null ; mode: "rendered" -> "source"
+q.csv [k k k l j] null verbs=null
+   v: NOTHING CHANGED
+q.csv [k k k l j] null verbs=null
+   z: NOTHING CHANGED
+q.csv [k k k l j] null verbs=null
+   n: NOTHING CHANGED
+q.csv [k k k l j] null verbs=null
+   Backslash: NOTHING CHANGED
+app.log [k] app.log:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   v: NOTHING CHANGED
+app.log [k] app.log:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   z: notices: "" -> "Folding works on a tree’s nodes and on a document’s sections; this page has none to fold."
+app.log [k] app.log:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   n: NOTHING CHANGED
+app.log [k] app.log:3 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   Backslash: verbs: "c copy|C cite|x x-ray|\\ source|r read as|y collect|n note|Enter all" -> null ; mode: "rendered" -> "source"
+app.log [k k] null verbs=null
+   v: NOTHING CHANGED
+app.log [k k] null verbs=null
+   z: NOTHING CHANGED
+app.log [k k] null verbs=null
+   n: NOTHING CHANGED
+app.log [k k] null verbs=null
+   Backslash: NOTHING CHANGED
+l.jsonl [k] l.jsonl:2 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   v: NOTHING CHANGED
+l.jsonl [k] l.jsonl:2 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   z: notices: "" -> "Folding works on a tree’s nodes and on a document’s sections; this page has none to fold."
+l.jsonl [k] l.jsonl:2 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   n: NOTHING CHANGED
+l.jsonl [k] l.jsonl:1 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   Backslash: verbs: "c copy|C cite|x x-ray|\\ source|r read as|y collect|n note|Enter all" -> null ; mode: "rendered" -> "source"
+l.jsonl [k] null verbs=null
+   v: NOTHING CHANGED
+l.jsonl [k] null verbs=null
+   z: NOTHING CHANGED
+l.jsonl [k] null verbs=null
+   n: NOTHING CHANGED
+l.jsonl [k] null verbs=null
+   Backslash: NOTHING CHANGED
+m.patch [k] m.patch:4–6 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   v: NOTHING CHANGED
+m.patch [k] m.patch:4–6 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   z: notices: "" -> "Folding works on a tree’s nodes and on a document’s sections; this page has none to fold."
+m.patch [k] m.patch:4–6 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   n: NOTHING CHANGED
+m.patch [k] m.patch:4–6 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   Backslash: verbs: "c copy|C cite|x x-ray|\\ source|r read as|y collect|n note|Enter all" -> null ; mode: "rendered" -> "source"
+m.patch [k l] null verbs=null
+   v: NOTHING CHANGED
+m.patch [k l] null verbs=null
+   z: NOTHING CHANGED
+m.patch [k l] null verbs=null
+   n: NOTHING CHANGED
+m.patch [k l] null verbs=null
+   Backslash: NOTHING CHANGED
+j.json [k k k] j.json:1 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   v: NOTHING CHANGED
+j.json [k k k] j.json:1 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   z: notices: "" -> "A value at the top holds nothing to fold."
+j.json [k k k] j.json:1 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   n: NOTHING CHANGED
+j.json [k k k] j.json:1 verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   Backslash: verbs: "c copy|C cite|x x-ray|\\ source|r read as|y collect|n note|Enter all" -> null ; mode: "rendered" -> "source"
+j.json [k k k l] null verbs=null
+   v: NOTHING CHANGED
+j.json [k k k l] null verbs=null
+   z: NOTHING CHANGED
+j.json [k k k l] null verbs=null
+   n: NOTHING CHANGED
+j.json [k k k l] null verbs=null
+   Backslash: NOTHING CHANGED
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0929
