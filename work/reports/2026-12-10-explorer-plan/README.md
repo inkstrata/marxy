@@ -8,8 +8,9 @@ has a design row of its own (section 6).
 
 ## Bottom line
 
-- **Eleven pieces, in three stretches**: the shell (3 pieces), the column page (5), the glance (3), none bigger than
-  a night's M. The tracker rows are F34 to F37 and F39 to F45 (section 5); F38 keeps the later verbs.
+- **Twelve pieces, in three stretches**: the shell (3 pieces), the column page (6), the glance (3), none bigger than
+  a night's M. The tracker rows are F34 to F37 and F39 to F46 (section 5); F38 keeps the later verbs. The column
+  page's own questions were ruled after the plan merged (the next section).
 - **The first two pieces wait on the owner's merge**: new commands change `src-tauri/capabilities/`, a CODEOWNERS
   path. Everything after them is ordinary.
 - **What the code changes in the design.** Five things the designs did not know (section 2): pages get no shell
@@ -19,6 +20,21 @@ has a design row of its own (section 6).
   a subject the page can give it.
 - **Six defaults I chose** where the rulings are silent (section 3). Each is a line in the piece's brief; the
   owner can turn any of them before the piece is built.
+
+## The column page, ruled
+
+Asked the same evening, after the plan was merged; the owner took every recommended answer but one, the head.
+
+| Question | Ruling | Piece |
+| --- | --- | --- |
+| What a row shows | the icon and the name, a chevron on a folder; nothing more | F35 |
+| How wide a column is | fitted to its longest name between about 180 and 320 px; a drag overrides, a double click refits | F35 |
+| The leftmost column | This computer: Home, then the volumes with how full each is; places stay in the Drawer | F35, F37 |
+| The column after a file | its first lines at the top, large, and the facts under them in small type, as Finder's preview column | F35, F39 |
+| The head | **an editable path**: the crumbs become a field on a click (type a path, Tab completes), with three tools at the right (hidden names, columns or table, add as a place) | F35, F41 |
+| Pictures in rows | a small picture at the start of a row in a folder of pictures, anywhere on the disk, read for rows on screen only | F46 |
+| Opening at a deep folder | every column from This computer down, scrolled so the folder's column and the next are in view | F35 |
+| Selecting | one row at a time | F35 |
 
 ## 1. What is there
 
@@ -128,11 +144,16 @@ read on rest.
 - Column 0 This computer; a column per folder on the path; the folder under the cursor opens in the next column at
   once. Rows are the drawer's (icon, name, chevron), windowed with `left/row-window.ts`; dim for hidden and
   left-out names; an arrow for a link; "Empty", "No access" with the reason, "Reading…", "the first 100,000 of N".
-- Columns 240 px, the facts column 260 px; a divider drags, a double click fits. **The page scrolls sideways** to
-  keep the cursor's column and the next in view and stops with its leftmost column whole; the crumbs over the
-  columns always hold the whole path. No spines.
+- A column fits its longest name between about 180 and 320 px; a divider drag overrides, a double click refits;
+  the facts column about 260 px. Rows show the icon and the name and nothing more; one row is chosen at a time.
+  **The page scrolls sideways** to keep the cursor's column and the next in view and stops with its leftmost column
+  whole. Opened at a deep folder, every column from This computer down is drawn and the page is scrolled to it.
+  No spines.
+- The head: the crumbs, holding the whole path (a click on the path to edit it comes with `explorer-places`), and
+  three tools at the right: hidden names, columns or table (enabled with `explorer-table`), add as a place
+  (enabled with `explorer-places`).
 - The facts column: what the listing knows (name, kind in `readAsWords`, size, dates, the place, where a link
-  leads, `leftOutWhy`).
+  leads, `leftOutWhy`), in small type, leaving the top of the column for the first lines `explorer-head` adds.
 - Keys, on a `role=listbox` per column: arrows, Home, End, PageUp, PageDown, →, ←, Enter and `o`, `O`, `.`.
 - Reached only by its address in this piece (a test, or `handle.open('marxy:files')`); the folder page stays.
 - Tests: a browser file over the made-up computers, one test per key, the 100,000 folder keeping its rows in the
@@ -149,9 +170,19 @@ read on rest.
 - Tests: each way in lands on the column page at that folder; a folder of pictures shows them in its rows.
 - After `explorer-columns`.
 
+**`explorer-pictures`** (F46, S). Pictures in rows, anywhere.
+- In a folder of pictures, each row starts with a small picture, anywhere on the disk, not only inside a place:
+  only rows on screen are drawn, a scroll drops what left the screen, and a file kept online keeps its icon. The
+  picture comes the way the folder page draws one today (`frame/folder-pictures.ts`), widened from places to
+  browsed folders; the served set (`src-tauri/src/scope/served.rs`) serves places only, so the builder widens it
+  to pictures directly in a browsed folder or reads them through `read_rest`, and says which in the pull request.
+- Tests: a folder of 2,000 pictures outside any place draws pictures for the rows on screen only; the online
+  picture is never read.
+- After `explorer-switch` and `explorer-cloud`.
+
 **`explorer-head`** (F39, S). The first lines in the facts column.
 - Resting on a file about 150 ms reads its head through `files.rest` (a screen of text, not 2 MB) and shows its
-  first lines over the facts; moving on aborts the read. A file kept online says so and is not read. A kind Marxy
+  first lines at the top of the column, large, over the facts in small type; moving on aborts the read. A file kept online says so and is not read. A kind Marxy
   does not read shows its kind and no lines.
 - Tests: rest reads once; arrowing through 50 files reads none of the passed ones; the online file is never read
   (the memory shell counts calls).
@@ -162,11 +193,12 @@ read on rest.
   header click (`aria-sort`), folder order by default, windowed rows, the same keys and verbs; → or Enter on a
   folder goes into it, ← goes up. The view is the tab's, and Back keeps it.
 - Tests: each sort, the large folder bounded, the switch both ways keeping the cursor.
-- After `explorer-head` and `explorer-glance` (same page module).
+- After `explorer-pictures` (same page module).
 
 **`explorer-places`** (F41, M). Getting there and back.
-- Places: This computer at its head. *Go to folder* (Mod+Shift+G, free today) and `/` in a column: a name jumps
-  in the column, a path goes there, Tab completes. `+` adds this folder as a place (never a root), `c` copies the
+- Places: This computer at its head. **The path in the head is editable**: a click on it, *Go to folder*
+  (Mod+Shift+G, free today) or `/` in a column turns the crumbs into a field holding the path; a name jumps to it in
+  the cursor's column, a path goes there, Tab completes, Esc gives the crumbs back. `+` adds this folder as a place (never a root), `c` copies the
   path, `f` finds in this folder, `~` compares with the file beside. A place, a crumb, Go to and a followed link
   are steps of Back and Forward; a step of the cursor is not.
 - Tests: Go to with a name, a path and Tab; `+` refused on a root; Back and Forward over three jumps.
@@ -218,10 +250,11 @@ read on rest.
 | 5 | it replaces the folder page | F45 | S | `explorer-switch` | |
 | 6 | first lines on rest | F39 | S | `explorer-head` | |
 | 7 | the glance | F36 | M | `explorer-glance` | |
-| 8 | the table | F40 | M | `explorer-table` | |
-| 9 | Metadata follows | F42 | S | `explorer-metadata` | |
-| 10 | Go, places, Back | F41 | M | `explorer-places` | |
-| 11 | the narrow window | F43 | S | `explorer-narrow` | |
+| 8 | pictures in rows | F46 | S | `explorer-pictures` | |
+| 9 | the table | F40 | M | `explorer-table` | |
+| 10 | Metadata follows | F42 | S | `explorer-metadata` | |
+| 11 | the editable path, places, Back | F41 | M | `explorer-places` | |
+| 12 | the narrow window | F43 | S | `explorer-narrow` | |
 | later | Go in the Line, siblings in the Foot, Set beside | F38 | M | | |
 
 Each piece starts from `origin/main`, so a piece waits until the one it is after has landed. 1 and 2 share the
