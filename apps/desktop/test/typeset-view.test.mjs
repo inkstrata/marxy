@@ -1,5 +1,5 @@
-// What the view does around the typesetter: the block list patched where blocks changed (checked against one built
-// whole each time the view patches it, through the app's own paths), the reading position searched in place and
+// What the view does around the typesetter: no whole block list built for a Markdown page (its geometry table answers,
+// through the app's own paths), the reading position searched in place and
 // following the page, and a page that is thrown away left as it was set. Counted, not timed. WebKit, over the shipped
 // skeleton and the memory shell.
 import { strict as assert } from 'node:assert';
@@ -77,7 +77,7 @@ async function openMarkdown(page, files, first) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-test('every block list the view patches equals one built whole, through colour, images, maths, chunks, a width change, a splice and typesetting passes', async () => {
+test('a Markdown page builds no whole block list through colour, images, maths, chunks, a width change, a splice, Source and another open, and its place follows the reader', async () => {
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -88,22 +88,12 @@ test('every block list the view patches equals one built whole, through colour, 
     await routeSkeleton(page, base);
     await page.goto(`${base}app.html`);
     await page.waitForFunction(() => typeof window.marxyApp?.start === 'function');
-    // Each list the view patches is compared with one built whole, in the same task, before anything else can change the page.
+    // Every whole list the view builds for a Markdown page is counted, with where it was asked from.
     await page.evaluate(async () => {
-      const { blockListStats } = await import('/src/view/block-list.ts');
-      const { buildBlocks } = await import('/src/render/post.ts');
-      window.__mismatches = [];
-      window.__stats = blockListStats;
-      blockListStats.verify = (patched, article, map) => {
-        const fresh = buildBlocks(article, map);
-        const same = patched.length === fresh.length
-          && patched.every((b, i) => b.el === fresh[i].el && b.start === fresh[i].start && Math.abs(b.top - fresh[i].top) < 0.5 && Math.abs(b.height - fresh[i].height) < 0.5);
-        if (same) return;
-        const at = patched.findIndex((b, i) => !fresh[i] || b.el !== fresh[i].el || Math.abs(b.top - fresh[i].top) >= 0.5 || Math.abs(b.height - fresh[i].height) >= 0.5);
-        const b = patched[at];
-        const f = fresh[at];
-        window.__mismatches.push({ patched: patched.length, fresh: fresh.length, at, tag: b?.el.tagName, freshTag: f?.el.tagName, top: [b?.top, f?.top], height: [b?.height, f?.height], cls: b?.el.className });
-      };
+      const { listStats } = await import('/src/view/rendered-view.ts');
+      window.__listStats = listStats;
+      window.__builtFrom = [];
+      listStats.onBuild = () => window.__builtFrom.push((new Error().stack ?? '').split('\n').slice(1, 6).join(' | '));
     });
     await page.evaluate(async ({ files }) => {
       const { createMemoryShell } = await import('/src/shell/memory.ts');
@@ -113,6 +103,7 @@ test('every block list the view patches equals one built whole, through colour, 
       window.__marxyHandle = handle;
       await handle.ready;
     }, { files });
+    const places = [];
     const scrollThrough = async () => {
       for (let i = 0; i < 30; i++) {
         await page.evaluate(() => {
@@ -120,6 +111,7 @@ test('every block list the view patches equals one built whole, through colour, 
         });
         await frames(page, 4);
       }
+      places.push(await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.position().byteOffset));
     };
     await scrollThrough();
     await quiet(page, { still: 60 });
@@ -131,58 +123,33 @@ test('every block list the view patches equals one built whole, through colour, 
     await quiet(page, { still: 60 });
     await page.evaluate(async () => {
       const handle = window.__marxyHandle;
+      await handle.contentComplete();
       const path = handle.currentPath();
       const text = new TextDecoder().decode(await handle.shell.readFile(path));
       const added = 'A new paragraph an outside editor wrote, long enough to wrap a line or two on the page when it is set.\n\n';
       await handle.shell.writeFileAtomic(path, new TextEncoder().encode(text.replace('## Part 300\n', `${added}## Part 300\n`)));
       handle.shell.emit([{ kind: 'modified', path }]);
-      await new Promise((res) => setTimeout(res, 1500));
     });
+    await page.waitForFunction(() => document.getElementById('doc').textContent.includes('an outside editor wrote'), null, { timeout: 30_000 });
     await scrollThrough();
     await quiet(page, { still: 60 });
     await page.evaluate(async () => {
       const view = window.__marxyHandle.panes().panes[0].view;
       await view.toggleMode();
-      await new Promise((res) => setTimeout(res, 300));
       await view.toggleMode();
     });
     await scrollThrough();
     await quiet(page, { still: 60 });
     await page.evaluate(() => window.__marxyHandle.open('/r/ref.md'));
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
+    await page.evaluate(() => { window.__marxyHandle.panes().panes[0].view.scroller.scrollTop = 0; });
     await scrollThrough();
     await quiet(page, { still: 60 });
-    const r = await page.evaluate(() => ({ mismatches: window.__mismatches, patched: window.__stats.patched, whole: window.__stats.whole }));
-    console.log(`block list updates: ${r.patched} patched, ${r.whole} built whole, ${r.mismatches.length} mismatches`);
-    assert.deepEqual(r.mismatches, [], 'a patched list differed from one built whole');
-    assert.ok(r.patched >= 10, `the patch path was taken ${r.patched} times (${r.whole} built whole)`);
-  } finally {
-    await browser.close();
-  }
-});
-
-test('a block that grew with no report (a details opened, a block edited in place) keeps the list from being patched past it', async () => {
-  const browser = await openBrowser();
-  try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    const parts = Array.from({ length: 400 }, (_, n) => (n === 300 ? '![pic](./pic.svg)' : n % 30 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
-    await openMarkdown(page, { '/r/long.md': `${parts.join('\n\n')}\n`, '/r/pic.svg': SVG }, '/r/long.md');
-    const r = await page.evaluate(async () => {
-      const { blockListStats } = await import('/src/view/block-list.ts');
-      const { buildBlocks } = await import('/src/render/post.ts');
-      const view = window.__marxyHandle.panes().panes[0].view;
-      const article = document.getElementById('doc');
-      const before = { patched: blockListStats.patched, whole: blockListStats.whole };
-      // Far above the image, nothing told: then the image is sized, which the view hears of and answers.
-      article.children[50].style.paddingBottom = '96px';
-      article.querySelector('img').style.height = '500px';
-      await new Promise((res) => setTimeout(res, 1500));
-      const list = view.document().blocks;
-      const fresh = buildBlocks(article, view.document().nodeMap);
-      const stale = fresh.filter((f, i) => !list[i] || list[i].el !== f.el || Math.abs(list[i].top - f.top) >= 0.5 || Math.abs(list[i].height - f.height) >= 0.5).length;
-      return { stale, updates: blockListStats.patched + blockListStats.whole - before.patched - before.whole };
-    });
-    assert.ok(r.updates >= 1, 'the image sizing reached the block list');
-    assert.equal(r.stale, 0, `${r.stale} entries differ from a list built whole`);
+    const r = await page.evaluate(() => ({ built: window.__listStats.built, from: window.__builtFrom.slice(0, 3) }));
+    console.log(`whole block lists built: ${r.built}; places read: ${places.join(', ')}`);
+    assert.equal(r.built, 0, `the view built the whole block list ${r.built} times, first from: ${r.from.join(' || ')}`);
+    // The place was read from the table all along: each scroll through ended past the top of the file.
+    assert.ok(places.every((p) => p > 0), `every place after a scroll is past the top: ${places.join(', ')}`);
   } finally {
     await browser.close();
   }
