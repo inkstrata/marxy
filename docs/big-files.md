@@ -19,6 +19,10 @@ So below 5 MiB a Markdown file costs work that grows with the whole file at ever
 the sanitiser, the DOM and the typesetting. Work in the panels, find and export that walks the page or the tree does
 too. That range is where big files hurt, and where the rules below matter most.
 
+## The scale class
+
+`packages/core/src/scale/class.ts` is the one place that turns the scale record (`snapshot().scale`) into a verdict. A file is **heavy** from 1 MiB, from 5,000 blocks or from 25,000 predicted nodes (bytes hold before there is a parse), and **huge** from 5 MiB, where the lines reading begins. A **long line** (one past 10,000 bytes, or lines averaging over 1,000 bytes in a file past 10,000) is a separate trigger and does not change the class. A feature asks `scaleClass` or `scaleTraits` and does what it does in its own words; it keeps no threshold of its own. `scaleNoticeOnce` gives the sentence a page says once about what it turned down (each feature supplies its own phrase), and nothing when nothing was turned down. The limits in [file-kinds.md](file-kinds.md#size-limits) are moving onto it one by one.
+
 ## The rules
 
 Each rule is checkable: by `check-scale` in `pnpm check` (the code shapes of rules 3 and 4), by a growth case in a test
