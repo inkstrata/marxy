@@ -235,7 +235,7 @@ test('a regenerated 1 MB file: the diff does not block the page, and the time is
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === 'untitled');
     const doc = await textOf(page, 0);
     assert.ok(doc.includes('-## Item 7000\n+## Item 7000 (revised)\n'), doc.slice(0, 400));
-    // 400 ms on a laptop; a hosted Windows runner stalled 935 to 1370 ms here (browser-nightly 48708039886, main 48755701153).
-    // The ceiling is far above that and far below a diff run whole in one task, which is what this guards.
+    // The recorded value is the real check: 400 ms on a laptop, 935 to 1370 ms on a hosted Windows runner (browser-nightly
+    // 48708039886, main 48755701153). The 4000 ms ceiling only catches a fall to quadratic work, far above any runner.
     holdBudget(assert, 'compare: longest main-thread gap, 1 MB regenerated file', m.worst, 4000);
   }, { files: { [A]: regenerated(false) } }));

@@ -6,13 +6,13 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { b64, harnessBase } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { holdBudget, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
 /** The longest the main thread may be held at once after first text, in milliseconds (source-open-stall.test.mjs). */
 /** Held at once on a laptop: under 500 ms. A hosted Windows runner measured 676 ms alone and 2385 ms beside another file
- * (browser-nightly 48708039886, main 48755701153), so the ceiling is set well above that and far below an unsliced mount. */
+ * (browser-nightly 48708039886, main 48755701153), so the recorded value is the check and this ceiling only catches an unsliced mount. */
 const HELD_MS = 4000;
 
 /** Plain prose, the shape of the hunt's generator (scratch/L/gen.mjs): sentences, a blank line every six. */
@@ -85,7 +85,7 @@ test('a 2 MB plain .txt is mounted in runs and never holds the page for long onc
     console.log(`2 MB .txt: first text ${Math.round(seen.text)} ms with ${seen.runsAtText} of ${seen.runs} runs, complete at ${Math.round(seen.complete)} ms, held at most ${Math.round(seen.longest)} ms at a time after first text (at ${Math.round(seen.at)} ms)`);
     assert.equal(seen.reading, 'prose');
     assert.ok(seen.text !== null, 'the page shows its first text');
-    assert.ok(seen.longest < HELD_MS, `the page was held ${Math.round(seen.longest)} ms at ${Math.round(seen.at)} ms, after first text at ${Math.round(seen.text)} ms`);
+    holdBudget(assert, `plain-text-large: longest hold after first text (at ${Math.round(seen.at)} ms, first text at ${Math.round(seen.text)} ms)`, seen.longest, HELD_MS);
     assert.ok(seen.runs > 50, `${seen.runs} runs`);
     assert.ok(seen.runsAtText < seen.runs, `first text with ${seen.runsAtText} of ${seen.runs} runs in`);
     assert.ok(seen.paragraphs > 3000, `${seen.paragraphs} paragraphs, every one in once complete`);
