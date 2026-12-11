@@ -192,13 +192,23 @@ test('Source colours a fence too long for the shared store once, and does not as
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
       // The editor's modules as the app's own code imports them, so the view and the plugin share one CodeMirror.
-      const text = await (await fetch('/src/source/colour.ts')).text();
-      const viewUrl = [...text.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]).find((u) => u.includes('codemirror_view'));
+      // The dev server's pre-bundled URLs carry a hash that changes if it re-optimises as modules are first asked for:
+      // read both from the app's own modules, and read them again if an import finds its URL gone.
+      const depUrl = async (file, name) => {
+        const text = await (await fetch(file)).text();
+        return [...text.matchAll(/["']([^"']*\/\.vite\/deps\/[^"']*)["']/g)].map((m) => m[1]).find((u) => u.includes(name));
+      };
       let EditorView, markdown;
-      try {
-        ({ EditorView } = await import(viewUrl));
-        ({ markdown } = await import(viewUrl.replace('codemirror_view', 'codemirror_lang-markdown')));
-      } catch (e) { throw new Error(`${e.message} :: ${viewUrl} :: ${[...text.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]).join(' ')}`); }
+      for (let attempt = 0; ; attempt++) {
+        try {
+          ({ EditorView } = await import(await depUrl('/src/source/colour.ts', 'codemirror_view')));
+          ({ markdown } = await import(await depUrl('/src/source/language.ts', 'codemirror_lang-markdown')));
+          break;
+        } catch (e) {
+          if (attempt >= 4) throw e;
+          await new Promise((r) => setTimeout(r, 500));
+        }
+      }
       const { fenceColour } = await import('/src/source/colour.ts');
       const line = 'const a = 1;';
       const body = Array.from({ length: Math.ceil(200_000 / (line.length + 1)) }, () => line).join('\n');

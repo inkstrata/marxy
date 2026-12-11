@@ -123,7 +123,7 @@ test('a 2 MB line with no space in it lays out in seconds, holds exactly the fil
 
 test('a 2 MB line of words is read as it was, the typesetter leaves it to the engine, and the main thread is not held for a minute', async () => {
   const text = words(2 * MB);
-  const { browser, page, ready, stall, marks } = await openLong('/docs/line.txt', `${text}\n`);
+  const { browser, page, ready, stall, marks } = await openLong('/docs/line.md', `${text}\n`);
   try {
     assert.ok(marks.includes('first_text'), marks.join());
     const shown = await page.evaluate(() => {
@@ -132,7 +132,6 @@ test('a 2 MB line of words is read as it was, the typesetter leaves it to the en
       if (!p) return { diag: document.getElementById('doc').outerHTML.replace(/>[^<]{200,}</g, '>[long]<').slice(0, 3000) };
       return { text: p.textContent, set: p.classList.contains('marxy-set'), lines: p.querySelectorAll('.marxy-lb').length, wbr: p.querySelectorAll('wbr').length };
     });
-    assert.ok(!shown.diag, shown.diag);
     assert.ok(shown.text.replaceAll(' ', ' ') === text, 'the text is the file\'s');
     assert.equal(shown.set, false, 'past the typesetter\'s limit the paragraph is not set');
     assert.equal(shown.lines, 0, 'and has none of its breaks');
