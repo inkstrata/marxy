@@ -62,7 +62,7 @@ are named where an axis passes near them, so catchers leave them out).
 - Model: sonnet
 
 ### SLG · two rules for one heading anchor
-- Round:
+- Round: 3
 - Type: pattern
 - Source: proposed SLG (row B59, #883; #900 fixed the Links panel's own copy since); hunt-06 NAV-01, NAV-02
 - Lens: Assume some code still derives or matches a heading's anchor on its own. Find every place that does (the Outline's `slugOf`, export, Read part, the incremental render's renumbering of duplicate ids, the heading scan of a page read as lines, the Line's `#`, a link from another file) and open a file where it disagrees with the rendered id: duplicate headings edited above each other, non-ASCII and emoji, an authored `{#id}`, a reserved `marxy-` id, a file of 5 MiB.
@@ -198,3 +198,86 @@ Transforms), and SPL now holds the joining-bytes half of its cause.
 - Source edit, undo and save byte-faithful on LF, CRLF, CR, BOM, UTF-16 and zero-byte files (UND, EMP).
 - The Rust readers on zero-byte and tiny files: `tables/sqlite.rs`, `font/mod.rs`, the media facts (VWR, EMP).
 - MIME parsing of ordinary and empty mail apart from a top-level `message/rfc822` (VWR, EMP).
+
+## Round 3
+
+Planned from rounds 1 and 2's verdicts (`findings.md`, `verification.md`, README "Round 2"). The last round: four
+catchers. New blocks in rank order; the full rank, with the waiting axes, is in "Round 3 notes" below.
+
+### BAD · a state file that does not parse, or a write that fails, loses nothing silently
+- Round: 3
+- Type: invariant
+- Source: ANC-06 (a broken `notes.json` is never set aside and every note of the session is silently not saved); `docs/data-on-disk.md` ("`<file>.bad-<ms>`: a state file that did not parse, set aside, by the modules above"); ANC "Not reached" (Rust-side write failures); no hunt has swept the data folder
+- Lens: Assume another state file is not set aside, is written over, or stops saving without a word when it does not parse or cannot be written. For each file in `docs/data-on-disk.md` (positions, history, layout, frame, readings, kinds, trust, the folder index, the Versions manifest and copies, the looks, `window.json`; leave out `notes.json`), give it truncated JSON, valid JSON of the wrong shape (a field of the wrong type in one entry, an unknown `version`, an array for an object), an empty file and a read-only data folder, then use the app and restart; find state lost for good, a good file written over by an empty one, a `.bad-` file never made, or a module that stops writing with no notice.
+- Start in: packages/core/src/position/storage.ts, packages/core/src/layout/storage.ts, packages/core/src/layout/frame-storage.ts, apps/desktop/src/versions/store.ts, apps/desktop/src/index/service.ts, apps/desktop/src/look/store.ts, apps/desktop/src/render/readings-file.ts, apps/desktop/src-tauri/src/window_state.rs, apps/desktop/src-tauri/src/atomic_write.rs
+- Model: sonnet
+
+### PLC · every way a file comes back to a pane keeps its place
+- Round: 3
+- Type: invariant
+- Source: KEPT (round 1, never ran: its catcher was held on a permission prompt the whole hunt), proposed from hunt-07 HIS-02, HIS-05; #893 fixed Forward and Mod+Shift+T; hunt-06 NAV-04. Navigation is the one domain no round of this hunt reached
+- Lens: Assume an open that passes no landing lands at the top or at another file's offset. Scroll a long file, leave it, and bring it back by every route except Forward and Mod+Shift+T: Back, a tab click, the Places, Outline, Notes and Versions panels, a link to the file, a system open, Open beside and a split, the Line's go rows, Read as, a reload from disk, a kit page's source button, and a restart; check the landing against the kept place, in each pane. Leave out PGS-05 and ANC-05 (notes and tray pieces that open at the wrong line).
+- Start in: apps/desktop/src/position/, apps/desktop/src/document/open.ts, apps/desktop/src/frame/window-tabs.ts, apps/desktop/src/layout/restore.ts, apps/desktop/src/read-as/reopen.ts, apps/desktop/src/line/go-rows.ts, apps/desktop/src/left/panels/
+- Model: sonnet
+
+### FLD · a whole-store writer that does not fold Source first
+- Round: 3
+- Type: pattern
+- Source: ASK-03 (a Versions restore applies over the whole file with typed Source text unfolded; Save then refuses and blames "the other pane"), ASK-05 (Discard all, the same); both confirmed. `rg -n "store\.apply\(" apps/desktop/src` lists the writers; those whose file does not call `foldSource` include `commands/block-edit.ts`, `left/panels/outline.ts` (its section move), `transform/chain.ts`
+- Lens: Assume other writers apply a splice to a store while a pane (this one or the other pane on the same file) holds Source text typed and not folded. For each `store.apply` caller that does not fold first (the block editor, the Outline panel's move, a transform chain, a kit's write, the format commands, Copy as's paste-back if any), type in Source in one pane and run the writer from the other pane or a panel; find the typing dropped or held apart, a refused Save, or a notice that blames the wrong pane. Leave out ASK-03, ASK-05 and Stage (ASK-06 was not reproduced).
+- Start in: apps/desktop/src/commands/block-edit.ts, apps/desktop/src/left/panels/outline.ts, apps/desktop/src/transform/chain.ts, apps/desktop/src/commands/edits.ts, apps/desktop/src/kits/, apps/desktop/src/view/rendered-view.ts, apps/desktop/src/pane/pane-set.ts
+- Model: sonnet
+
+### XLS · sheet formats on the Rust side, other calendars and the CSV copy
+- Round:
+- Type: pattern
+- Source: FMT "Not reached" (`formats.rs` for xls and ods, `csvField` quoting, Japanese era codes); FMT found 5 alone in 11 tool calls, all confirmed; FMT-03 and FMT-04 were half in `sheets.rs` (a time delta dropped, text cells given no format index)
+- Lens: Assume the format code that reaches `tables.ts` is already wrong for `.xls` and `.ods`, and that the CSV copy quotes what it should not or misses what it should. Build small `.xls`, `.ods` and `.xlsx` files with the codes FMT tried (durations, text sections, scaled and digit-pattern codes) plus era and calendar codes (`[$-411]ggge`, `B2`), and ODS's own number styles; compare the page, the Cell card and the copied CSV and TSV (fields holding the separator, a quote, a leading `=`, CR, LF and a leading space) with what the workbook holds. Leave out VWR-01 to 10 and FMT-01 to 05.
+- Start in: apps/desktop/src-tauri/src/tables/formats.rs, apps/desktop/src-tauri/src/tables/sheets.rs, packages/core/src/viewer/tables.ts, packages/core/src/operations/copy-table.ts
+- Model: sonnet
+
+### TAB · a tab object held across a pass that replaces it
+- Round:
+- Type: pattern
+- Source: IDN-05 (`closeRight` holds a `WindowTab` across `await row.show(id)`; `pairShown` replaces it, `indexOf` is -1, every tab closes); IDN "Not reached" (Places `st.sel` never pruned, Outline drag-drop over a stale `dragover`); the same replace-by-copy for a glance tab kept by an edit (`tab-row.ts:682`)
+- Lens: Assume other code holds a `WindowTab`, a Places selection or a drag source across an await or an event, and matches it by `===` or `indexOf` after `replace`, a glance tab kept by an edit, a pair shown or a folder rescan made a new one. Find each in `window-tabs.ts`, `tab-row.ts`, `places.ts` and the Outline's drag, and drive the replace between holding and acting with Pairs on and with glance tabs; leave out IDN-01 to 05.
+- Start in: apps/desktop/src/frame/window-tabs.ts, apps/desktop/src/frame/tab-row.ts, apps/desktop/src/left/panels/places.ts, apps/desktop/src/left/panels/outline.ts
+- Model: sonnet
+
+## Round 3 notes
+
+**Rank for round 3** (four catchers): 1 BAD, 2 PLC, 3 FLD, 4 SLG; then 5 RNG, 6 XLS, 7 POS, 8 NBR, 9 UNT, 10 TAB,
+11 SPL, 12 YLD, 13 CRX. BAD and PLC take areas no round reached (the data folder; navigation and place keeping) and
+both can lose the reader's work or place; FLD is ASK-03 and ASK-05's cause in writers neither touched, found by one
+`rg`; SLG is the best of the waiting ones on rendering, also unreached this hunt. RNG is close behind SLG (export and
+copy out, reached only through UNF-01's unfolded text).
+
+**Dropped.** No round-2 axis found nothing alone, so none is dropped for yield. Not extended, by the brief or as a
+third pass on one cause: ASK's landing guard (UNS-01, ASK-01, ASK-04: one fix covers them); UNF (a third sweep of
+"unsaved" readers; its unreached search dirty mark, live Changes page and Show rendered are UNF-02's cause, for the fix
+to sweep); ANC (notes and tray following: PGS and ANC have read `notes/` and `tray/` twice; ANC-06's cause went to BAD).
+FMT's own `tables.ts` codes are done; only its Rust and CSV side goes on, as XLS.
+
+**What extends what.** BAD: ANC-06 to every other state file and to failed writes. FLD: ASK-03, ASK-05 to the other
+`store.apply` callers. XLS: FMT to `formats.rs`, ODS and the CSV copy. TAB: IDN-05 to the other tab, Places and drag
+holders. PLC is KEPT unchanged but for leaving out PGS-05 and ANC-05.
+
+**Waiting ones re-ranked.** SLG and RNG rise: rendering and export are the two domains this hunt reached least. POS
+stays below them: its sources are one plausible (UND-02) and one confirmed (EMP-05), and PLC now covers the kept place
+it named. NBR keeps only #861's half (find counts and select all on other page kinds and after late passes): ASK read
+#884's open ordering in `open.ts` twice. UNT stays a cheap haiku sweep. SPL, YLD and CRX stay last: UND and EMP found
+Source edit, undo and save byte-faithful, ASK-06 showed Stage's minimal splice carries typing across, and #902's loops
+have no finding behind them.
+
+**Converged** (two or more axes, found clean; for a stronger model or the real window, not another cheap round):
+- Round 2's list stands: Source edit, undo and save byte-faithful on every line ending, BOM, UTF-16 and empty file
+  (UND, EMP); the Rust readers on zero-byte and tiny files (VWR, EMP); MIME parsing of ordinary and empty mail (VWR, EMP).
+- `save.ts` and `save-as-guard.ts` fold and snapshot with no await between; the quit walk re-checks after Save; `close.ts`
+  pane guards (UNS, ASK).
+- Staging and narrowing fold Source first; staging into a store whose other pane has unfolded Source keeps the typing
+  apart (UNS, UNF, ASK).
+- `store.reload` re-asks at commit (UND, ASK).
+- `followLines` under a 20k random-edit fuzz and fold mapping across swaps (ANC, IDN); the cases left are ANC-01's
+  same-size swap and ANC-03's stacking, both filed.
+- The tab row's close, show and drag by id, without Pairs (UNS, IDN).
+- Percent, currency tags, AM/PM, colour and hidden sections, literals in `tables.ts` (VWR, FMT).
