@@ -6,16 +6,12 @@
 // folder, h out, z folds) and o opens one into memory in a tab of its own. Source is the hex view.
 import { accountBeside } from '../frame/account.ts';
 import {
-  ENTRY_OPEN_CAP,
   archiveLede,
   archiveSums,
   archiveTree,
-  careSentence,
   entryBar,
   entryDate,
   initialFolds,
-  largestEntries,
-  ratioWords,
   shortSize,
   sortedKids,
   visibleRows,
@@ -23,23 +19,23 @@ import {
   type ArchiveNode,
   type ArchiveRow,
 } from '@marxy/core/src/viewer/archive.ts';
-import { careOf, type CareSaid } from '@marxy/core/src/viewer/archive-care.ts';
 import { filterMatches, parseArchiveFilter, type ArchiveFilter } from '@marxy/core/src/viewer/archive-filter.ts';
 import { archivePlan, type PlanCell, type PlanInput } from '@marxy/core/src/viewer/archive-plan.ts';
-import { ENCRYPTED_READING, READING_HEAD_BYTES, readingByName, readingOfHead, type EntryReading } from '@marxy/core/src/viewer/archive-reading.ts';
-import { magicOf } from '@marxy/core/src/viewer/bytes.ts';
-import { FILE_TYPES } from '@marxy/core/src/kind/registry.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { el, factRow, plural } from '../frame/dom.ts';
-import { intend } from '../frame/intent.ts';
+import { el, plural } from '../frame/dom.ts';
 import { setMarked, spokenText } from '../frame/model/metadata-marks.ts';
-import type { CardDef } from '../frame/cards/types.ts';
-import { notify } from '../notices/index.ts';
-import { heldEntry, holdEntry, holdPreview, promotePreview, releasePreviews } from '../document/entries.ts';
+import { releasePreviews } from '../document/entries.ts';
 import { entryShell } from './archive-entries.ts';
+import { archiveCards } from './archive-cards.ts';
+import { createInnerParts } from './archive-inner.ts';
+import { drawLede } from './archive-lede.ts';
+import { openEntry as openEntryInto } from './archive-open.ts';
+import { createPictures } from './archive-pictures.ts';
+import { createPreviewBytes } from './archive-preview-bytes.ts';
+import { createReadings } from './archive-readings.ts';
 import { EMBED_LINK, createEmbed, type Embed } from './embed.ts';
 import { archiveReveal } from './archive-reveal.ts';
 import { partsGoTo, partsHere } from '../parts/cursor.ts';
@@ -63,26 +59,8 @@ const ROW_H = 26;
 const OVERSCAN = 30;
 /** An archive of up to this many files is read whole at open (its readings, its lede); a larger one as its rows show. */
 const READ_ALL_UNDER = 500;
-/** Heads asked for in one call. */
-const HEADS_A_CALL = 200;
-/** A picture is drawn in the plan from bytes up to this size, two at a time. */
-const PICTURE_CAP = 4 * 1024 * 1024;
-const PICTURES_AT_ONCE = 2;
-/** The longest side a picture is kept at once drawn small. */
-const PICTURE_SIDE = 320;
 /** The preview follows the cursor once it has rested this long, as the Line's preview does. */
 const PREVIEW_PAUSE = 120;
-/** A text entry's preview reads its beginning, this much; a kind read from bytes is read whole, up to ENTRY_OPEN_CAP. */
-const PREVIEW_TEXT = 256 * 1024;
-/** What a text entry's reading says it is, when no registry row names it. */
-const TEXT_LABELS = new Set(['plain text', 'a log', 'text, set as written', 'empty']);
-
-const ONE_STREAM: Readonly<Record<string, string>> = { gz: 'gzip', bz2: 'bzip2', xz: 'xz', zst: 'Zstandard' };
-
-type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-
-/** Bytes that begin as text: no format's magic, no NUL. */
-const textHead = (b: Uint8Array): boolean => magicOf(b.subarray(0, 8192)) === null && !b.subarray(0, 8192).includes(0);
 
 type Scale = 'unpacked' | 'packed';
 
@@ -112,21 +90,6 @@ export interface ArchiveOptions {
   /** Why a file with a reading of its own (a book) is shown as its archive: said first in the lede. */
   readonly said?: string;
 }
-
-/** Why an entry cannot open, as a sentence for a refusal said on Enter or a press of its Open. */
-function refusalOf(e: ArchiveEntry): string | null {
-  const name = basename(e.path.replace(/\/$/, ''));
-  if (e.kind === 'link') return `${name} is a link${e.link ? ` to ${e.link}` : ''}: links in an archive are not followed.`;
-  if (e.kind === 'other') return `${name} is not a file: a device, a pipe or the like.`;
-  if (e.encrypted) return 'This entry is encrypted. The app does not ask for archive passwords.';
-  if (e.method) return `${name} is compressed with ${e.method}, which the app does not read.`;
-  if (e.size !== null && e.size > ENTRY_OPEN_CAP) {
-    return `${name} is ${shortSize(e.size)} unpacked, over the ${shortSize(ENTRY_OPEN_CAP)} an entry may open with. Open the archive in your default app to extract it.`;
-  }
-  return null;
-}
-
-const PICTURE_TYPES: Readonly<Record<string, string>> = { PNG: 'image/png', JPEG: 'image/jpeg', GIF: 'image/gif', WebP: 'image/webp', BMP: 'image/bmp', ICO: 'image/x-icon', AVIF: 'image/avif' };
 
 export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
   const { shell, file, listing, paneHost } = o;
@@ -177,70 +140,21 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
 
   // ---- readings and care ------------------------------------------------------------------------------------------
 
-  const readings = new Map<number, EntryReading>();
-  const byName = new Map<number, EntryReading>();
-  const asked = new Set<number>();
-  const pending = new Set<number>();
-  let care: ReadonlyMap<number, readonly CareSaid[]> = careOf(listing, readings);
   let rev = 0;
-  for (const e of listing.entries) if (e.encrypted && e.kind === 'file') readings.set(e.index, ENCRYPTED_READING);
-
-  /** What an entry reads as now: from its bytes once they came, by its name before. */
-  function readingOf(e: ArchiveEntry): EntryReading {
-    const got = readings.get(e.index);
-    if (got) return got;
-    let r = byName.get(e.index);
-    if (!r) {
-      r = e.kind === 'link' ? { ...readingByName(e.path), label: 'a link, not followed', group: 'Links' } : readingByName(e.path);
-      byName.set(e.index, r);
-    }
-    return r;
-  }
+  const readings = createReadings({
+    shell,
+    path,
+    listing,
+    alive: () => alive,
+    changed: () => {
+      rev++;
+      refreshAll();
+    },
+  });
+  const { readingOf, want } = readings;
 
   // By name: at the first open no bytes are read yet.
   state.as ??= mostlyPictures(listing, readingOf) ? 'sheet' : 'list';
-
-  let flushing = false;
-  let flushTimer = 0;
-  function want(indices: Iterable<number>): void {
-    for (const i of indices) {
-      const e = listing.entries[i];
-      if (!e || e.kind !== 'file' || readings.has(i) || asked.has(i)) continue;
-      pending.add(i);
-    }
-    if (pending.size > 0 && !flushTimer && !flushing) flushTimer = window.setTimeout(() => void flush(), 30);
-  }
-
-  async function flush(): Promise<void> {
-    flushTimer = 0;
-    if (flushing || !alive) return;
-    flushing = true;
-    try {
-      while (pending.size > 0 && alive) {
-        const batch = [...pending].slice(0, HEADS_A_CALL);
-        for (const i of batch) {
-          pending.delete(i);
-          asked.add(i);
-        }
-        const heads = await shell.readArchiveHeads(path, batch.map((i) => ({ index: i, name: listing.entries[i]!.path })), READING_HEAD_BYTES).catch(() => []);
-        if (!alive) return;
-        const got = new Set<number>();
-        for (const h of heads) {
-          const e = listing.entries[h.index];
-          if (!e) continue;
-          got.add(h.index);
-          readings.set(h.index, h.refused ? readingByName(e.path) : readingOfHead(e.path, h.bytes));
-        }
-        // Left out past the call's budget: asked again with the next rows that show.
-        for (const i of batch) if (!got.has(i) && heads.length > 0) asked.delete(i);
-        care = careOf(listing, readings);
-        rev++;
-        refreshAll();
-      }
-    } finally {
-      flushing = false;
-    }
-  }
 
   // ---- the page's parts -------------------------------------------------------------------------------------------
 
@@ -316,10 +230,10 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
   function filterChanged(asked: boolean): void {
     // The cursor's own head when it is on this page: the page's note of it can lag a move the cursor could not make.
     const here = partsHere();
-    const unit = here && here.tree === partsTree && here.head ? entryUnitOf(here.head) : null;
+    const unit = here && here.tree === partsTree && here.head ? innerParts.entryUnitOf(here.head) : null;
     const head = unit ? nodes.get(unit.id) : headId ? nodes.get(headId) : undefined;
     partsTree = null;
-    drawLede();
+    drawLedeHere();
     if (host && mode === 'rendered' && !state.asCard && page) {
       if (asked && listEl) listEl.scrollTop = 0;
       drawList();
@@ -381,53 +295,28 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
 
   // ---- the lede ---------------------------------------------------------------------------------------------------
 
-  function drawLede(): void {
-    if (!ledeEl) return;
-    ledeEl.replaceChildren();
-    if (o.said) ledeEl.append(el('span', 'marxy-arch-said', o.said), ' ');
-    if (lede.files === 0 && listing.entries.length === 0) {
-      ledeEl.append(`${lede.form} with nothing in it: it holds no entries. ${shortSize(lede.inFile)} in the file.`);
-      return;
-    }
-    if (single) {
-      const e = listing.entries[0]!;
-      const b = el('b', 'marxy-arch-wrap');
-      setMarked(b, e.path);
-      const unpacked = e.size === null ? 'its unpacked size not said' : `${shortSize(e.size)} unpacked`;
-      ledeEl.append(`A ${ONE_STREAM[listing.format] ?? listing.format} stream of one file: `, b, `. ${shortSize(listing.size)} in the file, ${unpacked}. It is read below as what it is.`);
-      return;
-    }
-    ledeEl.append(`${lede.form}: ${plural(lede.files, 'file')}${lede.folders > 0 ? ` in ${plural(lede.folders, 'folder')}` : ''}`);
-    if (lede.wrap) {
-      const b = el('b', 'marxy-arch-wrap');
-      setMarked(b, lede.wrap);
-      ledeEl.append(', all inside ', b);
-    }
-    const unpacked = sums.unknownSize && sums.unpacked === 0 ? 'its unpacked size not said' : `${shortSize(lede.unpacked)} unpacked`;
-    ledeEl.append(`. ${shortSize(lede.inFile)} in the file, ${unpacked}.`);
-    if (lede.shape) ledeEl.append(` It reads like ${lede.shape.what}: ${lede.shape.by} is at its root.`);
-    if (lede.comment) ledeEl.append(` Its comment: “${lede.comment}”`);
-    let encrypted = 0;
-    let careful = 0;
-    for (const [i, list] of care) {
-      if (listing.entries[i]?.encrypted) encrypted++;
-      if (list.some((c) => c.care !== 'encrypted')) careful++;
-    }
-    const warn = careSentence(encrypted, careful);
-    if (warn) ledeEl.append(' ', el('span', 'marxy-arch-warn', warn));
-    const showing = filterWords();
-    if (showing) ledeEl.append(' ', el('span', 'marxy-arch-showing', showing));
+  function drawLedeHere(): void {
+    if (ledeEl) drawLede(ledeEl, { listing, lede, sums, said: o.said, single, care: readings.care(), filterWords: filterWords() });
   }
 
   // ---- the plan ---------------------------------------------------------------------------------------------------
 
   let cells: PlanCell[] = [];
   const cellEls: HTMLElement[] = [];
-  const pictures = new Map<number, HTMLCanvasElement>();
-  const picQueue: number[] = [];
-  const picAsked = new Set<number>();
-  let picsRunning = 0;
-  const urls = new Set<string>();
+  const pictures = createPictures({
+    shell,
+    path,
+    listing,
+    alive: () => alive,
+    drawn: (index, canvas) => {
+      const at = cells.findIndex((c) => c.kind === 'file' && c.index === index);
+      const cell = at >= 0 ? cellEls[at] : undefined;
+      if (cell) {
+        cell.classList.add('marxy-arch-cell-pic');
+        cell.replaceChildren(canvas);
+      }
+    },
+  });
 
   const planInputs: PlanInput[] = listing.entries.map((e) => ({
     path: shown(e.path),
@@ -473,7 +362,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
       if (c.kind === 'folder') cell.classList.add(c.frame ? 'marxy-arch-cell-frame' : 'marxy-arch-cell-folder');
       if (c.kind === 'gathered') cell.classList.add('marxy-arch-cell-more');
       if (e?.encrypted) cell.classList.add('marxy-arch-cell-enc');
-      else if (e && care.has(e.index)) cell.classList.add('marxy-arch-cell-warn');
+      else if (e && readings.care().has(e.index)) cell.classList.add('marxy-arch-cell-warn');
       const name = c.kind === 'gathered' ? `${n2(c.count)} more` : c.kind === 'folder' ? `${basename(c.path.replace(/\/$/, ''))}/` : basename(c.path);
       cell.title = `${c.kind === 'gathered' ? `${plural(c.count, 'small thing')} in ${shown(c.path) || 'the top'}` : spokenText(shown(full))}, ${shortSize(c.bytes)}`;
       const pic = c.kind === 'file' ? pictures.get(c.index!) : undefined;
@@ -495,7 +384,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
       });
       cellEls.push(cell);
       planEl!.append(cell);
-      if (e && readingOf(e).picture) wantPicture(e.index);
+      if (e && readingOf(e).picture) pictures.want(e.index);
     }
     dimCells();
     litCell();
@@ -511,63 +400,6 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     if (at >= 0) cellEls[at]?.classList.add('marxy-arch-cell-on');
   }
 
-  function wantPicture(index: number): void {
-    const e = listing.entries[index];
-    if (!e || picAsked.has(index) || pictures.has(index) || e.encrypted || e.size === null || e.size > PICTURE_CAP) return;
-    picAsked.add(index);
-    picQueue.push(index);
-    pumpPictures();
-  }
-
-  function pumpPictures(): void {
-    while (picsRunning < PICTURES_AT_ONCE && picQueue.length > 0 && alive) {
-      // scale: one entry per plan cell, and the plan is capped in cells
-      const index = picQueue.shift()!;
-      picsRunning++;
-      void drawPicture(index).finally(() => {
-        picsRunning--;
-        pumpPictures();
-      });
-    }
-  }
-
-  /** Unpacked into memory, drawn small onto a canvas, and the bytes and their URL let go. */
-  async function drawPicture(index: number): Promise<void> {
-    const e = listing.entries[index]!;
-    let bytes: Uint8Array | null = await shell.readArchiveEntry(path, index, e.path).catch(() => null);
-    if (!bytes || !alive) return;
-    const svg = /\.svg$/i.test(e.path);
-    const type = svg ? 'image/svg+xml' : PICTURE_TYPES[magicOf(bytes)?.format ?? ''];
-    if (!type) return;
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
-    bytes = null;
-    urls.add(url);
-    try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      if (!alive) return;
-      const w = img.naturalWidth || PICTURE_SIDE;
-      const h = img.naturalHeight || PICTURE_SIDE;
-      const k = Math.min(1, PICTURE_SIDE / Math.max(w, h));
-      const canvas = el('canvas', 'marxy-arch-pic');
-      canvas.width = Math.max(1, Math.round(w * k));
-      canvas.height = Math.max(1, Math.round(h * k));
-      canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-      pictures.set(index, canvas);
-      const at = cells.findIndex((c) => c.kind === 'file' && c.index === index);
-      const cell = at >= 0 ? cellEls[at] : undefined;
-      if (cell) {
-        cell.classList.add('marxy-arch-cell-pic');
-        cell.replaceChildren(canvas);
-      }
-    } catch {
-      // A picture the webview cannot draw keeps its name in the plan.
-    } finally {
-      URL.revokeObjectURL(url);
-      urls.delete(url);
-    }
-  }
 
   function drawUnder(): void {
     if (!underEl) return;
@@ -605,7 +437,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     if (n.dir) return { text: matched ? `${n2(holding.get(n) ?? 0)} of ${plural(n.files, 'file')}` : plural(n.files, 'file'), warn: false };
     const e = n.entry!;
     const r = readingOf(e);
-    const said = care.get(e.index) ?? [];
+    const said = readings.care().get(e.index) ?? [];
     const parts: string[] = [];
     if (r.disagrees) parts.push(`${r.label}, not ${r.ext ? `a .${r.ext}` : 'its name'}`);
     for (const c of said) if (c.care !== 'not-its-name' && !(c.care === 'encrypted' && r.encrypted && parts.includes('encrypted'))) parts.push(c.words);
@@ -759,7 +591,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     headEl.append(el('div', 'marxy-arch-pfacts', facts.join(' · ')));
     const rec = n.entry ? reveal.record(n.entry) : null;
     if (rec) headEl.append(rec);
-    for (const c of (n.entry && care.get(n.entry.index)) ?? []) headEl.append(el('div', 'marxy-arch-pwarn', c.sentence));
+    for (const c of (n.entry && readings.care().get(n.entry.index)) ?? []) headEl.append(el('div', 'marxy-arch-pwarn', c.sentence));
   }
 
   // ---- the preview's body ----------------------------------------------------------------------------------------
@@ -774,16 +606,8 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
   let coming: number | null = null;
   let previewTimer = 0;
   let previewGen = 0;
-  /** Entries read for the preview, by index: their path in the preview pool, and whether all of each is held. */
-  const pooled = new Map<number, { path: string; whole: boolean }>();
+  const previewPool = createPreviewBytes({ shell, path, readingOf });
 
-  /** Whether an entry reads as text, by what its reading says so far: its beginning then is all a preview reads. */
-  function textish(e: ArchiveEntry): boolean {
-    const r = readingOf(e);
-    if (r.encrypted) return false;
-    if (r.row === null) return TEXT_LABELS.has(r.label);
-    return FILE_TYPES.find((t) => t.id === r.row)?.kind !== 'binary';
-  }
 
   /** The body follows `n` (null: the entry shown with no cursor) once the cursor has rested; `now` skips the pause. */
   function wantPreview(n: ArchiveNode | null, now = false): void {
@@ -820,39 +644,6 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     drawHead();
   }
 
-  /** The entry's bytes for its preview: from the pool when held, else read (its beginning, or all of it) and pooled. */
-  async function previewBytes(e: ArchiveEntry): Promise<{ path: string; whole: boolean } | string> {
-    const got = pooled.get(e.index);
-    if (got && heldEntry(got.path)) return got;
-    pooled.delete(e.index);
-    const fits = e.size !== null && e.size <= ENTRY_OPEN_CAP;
-    let bytes: Uint8Array;
-    let whole: boolean;
-    try {
-      if (!textish(e) && fits) {
-        bytes = await shell.readArchiveEntry(path, e.index, e.path);
-        whole = true;
-      } else {
-        const [h] = await shell.readArchiveHeads(path, [{ index: e.index, name: e.path }], PREVIEW_TEXT);
-        if (!h) return 'It was not read.';
-        if (h.refused) return h.refused;
-        bytes = h.bytes;
-        whole = h.whole;
-        // Its beginning says it is not text after all: a picture or a PDF is not read by its beginning, so all of it.
-        if (!whole && fits && !textHead(h.bytes)) {
-          bytes = await shell.readArchiveEntry(path, e.index, e.path);
-          whole = true;
-        }
-      }
-    } catch (err) {
-      return err instanceof Error ? err.message : String(err);
-    }
-    const mtimeMs = e.mtime ? Date.parse(e.mtime) : Number.NaN;
-    const held = holdPreview({ archive: path, name: e.path, index: e.index, bytes, mtimeMs: Number.isNaN(mtimeMs) ? null : mtimeMs, ...(whole ? {} : { size: e.size ?? bytes.length }) });
-    const kept = { path: held.path, whole };
-    pooled.set(e.index, kept);
-    return kept;
-  }
 
   async function showPreview(e: ArchiveEntry | null, gen: number): Promise<void> {
     if (!alive || gen !== previewGen) return;
@@ -869,7 +660,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     }
     // Encrypted, a link, a method not read: the head's sentence says it, and there is no body.
     if (e.encrypted || e.kind !== 'file' || e.method) return bodySays('', gen);
-    const got = await previewBytes(e);
+    const got = await previewPool.bytes(e);
     if (!alive || gen !== previewGen) return;
     if (typeof got === 'string') return bodySays(got, gen);
     if (!bodyEl) return;
@@ -891,7 +682,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     embed = made;
     shown_ = { index: e.index, whole: got.whole };
     coming = null;
-    spliceFor = null;
+    innerParts.forget();
     drawHead();
     viewerChanged();
   }
@@ -957,7 +748,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
   function refreshAll(): void {
     if (filter?.terms.some((t) => t.by === 'reading') && computeMatches()) filterChanged(false);
     if (!host || mode !== 'rendered' || state.asCard || !page) return;
-    drawLede();
+    drawLedeHere();
     for (const [rid, row] of drawnRows) {
       const n = nodes.get(rid);
       // scale: only the drawn rows (the window), each queried inside itself
@@ -971,8 +762,8 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     cells.forEach((c, i) => {
       const e = c.kind === 'file' ? listing.entries[c.index!] : undefined;
       if (!e) return;
-      cellEls[i]?.classList.toggle('marxy-arch-cell-warn', !e.encrypted && care.has(e.index));
-      if (readingOf(e).picture) wantPicture(e.index);
+      cellEls[i]?.classList.toggle('marxy-arch-cell-warn', !e.encrypted && readings.care().has(e.index));
+      if (readingOf(e).picture) pictures.want(e.index);
     });
     drawHead();
     viewerChanged();
@@ -997,7 +788,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     if (listing.skipped > 0) {
       p.append(el('p', 'marxy-arch-note', `${n2(listing.skipped)} ${listing.skipped === 1 ? 'entry is' : 'entries are'} not listed: a name past 1,024 characters or 64 folders deep, or one with nothing left once made safe.`));
     }
-    drawLede();
+    drawLedeHere();
     if (listing.entries.length === 0) {
       planEl = underEl = listEl = rowsEl = headEl = bodyEl = null;
       return p;
@@ -1095,33 +886,8 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     if (listing.entries.filter((e) => e.kind === 'file').length <= READ_ALL_UNDER) want(listing.entries.map((e) => e.index));
   }
 
-  async function openEntry(e: ArchiveEntry): Promise<void> {
-    if (o.embed) return o.embed.open();
-    const refused = refusalOf(e);
-    if (refused) {
-      notify({ kind: 'refused', text: refused }, { pane: pane() });
-      return;
-    }
-    // Previewed whole already: the pool hands it to the tabs' entries, and nothing is read again.
-    const pre = pooled.get(e.index);
-    const promoted = pre?.whole ? promotePreview(pre.path) : null;
-    let bytes: Uint8Array = promoted?.bytes ?? new Uint8Array(0);
-    if (!promoted) try {
-      bytes = await shell.readArchiveEntry(path, e.index, e.path);
-    } catch (err) {
-      const code = (err as { code?: string }).code;
-      const message = err instanceof Error ? err.message : String(err);
-      notify({ kind: code === 'refused' || code === 'unsupported' ? 'refused' : 'error', text: message }, { pane: pane() });
-      return;
-    }
-    const mtimeMs = e.mtime ? Date.parse(e.mtime) : Number.NaN;
-    const entry = promoted ?? holdEntry({ archive: path, name: e.path, index: e.index, bytes, mtimeMs: Number.isNaN(mtimeMs) ? null : mtimeMs });
-    const handle = appHandle();
-    const at = handle?.panes().panes.find((p) => p.host === paneHost);
-    if (!handle || !at) return;
-    intend(paneHost, entry.path, 'new');
-    // The entry's tab says what it is when it lands (document/open.ts): one notice for the one event.
-    await handle.panes().openIn(at.slot, entry.path);
+  function openEntry(e: ArchiveEntry): Promise<void> {
+    return openEntryInto({ shell, path, paneHost, embed: o.embed, pane, pooled: (index) => previewPool.pooled(index) }, e);
   }
 
   function cardPage(): HTMLElement {
@@ -1206,129 +972,26 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
         : null,
   });
 
-  const archiveCard: CardDef = {
-    id: 'contents',
-    title: () => 'Archive',
-    detail: () => `${n2(sums.files)} ${sums.files === 1 ? 'file' : 'files'}`,
-    relevant: () => true,
-    render(cardBody) {
-      const unpacked = sums.unknownSize && sums.unpacked === 0 ? 'not said' : shortSize(sums.unpacked);
-      const ratio = ratioWords(sums.unpacked, listing.size);
-      cardBody.append(factRow('format', listing.format), factRow('unpacked', ratio ? `${unpacked} · ${ratio}` : unpacked));
-      if (listing.format === 'zip' || listing.format === '7z' || listing.format === 'rar') cardBody.append(factRow('locked', sums.encrypted === 0 ? 'none of it' : `${n2(sums.encrypted)} ${sums.encrypted === 1 ? 'entry is' : 'entries are'} encrypted`));
-      if (listing.comment) cardBody.append(factRow('comment', listing.comment));
-      cardBody.append(factRow('extracted', 'never; an entry opens into memory on request'));
-      if (listing.truncated) cardBody.append(factRow('listed', listing.truncated));
-      const big = largestEntries(listing);
-      if (big.length === 0) return;
-      cardBody.append(el('p', 'marxy-card-sub', 'Largest'));
-      const list = el('div', 'marxy-arch-largest');
-      for (const e of big) {
-        const b = el('button', 'marxy-arch-big');
-        b.type = 'button';
-        b.title = spokenText(e.path);
-        const nm = el('span', 'marxy-arch-big-name');
-        setMarked(nm, basename(e.path));
-        b.append(nm, el('span', 'marxy-arch-big-size', shortSize(e.size ?? 0)));
-        b.addEventListener('click', () => {
-          const n = byIndex.get(e.index);
-          if (n) partsGoTo(idOf(n));
-        });
-        list.append(b);
-      }
-      cardBody.append(list);
+  const { contents: archiveCard, written, holds } = archiveCards({
+    listing,
+    sums,
+    lede,
+    readingOf: (e) => readings.readingOf(e),
+    care: () => readings.care(),
+    goToIndex: (index) => {
+      const n = byIndex.get(index);
+      if (n) partsGoTo(idOf(n));
     },
-  };
-
-  // Metadata's "Written in it": the archive's own comment.
-  const written: CardDef = {
-    id: 'frontmatter',
-    title: () => 'its comment',
-    relevant: () => listing.comment !== null,
-    render(body) {
-      if (listing.comment) body.append(factRow('Comment', listing.comment));
-    },
-  };
-
-  // Metadata's "It holds": files, folders, a count by kind of reading, and what needs care.
-  const holds: CardDef = {
-    id: 'notes',
-    title: () => 'by what each reads as',
-    relevant: () => true,
-    render(body) {
-      const groups = new Map<string, number>();
-      for (const e of listing.entries) {
-        if (e.kind === 'dir') continue;
-        const g = readingOf(e).group;
-        groups.set(g, (groups.get(g) ?? 0) + 1);
-      }
-      body.append(factRow('Files', n2(sums.files)), factRow('Folders', n2(lede.folders)));
-      for (const [g, count] of [...groups].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) body.append(factRow(g, n2(count)));
-      const careful = [...care.values()].filter((list) => list.some((c) => c.care !== 'encrypted')).length;
-      if (careful > 0) body.append(factRow('Need a careful look', n2(careful)));
-    },
-  };
+  });
 
   // ---- the cursor's parts -----------------------------------------------------------------------------------------
 
-  // The preview's parts spliced under its entry's unit, as a fenced part of a Markdown page is gone into:
-  // `l` on the entry goes in, `h` comes out, and an inner part's address is the entry's with its own after it.
-  const inner = new Map<string, PartUnit>();
-  const innerUp = new Map<string, PartUnit | null>();
-  let spliceFor: { readonly entry: string; readonly top: readonly PartUnit[] } | null = null;
-  let building = false;
-  let innerId: string | null = null;
-  let innerPainted: Element[] = [];
-
-  /** The preview's parts as `owner`'s children (null: the top level, a lone gzip's one file). */
-  function spliced(owner: PartUnit | null, ownerId: string): readonly PartUnit[] {
-    if (building || !embed || !shown_) return [];
-    const n = byIndex.get(shown_.index);
-    if (!n || idOf(n) !== ownerId) return [];
-    if (spliceFor?.entry === ownerId) return spliceFor.top;
-    inner.clear();
-    innerUp.clear();
-    const entry = n.entry!;
-    const prefix = `!/${n.path}`;
-    const wrap = (u: PartUnit, up: PartUnit | null): PartUnit => {
-      const w: Mutable<PartUnit> = {
-        id: `${ownerId}>${u.id}`,
-        label: u.label,
-        address: `${prefix}${u.address}`,
-        el: () => u.el(),
-        stored: () => u.stored(),
-        open: () => openEntry(entry),
-      };
-      inner.set(w.id, w);
-      innerUp.set(w.id, up);
-      const kids = (u.children ?? []).map((c) => wrap(c, w));
-      if (kids.length > 0) w.children = kids;
-      return w;
-    };
-    spliceFor = { entry: ownerId, top: embed.parts().map((u) => wrap(u, owner)) };
-    return spliceFor.top;
-  }
-
-  /** The entry's unit an inner part is held by, or the unit itself. */
-  function entryUnitOf(u: PartUnit): PartUnit | null {
-    let at: PartUnit | null = u;
-    while (at && inner.has(at.id)) at = innerUp.get(at.id) ?? null;
-    return at;
-  }
-
-  function markInner(head: PartUnit | null, run: readonly PartUnit[]): void {
-    for (const e of innerPainted) e.classList.remove('marxy-cursor', 'marxy-selected');
-    innerPainted = [];
-    innerId = head && inner.has(head.id) ? head.id : null;
-    for (const u of run) {
-      if (!inner.has(u.id)) continue;
-      const e = u.el();
-      if (!e) continue;
-      e.classList.add('marxy-selected');
-      if (u.id === head?.id) e.classList.add('marxy-cursor');
-      innerPainted.push(e);
-    }
-  }
+  // The preview's parts spliced under its entry's unit (viewers/archive-inner.ts).
+  const innerParts = createInnerParts({
+    shown: () => (embed && shown_ ? { node: byIndex.get(shown_.index), parts: () => embed!.parts() } : null),
+    idOf,
+    open: (e) => openEntry(e),
+  });
 
   /** The entries as the cursor's parts: every folder and file, folded or not; a folder holds its own. */
   let partsTree: PartTree | null = null;
@@ -1346,7 +1009,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
           address: `!/${k.path}`,
           get children() {
             if (k.dir) return kids.length > 0 ? kids : undefined;
-            const got = spliced(unit, kid);
+            const got = innerParts.spliced(unit, kid);
             return got.length > 0 ? got : undefined;
           },
           el: () => rowFor(kid),
@@ -1357,8 +1020,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
         return unit;
       });
     const units = level(top);
-    building = true;
-    const base = treeParts(units, {
+    const base = innerParts.building(() => treeParts(units, {
       readOnly: true,
       // The first row in view.
       start: () => {
@@ -1367,26 +1029,25 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
         const first = rows[listEl ? Math.floor(listEl.scrollTop / ROW_H) : 0];
         return (first ? partsTree?.find(idOf(first.node)) : null) ?? units[0] ?? null;
       },
-    });
-    building = false;
+    }));
     partsTree = {
       ...base,
-      find: (fid) => inner.get(fid) ?? base.find(fid),
-      parent: (u) => (inner.has(u.id) ? (innerUp.get(u.id) ?? null) : base.parent(u)),
+      find: (fid) => innerParts.get(fid) ?? base.find(fid),
+      parent: (u) => (innerParts.has(u.id) ? innerParts.up(u.id) : base.parent(u)),
       // A repaint or a click asks this, not el(): only a move unfolds a folder to reach its entry.
-      drawn: (u) => (sheet ? sheet.drawn(u.id) : drawnRows.get(u.id)) ?? (inner.has(u.id) ? u.el() : null),
+      drawn: (u) => (sheet ? sheet.drawn(u.id) : drawnRows.get(u.id)) ?? (innerParts.has(u.id) ? u.el() : null),
       mark(head, run) {
-        markInner(head, run);
-        const owner = head ? entryUnitOf(head) : null;
+        innerParts.markInner(head, run);
+        const owner = head ? innerParts.entryUnitOf(head) : null;
         headId = owner?.id ?? null;
         runIds = new Set(run.map((u) => u.id));
         for (const [rid, row] of drawnRows) {
           row.setAttribute('aria-selected', String(rid === headId));
           // Inside the preview, its entry's row stays picked out, the cursor being in the preview.
-          row.classList.toggle('marxy-cursor', rid === headId && innerId === null);
-          row.classList.toggle('marxy-selected', runIds.has(rid) || (rid === headId && innerId !== null));
+          row.classList.toggle('marxy-cursor', rid === headId && innerParts.innerId() === null);
+          row.classList.toggle('marxy-selected', runIds.has(rid) || (rid === headId && innerParts.innerId() !== null));
         }
-        sheet?.mark(headId, runIds, innerId !== null);
+        sheet?.mark(headId, runIds, innerParts.innerId() !== null);
         litCell();
         drawHead();
         wantPreview(headId ? (nodes.get(headId) ?? null) : null);
@@ -1406,13 +1067,13 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     const n = byIndex.get(0);
     const kid = n ? idOf(n) : '';
     return {
-      top: () => spliced(null, kid),
-      find: (fid) => inner.get(fid) ?? null,
-      parent: (u) => innerUp.get(u.id) ?? null,
-      start: () => spliced(null, kid)[0] ?? null,
+      top: () => innerParts.spliced(null, kid),
+      find: (fid) => innerParts.get(fid) ?? null,
+      parent: (u) => innerParts.up(u.id),
+      start: () => innerParts.spliced(null, kid)[0] ?? null,
       readOnly: true,
       drawn: (u) => u.el(),
-      mark: (head, run) => markInner(head, run),
+      mark: (head, run) => innerParts.markInner(head, run),
     };
   }
   /** The row of `rid` on the page, its folders unfolded first and the list scrolled to it; null when it is not drawn. */
@@ -1481,7 +1142,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
       observer?.disconnect();
       observer = null;
       if (frame) cancelAnimationFrame(frame);
-      if (flushTimer) clearTimeout(flushTimer);
+      readings.destroy();
       if (previewTimer) clearTimeout(previewTimer);
       // A preview still being made stops at its next look: its entry is let go just below.
       previewGen++;
@@ -1492,9 +1153,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
       sheet = null;
       dropFolder();
       releasePreviews({ archive: path });
-      for (const url of urls) URL.revokeObjectURL(url);
-      urls.clear();
-      pictures.clear();
+      pictures.destroy();
       hex?.destroy();
       hex = null;
       host = null;
