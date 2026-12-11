@@ -137,17 +137,6 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
     layer.append(m);
   }
 
-  // A long page is laid out in steps, and the step that finishes the mount can move no edge a ResizeObserver hears (the
-  // page's height is held by placeholders): draw once more when the mount is complete, so no tick keeps the place it had
-  // while the page was part-mounted.
-  let watched: unknown = null;
-  function drawWhenComplete(): void {
-    const store = pane.content.store();
-    if (store === null || watched === store) return;
-    watched = store;
-    void pane.view.contentComplete().then(() => later(true), () => {});
-  }
-
   function draw(): void {
     el.hidden = !shownIn();
     pane.host.toggleAttribute('data-marxy-spine', !el.hidden);
@@ -156,7 +145,6 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
     if (el.hidden) return;
     const g = geometry();
     const frac = (byte: number): number => spineFraction(g, byte);
-    if (g.mountedBytes < g.totalBytes) drawWhenComplete();
     // Past TICKS_MAX headings, one tick per pixel row of the spine, the outermost heading's: a page of ten thousand drew
     // ten thousand nodes, and laying them out and taking them away again held the window for half a second.
     const rows = Math.max(1, Math.round(el.clientHeight || 1000));
