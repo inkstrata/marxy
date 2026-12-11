@@ -5,7 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
-import { idle } from './support/kit.mjs';
+import { elapsed, idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -148,7 +148,7 @@ test('] and [ walk the headings; g g and G go to the first and last part', async
     assert.deepEqual([c.kind, c.text], ['section', 'Plan']);
     // A lone g is a prefix that lapses: g, a pause, then j is just j.
     await keys(page, 'g');
-    await idle(page);
+    await elapsed(page, 1000);
     await keys(page, 'j');
     assert.equal((await cur(page)).text, 'The first paragraph of the plan.');
   });

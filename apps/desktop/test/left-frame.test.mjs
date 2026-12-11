@@ -5,7 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { drawerShows, frameNow, savedFrame, skip, withFrame } from './support/frame.mjs';
-import { idle } from './support/kit.mjs';
+import { elapsed, idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -81,7 +81,7 @@ test("a panel's name shows on hover after a rest, with its key and what it is fo
     assert.match((await tip()).text, /^Links .* Where its links lead, and what points here$/, 'the next button, at once');
     // Off the rail long enough, the tip waits again; a press hides it.
     await page.mouse.move(800, 400);
-    await idle(page);
+    await elapsed(page, 800);
     await page.hover('.marxy-rail .marxy-l-rb[data-marxy-left="search"]');
     await idle(page);
     assert.equal(await shownNow(), false, 'cold again after the pointer left the rail');

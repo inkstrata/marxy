@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { paneChordFor } from '../src/pane/keys.ts';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { idle, openBrowser, recordTiming, skip, WAIT_MS } from './support/kit.mjs';
+import { WAIT_MS, elapsed, idle, openBrowser, recordTiming, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -170,7 +170,7 @@ test('an outcome is held while the pointer is on it, and goes after it leaves', 
     await raise(page, { kind: 'done', text: 'Held by the pointer.' });
     const g = await geometry(page);
     await page.mouse.move((g.pill.left + g.pill.right) / 2, (g.pill.top + g.pill.bottom) / 2);
-    await idle(page);
+    await elapsed(page, 5000);
     assert.equal(await count(page), 1, 'still up after 5 s under the pointer');
     await page.mouse.move(5, 5);
     await gone(page);
@@ -181,7 +181,7 @@ test('an outcome is held while focus is in it, and goes after focus leaves', () 
     await raise(page, { kind: 'done', text: 'Held by focus.' });
     await page.keyboard.press('ControlOrMeta+Alt+n');
     await page.waitForFunction(() => document.activeElement?.classList.contains('marxy-notice'));
-    await idle(page);
+    await elapsed(page, 5000);
     assert.equal(await count(page), 1, 'still up after 5 s with focus in it');
     await page.evaluate(() => document.activeElement.blur());
     await gone(page);
@@ -257,7 +257,7 @@ test('the unsaved-changes decision floats, takes focus on its first button, and 
       assert.deepEqual(state.buttons.slice(-1), ['Dismiss']);
       assert.equal(state.focused, state.buttons[0], 'focus is on the first button, the safe one');
       // It does not fade.
-      await idle(page);
+      await elapsed(page, 4600);
       assert.equal(await count(page), 1);
       // Tab to the second button, Enter answers it.
       await page.keyboard.press('Tab');
@@ -373,7 +373,8 @@ test('per kind: a Note that fades goes at 4 s; a Note, a block, a refusal, an er
       await raise(page, input);
       const kind = await page.evaluate(() => document.querySelector('.marxy-notice').dataset.noticeKind);
       assert.equal(kind, input.kind, `${input.text}: the kind it was given`);
-      await idle(page);
+      if (stays) await elapsed(page, 4600);
+      else await page.waitForFunction(() => document.querySelector('.marxy-notice') === null, undefined, { timeout: WAIT_MS });
       assert.equal(await count(page), stays ? 1 : 0, `${input.kind} (${input.text}) ${stays ? 'stays' : 'fades'}`);
       await page.evaluate(() => document.querySelectorAll('.marxy-notice-dismiss').forEach((b) => b.click()));
       assert.equal(await count(page), 0);

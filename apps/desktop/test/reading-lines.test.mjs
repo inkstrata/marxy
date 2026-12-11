@@ -6,7 +6,7 @@ import { strict as assert } from 'node:assert';
 import { after, before, test as nodeTest } from 'node:test';
 import { closeHarness, harnessBase } from './support/two-pane.mjs';
 import { skip } from './support/frame.mjs';
-import { idle, openBrowser } from './support/kit.mjs';
+import { elapsed, idle, openBrowser } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
 let browser = null;
@@ -99,7 +99,7 @@ test('a 20 MB log opens as Lines, its rows near the screen only, each with its b
     assert.notEqual(marks.info, '700');
     assert.equal(marks.time, true);
     // Nothing has asked for the parse of the whole file: the page is drawn from the bytes.
-    await idle(page);
+    await elapsed(page, 1500);
     assert.equal(await page.evaluate(() => window.marxy.handle.panes().focused.content.store().parsed()), false);
     await toEnd(page);
     const end = await drawn(page);
@@ -198,7 +198,7 @@ test('a 6 MB plain .txt opens as Lines, no time marked, and is never parsed behi
     assert.equal(await page.textContent('.marxy-article .marxy-lines .marxy-reading-head'), 'Lines');
     assert.equal(await page.$('.marxy-article .marxy-lines-time'), null);
     await page.evaluate(() => window.marxy.handle.panes().focused.view.contentComplete());
-    await idle(page);
+    await elapsed(page, 2000);
     assert.equal(await page.evaluate(() => window.marxy.handle.panes().focused.content.store().parsed()), false);
   } finally {
     await page.close();

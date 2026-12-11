@@ -159,6 +159,22 @@ export function quiet(page, { root = '#doc', still = 30 } = {}) {
 }
 
 /**
+ * Waits until `ms` have passed on the page's own clock, polled on frames. Only for a timer the app itself runs (a fade at
+ * 4 s, a pointer's rest, a key sequence that lapses) when the test asserts that something has NOT happened yet or has
+ * not changed over that span; where a condition can be named, wait on it with `until`.
+ */
+export function elapsed(page, ms) {
+  return page.evaluate(
+    (ms) => new Promise((done) => {
+      const t0 = performance.now();
+      const tick = () => (performance.now() - t0 >= ms ? done() : requestAnimationFrame(tick));
+      requestAnimationFrame(tick);
+    }),
+    ms,
+  );
+}
+
+/**
  * Waits until the window stopped changing: nothing under `<body>` was added, removed or restyled for `still` frames.
  * For the step after an action that should change nothing (a key that is a no-op, a dismissed prompt), where no
  * condition can be named: whatever the app was going to do about it has been done.
