@@ -141,6 +141,27 @@ test('a 2 MB line of words is read as it was, the typesetter leaves it to the en
   }
 });
 
+test('a 2 MB line of words in a .txt opens as lines, with all the file\'s text in its one row', async () => {
+  const text = words(2 * MB);
+  const { browser, page, marks } = await openLong('/docs/line.txt', `${text}\n`);
+  try {
+    assert.ok(marks.includes('first_text'), marks.join());
+    await page.waitForFunction(() => document.querySelector('#doc .marxy-lines-row .marxy-lines-text')?.textContent.length > 0, null, { timeout: 60_000 });
+    const shown = await page.evaluate(() => ({
+      reading: document.querySelector('#doc [data-marxy-reading]')?.dataset.marxyReading,
+      rows: document.querySelectorAll('#doc .marxy-lines-row').length,
+      text: document.querySelector('#doc .marxy-lines-text').textContent,
+      paragraphs: document.querySelectorAll('#doc .marxy-prose').length,
+    }));
+    assert.equal(shown.reading, 'lines', 'a text file this long that the parse cannot cut is read as lines');
+    assert.equal(shown.paragraphs, 0);
+    assert.equal(shown.rows, 1);
+    assert.ok(shown.text.replaceAll('\u00a0', ' ') === text, 'the row holds the file\'s text, every character, in order');
+  } finally {
+    await browser.close();
+  }
+});
+
 test('a 2 MB one-line .py (the code path) still shows its first text at once, in Rendered', async () => {
   const { browser, page, ready } = await openLong('/docs/data.py', `data = [${Array.from({ length: 2 * MB / 4 }, (_, i) => i % 1000).join(', ').slice(0, 2 * MB)}]\n`);
   try {
