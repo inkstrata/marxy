@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 00:31 PT. Week of 2026-12-04.
+Updated Dec 11, 01:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #917 test(browser): third slice, 26 more browser test files wait on conditions
 - #913 test(browser): waits on conditions instead of sleeps in 33 browser test files
 - #915 refactor(scale): read crumb widths once and mark 24 bounded loops in typeset, find and frame
 **2026-12-10**
@@ -101,13 +102,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 2m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 12h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 1m ago
-- automation this week: 54% of the weekly limit
+- last usage reading: 30m ago
+- automation this week: 57% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
