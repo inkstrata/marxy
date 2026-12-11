@@ -114,7 +114,7 @@ outward from a guess (`firstPastFrom`).
 The model is the page's geometry table. Its DOM half is the mounted-set adapter (`view/mounted-set.ts`), one per
 rendered view, over a Markdown page (a reading, a derived view and plain text keep their own block lists):
 
-- **The only way in.** Blocks are mounted through `mountThrough(byte)` and `ensureMounted(from, to)`, which ask the
+- **The only way in.** Blocks are mounted through `mountThrough(byte)`, which asks the
   progressive mount for them; the view never asks the mount itself. The idle chunks the mount adds on its own and the
   blocks a reload replaces are heard through a MutationObserver on the article's children, and each element is matched
   to its record by the byte it starts at, so a record exists for every block, mounted or not, and one not yet mounted
@@ -128,11 +128,13 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   page as last shown. A reload builds the table again from the new parse, and a block the reload kept keeps its height.
 - **Readers ask it for a place.** The reader's place as the page stands (the view's `position` and `blockPosition`,
   which persistence, splits, live reload and the panels read) and putting a place back (`restore`) read the inner
-  blocks (a list's items, a quote's paragraphs) of the few top-level blocks around the reading line or the byte,
-  measured when asked: `near(y)` and `nearByte(byte)`. The table's heights only choose where
+  blocks (a list's items, a quote's paragraphs) around the reading line or the byte, measured when asked: `near(y)` and
+  `nearByte(byte)`. A long list or table is one top-level block, so its inner blocks are listed once per change to what
+  it holds (heard through a MutationObserver over the article's subtree that ignores type set inside them) and searched
+  by halving; a read measures a few dozen boxes however long the block is. The table's heights only choose where
   to look; the answer is read from the page, so a height still estimated costs a few more reads, never a wrong place.
   `onMoved` tells a reader who read a place in the frame before the table heard of that frame's layout, on the next
-  frame. The holds (a resize, a scroller moved between panes, a page set again, the landing anchor), Source's return, the
+  frame; it is there for the holds, and nothing subscribes to it yet. The holds (a resize, a scroller moved between panes, a page set again, the landing anchor), Source's return, the
   spine, crumbs and the outline mark still read the whole block list (`render/post.ts`, `buildBlocks`), which the view
   keeps beside the table: a hold reads the place the reader saw before a relayout, which that list still holds and the
   page no longer does, so it moves with a table that keeps the page as last seen.

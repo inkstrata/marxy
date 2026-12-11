@@ -165,6 +165,10 @@ export function buildBlocks(article: HTMLElement, map: NodeMap): BlockList {
  * document order, unmeasured: the whole page's block list is these, top-level block by top-level block. A position is
  * read from the few top-level blocks around one place (`view/mounted-set.ts`).
  */
+/** Whether `node` is or holds an element `innerBlocks` could count: what changes a block's inner blocks, unlike type set in it. */
+export const holdsBlocks = (node: globalThis.Node): boolean =>
+  node instanceof Element && (node.matches(BLOCK_CARRIERS) || node.querySelector(BLOCK_CARRIERS) !== null);
+
 export function innerBlocks(block: HTMLElement, map: NodeMap): HTMLElement[] {
   const found = [...block.querySelectorAll<HTMLElement>(BLOCK_CARRIERS)];
   const all = block.matches(BLOCK_CARRIERS) ? [block].concat(found) : found;

@@ -2,7 +2,7 @@
 // (`packages/core/src/position/byte-model.ts`), one record per top-level block of the parse, mounted or not, with its
 // height in grid units: an estimate by kind until a block is laid out, then a measurement this adapter feeds in.
 //
-// Blocks come into the page only through `mountThrough` and `ensureMounted`, which ask the progressive mount for them;
+// Blocks come into the page only through `mountThrough`, which asks the progressive mount for them;
 // the idle chunks the mount adds on its own and the blocks a reload replaces are heard through a MutationObserver on the
 // article's children, and each is matched to its record by the byte its element starts at. A ResizeObserver over the
 // mounted blocks reports the ones that changed size once a frame, after layout, so reading their tops in its callback
@@ -11,16 +11,19 @@
 // halving (`settleUnits` in core).
 //
 // Readers ask it for a place: `near(y)` and `nearByte(byte)` give the inner blocks (a list's items, a quote's paragraphs)
-// of the few top-level blocks around a place, measured when asked, which `currentPosition` and `scrollTopForPosition`
-// search exactly as they searched the whole page's block list. The table chooses where to look; the answer is read from
-// the page, so a height still estimated costs a few more reads, never a wrong place.
+// around a place, measured when asked, which `currentPosition` and `scrollTopForPosition` search exactly as they searched
+// the whole page's block list. The table chooses where to look; the answer is read from the page, so a height still
+// estimated costs a few more reads, never a wrong place. A long list or table is one top-level block: its inner blocks
+// are listed once per change to what it holds (a second MutationObserver, over the article's subtree, hears an element
+// that could be one come or go, not the type set inside them) and searched by halving, so a place read while scrolling
+// measures a few dozen boxes however long the block is.
 //
 // Out of the table: children with no byte range (notes in the margin are absolutely positioned children of the article,
 // anywhere down the page). While the article is not laid out (hidden for Source, a hidden tab) nothing is measured: the
 // table keeps the page as last shown, and showing it again reports every block whose size differs from then.
 
 import { byteModelOf, firstPastFrom, settleUnits, type ByteModel, type Document } from '@marxy/core';
-import { innerBlocks, type Block, type BlockList, type NodeMap } from '../render/post.ts';
+import { holdsBlocks, innerBlocks, type Block, type BlockList, type NodeMap } from '../render/post.ts';
 import type { ProgressiveMount } from '../render/progressive.ts';
 
 /** The Markdown page the article shows: its parse, and the map from an element to its node. */
@@ -57,6 +60,10 @@ export interface MountedSetStats {
   builds: number;
   /** Times readers were told the table moved. */
   told: number;
+  /** Places the table answered (`near`, `nearByte`). */
+  answers: number;
+  /** Times a top-level block's inner blocks were listed. */
+  listed: number;
 }
 
 export interface MountedSet {
@@ -69,8 +76,6 @@ export interface MountedSet {
   attach(mount: ProgressiveMount | null): void;
   /** Mounts every block up to the one holding `byte` and the screens below it. True when blocks came in. */
   mountThrough(byte: number): boolean;
-  /** Mounts every block up to record `to` and the screens below it. True when blocks came in. */
-  ensureMounted(from: number, to: number): boolean;
   /**
    * The inner blocks of the top-level blocks around `y` (relative to the article's top), tops relative to the article:
    * what `currentPosition` searches. Null when the table cannot answer (no Markdown page, the article not laid out).
@@ -78,20 +83,31 @@ export interface MountedSet {
   near(y: number): BlockList | null;
   /** The same around the block holding `byte`: what `scrollTopForPosition` searches. */
   nearByte(byte: number): BlockList | null;
-  /** `fn` is called on the next frame after the table moved, when something read a place from it since it last moved. */
+  /**
+   * `fn` is called on the next frame after the table moved, when something read a place from it since it last moved.
+   * For a reader that keeps a place it read (the holds, when they move onto the table); none subscribes yet.
+   */
   onMoved(fn: () => void): () => void;
   destroy(): void;
 }
 
 /** Top-level blocks a window reaches each way for one with inner blocks: past figures, rules and notes with none. */
 const REACH = 64;
+/** Inner blocks a window takes each side of the place, and from the end of a neighbouring block. */
+const SPAN = 8;
+
+/** A top-level block's inner blocks, in document order, and where each starts. */
+interface Inner {
+  readonly els: readonly HTMLElement[];
+  readonly starts: readonly number[];
+}
 
 export function createMountedSet(article: HTMLElement, opts: MountedSetOptions): MountedSet {
   const RO = opts.ResizeObserver ?? ResizeObserver;
   const MO = opts.MutationObserver ?? MutationObserver;
   const requestFrame = opts.requestFrame ?? ((fn) => requestAnimationFrame(fn));
   const cancelFrame = opts.cancelFrame ?? ((h) => cancelAnimationFrame(h));
-  const stats: MountedSetStats = { callbacks: 0, reads: 0, changed: 0, builds: 0, told: 0 };
+  const stats: MountedSetStats = { callbacks: 0, reads: 0, changed: 0, builds: 0, told: 0, answers: 0, listed: 0 };
 
   let ast: Document | null = null;
   let nodeMap: NodeMap = new Map();
@@ -111,6 +127,8 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   let readSinceMoved = false;
   let movedFrame: number | null = null;
   const listeners = new Set<() => void>();
+  /** Each top-level block's inner blocks, listed when first asked; forgotten when an element that could be one comes or goes. */
+  const innerOf = new Map<Node, Inner>();
 
   const laidOut = (el: Element): boolean => el.isConnected && el.getClientRects().length > 0;
 
@@ -134,6 +152,41 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
     syncPage();
     apply(records);
   });
+  const deep = new MO((records) => {
+    if (!destroyed) forget(records);
+  });
+
+  /** Forgets the inner blocks of the top-level blocks these changes reached. */
+  function forget(records: readonly MutationRecord[]): void {
+    if (innerOf.size === 0) return;
+    for (const r of records) {
+      if (r.target === article) {
+        for (const n of r.removedNodes) innerOf.delete(n);
+        continue;
+      }
+      // Type set in a block adds and removes spans and text: no inner block comes or goes.
+      if (r.type === 'childList' && !someHold(r.addedNodes) && !someHold(r.removedNodes)) continue;
+      let top: Node = r.target;
+      while (top.parentNode !== null && top.parentNode !== article) top = top.parentNode;
+      innerOf.delete(top);
+    }
+  }
+
+  function someHold(nodes: NodeList): boolean {
+    for (const n of nodes) if (holdsBlocks(n)) return true;
+    return false;
+  }
+
+  function innerList(el: HTMLElement): Inner {
+    let got = innerOf.get(el);
+    if (got === undefined) {
+      stats.listed += 1;
+      const els = innerBlocks(el, nodeMap);
+      got = { els, starts: els.map((e) => Number(e.getAttribute('data-marxy-s'))) };
+      innerOf.set(el, got);
+    }
+    return got;
+  }
 
   function observe(el: Element): void {
     if (observed.has(el)) return;
@@ -221,6 +274,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
     last = -1;
     lastStale = false;
     dirty.clear();
+    innerOf.clear();
     stats.builds += 1;
     if (!model) {
       for (const el of [...observed]) unobserve(el);
@@ -242,6 +296,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   function sync(): void {
     syncPage();
     apply(children.takeRecords());
+    forget(deep.takeRecords());
   }
 
   /** The bottom of the last element of record `i`, relative to the article. */
@@ -321,36 +376,68 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   }
 
   /**
-   * The inner blocks of `start` and of the top-level blocks around it: back to one with inner blocks, and on to one with
-   * inner blocks for which `enough` holds, at most `REACH` each way. Measured now, relative to the article.
+   * The inner blocks around index `at` of `start`'s (`SPAN` each side), measured now relative to the article. Where that
+   * reaches an end of `start`'s, the neighbouring top-level blocks lend theirs: back to the last one with inner blocks,
+   * its last `SPAN`; on to one whose first inner block `enough` holds for, the first `SPAN` of each, `REACH` at most.
    */
-  function windowAround(start: HTMLElement, enough: (first: HTMLElement) => boolean): BlockList {
-    const before: HTMLElement[][] = [];
-    for (let s = start.previousElementSibling, n = 0; s !== null && n < REACH; s = s.previousElementSibling, n++) {
+  function windowAround(start: HTMLElement, at: number, enough: (first: HTMLElement) => boolean): BlockList {
+    const own = innerList(start).els;
+    const lo = Math.max(0, at - SPAN);
+    const hi = Math.min(own.length, at + SPAN);
+    const before: (readonly HTMLElement[])[] = [];
+    for (let s = lo > 0 ? null : start.previousElementSibling, n = 0; s !== null && n < REACH; s = s.previousElementSibling, n++) {
       if (!(s instanceof HTMLElement)) continue;
-      const inner = innerBlocks(s, nodeMap);
-      before.push(inner);
+      const inner = innerList(s).els;
+      before.push(inner.slice(Math.max(0, inner.length - SPAN)));
       if (inner.length > 0) break;
     }
-    const after: HTMLElement[][] = [];
-    for (let s = start.nextElementSibling, n = 0; s !== null && n < REACH; s = s.nextElementSibling, n++) {
+    const after: (readonly HTMLElement[])[] = [];
+    for (let s = hi < own.length ? null : start.nextElementSibling, n = 0; s !== null && n < REACH; s = s.nextElementSibling, n++) {
       if (!(s instanceof HTMLElement)) continue;
-      const inner = innerBlocks(s, nodeMap);
-      after.push(inner);
+      const inner = innerList(s).els;
+      after.push(inner.slice(0, SPAN));
       if (inner.length > 0 && enough(inner[0]!)) break;
     }
     const origin = article.getBoundingClientRect().top;
     const out: Block[] = [];
     const take = (els: readonly HTMLElement[]): void => {
       for (const el of els) {
-        const rect = el.getBoundingClientRect(); // scale: the inner blocks of a few top-level blocks around one place
+        const rect = el.getBoundingClientRect(); // scale: at most a few times SPAN boxes around one place
         out.push({ el, start: Number(el.getAttribute('data-marxy-s')), top: rect.top - origin, height: rect.height });
       }
     };
     for (let i = before.length - 1; i >= 0; i--) take(before[i]!);
-    take(innerBlocks(start, nodeMap));
+    take(own.slice(lo, hi));
     for (const inner of after) take(inner);
+    stats.answers += 1;
     return out;
+  }
+
+  /** The first of `start`'s inner blocks whose top is below `y`, by halving: a few boxes read, however many it holds. */
+  function firstBelow(start: HTMLElement, y: number, origin: number): number {
+    const els = innerList(start).els;
+    let lo = 0;
+    let hi = els.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      // scale: a halving, the log of the block's inner blocks
+      if (els[mid]!.getBoundingClientRect().top - origin > y) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo;
+  }
+
+  /** The first of `start`'s inner blocks that starts past `byte`, by halving over where they start. */
+  function firstPast(start: HTMLElement, byte: number): number {
+    const starts = innerList(start).starts;
+    let lo = 0;
+    let hi = starts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (starts[mid]! > byte) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo;
   }
 
   function mountThrough(byte: number): boolean {
@@ -362,6 +449,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   }
 
   children.observe(article, { childList: true });
+  deep.observe(article, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
   resize.observe(article, { box: 'border-box' });
 
   return {
@@ -378,12 +466,6 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
       mount = next;
     },
     mountThrough,
-    ensureMounted(_from, to) {
-      sync();
-      if (!model || model.count === 0) return false;
-      // Blocks come in in order until the page is windowed: the range is in once its last record is.
-      return mountThrough(model.startByte(Math.min(Math.max(0, to), model.count - 1)));
-    },
     near(y) {
       if (!ready()) return null;
       const m = model!;
@@ -396,14 +478,14 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
       const at = Math.min(end, firstPastFrom(guess, end + 1, (i) => topPx(i + 1, origin) > y));
       const start = elementFor(at);
       if (!start) return null;
-      const blocks = windowAround(start, (first) => first.getBoundingClientRect().top - origin > y);
+      const blocks = windowAround(start, firstBelow(start, y, origin), (first) => first.getBoundingClientRect().top - origin > y);
       return blocks.length > 0 ? blocks : null;
     },
     nearByte(byte) {
       if (!ready()) return null;
       const start = elementFor(Math.min(lastNow(), model!.indexAtByte(byte)));
       if (!start) return null;
-      const blocks = windowAround(start, (first) => Number(first.getAttribute('data-marxy-s')) > byte);
+      const blocks = windowAround(start, firstPast(start, byte), (first) => Number(first.getAttribute('data-marxy-s')) > byte);
       return blocks.length > 0 ? blocks : null;
     },
     onMoved(fn) {
@@ -414,6 +496,8 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
       destroyed = true;
       resize.disconnect();
       children.disconnect();
+      deep.disconnect();
+      innerOf.clear();
       if (movedFrame !== null) cancelFrame(movedFrame);
       movedFrame = null;
       listeners.clear();

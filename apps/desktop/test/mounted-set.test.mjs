@@ -2,8 +2,10 @@
 // every mounted record's top in the table is the page's, in grid units; the reading position the view reads (from the
 // few blocks the table finds around the reading line) is the one a block list of the whole page gives; and the view
 // puts a place back where the whole list would. Also: an open that lands deep in a long page, notes in the margin, an
-// item that grows inside a list that does not, and a reader told the frame after the table moved. Counted reads, not
-// times. WebKit, over the shipped skeleton and the memory shell.
+// item that grows inside a list that does not, a reader told the frame after the table moved, and a place read inside
+// one long list costing the same at four times the items. Every place compared is checked to have come from the table,
+// not the whole list the view keeps beside it. Counted reads, and one growth in time. WebKit, over the shipped
+// skeleton and the memory shell.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
@@ -93,10 +95,14 @@ async function install(page) {
       const offset = window.__offset();
       const max = scroller.scrollHeight - scroller.clientHeight;
       const out = [];
+      // Every place read and put back below is the table's: one it could not answer would come from the whole list.
+      const asked = v.mountedSet().stats.answers;
+      let calls = 0;
       for (let k = 1; k <= steps && out.length < 8; k++) {
         scroller.scrollTop = Math.round((max * k) / (steps + 1));
         const want = currentPosition(scroller, whole, path, 'rendered', offset);
         const got = v.blockPosition(path, 'rendered');
+        calls += 1;
         if (want.byteOffset !== got.byteOffset || Math.abs(want.fraction - got.fraction) > 0.002 || Math.abs((want.lead ?? 0) - (got.lead ?? 0)) > 0.5) {
           out.push(`at ${scroller.scrollTop}: whole ${JSON.stringify(want)}, table ${JSON.stringify(got)}`);
           continue;
@@ -104,8 +110,11 @@ async function install(page) {
         const at = scroller.scrollTop;
         scroller.scrollTop = 0;
         v.restore(want);
+        calls += 1;
         if (Math.abs(scroller.scrollTop - at) > 1 && want.fraction > 0 && want.fraction < 1) out.push(`put back ${JSON.stringify(want)} at ${scroller.scrollTop}, was ${at}`);
       }
+      const answered = v.mountedSet().stats.answers - asked;
+      if (answered !== calls) out.push(`the table answered ${answered} of ${calls} places`);
       return out;
     };
   });
@@ -217,10 +226,14 @@ test('an open that lands deep in a long page mounts through the table and puts t
       const line = 0.4 * view.scroller.clientHeight + (view.scroller === document.documentElement ? 0 : view.scroller.getBoundingClientRect().top);
       const box = heading?.getBoundingClientRect();
       const i = table.indexAtByte(at);
+      const asked = set.stats.answers;
+      const position = view.blockPosition('/r/long.md', 'rendered').byteOffset;
+      view.restore({ path: '/r/long.md', byteOffset: at, fraction: 0, mode: 'rendered' });
       return {
         found: Boolean(heading),
         offLine: box ? Math.max(0, box.top - line, line - box.bottom) : null,
-        position: view.blockPosition('/r/long.md', 'rendered').byteOffset,
+        position,
+        answered: set.stats.answers - asked,
         records: table.count,
         mounted: table.record(i).mounted,
         recordOfHeading: heading ? set.recordOf(heading) : null,
@@ -233,7 +246,52 @@ test('an open that lands deep in a long page mounts through the table and puts t
     assert.ok(r.mounted, 'the table marks the landing block mounted');
     assert.ok(r.offLine !== null && r.offLine <= 30, `the landing block is ${r.offLine} px off the reading line`);
     assert.equal(r.position, at, 'the place read back is the landing block');
+    assert.equal(r.answered, 2, 'the table answered the place read and the place put back');
   });
+});
+
+test('a place read inside one long list measures a few items: the same time a call at 4,000 items as at 16,000', async (t) => {
+  const CALLS = 200;
+  const per = {};
+  for (const n of [4000, 16000]) {
+    const items = Array.from({ length: n }, (_, i) => `- Item ${i} of a long list, one block of the page.`).join('\n');
+    await withApp({ files: { '/r/list.md': `# A list\n\n${items}\n` }, open: ['/r/list.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+      await typesetIdle(page);
+      per[n] = await page.evaluate((CALLS) => {
+        const view = window.__marxyHandle.panes().panes[0].view;
+        const set = view.mountedSet();
+        const scroller = view.scroller;
+        const path = window.__marxyHandle.currentPath();
+        scroller.scrollTop = Math.round((scroller.scrollHeight - scroller.clientHeight) / 2);
+        // The first read lists the list's items, once for this version of it.
+        view.blockPosition(path, 'rendered');
+        const before = { answers: set.stats.answers, listed: set.stats.listed };
+        const seen = new Set();
+        const t0 = performance.now();
+        for (let k = 0; k < CALLS; k++) {
+          scroller.scrollTop += k % 2 === 0 ? 7 : -5;
+          seen.add(view.blockPosition(path, 'rendered').byteOffset);
+        }
+        const ms = (performance.now() - t0) / CALLS;
+        return {
+          ms,
+          answers: set.stats.answers - before.answers,
+          listed: set.stats.listed - before.listed,
+          places: seen.size,
+          items: document.querySelectorAll('#doc li').length,
+        };
+      }, CALLS);
+    });
+  }
+  t.diagnostic(`blockPosition inside one list: 4,000 items ${per[4000].ms.toFixed(3)} ms a call, 16,000 items ${per[16000].ms.toFixed(3)} ms a call`);
+  for (const n of [4000, 16000]) {
+    assert.equal(per[n].items, n, `the list has its ${n} items`);
+    assert.equal(per[n].answers, CALLS, `at ${n}, the table answered every place`);
+    assert.equal(per[n].listed, 0, `at ${n}, the items were listed once, not per call`);
+    assert.ok(per[n].places > 1, `at ${n}, the places read moved with the scroll`);
+  }
+  // Four times the items: a read bounded by the screen costs about the same; one per item would cost four times as much.
+  assert.ok(per[16000].ms <= 2 * per[4000].ms + 0.25, `4,000 items ${per[4000].ms.toFixed(3)} ms, 16,000 items ${per[16000].ms.toFixed(3)} ms a call`);
 });
 
 test('notes in the margin are kept out of the table, and the place on a long reference with notes is the place a whole list gives', async () => {
