@@ -22,6 +22,7 @@ import {
   spacingAppliedFailures,
   text200AppliedFailures,
 } from './probe-layout.mjs';
+import { capWait, closeWithin, Hung, retryOnHang } from './lib/hang.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const desktop = join(root, 'apps/desktop');
@@ -85,13 +86,21 @@ function phase(name) {
   phaseStart = now;
 }
 
-/** Run `task` over `items`, at most WORKERS in flight, results in input order so failures are stable. */
+/**
+ * Run `task` over `items`, at most WORKERS in flight, results in input order so failures are stable. A task whose
+ * render hung (renderCorpus's cap) runs once more from the start on a fresh page; a second hang is its failure line.
+ */
 async function pool(items, task) {
   const out = new Array(items.length);
   let next = 0;
+  const once = (item) =>
+    retryOnHang(() => task(item), { onHang: (e) => console.log(`hung render, run again on a fresh page: ${e.message}`) }).catch((e) => {
+      if (e instanceof Hung) return [`render hung twice: ${e.message}`];
+      throw e;
+    });
   await Promise.all(
     Array.from({ length: Math.min(WORKERS, items.length) }, async () => {
-      for (let i = next++; i < items.length; i = next++) out[i] = await task(items[i]);
+      for (let i = next++; i < items.length; i = next++) out[i] = await once(items[i]);
     }),
   );
   return out;
@@ -1175,7 +1184,7 @@ async function checkRoomInNarrowContainer(browser, css = defaultThemeCss()) {
     const spill = m.pre - m.main;
     return { spill, problems: spill > 0.5 ? [`code block spills ${spill.toFixed(1)}px past its 735px container (pre right ${m.pre.toFixed(1)}, container right ${m.main.toFixed(1)})`] : [] };
   } finally {
-    await page.close();
+    await closeWithin(page, 30_000);
   }
 }
 
@@ -1336,7 +1345,7 @@ async function splitSelftest(browser) {
       await page.setContent(craftedSplit({ width: viewport, ...opts }), { waitUntil: 'domcontentloaded' });
       return splitFailures(await page.evaluate(splitMeasureInPage), 'crafted');
     } finally {
-      await page.close();
+      await closeWithin(page, 30_000);
     }
   };
   const head = await run({});
@@ -1678,7 +1687,7 @@ async function selftest(browser, origin) {
       await page.setContent(c.ok, { waitUntil: 'domcontentloaded' });
       twin = await c.run(page);
     }
-    await page.close();
+    await closeWithin(page, 30_000);
     if (problems.length === 0) missed.push(c.name);
     if (twin.length) falseAlarms.push(`${c.name}: ${twin.join('; ')}`);
   }
@@ -1785,7 +1794,11 @@ async function renderCorpus(page, origin, source, opts) {
   const t0 = Date.now();
   let result;
   try {
-    result = await page.evaluate(async ({ source, opts }) => window.marxyGate.render(source, opts), { source, opts });
+    result = await capWait(
+      page.evaluate(async ({ source, opts }) => window.marxyGate.render(source, opts), { source, opts }),
+      RENDER_HANG_MS,
+      `${corpusNameOf(source)} ${opts.width}px at ${opts.size ?? 20} ${opts.variant}${opts.theme ? ' (theme)' : ''}`,
+    );
   } catch (e) {
     markTimeouts.note(e, `${corpusNameOf(source)} ${opts.width}px ${opts.variant}`);
     throw e;
@@ -1793,6 +1806,13 @@ async function renderCorpus(page, origin, source, opts) {
   reportRender(Date.now() - t0, source, opts);
   return result;
 }
+
+/**
+ * A render that has not answered in this long has hung, not slowed: the slowest page takes about 16 s on a hosted
+ * runner and the typeset wait inside the render gives up at 60 s, yet a hosted Windows WebKit page has sat
+ * unanswered for 12 to 34 minutes. The pool runs it once more on a fresh page.
+ */
+const RENDER_HANG_MS = 180_000;
 
 /** Slowness stays visible and never fails: the wait inside the render is a cap, not a budget. */
 function reportRender(ms, source, opts, log = console.log) {
@@ -1851,9 +1871,10 @@ async function clsCorpusPass(browser, harness, files, combos) {
       const result = await renderCorpus(page, harness.origin, source, opts);
       return fontWindowOffenders(result, { file, ...opts });
     } catch (e) {
+      if (e instanceof Hung) throw e;
       return [`${file} ${opts.width}×${opts.size} ${opts.variant}: marxyGate.render threw: ${e.message}`];
     } finally {
-      await page.close();
+      await closeWithin(page, 30_000);
     }
   });
   return new Set(found.flat());
@@ -1989,6 +2010,7 @@ async function main() {
           try {
             result = await renderCorpus(page, harness.origin, source, opts);
           } catch (e) {
+            if (e instanceof Hung) throw e;
             return [`${file} ${opts.width}×${opts.size} ${opts.variant}: marxyGate.render threw: ${e.message}`];
           }
           // --mechanical skips both baseline comparisons: the rag reference read and the screenshots.
@@ -2011,7 +2033,7 @@ async function main() {
           spent.checks += performance.now() - t1;
           return problems;
         } finally {
-          await page.close();
+          await closeWithin(page, 30_000);
         }
       });
       for (const problems of batched) fails.push(...problems);
@@ -2038,9 +2060,10 @@ async function main() {
           const problems = await checkContrast(page);
           return problems.map((p) => `${file} theme/${themeName} ${variant}: ${p}`);
         } catch (e) {
+          if (e instanceof Hung) throw e;
           return [`${file} theme/${themeName} ${variant}: marxyGate.render threw: ${e.message}`];
         } finally {
-          await page.close();
+          await closeWithin(page, 30_000);
         }
       });
       fails.push(...themeFails.flat());
@@ -2074,9 +2097,10 @@ async function main() {
           const problems = await checkNoHorizontalPageScroll(page);
           return problems.map((p) => `${file} ${mode.tag} ${variant}: ${p}`);
         } catch (e) {
+          if (e instanceof Hung) throw e;
           return [`${file} ${mode.tag} ${variant}: marxyGate.render threw: ${e.message}`];
         } finally {
-          await page.close();
+          await closeWithin(page, 30_000);
         }
       });
       fails.push(...reflowFails.flat());
@@ -2102,9 +2126,10 @@ async function main() {
         }
         return [];
       } catch (e) {
+        if (e instanceof Hung) throw e;
         return [`${file} ${cellId(o)}: ${e.message}`];
       } finally {
-        await page.close();
+        await closeWithin(page, 30_000);
       }
     });
     fails.push(...classicFails.flat());
@@ -2121,9 +2146,10 @@ async function main() {
           recordCases('noticeColumn', NOTICE_DOC, `${cellId({ width, size: 20, variant: 'dark' })}-source`, await checkNoticeInSource(page));
           return [];
         } catch (e) {
+          if (e instanceof Hung) throw e;
           return [`${NOTICE_DOC} ${width}px in Source: ${e.message}`];
         } finally {
-          await page.close();
+          await closeWithin(page, 30_000);
         }
       });
       fails.push(...inSource.flat());
@@ -2143,9 +2169,10 @@ async function main() {
         await renderCorpus(page, harness.origin, source, opts);
         return (await check(page)).map((p) => `${file} ${kind} ${width}px: ${p}`);
       } catch (e) {
+        if (e instanceof Hung) throw e;
         return [`${file} ${kind} ${width}px: marxyGate.render threw: ${e.message}`];
       } finally {
-        await page.close();
+        await closeWithin(page, 30_000);
       }
     });
     fails.push(...accessFails.flat());
