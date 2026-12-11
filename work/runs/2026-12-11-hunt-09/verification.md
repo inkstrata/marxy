@@ -603,3 +603,122 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S3 (agrees)
 - Fix hint: add `path` to the cache key in changesOfStore; test: edit, rename, assert the patch names the new path
 - Checked by: verifier J, 2026-12-11
+
+### CPY-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CPY/export.verify.mjs (output export.verify.out), my own file: Export's `partHtml` for the row `r | s` returns `<tr>\n<td>r</td>\n<td>s</td>\n</tr>` and for `8. eight` returns `<li>eight</li>`, no `table`/`ol`; run through DOMParser the row becomes bare text `\nr\ns\n` (cells gone) and the item stays a bare `li` with no `start`. Cause as named: page.ts:64-70 builds the range around the inner run and copy-text.ts:54 replaces the range's own container with the fragment root. export.ts:331 passes the selection's part straight in
+- Severity: S3 (agrees)
+- Fix hint: in partHtml wrap an innerRun result in its container's shallow clone (ol with start, table/tbody); test: Export a part (row or item) as a web page and assert the saved html has the container
+- Checked by: verifier M, 2026-12-11
+
+### CPY-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CPY/pdfmd.verify.mts (output pdfmd.verify.out), my own texts through core's `pdfMarkdown` then `parseMarkdown`: `Amount owed\n-----------\n$40` parses as heading + paragraph, a four-space-indented line as codeBlock, `a | b\n--|--\n1 | 2` as table. `asMarkdownLine` (core/viewer/pdf.ts:248-251) escapes only `\ ` * _ [ ] < >` and a leading marker. Entities (`&copy;`) not shown to differ by node type; read from the code, the `&` is not escaped. Function level; the viewer passes page texts straight in (viewers/pdf.ts:811)
+- Severity: S3 (agrees)
+- Fix hint: escape `&`, and a line made only of `=`/`-` or `|`/`-` runs, and indent by escaping the first space (or `&#32;`); test: pdfMarkdown then parseMarkdown yields only paragraphs for such lines
+- Checked by: verifier M, 2026-12-11
+
+### CPY-05 verdict
+- Verdict: PLAUSIBLE
+- Proof: code read on this commit: viewers/pdf.ts:778-782 `allText` is `(await textOf(i).catch(() => null))?.text ?? ''`, so a rejected `getPage`/`getTextContent` gives `''`, and `build()` for Plain text and Markdown (lines 802-814) then joins it as an empty page with no word; a scan with no text layer gives the same `''`. Not driven: needs a PDF whose text read rejects for one page (a damaged page-tree entry), which I have no file for. A real one, or a test with a stubbed `doc.getPage` that rejects for page 2, would drive it
+- Severity: S3 (was S2; it needs a damaged file, and the data left out was unreadable anyway; the fault is only the silence)
+- Fix hint: let `allText` collect failed page numbers and have `build` throw or append "page N could not be read"
+- Checked by: verifier M, 2026-12-11
+
+### CPY-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CPY/export.verify.mjs (output export.verify.out), my own file: after Mod+... `z` on `## Secret` its two paragraphs are `display: none`; over a range from `Lead.` to `Tail.` the browser's `Selection.toString()` omits them, while `textFromRange` returns "Secret\nHidden one.\nHidden two.\nAfter", `htmlFromRange` contains "Hidden one", and `partText` (Export, Plain text) includes it though `partHtml(... 'shown')` leaves it out. Copy functions called in the page, not through Mod+C (commands/copy-text.ts calls the same function)
+- Severity: S2 (agrees)
+- Fix hint: have `textFromFragment`/`clean` skip `.marxy-fold-out` and `.marxy-focus-out`, and `partText` honour the panel's folds choice; test: fold a section, select across it, Copy, assert the clipboard lacks its text
+- Checked by: verifier M, 2026-12-11
+
+### CPY-07 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CPY/log.verify.mjs (output log.verify.out), my own 30-line log with one ERROR, filtered to Error with real keys: the page holds 2 `.marxy-log-hidden-text` elements and shows 4 lines, yet `partText` has 29 INFO lines, `partHtml` 29, `textFromRange` over the article 29 and `htmlFromRange` 29. So Export (Plain text, web page) writes what the page hides, against log-view.ts:12-15 ("a copy reads the bytes and drops the wrapped runs"); `SKIP` (copy-text.ts:6) names `marxy-log-hidden-run` only. The Copy-as-Rich text/HTML split (copy-as.ts:95-99) is code reading, not driven
+- Severity: S3 (agrees)
+- Fix hint: skip `marxy-log-hidden-text`/`-piece` in `textFromFragment` and `clean`, or route partText/partHtml through `codeRunSourceText`; test: filter a log, Export Plain text, assert only shown lines
+- Checked by: verifier M, 2026-12-11
+
+### CPY-08 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CPY/export.verify.mjs (output export.verify.out), my own 2x2 table: `partText` over the table is "\nx\ny\n\n\n\n\np\nq\n\n\nr\ns\n" (a cell a line, blank lines between rows), `textFromRange` over a wider range the same, while the browser's `Selection.toString()` of that range reads "x\ty\np\tq\nr\ts". Cause as named: `textFromFragment` joins text nodes with the markup whitespace. Mod+C itself not pressed; commands/copy-text.ts calls the same function
+- Severity: S3 (agrees)
+- Fix hint: in textFromFragment emit a tab between cells and one newline per row; test: select a table, Copy as plain text, expect tab-separated rows
+- Checked by: verifier M, 2026-12-11
+
+### CPY-09 verdict
+- Verdict: PLAUSIBLE
+- Proof: probes/CPY/targets.out (the catcher's, re-read; I did not re-run it) shows `copy-plain`/`copy-rich` give `=1+1\tx|y` and `<td>=1+1</td>` for a table inside a document, while copy-table.ts:3-5 guards the "spreadsheet payloads (TSV text, its HTML, CSV)". The payload is a whole block or document's text, not a table-copy form, so whether it counts as a spreadsheet payload is a judgement; docs/using-marxy.md:402 promises the guard only for CSV exports. No doc says plain/rich copy is unguarded. Whether Sheets/Excel evaluates a pasted HTML `<td>=...` cell was not driven (needs the app)
+- Severity: S3 (agrees; low)
+- Fix hint: decide the policy first: guard the table's cells in copy-rich's html half, or document that only the Copy table forms are guarded
+- Checked by: verifier M, 2026-12-11
+
+### CPY-10 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CPY/export.verify.mjs (output export.verify.out), my own file with a note cited twice and a second note: the whole-page `partHtml` ends `<p>Tail.</p>\n<li><p>Note A.</p><a href="#marxy-fnref-1">↩</a></li>\n<li>...` with no `ol` and no `hr` (`wholeHasOlFootnotes: false`), zero `id` attributes while hrefs `#marxy-fn-1`, `#marxy-fnref-1` stay, and the plain text ends `Note A.↩\nNote B.↩` with the reference read as `cites1 twice1 and2`. Cause is topBlocks (page.ts:28-33) taking the footnote `li`s as tops. The dead-link half is the same as HID-02 (ids dropped by `KEEP_ATTRIBUTES`); the missing list and rule are this finding's own cause, so not a duplicate
+- Severity: S2 (agrees)
+- Fix hint: have topBlocks (or partHtml) include the article's `hr` and `ol.marxy-footnotes` whole when no range is given; test: export a file with footnotes, assert an `ol` holds the notes
+- Checked by: verifier M, 2026-12-11
+
+### PRT-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out), my own planted notebook: md cell copies `# Title\\n",\n "\\n",\n "Body line...` (torn, with JSON escapes), `C` quotes it with #cell=1; the code cell beside it copies its whole object. Cause at reading-parts.ts:249-251 (hullOf of rendered blocks).
+- Severity: S2 wrong result
+- Fix hint: Give a Markdown cell the range of its whole cell object (as a code cell has), or decode the source strings to Markdown; not the hull of rendered blocks.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L3.verify.mjs/.out on the demo transcript, keys k l j: c copies the tail of line 2 (`{"type":"tool_use"...}]},"timestamp":...}`) plus all of line 3; bar `:2–3`. A planted transcript of another shape did not reach a block with the same keys (turn unit only, :2–4 whole turn), so the torn range shows only for blocks that pair across records.
+- Severity: S2 wrong result
+- Fix hint: Same cause as PRT-01: do not use hullOf as stored bytes for a block that spans records; use whole lines or the block's own value.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out), planted log: ERROR head copies only its line (bar :2), each of its 2 frames is its own 'entry' (:3 copies `    at f (x:1)`). codeUnits ignores log heads (reading-parts.ts:140-170). Blank-line entry not re-run; catcher's probe shows it.
+- Severity: S2 wrong result
+- Fix hint: In codeUnits for a log, group continuation lines under their head (use logHead/logRanks) so an entry is head plus continuations.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out), planted CRLF jsonl: c on record 3 = `{"r":"s"}\\r` (10 B), C = `> {"r":"s"}\\n> \\n`. Record range includes the CR.
+- Severity: S3 wrong result
+- Fix hint: Trim a trailing CR from a record's range as codeUnits does.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out), planted 3-file patch: middle hunk bar :4–9, c = hunk then `diff --git a/b b/b\\n--- a/b\\n+++ b/b\\n`, C ends with an empty quoted line. Next file's header lines are children of the previous hunk.
+- Severity: S2 wrong result
+- Fix hint: Close the open hunk at a `diff --git` line (and header lines) in codeUnits; trim the hunk's trailing newline.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out): on a log entry and a patch hunk and line the bar lists `x x-ray`, pressing x leaves .marxy-xray at 0 -> 0 with no notice. On notebook cell, JSON node and jsonl record the same key draws a box (0 -> 1).
+- Severity: S3 dead verb
+- Fix hint: Give code-piece units no xray, or make toggleXray draw for a line range.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-07 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out), planted csv with header id,tag,tag: second and third cells both read `v6.csv:3#tag` in the bar and in C's source line. Address built from header text at reading-parts.ts:225-240; id is by place.
+- Severity: S3 wrong address
+- Fix hint: Address a cell by column place (letter or number) or add the number to a repeated header; do not key by header text alone.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-08 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out): v pressed on a csv cell, log entry, patch hunk, json node and jsonl record changes nothing (hidden-element count and notices unchanged), no refusal notice; docs/keys.md:45 says v is for the part. Also no-op on the notebook cell and transcript turn I tried (hidden unchanged), which the catcher did not list.
+- Severity: S3 dead verb
+- Fix hint: Add a depths.focus branch to partsAware, or say why in a notice as z does.
+- Checked by: verifier L, 2026-12-11
+
+### PRT-09 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PRT/verify-L.verify.mjs (output verify-L.verify.out), planted minified {alpha,beta,delta}: both nodes read `v7.json:1`; c gives only the value (`{"g":2}`, `[3,4]`), C quotes it with source :1 and no key.
+- Severity: S3 wrong address
+- Fix hint: Address a node by its path (.beta, .delta[1]) and copy key and value, as the notebook uses #cell=N.
+- Checked by: verifier L, 2026-12-11
