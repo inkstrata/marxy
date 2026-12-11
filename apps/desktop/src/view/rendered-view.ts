@@ -493,7 +493,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * table kept around the reading line then (`look`), or the block list when it kept none (a reading, a derived view).
    * What a hold keeps when the layout has already changed under it: a width, a face, a pane opened or closed.
    */
-  const placeSeen = (path: string): HeldPosition => currentPosition(seen, mounted.seen() ?? shown?.blocks ?? [], path, 'rendered');
+  const placeSeen = (path: string): HeldPosition => placeNow(path, 'rendered');
   /**
    * Puts `p` back on the page as it stands now, from the blocks the geometry table finds around its byte (the block list
    * where it has none: a reading, a derived view).
