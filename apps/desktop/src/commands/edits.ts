@@ -68,7 +68,12 @@ async function stepHistory(store: DocumentStore | null, direction: 'undo' | 'red
     // Text typed in Source is part of the document's history: fold it in first, so undo takes it out
     // and the next fold cannot write it back over the result.
     if (appHandle()?.document() === store) await appHandle()?.foldSource();
-    await (direction === 'undo' ? store.undo() : store.redo());
+    const stepped = await (direction === 'undo' ? store.undo() : store.redo());
+    // Undo has run out short of the file's first change: say why, so the reader does not think it broke.
+    if (stepped && direction === 'undo') {
+      const now = store.snapshot();
+      if (!now.canUndo && now.historyTrimmed) notify({ kind: 'info', text: 'That was the oldest change Marxy kept. Earlier ones were let go to save memory, so undo goes no further.' });
+    }
   } catch (e) {
     await reportFailedChange(direction, e);
   }
