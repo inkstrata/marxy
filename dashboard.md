@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Dec 11, 00:30 PT. Week of 2026-12-04.
+Updated Dec 11, 00:31 PT. Week of 2026-12-04.
 
 ## Last runs
-- night: night-20261210-0030: queue 0 unstarted, ready rows 12, hunt yield n/a, stopped: queue empty after one top-up piece (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-night.md))
+- night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
 - day: day-20261210-0848: queue 0 unstarted, ready rows 12, hunt yield 0 confirmed, stopped: not allowed: owner is using this machine (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-day.md))
 - now: now-20261211-0316: queue 0 unstarted, ready rows 10, hunt yield 0 confirmed, stopped: queue empty, remaining rows blocked or large while ow... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
@@ -101,13 +101,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: pending, 2m ago
 - windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 0m ago
+- last usage reading: 1m ago
 - automation this week: 54% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
