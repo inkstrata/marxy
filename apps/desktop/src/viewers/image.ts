@@ -6,9 +6,9 @@
 // Source is the bytes: the hex view, or for an SVG its text. An image this system cannot draw falls to the file card.
 // The cursor's parts are the picture (`#picture`) and the Image card's facts (`#facts/size`).
 import { accountKey } from '../frame/account.ts';
-import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import { viewerOf } from '@marxy/core/src/kind/registry.ts';
-import { extensionOf, hex2 } from '@marxy/core/src/viewer/bytes.ts';
+import { hex2 } from '@marxy/core/src/viewer/bytes.ts';
 import { fitScale, gridShown, orientedSize, percent, pixelsSquare, readoutShown, stepZoom } from '@marxy/core/src/viewer/image.ts';
 import { svgScripts } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';

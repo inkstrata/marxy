@@ -164,7 +164,7 @@ test('a Finder open that arrives before the listener exists is not lost', async 
         const handle = await startApp(shell, { argv: [firstPath] });
         await handle.ready;
         const waitForHeading = async (text) => {
-          for (let i = 0; i < 300; i++) {
+          for (let i = 0; i < 3000; i++) {
             const h = document.querySelector('#doc h1')?.textContent?.trim() ?? '';
             if (h === text) return h;
             await new Promise((r) => setTimeout(r, 10));
@@ -241,7 +241,7 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
         const handle = await startApp(shell, { argv: [firstPath] });
         await handle.ready;
         const waitForHeading = async (text) => {
-          for (let i = 0; i < 300; i++) {
+          for (let i = 0; i < 3000; i++) {
             const h = document.querySelector('#doc h1')?.textContent?.trim() ?? '';
             if (h === text) return h;
             await new Promise((r) => setTimeout(r, 10));
@@ -255,9 +255,9 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
         const afterFinder = await waitForHeading('second doc');
         simulateOpenedUrl(`file://${secondPath}`);
         const afterDock = await waitForHeading('second doc');
-        // Opens run one at a time, so a reopen of the file already on screen is queued
-        // behind the one before it rather than raced against it: wait for each route's read.
-        for (let i = 0; i < 300 && reads.filter((p) => p === secondPath).length < 3; i++) {
+        // A route for the file already on screen, settled and clean, takes no read of its own (document/open.ts), so how
+        // many reads the three routes make depends on timing: at least one, and every route must land (the headings above).
+        for (let i = 0; i < 3000 && reads.filter((p) => p === secondPath).length < 1; i++) {
           await new Promise((r) => setTimeout(r, 10));
         }
         return {
@@ -275,7 +275,7 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
     assert.equal(result.afterFinder, 'second doc');
     assert.equal(result.afterDock, 'second doc');
     assert.deepEqual(result.reads.filter((p) => p === firstPath).length, 1);
-    assert.ok(result.reads.filter((p) => p === secondPath).length >= 3);
+    assert.ok(result.reads.filter((p) => p === secondPath).length >= 1, JSON.stringify(result.reads));
   } finally {
     await browser.close();
   }

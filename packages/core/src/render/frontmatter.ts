@@ -6,6 +6,7 @@ import type { Frontmatter, Source } from '../contracts/ast.ts';
 import { utf8Length } from '../util/count.ts';
 import type { ProvenanceNames } from '../sanitize/policy.ts';
 import { escapeAttribute, escapeText } from '../sanitize/escape.ts';
+import { linesOf } from '../util/text.ts';
 
 /** Display rows before the overflow line; matches the handbook default (not contract). */
 export const FRONTMATTER_HEAD_MAX_ROWS = 12;
@@ -50,7 +51,7 @@ function bracketDepth(line: string): number {
 
 /** Top-level keys only; nested body lines are kept verbatim for the mono face. */
 export function frontmatterRows(value: string): FrontmatterRow[] {
-  const lines = value.split(/\r\n|\r|\n/);
+  const lines = linesOf(value);
   // Where each line starts in `value`, its line ending counted as written.
   const starts: number[] = [];
   for (let n = 0, at = 0; n < lines.length; n++) {

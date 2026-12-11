@@ -1,23 +1,15 @@
-// The pure half of the page's geometry table: one record per top-level block, in document order, with its top and
-// height relative to the article. The table in the app (`apps/desktop/src/view/block-geometry.ts`) keeps the records
-// current from the browser's size notifications; what is here searches them and settles them after a change, given a
-// way to measure one block. No DOM, so every rule can be tested with numbers.
+// The pure half of the page's geometry table. The table itself is the byte model (`byte-model.ts`): one record per
+// top-level block of the parse, with its height in grid units. The mounted-set adapter in the app
+// (`apps/desktop/src/view/mounted-set.ts`) feeds it measurements of the blocks that are in the page; what is here
+// settles the model against the page after blocks changed size or margins moved, and searches by a place, given a way
+// to read one block's real top. No DOM, so every rule can be tested with numbers.
+import type { ByteModel } from './byte-model.ts';
 
 /** One top-level block's box: its top relative to the article and its border-box height, in CSS pixels. */
 export interface GeometryBox {
   readonly top: number;
   readonly height: number;
 }
-
-/** A record the table keeps. `measured` is false while the box is an estimate (the block was never laid out). */
-export interface GeometryRecord {
-  top: number;
-  height: number;
-  measured: boolean;
-}
-
-/** Two tops within half a pixel are the same: sub-pixel layout gives fractions that wander by less. */
-const same = (a: number, b: number): boolean => Math.abs(a - b) <= 0.5;
 
 /**
  * The first record whose bottom is below `y`, as `blockIndexAtReadingLine` searches the block list; the last record
@@ -72,97 +64,124 @@ export function recordWindow(count: number, at: number, hasInner: (i: number) =>
   return [Math.max(0, lo), Math.min(count - 1, hi)];
 }
 
-/** What settling cost and changed: boxes read, and records whose top or height changed. */
-export interface SettleResult {
-  readonly reads: number;
-  readonly moved: number;
+/**
+ * The first index in `[0, count)` for which `past(i)` holds, or `count` when none does; `past` must be false and then
+ * true along the indices (a block's bottom is below a line from some block on). Searched outward from `guess` in
+ * doubling steps and then by halving, so a good guess costs two or three calls and a bad one about twice the log of
+ * how far off it was, never one call per index.
+ */
+export function firstPastFrom(guess: number, count: number, past: (i: number) => boolean): number {
+  if (count <= 0) return 0;
+  const at = Math.min(Math.max(0, guess), count - 1);
+  // `lo` is known not past (or -1), `hi` known past (or `count`).
+  let lo: number;
+  let hi: number;
+  if (past(at)) {
+    hi = at;
+    let step = 1;
+    lo = at - 1;
+    while (lo >= 0 && past(lo)) {
+      hi = lo;
+      step *= 2;
+      lo = hi - step;
+    }
+    lo = Math.max(-1, lo);
+  } else {
+    lo = at;
+    let step = 1;
+    hi = at + 1;
+    while (hi < count && !past(hi)) {
+      lo = hi;
+      step *= 2;
+      hi = lo + step;
+    }
+    hi = Math.min(count, hi);
+  }
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (past(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
+/** What settling read and changed. */
+export interface SettleResult {
+  /** Tops read from the page. */
+  readonly reads: number;
+  /** Records whose height in units changed. */
+  readonly changed: number;
+  /** Whether it gave up halving and measured every record up to `last` in one pass. */
+  readonly whole: boolean;
+}
+
+/** Halvings tried before settling measures every record up to the last one in one pass. */
+const MAX_FIXES = 32;
+
 /**
- * Brings the records up to date with the page after the browser reported some blocks changed size. `dirty(i)` is
- * true for a record that changed size or is new; it is measured. The records between two dirty ones (a run) kept
- * their size, so they all moved by one amount, read from the run's first record. That is checked at the run's last
- * record: a margin that changed without any size changing (a theme rule, a block taken out) moves part of a run, and
- * where the two ends disagree the first record that moved differently is found by halving and the rest settled
- * again. About two reads a run, and a few more for each margin change inside it.
+ * Brings the model's heights up to date with the page, for the records `0..last` that are in it.
  *
- * `measure(i)` is the block's live box, or null when it is not laid out (display: none): such a record takes the
- * bottom of the one before it and a height of 0, and counts as having moved with its run.
+ * `topAt(i)` is the real top of record `i` in whole grid units, from the first record's top: for a record with
+ * nothing drawn it is the next drawn record's, and `topAt(last + 1)` is where the last record ends. Each record's height
+ * is set to `topAt(i + 1) - topAt(i)`: a difference of whole-unit tops, so the heights above any record add up to its
+ * top in units exactly and no rounding piles up down a long page. A height set moves every record after it with no work
+ * of its own (the model's prefix sums).
+ *
+ * `dirty` are the records reported changed (a size report, a block that came in): measured first, top to bottom. A
+ * margin that changed with no block changing size moves part of the page with no report, so the top of each reported
+ * record, read to measure it, and the end of the page are checked against the model first; where one disagrees, the
+ * first record the model puts somewhere else is found by halving and the height before it set, which moves every
+ * record below it at once. Two such changes that cancel out leave the end agreeing, and the next report below them
+ * finds them. Each top is read once per call; about one read for the end, and twice the log of the page's length for
+ * each margin change; past `MAX_FIXES` of those (a theme change, a new grid unit) one pass over every record.
  */
-export function settleRecords(
-  records: readonly GeometryRecord[],
-  dirty: (i: number) => boolean,
-  measure: (i: number) => GeometryBox | null,
-): SettleResult {
+export function settleUnits(model: ByteModel, dirty: Iterable<number>, topAt: (i: number) => number, last: number): SettleResult {
   let reads = 0;
-  let moved = 0;
-  const n = records.length;
-  const read = (i: number): GeometryBox | null => {
-    reads += 1;
-    return measure(i);
+  let changed = 0;
+  const end = Math.min(last, model.count - 1);
+  if (end < 0) return { reads, changed, whole: false };
+  // Nothing is written to the page while settling: a top read once holds for the whole call.
+  const seen = new Map<number, number>();
+  const read = (i: number): number => {
+    let top = seen.get(i);
+    if (top === undefined) {
+      reads += 1;
+      top = topAt(i);
+      seen.set(i, top);
+    }
+    return top;
   };
-  const assign = (i: number, box: GeometryBox): void => {
-    const r = records[i]!;
-    if (!r.measured || !same(r.top, box.top) || !same(r.height, box.height)) moved += 1;
-    r.top = box.top;
-    r.height = box.height;
-    r.measured = true;
+  const set = (i: number, units: number): void => {
+    const r = model.record(i);
+    const next = Math.max(0, Math.round(units));
+    if (!r.measured || r.units !== next) changed += 1;
+    model.measure(i, next);
   };
-  const shift = (from: number, to: number, dy: number): void => {
-    if (dy === 0) return;
-    for (let i = from; i <= to; i++) records[i]!.top += dy;
-    if (!same(dy, 0)) moved += to - from + 1;
-  };
-  /** How far record i moved, or null when it is not laid out and so says nothing. */
-  const deltaAt = (i: number): number | null => {
-    const box = read(i);
-    if (box === null) return null;
-    const d = box.top - records[i]!.top;
-    // An endpoint read is a measurement: keep it whole (its height cannot have changed unreported, but it costs nothing).
-    records[i]!.height = box.height;
-    return d;
-  };
-  const settleRun = (a: number, b: number): void => {
-    while (a <= b) {
-      const d = deltaAt(a) ?? 0;
-      if (a === b) {
-        shift(a, a, d);
-        return;
-      }
-      const db = deltaAt(b);
-      if (db === null || same(d, db)) {
-        shift(a, b, d);
-        return;
-      }
-      // Record `lo` moved by `d`, record `hi` did not: the first that moved otherwise lies in (lo, hi].
-      let lo = a;
-      let hi = b;
+  let fixes = 0;
+  /** Makes the model's top of `p` the page's, by halving above it; false when it gave up for a whole pass. */
+  const agreeAt = (p: number): boolean => {
+    for (;;) {
+      if (model.topUnits(p) === read(p)) return true;
+      if (fixes++ >= MAX_FIXES) return false;
+      // Record 0 is where the tops are counted from: it agrees. Find a boundary `b` that disagrees with the one before agreeing.
+      let lo = 0;
+      let hi = p;
       while (hi - lo > 1) {
         const mid = (lo + hi) >> 1;
-        const dm = deltaAt(mid);
-        if (dm === null || same(dm, d)) lo = mid;
+        if (model.topUnits(mid) === read(mid)) lo = mid;
         else hi = mid;
       }
-      shift(a, lo, d);
-      a = hi;
+      set(hi - 1, read(hi) - read(hi - 1));
     }
   };
-  let i = 0;
-  while (i < n) {
-    if (dirty(i)) {
-      const box = read(i);
-      if (box !== null) assign(i, box);
-      else {
-        const prev = i > 0 ? records[i - 1]! : null;
-        assign(i, { top: prev ? prev.top + prev.height : 0, height: 0 });
-      }
-      i += 1;
-      continue;
-    }
-    let j = i;
-    while (j + 1 < n && !dirty(j + 1)) j += 1;
-    settleRun(i, j);
-    i = j + 1;
+  let agrees = true;
+  const order = [...dirty].filter((i) => i >= 0 && i <= end).sort((a, b) => a - b);
+  for (const i of order) {
+    if (!(agrees = agreeAt(i))) break;
+    set(i, read(i + 1) - read(i));
   }
-  return { reads, moved };
+  if (agrees && agreeAt(end + 1)) return { reads, changed, whole: false };
+  // scale: once per page change no halving could follow (a new grid unit, a theme); bounded by the records in the page
+  for (let i = 0; i <= end; i++) set(i, read(i + 1) - read(i));
+  return { reads, changed, whole: true };
 }

@@ -238,6 +238,7 @@ function createFiller(d: TileDeps, root: HTMLElement | null): Filler {
 
   function pumpWhole(): void {
     while (alive && wholeRunning < WHOLE_AT_ONCE && wholeQueue.length > 0) {
+      // scale: at most TILES_LIVE tiles are ever queued and two are taken a call
       const t = wholeQueue.shift()!;
       const gen = t.gen;
       wholeRunning++;
