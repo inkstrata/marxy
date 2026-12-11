@@ -54,3 +54,56 @@ the open is asked) and PGS-01 (`probes/PGS/pgs01.verify.out`: the field's text i
 | Round | Axes | Findings | Found by one axis alone (confirmed or plausible) |
 | --- | --- | --- | --- |
 | 1 | 5 | 28 | 26 |
+
+## Round 2: catch
+
+The planner, sent again with round 1's yield, extended the two S1 causes (ASK from UNS-01, IDN from PGS-01), the two
+richest areas (FMT from VWR's format code, ANC from PGS's following) and UNS's other side (UNF). KEPT was still out.
+
+| Axis | Findings | S1 | S2 | S3 | Tool calls | Not reached |
+| --- | --- | --- | --- | --- | --- | --- |
+| ASK | 6 | 2 | 3 | 1 | 55 | Places `removePlace` against a concurrent add, `narrow.ts` restore over Source typing, `resolveConflict` "mine" |
+| ANC | 6 | 1 | 3 | 2 | 62 | notes by address on removed cells or pages, Rust-side write failures, `Y` on closed documents |
+| FMT | 5 | 0 | 3 | 2 | 11 | `formats.rs` (xls, ods), `csvField` quoting, Japanese era codes |
+| UNF | 6 | 0 | 1 | 5 | 46 | search result dirty mark, the Changes page live while typing, Show rendered with unfolded text |
+| IDN | 5 | 0 | 3 | 2 | 57 | Places `st.sel` never pruned, Outline drag-drop over a stale `dragover` |
+
+Clean under the lenses: `store.reload` re-asks at commit; `save.ts` and `save-as-guard.ts` have no await between the
+fold and the snapshot; the quit walk re-checks after Save; staging into a store whose unfocused pane has unfolded Source
+keeps the typing apart; narrowing folds first; percent, currency tags, AM/PM, colour sections, hidden sections, literals;
+`followLines` under a 20k random-edit fuzz; fold mapping across swaps; Search replace following an edit above it; tab row
+close, show and drag by id.
+
+## Round 2: verify
+
+Eight Sonnet verifiers, none a catcher: H (FMT), I (ASK-01), J (ASK-04), K (ASK-02, 03, 05, 06), L (ANC-03), M (ANC-01,
+02, 04 to 06), N (UNF), O (IDN). ASK-01 and ASK-04 are UNS-01's cause through two other entries (Read as's reread, an
+outside rename's follow), both reproduced with real keys; one guard at landing, before `teardownDocument` (`open.ts:725`),
+covers all three, and each entry needs its own test. ANC-02 is IDN-01. ASK-06 not reproduced (Stage's minimal splice
+carries typing across). UNF-05 plausible (the Places tick could not be driven). IDN-03 raised to S2 (a `d` after the
+rebuild does remove a piece). The orchestrator read the one new S1 proof itself: ANC-03 (`probes/ANC/anc3.verify.out`: three
+notes stacked by one delete; a click on the margin box and leaving, Escape or Ctrl+Enter leaves one, twice each).
+
+Probe pictures (`*.png`) written by catchers were removed: the run folder keeps text only.
+
+| Axis | Round | Findings | Confirmed | Plausible | Alone | Shared | Dup. of known | Dup. of another axis | Not reproduced, by design, no verdict | Precision |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| VWR · viewers for small files, the half hunt 06 did not reach | 1 | 10 | 9 | 0 | 9 | 0 | 1 | 0 | 0 | 90% |
+| PGS · notes, the tray and the reply page as kits and `marxy:` pages | 1 | 7 | 7 | 0 | 7 | 0 | 0 | 0 | 0 | 100% |
+| UNF · every form of unsaved is honoured wherever "unsaved" is decided | 2 | 6 | 5 | 1 | 6 | 0 | 0 | 0 | 0 | 100% |
+| ANC · what is pinned to lines, through a delete, undo and an outside change | 2 | 6 | 5 | 0 | 5 | 0 | 0 | 1 | 0 | 83% |
+| EMP · empty, tiny and unterminated files everywhere | 1 | 5 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 100% |
+| FMT · the rest of the sheet's number and date formats | 2 | 5 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 100% |
+| IDN · an object held across a pass that replaces it | 2 | 5 | 5 | 0 | 4 | 1 | 0 | 0 | 0 | 100% |
+| ASK · a check made when an action is asked, acted on when it lands | 2 | 6 | 3 | 0 | 3 | 0 | 0 | 2 | 1 | 50% |
+| UND · many scattered edits, undo and redo to the end, then an outside change | 1 | 4 | 2 | 1 | 3 | 0 | 0 | 0 | 1 | 75% |
+| UNS · unsaved work is never dropped, whatever takes the document away | 1 | 2 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 100% |
+
+| Round | Axes | Findings | Found by one axis alone (confirmed or plausible) |
+| --- | --- | --- | --- |
+| 1 | 5 | 28 | 25 |
+| 2 | 5 | 28 | 23 |
+
+Overlaps (one finding, several axes):
+- UNS-01: also ASK
+- IDN-01: also ANC

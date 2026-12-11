@@ -1,0 +1,12 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/IDN/idn1.verify.mjs"
+IDN-01 pieces ["Two.:","One.:NOTE FOR TWO","Three.:","Four.:"]
+IDN-02 after 1st Up ["One.:","Two.:","Three.:n3","Four.:"]
+IDN-02 after 2nd Up ["One.:","Three.:n3","Two.:","Four.:"]
+IDN-03 active marxy-piece
+IDN-03 pieces after typing cd ["One.:","Three.:","Four.:","Five.:"]
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/IDN/idn1.verify.mjs"
+IDN-01 pieces ["Two.:","One.:NOTE FOR TWO","Three.:","Four.:"]
+IDN-02 after 1st Up ["One.:","Two.:","Three.:n3","Four.:"]
+IDN-02 after 2nd Up ["One.:","Three.:n3","Two.:","Four.:"]
+IDN-03 active marxy-piece
+IDN-03 pieces after typing cd ["One.:","Three.:","Four.:","Five.:"]

@@ -1,0 +1,6 @@
+start h:same-3 body one,body two,body three
+after Alt+Up 1 cursor h:same-3 order body one,body three,body two
+after Alt+Up 2 cursor h:same-3 order body one,body two,body three
+start h:same-3 body one,body two,body three
+after Alt+Up 1 cursor h:same-3 order body one,body three,body two
+after Alt+Up 2 cursor h:same-3 order body one,body two,body three

@@ -320,3 +320,311 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probes/EMP/ws.mjs, output probes/EMP/ws.out (text and article heights per extension)
 - Confidence: high
 - Found by: catcher EMP, 2026-12-10
+
+### IDN-01 · A note typed on a tray piece in the Notes panel lands on the wrong piece when the tray changed meanwhile
+- Severity: S2 wrong result
+- Domain: notes panel, tray
+- Where: apps/desktop/src/left/panels/notes.ts:84 (`keepEdit`, the `piece` branch calls `notePiece(e.i, ...)`), :171 (`edit(ctx, { kind: 'piece', i }, ...)`), apps/desktop/src/tray/tray.ts:46 (`notePiece` by index)
+- Repro: collect four pieces (One., Two., Three., Four.) with `y`; open Notes; cursor on the third tray row; `e`; type "MY NOTE FOR THREE"; before Enter, remove the first piece (the tray page's Remove or `d`, or a Collect from another file); Enter
+- Expected: the note is kept on Three., the piece it was written for
+- Actual: the field still says "Note on piece 3" and Enter writes the note onto Four. (index 2 of the shortened tray); nothing says which piece took it. A piece removed past the index makes `notePiece` return silently
+- Evidence: probe probes/IDN/idn1.mjs (shots, output: pieces after Enter ["Two.:","Three.:","Four.:MY NOTE FOR THREE"]). The edit holds `{kind:'piece', i}` across the rebuild that `onTray` triggers; it is the piece twin of PGS-01 (the note kind is excluded from this axis, the piece kind is not)
+- Confidence: high
+- Found by: catcher IDN, 2026-12-11
+
+### ASK-01 · Typing in a file while Read as reads it again: the reread lands over the typing, nothing asked
+- Severity: S1 data loss
+- Domain: read as, document open
+- Where: apps/desktop/src/document/open.ts:1176 (the only dirty check, `open` call time, queued), apps/desktop/src/document/open.ts:725 (`teardownDocument` once the bytes are read, no re-check), apps/desktop/src/read-as/reopen.ts:11, apps/desktop/src/commands/kind.ts:114
+- Repro: open a file; Read as another kind (or Show as, or Always open this folder as); the reread is slow (large file, network or synced folder, queued behind another open); type in the page or Source before it lands
+- Expected: the typing survives, or the reader is asked
+- Actual: the reread replaces the store (`sameStore:false`); the typed text is gone, `dirty:false`, no notice, no tab mark
+- Evidence: probe probes/ASK/reread-typed.test.mjs (browser test, memory shell, the file's readFile delayed 1.5 s, an `apply` on the store 300 ms in as typing does; output probes/ASK/reread-typed.out): RESULT sameStore false, text "# Title..." (the "TYPED" edit gone), dirty false, notices []. Same cause as UNS-01 but a different entry: the same path (`file === currentPath()`), so UNS-01's fix at `open()` for another file may not cover it (the check at open.ts:1174 is also call-time). Typing simulated with `store.apply`.
+- Confidence: high
+- Found by: catcher ASK, 2026-12-10
+
+### ASK-02 · Read as on a file with unsaved changes says "shown as X" and changes nothing on the page
+- Severity: S3 wrong result
+- Domain: read as
+- Where: apps/desktop/src/document/open.ts:1174 (`open` returns silently for the current path when dirty), apps/desktop/src/commands/kind.ts:104-106 (writes kinds.json, says it, then reopens), apps/desktop/src/commands/kind.ts:5-7 (comment says unsaved edits "meet its own prompt")
+- Repro: open any Markdown file, type a character, palette: "Read this file as log"
+- Expected: the page is read as log, or the reader is told it waits for save/discard (as Read as Rendered refuses with dirty changes, read-as/show-rendered.ts:33)
+- Actual: notice "This file is shown as log"; the page stays an article; the choice is stored and shows only after a later reopen. No prompt: `confirmLeaveDocument` is only for another file (open.ts:1202).
+- Evidence: probe probes/ASK/readas.test.mjs: RESULT1 kind0 "article", kindAfterDirty "article", notices ["This file is shown as log"], dirty true.
+- Confidence: high
+- Found by: catcher ASK, 2026-12-10
+
+### FMT-01 · A negative number in a one-section currency or bracket format shows its minus inside the symbol: "$-5.00", "(-5)"
+- Severity: S2 wrong output
+- Domain: viewer / spreadsheets
+- Where: packages/core/src/viewer/tables.ts:718-719 (the sign is put between `head` and the digits)
+- Repro: a workbook with -5 in a cell formatted `"$"#,##0.00` (or `$#,##0.00`, `"€"0.00`, `[$€-407] 0.00`, `(0)`); open it in the sheet viewer or copy the sheet as CSV
+- Expected: Excel puts the minus first: `-$5.00`, `-€1234.50`, `-(5)`
+- Actual: `$-5.00`, `€-1234.50`, `€ -5.00`, `(-5)`; the CSV copy carries the same text
+- Evidence: probe probes/FMT/fmt2.mjs (output probes/FMT/fmt2.out, first lines) calls `sheetValue` with each code; `sign` is computed from `sections.length === 1` and is emitted after `unq(head)`. Distinct from VWR-10 (zero of Accounting). Single-section currency formats are the commonest custom format a reader meets
+- Confidence: high
+- Found by: catcher FMT, 2026-12-10
+
+### FMT-02 · Fractional seconds (`ss.00`) always read zeros, and seconds are cut, not rounded, so a time just under midnight shows 23:59:59 on the old day
+- Severity: S2 wrong output
+- Domain: viewer / spreadsheets
+- Where: packages/core/src/viewer/tables.ts:655 (`.0+` token emits literal zeros), :626-629 (`clockOf` keeps `getUTCSeconds()`, dropping the fraction), :621-622 (the date path keeps whole seconds from the ISO text)
+- Repro: a cell 43831.123456 with `hh:mm:ss.00` (Excel shows 02:57:46.60); a cell 43831.9999999 with `yyyy-mm-dd hh:mm:ss` (Excel rounds to the second and carries: 2020-01-02 00:00:00); a cell 0.5 s past midnight with `hh:mm:ss` (Excel 00:00:01)
+- Expected: Excel's rounding of the time to the displayed precision, with the carry into the date
+- Actual: `02:57:46.00`, `2020-01-01 23:59:59`, `00:00:00`; any fractional-second code prints zeros whatever the value
+- Evidence: probe probes/FMT/fmt.mjs and fmt2.mjs (outputs fmt.out, fmt2.out): `hh:mm:ss.00` of 43831.123456 gives `02:57:46.00`; `hh:mm:ss.0` gives `02:57:46.0`; 43831.9999999 gives `23:59:59` same day
+- Confidence: high (fractions); medium on exact Excel carry rule at the sub-second edge
+- Found by: catcher FMT, 2026-12-10
+
+### FMT-03 · A duration cell (`[h]:mm`, `[h]:mm:ss`) falls back to a calendar date: 36 hours reads "1900-01-01 12:00"
+- Severity: S2 wrong output
+- Domain: viewer / spreadsheets
+- Where: packages/core/src/viewer/tables.ts:769-772 (the `date` case, plain fallback), :636 (elapsed codes return null); apps/desktop/src-tauri/src/tables/sheets.rs:134-139 (`date_value` drops that calamine marked it a time delta)
+- Repro: a timesheet cell 1.5 with `[h]:mm` that calamine reads as a duration (Date value); open the sheet
+- Expected: per the code comment and the Cell card, shown as a plain number (General) with "not applied"; Excel shows 36:00
+- Actual: a number cell with `[h]:mm` shows 1.5 (right), but a cell the reader turns into a `date` value shows "1900-01-01 12:00"; a time-only duration of 18 hours shows "1899-12-31 18:00" or "1900-01-00 18:00"
+- Evidence: probe probes/FMT/fmt2.mjs lines with `k:'date'` and `[h]:mm` (fmt2.out). That calamine yields `Data::DateTime` for such cells in a real xlsx is from reading sheets.rs:162 and :685, not driven (no xlsx built), so medium
+- Confidence: medium
+- Found by: catcher FMT, 2026-12-10
+
+### FMT-04 · Text cells ignore the text section of their format (`"ID-"@`, `@" kg"`)
+- Severity: S3 wrong output
+- Domain: viewer / spreadsheets
+- Where: packages/core/src/viewer/tables.ts:759-760 (text returns `v.v` raw); apps/desktop/src-tauri/src/tables/sheets.rs:571-581 (only Float, Int and DateTime cells get a format index)
+- Repro: a text cell "abc" with format `"ID-"@` or `0;0;0;"Text: "@`
+- Expected: `ID-abc`, `Text: abc`
+- Actual: `abc`; the Cell card does not say a format was skipped
+- Evidence: probe probes/FMT/fmt2.mjs text cases (fmt2.out). Code reading for the Rust half: text cells never reach `formats.of`
+- Confidence: high
+- Found by: catcher FMT, 2026-12-10
+
+### FMT-05 · Digits past the 15th show the binary expansion (Excel shows zeros), and engineering and `E-` scientific codes are wrong
+- Severity: S3 wrong output
+- Domain: viewer / spreadsheets
+- Where: packages/core/src/viewer/tables.ts:704 (`toFixed` prints exact binary digits), :691-702 (scientific path)
+- Repro: 0.1+0.2 with `0.000000000000000000` (Excel 0.300000000000000000); 1234567890123456789 with `0` (Excel 1234567890123460000); 1234 with `0.0E-0` (Excel 1.2E3, ours `1.2E+3`); 12345 with `##0.0E+0` (engineering, Excel 12.3E+3, ours `1.2E+4`); 1e21 with `0` shows `1e+21`
+- Expected: Excel's 15 significant digits; exponent a multiple of 3 for `##0`; no plus sign for `E-`
+- Actual: `0.300000000000000044`, `1234567890123456768`, `1.2E+3`, `1.2E+4`, `1e+21`
+- Evidence: probe probes/FMT/fmt.mjs and fmt2.mjs (outputs beside them); the 15-digit rule is documented by Microsoft for number display. Adds to the area of VWR-04 but a different cause
+- Confidence: high on the output, medium on the Excel side
+- Found by: catcher FMT, 2026-12-10
+
+### IDN-02 · On the tray page, Remove, Up or Down pressed right after typing a note does nothing the first time
+- Severity: S3 wrong result (workaround: press again)
+- Domain: tray
+- Where: apps/desktop/src/tray/page.ts:56 (`rows` binds `change` to `notePiece(i, ...)`), :152 (`draw` replaces every row on each tray change), tray.ts:46 (`notePiece` calls `tell`)
+- Repro: Tray with four pieces; click a note field (piece 3), type a note; click Remove on piece 1
+- Expected: piece 1 is removed (and the note kept)
+- Actual: the mouse press blurs the field, `change` runs `notePiece`, which tells the tray, `draw` rebuilds all rows, and the button under the pointer is replaced before the click lands. Nothing is removed and nothing is said; the note is kept. A second click works
+- Evidence: probe probes/IDN/idn2.mjs part B: after the first click the pieces are still ["One.","Two.","Three.:note for three","Four."]; after the second ["Two.","Three.:note for three","Four."]. Same for Up and Down (same buttons)
+- Confidence: high
+- Found by: catcher IDN, 2026-12-11
+
+### IDN-03 · A change to the tray while a note is being typed on the tray page throws the field away and the rest of the typing goes to the page's keys
+- Severity: S3 wrong result
+- Domain: tray
+- Where: apps/desktop/src/tray/page.ts:140-156 (`draw` rebuilds and refocuses the row, not the field), :99-116 (row keys `d`, `n`, `j`, `k` on the column)
+- Repro: Tray page open beside a file; click a piece's note field, type half a note; collect another piece from the other pane (`y`) or remove one in the Notes panel; keep typing
+- Expected: the field keeps focus and its text
+- Actual: the field is replaced (its text is committed by the blur) and focus moves to the piece's row; further characters are page keys: `d` removes that piece, `n` jumps to the note, `j`/`k` move. The label and caret are gone with no sign
+- Evidence: probe probes/IDN/idn2.mjs part A: after `collect` from outside, active element class is `marxy-piece` (not the input), the next typed "X" went nowhere, and the piece kept "half-typed draft". That `d` then removes the piece is by code reading (page.ts:107)
+- Confidence: medium
+- Found by: catcher IDN, 2026-12-11
+
+### ASK-03 · Restoring a Versions copy while Source holds typed text: the copy is staged, Source keeps the typing, Save refuses, and the notice blames "the other pane"
+- Severity: S2 wrong result
+- Domain: versions restore, Source
+- Where: apps/desktop/src/versions/restore.ts:22-25 (reads the copy, then `store.apply` over the whole file with no `foldSource` first), apps/desktop/src/left/panels/versions.ts:122-129, apps/desktop/src/commands/compare.ts:258; the fallback it lands in: apps/desktop/src/view/rendered-view.ts:2060 (`holdApart()` after `console.error`)
+- Repro: open fixtures/demo plan in Source, type a few characters (not folded: the chip is not yet "unsaved" in the store), Versions panel, Enter on an earlier copy (or the compare card's "Restore the copy")
+- Expected: the typing is folded first (as undo, redo, save and rename do, see the comment at rendered-view.ts:2054), then the copy is staged over it as one undo step; or the reader is told the typing is in the way
+- Actual: the store holds the copy ("staged" notice) but the Source editor still shows the typing over the old text, held apart; Mod+S answers `cancelled` with "Source in the other pane changed this file..." with no other pane open; disk unchanged
+- Evidence: probe probes/ASK/restore-source.test.mjs (output probes/ASK/restore-source.out): after typing "TYPED " in Source, `store.apply` over the whole buffer exactly as `restoreCopy` does gives applied true, editor still "TYPED # Title...", store "# Older copy", `unfolded1:true`, save "cancelled", notice as above, console error "Source held unfolded text at a repaint; the editor keeps it, held apart". The Versions panel click itself was not driven (the apply was called directly, as `restoreCopy` does). Other whole-store writers that skip the fold would land the same way; `restoreCopy` is the one reached from two places.
+- Confidence: medium
+- Found by: catcher ASK, 2026-12-10
+
+### IDN-04 · Outline: moving a section whose heading text repeats leaves the cursor on the other section, so the next move undoes it
+- Severity: S2 wrong result
+- Domain: outline panel
+- Where: apps/desktop/src/left/doc-model.ts:193 (a row's `key` is its slug numbered by position, `same`, `same-2`), apps/desktop/src/left/panels/outline.ts:279 (`k: h:${r.key}`), :260 (`shutKey` folds by the same key), :105 (`moveOne`)
+- Repro: a file with `## Same` twice (changelogs repeat Added, Fixed, Notes under every release); Outline; cursor on the second Same; Alt+Up; Alt+Up again
+- Expected: the cursor follows the moved section, which moves up once more (or stops at the top)
+- Actual: the move swaps the two sections, but the cursor stays on key `h:same-2`, which now names the section that moved down. The second Alt+Up moves that one back up and the file is as it began, with each press saying it moved a section. The same keys carry the panel's fold state (`st.shut`), so a fold stays with the position, not the section, after a move or after a new duplicate heading is added above
+- Evidence: probe probes/IDN/idn4.mjs: cursor `h:same-2` before, after the 1st and after the 2nd Alt+Up; text after the 1st press has the sections swapped, after the 2nd it is back to the original. (A side note, off axis: the swapped text lost the blank line between the two sections and gained one at the end of the file.)
+- Confidence: high
+- Found by: catcher IDN, 2026-12-11
+
+### ASK-04 · The open file is renamed outside Marxy: typing made while the follow reads the new name is dropped, nothing asked
+- Severity: S1 data loss
+- Domain: live reload, rename follow
+- Where: apps/desktop/src/document/live-reload.ts:349-354 (`hasUnsavedChanges()` decided before the awaited `deps.open`, which replaces the store), apps/desktop/src/document/open.ts:1360 (`follow` = `openReplacing`, teardown at open.ts:725 with no second look)
+- Repro: a clean file open; another program renames it; the new name's read is slow (synced or network folder, antivirus); type in the page or Source before the page changes name
+- Expected: the typing survives (the `retarget` path, which keeps unsaved edits under the new name, is what a dirty buffer gets)
+- Actual: the follow opens the new name over a new store; the typed text is gone, `dirty:false`, no notice
+- Evidence: probe probes/ASK/rename-typed.test.mjs (output probes/ASK/rename-typed.out): readFile of the new name delayed 1.5 s, `shell.emit` of a `renamed` event, an `apply` on the store 300 ms later as typing does: RESULT pathMid /r/X.md, dirtyAfterEdit true, then path /r/Y.md, sameStore false, text "# Title...", dirty false, notices []. Same cause as UNS-01 (check before the await, act after), a different entry (the watch's rename follow, with two panes on the store it loops `await deps.open` per view with the check taken once at the top). Typing simulated with `store.apply`.
+- Confidence: high
+- Found by: catcher ASK, 2026-12-10
+
+### UNF-01 · Export (Copy, Save, one file) leaves out Source text that has been typed and not yet folded
+- Severity: S2 wrong output
+- Domain: export
+- Where: apps/desktop/src/left/panels/export.ts:324-341, apps/desktop/src/left/panels/export.ts:348
+- Repro: open a .txt file; switch to Source; click in the text and type a few characters; Export panel; The file or Plain text; Copy instead (or Save)
+- Expected: the copy or the saved file holds what the reader sees in Source, as Transforms, Search, Save and Changes do (they fold first)
+- Actual: the output is the store's bytes without the typed text (same 15 bytes with six characters typed as with none); the notice says "Copied x: 15 bytes", no hint that text was left out
+- Evidence: probe probes/UNF/export-copy2.mjs (output probes/UNF/export-copy.out): with `NOTYPE=1` and with six characters typed the notice reads the same size. `exportOne` reads `store.snapshot().buffer.bytes` and never calls `handle.foldSource()` (grep: export.ts has no foldSource, unlike transforms.ts:204, search.ts:387, commands/transform.ts:56); `hasUnfoldedSource()` stayed true after the export, so the text was never folded
+- Confidence: high
+- Found by: catcher UNF, 2026-12-10
+
+### ANC-01 · Moving a Markdown section (or sorting lines) leaves its notes behind, on other text
+- Severity: S2 wrong result
+- Domain: notes
+- Where: apps/desktop/src/notes/anchor.ts:73-78 (`followOne`: a note whose first line is among the changed lines and whose changed region kept its line count is "edited in place": it stays at its line number and takes whatever text is there as its key), anchor.ts:55-62 (`followLines`: head and tail trimming makes a swap one same-size region), apps/desktop/src/notes/store.ts:149-165
+- Repro: planted /r/a.md `# A`, blank, `alpha one`, blank, `# B`, blank, `beta one`, `beta two`, blank, `# C`, blank, `gamma`; `proposals = { notes = true }`; a note on `beta one` (line 7); swap sections A and B in one edit (what Outline "move section" does, `sectionSwapOf`; any Transform that reorders lines, such as sorting, has the same shape)
+- Expected: "notes ... follow their lines through edits" (docs/using-marxy.md, tray, notes and the reply page): the note goes with `beta one`, now line 3
+- Actual: the note stays at lines 7-8 and its key is rewritten to the text that now sits there (a blank line): `6-7:beta one:on beta` becomes `6-7::on beta`. It no longer quotes or sits on its text, and the empty key means a later reload cannot find the line either. The text it was written on is still in the file, three lines from the top. Undo puts it back only because the key is rewritten again
+- Evidence: probe probes/ANC/anc1.test.mjs test "S1" (`node scripts/browser-tests.mjs test/anc1.test.mjs`): start `6-7:beta one:on beta`, after swap `6-7::on beta`, after undo `6-7:beta one:on beta`. The swap is applied as one `store.apply` splice, as a section move is; the command itself was not pressed
+- Confidence: high
+- Found by: catcher ANC, 2026-12-10
+
+### ANC-02 · A note typed on a tray piece in the Notes panel lands on another piece, or nowhere, if the tray changes under the field
+- Severity: S2 data loss
+- Domain: tray, Notes panel
+- Where: apps/desktop/src/left/panels/notes.ts:15-16 and :95 (`Editing` keeps the piece's index `i`; `keepEdit` calls `notePiece(e.i, ...)`), apps/desktop/src/tray/tray.ts:46-51 (`notePiece` by index), tray.ts:28-32 and :34-43 (`dropPiece`, `movePiece` shift indexes)
+- Repro: `proposals = { notes = true }`; three pieces in the tray (`y` three times); Notes panel, cursor on the second piece, `e`, type a line of note; before Enter the tray changes (a piece dropped or moved from the tray tab or the panel's `d`, or a later `y` on another pane does not shift, but a drop or reorder does); Enter
+- Expected: the note goes to the piece the field was opened on
+- Actual: it goes to whatever piece now has that index: dropping piece 1 while the field is on piece 2 puts the text on piece 3's old neighbour; dropping the first of three with the field on the second puts "NOTE FOR TWO" on `three`; with the field on the last piece the index no longer exists and `notePiece` returns without a word. The field's label is also stale ("Note on piece 3" with two pieces left). Same family as PGS-01 (identity kept across a change), a different place: this is the tray-piece edit index the PGS catcher listed as not reached
+- Evidence: probe probes/ANC/anc1.test.mjs test "S2" (edit piece 2 of `one,two,three`, `dropPiece(0)` while the field is open, Enter): pieces `two:` and `three:NOTE FOR TWO`; with the field on piece 3 (first run) the label reads "Note on piece 3" and pieces end `two:`, `three:` (note gone). The drop is a direct `dropPiece` call, what the tray tab's Remove or `d` calls
+- Confidence: high
+- Found by: catcher ANC, 2026-12-10
+
+### ANC-03 · Two notes that end up on one line: opening one in the margin and leaving deletes the other
+- Severity: S1 data loss
+- Domain: notes
+- Where: apps/desktop/src/notes/anchor.ts:73-78 (`followOne` clamps every note whose line was deleted onto the same line above, so they share `l0`), anchor.ts:88-91 (`putNote` drops every note with `sameSpot`, then adds the one), apps/desktop/src/notes/margin.ts:136-142 (`finish(true)` calls `putNote` even when the text is unchanged), margin.ts:147 (`beginNote` takes the first note on the spot)
+- Repro: planted /r/a.md `# A`, blank, `- a`, `- b`, `- c`, `- d`, `- e`; notes on `- c` and `- d`; delete the lines `- c` and `- d` in one edit (or an outside change); in Read, click the first note's box, then click away
+- Expected: both notes still there (each is the reader's text, kept in notes.json); at worst the first one unchanged
+- Actual: both notes had moved onto `- b` (`3-4:- b:on c`, `3-4:- b:on d`), drawn as two boxes. After the click and leave only `3-4:- b:on c` is left: `on d` is gone, with no notice and nothing to undo (the file's undo does not bring a note back). Without any click the Notes panel also lists two rows with the same row key `n|/r/a.md|1` (duplicate `data-marxy-left-row`). Same cause as PGS-08 (clamping a deleted line's note onto a line above), but the harm is different: a note is lost, not displaced
+- Evidence: probe probes/ANC/anc3.test.mjs "C3": before `[3-4:- b:on c, 3-4:- b:on d]`, boxes `3|on c`, `3|on d`, after click and leave `[3-4:- b:on c]`. probes/ANC/anc2.test.mjs "C1" shows the panel's duplicate keys and that on blank lines (a key-less carrier) the stacked notes are not drawn at all (`boxes []`) though they are listed and counted
+- Confidence: high
+- Found by: catcher ANC, 2026-12-10
+
+### UNF-02 · While Source text is typed and not folded, the tab, Versions and the panel badge all say nothing is unsaved
+- Severity: S3 wrong state shown
+- Domain: frame, versions
+- Where: apps/desktop/src/frame/tab-row.ts:159, apps/desktop/src/left/panels/versions.ts:207, apps/desktop/src/left/panels/versions.ts:330
+- Repro: open a .txt file; switch to Source; type a few characters; look at the tab's close button; open the Versions panel
+- Expected: the tab's close button is marked "Close (unsaved changes)" and Versions' Now offers the patch, Save and Discard (docs/using-marxy.md "An unsaved document is marked on its close button"; "Versions: what is unsaved now")
+- Actual: the close button reads "Close", no `data-marxy-dirty`, no title "Unsaved changes", even 3.5 s after the last key; Versions says "Nothing unsaved." with Source showing "TYPED x line" and `hasUnfoldedSource()` true; the Versions rail badge is absent. Quitting and Close do ask (close.ts), so nothing is lost; only the signs are wrong
+- Evidence: probes probes/UNF/tabmark.mjs and probes/UNF/panels.mjs: tab row lists "/demo/x.txt" with no `*DIRTY*`, Versions panel text "NOW not written until Ctrl+S Nothing unsaved.". `dirtyPath` is `p.content.hasUnsavedChanges()` (which does count unfolded text) but the row redraws only on store events, and typing in Source fires none; Versions reads `snap.dirty` alone and the badge `store.snapshot().dirty`. Also the pane head chip "Unsaved" does not appear (no head element mentions it). Related to UNS-01's verification, not UNS-02
+- Confidence: high
+- Found by: catcher UNF, 2026-12-10
+
+### ASK-05 · Discard all unsaved changes with text typed in Source: says "Back to what is on disk", Source keeps the text, Save is refused for a pane that is not there
+- Severity: S2 wrong result
+- Domain: changes, Source
+- Where: apps/desktop/src/changes/page.ts:114-132 (`discardAll` reads `store.snapshot()` and applies over the whole file with no `foldSource`), callers apps/desktop/src/commands/changes.ts:205, left/panels/versions.ts:211,233, frame/tab-row.ts:198,323, changes/page.ts:97
+- Repro: edit a file so it is unsaved, open Source, type more (not yet folded), palette "Discard all unsaved changes" (or Versions `x`, the Changes page's "Discard them all")
+- Expected: the unfolded typing is folded in first (so the discard covers it and the page shows disk), as Stage, transforms and the part commands do (`foldFirst`, commands/changes.ts:69)
+- Actual: the store goes back to disk and the notice says so; the editor still shows the typed text and the old edit, held apart; Mod+S answers `cancelled` with "Source in the other pane changed this file...", with no other pane. The reader sees a document that is neither discarded nor savable.
+- Evidence: probe probes/ASK/discard-source.test.mjs (output probes/ASK/discard-source.out): store dirty, "TYPED " typed in Source, `changes.discard` run: cm1 "TYPED X Title...", store "# Title\n\nsecond line\n", dirty1 false, unfolded1 true, save "cancelled", notices ["Back to what is on disk · u undoes that too", "Source in the other pane changed this file..."], console error "Source held unfolded text at a repaint". Same cause as ASK-03 (whole-store writers that skip the fold). Palette command driven, not the Versions panel click.
+- Confidence: high
+- Found by: catcher ASK, 2026-12-10
+
+### ASK-06 · "Stage N places in M files" folds Source once, then reads file after file: typing in the open file meanwhile is held apart and the replacement misses it
+- Severity: S2 wrong result
+- Domain: search panel, Stage, Source
+- Where: apps/desktop/src/left/panels/search.ts:437-441 (`foldFirst` once before the loop; each turn `await storeToStage` reads a file not yet open, left/held.ts:54-80), search.ts:407 (the same for one `replaceHit`), then `stageInto` at search.ts:446
+- Repro: Source open on file A, which is ticked among many files; Stage; while the later files are read (a big set, slow folder), type in A's Source; A's turn comes
+- Expected: A's typing is folded before A's text is worked out, or the stage refuses A with a word
+- Actual: `replaceAll` is worked out on A's store text, which lacks the typing, and applied; the editor goes held apart (the ASK-03 state: typing kept, Mod+S refused with "Source in the other pane changed this file"), and the notice says "Staged ... each file its own undo"
+- Evidence: code reading plus ASK-03's probe for the landing state (probes/ASK/restore-source.out: `store.apply` with Source unfolded). The Stage click and the slow read were not driven. `baseVersion: snap.version` is taken after the awaits, so it guards nothing here.
+- Confidence: medium
+- Found by: catcher ASK, 2026-12-10
+
+### UNF-03 · Places marks no unsaved dot on a file staged by Replace that no pane shows, nor on one with unfolded Source text
+- Severity: S3 wrong state shown
+- Domain: left panels (places)
+- Where: apps/desktop/src/left/panels/places.ts:220, apps/desktop/src/left/panels/places.ts:328, apps/desktop/src/left/panels/places.ts:335
+- Repro: Search an indexed file's text and Stage a replacement into a file that is not open (or stage via held), then open Places and find it; also type in Source in another file without leaving Source
+- Expected: its row carries the unsaved mark and the title "(unsaved changes)", as its tab does (docs/using-marxy.md line 246: Places' text includes "unsaved changes")
+- Actual: the tab row marks the staged file unsaved, Places' row has no dirty class and no "(unsaved changes)"; same for the file whose Source text is typed and not folded
+- Evidence: probe probes/UNF/places2.mjs (output probes/UNF/places2.out). `dirty` is `handle.panes().panes.filter(p => p.content.store()?.snapshot().dirty)`: only stores a pane shows, and `snapshot().dirty` alone, so `heldStores()` (left/held.ts:114) and `sourceHasUnfoldedEdits()` are both missed. search.ts:465 `unsavedCount` does add heldStores, so the two panels disagree
+- Confidence: high
+- Found by: catcher UNF, 2026-12-10
+
+### ANC-04 · Notes on a scratch document outlive it: the Notes panel keeps listing them, and clicking one opens an empty Untitled
+- Severity: S3 wrong result
+- Domain: notes, scratch documents
+- Where: apps/desktop/src/notes/store.ts:99-101 and :149-167 (`follow` does nothing when the store is gone but `seen`; no code removes the notes of an `untitled` path when its document closes; `load` and `formatNotesFile` only filter untitled paths on read and write), apps/desktop/src/left/panels/notes.ts:141-144 and `goTo`
+- Repro: `proposals = { notes = true }`; open a file; open a scratch document (new document), write a margin note on it; close its tab (Alt+W; nothing unsaved asked); open the Notes panel
+- Expected: a note goes with its document: a closed scratch document's notes are gone (they are "kept in memory only", store.ts header, and nothing can show their lines again)
+- Actual: the panel still shows the group "Untitled · not saved yet" with the note, and the badge/subject count includes it for the rest of the session; clicking the row opens a new empty tab "Untitled" on the same path `untitled`, where the old note is attached to text it was never written on (its key `world` is not in the empty document, so the next follow clamps it onto line 1)
+- Evidence: probe probes/ANC/anc4.test.mjs "D1": after Alt+W tabs `["a.md"]`, `allNotes()` still `untitled:1`, panel rows `f|untitled|Untitled…not saved yet1`, `n|untitled|1|scratch note`; after the click tabs `["a.md","Untitled"]`, focused path `untitled`. What the new tab's text is was not read
+- Confidence: high
+- Found by: catcher ANC, 2026-12-10
+
+### IDN-05 · With Pairs on, "Close the tabs to the right" closes every tab, the ones to the left and the other pane included
+- Severity: S2 wrong result
+- Domain: tab row
+- Where: apps/desktop/src/frame/tab-row.ts:350 (`closeRight` holds the `WindowTab` object across `await row.show(id)` and then calls `model.tabs.indexOf(tab)`), apps/desktop/src/frame/window-tabs.ts:330 (`pairShown` -> `replace` makes a new tab object), :346 (`replace`)
+- Repro: Settings, Proposals: Pairs on. Open a, b, c, d in one pane and a in the other; focus the pane showing d; right-click the tab b, "Close the tabs to the right"
+- Expected: c and d close; the row is the tabs up to and including b
+- Actual: the row is left with b alone and both panes show b. The show lands a tab and `pairShown` replaces the object `closeRight` holds, so `indexOf(tab)` is -1 and `right()` becomes `slice(0)`, every tab. Without Pairs the same steps leave `pg16-upgrade-plan.md, a.md, b.md` as expected. Tabs with unsaved changes are protected by the close's prompt; the rest are closed (Reopen brings them back one at a time). The same replace-by-copy happens for a glance tab kept by an edit (tab-row.ts:682), which can also feed this
+- Evidence: probe probes/IDN/idn6.mjs, run twice: Pairs on gives `row after [ 'b.md' ]`, `IDN_PAIRS=0` gives `[ 'pg16-upgrade-plan.md', 'a.md', 'b.md' ]`
+- Confidence: high
+- Found by: catcher IDN, 2026-12-11
+
+### UNF-04 · "Show unsaved changes" and "Discard all unsaved changes" are not offered while the edit is typed Source text not yet folded
+- Severity: S3 wrong state shown
+- Domain: commands (compare, changes), line
+- Where: apps/desktop/src/commands/compare.ts:289, apps/desktop/src/commands/changes.ts:203, apps/desktop/src/line/scopes-rows.ts:435
+- Repro: open a .txt file; Source; type a few characters; Ctrl+K and type "unsaved"
+- Expected: the same three commands that appear once the edit is in the document (Show unsaved changes, Read the unsaved changes as a patch, Discard all unsaved changes), as "Read the unsaved changes as a patch" already is
+- Actual: only "Read the unsaved changes as a patch" is offered; the other two (and the Line's "The file on disk, against your unsaved changes" row, scopes-rows.ts:435) appear only after the Source text is folded by leaving Source or saving. Their `when` reads `snapshot().dirty === true` alone, and `run` itself (compare.ts:292) returns when `!snap?.dirty` with no fold first
+- Evidence: probe probes/UNF/compare-offer.mjs, output probes/UNF/compare-offer.out: UNFOLDED lists 1 row, after `foldSource()` (store dirty true) FOLDED lists 3. Compare is the one reader that would show the reader what the typed edit is
+- Confidence: high
+- Found by: catcher UNF, 2026-12-10
+
+### ANC-05 · A tray piece keeps the line numbers it was taken at: after an edit above it, its source button, its go-to and the copied reference point at other lines
+- Severity: S3 wrong result
+- Domain: tray
+- Where: apps/desktop/src/tray/tray.ts:5-18 (a piece is a plain `{path, first, last, text}` kept in a module list; nothing subscribes to the file's store or `onChangesSummary`), apps/desktop/src/tray/page.ts:44-46 and :114 (`kit.open(p.path, { beside: true, line: p.first })`), apps/desktop/src/left/panels/notes.ts:156 (`goTo(ctx, p.path, p.first)`), apps/desktop/src/tray/markdown.ts:17-18 (`pieceRef` writes `path:first-last` into the copied Markdown)
+- Repro: in a file with `One.` on line 3 and `Two.` on line 5, `y` on `Two.`; insert two lines at the top (or delete line 1, or change the file outside); open the tray (Shift+T); press the piece's source button, or Copy all as Markdown
+- Expected: the doc says each piece "keeps the file and lines it came from, so what you gather can be checked" and notes "follow their lines through edits"; a piece of the same tray should either follow its lines the way a note does or say its lines are those of the file as it was
+- Actual: the source button opens the file at line 5, which is now `One.` (or nothing, past the end after a delete); Copy all as Markdown writes `a.md:5` for text that is now on line 7; nothing on the page says the numbers are of an older text. The quoted text itself stays the old words, so a reader checking `a.md:5` against the quote finds a mismatch
+- Evidence: code reading alone (the three call sites above read `first`/`last` as given; no code path rewrites a piece); the tray list is not a store, `collect`/`collectMany`/`notePiece`/`movePiece`/`dropPiece` are its only writers. Not driven in a browser. Whether the owner means pieces to be a snapshot is not stated in docs/using-marxy.md:338-340, which only says "It lasts for the session"
+- Confidence: medium
+- Found by: catcher ANC, 2026-12-10
+
+### ANC-06 · A notes.json that does not parse: every note written this session is silently never saved, and the file is not set aside like the other state files
+- Severity: S2 data loss
+- Domain: notes, state files
+- Where: apps/desktop/src/notes/store.ts:86-91 (a parse error sets `readOnly = true` and only `console.warn`s), store.ts:99-101 (`write` returns at once while `readOnly`), apps/desktop/src/notes/margin.ts:154-157 (`flushNotesAtExit` then writes nothing); docs/data-on-disk.md:47 ("`<file>.bad-<ms>`: a state file that did not parse, set aside, by the modules above") against store.ts, which never sets it aside
+- Repro: put a truncated notes.json (`{"version":1,"files":{"/r/a.md":[`) in the data folder (a sync tool or a crash can leave one; any `version` other than 1 does the same); open a file; write margin notes; quit and reopen
+- Expected: like positions.json, readings.json and the others, the unreadable file is set aside as `notes.json.bad-<ms>` and notes are kept in a fresh file; or at least the reader is told that notes are not being saved
+- Actual: the notes show in the margin and the Notes panel all session, but no write ever happens (`readOnly` is never cleared) and no notice is shown; after a restart they are gone, and the broken file is still in place so it happens again next session. The only trace is a `console.warn` the reader never sees
+- Evidence: code reading alone (the three places above); the existing unit test `store.test.ts:59` covers a read that *failed* (retried, merged later) but nothing covers one that *parsed badly*. Not driven
+- Confidence: medium
+- Found by: catcher ANC, 2026-12-10
+
+### UNF-05 · A zip bundle of ticked files leaves out the patch of a file with staged changes that no pane shows, and the manifest note that unsaved changes exist
+- Severity: S3 wrong output
+- Domain: export
+- Where: apps/desktop/src/left/panels/export.ts:191-197, apps/desktop/src/left/panels/export.ts:218-227, apps/desktop/src/left/panels/export.ts:502, apps/desktop/src/left/panels/export.ts:352
+- Repro: Search, Stage a replacement into a file that is not open (it becomes held; its tab shows it unsaved); tick that file in Places; Export, "The files ticked in Places", zip bundle with "Unsaved changes, as patches"
+- Expected: patches/<name>.patch for the staged file, "Unsaved changes, as patches" counting it, and export.ts's own "n files have unsaved changes" warning (model.ts:231) naming it
+- Actual: `storeOf` looks only at stores some pane shows, so the held store is never found: `dirty` is false, `patch` null, the count at line 502 is 0, and the multi-file text forms (line 352) read the disk copy. The bundle carries no sign that the file has staged changes. Per the same code, a file whose Source text is typed and not folded is also reported clean (`snap.dirty`)
+- Evidence: code reading alone (a probe of the real Places tick path stalled on an unstable row, probes/UNF/export-held.mjs): `storeOf` iterates `handle.panes().panes` and the held stores (left/held.ts `heldStores`) are not consulted, though search.ts:465 `unsavedCount` does add them; `docs/using-marxy.md` line 265 promises "unsaved changes as patches". Confirmed that the same file is marked unsaved in the tab row (probes/UNF/places2.out)
+- Confidence: medium
+- Found by: catcher UNF, 2026-12-10
+
+### UNF-06 · Transforms says "nothing to change" for text typed in Source that the row would change
+- Severity: S3 wrong state shown
+- Domain: transforms
+- Where: apps/desktop/src/left/panels/transforms.ts:199-206, apps/desktop/src/left/panels/transforms.ts:227
+- Repro: open a .txt; Source; type five spaces at the end of line 1; open Transforms
+- Expected: "Trim trailing spaces 1 line" (what it reads once the typing is in the document)
+- Actual: "Trim trailing spaces nothing to change" (and every other row's count is for the store's text, not the Source text on screen); the row still works when pressed, because `freshDoc` folds first, so a reader who believes the label never presses it
+- Evidence: probe probes/UNF/transforms-stale.mjs (output transforms-stale.out): unfolded shows "nothing to change", after `foldSource()` the same row reads "1 line"; probes/UNF/transforms-click.mjs shows the click still stages. The counts are drawn from `docOf(ctx)` without the fold that only the action does
+- Confidence: high
+- Found by: catcher UNF, 2026-12-10

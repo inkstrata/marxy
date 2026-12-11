@@ -1,0 +1,9 @@
+[2m       - waiting 500ms[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+
+    at Module.default (D:\Dev\marxy-wt\hunt-08\work\runs\2026-12-10-hunt-08\probes\UNF\export-held.mjs:13:13)
+    at async main (D:\Dev\marxy-wt\hunt-08\apps\desktop\scripts\shots.mjs:216:5)
+    at async file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/scripts/shots.mjs:239:36
+D:\Dev\marxy-wt\hunt-08\apps\desktop:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @marxy/desktop@0.2.0 shots: `node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/UNF/export-held.mjs"`
+Exit status 1

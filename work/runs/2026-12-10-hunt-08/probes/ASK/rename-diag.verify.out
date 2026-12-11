@@ -1,0 +1,11 @@
+POLL 0 {"t":78,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 500 {"t":591,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 1000 {"t":1102,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 1500 {"t":1616,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 2000 {"t":2127,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 2500 {"t":2637,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 3000 {"t":3147,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 3500 {"t":3663,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 4000 {"t":4183,"path":"/demo/y.txt","cm":false,"log":[]}
+POLL 4500 {"t":4689,"path":"/demo/y.txt","cm":false,"log":[]}
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0649

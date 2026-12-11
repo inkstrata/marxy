@@ -204,3 +204,199 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S1 data loss (silent loss of typed text; needs a slow read or a queued open and typing in that window, so rare on a local disk)
 - Fix hint: re-check `hasUnsavedChanges()` (including `unfoldedAnywhere`) just before `teardownDocument` in `readAndShow`; if unsaved, fold Source and ask via `confirmLeaveDocument` or abandon the open. Or make the page read-only/inert from `beginOpen`. Test: this probe's steps, asserting a prompt or that "TYPED" survives.
 - Checked by: verifier A, 2026-12-10
+
+### FMT-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FMT/fmt.verify.mjs (.verify.out): `"$"#,##0.00` of -5 -> "$-5.00", `"€"0.00` of -1234.5 -> "€-1234.50", `(0)` -> "(-5)". Cause at tables.ts:718-719: `sign` is emitted after `unq(head)`. Reference: Excel's documented rule that a one-section format puts the minus at the very start (-$5.00); Microsoft number-format documentation, no Excel run here. No doc calls this meant; not a duplicate of VWR-10 or B49
+- Severity: S2 (agrees)
+- Fix hint: emit `sign` before `unq(head)`; test sheetValue(-5, '"$"#,##0.00') === "-$5.00"
+- Checked by: verifier H, 2026-12-10
+
+### FMT-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FMT/fmt.verify.mjs (.verify.out): `hh:mm:ss.00` of 43831.123456 -> "02:57:46.00" (fraction dropped, `.0+` token prints literal zeros at tables.ts:655); 43831.9999999 with `yyyy-mm-dd hh:mm:ss` -> "2020-01-01 23:59:59" (clockOf uses getUTCSeconds, no rounding/carry). Reference: Excel rounds the time to the displayed precision and carries into the date (Microsoft documentation of time display); no Excel run here, so the exact half-second edge is medium
+- Severity: S2 (agrees); S3 for ordinary sheets, since sub-second times are uncommon
+- Fix hint: round the serial to the code's precision (0, or n fractional digits) before building the Clock, and format the fraction from it
+- Checked by: verifier H, 2026-12-10
+
+### FMT-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FMT/fmt.verify.mjs (.verify.out): a `date` value with `[h]:mm` -> "1900-01-01 12:00" applied=false, while the same number as `real` -> "1.5". The Rust half is real: calamine 0.38 formats.rs:32 detects `[h]`/`[m]`/`[s]` as TimeDelta and formats.rs:173 hands it back as DataRef::DateTime, which sheets.rs:162/149 turns into Value::Date and :571 keeps the format index. tables.ts:769-772 then falls to the calendar fallback. Excel shows 36:00 for the cell. Not driven through a real xlsx (none built); the calamine behaviour is from its source
+- Severity: S2 (agrees)
+- Fix hint: in the `date` case, when the code has `[h]`/`[m]`/`[s]` (formatDate returns null), show generalNumber(v.v) with applied=false (better: format elapsed hours); or have date_value mark time deltas
+- Checked by: verifier H, 2026-12-10
+
+### FMT-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FMT/fmt.verify.mjs (.verify.out): `"ID-"@` and `@" kg"` on text "abc" -> "abc" applied=true (tables.ts:759-760 returns v.v). Rust: sheets.rs:567-572 skips every cell that is not Float/Int/DateTime, so a text cell never gets a format index, and the viewer could not apply it anyway. Reference: Excel applies the text section (`@`) to text cells, per Microsoft's format-code documentation; no Excel run here. Not covered by VWR-01..10 or B49
+- Severity: S3 (agrees)
+- Fix hint: let text cells carry a format index (sheets.rs:571) and apply the text section (the last, or the 4th) in sheetValueIn; test with `"ID-"@`
+- Checked by: verifier H, 2026-12-10
+
+### FMT-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FMT/fmt.verify.mjs (.verify.out): 0.1+0.2 with 18 zeros -> "0.300000000000000044"; 1234567890123456789 with `0` -> "1234567890123456768"; `0.0E-0` of 1234 -> "1.2E+3"; `##0.0E+0` of 12345 -> "1.2E+4" (no engineering exponent); 1e21 with `0` -> "1e+21". Reference: Excel shows 15 significant digits then zeros and uses a multiple-of-3 exponent for `##0`, per Microsoft's documentation of number precision and scientific formats; no Excel run here. Distinct cause from VWR-04 (rounding of halves) and B49 (trailing commas, # padding), though the 15-digit fix can share one pass with VWR-04
+- Severity: S3 (agrees); the digits past 15 are rare, E-/engineering rarer
+- Fix hint: `Number(x.toPrecision(15))` before toFixed, expand exponent form for >=1e21 by string; honour `E-` (no plus) and the `##0` exponent step
+- Checked by: verifier H, 2026-12-10
+
+### ASK-01 verdict
+- Verdict: DUPLICATE of UNS-01
+- Proof: probes/ASK/reread-keys.verify.mjs (output reread-keys.verify.out, 2 of 2 runs): X open in Source, `open(X,{reread:true})` with X's readFile delayed 4 s, real key presses ("TYPED ") show in the editor, then the reread lands: new store (sameStore false), text back to the disk text, no notice, no dialog. It is real and S1, but it is the same cause as UNS-01: the only dirty check is at call time (open.ts:1174/1202) and `teardownDocument` (open.ts:725) does not re-check once the bytes are read. Only the entry differs (same path, reread:true, from reopen.ts / kind.ts)
+- Severity: S1 (agrees)
+- Fix hint: UNS-01's fix must sit at landing (before teardownDocument, re-check hasUnsavedChanges for the store being replaced, ask or abandon), not only in the call-time guard at open.ts:1202, which skips file === currentPath(); add a test for the reread route with typing during the read. Fixing only the 1202 guard would leave this open
+- Checked by: verifier I, 2026-12-10
+
+### ANC-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ANC/anc3.verify.mjs (own variant: three notes, one edit deletes all three lines; real click on the first margin box) reproduces 2 of 2 runs, in three ways of leaving: click away, Escape, Ctrl+Enter unchanged. All end `[3-4:- b:on c]`; `on d` and `on e` are gone (output in probes/ANC/anc3.verify.out). Cause as named: followOne clamps all onto one line, putNote's sameSpot filter drops the others. Not a duplicate of PGS-03/PGS-08: same clamping, but those displace a note, this one destroys others
+- Severity: S1 (agrees)
+- Fix hint: fix PGS-03's followOne (keep distinct lines or key) and make putNote replace only the note being edited (identity, not sameSpot); also skip the write when finish() leaves the text unchanged or on Escape. Test: apply the delete, click a box, leave, expect all notes kept
+- Checked by: verifier L, 2026-12-10
+
+### IDN-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IDN/idn6.verify.mjs (output idn6.verify.out), my own layout: five tabs a..e, other pane on b, focus on e, right-click c, "Close the tabs to the right". Pairs on leaves the row as ['c.md'] with one pane; Pairs off leaves pg16, a, b, c with both panes. Code agrees: tab-row.ts:350 `right()` uses `indexOf(tab)` on an object the show's pairShown replace has swapped, giving -1.
+- Severity: S2 (agrees)
+- Fix hint: closeRight should recompute the index from `id` (model.byId(id)) after the await, not hold the object; a browser test with Pairs on that closes to the right and checks the row.
+- Checked by: verifier O, 2026-12-10
+
+### UNF-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/UNF/all.verify.mjs (output all.verify.out): five spaces typed in Source, `hasUnfoldedSource()` true, Export "Plain text", Copy instead: the notice reads "Copied v: 15 bytes of text" with the typing absent (same size as the catcher's untyped control, export-copy.out); the editor still holds the typing afterwards. Code: export.ts:324-341 reads `store.snapshot().buffer.bytes` and the `raw`/`text` paths, and export.ts has no `foldSource`
+- Severity: S2 (agrees)
+- Fix hint: `handle.foldSource()` at the start of the build (as search.ts:387, transforms.ts:204), or in the Export panel's run; test: type in Source, Copy, compare the clipboard
+- Checked by: verifier N, 2026-12-10
+
+### UNF-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/UNF/all.verify.mjs (all.verify.out): with `hasUnfoldedSource()` true and 600 ms after the last key the tab row lists the file with no `data-marxy-dirty` ("clean"), and Versions' Now reads "Nothing unsaved." (versions.ts:207 and :330 read `snap.dirty` alone). The tab does gain its "Unsaved changes" title once something redraws the row (seen after switching panels), so the sign is late, not absent
+- Severity: S3 (agrees)
+- Fix hint: have the unfolded-edit signal (or a fold on idle) drive the tab redraw and Versions' dirty read; not a duplicate of ASK-03/05 (those are writers that skip the fold, this is readers)
+- Checked by: verifier N, 2026-12-10
+
+### UNF-03 verdict
+- Verdict: CONFIRMED
+- Proof: unfolded half reproduced: probes/UNF/all.verify.mjs, Places row for the file in Source with unfolded typing has class "marxy-l-row marxy-l-open marxy-l-at marxy-l-prow" and title "/demo/v.txt", no `dirty`, no "(unsaved changes)" (all.verify.out). Held half: catcher's probes/UNF/places2.out plus places.ts:220 (`dirty` built from `handle.panes().panes` only; `heldStores()`/`unseenHeld` not consulted)
+- Severity: S3 (agrees)
+- Fix hint: places.ts:220 union with `heldStores()` and the unfolded-Source check; test: stage into an unshown file, open Places, expect the dirty class
+- Checked by: verifier N, 2026-12-10
+
+### UNF-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/UNF/all.verify.mjs: after typing in Source and searching "unsaved" in the palette only "Read the unsaved changes as a patch" is offered; "Show unsaved changes" and "Discard all unsaved changes" are missing (all.verify.out). Code: compare.ts:289 and changes.ts:203 `when` read `snapshot().dirty === true` alone. Different site from ASK-05 (that is `discardAll` run with typing; this is the offer), so not a duplicate
+- Severity: S3 (agrees)
+- Fix hint: make `when` count unfolded Source (ctx has the handle), or fold in `run`; one owner for "has unsaved changes" would also cover UNF-02/03
+- Checked by: verifier N, 2026-12-10
+
+### UNF-05 verdict
+- Verdict: PLAUSIBLE
+- Proof: code reading confirms the cause: export.ts:191-197 `storeOf` iterates `handle.panes().panes` only, and `bundleFiles` (:218-227) and the count at :502 take `dirty`/`patch` from it, so a held store (left/held.ts `heldStores`) gives dirty false and patch null; the unfolded-Source half is the same read of `snap.dirty`. Not driven: ticking an unshown held file in Places and building the zip needs a stable Places row, which the catcher's probe also could not reach (export-held.out stalls)
+- Severity: S3 (agrees)
+- Fix hint: `storeOf` falls back to `heldStores()`; test: stage into an unshown file, tick it, build the bundle, expect patches/<name>.patch
+- Checked by: verifier N, 2026-12-10
+
+### UNF-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/UNF/all.verify.mjs: file "v line\nsecond", five spaces typed after line 1 in Source (unfolded true), Transforms shows "Trim trailing spaces nothing to change" (all.verify.out); the catcher's transforms-stale.out shows "1 line" after `foldSource()`. Counts come from `docOf(ctx)` (transforms.ts:199-227) without the fold only the action does
+- Severity: S3 (agrees)
+- Fix hint: fold before drawing counts, or count from the Source text; test: type trailing spaces in Source, open Transforms, expect "1 line"
+- Checked by: verifier N, 2026-12-10
+
+### IDN-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IDN/idn4.verify.mjs (output idn4.verify.out), 2 of 2 runs, my own file with three `## Same` and distinct bodies, cursor on same-3: after Alt+Up the order is one,three,two and the cursor stays `h:same-3` (now the section that moved down); the second Alt+Up restores one,two,three.
+- Severity: S2 (agrees)
+- Fix hint: after a move, re-point the cursor and `st.shut` at the moved section (key by heading start/ordinal after the edit); test: Outline with repeated headings, Alt+Up twice, assert the moved section is first.
+- Checked by: verifier O, 2026-12-10
+
+### IDN-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IDN/idn1.verify.mjs (output idn1.verify.out), 2 of 2 runs, a reorder variant: note typed on Two. (index 1), then movePiece(1,-1), Enter: pieces become ["Two.:","One.:NOTE FOR TWO",...], the note on One. Code at notes.ts keepEdit/notePiece(e.i) agrees. This is the earlier of the pair: ANC-02 (appended later, same cause) is the duplicate of IDN-01. Piece twin of PGS-01, which is a different bug (note identity), not a duplicate.
+- Severity: S2 (agrees; ANC-02 rated S2 data loss)
+- Fix hint: hold the piece object (or a stable id) in `Editing` and look its index up at Enter; test: type, drop/move a piece, Enter, assert the note is on the original piece.
+- Checked by: verifier O, 2026-12-10
+
+### IDN-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IDN/idn1.verify.mjs (idn1.verify.out), 2 of 2: note typed on piece 2, one click on its Up leaves the order One,Two,Three:n3,Four (the note kept, nothing moved); the second click moves it. Cause as stated (change blur redraws rows under the pointer, page.ts:56/152).
+- Severity: S3 (agrees)
+- Fix hint: do not rebuild the page for a note change (notePiece without tell, or update in place); test: type a note, click Remove/Up once, assert it acted.
+- Checked by: verifier O, 2026-12-10
+
+### IDN-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IDN/idn1.verify.mjs (idn1.verify.out), 2 of 2: with "ab" typed in piece 2's note field, a collect from outside moves focus to `marxy-piece` (the row); typing "cd" then makes the row's `d` remove the piece: pieces are One,Three,Four,Five, Two gone. The key-removal that was code reading in the finding is now seen; confidence high, and it loses a whole piece (S2 arguably, undo not offered).
+- Severity: S2 (was S3; a stray keystroke deletes a piece)
+- Fix hint: in `draw`, when the active element is a note field keep it (and caret/value) across the rebuild, or restore focus to the same field not the row.
+- Checked by: verifier O, 2026-12-10
+
+### ASK-04 verdict
+- Verdict: DUPLICATE of UNS-01
+- Proof: reproduced with real keys, 3 of 3 runs: probes/ASK/rename-keys.verify.mjs (output rename-keys.verify.out). Clean /demo/x.txt in Source, y.txt's readFile delayed 4 s via h.shell, `shell.emit` of a `renamed` x->y, then Control+Home and keyboard.type("TYPED ") in CodeMirror: the editor shows "TYPED x line", pane path still /demo/x.txt; y then lands (sameStore false, text "x line\nsecond\n", dirty false, notices [], no prompt). The bug is real and the catcher's cause is right (live-reload.ts:349 asks hasUnsavedChanges before the await; open.ts:725 teardownDocument has no second look). It is the same defect as UNS-01 (verifier A, CONFIRMED): the open's teardown never re-checks, found through another entry (the watch's rename follow, `follow` = openReplacing). ASK-01 is the third entry of it. One fix at the teardown covers all three, but this entry needs its own test. Note: probes must patch `window.marxy.handle.shell.readFile`, not `window.marxy.shell` (that copy is not the one the open reads).
+- Severity: S1 data loss (agrees; needs a slow read of the new name plus typing in that window)
+- Fix hint: re-check hasUnsavedChanges (incl. unfolded Source) before teardownDocument in readAndShow; for the follow, if it turns dirty meanwhile, call `retarget(effect.path)` instead of landing the open. Test: this probe's steps asserting "TYPED" survives under y.txt.
+- Checked by: verifier J, 2026-12-10
+
+### ANC-02 verdict
+- Verdict: DUPLICATE of IDN-01
+- Proof: my own probe probes/ANC/anc02.verify.mjs (output anc02.verify.out) shows the same cause and fix site as IDN-01: field on piece 2 of 3, dropPiece(0), Enter gives `two:` / `three:NOTE FOR TWO`; label stays "Note on piece 2"; field on piece 3 with two drops leaves one piece and the note is lost; a move under the field puts the note on the other piece; no-change control is right. Cause is `Editing {kind:'piece', i}` + `notePiece(e.i)` (notes.ts:18,103; tray.ts:45), the same lines IDN-01 names. Not a duplicate of PGS-01 (that is note-object identity in `keepEdit`'s note branch, a different line and fix)
+- Severity: S2 (was S2 data loss; a wrong or lost piece note, nothing in a file)
+- Fix hint: as IDN-01: hold the piece (or a stable id) in `Editing`, look up its index at Enter
+- Checked by: verifier M, 2026-12-10
+
+### ANC-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ANC/anc06.verify.mjs (output anc06.verify.out), real store.ts over a fake shell: a truncated notes.json and a `version: 2` file each leave the note in memory, 0 writes after setNotes + flushNotes + 600 ms, only a console.warn; the valid-file control writes once. No `.bad-` set-aside exists for notes (docs/data-on-disk.md:47 lists it as done by "the modules above"). The store header says a file it cannot read is left as is on purpose, but nothing tells the reader notes are not saved. Quit-and-reopen loss follows from the zero writes; not driven in the window
+- Severity: S2 (agrees); needs a damaged notes.json, rare
+- Fix hint: in `load`'s parse catch, set the file aside as `notes.json.bad-<ms>` (as kind.ts/history.ts do) and clear `readOnly`; test in store.test.ts: truncated file, setNotes, flush, expect a write and a set-aside
+- Checked by: verifier M, 2026-12-10
+
+### ANC-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ANC/anc04.verify.mjs (output anc04.verify.out): scratch path `untitled`, note set, Alt+W closes it; `allNotes()` still `untitled:1`, the Notes panel lists "Untitled · not saved yet" and the note; clicking it opens a new empty tab "Untitled" on path `untitled` and the note stays `1-2:world` there
+- Severity: S3 (agrees)
+- Fix hint: drop the notes of an untitled path when its document closes (no other tab on it); test: close a scratch with a note, expect allNotes() empty
+- Checked by: verifier M, 2026-12-10
+
+### ANC-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ANC/anc02.verify.mjs part B (output anc02.verify.out): piece collected at line 5 of a.md, two lines inserted above; the piece stays `5:Two.`, `pieceRef` writes `/r/a.md:5` while Two. is on line 7. The source button and go-to read `first` the same way (code read, not clicked). docs/using-marxy.md:338-340 says only that a piece has "its file and lines" and lasts the session, so a snapshot reading is possible; no doc says the numbers go stale
+- Severity: S3 (agrees)
+- Fix hint: either re-anchor pieces with followLines or label the reference as of collection; owner decision first
+- Checked by: verifier M, 2026-12-10
+
+### ANC-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ANC/anc01.verify.mjs (output anc01.verify.out) runs the real Outline operation (`applyOutlineAction` 'move-up' on `# B`, one store.apply): notes `6-7:beta one:on beta` become `6-7::on beta` (key rewritten to the blank line now there), while `beta one` is now on line 3; a control note on `gamma` below the swap stays correct; undo restores `6-7:beta one`. The Alt+Up keypress itself was not pressed. Not a duplicate of PGS-03/PGS-08: same function (anchor.ts followOne) but a different branch (same-size changed region, "edited in place") and a different trigger (a reorder, not a deletion); PGS-03's fix (keep the old key on deletion) would not fix this, which needs the swap detected. docs/using-marxy.md:342 says notes follow their lines through edits
+- Severity: S2 (agrees); the note ends on unrelated text with an empty key, and nothing says so
+- Fix hint: in followLines, when head/tail trimming leaves a same-size region whose old lines reappear reordered in the new region, move each note to its key's new line (or stop treating an equal-count region as in place when the note's key no longer sits at its line); test: followLines on a section swap
+- Checked by: verifier M, 2026-12-10
+
+### ASK-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ASK/readas-versions-restore.verify.mjs (output .verify.out, ASK02 lines): the same command on a clean file changes the page (article to log, no notice); with one edit applied the page stays article, the store stays dirty, kinds.json is written and the notice says "This file is shown as log". Cause at document/open.ts:1174 (`file === currentPath() && opts.at === undefined && hasUnsavedChanges()` returns before the `reread` check at 1176); kind.ts passes `reread: true` but it is never consulted. docs/architecture.md:212 describes `reread` as applying a kind choice, with no exception for unsaved edits. Not in todo.md or other findings.
+- Severity: S3 (agrees)
+- Fix hint: refuse in kind.ts when the store is dirty (as show-rendered.ts:33 does) and do not write kinds.json, or let `reread` fold and carry the edits; browser test: edit, Read as log, expect the kind attribute or a refusal notice.
+- Checked by: verifier K, 2026-12-10
+
+### ASK-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ASK/readas-versions-restore.verify.mjs (ASK03 lines), driven through the real Versions panel: save once (a copy is kept), Source typed "TYPED " unfolded, j/k to the copy row, Enter, menu item Restore. Result 2 of 2 runs: store "# Title..." (copy), editor "TYPED EDIT # Title...", unfolded true, Mod+S "cancelled", notices "The copy of ... is staged over the file" then "Source in the other pane changed this file...", console error "Source held unfolded text at a repaint". No other pane exists. Cause as named: restore.ts:22-25 applies over the whole file with no foldSource.
+- Severity: S2 (agrees)
+- Fix hint: `await handle.foldSource()` (when it is the shown store) before the snapshot in the Versions `restore` and the compare card's call; test: type in Source, restore a copy, expect store, editor and Save to agree.
+- Checked by: verifier K, 2026-12-10
+
+### ASK-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/ASK/discard-stage.verify.mjs (ASK05 lines, output .verify.out), driven through the Versions panel's "Discard" button: edit applied, Source typed "TYPED " unfolded, click Discard. Store back to disk text, editor "TYPED EDIT # Title...", unfolded true, Mod+S "cancelled", notices "Back to what is on disk · u undoes that too" and "Source in the other pane changed this file...", console "Source held unfolded text at a repaint". Same landing state as ASK-03 but a different fix site (changes/page.ts discardAll vs versions/restore.ts restoreCopy), so not marked a duplicate: each needs its own foldSource, unless the repair adds one shared "fold then apply whole file" helper.
+- Severity: S2 (agrees)
+- Fix hint: fold Source first in `discardAll` (callers pass a store; fold when handle.document() === store), as commands/changes.ts:69 does; same test shape as ASK-03.
+- Checked by: verifier K, 2026-12-10
+
+### ASK-06 verdict
+- Verdict: NOT-REPRODUCED
+- Proof: probes/ASK/discard-stage.verify.mjs (ASK06 lines): Source open on /r/z.md, ticked with /r/a.md whose readFile is delayed 2.5 s (a.md sorts first), Stage clicked, then typed in Source during the wait (at the start, and with "X" inside the word "cat" being replaced; 2 runs each). The stage applied (store "dog two"), the editor kept the typing mapped through it ("dXog two"), no held-apart error, no refusal, and Mod+S answered "saved" with disk "dXog two..." (typing folded in at save). The catcher's held-apart state needs a whole-file replacement; stageInto uses minimalSplice, so typing is carried across. Only residue: text typed after Stage was clicked is not itself replaced, which is expected.
+- Severity: n/a (was S2)
+- Fix hint: none needed; ASK-03's landing does not follow for a minimal splice. A typed edit that deletes or replaces the very range being staged was not tried.
+- Checked by: verifier K, 2026-12-10
