@@ -6,7 +6,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { b64, harnessBase } from './support/two-pane.mjs';
-import { holdBudget, openBrowser, skip } from './support/kit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
