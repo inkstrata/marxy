@@ -189,10 +189,10 @@ test('a block whose nodes no longer read as its entry is dropped, and find is to
       let told = 0;
       const cache = createBlockCache(article, { onStale: () => { told += 1; } });
       const walked = cache.walk();
-      const p = [...article.querySelectorAll(':scope > p')].find((el) => el.textContent.length > 20);
-      p.firstChild.nodeType === Node.TEXT_NODE && (p.firstChild.data = `${p.firstChild.data}CHANGED`);
+      const p = [...article.querySelectorAll(':scope > p')].find((el) => el.firstChild?.nodeType === Node.TEXT_NODE && el.firstChild.data.length > 20 && walked.index.text.indexOf(el.firstChild.data.slice(0, 15)) >= 0);
+      const at = walked.index.text.indexOf(p.firstChild.data.slice(0, 15));
+      p.firstChild.data = `${p.firstChild.data}CHANGED`;
       const range = document.createRange();
-      const at = walked.index.text.indexOf(p.textContent.slice(0, 15));
       const placed = placeRange(range, walked, { start: at, end: at + 5 });
       const again = cache.walk();
       return { placed, told, changed: again.index.text !== walked.index.text };
