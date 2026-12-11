@@ -12,7 +12,11 @@
 //
 // Readers ask it for a place: `near(y)` and `nearByte(byte)` give the inner blocks (a list's items, a quote's paragraphs)
 // around a place, measured when asked, which `currentPosition` and `scrollTopForPosition` search exactly as they searched
-// the whole page's block list. The table chooses where to look; the answer is read from the page, so a height still
+// the whole page's block list. A hold asks for the place the reader saw before a relayout, when the page no longer shows
+// it: `look(y)` reads the blocks around the reading line when the reader's view of the page changes (a scroll, a place
+// put back) and again on the frame after the table moved under it, and `seen()` answers from that, as last seen. A map of
+// the whole page (the spine) asks `places()`, which answers from the table's heights alone, two boxes read for any number
+// of marks. For the others the table chooses where to look; the answer is read from the page, so a height still
 // estimated costs a few more reads, never a wrong place. A long list or table is one top-level block: its inner blocks
 // are listed once per change to what it holds (a second MutationObserver, over the article's subtree, hears an element
 // that could be one come or go, not the type set inside them) and searched by halving, so a place read while scrolling
@@ -64,6 +68,8 @@ export interface MountedSetStats {
   answers: number;
   /** Times a top-level block's inner blocks were listed. */
   listed: number;
+  /** Times the blocks around the reading line were read and kept as last seen (`look`, and again after a move). */
+  looks: number;
 }
 
 export interface MountedSet {
@@ -84,11 +90,40 @@ export interface MountedSet {
   /** The same around the block holding `byte`: what `scrollTopForPosition` searches. */
   nearByte(byte: number): BlockList | null;
   /**
-   * `fn` is called on the next frame after the table moved, when something read a place from it since it last moved.
-   * For a reader that keeps a place it read (the holds, when they move onto the table); none subscribes yet.
+   * Reads the inner blocks around `y` (relative to the article's top) now and keeps them, tops and all, as the page last
+   * seen there; read again at the same `y` on the frame after the table moves. Null: the reader is at the top, nothing to
+   * keep, and what was kept is let go. While the table cannot answer (the article hidden) what was last seen is kept as
+   * long as `y` lies among its blocks, and let go once it does not.
+   */
+  look(y: number | null): void;
+  /**
+   * The blocks kept by the last `look`, as they were then: what a hold reads the reader's place from once the page has
+   * moved under it (a width or a face changed, a pane opened). No layout is read. Null when nothing of this page was kept.
+   */
+  seen(): BlockList | null;
+  /**
+   * Where the page puts every byte it holds, by the table alone: for a map of the whole page (the spine), which places
+   * thousands of marks and cannot measure a block for each. A record's top is its prefix sum of measured heights (an
+   * estimate only for a record not yet laid out), and a byte inside a record sits down it by its share of the record's
+   * bytes. Two boxes are read, however long the page. Null when the table cannot answer (no Markdown page, nothing
+   * mounted, the article not laid out). The answer stands for the table as it is now: ask again after `onMoved`.
+   */
+  places(): TablePlaces | null;
+  /**
+   * `fn` is called on the next frame after the table moved, when something read a place from it since it last moved:
+   * for a reader that keeps a place it read. `look` and `places` are such reads.
    */
   onMoved(fn: () => void): () => void;
   destroy(): void;
+}
+
+/** The page's bytes placed by the table, in CSS pixels from the article's top (`MountedSet.places`). */
+export interface TablePlaces {
+  /** The y of `byte`, for a byte in the mounted part. */
+  yOf(byte: number): number;
+  /** The foot of the last record in the page, and the byte it ends at. */
+  readonly mountedEnd: number;
+  readonly mountedBytes: number;
 }
 
 /** Top-level blocks a window reaches each way for one with inner blocks: past figures, rules and notes with none. */
@@ -107,7 +142,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   const MO = opts.MutationObserver ?? MutationObserver;
   const requestFrame = opts.requestFrame ?? ((fn) => requestAnimationFrame(fn));
   const cancelFrame = opts.cancelFrame ?? ((h) => cancelAnimationFrame(h));
-  const stats: MountedSetStats = { callbacks: 0, reads: 0, changed: 0, builds: 0, told: 0, answers: 0, listed: 0 };
+  const stats: MountedSetStats = { callbacks: 0, reads: 0, changed: 0, builds: 0, told: 0, answers: 0, listed: 0, looks: 0 };
 
   let ast: Document | null = null;
   let nodeMap: NodeMap = new Map();
@@ -129,6 +164,9 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   const listeners = new Set<() => void>();
   /** Each top-level block's inner blocks, listed when first asked; forgotten when an element that could be one comes or goes. */
   const innerOf = new Map<Node, Inner>();
+  /** The last `look`: where, and what it found, for which parse. */
+  let lookY: number | null = null;
+  let lookSeen: { readonly ast: Document; readonly blocks: BlockList } | null = null;
 
   const laidOut = (el: Element): boolean => el.isConnected && el.getClientRects().length > 0;
 
@@ -380,7 +418,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
    * reaches an end of `start`'s, the neighbouring top-level blocks lend theirs: back to the last one with inner blocks,
    * its last `SPAN`; on to one whose first inner block `enough` holds for, the first `SPAN` of each, `REACH` at most.
    */
-  function windowAround(start: HTMLElement, at: number, enough: (first: HTMLElement) => boolean): BlockList {
+  function windowAround(start: HTMLElement, at: number, enough: (first: HTMLElement) => boolean, counted = true): BlockList {
     const own = innerList(start).els;
     const lo = Math.max(0, at - SPAN);
     const hi = Math.min(own.length, at + SPAN);
@@ -409,7 +447,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
     for (let i = before.length - 1; i >= 0; i--) take(before[i]!);
     take(own.slice(lo, hi));
     for (const inner of after) take(inner);
-    stats.answers += 1;
+    if (counted) stats.answers += 1;
     return out;
   }
 
@@ -440,6 +478,68 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
     return lo;
   }
 
+  function near(y: number, counted: boolean): BlockList | null {
+    if (!ready()) return null;
+    const m = model!;
+    const end = lastNow();
+    const origin = article.getBoundingClientRect().top;
+    const zero = topPx(0, origin);
+    const unit = opts.unit() > 0 ? opts.unit() : 1;
+    // The table's guess, then the page's word: the first record that ends below the line.
+    const guess = Math.min(end, m.indexAtUnits((y - zero) / unit));
+    const at = Math.min(end, firstPastFrom(guess, end + 1, (i) => topPx(i + 1, origin) > y));
+    const start = elementFor(at);
+    if (!start) return null;
+    const blocks = windowAround(start, firstBelow(start, y, origin), (first) => first.getBoundingClientRect().top - origin > y, counted);
+    return blocks.length > 0 ? blocks : null;
+  }
+
+  function look(y: number | null): void {
+    lookY = y;
+    if (y === null) {
+      // At the top there is no place to keep: a hold there puts the top back.
+      lookSeen = null;
+      return;
+    }
+    const blocks = near(y, false);
+    if (blocks === null || ast === null) {
+      // Not laid out (hidden for Source, a hidden tab): the page as last shown stays what was seen, while the reading
+      // line is still among the blocks kept. Past them the reader has moved on: what was kept would put a hold on
+      // whichever of them is nearest, a block the reader no longer sees.
+      if (lookSeen !== null && !within(lookSeen.blocks, y)) lookSeen = null;
+      return;
+    }
+    stats.looks += 1;
+    lookSeen = { ast, blocks };
+  }
+
+  /** Whether `y` lies between the top of the first of `blocks` and the foot of the last. */
+  function within(blocks: BlockList, y: number): boolean {
+    const first = blocks[0];
+    const end = blocks[blocks.length - 1];
+    return first !== undefined && end !== undefined && y >= first.top && y <= end.top + end.height;
+  }
+
+  function places(): TablePlaces | null {
+    const unit = opts.unit();
+    if (!(unit > 0) || !ready()) return null;
+    const m = model!;
+    const end = lastNow();
+    const origin = article.getBoundingClientRect().top;
+    const zero = topPx(0, origin);
+    return {
+      mountedEnd: zero + m.topUnits(end + 1) * unit,
+      mountedBytes: m.startByte(end + 1),
+      yOf: (byte) => zero + m.unitsOfAnchor(m.anchorAtByte(byte)) * unit,
+    };
+  }
+
+  // The page moved under the reading line with no scroll (a pass set the paragraphs above it, an image came in): what the
+  // reader sees there now is what a hold made later should keep.
+  listeners.add(() => {
+    if (lookY !== null) look(lookY);
+  });
+
   function mountThrough(byte: number): boolean {
     if (!mount || mount.isComplete()) return false;
     const before = article.childElementCount;
@@ -466,27 +566,21 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
       mount = next;
     },
     mountThrough,
-    near(y) {
-      if (!ready()) return null;
-      const m = model!;
-      const end = lastNow();
-      const origin = article.getBoundingClientRect().top;
-      const zero = topPx(0, origin);
-      const unit = opts.unit() > 0 ? opts.unit() : 1;
-      // The table's guess, then the page's word: the first record that ends below the line.
-      const guess = Math.min(end, m.indexAtUnits((y - zero) / unit));
-      const at = Math.min(end, firstPastFrom(guess, end + 1, (i) => topPx(i + 1, origin) > y));
-      const start = elementFor(at);
-      if (!start) return null;
-      const blocks = windowAround(start, firstBelow(start, y, origin), (first) => first.getBoundingClientRect().top - origin > y);
-      return blocks.length > 0 ? blocks : null;
-    },
+    near: (y) => near(y, true),
     nearByte(byte) {
       if (!ready()) return null;
       const start = elementFor(Math.min(lastNow(), model!.indexAtByte(byte)));
       if (!start) return null;
       const blocks = windowAround(start, firstPast(start, byte), (first) => Number(first.getAttribute('data-marxy-s')) > byte);
       return blocks.length > 0 ? blocks : null;
+    },
+    look,
+    places,
+    seen() {
+      // Kept for another parse (a reload, another document): its bytes are not this page's. Asked without reading the
+      // page, so the parse is checked against the one the view shows, not brought up to date.
+      const page = opts.page();
+      return lookSeen !== null && page !== null && page.ast === lookSeen.ast ? lookSeen.blocks : null;
     },
     onMoved(fn) {
       listeners.add(fn);
@@ -501,6 +595,8 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
       if (movedFrame !== null) cancelFrame(movedFrame);
       movedFrame = null;
       listeners.clear();
+      lookY = null;
+      lookSeen = null;
       observed.clear();
       recOf.clear();
       firstEl = [];

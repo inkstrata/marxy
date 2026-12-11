@@ -13,6 +13,7 @@ import { byteToUtf16, type ByteOffsets } from '../parse/byte-offsets.ts';
 import type { Buffer } from './buffer.ts';
 
 const encoder = new TextEncoder();
+const strictDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 /** The code unit standing for stray byte `b` (0x80 to 0xFF) in the Source text is `STRAY_BASE + b`. */
 export const STRAY_BASE = 0xdc00;
@@ -125,10 +126,42 @@ export function byteToSourceOffset(buffer: Buffer, byte: number): number {
  * which each stray byte is its own code unit. Throws, as `textOf` does, when an end of the range is inside a character.
  */
 export function sourceTextOfRange(buffer: Buffer, range: Source): string {
+  // A range of valid UTF-8 (nearly every block, even of a file that holds stray bytes elsewhere) decodes on its own: a
+  // range that starts at a character and decodes without error reads the same in the whole file, so the whole file's
+  // Source text is not built for it. A range that holds a stray byte, or ends inside a character, takes the whole.
+  const { bytes } = buffer;
+  if (range.start >= 0 && range.start < range.end && range.end <= bytes.length) {
+    try {
+      return strictDecoder.decode(bytes.subarray(range.start, range.end));
+    } catch {
+      // not valid UTF-8 on its own: the whole file's text says where each unit is
+    }
+  }
   const from = byteToSourceOffset(buffer, range.start);
   const to = byteToSourceOffset(buffer, range.end);
   if (from < 0 || to < 0) throw new RangeError(`byte offset ${from < 0 ? range.start : range.end} is a UTF-8 continuation byte`);
   return sourceTextOf(buffer).text.slice(from, to);
+}
+
+/**
+ * The bytes the Source text `text` names between units `from` and `to`: a stray byte's unit is one byte, a pair four,
+ * any other unit as UTF-8 writes it. Counts without encoding, so a part of a block costs the part.
+ */
+export function sourceByteLength(text: string, from: number, to: number): number {
+  let n = 0;
+  for (let i = from; i < to; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xd800 && c < 0xdc00 && i + 1 < to) {
+      const d = text.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d < 0xe000) {
+        n += 4;
+        i++;
+      } else n += 3;
+    } else n += c >= STRAY_BASE + 0x80 && c <= STRAY_BASE + 0xff ? 1 : 3;
+  }
+  return n;
 }
 
 /**
