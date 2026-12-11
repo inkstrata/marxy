@@ -826,3 +826,47 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probe probes/SCL/zero.mjs (output zero.out): every one of the five answers `0 of 0`; html.mjs: "the" on the HTML page, 0 of 0, Enter does nothing. By contrast docx, pptx, PDF, notebook, text, CSV and log pages count (probes/SCL/find.out). Not a regression of #909/#915 as far as read; it is the page kinds #861 does not reach.
 - Confidence: high
 - Found by: catcher SCL, 2026-12-11
+
+### SCL-03 · A wide CSV's "N more columns" counts the header's columns only: a row further down with extra fields is not counted
+- Severity: S3 wrong result
+- Domain: tables, wide-tables
+- Where: apps/desktop/src/render/wide-tables.ts:62-69 (`columnsOf` takes the row with most cells from the first four rows only and breaks at four), :83-90 (ends and figures come from that one row)
+- Repro: a CSV of 14 columns and 20 rows where row 9 carries 26 fields (planted as /demo/b.csv by probes/SCL/wide.mjs); open it at a window narrower than the table
+- Expected: the foot's count follows the columns the reader can scroll to (19 past the edge), as the doc for wide tables says every column past the edge is counted
+- Actual: the note says "7 more columns →" at the start and the same 7 for a file whose scrollWidth is 2793 px against 1524 px for the same table without the long row; scrolling to the end shows 12 more columns that no count mentioned. The same file with every row 14 wide says 7, so the count ignores the row that decides the box's width.
+- Evidence: probe probes/SCL/wide.mjs (output wide.out): a.csv (14 wide rows) `7 more columns →` sw 1524; b.csv (row 9 is 26 wide) `7 more columns →`, maxCells 26, sw 2793. Cause by reading: the loop `if (++seen >= 4) break` in columnsOf, which was bounded for big files (#909); "N more" and the cut points are the first four rows' view of the table.
+- Confidence: high
+- Found by: catcher SCL, 2026-12-11
+
+### SCL-04 · Select all then Copy on a long CSV, TSV or JSON Lines page copies the 60 rows drawn, not the file
+- Severity: S2 wrong output
+- Domain: selection, reading rows
+- Where: apps/desktop/src/view/reading-rows.ts:120-263 (rows outside the window are not in the page; `put` replaces the tbody), apps/desktop/src/selection/copy-text.ts:81-100 (the select-all rule that fetches the rest is for a Markdown article's pending blocks only)
+- Repro: plant a CSV of 5,000 rows (`id,name,note` / `0,name0,note 0 zeta` ...), open it; click the page, Mod+A, Mod+C; read what was written to the clipboard. Same for a TSV and a JSON Lines file of 5,000 records.
+- Expected: docs/using-marxy.md "Select all then Copy ... copies the whole document": all 5,000 rows
+- Actual: the plain text holds 60 rows (60 "zeta" in 1,734 characters for the CSV and TSV, 63 of 5,000 in 975 characters for JSON Lines); it begins with the page's own note ("How this is shown: The first row is read as the columns' names...") and cells and rows run together with no tab or newline ("note 57 zeta58name58note 58 zeta59name59..."). Find on the same page counts all 5,000 ("1 of 5000"), so the count and the copy disagree. A 5,000-line .log or .txt copies all lines, so only the windowed table kinds lose rows.
+- Evidence: probe probes/SCL/cp6.mjs (output cp6.out). Adds to todo row L33 in spirit (its scope is Markdown windowed pages), not covered by it; CPY-08 is about the Copy as forms, not this key path.
+- Confidence: high
+- Found by: catcher SCL, 2026-12-11
+
+### SCL-05 · Select all then Copy on a .txt read as verse puts the page's note in front, joins every line to the next, and splices in the line numbers
+- Severity: S2 wrong output
+- Domain: selection, text pages
+- Where: apps/desktop/src/selection/copy-text.ts (the text of a lines page is read from the DOM: its card, the numbered gutter, and lines with no break between them)
+- Repro: open fixtures/demo/reading/tide-table.txt; click the page; Mod+A, Mod+C; read the clipboard
+- Expected: the file's text, line breaks and all (the page says "every line and stanza break is kept where the file has it")
+- Actual: "How this is shownRead as verse: every line ... Source shows the file as written.Tide tableLow water at six. The harbourgives back what it borrowed:a boot, a rope gone green,the ribs of a boat no one claims.5We walk out on the sandas if the sea ..." : the card heading and its text first, every line joined to the next with no break, and the margin numbers 5, 10, 15 spliced into the lines. A 5,000-line plain .txt shows the same with every line number ("...zeta5000plain line 4999 zeta"). The .log, source and Markdown pages copy cleanly.
+- Evidence: probe probes/SCL/cp7.mjs (output cp7.out) on the demo file; cp6.out for the 5,000-line text (head "Plain textEvery line is shown as the file writes it, numbere...").
+- Confidence: high
+- Found by: catcher SCL, 2026-12-11
+
+### SCL-06 · Select all then Copy on a short CSV, YAML or JSON Lines page copies the page's explanation and the table as one run of glued text
+- Severity: S2 wrong output
+- Domain: selection, data pages
+- Where: apps/desktop/src/selection/copy-text.ts (same cause as SCL-05, other page kinds)
+- Repro: open fixtures/demo/data/p95-latency.csv, then ci.yaml, index-runs.jsonl, notebooks/tide-heights.ipynb; click the page, Mod+A, Mod+C
+- Expected: the file's rows (or at least tab-separated cells and one row per line)
+- Actual: the copy starts with the page's note ("How this is shownThe first row is read as the columns' names...") and carries the YAML tree's own drawn glyphs: `name “ci”on { } 2 keyspush { } 1 keybranches [ ] 1 item0 “main”...`; the notebook's copy opens with its three-paragraph note. No separators between cells or rows in the CSV/JSONL tables. The file's own text is never what is copied (CSV file is 210 bytes, copy 722 characters).
+- Evidence: probe probes/SCL/cp8.mjs (output cp8.out). Related: SCL-04 (the same keys on a long table).
+- Confidence: high
+- Found by: catcher SCL, 2026-12-11
