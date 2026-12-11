@@ -79,6 +79,7 @@ export function updateBlocks(article: HTMLElement, before: BlockList, changed: r
     const top = holder(block.el);
     if (top !== null) held.add(top);
   }
+  // scale: the elements the edit changed
   for (const el of changed) if (!held.has(el) && el.querySelector('[data-marxy-s]') !== null && nodeFor(map, el) !== undefined) return null;
 
   const origin = article.getBoundingClientRect().top;
@@ -97,6 +98,7 @@ export function updateBlocks(article: HTMLElement, before: BlockList, changed: r
   for (let i = first; i < before.length; i++) {
     const block = before[i]!;
     if (isDirty[i]) {
+      // scale: a changed block, in a pass that only reads
       const rect = block.el.getBoundingClientRect();
       after.push({ el: block.el, start: block.start, top: rect.top - origin, height: rect.height });
       shift = null;
@@ -104,6 +106,7 @@ export function updateBlocks(article: HTMLElement, before: BlockList, changed: r
     }
     if (shift === null) shift = moved(block);
     const end = i + 1 === before.length || isDirty[i + 1];
+    // scale: one read at the end of a run, in a pass that only reads
     if (end && (!same(moved(block), shift) || !same(block.el.getBoundingClientRect().height, block.height))) return null;
     after.push(shift === 0 ? block : { el: block.el, start: block.start, top: block.top + shift, height: block.height });
   }

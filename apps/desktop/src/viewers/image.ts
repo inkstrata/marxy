@@ -620,9 +620,12 @@ export function createImageViewer(o: ImageOptions): PaneViewer {
     // The Image card reads nothing of its context.
     image.render(body, undefined as unknown as CardContext);
     return [...body.querySelectorAll('.marxy-fact')].flatMap((row) => {
+      // scale: the Image card's own rows, a few dozen
       const key = row.querySelector('.marxy-fact-k')?.textContent ?? '';
+      // scale: the Image card's own rows, a few dozen
       const v = row.querySelector('.marxy-fact-v')?.cloneNode(true) as HTMLElement | undefined;
       if (!key || !v || key === 'shown at') return [];
+      // scale: the br of one card row
       for (const br of v.querySelectorAll('br')) br.replaceWith(' · ');
       return [{ key, value: v.textContent ?? '' }];
     });
@@ -632,6 +635,7 @@ export function createImageViewer(o: ImageOptions): PaneViewer {
   const panelRow = (key: string | null): HTMLElement | null => {
     const sec = document.querySelector<HTMLElement>('.marxy-drawer [data-marxy-card="contents"]');
     if (!sec || key === null) return sec;
+    // scale: the Image card's own rows, a few dozen
     return [...sec.querySelectorAll<HTMLElement>('.marxy-fact')].find((r) => r.querySelector('.marxy-fact-k')?.textContent === key) ?? null;
   };
 

@@ -186,7 +186,9 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     while (from.firstChild !== null) {
       const last = into.lastElementChild;
       if (last !== null) {
+        // scale: stops once `screens` of height is filled; a pass moves FILL_BATCH blocks
         const top = (target ?? article).getBoundingClientRect().top;
+        // scale: same bound: the screen fill
         if (last.getBoundingClientRect().bottom - top >= need) break;
       }
       let n = 0;
