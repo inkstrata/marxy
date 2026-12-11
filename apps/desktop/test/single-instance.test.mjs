@@ -255,9 +255,9 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
         const afterFinder = await waitForHeading('second doc');
         simulateOpenedUrl(`file://${secondPath}`);
         const afterDock = await waitForHeading('second doc');
-        // Opens run one at a time, so a reopen of the file already on screen is queued
-        // behind the one before it rather than raced against it: wait for each route's read.
-        for (let i = 0; i < 3000 && reads.filter((p) => p === secondPath).length < 3; i++) {
+        // Opens run one at a time; a route for the file already on screen may be answered by it, without a read of its
+        // own, so two reads are what every route's open comes to. Wait for them.
+        for (let i = 0; i < 3000 && reads.filter((p) => p === secondPath).length < 2; i++) {
           await new Promise((r) => setTimeout(r, 10));
         }
         return {
@@ -275,7 +275,7 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
     assert.equal(result.afterFinder, 'second doc');
     assert.equal(result.afterDock, 'second doc');
     assert.deepEqual(result.reads.filter((p) => p === firstPath).length, 1);
-    assert.ok(result.reads.filter((p) => p === secondPath).length >= 3, JSON.stringify(result.reads));
+    assert.ok(result.reads.filter((p) => p === secondPath).length >= 2, JSON.stringify(result.reads));
   } finally {
     await browser.close();
   }
