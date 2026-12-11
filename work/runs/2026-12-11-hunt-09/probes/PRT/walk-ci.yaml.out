@@ -1,0 +1,40 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PRT/walk.mjs"
+
+=== data/ci.yaml
+#0 cur="env { } 2 keysCARGO_TERM_COLOR “always”RUST_BACKTRACE 1" where="ci.yaml:7–9" what="node env"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="env:\n  CARGO_TERM_COLOR: always\n  RUST_BACKTRACE: 1"
+   C="> env:\n>   CARGO_TERM_COLOR: always\n>   RUST_BACKTRACE: 1\n\n— `/demo/data/ci.yaml:7–9`\n"
+#1 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+#2 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+#3 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+#4 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+#5 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+#6 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+#7 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+#8 cur="jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 " where="ci.yaml:10–27" what="node jobs"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="jobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-24.04, macos-14, windows-2022]\n    steps:\n   "
+   C="> jobs:\n>   test:\n>     runs-on: ${{ matrix.os }}\n>     strategy:\n>       fail-fast: false\n>       matrix:\n>         os: [ubuntu-24.04, macos-14, windows-2022]\n>     steps:\n>       - uses: actions/che"
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0918

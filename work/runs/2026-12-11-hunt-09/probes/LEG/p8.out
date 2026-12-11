@@ -1,0 +1,8 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/p8.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/out8"
+zebrafish {"head":"1 match in 1 file","groups":["g:/demo/sx/u8.md"]}
+shot q-9
+café {"head":"1 match in 1 file","groups":["g:/demo/sx/u8.md"]}
+shot q-4
+日本語 {"head":"1 match in 1 file","groups":["g:/demo/sx/u8.md"]}
+shot q-3
+3 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\LEG\out8

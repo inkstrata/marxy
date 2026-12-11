@@ -1,0 +1,17 @@
+
+=== m.patch
+#0 key=k where="m.patch:10–12" what="hunk · line 1, now 1"
+   c="@@ -1 +1 @@\n-a\n+b\n"
+   Ctail="> @@ -1 +1 @@\n> -a\n> +b\n> \n\n— `/demo/m.patch:10–12`\n"
+#1 key=k where="m.patch:4–9" what="hunk · line 1, now 1"
+   c="@@ -1 +1 @@\n-one\n+ONE\ndiff --git a/y.txt b/y.txt\n--- a/y.txt\n+++ b/y.txt\n"
+   Ctail="y.txt\n> --- a/y.txt\n> +++ b/y.txt\n> \n\n— `/demo/m.patch:4–9`\n"
+#2 key=k where="m.patch:3" what="line"
+   c="+++ b/x.txt"
+   Ctail="> +++ b/x.txt\n\n— `/demo/m.patch:3`\n"
+#3 key=k where="m.patch:2" what="line"
+   c="--- a/x.txt"
+   Ctail="> --- a/x.txt\n\n— `/demo/m.patch:2`\n"
+#4 key=k where="m.patch:1" what="line"
+   c="diff --git a/x.txt b/x.txt"
+   Ctail="> diff --git a/x.txt b/x.txt\n\n— `/demo/m.patch:1`\n"

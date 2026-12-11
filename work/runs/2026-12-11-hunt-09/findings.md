@@ -870,3 +870,223 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probe probes/SCL/cp8.mjs (output cp8.out). Related: SCL-04 (the same keys on a long table).
 - Confidence: high
 - Found by: catcher SCL, 2026-12-11
+
+### CMP-01 · Comparing with a UTF-16 or other non-UTF-8 file that is not open diffs its raw bytes, so the page shows garbage and counts garbage lines
+- Severity: S2 wrong output
+- Domain: compare
+- Where: apps/desktop/src/commands/compare.ts:145-149 (`bytesOf` reads `peekFile`/`readFile` raw when no pane holds the file), :30-31 and :84-85 (decoded as UTF-8 with U+FFFD); the open-file branch (:148) returns the store's text, which is already decoded (document/encoding.ts)
+- Repro: open fixtures/demo/encodings/harbourmaster-1998.txt (Windows-1252); Ctrl+K, type `~tide-notes`, Enter (Another file: tide-notes-utf16.txt, not open anywhere). Same path from Places "compare them" and the tab menu "Compare with"
+- Expected: the file is read as the reader reads it (as Versions' compare does with `textOfFileBytes`): the - lines are the readable text of tide-notes-utf16.txt
+- Actual: the - lines are `-��F�i�e�l�d� �n�o�t�e�s�,...` (every other byte a NUL/U+FFFD), line breaks split into `�\n�`, and the summary counts "27 lines added, 25 removed" over that. If the same file is open in a pane the text is used, so the same two files give different diffs depending on whether a pane holds one
+- Evidence: probe probes/CMP/enc2.mjs, output probes/CMP/enc2.out (the page text quoted above)
+- Confidence: high
+- Found by: catcher CMP, 2026-12-11
+
+### LNC-01 · A Markdown file with CR-only or mixed endings names its code blocks "Lines 1 to 1" (or too early) in Info and in "Read lines N to M as"
+- Severity: S3 wrong output
+- Domain: readings, line endings
+- Where: packages/core/src/reading/parts.ts:239-243 (`partsOf`'s `lineOf` counts 0x0a only); read at apps/desktop/src/left/panels/metadata.ts:383-387, apps/desktop/src/commands/read-part.ts:68, apps/desktop/src/frame/model/guess.ts:70
+- Repro: plant `a.md` as `# t`, ``, `text`, ``, "```json", `{"a":1}`, "```" joined by lone CR; open it; Info panel's parts list, or the verb bar's "Read lines … as"
+- Expected: "Lines 5 to 7", as the same file with LF or CRLF (and as Source counts)
+- Actual: "Lines 1 to 1"; in a mixed file every lone CR before the fence is left out of the count, so the numbers run early. The same words are in a part's failure note ("at line N, why", parts.ts:191)
+- Evidence: probe probes/LNC/parts.mjs (parts.out): LF [[5,7]], CRLF [[5,7]], CR [[1,1]]. The UI paths are code reading
+- Confidence: high (core), medium (screens)
+- Found by: catcher LNC, 2026-12-11
+
+### LNC-02 · "Pointing here" in Links and every `searchContent` hit counts lines at LF only, so a CR-only or mixed file gives a wrong line and a whole-file preview
+- Severity: S3 wrong result
+- Domain: links, content search, line endings
+- Where: packages/core/src/index-model/content-search.ts:141-148 (preview), :254 (line), mirrored step for step in apps/desktop/src-tauri/src/commands/search.rs:305-314, :509, :1056; used at apps/desktop/src/left/doc-links.ts:137-148 (`line: hit.line`, shown and opened by apps/desktop/src/left/panels/links.ts:322-331)
+- Repro: plant `ref.md` as `a LF b CR c CRLF see [t](target.md) here LF z`, plus a CR-only twin; open target.md; Links panel, "Pointing here"; click the row
+- Expected: line 4 (Source's rule: CRLF, CR or LF end a line), the click lands on that line
+- Actual: reports line 3 for the mixed file and line 1 for the CR-only file; the click opens the wrong line. In the CR-only file the preview is the whole file's text (up to the window) with controls turned to spaces
+- Evidence: probe probes/LNC/cs.mjs (cs.out) calls `searchContent` itself: cr.txt "line 1" with preview "alpha beta needle here delta"; mixed.txt "line 3" (Source: 4); LF file correct. My attempt to drive the Links panel in the memory shell showed 0 inbound rows (probes/LNC/links.out, the planted files were not found), so the panel step is code reading. The Search panel uses the call only as a prefilter and is clean
+- Confidence: medium
+- Found by: catcher LNC, 2026-12-11
+
+### LNC-03 · The Outline panel of a log with CR-only or mixed endings counts its levels and time strip from a different set of lines
+- Severity: S3 wrong output
+- Domain: log, Outline, line endings
+- Where: packages/core/src/log/summary.ts:79 (`summariseLog` splits at LF), apps/desktop/src/left/doc-model.ts:235 (`logShapeOf` splits at LF and steps `at` by length+1, so the time strip's offsets drift on a CRLF file too)
+- Repro: plant `a.log` of three lines `2026-01-01 10:00:0N INFO|ERROR|INFO x` joined by lone CR; open; Outline
+- Expected: counts 2 info, 1 error as for the LF file; the time strip has three entries
+- Actual: the three entries are one line: counts differ from the LF file's
+- Evidence: probes/LNC/cs.mjs (cs.out): CR text `counts [0,1,0,0]`, the same text with LF `[0,2,0,1]`. Whether the Outline reaches this path for a small log (not the big-file line index) is code reading (doc-model.ts:241-246)
+- Confidence: medium
+- Found by: catcher LNC, 2026-12-11
+
+### LNC-04 · The Facts card says "Line 1 of 1", and Compare says "1 line", for a file with CR endings
+- Severity: S3 wrong output
+- Domain: frame cards, Compare, line endings
+- Where: apps/desktop/src/frame/cards/index.ts:109-119 (`startsOf` cuts at 0x0a), :157; apps/desktop/src/commands/compare.ts:124-128 (`sizeWords` counts 0x0a)
+- Repro: open a `.txt` of five lines joined by lone CR; the frame's Facts card (line row); or compare two such files and read each side's "N bytes, N lines"
+- Expected: "Line 3 of 5" and "5 lines", the count the Source bar gives (the same card says "CR" for the endings two rows below)
+- Actual: "1 of 1" and "1 line" (mixed files leave out their lone CRs)
+- Evidence: code reading alone (the two helpers cut at 0x0a only; the CR-aware `lineStartsOf` in apps/desktop/src/left/doc-model.ts:30 exists beside them). Not driven
+- Confidence: medium
+- Found by: catcher LNC, 2026-12-11
+
+### LEG-01 · A UTF-16 Markdown file has no title or headings in the Line, and a Shift_JIS or Latin-1 one shows them as mojibake
+- Severity: S2 wrong output
+- Domain: index
+- Where: apps/desktop/src/index/walk.ts:146, apps/desktop/src/index/service.ts:723, packages/core/src/index-model/entry.ts:58-145 (`headingsFromMarkdown` / `splitLines` over raw bytes)
+- Repro: plant `/demo/enc/r16.md` as UTF-16LE with BOM (`# Migration review`, `## Summary`...), `/demo/enc/bsj.md` as Shift_JIS (`# 日本語 notes`), `/demo/enc/blat.md` as Latin-1 (`# Café résumé title`); index them (walk, or a watch event); read `handle.index.entries()` or search the Line (Ctrl+K) for a heading word
+- Expected: title and headings as the file's text, as the opened document shows them ("Migration review", "日本語 notes", "Café résumé title"); the palette finds the file and its headings
+- Actual: the UTF-16 file gets the file name as its title and 0 headings (the UTF-8 twin gets title "Migration review", 5 headings); the Shift_JIS file's title is `���{�� notes` and the Latin-1 one's `Caf� r�sum� title`, headings likewise; so the Line cannot find them by what the reader sees, and shows replacement characters. The open document of the same file reads correctly (title "Migration review" in the breadcrumb)
+- Evidence: probe probes/LEG/p5.mjs (output probes/LEG/p5.out) via `index.applyEvents` (patch path, `readHead` + `headingsFromMarkdown`) and probes/LEG/p6.mjs for the UTF-16 twin; the walk path (`walk.ts:146`) reads `readHead` raw bytes and gives them to the same scan, so it is the same. `readHead` returns the file's bytes, not the shell's decoded text (docs/file-kinds.md "Encodings"); the scan assumes UTF-8
+- Confidence: high
+- Found by: catcher LEG, 2026-12-11
+
+### LEG-02 · Export "Markdown, as written / byte for byte" of an open UTF-16 file writes it as UTF-8, and a zip bundle does the same
+- Severity: S2 wrong output
+- Domain: export
+- Where: apps/desktop/src/left/panels/export.ts:312-313 (`raw` takes `snap.buffer.bytes`), :200-205 (`diskOf` returns `snap.disk ?? snap.buffer.bytes`, the store's decoded text) feeding `bundleFiles` (:222-229) and apps/desktop/src/export/model.ts:217 (`bytes: f.disk`)
+- Repro: plant a UTF-16LE file with BOM `/demo/enc/e16.md` (`# Quarterly Notes ...`), open it, Export panel, choose "Markdown, as written", queue a save dialog to `/out/e16.md`, Save. For the zip: tick two files, one such an open file, and Save the bundle
+- Expected: byte for byte, as the form's own label says: 158 bytes, `FF FE 23 00 ...`, the file's encoding and BOM (docs/using-marxy.md:265 "the file as written"; docs/file-kinds.md "Encodings")
+- Actual: 78 bytes, `23 20 51 75 ...`: UTF-8 with the BOM gone, so the copy is another encoding than the file. A file in Shift_JIS or Latin-1 is exported as UTF-8 the same way. A closed file ticked in Places is written raw (through `peekFile`), so the same bundle holds some files in their own encoding and others re-encoded depending on whether they are open
+- Evidence: probe probes/LEG/p7.mjs, output probes/LEG/p7.out ("orig 158 255,254,35,0..." against "exported 78 35,32,81,..."). The store's `snap.disk` is `buffer.bytes` (decoded), the file's real bytes are `heldEncoding(path).raw` (document/encoding.ts:20, used by frame/encoding.ts:68, not by export.ts)
+- Confidence: high
+- Found by: catcher LEG, 2026-12-11
+
+### PRT-01 · `c` on a Markdown cell of a notebook copies a torn piece of the JSON, and `C` quotes it
+- Severity: S2 wrong result
+- Domain: cursor / notebook
+- Where: apps/desktop/src/parts/reading-parts.ts:249-251 (`hullOf(el)` as the cell's range; `stored` decodes that range), :120-126 (`hullOf`)
+- Repro: open fixtures/demo/notebooks/tide-heights.ipynb; click into the page; `j` to cell 3 (the Markdown cell "Low water"); press `c`, then `C`
+- Expected: the cell copied exactly: its source as the notebook holds it (the whole cell object, as a code cell gives), or the Markdown text; a quote of it with `#cell=3`
+- Actual: `c` puts `## Low water\n",\n    "\n",\n    "The lowest reading of the day is the one to compare with chart datum.` on the clipboard: it begins after the opening quote of the first source string, ends before the closing quote of the last, and holds the JSON escapes (`\n",` and the indent) between. `C` quotes the same text. A code cell on the same page copies its whole `{ "cell_type": ... "outputs": [...] ... }` object, so the two kinds of cell copy to two different shapes.
+- Evidence: probes/PRT/walk.mjs (ONLY=tide-heights SEQ="g j j j" W=900), output probes/PRT/walk-tide-heights.out. A Markdown cell's range is the hull of its rendered blocks' ranges (the strings inside the `source` array), not the cell's own object.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### PRT-02 · `c` on a tool block of a transcript copies the end of one JSON line and the whole of the next
+- Severity: S2 wrong result
+- Domain: cursor / transcript
+- Where: apps/desktop/src/parts/reading-parts.ts:249-251 (`hullOf` as a block's range; `stored` decodes it)
+- Repro: open fixtures/demo/transcripts/2026-10-12-session.jsonl; click into the page; `k` to the assistant turn, `l` into it, `j` to the block "Tool · bash"; `c`, then `C`
+- Expected: the tool call as the file holds it (`{"type":"tool_use",...}`), or the call with its result as whole values; the address of the part
+- Actual: the clipboard holds `{"type":"tool_use","name":"bash","input":{...}}]},"timestamp":"2026-10-12T10:01:05Z"}` (the tail of line 2 with its closing `]}` and the line's own `"timestamp"`) then a newline and the whole of line 3 (the tool result). `C` quotes that as `:2–3`. The text starts as a value and ends in the middle of the enclosing message, so it parses as nothing; the "Running the auth tests now." block beside it copies as the quoted JSON string with its quotes.
+- Evidence: probes/PRT/walk.mjs (ONLY=12-session SEQ="k l j" W=700), probes/PRT/walk-12-session.out. The block's range is the hull of rendered ranges; a block that pairs a call in one record with its result in the next gets a range that cuts the first record in two. Same cause as PRT-01 (hull of rendered pieces used as the stored bytes), a different reading.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### CMP-02 · "Copy the patch" on the Changes page gives a patch that plain `git apply` refuses: its headers are the file's absolute path, not a/ b/ names
+- Severity: S3 wrong output
+- Domain: changes
+- Where: apps/desktop/src/changes/patch.ts:28 (`aLabel: path, bLabel: path`), apps/desktop/src/changes/page.ts:100 (Copy writes `c.patch` as is); packages/core/src/diff/unified.ts:43
+- Repro: open any file, stage one change (a tick with t), Shift+R (Changes page), Copy the patch; paste to p.patch next to the file on disk; `git apply p.patch`
+- Expected: the copied patch applies to the file on disk with `git apply` (the page's promise is "the patch saving would make"; docs/using-marxy.md "Pages that are not documents")
+- Actual: the header reads `--- C:\Users\...\f.txt` / `+++ C:\...\f.txt` (Windows) or `--- /home/u/f.txt` (POSIX). On Windows `git apply` stops with `error: invalid path 'C:\Users\i\AppData\Local\Temp\ap\f.txt'` with and without -p0; on POSIX plain `git apply` strips the first component and says `tmp/zz/sub/f.txt: No such file or directory`. Only hand-editing the header makes it apply. The hunk bodies themselves are right: a 3,400-case fuzz (probes/CMP/fuzz.mts, fuzz2.mts; LF, CRLF, lone CR, BOM, no final newline, repeated lines) applied byte-exact with `git apply -p0` every time, so only the header is at fault
+- Evidence: shell run of `git apply` on a patch made with the page's header form (output quoted above; Windows run on Osiris), and the patch text shown in probes/CMP/stale.out (`--- /r/s.txt`); fuzz output probes/CMP/fuzz.out, fuzz2.out
+- Confidence: high
+- Found by: catcher CMP, 2026-12-11
+
+### LEG-03 · The Search panel never finds a word in a closed UTF-16 file, nor "café" or "日本語" in a Latin-1 or Shift_JIS one
+- Severity: S2 wrong output
+- Domain: search
+- Where: apps/desktop/src/left/panels/search.ts:179-190 (`readTexts`: skips a file with a NUL in its first 8192 bytes, else `decoder.decode(bytes)` as UTF-8), :270-273 (the literal prefilter `shell.searchContent` scans raw UTF-8 bytes and drops the files that do not hold them), packages/core/src/index-model/content-search.ts:229 (same NUL skip; same in the Rust `search_content`)
+- Repro: plant in one folder the same three lines ("the zebrafish line", "café au lait", "日本語") as UTF-8 `u8.md`, UTF-16LE+BOM `u16.md`; and `sj.txt` (Shift_JIS, with "zebrafish" and 日本語) and `lat.txt` (Latin-1, with "café"); none of them open; Search panel, scope grep (whole folder), query each word
+- Expected: each file that holds the word is listed, as it is once the file is open (the store's decoded text is searched)
+- Actual: "zebrafish": 3 files (u8, sj, lat), `u16.md` missing, though its text holds it; "café": only `u8.md` (Latin-1 and UTF-16 missed); "日本語": only `u8.md` (Shift_JIS and UTF-16 missed). The result says "1 match in 1 file" with no note that files were skipped, so the reader takes it for the whole truth. Opening `u16.md` first would make it appear, so the result depends on what is open
+- Evidence: probe probes/LEG/p9.mjs, output probes/LEG/p9.out (probes/LEG/p8.mjs without the index step shows only the open file); code: the non-open path reads raw bytes and never calls `decodeText`
+- Confidence: high
+- Found by: catcher LEG, 2026-12-11
+
+### CMP-03 · "Show what changed on disk" after the reader's own Save shows the reader's edit as an outside change
+- Severity: S3 wrong output
+- Domain: compare
+- Where: apps/desktop/src/document/store.ts:794-795 (a save commits `{ ...state, disk: bytes }` and keeps `previousDisk`), apps/desktop/src/commands/compare.ts:274-278 (offered while `previousDisk !== null`, compares `previousDisk` with the new `disk`)
+- Repro: open a .md file; change it from outside (the file reloads); type or stage a change and Save; Palette: "Show what changed on disk"
+- Expected: docs/using-marxy.md "Compare": what changed on disk at the last reload; after the reader's own save the command is not offered, or compares the reload's two sides
+- Actual: still offered; the page says "the file before it last changed on disk (the − lines) against the file on disk now (the + lines). 2 lines added, 1 removed" and its diff holds `+MY OWN EDIT` (the reader's own saved line) beside the outside program's `-line two +line TWO`. Every later save keeps adding to it until the file is closed
+- Evidence: probe probes/CMP/prev-probe.test.mjs, output probes/CMP/prev.out (the page text; `listed: true` after the save with `dirty: false`); run as a browser test copied into test/ and removed after
+- Confidence: high
+- Found by: catcher CMP, 2026-12-11
+
+### LEG-04 · The Line's preview of a UTF-16 file says "Not text, so there is nothing to show", and a Shift_JIS file previews as mojibake
+- Severity: S3 wrong output
+- Domain: palette
+- Where: apps/desktop/src/palette/view.ts:1461 (`headOf` reads the file's raw head with `readHead`), then `filePreview` / `sectionPreview` (apps/desktop/src/palette/content.ts, render/palette-preview.ts:190 `decode` as UTF-8)
+- Repro: plant `/demo/pv/tideutf16.md` (UTF-16LE with BOM, a heading and two paragraphs) and `/demo/pv/tidesjis.md` (Shift_JIS, `# 日本語 tide notes` and Japanese words); let the index take them; Ctrl+K, type `tideutf16`, then `tidesjis`; look at the preview column
+- Expected: the preview shows the page, as Open does
+- Actual: the UTF-16 file's preview column reads "Not text, so there is nothing to show" (chips "Article · 302 B"); the Shift_JIS file's row title and preview heading read `���{�� tide notes`, each Japanese word a run of U+FFFD. The same files open as normal text
+- Evidence: probe probes/LEG/p10.mjs, pictures probes/LEG/out10/pv-tideutf16.png and pv-tidesjis.png. Same cause as LEG-01 (the index title is the first-line scan), but a separate path: the preview body comes from `readHead` bytes, not from the index. The demo's own `encodings/tide-notes-utf16.txt` row sits under the same query
+- Confidence: high
+- Found by: catcher LEG, 2026-12-11
+
+### PRT-03 · A log's "entry" is one line: `c` on an ERROR drops its stack, and the stack's frames are entries of their own
+- Severity: S2 wrong result
+- Domain: cursor / log
+- Where: apps/desktop/src/parts/reading-parts.ts:140-170 (`codeUnits`: one unit per `.marxy-line`, label `entry`); packages/core/src/highlight/line-classes.ts:54-65 (`logRanks`: a continuation line belongs to the head before it)
+- Repro: open fixtures/demo/logs/build-2026-10-14.log; click into the page; `k` up to line 5 (the ERROR "codesign failed"); `c`; then `j` three times
+- Expected: an entry is a head line with the continuation lines (stack frames, wrapped message) that follow it, as the log's filter and its level rules already treat them: `c` copies the ERROR and its three frames, the bar says `:5–8`, and `j` goes on to the next head
+- Actual: the entry is line 5 alone (`c` = `2026-10-14T16:03:09.118Z ERROR sign: codesign failed for target/release/bundle/app`, bar `:5`); `j` stops three times on `    at sign::run (sign.rs:88)`, `    at bundle::finish ...`, `    caused by: ...`, each labelled "entry" with its own address and copy. A blank line is an entry too (`c` on it writes an empty string to the clipboard and says it copied 0 B). The Line's `=` filter hides or keeps the whole error with its stack; the cursor does not.
+- Evidence: probes/PRT/walk.mjs (ONLY=build-2026 SEQ="k j j l l l j j h k"), probes/PRT/walk-build-2026.out; probes/PRT/plant.mjs app.log (blank line 2: `c=""`, bar `app.log:2`). `codeUnits` never calls `logHead`.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### PRT-04 · `c` on a record of a JSON Lines file with CRLF line ends carries the CR, and `C` quotes an empty line after it
+- Severity: S3 wrong result
+- Domain: cursor / records
+- Where: apps/desktop/src/parts/reading-parts.ts:240-251 (a record's range is the hull of its rendered range, which ends after `\r`); compare `codeUnits` :163, which trims `\r`
+- Repro: plant or open a JSON Lines file written with CRLF (`{"a":1}\r\n\r\n{"b":"x\ty"}\r\n{"c":[1,2]}\r\n`); `k`; `c`; `C`
+- Expected: `{"c":[1,2]}`, and a quote of one line, as a CSV row and a log entry on CRLF files give (both trimmed)
+- Actual: the clipboard holds `{"c":[1,2]}` followed by a CR byte; `C` gives `> {"c":[1,2]}` then `> ` (an empty quoted line) then the source line. Every record of a Windows-written .jsonl does this. Pasted into a terminal or a diff the CR shows or moves the caret.
+- Evidence: probes/PRT/plant.mjs (ONLY=l.jsonl), probes/PRT/plant-l.jsonl.out. CSV rows on CRLF (q.csv) and log lines (app.log) on CRLF copy without the CR.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### CMP-04 · One changed word in an ordinary paragraph (about 150 words on one line) is not marked on any Compare or Changes page
+- Severity: S3 wrong output
+- Domain: compare
+- Where: apps/desktop/src/render/word-diff.ts:40,54 (`whole()` skips a row the highlighter cut short), packages/core/src/diff/words.ts:32-33 (`MAX_TOKENS = 400`, a line over it is left whole), the highlighter's line cap (docs/file-kinds.md:468, 1,000 characters)
+- Repro: a Markdown file with one line of 150 words (`word0 word1 ...`, 1,095 characters) in one paragraph; change `word5` to `CHANGED`; Show unsaved changes (or Shift+R)
+- Expected: docs/using-marxy.md "Compare": the diff has "changed words marked" (it is what a reader of prose, where a paragraph is one line, wants most)
+- Actual: the - and + lines are shown whole with no mark. 60 words (415 chars): 1 deleted-word span and 1 added-word span; 150, 210 and 300 words: 0 and 0. The page gives no hint that marking was skipped
+- Evidence: probe probes/CMP/words-probe.test.mjs, output probes/CMP/words.out (`words=60 ... {"del":1,"add":1}`, `words=150 ... {"del":0,"add":0}`); the cut is the 1,000-character line cap (150 words = 300 tokens, below the 400-token cap), so a line above about 1,000 characters never gets a mark
+- Confidence: high
+- Found by: catcher CMP, 2026-12-11
+
+### CMP-05 · After an open file with unsaved changes is renamed, the Changes page and Copy the patch still name the old path
+- Severity: S3 wrong output
+- Domain: changes
+- Where: apps/desktop/src/changes/state.ts:31-35 (the cache is keyed by bytes and disk only; a rename keeps both, store.ts:872-878), apps/desktop/src/changes/patch.ts:28 (path goes into both headers)
+- Repro: open a file, stage a change, Shift+R; rename the open file (Places rename or `store.rename`); the page and its Copy
+- Expected: `--- /new/path` / `+++ /new/path`, as the page's title says ("Changes to <new name>")
+- Actual: the title follows the file but the patch headers keep `--- /d/a.md`, so a copied patch names a file that no longer exists
+- Evidence: probe probes/CMP/rename-probe.test.mjs, output probes/CMP/rename.out (`first` and `second` both `--- /d/a.md`, store path `/d/renamed.md`); driven through the store's `rename` and `changesOfStore`, not through Places' rename dialog
+- Confidence: medium
+- Found by: catcher CMP, 2026-12-11
+
+### PRT-05 · In a patch of more than one file, the last hunk of each file swallows the next file's header, which the keys cannot reach
+- Severity: S2 wrong result
+- Domain: cursor / patch
+- Where: apps/desktop/src/parts/reading-parts.ts:140-170 (`codeUnits`: a hunk stays open until the next `@@` line; `diff --git`, `index`, `---`, `+++` lines of the next file are pushed into `hunk.kids`)
+- Repro: open (or plant) a two-file patch: `diff --git a/x.txt b/x.txt` / `--- a/x.txt` / `+++ b/x.txt` / `@@ -1 +1 @@` / `-one` / `+ONE` / `diff --git a/y.txt b/y.txt` / `--- a/y.txt` / `+++ b/y.txt` / `@@ -1 +1 @@` / `-a` / `+b`; `k` to the first hunk; `c`, `C`
+- Expected: the first hunk is lines 4-6 and copies `@@ -1 +1 @@\n-one\n+ONE`; the second file's `diff --git`, `---` and `+++` lines are reachable as lines of their own before its hunk
+- Actual: the bar says `m.patch:4–9`; `c` holds the hunk and then `diff --git a/y.txt b/y.txt\n--- a/y.txt\n+++ b/y.txt\n`; `j` from the first file's `+++` goes hunk, hunk and never lands on the second file's header lines (they are children of the first hunk, so `l` shows them as the hunk's own lines). The same on a CRLF patch (p.patch, with a `\ No newline` line too). Every hunk copy also ends in a newline, so `C` ends with an empty quoted `> ` line.
+- Evidence: probes/PRT/plant.mjs (ONLY=m.patch SEQ="k k k k k k k k"), probes/PRT/plant-m.patch.out and plant-p.patch.out. `closeHunk` runs only on `data-marxy-hunk` lines.
+- Confidence: high
+- Found by: catcher PRT, 2026-12-11
+
+### LEG-05 · The Links panel's peek `p` at `file.md#L3` shows a UTF-16 target as letters between NULs, and a Shift_JIS one as mojibake
+- Severity: S3 wrong output
+- Domain: links
+- Where: apps/desktop/src/left/peek-read.ts:16-48 (`textThroughLine`: `readHead`/`readRange` chunks, `new TextDecoder().decode(all)`), used by apps/desktop/src/left/panels/links.ts:65
+- Repro: in a folder, a UTF-8 `from.md` with `[the notes](notes16.md#L3)` and a UTF-16LE (BOM) `notes16.md` of five lines; open `from.md`, Links panel, walk to the place row `notes16.md#L3`, press `p`
+- Expected: the lines around line 3 as the file reads (as Open's "go to line 3" shows them)
+- Actual: by the function the peek calls, run on the raw bytes the shell gives, the text is `��l\0i\0n\0e\0 \0...`: every letter followed by a NUL, the BOM as two replacement characters on line 1, each later line starting with a NUL; a Shift_JIS target gives U+FFFD runs; CR-only UTF-16 files count lines by the wrong bytes
+- Evidence: probes/LEG/peek.mjs, output probes/LEG/peek.out (unit level: `textThroughLine` over a fake shell returning the raw UTF-16 file). The panel's `p` verb itself could not be driven in the shots harness (a click on the row opens the file; a Tab/j/p sequence showed no peek: probes/LEG/p12.mjs, p13.mjs), so the panel step is code reading
+- Confidence: medium
+- Found by: catcher LEG, 2026-12-11
+
+### LEG-06 · "One Markdown file", "One page" and a bundle's page, notes and linked files read a ticked file that is not open as UTF-8, so a UTF-16 or Shift_JIS one comes out as NULs or mojibake
+- Severity: S2 wrong output
+- Domain: export
+- Where: apps/desktop/src/left/panels/export.ts:352 (`md1`: `new TextDecoder().decode(... ?? await diskOf(...))`), :281 (`pageHtmlOf` -> `fileHtml(await diskOf(...))`, apps/desktop/src/render/export-file.ts:9 decodes as UTF-8), :130 (`notesFeedOf`), :221 and :252 (`bundleFiles` text and `pointedFrom` read `f.disk` as UTF-8, so the links of a closed UTF-16 Markdown file are never found and its pointed-to files are left out of the zip)
+- Repro: tick a UTF-8 file and a UTF-16LE (or Shift_JIS) Markdown file in Places, neither open (or the second one closed); Export, One Markdown file, Copy or Peek; likewise "One page" and the zip with "pages" and "files it links to"
+- Expected: the second file's text as the reader sees it when it is open (`md1` and the pages use `snap.buffer.bytes` when a store holds the file, which is the decoded text)
+- Actual: by reading, `diskOf` returns the file's raw bytes (`peekFile`) for a closed file and every one of these callers decodes them as UTF-8: letters between NULs and replacement characters in the joined Markdown and in the page, no `pointed` entries for its links. The same file open in a pane is read correctly through the store, so the output depends on what is open
+- Evidence: code reading only: export.ts:200-205 (`diskOf` for a closed file is `shell.peekFile`/`readFile`), :352 and :281; the open-file side of the same inconsistency is proved in LEG-02 (probes/LEG/p7.mjs). Not driven: ticking files needs Places clicks the shots harness did not reach in the budget
+- Confidence: medium
+- Found by: catcher LEG, 2026-12-11
