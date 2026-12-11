@@ -195,6 +195,7 @@ export function createBookViewer(o: BookOptions): PaneViewer {
     let hi = blocks.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
+      // scale: a binary search: log n reads
       if (blocks[mid]!.getBoundingClientRect().bottom <= top) lo = mid + 1;
       else hi = mid;
     }
@@ -509,6 +510,7 @@ export function createBookViewer(o: BookOptions): PaneViewer {
       readOnly: true,
       start() {
         const view = page?.root.getBoundingClientRect().top ?? 0;
+        // scale: reads only, and stops at the first unit past the view top
         return top.find((u) => (u.el()?.getBoundingClientRect().bottom ?? 0) > view) ?? top[0] ?? null;
       },
     });

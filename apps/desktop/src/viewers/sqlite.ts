@@ -846,6 +846,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
         const rows = drawn();
         if (state.cell && page) return rows[state.cell.row] ?? rows[0] ?? null;
         const top = host?.querySelector('.marxy-tpage')?.getBoundingClientRect().top ?? 0;
+        // scale: reads only, and stops at the first row past the view top
         return rows.find((_, i) => (drawnRow(page!.from + i)?.getBoundingClientRect().bottom ?? 0) > top) ?? rows[0] ?? null;
       },
       sibling(u, dir) {

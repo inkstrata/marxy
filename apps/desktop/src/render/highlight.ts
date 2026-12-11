@@ -704,6 +704,7 @@ class FileColour {
     const onScreen: number[] = [];
     const rest: number[] = [];
     for (const k of waiting) {
+      // scale: only the pieces near the view (`near`), reads only
       const box = this.pieces[k]!.getBoundingClientRect();
       (box.bottom > 0 && box.top < h ? onScreen : rest).push(k);
     }

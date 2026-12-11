@@ -324,8 +324,14 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
   }
 
   function slideNumbers(body: HTMLElement): void {
+    // One pass over the body's own children, not a query of the whole body per slide.
+    const byStart = new Map<string, HTMLElement>();
+    for (const child of body.children) {
+      const at = child.getAttribute('data-marxy-s');
+      if (at !== null && !byStart.has(at) && child instanceof HTMLElement) byStart.set(at, child);
+    }
     for (const s of reading.slides) {
-      const h = body.querySelector<HTMLElement>(`:scope > [data-marxy-s="${s.at}"]`);
+      const h = byStart.get(String(s.at));
       if (!h) continue;
       h.classList.add('marxy-office-slide');
       const no = el('span', s.hidden ? 'marxy-office-no marxy-office-no-hidden' : 'marxy-office-no', String(s.n));
@@ -480,6 +486,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
       readOnly: true,
       start() {
         const view = page?.root.getBoundingClientRect().top ?? 0;
+        // scale: reads only, and stops at the first unit past the view top
         return top.find((u) => (u.el()?.getBoundingClientRect().bottom ?? 0) > view) ?? top[0] ?? null;
       },
     });
