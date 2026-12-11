@@ -25,6 +25,25 @@ export function renderCorpus(file) {
   return renderSafeHtml(readFileSync(new URL(`fixtures/corpus/${file}`, root)), { file }).html;
 }
 
+const LOSS_RETRIES = 2;
+
+/** Whether an error says the browser, its context or the page went away under the call. */
+const browserLost = (error) => /has been closed|browser has disconnected|Target crashed|crashed/i.test(String(error?.message ?? error));
+
+async function retryIfClosed(fn) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (attempt >= LOSS_RETRIES || !browserLost(error)) throw error;
+    }
+  }
+}
+
+function launchWithRetry() {
+  return retryIfClosed(() => launchWebkit());
+}
+
 /** Starts the page server; `close()` when done. */
 export async function startHarness() {
   const pages = new Map();
@@ -46,8 +65,17 @@ export async function startHarness() {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await launchWebkit();
+  let browser = await launchWithRetry();
   let n = 0;
+
+  /** A fresh browser when WebKit died (a hosted runner under load kills it): the launch is retried, not the assertion. */
+  async function liveBrowser() {
+    if (!browser.isConnected()) {
+      await browser.close().catch(() => {});
+      browser = await launchWithRetry();
+    }
+    return browser;
+  }
 
   /**
    * A page with `html` in the article. The typesetter is on `window.typeset` and the grid pass has run
@@ -64,10 +92,13 @@ window.typeset = typeset; window.immediateScheduler = immediateScheduler;
 const doc = document.getElementById('doc'); void doc.offsetHeight; await document.fonts.ready;
 window.lineBox = parseFloat(getComputedStyle(doc).lineHeight); typeset.snapToGrid(doc, window.lineBox); window.harnessReady = true;</script>
 </body></html>`);
-    const page = await browser.newPage({ viewport: { width, height } });
-    await page.goto(origin + path);
-    await page.waitForFunction(() => window.harnessReady === true);
-    return page;
+    const load = async () => {
+      const page = await (await liveBrowser()).newPage({ viewport: { width, height } });
+      await page.goto(origin + path);
+      await page.waitForFunction(() => window.harnessReady === true);
+      return page;
+    };
+    return retryIfClosed(load);
   }
 
   return {

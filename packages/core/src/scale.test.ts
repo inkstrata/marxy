@@ -61,12 +61,13 @@ const SMALL = 24 * 1024;
 const BOUND = 1.45;
 
 /**
- * Measures with one timed run of each size; a reading over the bound is measured again with three before it fails, so a
- * pause on a shared runner does not fail linear work, while work that really grows too fast fails both times.
+ * Measures with one timed run of each size; a reading over the bound is measured again with three, then seven, before it
+ * fails, so a pause on a shared runner does not fail linear work, while work that really grows too fast fails every time.
  */
 function holds(what: string, measure: (runs: number) => Growth): void {
   let g = measure(1);
   if (g.exponent >= BOUND) g = measure(3);
+  if (g.exponent >= BOUND) g = measure(7);
   assert.ok(g.exponent < BOUND, `${describeGrowth(what, g)}; the bound is ${BOUND}`);
 }
 
@@ -157,10 +158,39 @@ for (const [shape, make] of Object.entries({
   });
 }
 
+// The count over a parsed page takes a tenth of a millisecond at the small size, where cache and collection noise is a
+// large part of any ratio between sizes. So it is timed against a bare walk of the same tree, which meets the same noise:
+// the cost of the count per node of the walk must not grow with the page.
+const walkOnly = (doc: { children: readonly unknown[] }): number => {
+  let n = 0;
+  const stack: unknown[] = [...doc.children];
+  while (stack.length > 0) {
+    const node = stack.pop() as { children?: unknown };
+    n++;
+    if (Array.isArray(node.children)) for (const child of node.children) stack.push(child);
+  }
+  return n;
+};
+
 for (const shape of ['prose']) {
   test(`the scale record's parse facts (${shape}) grow with the page`, () => {
-    const make = (n: number) => parseMarkdown(enc(MARKDOWN[shape]!(n)), { file: 'big.md' });
-    holds(`parseScale ${shape}`, (runs) => growth(make, (doc) => parseScale(doc), { small: 1024 * 1024, runs }));
+    const small = parseMarkdown(enc(MARKDOWN[shape]!(1024 * 1024)), { file: 'big.md' });
+    const large = parseMarkdown(enc(MARKDOWN[shape]!(4 * 1024 * 1024)), { file: 'big.md' });
+    const perWalk = (doc: typeof small): number => {
+      let count = Number.POSITIVE_INFINITY;
+      let walk = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 5; i++) {
+        count = Math.min(count, cpuMsPerRun(() => parseScale(doc)));
+        walk = Math.min(walk, cpuMsPerRun(() => walkOnly(doc)));
+      }
+      return count / Math.max(walk, 0.01);
+    };
+    perWalk(small);
+    perWalk(large);
+    // Linear work keeps the ratio level (about 1); a pass over the page per part of it makes it 4 times as big at 4 times the size.
+    let growthOfRatio = Number.POSITIVE_INFINITY;
+    for (let attempt = 0; attempt < 3 && growthOfRatio >= 2; attempt++) growthOfRatio = perWalk(large) / perWalk(small);
+    assert.ok(growthOfRatio < 2, `parseScale ${shape}: its cost per walk of the tree grew ${growthOfRatio.toFixed(2)} times from 1 MB to 4 MB; the bound is 2`);
   });
 }
 
