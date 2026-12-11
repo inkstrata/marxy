@@ -3,13 +3,14 @@
 // few blocks the table finds around the reading line) is the one a block list of the whole page gives; and the view
 // puts a place back where the whole list would. Also: an open that lands deep in a long page, notes in the margin, an
 // item that grows inside a list that does not, a reader told the frame after the table moved, and a place read inside
-// one long list costing the same at four times the items. Every place compared is checked to have come from the table,
-// not the whole list the view keeps beside it. Counted reads, and one growth in time. WebKit, over the shipped
+// one long list costing the same at four times the items, and the holds (a width change, a landing, a change made in
+// place) keeping the place the table last saw with the whole list emptied. Every place compared is checked to have come
+// from the table, not the whole list the view keeps beside it. Counted reads, and one growth in time. WebKit, over the shipped
 // skeleton and the memory shell.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
-import { frames, quiet as stillFor, skip, typesetIdle, withApp } from './support/kit.mjs';
+import { frames, quiet as stillFor, scrollSettled, skip, typesetIdle, until, withApp } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 400_000 }, fn);
 
@@ -430,5 +431,76 @@ test('a reader who read a place in the frame before the table heard of a change 
     assert.equal(r.atOnce, 0, 'not told in the frame it read in');
     assert.equal(r.after, 1, 'told once, after the table heard');
     assert.equal(r.gone, 0, 'a reader who stopped listening is not told');
+  });
+});
+
+test('the holds keep the place the table last saw: a narrower and a wider window, a landing and a change made in place, with no whole block list to read', async () => {
+  const parts = Array.from({ length: 600 }, (_, n) => (n % 30 === 0 ? `## Part ${n}` : n % 7 === 0 ? `- ${sentence(n)}\n- ${sentence(n + 1)} ${sentence(n + 2)}` : `${sentence(n)} ${sentence(n + 1)} ${sentence(n + 2)}`));
+  const text = `${parts.join('\n\n')}\n`;
+  const heading = new TextEncoder().encode(text.slice(0, text.indexOf('## Part 450\n'))).length;
+  await withApp({ files: { '/r/long.md': text }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    // Headings whose height follows the article's width, as a picture's does: a new width moves the page under the reading
+    // line as soon as it is laid out, before any paragraph is set again, so a place read then is not the one the reader saw.
+    await page.evaluate(() => {
+      const style = document.createElement('style');
+      style.textContent = '#doc > h2 { padding-top: 25%; }';
+      document.head.append(style);
+    });
+    await typesetIdle(page);
+    // The whole block list the view keeps beside the table now reads empty and takes nothing: a hold that read it would
+    // find no place (the top of the file) and put nothing back.
+    await page.evaluate(() => {
+      const open = window.__marxyHandle.panes().panes[0].view.document();
+      Object.defineProperty(open, 'blocks', { configurable: true, get: () => [], set() {} });
+    });
+    const place = () => page.evaluate(() => window.__marxyHandle.panes().panes[0].view.blockPosition('/r/long.md', 'rendered'));
+    const looks = () => page.evaluate(() => window.__marxyHandle.panes().panes[0].view.mountedSet().stats.looks);
+    await page.evaluate(() => { window.__marxyHandle.panes().panes[0].view.scroller.scrollTop = 9000; });
+    await scrollSettled(page);
+    await quiet(page);
+    const looked = await looks();
+    assert.ok(looked > 0, 'the table kept what the reader saw at the scroll');
+    const start = await place();
+    assert.ok(start.byteOffset > 0, 'the reader is down the page');
+    const kept = (step, got) => {
+      assert.equal(got.byteOffset, start.byteOffset, `${step}: the block on the reading line (${JSON.stringify(got)}, was ${JSON.stringify(start)})`);
+      assert.ok(Math.abs(got.fraction - start.fraction) <= 0.08, `${step}: as far down it (${got.fraction}, was ${start.fraction})`);
+    };
+
+    // A new width sets every paragraph again: the place is read as the reader saw it at the old one. Narrower than the
+    // measure, so the article itself changes width and the page under the reading line is another one once laid out.
+    await page.setViewportSize({ width: 600, height: 900 });
+    await typesetIdle(page);
+    kept('a narrower window', await place());
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await typesetIdle(page);
+    kept('a wider window', await place());
+
+    // A landing on a heading puts its block on the reading line, read from the blocks the table finds at its byte.
+    await page.evaluate((at) => {
+      window.__offLine = () => {
+        const view = window.__marxyHandle.panes().panes[0].view;
+        const h = [...document.querySelectorAll('#doc > h2')].find((e) => e.textContent === 'Part 450');
+        const line = 0.4 * view.scroller.clientHeight;
+        const box = h?.getBoundingClientRect();
+        return box ? Math.max(0, box.top - line, line - box.bottom) : null;
+      };
+      window.__marxyHandle.panes().panes[0].view.landOn(at);
+    }, heading);
+    await until(page, () => { const off = window.__offLine(); return off !== null && off <= 30; }, undefined, { timeout: 20_000 })
+      .catch(async () => assert.fail(`the heading landed ${await page.evaluate(() => window.__offLine())} px off the reading line`));
+    await quiet(page);
+
+    // A change made in place above the reading line (an editor opening in a block): the reader stays on what they read.
+    const before = await place();
+    const after = await page.evaluate(() => {
+      const view = window.__marxyHandle.panes().panes[0].view;
+      const line = 0.4 * view.scroller.clientHeight;
+      const above = [...document.getElementById('doc').children].filter((el) => el.getBoundingClientRect().bottom < line - 200).pop();
+      view.holdPlace(() => { above.style.paddingBottom = '400px'; });
+      return view.blockPosition('/r/long.md', 'rendered');
+    });
+    assert.equal(after.byteOffset, before.byteOffset, `a change in place: ${JSON.stringify(after)}, was ${JSON.stringify(before)}`);
+    assert.ok(Math.abs(after.fraction - before.fraction) <= 0.02, `a change in place: as far down the block (${after.fraction}, was ${before.fraction})`);
   });
 });
