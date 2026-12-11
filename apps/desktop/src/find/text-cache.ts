@@ -3,7 +3,7 @@
 // on a match, and only in the block the match is in.
 //
 // A block's text is `collectText` over its own element, the same function and the same skip rule (`NON_CONTENT`) the
-// page walk uses, so there is one rule and the cache equals the walk by construction (test/find-block-cache.test.mjs
+// page walk uses, so there is one rule and the cache equals the walk by construction (test/find-text-cache.test.mjs
 // holds it on the fixtures). The blocks are the article's children and, while a long document is still mounting, the
 // children of the inert container of those not yet appended (`pendingBlocks`): appending a block only moves it, so its
 // entry stays right and the page's text is the whole file's from the first key.
@@ -19,7 +19,7 @@
 // - Never stale where it is read. A Range is put on live nodes of one block; if that block's nodes no longer read as its
 //   entry says (a change nothing announced), the entry is dropped and `onStale` is called so find matches again.
 
-import { buildBlockTextIndex, type BlockTextIndex } from '@marxy/core/src/position/block-text.ts';
+import { buildBlockTextIndex, type BlockTextIndex } from '@marxy/core';
 import { pendingBlocks } from '../render/progressive.ts';
 import { runSliced, yieldToMain } from '../scheduler/index.ts';
 import { buildTextIndex, type TextIndex } from './text-index.ts';

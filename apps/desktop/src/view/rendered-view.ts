@@ -225,6 +225,12 @@ export interface RenderedView {
    * code line's elided tail), so find can count it again. Returns the unsubscribe.
    */
   onTextChange(cb: () => void): () => void;
+  /**
+   * Tells the listeners of `onTextChange` that the text the article shows changed in place, in an element that stays: a
+   * log's level filter hiding or showing lines inside its blocks, a block put under the editor. A change that replaces
+   * elements (a reload, an edit) needs no word: the elements are new.
+   */
+  textChanged(): void;
   readonly mode: 'rendered' | 'source';
   /** Rendered to Source or back, on the view's queue: each call is a request against the mode the calls before it end in. */
   toggleMode(): Promise<void>;
@@ -3066,6 +3072,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     landOn,
     mountThrough,
+    textChanged() {
+      for (const cb of [...textListeners]) cb();
+    },
     onTextChange(cb) {
       textListeners.add(cb);
       return () => void textListeners.delete(cb);

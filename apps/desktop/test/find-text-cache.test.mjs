@@ -76,7 +76,7 @@ test('the cache equals the DOM walk on every fixture, and a Range put through it
           await handle.open(name);
           await handle.contentComplete();
           const article = document.getElementById('doc');
-          const { createBlockCache } = await import('/src/find/block-cache.ts');
+          const { createBlockCache } = await import('/src/find/text-cache.ts');
           const { collectText, placeRange } = await import('/src/find/walk.ts');
           const walked = createBlockCache(article).walk();
           const dom = collectText(article).pieces.join('');
@@ -105,7 +105,7 @@ test('the cache equals the DOM walk on every fixture, and a Range put through it
 test('on a page still mounting the cache holds the whole file, and the text is the same once the rest is in', async () => {
   await withPage('/r/long.md', async (page) => {
     const mounting = await page.evaluate(async () => {
-      const { createBlockCache, blocksOf } = await import('/src/find/block-cache.ts');
+      const { createBlockCache, blocksOf } = await import('/src/find/text-cache.ts');
       const { collectText, inPage, placeRange } = await import('/src/find/walk.ts');
       const { pendingBlocks } = await import('/src/render/progressive.ts');
       const article = document.getElementById('doc');
@@ -148,7 +148,7 @@ test('entries are made once per version of the text, in slices that stop when th
     await page.evaluate(() => { window.__holdMount = false; });
     await page.evaluate(() => window.__marxyHandle.contentComplete());
     const r = await page.evaluate(async () => {
-      const { createBlockCache, blocksOf } = await import('/src/find/block-cache.ts');
+      const { createBlockCache, blocksOf } = await import('/src/find/text-cache.ts');
       const article = document.getElementById('doc');
       const total = blocksOf(article).length;
       const cache = createBlockCache(article);
@@ -183,7 +183,7 @@ test('a block whose nodes no longer read as its entry is dropped, and find is to
     await page.evaluate(() => { window.__holdMount = false; });
     await page.evaluate(() => window.__marxyHandle.contentComplete());
     const r = await page.evaluate(async () => {
-      const { createBlockCache } = await import('/src/find/block-cache.ts');
+      const { createBlockCache } = await import('/src/find/text-cache.ts');
       const { placeRange } = await import('/src/find/walk.ts');
       const article = document.getElementById('doc');
       let told = 0;

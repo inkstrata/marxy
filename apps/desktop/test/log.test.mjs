@@ -686,6 +686,31 @@ test('find with a filter on searches the lines shown, never the words of a hidde
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), '0 of 0', 'no match in "N lines below Warn"');
   }));
 
+test('find open before the level changes counts the next query on the lines now shown, and again after Show all', () =>
+  withPage(async (page) => {
+    await bootTwoPanes(page, { files, open: ['/r/build.log'] });
+    await coloured(page);
+    const shown = keptLines(fixtureLines, 2).map((i) => fixtureLines[i]);
+    const hiddenLines = fixtureLines.filter((l) => !shown.includes(l));
+    const count = (lines, word) => lines.join('\n').match(new RegExp(word, 'gi'))?.length ?? 0;
+    const inShown = count(shown, 'sync');
+    const inHidden = count(hiddenLines, 'sync');
+    assert.ok(inShown > 0 && inHidden > 0, `the fixture has both (${inShown} shown, ${inHidden} hidden)`);
+    const key = await modifier(page);
+    // Find is open and has read the whole page at every level before the level changes.
+    await page.keyboard.press(`${key}+KeyF`);
+    await typeQuery(page, 'sync');
+    assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), `1 of ${inShown + inHidden}`);
+    await chooseLevel(page, 'warn');
+    await page.keyboard.press(`${key}+KeyA`);
+    await page.keyboard.type('sync');
+    await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${inShown} · ${inHidden} more in hidden lines`, { timeout: 15_000 });
+    await chooseLevel(page, 'all');
+    await page.keyboard.press(`${key}+KeyA`);
+    await page.keyboard.type('sync');
+    await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${inShown + inHidden}`, { timeout: 15_000 });
+  }));
+
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
   withPage(async (page) => {
     const frames = Array.from({ length: 2500 }, (_, i) => `    at frame${i} (src/deep.ts:${i}:1)\n`).join('');
