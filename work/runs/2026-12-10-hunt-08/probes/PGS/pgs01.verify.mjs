@@ -32,6 +32,9 @@ export default async ({ boot, plantText, open }) => {
   // control: same without an outside change
   await page.evaluate(async (a) => (await import('/src/notes/store.ts')).setNotes(a, [{ l0: 6, l1: 7, key: 'Two.', text: 'ctl' }]), A);
   await page.waitForTimeout(300);
+  await page.evaluate(`${hnd}.frame().left.focusPanel()`);
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 5; i++) { const c = await page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-cur')?.dataset.marxyLeftRow); if (c?.startsWith('n|')) break; await page.keyboard.press('j'); }
   await page.keyboard.press('e');
   await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'ctl', null, { timeout: 10000 });
   await page.keyboard.type(' OK');
