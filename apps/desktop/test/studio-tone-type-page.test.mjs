@@ -2,14 +2,13 @@
 // the tone puck changes the page and the room, and the puck cannot rest in the dead band; each tab's dials change
 // the canvas and the look as the store merges it; and that a double-click returns a dial to the look's own value.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { legible, merged, toneFromPad } from '../../../packages/theme/src/look.ts';
 import { FACE_IDS } from '../../../packages/theme/src/looks.ts';
-import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const ESSAY = ['# On margins', '', 'A paragraph of an essay, long enough to wrap at least once in a column of the measure the look sets, and then some more words so it does, 1984 and 3,750.', '', 'And another one after it.', ''].join('\n');
 const FILES = { '/r/notes/on-margins.md': ESSAY, '/look.toml': 'on = true\nlook = "paper"\nmode = "day"\n' };
@@ -20,7 +19,7 @@ const open = async (page, tab) => {
     window.__tppStore = await import('/src/look/store.ts');
   });
   await page.waitForSelector('.marxy-studio .marxy-studio-now');
-  await page.waitForTimeout(250);
+  await elapsed(page, 250);
 };
 /** A token as the canvas is painted with it, and as the room (the dialog) is. */
 const canvasTok = (page, k) => page.evaluate((k) => document.querySelector('.marxy-studio-now').style.getPropertyValue(k), k);
@@ -290,7 +289,7 @@ test('a measure drag the system cancels lets go of the measure, as a release doe
       const h = document.querySelector('.marxy-studio-measure-handle');
       h.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 7, clientX: h.getBoundingClientRect().left + 80, clientY: 0 }));
     });
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await canvasTok(page, '--marxy-measure-chars'), held, 'a move after the cancel no longer drags');
   });
 });

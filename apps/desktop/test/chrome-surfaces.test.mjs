@@ -8,15 +8,11 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const desktopRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const corpusDir = join(desktopRoot, '..', '..', 'fixtures', 'corpus');
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 const outDir = mkdtempSync(join(tmpdir(), 'marxy-chrome-surfaces-'));
 let server;
@@ -39,7 +35,7 @@ before(async () => {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();

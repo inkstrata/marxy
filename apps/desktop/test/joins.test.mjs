@@ -2,12 +2,11 @@
 // marks for unsaved lines, notes and the cursor's part, the Reveal chip, Reveal's front matter fences and comments, and
 // Save from the menu and from Source reading the patch first when review_changes is on.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PLAN = [
   '# Plan', '', 'The first paragraph of the plan.', '', '- one', '- two', '', '## Scope', '', 'What is in scope.', '',
@@ -30,7 +29,7 @@ async function diskUntil(page, path, want) {
   for (let i = 0; i < 100; i++) {
     const text = await diskText(page, path);
     if (want(text)) return text;
-    await page.waitForTimeout(50);
+    await elapsed(page, 50);
   }
   throw new Error(`${path} never became what was wanted`);
 }

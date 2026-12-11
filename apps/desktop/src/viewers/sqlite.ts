@@ -638,6 +638,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
               if (got.columns && from === 0) header = [...got.columns];
               const rows = got.rows.map((r, i) => {
                 const vals = r.map(dbCsvValue);
+                // scale: one row's columns
                 if (part.rowid) vals.unshift(String(got.rowids?.[i] ?? ''));
                 return vals;
               });

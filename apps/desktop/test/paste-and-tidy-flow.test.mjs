@@ -5,21 +5,16 @@
 // with LF endings and on one with CRLF; and four Mod+Z take the document back to what was pasted. WebKit, the
 // real app over the memory shell, real keys and clicks (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
 import { assertMinimalDiff, canFail, crlf } from '../../../packages/core/src/operations/testing/test-kit.ts';
 import { MUTATING_OPERATIONS } from '../../../packages/core/src/operations/index.ts';
 import { MENU_ORDER } from '../src/selection/verbs.ts';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const FIXTURE = readFileSync(new URL('./fixtures/e-answer-fenced.md', import.meta.url), 'utf8');
 assert.ok(!FIXTURE.includes('\r'), 'the fixture is stored with LF; the CRLF twin is made here');
@@ -104,7 +99,7 @@ function driver(page, mod) {
  */
 async function runFlow(doc, { neutralise = false } = {}) {
   const { expected, targets } = expectation(doc);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     if (neutralise) {

@@ -3,17 +3,12 @@
 // apart and paragraphs within a turn 15. The labels are still headings with their own text. The app boots on the
 // shipped skeleton and its inline default theme over the memory shell, so these are the rules the app ships.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
-import { openBrowser } from './support/kit.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const chat = readFileSync(new URL('../../../fixtures/corpus/34-chat-transcript.md', import.meta.url), 'utf8');
 const prose = '# Title\n\nA paragraph of plain prose, long enough to be a document and no more than that.\n\n## You\n\nA second paragraph under a heading that is only a heading in an article.\n';

@@ -3,19 +3,14 @@
 // refused before any read; Mod+Alt+Shift+V pastes the plain text. WebKit, the real app over the memory shell
 // (test/support/two-pane.mjs); the `paste` event is dispatched on the editor with a DataTransfer, as a paste is.
 import { strict as assert } from 'node:assert';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { after, test as nodeTest } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness, harnessBase } from './support/two-pane.mjs';
+import { bootTwoPanes, harnessBase } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const fixtures = join(fileURLToPath(new URL('..', import.meta.url)), 'test/fixtures/paste');
 const pairs = readdirSync(fixtures).filter((f) => f.endsWith('.html')).sort().map((f) => ({
@@ -32,7 +27,7 @@ const TRANSIENT = 'org.nspasteboard.TransientType';
 
 /** A booted app on `text` at DOC with the Source editor showing; `fn(page, api)` runs, the browser closes after. */
 async function withSource(text, fn, { extraFiles = {} } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
     await bootTwoPanes(page, { files: { [DOC]: text, ...extraFiles }, open: [DOC], guard: true });

@@ -5,12 +5,11 @@
 // lists the four; a JSON past 2 MB opens this way, not as written. Playwright WebKit, the whole frame.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { howText, panelRows, panelSecs, showPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const SOUNDINGS = readFileSync(new URL('../../../fixtures/demo/data/soundings.json', import.meta.url));
 const soundingsText = SOUNDINGS.toString('utf8');
@@ -68,7 +67,7 @@ test('Go on in Source opens Source at the line where the rest of the list is', a
     await ready(page);
     await page.click('.marxy-article .marxy-tree-stop >> nth=1 >> button:has-text("Go on in Source")');
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.mode === 'source' && document.querySelector('.cm-line'));
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     const at = await page.evaluate(() => window.__marxyHandle.panes().focused.view.position().byteOffset);
     assert.equal(lineOf(SOUNDINGS, at), 5694);
     assert.equal(await headSays(page).then((h) => h?.text ?? null), null, 'Source of a file under 2 MB is coloured, and says no tier');
@@ -126,7 +125,7 @@ test('a JSON past 2 MB opens as the first 5,000 values as a tree, not as written
     // Source is the bytes as ever, in its own tier past 2 MB.
     await page.click('.marxy-article .marxy-tree-stop >> nth=1 >> button:has-text("Go on in Source")');
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.mode === 'source' && document.querySelector('.cm-line'));
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     assert.equal(lineOf(BIG, await page.evaluate(() => window.__marxyHandle.panes().focused.view.position().byteOffset)), 5694);
     assert.deepEqual(await headSays(page), { text: 'Plain text · no colour past 2 MB', tier: true });
   });

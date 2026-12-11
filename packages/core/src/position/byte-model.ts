@@ -108,7 +108,7 @@ export interface ByteModel {
   indexAtUnits(units: number): number;
   /** Replaces `remove` blocks from `at` by `inserted`, so every block after them moves by the difference with no work of its own. */
   splice(at: number, remove: number, inserted: readonly BlockInput[], options?: EstimateOptions): void;
-  /** Sets block `index`'s height from a measurement, in whole grid units (at least 1). */
+  /** Sets block `index`'s height from a measurement, in whole grid units (0 for a block that draws nothing). */
   measure(index: number, units: number): void;
   setMounted(index: number, mounted: boolean): void;
   setTypeset(index: number, typeset: boolean): void;
@@ -224,7 +224,7 @@ export function createByteModel(inputs: readonly BlockInput[] = [], options: Est
     },
     measure: (index, units) => {
       if (!records[index]) return;
-      replace(index, { units: Math.max(1, Math.round(units)), measured: true });
+      replace(index, { units: Math.max(0, Math.round(units)), measured: true });
       valid = Math.min(valid, index);
     },
     setMounted: (index, mounted) => replace(index, { mounted }),
@@ -242,7 +242,7 @@ export function createByteModel(inputs: readonly BlockInput[] = [], options: Est
       if (records.length === 0) return { block: 0, byte: 0, units: 0 };
       const r = records[block]!;
       const into = Math.min(r.units, Math.max(0, Math.round(units - model.topUnits(block))));
-      const byte = model.startByte(block) + Math.floor((into / r.units) * r.bytes);
+      const byte = model.startByte(block) + (r.units === 0 ? 0 : Math.floor((into / r.units) * r.bytes));
       return { block, byte, units: into };
     },
     unitsOfAnchor: (anchor) => {

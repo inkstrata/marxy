@@ -3,17 +3,12 @@
 // thread, 490,000 nodes). From WRITTEN_LINES_FROM it is the lines page, windowed, with the reason it is not a tree kept
 // in its account. WebKit, through startApp and the memory shell, as data-tree-budget.test.mjs runs it.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
 /** The most elements the page holds for any of these files: the budget's values at about three and a half each. */
@@ -40,7 +35,7 @@ after(() => closeServer());
 
 /** Boots the app on `text` at `path`, then plants `after` and emits a change as another program saving the file does. */
 async function openThenChange(path, text, after) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await page.goto(`${await base()}app.html`);

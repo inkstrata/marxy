@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { cpuNow } from '../testing/cpu-clock.ts';
 import { pairChangedLines, wordTokens } from './words.ts';
 
 const changed = (tokens: readonly string[], marks: readonly boolean[]): string[] => tokens.filter((_, k) => marks[k]);
@@ -37,10 +38,15 @@ test('a run of very long changed lines is left whole, in time bounded by the tok
   const long = (w: string): string => `${w} `.repeat(200_000);
   const dels = Array.from({ length: 40 }, (_, i) => long(`old${i}`));
   const adds = Array.from({ length: 40 }, (_, i) => long(`new${i}`));
-  const start = performance.now();
-  assert.deepEqual(pairChangedLines(dels, adds), []);
+  // CPU time of the fastest of three runs: a pause on a shared runner lands on one run, not all of them.
+  let best = Number.POSITIVE_INFINITY;
+  for (let run = 0; run < 3; run++) {
+    const start = cpuNow();
+    assert.deepEqual(pairChangedLines(dels, adds), []);
+    best = Math.min(best, cpuNow() - start);
+  }
   // Tokenising every line whole is about 32 million tokens; capped it is a few thousand. Generous for a hosted runner.
-  assert.ok(performance.now() - start < 1000, `took ${Math.round(performance.now() - start)} ms`);
+  assert.ok(best < 1000, `took ${Math.round(best)} ms`);
 });
 
 test('a removed line is used once', () => {

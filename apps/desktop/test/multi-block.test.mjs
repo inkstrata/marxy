@@ -7,14 +7,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -68,14 +64,14 @@ async function actionTitles(page, query) {
   const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
   await page.keyboard.press(`${mod}+KeyP`);
   await page.locator('#marxy-palette .marxy-palette-query').fill(query);
-  await page.waitForTimeout(150);
+  await elapsed(page, 150);
   return page.locator('#marxy-palette .marxy-palette-row .marxy-palette-title').allTextContents();
 }
 
 const FIVE = 'first\n\nsecond\n\nthird\n\nfourth\n\nfifth\n';
 
 test('Shift+click on the third paragraph after the selected one paints four blocks as one run', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await bootText(page, '/five.md', FIVE);
@@ -105,7 +101,7 @@ test('Shift+click on the third paragraph after the selected one paints four bloc
 });
 
 test('Shift+click with nothing selected does not start a run', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await bootText(page, '/five.md', FIVE);
@@ -117,7 +113,7 @@ test('Shift+click with nothing selected does not start a run', async () => {
 });
 
 test('Alt+Shift+Down grows the run by one sibling; Alt+Down and Alt+Up collapse it to its last and first block; Alt+Shift+Up still selects the parent', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     // With the verbs on, Alt+↑/↓ move the part; off, they select as usual.
@@ -150,7 +146,7 @@ test('Alt+Shift+Down grows the run by one sibling; Alt+Down and Alt+Up collapse 
 
 test('Shift+click on a list item extends to the enclosing list, not across the container', async () => {
   const text = 'intro\n\n- one\n- two\n- three\n\noutro\n';
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await bootText(page, '/list.md', text);
@@ -186,7 +182,7 @@ async function selectFirstThree(page) {
 for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
   test(`Dedupe lines over a run of two paragraphs and a list removes exactly the repeats, in one undo step (${label})`, async () => {
     const source = DUPES.replace(/\n/g, eol);
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
       await bootText(page, '/dupes.md', source);
@@ -211,7 +207,7 @@ for (const [label, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
 }
 
 test('Dedupe lines is offered for a run and not for a single block, and not for a run that includes a fence', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await bootText(page, '/dupes.md', DUPES);
@@ -230,7 +226,7 @@ test('Dedupe lines is offered for a run and not for a single block, and not for 
 });
 
 test('a re-render with the same bytes keeps the run painted; a document that no longer holds it clears it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await bootText(page, '/five.md', FIVE);
