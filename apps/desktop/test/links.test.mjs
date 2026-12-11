@@ -297,8 +297,8 @@ test('a link lands on a heading that is not plain ASCII, starts with a digit or 
         assert.match(await page.evaluate(() => window.__marxyTestHandle.currentPath()), /there\.md$/);
         await page.evaluate(() => window.__marxyTestHandle.open('/d/here.md'));
         await page.waitForFunction(() => [...document.querySelectorAll('#doc a')].some((a) => a.textContent === 'l0'));
-        // Steps round a known bug, not an intended race: a link followed while the reopened page restores its stored place is
-        // undone by it (the click's landing should win). Wait for the reopen to settle until that is fixed.
+        // A link followed during the reopen's restore now wins; this waits for the reopen to settle only so the next link
+        // starts from a finished page.
         await page.evaluate(() => window.__marxyTestHandle.contentComplete());
         await idle(page);
       }
