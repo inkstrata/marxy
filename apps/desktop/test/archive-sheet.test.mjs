@@ -7,12 +7,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { frames, idle, until } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const root = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo');
 const SURVEY = '/r/archives/harbour-survey-2026.zip';
@@ -142,7 +141,7 @@ test('2. tiles out of view are not filled; scrolled, the new ones are and the ol
   await withFrame({ files: { ...FILES, [NOTES]: storedZip(many) }, open: [NOTES] }, async (page) => {
     await asSheet(page);
     await page.waitForSelector(`${tile('n-000.md')} .marxy-embed h1`);
-    await page.waitForTimeout(400);
+    await idle(page);
     const count = () =>
       page.evaluate(() => {
         const s = document.querySelector('.marxy-arch-sheet');
@@ -162,17 +161,14 @@ test('2. tiles out of view are not filled; scrolled, the new ones are and the ol
       s.scrollTop = s.scrollHeight;
     });
     await page.waitForSelector(`${tile('n-239.md')} .marxy-embed h1`);
-    await page.waitForTimeout(400);
+    await idle(page);
     const afterward = await count();
     assert.ok(afterward.filled > 0 && afterward.filled <= 48, `${afterward.filled} filled`);
     assert.ok(afterward.out <= 300, `a filled tile ${Math.round(afterward.out)} px out of view`);
     assert.ok(!afterward.names.includes('n-000.md'), 'the first tile was let go');
     // A tile's entry is let go a moment after its tile, so a read on its way never finds it gone.
-    let held = Infinity;
-    for (let i = 0; i < 30 && held > 48; i++) {
-      await page.waitForTimeout(100);
-      held = await page.evaluate(async () => (await import('/src/document/entries.ts')).tilesHeld());
-    }
+    await until(page, async () => (await import('/src/document/entries.ts')).tilesHeld() <= 48);
+    const held = await page.evaluate(async () => (await import('/src/document/entries.ts')).tilesHeld());
     assert.ok(held <= 48, `${held} entries held for tiles`);
   });
 });
@@ -286,7 +282,7 @@ test('7. 2,000 entries as a sheet open and scroll with no block of the main thre
         const s = document.querySelector('.marxy-arch-sheet');
         s.scrollTop = (s.scrollHeight - s.clientHeight) * f;
       }, i / 20);
-      await page.waitForTimeout(60);
+      await frames(page, 4);
     }
     await page.waitForSelector(`${tile('t-1999.md')} .marxy-embed h1`);
     const max = await page.evaluate(() => {

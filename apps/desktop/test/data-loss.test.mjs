@@ -6,14 +6,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, frames, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -45,7 +41,7 @@ before(async () => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -99,7 +95,7 @@ const clickBox = async (page, i) => {
   }, i);
   await page.mouse.click(x, y);
 };
-const settle = (page, ms = 500) => page.waitForTimeout(ms);
+const settle = (page, ms = 500) => elapsed(page, ms);
 
 const CRLF = '# T\r\n\r\nhello\r\n\r\n- [ ] one\r\n- [ ] two\r\n';
 
@@ -214,7 +210,7 @@ test('a failed write is not reported as saved: save() says failed, the store sta
 test('two quick toggles land in the buffer, then a slow save writes both', async () => {
   const page = await boot('# T\n\n- [ ] one\n- [ ] two\n- [ ] three\n', { slowWrite: 150 });
   await clickBox(page, 0);
-  await page.waitForTimeout(40);
+  await frames(page, 2);
   await clickBox(page, 1);
   await settle(page, 600);
   const both = '# T\n\n- [x] one\n- [x] two\n- [ ] three\n';

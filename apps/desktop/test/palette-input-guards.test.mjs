@@ -7,14 +7,10 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
 const desktopRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 // The app's Mod is Cmd on macOS and Ctrl elsewhere; CI runs these on Linux too.
 const modOf = async (page) => ((await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control');
@@ -72,7 +68,7 @@ const openViaPalette = async (page, query) => {
 };
 
 test('Option+Arrow and Cmd+[ inside the Source editor are the editor\'s, not palette history', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     // Two opens, so there is a history entry for a stray Back to travel to.
@@ -85,7 +81,7 @@ test('Option+Arrow and Cmd+[ inside the Source editor are the editor\'s, not pal
     await page.keyboard.type('typed text');
     for (const chord of ['Alt+ArrowLeft', 'Alt+ArrowRight', `${await modOf(page)}+BracketLeft`, `${await modOf(page)}+BracketRight`]) {
       await page.keyboard.press(chord);
-      await page.waitForTimeout(150);
+      await idle(page);
       assert.equal(await current(page), '/repo/README.md', `${chord} must not navigate`);
       assert.equal(await page.evaluate(() => document.body.dataset.marxyMode), 'source');
       assert.match(await page.evaluate(() => document.querySelector('.cm-content').textContent), /typed text/);
@@ -93,7 +89,7 @@ test('Option+Arrow and Cmd+[ inside the Source editor are the editor\'s, not pal
     // Focus off the editor while Source is still showing: still not history.
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press('Alt+ArrowLeft');
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal(await current(page), '/repo/README.md');
   } finally {
     await browser.close();
@@ -101,7 +97,7 @@ test('Option+Arrow and Cmd+[ inside the Source editor are the editor\'s, not pal
 });
 
 test('history keys still walk history in Rendered mode', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await openViaPalette(page, 'guide');
@@ -114,14 +110,14 @@ test('history keys still walk history in Rendered mode', async () => {
 });
 
 test('Escape with focus off the input (native dialog cancel) leaves the palette summonable', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
     assert.equal(await dialogOpen(page), true);
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(100);
+    await idle(page);
     assert.equal(await dialogOpen(page), false);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
     assert.equal(await dialogOpen(page), true, 'the next Cmd+P summons rather than "dismissing" a closed dialog');
@@ -131,7 +127,7 @@ test('Escape with focus off the input (native dialog cancel) leaves the palette 
 });
 
 test('clicking a result row opens that hit', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -145,7 +141,7 @@ test('clicking a result row opens that hit', async () => {
 });
 
 test('keys that drive an IME composition do not act on the palette', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);

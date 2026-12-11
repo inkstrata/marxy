@@ -9,16 +9,12 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
 import { injectStyleNonces, loadConfiguredCsp, releaseStyleCsp } from '../../../scripts/check-csp.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { b64, closeHarness, harnessBase, routeSkeleton, shippedSkeleton } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -110,7 +106,7 @@ async function openSource(page) {
   await page.waitForSelector('.marxy-source-mount .cm-content .cm-line');
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await page.waitForTimeout(400);
+  await idle(page);
 }
 
 /** The boxes of every Source editor on screen, each against the pane (the Source mount) that holds it. */
@@ -157,7 +153,7 @@ function assertFills(m, label) {
 for (const mode of MODES) {
   for (const [kind, path, text] of [['prose', '/w/doc.md', SHORT], ['code', '/w/doc.rs', SHORT.replace(/^line/gm, 'let')]]) {
     test(`${mode.name}: folded ${kind} Source fills a 1,000 and a 1,400 px window, in Night and Paper`, async () => {
-      const browser = await launchWebkit();
+      const browser = await openBrowser();
       try {
         for (const [width, paper] of [[1000, false], [1400, false], [1400, true]]) {
           const { page, context } = await boot(browser, mode, { files: { [path]: text }, open: path, width, paper });
@@ -174,11 +170,11 @@ for (const mode of MODES) {
   }
 
   test(`${mode.name}: an Untitled document in folded Source fills the window`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const { page } = await boot(browser, mode, { files: { '/w/other.md': '# Other\n' }, open: '/w/other.md', width: 1400 });
       await page.evaluate((t) => window.__marxyHandle.openScratch(t), SHORT);
-      await page.waitForTimeout(300);
+      await idle(page);
       await openSource(page);
       const [m] = await measure(page);
       assertFills(m, 'untitled 1400');
@@ -188,7 +184,7 @@ for (const mode of MODES) {
   });
 
   test(`${mode.name}: the editor is as tall as the pane, and a click below the last line puts the caret on it`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       for (const [path, text] of [['/w/doc.md', SHORT], ['/w/doc.rs', SHORT]]) {
         const { page, context } = await boot(browser, mode, { files: { [path]: text }, open: path, width: 1000, height: 800 });
@@ -217,7 +213,7 @@ for (const mode of MODES) {
   });
 
   test(`${mode.name}: wrapping breaks at the pane's right edge; code scrolls sideways with the gutter fixed`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const prose = await boot(browser, mode, { files: { '/w/doc.md': LONG }, open: '/w/doc.md', width: 1400 });
       await openSource(prose.page);
@@ -257,7 +253,7 @@ for (const mode of MODES) {
   });
 
   test(`${mode.name}: with the numbers off the text starts where it does with them on, a gutter's width in from the edge`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const lefts = [];
       for (const numbers of [true, false]) {
@@ -276,14 +272,14 @@ for (const mode of MODES) {
   });
 
   test(`${mode.name}: the caret at the end of the widest code line is not under the marks strip`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const { page, context } = await boot(browser, mode, { files: { '/w/doc.rs': LONG }, open: '/w/doc.rs', width: 1000 });
       await openSource(page);
       const line12 = await page.evaluate(() => [...document.querySelectorAll('.marxy-source-mount .cm-content > .cm-line')].find((l) => l.textContent.startsWith('long line')).getBoundingClientRect().top);
       await page.mouse.click(300, line12 + 8);
       await page.keyboard.press('End');
-      await page.waitForTimeout(500);
+      await idle(page);
       const seen = await page.evaluate(() => {
         const cursor = document.querySelector('.marxy-source-mount .cm-cursor')?.getBoundingClientRect();
         const strip = document.querySelector('.marxy-source-marks').getBoundingClientRect();
@@ -298,21 +294,21 @@ for (const mode of MODES) {
   });
 
   test(`${mode.name}: unfolded Source and Split place the gutter at the pane's own edge`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const one = await boot(browser, mode, { files: { '/w/doc.md': SHORT }, open: '/w/doc.md', width: 1000, height: 800 });
       await one.page.evaluate(() => window.__marxyHandle.frame().unfold());
-      await one.page.waitForTimeout(300);
+      await idle(one.page);
       await openSource(one.page);
       assertFills((await measure(one.page))[0], 'unfolded');
       await one.context.close();
 
       const split = await boot(browser, mode, { files: { '/w/doc.md': SHORT }, open: '/w/doc.md', width: 1500, height: 800 });
       await split.page.evaluate(() => window.__marxyHandle.frame().unfold());
-      await split.page.waitForTimeout(300);
+      await idle(split.page);
       await split.page.keyboard.press('ControlOrMeta+Digit2');
       await split.page.waitForSelector('.marxy-source-mount .cm-content .cm-line');
-      await split.page.waitForTimeout(700);
+      await idle(split.page);
       const editors = await measure(split.page);
       assert.equal(editors.length, 1, 'Split holds one Source half');
       assertFills(editors[0], 'split');
@@ -323,11 +319,11 @@ for (const mode of MODES) {
   });
 
   test(`${mode.name}: Rendered keeps its measure at 1,400 px`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const { page } = await boot(browser, mode, { files: { '/w/doc.md': `# Title\n\n${'A sentence of prose that runs on. '.repeat(40)}\n` }, open: '/w/doc.md', width: 1400 });
       await page.waitForSelector('#doc p');
-      await page.waitForTimeout(300);
+      await idle(page);
       const p = await page.evaluate(() => {
         const r = document.querySelector('#doc p').getBoundingClientRect();
         return { left: r.left, right: r.right, width: r.width };

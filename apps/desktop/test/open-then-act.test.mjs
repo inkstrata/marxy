@@ -8,13 +8,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -63,7 +59,7 @@ async function bootDirty(browser) {
   await page.waitForFunction(() => window.__marxyTasksReady === true);
   await page.evaluate(() => document.querySelector('#doc input[type=checkbox]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
   await page.waitForFunction(() => window.marxyDocumentEdit().dirty === true);
-  await page.waitForTimeout(150);
+  await idle(page);
   return page;
 }
 
@@ -79,7 +75,7 @@ const editCollection = async (page) => {
 };
 const asked = async (page) => {
   await page.waitForFunction(() => document.querySelectorAll('#marxy-notices .marxy-notice button').length > 0);
-  await page.waitForTimeout(300);
+  await idle(page);
 };
 const choose = (page, label) =>
   page.evaluate((l) => [...document.querySelectorAll('#marxy-notices .marxy-notice button')].find((b) => b.textContent === l).click(), label);
@@ -99,14 +95,14 @@ const guideLanded = (page) => page.evaluate(() => {
 // ---- the link ----
 
 test('link over unsaved edits, Dismiss: the page does not move and the history records nothing', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     const before = await state(page);
     await followLink(page);
     await asked(page);
     await choose(page, 'Dismiss');
-    await page.waitForTimeout(500);
+    await idle(page);
     const after = await state(page);
     assert.deepEqual(after, before, 'nothing in the current document changed (path, mode, edit, scroll, writes)');
     assert.equal(await guideLanded(page), false, "linky.md's own Guide heading was not scrolled to");
@@ -117,7 +113,7 @@ test('link over unsaved edits, Dismiss: the page does not move and the history r
 });
 
 test('link over unsaved edits, Open without saving: guide.md opens at its heading and the move is in the history', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     await followLink(page);
@@ -137,7 +133,7 @@ test('link over unsaved edits, Open without saving: guide.md opens at its headin
 });
 
 test('link over unsaved edits, Save and open: writes linky.md, then lands guide.md at its heading', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     await followLink(page);
@@ -158,14 +154,14 @@ test('link over unsaved edits, Save and open: writes linky.md, then lands guide.
 // ---- Edit collection ----
 
 test('Edit collection over unsaved edits, Dismiss: the document stays in Rendered', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     const before = await state(page);
     await editCollection(page);
     await asked(page);
     await choose(page, 'Dismiss');
-    await page.waitForTimeout(500);
+    await idle(page);
     assert.deepEqual(await state(page), before, 'still linky.md, still Rendered, edit kept');
     assert.equal(before.mode, 'rendered');
   } finally {
@@ -174,7 +170,7 @@ test('Edit collection over unsaved edits, Dismiss: the document stays in Rendere
 });
 
 test('Edit collection over unsaved edits, Open without saving: collection.toml opens in Source', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     await editCollection(page);
@@ -189,7 +185,7 @@ test('Edit collection over unsaved edits, Open without saving: collection.toml o
 });
 
 test('Edit collection over unsaved edits, Save and open: writes linky.md, then collection.toml opens in Source', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     await editCollection(page);
@@ -204,7 +200,7 @@ test('Edit collection over unsaved edits, Save and open: writes linky.md, then c
 });
 
 test('Edit collection in a split: the Jump to source it runs acts on, and stays with, the pane that got collection.toml', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     // 960 px holds one pane beside the frame's rail: two need 977 (pane/fit.ts), so the split is made in a wider window.
@@ -259,7 +255,7 @@ const selfLanded = async (page) => {
 };
 
 test('a same-file link with a path over unsaved edits lands at the heading: nothing written, no notice, no history', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     const before = await state(page);
@@ -278,7 +274,7 @@ test('a same-file link with a path over unsaved edits lands at the heading: noth
 });
 
 test('a same-file link with a path in a clean document lands at the heading without a history entry', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     // A clean document: save the edit, then follow the link.
@@ -298,7 +294,7 @@ test('a same-file link with a path in a clean document lands at the heading with
 const cleanTo = async (page, label, path) => {
   await followLink(page, label);
   await page.waitForFunction((p) => window.__h.currentPath() === p, path);
-  await page.waitForTimeout(150);
+  await idle(page);
 };
 const bootThree = async (browser, { thenC = true } = {}) => {
   const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
@@ -316,7 +312,7 @@ const bootThree = async (browser, { thenC = true } = {}) => {
 const pathIs = (page, p) => page.waitForFunction((x) => window.__h.currentPath() === x, p);
 
 test('Back over unsaved edits: a Dismiss does not cost a step (linky, guide, c: lands c, guide, linky, then nothing)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootThree(browser);
     await page.waitForFunction(() => window.__marxyTasksReady === true);
@@ -339,12 +335,12 @@ test('Back over unsaved edits: a Dismiss does not cost a step (linky, guide, c: 
 });
 
 test('two Back presses in quick succession step back twice', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootThree(browser);
     assert.deepEqual(await page.evaluate(() => [window.__h.selection.back(), window.__h.selection.back()]), [true, true]);
     await pathIs(page, '/repo/linky.md');
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__h.selection.back()), false);
   } finally {
     await browser.close();
@@ -387,7 +383,7 @@ const settlesOn = async (page, path) => {
 };
 
 test('a Back pressed after a link has shown its page but before it landed goes back one step (linky, guide, c: guide)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootThree(browser, { thenC: false });
     await holdLanding(page);
@@ -404,7 +400,7 @@ test('a Back pressed after a link has shown its page but before it landed goes b
 });
 
 test('Back, Open without saving, then a Back before guide.md has landed: the second press is not lost (lands linky)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootThree(browser);
     await page.waitForFunction(() => window.__marxyTasksReady === true);
@@ -424,7 +420,7 @@ test('Back, Open without saving, then a Back before guide.md has landed: the sec
 });
 
 test('a link over unsaved edits, Open without saving, then a Back before guide.md has landed: back to linky.md', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await bootDirty(browser);
     await followLink(page);

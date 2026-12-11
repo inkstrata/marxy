@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 import { build } from './support/shared-vite.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,9 +16,7 @@ import { renderDocumentSafeHtml } from '../../../packages/core/src/render/pipeli
 import { routeSkeleton } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
+
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -79,7 +77,7 @@ function noticeActions(page) {
 test('10-hostile.md: one notice naming example.invalid once', async () => {
   const docPath = '/corpus/10-hostile.md';
   const files = { [docPath]: b64(join(corpusDir, '10-hostile.md')) };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -110,7 +108,7 @@ test('02-readme-real-world.md: one notice naming hosts and simplified HTML; no n
   const files = {
     [docPath]: b64(join(corpusDir, '02-readme-real-world.md')),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -132,7 +130,7 @@ test('02-readme-real-world.md: one notice naming hosts and simplified HTML; no n
 test('02-readme-real-world.md: the notice offers no image control, only HTML and Dismiss; Dismiss hides it', async () => {
   const docPath = '/corpus/02-readme-real-world.md';
   const files = { [docPath]: b64(join(corpusDir, '02-readme-real-world.md')) };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const requests = [];
@@ -152,7 +150,7 @@ test('02-readme-real-world.md: the notice offers no image control, only HTML and
     assert.doesNotMatch(chrome.text, /Load images|Images will load|selected hosts|Details/);
     await page.locator('#marxy-notices .marxy-notice-dismiss').first().click();
     assert.deepEqual(await noticeTexts(page), []);
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.deepEqual(requests, [], 'no request left the page');
   } finally {
     await browser.close();
@@ -163,7 +161,7 @@ test('an images-only document: one plain notice naming hosts, no action, Dismiss
   const docPath = '/badges.md';
   const source = '# T\n\n![a](https://img.shields.io/a.svg) ![b](https://img.shields.io/b.svg) ![c](https://github.com/c.png) ![d](https://github.com/d.png)\n';
   const files = { [docPath]: Buffer.from(source).toString('base64') };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -190,7 +188,7 @@ test('a trust.json from v0.1.0 with imageHosts: HTML still shows, no image comma
     [docPath]: b64(join(corpusDir, '02-readme-real-world.md')),
     '/data/trust.json': Buffer.from(stale).toString('base64'),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -226,7 +224,7 @@ test('grant HTML: wide elements appear, script absent, trust.json written, posit
   const files = {
     [docPath]: b64(join(corpusDir, '02-readme-real-world.md')),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -259,7 +257,7 @@ test('two panes: the offer in the unfocused pane grants and re-renders that pane
   const a = '/notes/raw-a.md';
   const b = '/notes/raw-b.md';
   const doc = (name) => Buffer.from(`# ${name}\n\n<details><summary>${name} more</summary>raw html in ${name}</details>\n\ntext\n`).toString('base64');
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
     await boot(page, { [a]: doc('A'), [b]: doc('B') }, [a]);
@@ -295,7 +293,7 @@ test('two panes: the offer in the unfocused pane grants and re-renders that pane
 test('two panes showing one file: allowing its HTML in one reaches the other', async () => {
   const a = '/notes/raw-a.md';
   const doc = Buffer.from('# A\n\n<details><summary>A more</summary>raw html in A</details>\n\ntext\n').toString('base64');
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
     await boot(page, { [a]: doc }, [a]);
@@ -328,7 +326,7 @@ test('trust.json with html grant: wide render without HTML action in notice', as
     [docPath]: b64(join(corpusDir, '02-readme-real-world.md')),
     '/data/trust.json': Buffer.from(`${trust}\n`).toString('base64'),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -343,7 +341,7 @@ test('trust.json with html grant: wide render without HTML action in notice', as
 test('22-unclosed-script.md: truncation notice names line 5 and remaining lines', async () => {
   const docPath = '/corpus/22-unclosed-script.md';
   const files = { [docPath]: b64(join(testFixturesDir, '22-unclosed-script.md')) };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -361,7 +359,7 @@ test('only-script document: no HTML grant action', async () => {
   const docPath = '/only-script.md';
   const source = '<script>alert(1)\n';
   const files = { [docPath]: Buffer.from(source).toString('base64') };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -382,7 +380,7 @@ test('revoke HTML grant restores default render and clears trust.json entry', as
     [docPath]: b64(join(corpusDir, '02-readme-real-world.md')),
     '/data/trust.json': Buffer.from(`${trust}\n`).toString('base64'),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -415,7 +413,7 @@ test('revoking a grant clears its grant-summary notice', async () => {
   const files = { [docPath]: b64(join(corpusDir, '02-readme-real-world.md')) };
   const summaries = (page) =>
     noticeTexts(page).then((ts) => ts.filter((t) => /Undo in the palette/.test(t)));
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);

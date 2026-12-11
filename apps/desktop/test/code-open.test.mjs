@@ -9,13 +9,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -47,7 +43,7 @@ before(async () => {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -144,7 +140,7 @@ test('opening a .rst at launch never paints a Markdown heading before Source mou
   await startSampled(page, FILES, ['/repo/x.rst']);
   await started(page);
   await page.waitForSelector('.cm-editor');
-  await page.waitForTimeout(100);
+  await idle(page);
   const all = await frames(page);
   assert.ok(all.length > 3, `frames were sampled (${all.length})`);
   assert.equal(paintedBeforeEditor(all), 0, 'an h1 was painted before .cm-editor appeared');
@@ -165,7 +161,7 @@ test('opening a .rst over a Markdown page never paints a heading before Source m
   await page.evaluate(() => { window.__frames = []; window.__opened = window.__h.open('/repo/x.rst'); });
   await page.evaluate(() => window.__opened);
   await page.waitForSelector('.cm-editor');
-  await page.waitForTimeout(100);
+  await idle(page);
   const all = await frames(page);
   assert.ok(all.length > 0);
   assert.equal(paintedBeforeEditor(all), 0, 'an h1 was painted while x.rst opened');
@@ -186,7 +182,7 @@ test('Mod+E pressed while a .rst is still opening does not flip it to Rendered a
   await started(page);
   await page.waitForSelector('.cm-editor');
   await drained(page);
-  await page.waitForTimeout(150);
+  await idle(page);
   assert.equal(await mode(page), 'source', 'a press made during the open must not undo the mode it opened in');
   assert.equal(await editorShown(page), true);
   await page.close();
@@ -204,7 +200,7 @@ test('Mod+E pressed while another file is opening is not applied to it', async (
   page.release();
   await page.evaluate(() => window.__opened);
   await drained(page);
-  await page.waitForTimeout(150);
+  await idle(page);
   assert.equal(await mode(page), 'source');
   assert.equal(await editorShown(page), true);
   await page.close();
@@ -223,7 +219,7 @@ test('two Mod+E presses before Source has mounted end in Rendered', async () => 
   await page.keyboard.press(`${mod}+KeyE`);
   page.release();
   await drained(page);
-  await page.waitForTimeout(150);
+  await idle(page);
   assert.equal(await mode(page), 'rendered');
   assert.equal(await editorShown(page), false);
   assert.equal(await page.evaluate(() => document.querySelector('#doc').hidden), false);
@@ -255,7 +251,7 @@ for (const [name, file, expected] of [['.md', '/repo/note.md', 'rendered'], ['.p
       page.release();
     }
     await drained(page);
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal(await mode(page), expected, 'ten flips end where they began');
     assert.equal(await editorShown(page), expected === 'source');
     assert.equal(await page.evaluate(() => document.querySelector('#doc').hidden), expected === 'source');
@@ -274,7 +270,7 @@ test('Mod+3 pressed twice before Source has mounted still ends in Source', async
   await page.keyboard.press(`${mod}+Digit3`);
   page.release();
   await drained(page);
-  await page.waitForTimeout(150);
+  await idle(page);
   assert.equal(await mode(page), 'source', 'Source is a mode, not a toggle');
   assert.equal(await editorShown(page), true);
   await page.keyboard.press(`${mod}+Digit1`);
@@ -310,7 +306,7 @@ test('a .rst changed on disk while Source shows is reloaded without making a pag
     shell.emit([{ kind: 'modified', path: '/repo/x.rst' }]);
   });
   await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.includes('value = 2'));
-  await page.waitForTimeout(200);
+  await idle(page);
   assert.equal(await mode(page), 'source');
   assert.equal(await page.evaluate(() => document.querySelector('#doc').children.length), 0, 'no page was made for a file nobody is reading as a page');
   await page.keyboard.press(`${await modifier(page)}+KeyE`);
@@ -360,7 +356,7 @@ test('a .py lands in Read as its code: one block, no heading, the Markdown page 
   await startSampled(page, FILES, ['/repo/app.py']);
   await started(page);
   await page.waitForSelector('#doc pre code');
-  await page.waitForTimeout(100);
+  await idle(page);
   assert.equal(paintedBeforeEditor(await frames(page)), 0, 'a # comment was painted as a heading');
   assert.equal(await mode(page), 'rendered');
   assert.equal(await editorShown(page), false);

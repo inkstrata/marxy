@@ -7,14 +7,10 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
 const desktopRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const outDir = mkdtempSync(join(tmpdir(), 'marxy-palette-content-'));
@@ -101,7 +97,7 @@ async function boot(browser, argv = ['/repo/README.md']) {
 const modOf = async (page) => ((await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control');
 
 test('#baseline grid lists hits from both roots, the current root first; Enter opens the file at the match with its block selected; nothing is written', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -148,7 +144,7 @@ test('#baseline grid lists hits from both roots, the current root first; Enter o
 });
 
 test('Enter on the selected row opens it; Tab keeps the search in the Search panel; a fuzzy query still scores rows', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -179,7 +175,7 @@ test('Enter on the selected row opens it; Tab keeps the search in the Search pan
 });
 
 test('"#" alone shows the hint, and a stale answer cannot replace a newer query', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -194,7 +190,7 @@ test('"#" alone shows the hint, and a stale answer cannot replace a newer query'
 });
 
 test('bidi controls and zero-width characters in a preview are marked, never painted raw (commitment 4)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -225,7 +221,7 @@ test('bidi controls and zero-width characters in a preview are marked, never pai
 });
 
 test('a hit deep in a document long enough to mount progressively lands on its block', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -263,7 +259,7 @@ const rowMarkers = (page, title) =>
   }, title);
 
 test('an invisible before the match and one inside it are each marked in their own slice', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -281,7 +277,7 @@ test('an invisible before the match and one inside it are each marked in their o
 });
 
 test('a joiner at the edge of the match is judged with its neighbours: an emoji ZWJ is not flagged', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     await page.keyboard.press(`${await modOf(page)}+KeyP`);
@@ -304,13 +300,13 @@ async function dirtyThenEnterOnGuideHit(browser) {
     document.querySelector('#doc input[type=checkbox]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   });
   await page.waitForFunction(() => window.marxyDocumentEdit().dirty === true);
-  await page.waitForTimeout(150);
+  await idle(page);
   await page.keyboard.press(`${await modOf(page)}+KeyP`);
   await page.locator('#marxy-palette .marxy-palette-query').pressSequentially('#baseline grid');
   await page.waitForSelector('#marxy-palette .marxy-palette-hit');
   await page.locator('#marxy-palette .marxy-palette-hit[aria-label^="Guide,"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#marxy-notices .marxy-notice button').length > 0);
-  await page.waitForTimeout(200);
+  await idle(page);
   assert.equal(await page.evaluate(() => window.__h.currentPath()), '/repo/tasks.md', 'nothing opened yet');
   assert.equal(await page.evaluate(() => document.querySelector('#doc .marxy-selected')), null, 'nothing in the open document is selected');
   return page;
@@ -329,11 +325,11 @@ async function assertGuideBlockSelected(page) {
 }
 
 test('over unsaved edits: Dismiss leaves the open document as it was, nothing selected', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await dirtyThenEnterOnGuideHit(browser);
     await choose(page, 'Dismiss');
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__h.currentPath()), '/repo/tasks.md');
     assert.equal(await page.evaluate(() => document.querySelector('#doc .marxy-selected')), null);
     assert.equal(await page.evaluate(() => window.marxyDocumentEdit().dirty), true, 'the edit is kept');
@@ -343,7 +339,7 @@ test('over unsaved edits: Dismiss leaves the open document as it was, nothing se
 });
 
 test('over unsaved edits: Open without saving opens the hit with its block selected', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await dirtyThenEnterOnGuideHit(browser);
     await choose(page, 'Open without saving');
@@ -354,7 +350,7 @@ test('over unsaved edits: Open without saving opens the hit with its block selec
 });
 
 test('over unsaved edits: Save and open writes, then opens the hit with its block selected', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await dirtyThenEnterOnGuideHit(browser);
     await choose(page, 'Save and open');
