@@ -1,0 +1,11 @@
+import { parseMessage } from '../../../../../packages/core/src/mail/mime.ts';
+const p = (raw) => parseMessage(new TextEncoder().encode(raw.replace(/\n/g, '\r\n')));
+const t = (raw) => { const m = p(raw); return JSON.stringify([m.text?.text(), m.attachments.map((a) => a.filename)]); };
+console.log(t(`Content-Type: text/plain; charset=iso-8859-1\nContent-Transfer-Encoding: quoted-printable\n\ncaf=E9 long =\nline=3D done =20\nx=\n`));
+console.log(t(`Content-Type: text/plain; charset=windows-1252\nContent-Transfer-Encoding: base64\n\nZ2\nl2ZXIg4oCY\n`));
+console.log(t(`Content-Type: text/plain; charset=utf-8; format=flowed\n\nHello \nworld\n`));
+console.log(t(`Content-Type: multipart/mixed; boundary="a b"\n\n--a b\nContent-Type: text/plain\n\nhi\n--a b\nContent-Type: application/pdf; name*=UTF-8''r%C3%A9sum%C3%A9.pdf\nContent-Disposition: attachment; filename*0*=UTF-8''long%20na; filename*1*=me.pdf\n\nJVBERg==\n--a b--\n`));
+console.log(t(`Content-Type: text/plain; charset=utf-8\n\nno-header-end`));
+console.log(t(`Subject: x\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: base64\n\n4pyTIGRvbmU=\n`));
+console.log(t(`From: a@b.c\n\n\nbody after blank line`));
+console.log(t(`From: a@b.c\nSubject: folded\n  line\n\nbody`));

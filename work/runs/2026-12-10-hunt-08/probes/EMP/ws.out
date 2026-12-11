@@ -1,0 +1,24 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/ws.mjs"
+md "\n":  | h=165 
+md "   ":  | h=165 
+log "\n":  | h=195 
+log "   ":   | h=225 
+ipynb "\n": A notebook Marxy cannot read: at line 2, expected a value. Shown line by line, as written. 1 | h=234 
+ipynb "   ": A notebook Marxy cannot read: at line 1, expected a value. Shown line by line, as written. 1  | h=234 
+diff "\n":  | h=195 
+diff "   ":   | h=225 
+html "\n":  | h=0 
+html "   ":  | h=0 
+eml "\n":  | h=0 
+eml "   ":  | h=0 
+yaml "\n": YAML · 0 keys at the top | h=204 
+yaml "   ": YAML · 0 keys at the top | h=204 
+toml "\n": TOML · 0 keys at the top | h=204 
+toml "   ": TOML · 0 keys at the top | h=204 
+xml "\n": XML that Marxy cannot draw as a tree: at line 2, expected an element. Shown line by line, as written. 1 | h=234 
+xml "   ": XML that Marxy cannot draw as a tree: at line 1, expected an element. Shown line by line, as written. 1  | h=234 
+ts "\n":  | h=195 
+ts "   ":   | h=225 
+json "\n": JSON that Marxy cannot draw as a tree: at line 2, expected a value. Shown line by line, as written. 1 | h=234 
+json "   ": JSON that Marxy cannot draw as a tree: at line 1, expected a value. Shown line by line, as written. 1  | h=234 
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0622
