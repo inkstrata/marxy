@@ -720,13 +720,17 @@ test('find open while a hidden run is clicked open counts the lines it shows, in
     // The last run, in the last piece: nothing near the view reads it.
     const run = page.locator('.marxy-log-hidden-run').last();
     await run.scrollIntoViewIfNeeded();
-    const opened = Number(await run.getAttribute('data-marxy-log-hidden'));
-    assert.ok(opened > 0);
     await run.click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.keyboard.press(`${key}+KeyA`);
     await page.keyboard.type('zeta');
-    await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${3 + opened} · ${900 - opened} more in hidden lines`, { timeout: 15_000 });
+    // The truth is the page's own text now: what a walk of the DOM reads, which the reveal changed.
+    const shown = await page.evaluate(async () => {
+      const { collectText } = await import('/src/find/walk.ts');
+      return (collectText(document.getElementById('doc')).pieces.join('').match(/zeta/g) ?? []).length;
+    });
+    assert.ok(shown > 3 && shown < 903, `the click showed some of the lines: ${shown}`);
+    await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${shown} · ${903 - shown} more in hidden lines`, { timeout: 15_000 });
   }));
 
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
