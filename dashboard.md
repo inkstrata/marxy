@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 07:31 PT. Week of 2026-12-04.
+Updated Dec 11, 08:01 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #940 perf(buffer): block Source text and edit fold read only the block
 - #936 feat(frame): the spine places its marks from the page's geometry table
 - #932 refactor(kinds): split the table lens into modules
 - #933 refactor(archive): split the archive viewer into modules
@@ -115,11 +116,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 26h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 18h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: failed, verify ok, 15m ago, pull failed; installer exit 0 (no-install, /Applications untouched);...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 11m ago
+- last usage reading: 21m ago
 - automation this week: 65% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
