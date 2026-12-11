@@ -72,8 +72,11 @@
     "apps/desktop/src/kinds/quiet-dates.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/kinds/table-lens.ts": {
-      "spread-call": 3
+    "apps/desktop/src/kinds/table-lens/draw.ts": {
+      "spread-call": 2
+    },
+    "apps/desktop/src/kinds/table-lens/info.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/kinds/transcript-view.ts": {
       "line-split": 1
@@ -272,11 +275,7 @@
     "apps/desktop/src/viewers/archive-reveal.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/viewers/archive-sheet.ts": {
-      "queue-in-loop": 1
-    },
     "apps/desktop/src/viewers/archive.ts": {
-      "queue-in-loop": 1,
       "spread-call": 2
     },
     "apps/desktop/src/viewers/book.ts": {
@@ -309,14 +308,10 @@
       "spread-call": 4
     },
     "apps/desktop/src/viewers/pdf.ts": {
-      "queue-in-loop": 1,
       "spread-call": 2
     },
     "apps/desktop/src/viewers/sandbox.ts": {
       "spread-call": 1
-    },
-    "apps/desktop/src/viewers/sqlite.ts": {
-      "queue-in-loop": 1
     },
     "apps/desktop/src/viewers/table-cards.ts": {
       "line-split": 1
