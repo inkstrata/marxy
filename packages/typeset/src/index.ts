@@ -395,6 +395,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       if (i < 0 || i >= node.length) continue;
       range.setStart(node, i);
       range.setEnd(node, i + 1);
+      // scale: two candidate offsets
       const rect = range.getClientRects()[0];
       if (rect !== undefined) return rect.top;
     }
@@ -451,6 +452,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       // A head held at the scroller's top (the pane head, sticky and opaque) hides the page under the first
       // probes: they go on below it, or every probe can land on it and nothing is held.
       if (hit !== null && !article.contains(hit) && !hit.contains(article)) {
+        // scale: READING_PROBES: four fixed probes
         const below = hit.getBoundingClientRect().bottom;
         if (below > y) {
           cover = Math.max(cover, below - viewTop(root));
@@ -490,6 +492,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     const top = root.scrollTop;
     if (top <= 0) return null;
     let most = 0;
+    // scale: the batch's rewritten paragraphs, reads only, so one layout
     for (const p of rewrites) most += p.getBoundingClientRect().height;
     if (root.scrollHeight - root.clientHeight - top >= most) return null;
     const style = article.style;
@@ -626,6 +629,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     resetChanged(changes?.takeRecords() ?? []);
     const candidates = paragraphs.map(candidate).filter((x): x is Candidate => x !== null);
     // Read in the native layout the candidates were just measured in: no layout of its own.
+    // scale: the batch's candidates, reads only, so one layout
     const heights = new Map(candidates.map(({ p }) => [p, p.getBoundingClientRect().height]));
     const plans: Plan[] = [];
     for (const c of candidates) {
@@ -747,9 +751,11 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     const far: HTMLElement[] = [];
     for (const p of touched) {
       // `scrollWidth` is whole pixels: only a one-pixel overhang needs the exact glyph walk.
+      // scale: the touched paragraphs of a pass, reads only, so one layout
       const over = linesOf(p) === breaksIn(p) + 1 ? p.scrollWidth - p.clientWidth : Infinity;
       const fits = over <= 0 || (over <= 1 && overflow(p, contentBox(p).right) <= 0.5);
       if (fits) continue;
+      // scale: the touched paragraphs of a pass, reads only, so one layout
       const rect = p.getBoundingClientRect();
       (rect.bottom > -window.innerHeight && rect.top < horizon ? near : far).push(p);
     }

@@ -24,7 +24,6 @@
     },
     "apps/desktop/src/find/view.ts": {
       "layout-in-loop": 10,
-      "query-in-loop": 1,
       "spread-call": 1
     },
     "apps/desktop/src/frame/address.ts": {
@@ -36,9 +35,6 @@
     "apps/desktop/src/frame/cards/file.ts": {
       "line-split": 1
     },
-    "apps/desktop/src/frame/crumbs.ts": {
-      "layout-in-loop": 1
-    },
     "apps/desktop/src/frame/folder-page.ts": {
       "spread-call": 1
     },
@@ -48,12 +44,7 @@
     "apps/desktop/src/frame/hue-test.ts": {
       "spread-call": 3
     },
-    "apps/desktop/src/frame/spine.ts": {
-      "layout-in-loop": 1
-    },
     "apps/desktop/src/frame/tab-row.ts": {
-      "layout-in-loop": 7,
-      "query-in-loop": 4,
       "spread-call": 2
     },
     "apps/desktop/src/frame/window-tabs.ts": {
@@ -478,14 +469,13 @@
       "queue-in-loop": 1
     },
     "packages/typeset/src/grid.ts": {
-      "layout-in-loop": 5,
       "query-in-loop": 1
     },
     "packages/typeset/src/hang.ts": {
       "query-in-loop": 1
     },
     "packages/typeset/src/index.ts": {
-      "layout-in-loop": 9,
+      "layout-in-loop": 2,
       "query-in-loop": 3,
       "queue-in-loop": 1,
       "spread-call": 1
