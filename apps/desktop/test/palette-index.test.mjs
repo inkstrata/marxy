@@ -5,15 +5,11 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { createMemoryShell } from '../src/shell/memory.ts';
 import { fileURLToPath } from 'node:url';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -75,7 +71,7 @@ nodeTest('loadIndex walks the memory repo and finds two markdown entries', async
 });
 
 test('typing Installing finds guide.md, not node_modules; Enter opens at the heading byte offset', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -105,7 +101,7 @@ test('typing Installing finds guide.md, not node_modules; Enter opens at the hea
 
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.title.includes('guide.md'));
-    await page.waitForTimeout(600);
+    await elapsed(page, 600);
     const harness = await page.evaluate(() => window.__h.sourceHarness());
     assert.equal(harness?.byteOffset, installingOffset);
   } finally {

@@ -5,14 +5,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -74,7 +70,7 @@ function parseRgb(s) {
 test('bidi override inside a highlighted span stays in logical order in WebKit', async () => {
   const docPath = '/corpus/29-hidden-characters.md';
   const files = { [docPath]: b64(join(corpusDir, '29-hidden-characters.md')) };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, files, [docPath]);
@@ -114,7 +110,7 @@ test('bidi override inside a highlighted span stays in logical order in WebKit',
 test('copying a marked paragraph yields source bytes and omits glyph labels', async () => {
   const docPath = '/corpus/29-hidden-characters.md';
   const files = { [docPath]: b64(join(corpusDir, '29-hidden-characters.md')) };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, files, [docPath]);
@@ -148,7 +144,7 @@ test('copying a marked paragraph yields source bytes and omits glyph labels', as
 test('invisible marker contrast is at least 4.5:1 on code and page grounds', async () => {
   const docPath = '/corpus/29-hidden-characters.md';
   const files = { [docPath]: b64(join(corpusDir, '29-hidden-characters.md')) };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     for (const variant of ['dark', 'light']) {
       const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
@@ -190,7 +186,7 @@ test('invisible marker contrast is at least 4.5:1 on code and page grounds', asy
 
 test('06-math.md: no invisible marker inside KaTeX output', async () => {
   const docPath = '/corpus/06-math.md';
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, { [docPath]: b64(join(corpusDir, '06-math.md')) }, [docPath]);
@@ -211,7 +207,7 @@ test('06-math.md: no invisible marker inside KaTeX output', async () => {
 test('hidden and bidi characters the document puts inside math are still marked', async () => {
   const docPath = '/inline/math-hostile.md';
   const md = 'Inline $a\u202eb$ and $x\u200by$.\n\n$$\nq\u2066r\n$$\n';
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, { [docPath]: Buffer.from(md).toString('base64') }, [docPath]);
