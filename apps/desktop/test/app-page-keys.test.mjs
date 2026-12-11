@@ -1,4 +1,4 @@
-// An app page (frame/app-page.ts: the hue test, a folder's page) and the keys over it, and What a character is when the
+// An app page (frame/app-page.ts: a folder's page) and the keys over it, and What a character is when the
 // shell names a character late (proposals/inspector.ts). Playwright WebKit over the memory shell.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
@@ -12,13 +12,20 @@ const files = { '/docs/a.md': '# A page\n\nSome words — and a dash.\n' };
 
 test('Escape in the palette over an app page closes the palette, and the page stays until Escape is pressed on it', async () => {
   await withFrame({ files, open: ['/docs/a.md'] }, async (p, { mod }) => {
-    await p.evaluate(async () => (await import('/src/frame/hue-test.ts')).openHueTest());
+    await p.evaluate(async () => {
+      const page = (await import('/src/frame/app-page.ts')).openAppPage('probe', 'A probe');
+      const start = document.createElement('button');
+      start.type = 'button';
+      start.dataset.marxyPrimary = '';
+      start.textContent = 'Start';
+      page.column.append(start);
+    });
     await p.waitForSelector('.marxy-apppage');
     await p.keyboard.press(`${mod}+Shift+P`);
     await p.waitForFunction(() => document.activeElement?.classList.contains('marxy-palette-query'));
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => !document.activeElement?.classList.contains('marxy-palette-query'));
-    assert.ok(await p.evaluate(() => !!document.querySelector('.marxy-apppage')), 'the hue test is still open');
+    assert.ok(await p.evaluate(() => !!document.querySelector('.marxy-apppage')), 'the probe page is still open');
     await p.focus('.marxy-apppage [data-marxy-primary]');
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => !document.querySelector('.marxy-apppage'));

@@ -3,6 +3,7 @@
 // path on disk, only a name that keeps two scratch documents apart: `untitled`, `untitled:2`,
 // `untitled:3`... Nothing may treat it as a location: it has no folder, no neighbours and nothing to watch.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { appPageLabel } from './page-address.ts';
 
 /** The one shape of a scratch path: `untitled`, then `untitled:2` and up. Strict, so a real file never matches. */
 const SHAPE = /^untitled(?::(?:[2-9]|[1-9]\d+))?$/;
@@ -32,7 +33,7 @@ export function createUntitledNamer(): UntitledNamer {
 
 /** What the reader is told a document is called: "Untitled" (and "Untitled 2"), else the file's own name. */
 export function documentName(path: string): string {
-  if (!isUntitled(path)) return basename(path);
+  if (!isUntitled(path)) return appPageLabel(path) ?? basename(path);
   const n = path.split(':')[1];
   return n === undefined ? 'Untitled' : `Untitled ${n}`;
 }

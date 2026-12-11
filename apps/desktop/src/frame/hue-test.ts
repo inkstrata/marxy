@@ -1,9 +1,8 @@
 // The hue test: whether hue earns a place beside ink. Eighteen short trials, half in ink as
 // the page draws it and half with hues: for error, warning, added and removed in a log or a patch, and for code in its
 // language's palette (find the string, find the call), each timed from the frame it is painted in to the right click and
-// reported by what was read. It is an app page (app-page.ts), not a tab: it is no file. What it measures stays on it and
-// is gone when it closes; nothing is written or sent.
-import { openAppPage } from './app-page.ts';
+// reported by what was read. It is a page of the app's own (`marxy:hue-test`, viewers/app-pages.ts), in a tab: it is no
+// file. What it measures stays on it and is gone when its tab closes; nothing is written or sent.
 
 const LOG_MESSAGES = ['http: GET /v1/files 200 12ms', 'http: POST /v1/refresh 200 31ms', 'cache: hit ratio 0.94 over 5m', 'http: GET /v1/notes 304 4ms', 'index: walked 3,812 files in 1.9s', 'http: PUT /v1/session 204 18ms', 'gc: pause 3.1ms', 'http: GET /healthz 200 1ms', 'journal: compacted 412 entries', 'http: GET /v1/search 200 88ms'];
 const WARN_MESSAGES = ['auth: refresh re-issued X-Session with a cookie present', 'index: a file over 40 MB was read in parts', 'http: slow request 1,204ms /v1/search'];
@@ -146,10 +145,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
   return node;
 }
 
-/** Opens the hue test over the page area; the one already open is left as it is. */
-export function openHueTest(): void {
-  const { column } = openAppPage('hue-test', 'The hue test');
-  if (column.childElementCount > 0) return;
+/** Draws the hue test into `column`, an empty element the page owns. */
+export function mountHueTest(column: HTMLElement): void {
   let trials = newTrials();
   let at = -1;
   let results: Result[] = [];
@@ -168,7 +165,7 @@ export function openHueTest(): void {
     return [
       el('h1', 'marxy-huetest-title', 'The hue test'),
       el('p', 'marxy-huetest-lead', 'Ink first holds unless hue earns its place. Eighteen short trials, half in ink and half with hue: find the error in a log, the added line in a patch, or the string or the call in code, coloured in its language’s palette. Each is timed from when it appears to the right click.'),
-      el('p', 'marxy-huetest-lead', `The rule: hue earns a place only if it is at least ${GAIN * 100} per cent faster with no more misses. What this measures stays on this page, and is gone when it closes.`),
+      el('p', 'marxy-huetest-lead', `The rule: hue earns a place only if it is at least ${GAIN * 100} per cent faster with no more misses. What this measures stays on this page, and is gone when its tab closes.`),
     ];
   }
 

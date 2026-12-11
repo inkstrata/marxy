@@ -258,11 +258,11 @@ test('on the plan: Space turns the page and marks the lines carried over, the sp
   });
 });
 
-test('Settings lists the eleven proposals, and a switch writes config.toml', async () => {
+test('Settings lists the twelve proposals, and a switch writes config.toml', async () => {
   await demo('plans/pg16-upgrade-plan.md', async (page, mod) => {
     await page.keyboard.press(`${mod}+,`);
-    await page.waitForSelector('[data-marxy-setting="proposals.log_zone"]');
-    assert.equal((await page.$$('[data-marxy-setting^="proposals."]')).length, 11);
+    await page.waitForSelector('[data-marxy-setting="proposals.notes"]');
+    assert.equal((await page.$$('[data-marxy-setting^="proposals."]')).length, 12);
     await page.click('[data-marxy-control="proposals.glance"]');
     await page.waitForFunction(async () => {
       const shell = window.marxy.shell;

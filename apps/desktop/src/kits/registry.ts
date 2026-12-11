@@ -79,6 +79,17 @@ export const KITS = [
     panel: () => import('../left/panels/versions.ts'),
   },
   {
+    // The first kit built on the kit context alone: its panel is handed no app handle (left/panels/notes.ts).
+    id: 'notes',
+    name: 'Notes',
+    line: 'Every note you wrote, and the tray',
+    rail: { glyph: 'notes', at: 'group', gap: true },
+    command: 'left.notes',
+    proposal: 'notes',
+    badgeFirst: true,
+    panel: () => import('../left/panels/notes.ts'),
+  },
+  {
     id: 'look',
     name: 'Look',
     line: 'Themes, type and measure, in the Studio',

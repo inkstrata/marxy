@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { bundleBase, bundleEntries, chosenAs, copyZipPath, defaultWhat, exportName, formsFor, isTextual, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesMarkdown, pointedPaths, relativeTo, type BundleFile, type BundleOptions } from './model.ts';
+import { bundleBase, bundleEntries, chosenAs, copyZipPath, defaultWhat, exportName, formsFor, isTextual, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, type BundleFile, type BundleOptions, type ExportWhat } from './model.ts';
 
 const md = { text: true, markdown: true, table: false };
 const csv = { text: true, markdown: false, table: true };
@@ -28,7 +28,7 @@ test('the forms of each what, in order; a table adds JSON Lines to the file only
 });
 
 test('the default what: the tray on its page, two ticked, the file, then whatever there is', () => {
-  const can = (o: Partial<Record<'file' | 'selection' | 'ticked' | 'tray', boolean>>) => ({ file: false, selection: false, ticked: false, tray: false, ...o });
+  const can = (o: Partial<Record<ExportWhat, boolean>>) => ({ file: false, selection: false, ticked: false, tray: false, notes: false, placeNotes: false, ...o });
   assert.equal(defaultWhat(can({ file: true, tray: true }), true, 0), 'tray');
   assert.equal(defaultWhat(can({ file: true, ticked: true }), false, 2), 'ticked');
   assert.equal(defaultWhat(can({ file: true, ticked: true }), false, 1), 'file');
@@ -114,4 +114,16 @@ test('a ticked file named manifest.md gives way to the manifest packed after it;
   const o: BundleOptions = { manifest: true, notes: false, patches: false, pointed: false, pages: false };
   assert.deepEqual(bundleEntries([f], o, { pointed: [], pages: [] }).map((e) => e.path), ['manifest (2).md']);
   assert.deepEqual(bundleEntries([f], { ...o, manifest: false }, { pointed: [], pages: [] }).map((e) => e.path), ['manifest.md']);
+});
+
+test('the notes feed: each file under its path, each note under its line with the line quoted, or under its address', () => {
+  const md = notesFeed('Notes', [
+    { path: '/r/a.md', lines: ['# A', '', 'Some words.'], notes: [{ l0: 2, text: 'Check this' }] },
+    { path: '/r/t.xlsx', lines: [], notes: [{ l0: 0, text: 'Odd', address: '!B5' }] },
+  ]);
+  assert.equal(md, '# Notes\n\n## `/r/a.md`\n\n### Line 3\n\n> Some words.\n\nCheck this\n\n## `/r/t.xlsx`\n\n### `/r/t.xlsx!B5`\n\nOdd\n');
+  assert.deepEqual(formsFor('notes', null).map((f) => f.id), ['nmd']);
+  assert.deepEqual(formsFor('placeNotes', null).map((f) => f.id), ['nmd']);
+  assert.equal(exportName('nmd', 'placeNotes', 'r-notes', ''), 'r-notes.md');
+  assert.equal(isTextual('nmd', null), true);
 });

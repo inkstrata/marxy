@@ -94,7 +94,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Alt+← / Mod+Alt+→ | focus the left / right pane |
 | `b`, Mod+B (outside an editor) | cycle the left section: open, rail, hidden |
 | Mod+Alt+B | show or hide the Metadata panel |
-| Alt+1 … Alt+9 | the rail's buttons in order: Places, Metadata, Outline, Links, Search, Transforms, Export, Versions unless `rail` in config.toml says otherwise |
+| Alt+1 … Alt+9 | the rail's buttons in order: Places, Metadata, Outline, Links, Search, Transforms, Export, Versions (and Notes, when its proposal is on) unless `rail` in config.toml says otherwise |
 | Mod+Shift+E / Mod+Shift+F / Mod+Alt+R / Mod+Alt+V | Places / Search / Transforms / Versions |
 | Mod+Alt+T / Mod+Alt+C / Mod+, | Look (the Studio) / Clip / Settings |
 | `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS) | next / previous tab |
@@ -152,5 +152,5 @@ panel's foot ([using-marxy.md](using-marxy.md#panels)).
 ## Menus and notices
 
 In a verb menu: ↑ ↓ Home End move, Enter or Space run, Esc or Tab close. A focused notice: Esc dismisses,
-Tab and the arrows step through its buttons. App pages (tray, reply) close with Esc; in them `j` and `k`
+Tab and the arrows step through its buttons. The tray and the reply page are tabs: Back (Alt+←) returns to the document they replaced, and a piece's source button opens its file beside, at its lines. In them `j` and `k`
 move, and in the tray Alt+↑/↓ reorder, `d` removes and `n` edits the note.

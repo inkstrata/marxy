@@ -12,10 +12,11 @@ import { fileBytesFor } from './encoding.ts';
 import { forkPath, writeFork, type ForkOutcome } from './fork.ts';
 import { openScratch } from './scratch.ts';
 import { isUntitled } from './untitled.ts';
+import { isAppPage } from './page-address.ts';
 
 /** A path that is a file on disk: not a scratch document and not one of Marxy's own pages. */
 export function isFilePath(path: string | null | undefined): path is string {
-  return typeof path === 'string' && !isUntitled(path) && !path.startsWith('marxy:');
+  return typeof path === 'string' && !isUntitled(path) && !isAppPage(path);
 }
 
 /** The open document's path when it is a file, else null: what *Fork* and *New file here* need. */

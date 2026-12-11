@@ -111,6 +111,9 @@ const tell = (path: string): void => {
 
 export const notesFor = (path: string): readonly Note[] => notes.get(path) ?? [];
 
+/** Every file that has notes, with them: what a list of all the notes reads. Not to be changed: `setNotes` changes them. */
+export const allNotes = (): ReadonlyMap<string, readonly Note[]> => notes;
+
 /** The notes of `path` now; they are written to the sidecar a moment later. */
 export function setNotes(path: string, next: readonly Note[]): void {
   if (next.length === 0) notes.delete(path);

@@ -1,6 +1,7 @@
 // The scheduler: a slice stays inside its deadline, a run is cancelled by signal or by generation, the lanes are served
 // highest first, and a lane that is always held off still gets its turn.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import { DEFAULT_BUDGET_MS, generationGuard, runSliced, STARVE_MS, testing, yieldToMain, type Lane } from './index.ts';
 
@@ -146,4 +147,27 @@ test('with no starvation the lower lane waits behind every higher waiter', async
   const highs = [1, 2, 3].map((n) => yieldToMain('input').then(() => void order.push(`in${n}`)));
   await Promise.all([low, ...highs]);
   assert.deepEqual(order, ['in1', 'in2', 'in3', 'low']);
+});
+
+test('the sliced jobs give the loop back through the scheduler, not a zero timer', () => {
+  const files = [
+    'commands/compare.ts',
+    'commands/log.ts',
+    'kinds/table-lens.ts',
+    'kinds/transcript-view.ts',
+    'left/doc-model.ts',
+    'left/panels/transforms.ts',
+    'source/find-scan.ts',
+    'source/frame.ts',
+    'source/notes.ts',
+    'versions/recorder.ts',
+    'viewers/archive-sheet.ts',
+    'viewers/pdf.ts',
+  ];
+  for (const file of files) {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.match(text, /yieldToMain/, `${file} yields through the scheduler`);
+    assert.doesNotMatch(text.replace(/^.*requestAnimationFrame.*$/gm, ''), /setTimeout\((resolve|r|step), 0\)/, `${file} has no zero-timer yield`);
+    assert.doesNotMatch(text, /new MessageChannel/, `${file} has no private message channel`);
+  }
 });

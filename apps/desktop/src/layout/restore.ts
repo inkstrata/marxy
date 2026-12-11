@@ -12,6 +12,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { LAYOUT_FILE_VERSION, layoutTabs, type LayoutColumn, type LayoutEnvelope } from '@marxy/core/src/layout/index.ts';
 import type { AppShell } from '../app-types.ts';
+import { isAppPage } from '../document/page-address.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { layoutLeftOut } from '../notices/config-copy.ts';
@@ -53,8 +54,8 @@ function layoutOf(panes: Pick<AppPanes, 'panes' | 'focused' | 'ratio'>, row: Lay
   let focused = 0;
   for (const pane of panes.panes) {
     const path = pane.path();
-    // A scratch document is never kept: layout.json names files, and a scratch is not one; nor is an archive's entry.
-    if (path === null || isUntitled(path) || isArchiveEntry(path)) continue;
+    // A scratch document is never kept: layout.json names files, and a scratch is not one; nor is an archive's entry or a page of the app's own.
+    if (path === null || isUntitled(path) || isArchiveEntry(path) || isAppPage(path)) continue;
     if (pane === panes.focused) focused = columns.length;
     columns.push({ path, mode: pane.view.mode });
   }

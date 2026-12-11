@@ -50,7 +50,7 @@ export type Control =
   | { readonly kind: 'range'; readonly min: number; readonly max: number; readonly step: number; readonly unit: string }
   /** `list`: the words typed are written as a list of strings, in order (`rail`). */
   | { readonly kind: 'text'; readonly placeholder: string; readonly list?: boolean }
-  /** Tables (`[[kind]]`, `[strip]`, `[linux]`): shown with what they hold, edited in config.toml. */
+  /** Tables (`[[kind]]`, `[linux]`): shown with what they hold, edited in config.toml. */
   | { readonly kind: 'table' };
 
 export interface Coupling {
@@ -300,18 +300,6 @@ export const SETTINGS: readonly SettingRow[] = [
     resettable: false,
   },
   {
-    key: 'strip',
-    category: 'types',
-    label: 'Tools a kind shows',
-    description: 'Which tools the band under the toolbar shows for each kind, in order, at most four. Edited in config.toml.',
-    words: ['strip', 'tools', 'band', 'toolbar', 'kind'],
-    control: { kind: 'table' },
-    default: null,
-    defaultLabel: "Each kind's own row",
-    read: (c) => Object.keys(c.strip).length,
-    resettable: false,
-  },
-  {
     key: 'contrast',
     category: 'accessibility',
     label: 'Contrast',
@@ -371,7 +359,7 @@ export const SETTINGS: readonly SettingRow[] = [
     category: 'proposals',
     label: 'Proposals',
     description: 'Ways of working to try, each on or off. Only the ones that differ from their defaults are written, as one inline table.',
-    words: ['minimap', 'glance', 'preview tabs', 'pairs', 'drag', 'inspector', 'character', 'paging', 'space', 'footnotes', 'sets', 'compare', 'table', 'time zone', 'experiments'],
+    words: ['minimap', 'glance', 'preview tabs', 'pairs', 'drag', 'inspector', 'character', 'paging', 'space', 'footnotes', 'sets', 'compare', 'table', 'time zone', 'notes panel', 'experiments'],
     control: { kind: 'table' },
     default: null,
     defaultLabel: 'Every proposal at its default',

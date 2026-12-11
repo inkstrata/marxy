@@ -1,0 +1,94 @@
+repo: /tmp/tmp.Ubmp95URhL/repo
+git version 2.52.0.windows.1
+== bare ==
+bare       | rev-list HEAD                                                  | (none)
+bare       | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
+bare       | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
+bare       | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
+bare       | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+bare       | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
+bare       | log -p HEAD                                                    | smudge textconv 
+bare       | log --show-signature -1                                        | (none)
+bare       | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
+bare       | cat-file --filters HEAD:a.txt                                  | smudge 
+bare       | status                                                         | clean hook-post-index-change 
+bare       | diff HEAD~1                                                    | clean diff-external smudge 
+bare       | checkout -q HEAD                                               | clean hook-post-checkout hook-post-index-change hook-reference-transaction 
+bare       | fetch origin                                                   | (none)
+== -c overrides only ==
+flags      | rev-list HEAD                                                  | (none)
+flags      | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
+flags      | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
+flags      | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
+flags      | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+flags      | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
+flags      | log -p HEAD                                                    | smudge textconv 
+flags      | log --show-signature -1                                        | (none)
+flags      | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
+flags      | cat-file --filters HEAD:a.txt                                  | smudge 
+flags      | status                                                         | clean 
+flags      | diff HEAD~1                                                    | clean smudge 
+flags      | checkout -q HEAD                                               | clean 
+flags      | fetch origin                                                   | (none)
+== flags + env ==
+flags+env  | rev-list HEAD                                                  | (none)
+flags+env  | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
+flags+env  | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
+flags+env  | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
+flags+env  | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+flags+env  | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
+flags+env  | log -p HEAD                                                    | smudge textconv 
+flags+env  | log --show-signature -1                                        | (none)
+flags+env  | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
+flags+env  | cat-file --filters HEAD:a.txt                                  | smudge 
+flags+env  | status                                                         | clean 
+flags+env  | diff HEAD~1                                                    | clean smudge 
+flags+env  | checkout -q HEAD                                               | clean 
+flags+env  | fetch origin                                                   | (none)
+== env only (no -c) ==
+env        | rev-list HEAD                                                  | (none)
+env        | log --format=%H%x09%an%x09%ad%x09%s HEAD                       | (none)
+env        | log --format=%H --no-ext-diff --no-textconv -- a.txt           | (none)
+env        | cat-file blob d3569cc6ef9a37f380bae62e0104b4204ba5ac46         | (none)
+env        | cat-file -p 3c681fc18bce2be5e190940421f85952ab4e6f68           | (none)
+env        | cat-file --batch-check <<< 3c681fc18bce2be5e190940421f85952ab4e6f68 | (none)
+env        | log -p HEAD                                                    | smudge textconv 
+env        | log --show-signature -1                                        | (none)
+env        | cat-file --textconv HEAD:a.txt                                 | smudge textconv 
+env        | cat-file --filters HEAD:a.txt                                  | smudge 
+env        | status                                                         | clean 
+env        | diff HEAD~1                                                    | clean diff-external smudge 
+env        | checkout -q HEAD                                               | clean hook-post-checkout hook-post-index-change hook-reference-transaction 
+env        | fetch origin                                                   | (none)
+
+== second repo: one program-naming setting at a time ==
+core.fsmonitor               | git rev-list HEAD          | (none)
+core.fsmonitor               | git log --format=%H        | (none)
+core.fsmonitor               | git cat-file -p HEAD       | (none)
+core.fsmonitor               | git status --porcelain     | fsmonitor 
+core.fsmonitor               | git -c core.fsmonitor=false status --porcelain | (none)
+include.path -> fsmonitor    | git status --porcelain     | include-fsmonitor 
+include.path -> fsmonitor    | git -c core.fsmonitor=false status --porcelain | (none)
+includeIf gitdir -> fsmon    | git status --porcelain     | include-fsmonitor 
+gpg.program (%G? format)     | git log --format=%G? signed | (none)
+gpg.program (%G? format)     | git log --format=%H signed | (none)
+gpg.program, -c override     | git -c gpg.program=false log --format=%G? signed | (none)
+core.pager (not a tty)       | git log -1                 | (none)
+core.sshCommand              | git rev-list HEAD          | (none)
+-- gpg.program, %G? on a signed commit, stderr:
+error: cannot spawn C:/Users/<user>/AppData/Local/Temp/tmp.Ubmp95URhL/does-not-exist-gpg: No such file or directory
+N
+-- same with -c gpg.program=false:
+N
+-- same with %H only:
+2c2845981bb008a2eea2ca6d8314da56a714eb58
+
+== third repo: log.showSignature=true, PGP + SSH + x509 signed commits, plain 'log --format=%H' ==
+bare                                                 | programs spawned: prog-openpgp prog-ssh prog-x509 
+report's old command (gpg.program only)              | programs spawned: prog-ssh prog-x509 
+-c log.showSignature=false only                      | programs spawned: (none)
+four -c gpg.*.program overrides only                 | programs spawned: (none)
+-- --no-show-signature is an option of log, so these are written out:
+log --no-show-signature only                         | programs spawned: (none)
+log --no-show-signature + -c log.showSignature=false | programs spawned: (none)
+hardened: both + four program overrides              | programs spawned: (none)

@@ -2,7 +2,7 @@
 // Splice concatenates; nothing here re-serialises or normalises the file.
 
 import type { Source } from '../contracts/ast.ts';
-import { decodeWithOffsets, type ByteOffsets } from '../parse/byte-offsets.ts';
+import { decodeWithOffsets, splicedOffsets, unitAtByte, type ByteOffsets } from '../parse/byte-offsets.ts';
 import { encodeSourceText, sourceTextOf } from './source-text.ts';
 
 export { byteToUtf16 } from '../parse/byte-offsets.ts';
@@ -65,7 +65,7 @@ export function splice(
   next.set(bytes.subarray(0, range.start), 0);
   next.set(encoded, range.start);
   next.set(bytes.subarray(range.end), range.start + encoded.length);
-  return makeBuffer(buffer.path, next, buffer.version + 1);
+  return spliced(buffer, range, encoded.length, next, buffer.path, buffer.version + 1);
 }
 
 /**
@@ -74,14 +74,14 @@ export function splice(
  */
 export function fromText(path: string, text: string, like: Buffer): Buffer {
   const fold = foldText(like, text);
-  if (fold === null) return makeBuffer(path, new Uint8Array(like.bytes), 0);
-  const { range, replacement } = fold;
   const { bytes } = like;
+  if (fold === null) return spliced(like, { file: like.path, start: 0, end: 0 }, 0, new Uint8Array(bytes), path, 0);
+  const { range, replacement } = fold;
   const next = new Uint8Array(range.start + replacement.length + (bytes.length - range.end));
   next.set(bytes.subarray(0, range.start), 0);
   next.set(replacement, range.start);
   next.set(bytes.subarray(range.end), range.start + replacement.length);
-  return makeBuffer(path, next, 0);
+  return spliced(like, range, replacement.length, next, path, 0);
 }
 
 /**
@@ -192,31 +192,119 @@ export function lineOf(buffer: Buffer, byte: number): number {
 function makeBuffer(path: string, bytes: Uint8Array, version: number): Buffer {
   // Offsets from the bytes: a file that is not valid UTF-8 still maps every code unit to its own bytes.
   const { text, offsets } = decodeWithOffsets(bytes);
-  return {
-    path,
-    bytes,
-    text,
-    bom: bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf,
-    eol: detectEol(bytes),
-    version,
-    offsets,
-  };
+  return withEndings(
+    { path, bytes, text, bom: hasBom(bytes), eol: 'none', version, offsets },
+    countEndings(bytes, 0, bytes.length),
+  );
 }
 
-function detectEol(bytes: Uint8Array): Buffer['eol'] {
+/**
+ * The buffer of `next`, the bytes `old` becomes when `range` is replaced by `inserted` bytes, made from `old`'s text, table
+ * and line-ending counts rather than from the whole of `next`: only the bytes of the edit, widened to where a decode can stop
+ * and start again, are decoded, and only the bytes beside it are counted for endings. The text is the old text's two sides
+ * around the new middle, and the table answers each side from the old one, so the cost is the edit and one copy of the bytes
+ * (made by the caller), not a decode of the file, which a file with one byte that is not UTF-8 makes byte by byte. The
+ * result is what `makeBuffer(next)` gives, unit for unit and offset for offset.
+ */
+function spliced(old: Buffer, range: Source, inserted: number, next: Uint8Array, path: string, version: number): Buffer {
+  const before = old.bytes;
+  const byteDelta = next.length - before.length;
+  const start = resumeBefore(before, range.start);
+  const end = resumeAfter(before, range.end);
+  const middle = decodeWithOffsets(next.subarray(0, end + byteDelta), start);
+  const length = old.text.length;
+  const from = unitAtByte(old.offsets, length, start);
+  const to = unitAtByte(old.offsets, length, end);
+  const offsets = splicedOffsets(old.offsets, length, from, to, middle.offsets, middle.text.length, byteDelta);
+  // Past the cap on pieces, one whole decode starts the table over.
+  if (offsets === null) return makeBuffer(path, next, version);
+  const text = old.text.slice(0, from) + middle.text + old.text.slice(to);
+  // An ending's kind depends on the bytes on either side of it, so the counts change only one byte around the edit.
+  const was = endingsOf(old);
+  const lo = Math.max(0, range.start - 1);
+  const gone = countEndings(before, lo, Math.min(before.length, range.end + 1));
+  const come = countEndings(next, lo, Math.min(next.length, range.start + inserted + 1));
+  const endings: Endings = {
+    crlf: was.crlf - gone.crlf + come.crlf,
+    lf: was.lf - gone.lf + come.lf,
+    cr: was.cr - gone.cr + come.cr,
+  };
+  return withEndings({ path, bytes: next, text, bom: hasBom(next), eol: 'none', version, offsets }, endings);
+}
+
+const isContinuation = (byte: number): boolean => (byte & 0xc0) === 0x80;
+
+/**
+ * A byte at or before `at` where a decode of the file can be cut with no change to the text: one whose byte is not a
+ * continuation (any sequence still open fails on it, whether the decode began before it or not), or one after three
+ * continuation bytes (no sequence can still be open there). Only bytes before `at` decide, since those are the bytes the
+ * file keeps through an edit there. At most four steps back.
+ */
+function resumeBefore(bytes: Uint8Array, at: number): number {
+  for (let q = at; q > 0; q--) {
+    if (q < at && !isContinuation(bytes[q]!)) return q;
+    if (q >= 3 && isContinuation(bytes[q - 1]!) && isContinuation(bytes[q - 2]!) && isContinuation(bytes[q - 3]!)) return q;
+  }
+  return 0;
+}
+
+/** The same at or after `at`, decided only by bytes from `at` on, which an edit ending there keeps. At most four steps on. */
+function resumeAfter(bytes: Uint8Array, at: number): number {
+  for (let p = at; p < bytes.length; p++) {
+    if (!isContinuation(bytes[p]!)) return p;
+    if (p - 3 >= at && isContinuation(bytes[p - 1]!) && isContinuation(bytes[p - 2]!) && isContinuation(bytes[p - 3]!)) return p;
+  }
+  return bytes.length;
+}
+
+const hasBom = (bytes: Uint8Array): boolean => bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+
+/** How many line endings of each kind a buffer's bytes hold: kept beside it so a splice recounts only around the edit. */
+interface Endings {
+  readonly crlf: number;
+  readonly lf: number;
+  readonly cr: number;
+}
+
+const endingCounts = new WeakMap<Buffer, Endings>();
+
+function withEndings(draft: Buffer, endings: Endings): Buffer {
+  const buffer: Buffer = { ...draft, eol: eolOf(endings) };
+  endingCounts.set(buffer, endings);
+  return buffer;
+}
+
+/** A buffer copied with a spread (`{ ...buffer }`) has no counts kept: they are counted once from its bytes. */
+function endingsOf(buffer: Buffer): Endings {
+  let endings = endingCounts.get(buffer);
+  if (!endings) {
+    endings = countEndings(buffer.bytes, 0, buffer.bytes.length);
+    endingCounts.set(buffer, endings);
+  }
+  return endings;
+}
+
+/**
+ * The endings that begin at bytes `[from, to)`, each byte read with its neighbours: a CR before an LF is one CRLF, an LF
+ * after a CR is part of it, any other CR or LF is its own ending. Counting a range this way and the whole file this way agree.
+ */
+function countEndings(bytes: Uint8Array, from: number, to: number): Endings {
   let crlf = 0;
   let lf = 0;
   let cr = 0;
-  for (let i = 0; i < bytes.length; i++) {
-    if (bytes[i] === 0x0d && bytes[i + 1] === 0x0a) {
-      crlf += 1;
-      i += 1;
-    } else if (bytes[i] === 0x0a) {
+  for (let i = from; i < to; i++) {
+    const byte = bytes[i];
+    if (byte === 0x0d) {
+      if (bytes[i + 1] === 0x0a) crlf += 1;
+      else cr += 1;
+    } else if (byte === 0x0a && (i === 0 || bytes[i - 1] !== 0x0d)) {
       lf += 1;
-    } else if (bytes[i] === 0x0d) {
-      cr += 1;
     }
   }
+  return { crlf, lf, cr };
+}
+
+function eolOf({ crlf, lf, cr }: Endings): Buffer['eol'] {
   if (crlf === 0 && lf === 0 && cr === 0) return 'none';
   if (crlf > 0 && lf === 0 && cr === 0) return 'crlf';
   if (lf > 0 && crlf === 0 && cr === 0) return 'lf';

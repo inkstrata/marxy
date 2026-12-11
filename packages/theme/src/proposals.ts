@@ -1,6 +1,6 @@
 // The proposals: ways of working the app offers to try, each switched in Settings › Proposals and kept in
 // config.toml as one inline table, `proposals = { glance = true, minimap = false }`. A proposal the file does not name has
-// its default; Glance tabs alone start off, since it changes what a click does.
+// its default; Glance tabs start off, since it changes what a click does, and so does Notes, a kit still being tried.
 
 export const PROPOSAL_IDS = [
   'minimap',
@@ -14,6 +14,7 @@ export const PROPOSAL_IDS = [
   'compare_files',
   'table_aids',
   'log_zone',
+  'notes',
 ] as const;
 
 export type ProposalId = (typeof PROPOSAL_IDS)[number];
@@ -38,6 +39,7 @@ export const PROPOSALS: readonly Proposal[] = [
   { id: 'compare_files', name: 'Compare two files', default: true, description: 'Compare this file with any other, on request, as a patch beside it.' },
   { id: 'table_aids', name: 'Table aids', default: true, description: 'A long table’s header stays in view; the row under the pointer is traced.' },
   { id: 'log_zone', name: 'Log times in your zone', default: true, description: 'A log’s times can be shown in your time zone when you ask; Source keeps the file’s own.' },
+  { id: 'notes', name: 'Notes', default: false, description: 'A ninth button in the rail: every note you have written, grouped by file, then what you collected in the tray. Its mark counts the notes in this file.' },
 ];
 
 export const PROPOSAL_DEFAULTS: Proposals = Object.fromEntries(PROPOSALS.map((p) => [p.id, p.default])) as Record<ProposalId, boolean>;

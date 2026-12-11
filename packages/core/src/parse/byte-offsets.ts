@@ -166,6 +166,109 @@ export function decodedFrom(decoded: Decoded, from: number): { text: string; off
   };
 }
 
+/**
+ * The code unit that starts at byte `byte` of a text of `length` units: the last unit whose offset is at most `byte`. A binary
+ * search over `at`, so it asks the table about forty times and walks nothing. `byte` should start a unit; one inside a unit's
+ * bytes gives that unit.
+ */
+export function unitAtByte(offsets: ByteOffsets, length: number, byte: number): number {
+  let lo = 0;
+  let hi = length;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (offsets.at(mid) <= byte) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/** Past this many pieces a spliced table is not made: the caller decodes the whole file once, and the count starts over. */
+export const MAX_PIECES = 256;
+
+/** The pieces a spliced table is made of, by the table: kept beside it so the next splice cuts them instead of nesting. */
+const piecesOf = new WeakMap<ByteOffsets, Pieces>();
+
+/**
+ * Runs of code units, each answered by an older table. Piece `i` covers this text's units from `starts[i]` to the next piece's
+ * start (the last to `length`) and answers unit `u` with `sources[i].at(froms[i] + u - starts[i]) + shifts[i]`.
+ */
+interface Pieces {
+  readonly starts: readonly number[];
+  readonly sources: readonly ByteOffsets[];
+  readonly froms: readonly number[];
+  readonly shifts: readonly number[];
+  readonly length: number;
+}
+
+/**
+ * The table of a text made from `old`'s text (`oldLength` units) by replacing its units `[from, to)` with a decode whose table
+ * is `middle` (`middleLength` units, already based at the bytes it starts at), the file growing by `byteDelta` bytes. Units
+ * before `from` keep their bytes, those from `to` on move by `byteDelta`; nothing is copied or walked but the list of pieces,
+ * so the cost is the pieces, not the file. `from` and `to` must be where a decode can stop and start again with the same
+ * result (`decodeWithOffsets` of the parts gives the decode of the whole). `null` past `MAX_PIECES`.
+ */
+export function splicedOffsets(
+  old: ByteOffsets,
+  oldLength: number,
+  from: number,
+  to: number,
+  middle: ByteOffsets,
+  middleLength: number,
+  byteDelta: number,
+): ByteOffsets | null {
+  const was = piecesOf.get(old) ?? { starts: [0], sources: [old], froms: [0], shifts: [0], length: oldLength };
+  const unitDelta = middleLength - (to - from);
+  const starts: number[] = [];
+  const sources: ByteOffsets[] = [];
+  const froms: number[] = [];
+  const shifts: number[] = [];
+  const add = (start: number, source: ByteOffsets, at: number, shift: number): void => {
+    starts.push(start);
+    sources.push(source);
+    froms.push(at);
+    shifts.push(shift);
+  };
+  const count = was.starts.length;
+  const endOf = (i: number): number => (i + 1 < count ? was.starts[i + 1]! : was.length);
+  for (let i = 0; i < count && was.starts[i]! < from; i++) add(was.starts[i]!, was.sources[i]!, was.froms[i]!, was.shifts[i]!);
+  if (middleLength > 0) add(from, middle, 0, 0);
+  for (let i = 0; i < count; i++) {
+    const start = was.starts[i]!;
+    if (endOf(i) <= to) continue;
+    const cut = Math.max(start, to);
+    add(cut + unitDelta, was.sources[i]!, was.froms[i]! + (cut - start), was.shifts[i]! + byteDelta);
+  }
+  // A piece also answers the unit just past its end (its bytes end there), so the end of the text needs no piece of its
+  // own: the last one answers it. Only a splice that empties the text leaves none.
+  if (starts.length === 0) add(0, middle, 0, 0);
+  if (starts.length > MAX_PIECES) return null;
+  const length = oldLength + unitDelta;
+  const pieces: Pieces = { starts, sources, froms, shifts, length };
+  let last = 0;
+  const pieceOf = (u: number): number => {
+    if (starts[last]! <= u && (last + 1 === starts.length || u < starts[last + 1]!)) return last;
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid]! <= u) lo = mid;
+      else hi = mid - 1;
+    }
+    last = lo;
+    return lo;
+  };
+  const table: ByteOffsets = {
+    at: (offset: number) => {
+      const u = offset < 0 ? 0 : offset > length ? length : offset;
+      const i = pieceOf(u);
+      return sources[i]!.at(froms[i]! + (u - starts[i]!)) + shifts[i]!;
+    },
+    byteLength: old.byteLength + byteDelta,
+  };
+  piecesOf.set(table, pieces);
+  return table;
+}
+
 /** Bytes contributed by the code unit at `i`; a high surrogate carries all four of its pair's bytes. */
 function utf8Length(text: string, i: number): number {
   const code = text.charCodeAt(i);

@@ -215,3 +215,19 @@ test('a get_usage plan object (with its own plan: "Max" field) is read, not mist
   const out = execFileSync(process.execPath, [new URL('../auto.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'usage', '--json', file], { env, encoding: 'utf8' });
   assert.equal(JSON.parse(out).blind, false);
 });
+
+// The owner's boost, 10-15 Dec 2026 (standard time, UTC-8): the final sweep's rules at any hour, 80/90, 5 hours a run.
+test('boost: any hour, a flat 2% reserve, 80 soft and 90 hard, until the end of 15 Dec', () => {
+  const at = (s, u, profile) => decide({ now: la(s), usage: u, profile });
+  const d = at('2026-12-10T16:00:00', usage({ weekly: 60 }));
+  assert.deepEqual([d.allowed, d.boost, d.reservePct, d.allowancePct, d.stopAt, d.reason],
+    [true, true, 2, 38, iso('2026-12-10T21:00:00'), 'boost: spend the week on Marxy']);
+  assert.deepEqual([at('2026-12-12T03:00:00', usage({ five: 85 }), 'now').noNewAgents, at('2026-12-12T03:00:00', usage({ five: 85 }), 'now').allowed], [true, true]);
+  assert.equal(at('2026-12-12T03:00:00', usage({ five: 79 })).noNewAgents, false);
+  assert.equal(at('2026-12-12T03:00:00', usage({ five: 90 })).reason, '5-hour hard stop');
+  assert.equal(at('2026-12-12T03:00:00', null).allowed, false);
+  assert.equal(at('2026-12-15T22:00:00', usage()).stopAt, iso('2026-12-16T00:00:00'));
+  assert.deepEqual([at('2026-12-16T00:00:00', usage()).boost, at('2026-12-16T15:00:00', usage()).reason], [undefined, 'owner window']);
+  assert.equal(at('2026-12-09T23:59:00', usage()).boost, undefined);
+  assert.equal(at('2026-12-10T16:00:00', usage(), 'research-now').boost, undefined);
+});

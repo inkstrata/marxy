@@ -14,9 +14,10 @@ import { parseConfig } from '@marxy/theme';
 import { bundledThemeName } from '../theme/bundled-themes.ts';
 import { applyBundledTheme, currentThemeName } from '../theme/user-theme.ts';
 import type { BundledThemeName } from '../theme/bundled-themes.ts';
+import { openAppPageOnce } from './app-page-open.ts';
 import { appHandle } from './app-handle.ts';
 import type { AppContext, Command } from './registry.ts';
-import { openHueTest } from '../frame/hue-test.ts';
+import { HUE_TEST_PAGE } from '../document/page-address.ts';
 
 /** Writes one key; false (after an error notice) when config.toml could not be updated. */
 async function remember(ctx: AppContext, key: 'variant' | 'size' | 'theme', tomlValue: string): Promise<boolean> {
@@ -77,6 +78,13 @@ async function useTheme(ctx: AppContext, name: BundledThemeName): Promise<void> 
   }
 }
 
+/** The hue test: the tab already showing it comes forward with its trials as they are, else it opens in the focused pane. */
+async function openHueTestPage(): Promise<void> {
+  const handle = appHandle();
+  if (!handle) return;
+  await openAppPageOnce(handle, HUE_TEST_PAGE);
+}
+
 export function appearanceCommands(): readonly Command[] {
   return [
     ...THEME_COMMANDS.map(
@@ -131,7 +139,7 @@ export function appearanceCommands(): readonly Command[] {
       global: true,
       group: 'view',
       when: () => true,
-      run: async () => openHueTest(),
+      run: async () => openHueTestPage(),
     },
     {
       id: 'view.text-default',

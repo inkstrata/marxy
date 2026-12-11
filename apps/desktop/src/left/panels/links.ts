@@ -3,7 +3,8 @@
 // here: the other files here that name this one, looked for when the panel is shown and kept only by the window's `rev`.
 // The cursor walks the places and the page follows; `o` goes where a link leads, `p` peeks at it without going.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { slugOf, type PlacedLink } from '../doc-model.ts';
+import { fragmentId, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import type { PlacedLink } from '../doc-model.ts';
 import { linksOfPane, pointingHere, type Inbound } from '../doc-links.ts';
 import { byteOfLine, copyText, emptyFor, goByte, lineStarts, subjectOf } from '../doc-shared.ts';
 import { anchorBelow, openMenu } from '../../frame/menu.ts';
@@ -51,11 +52,7 @@ async function openAt(ctx: Ctx, path: string, line: number | undefined, beside: 
   if (!pane || !store) return;
   let byte = 0;
   if (line !== undefined) byte = byteOfLine(lineStarts(store.snapshot().buffer), line);
-  else if (anchor && store.parsed()) {
-    const ast = store.snapshot().ast;
-    const head = ast.children.find((b) => b.type === 'heading' && slugOf(new TextDecoder().decode(store.snapshot().buffer.bytes.subarray(b.src.start, b.src.end)).replace(/^#+\s*|\s*#*\s*$/g, '')) === anchor);
-    if (head) byte = head.src.start;
-  }
+  else if (anchor && store.parsed()) byte = headingStartsById(store.snapshot().ast).get(fragmentId(anchor)) ?? 0;
   await goByte(handle, path, byte, false);
 }
 
@@ -283,14 +280,14 @@ const panel: PanelDef<LinksState> = {
       // Within this file: each anchor once, said in red when no heading has it.
       const store = pane.content.store()!;
       const snap = store.snapshot();
-      const slugs = new Map<string, number>();
-      for (const b of snap.ast.children) if (b.type === 'heading') slugs.set(slugOf(new TextDecoder().decode(snap.buffer.bytes.subarray(b.src.start, b.src.end)).replace(/^#+\s*|\s*#*\s*$/g, '').replace(/\r?\n[=-]+\s*$/, '')), b.src.start);
+      // The ids the page gives its headings, and an anchor read as a click reads it: one owner, so the two agree.
+      const starts = headingStartsById(snap.ast);
       const anchors = new Map<string, PlacedLink[]>();
       for (const x of self) anchors.set(x.w, [...(anchors.get(x.w) ?? []), x]);
       body.append(sec(`Within this file · ${self.length}`, ''));
       if (anchors.size === 0) body.append(row({ nm: all.some((x) => x.place === 'self') ? 'None of these has those words' : 'No links to headings in this file.', cls: 'dim' }));
       for (const [w, xs] of anchors) {
-        const at = slugs.get(xs[0]!.anchor ?? '');
+        const at = starts.get(fragmentId(xs[0]!.anchor ?? ''));
         const ok = at !== undefined;
         body.append(row({ k: `a:${w}`, nm: h('span', 'marxy-l-mono', mk(w)), as: ok ? '' : 'no such heading', red: !ok, n: xs.length, title: ok ? 'Goes to its heading' : 'No heading in this file has that name', what: w, go: 'go', run: () => {
           if (!ok) {

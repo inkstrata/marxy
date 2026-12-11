@@ -26,6 +26,8 @@ import { minimalSplice, patchRows, utf8Of } from '../search-model.ts';
 import { changedOld, crParse, drain, effectWords, groupsFor, INVISIBLE, invisibleCounts, removeInvisible, txRowFor, type Effect, type FileFamily, type LineSel, type Steps, type TxItem } from '../transforms-model.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { empty, fld, h, hint, hit, mono, row, sec, sg } from '../ui.ts';
+import { isAppPage } from '../../document/page-address.ts';
+import { yieldToMain } from '../../scheduler/index.ts';
 
 export interface TransformsState {
   q: string;
@@ -144,13 +146,13 @@ function workOut(ctx: PanelContext<TransformsState>, doc: Doc, sel: LineSel | nu
       }
       if (left) break;
     }
-    if (left) setTimeout(step, 0);
+    if (left) void yieldToMain('background').then(step);
     else {
       ctx.st.working = false;
       ctx.redraw();
     }
   };
-  setTimeout(step, 0);
+  void yieldToMain('background').then(step);
 }
 
 // ---- marks on the page while the panel cursor rests on a row ------------------------------------------------------
@@ -372,7 +374,7 @@ const panel: PanelDef<TransformsState> = {
         empty(
           isArchiveEntry(path)
             ? 'A file from inside another is only read here; nothing changes it.'
-            : path.startsWith('marxy:')
+            : isAppPage(path)
               ? 'This page is the app’s own; it has no text to change.'
               : `${basename(path)} is only read here, as its bytes; nothing in it is changed.`,
         ),

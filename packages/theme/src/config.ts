@@ -50,31 +50,8 @@ const KIND_KEYS = new Set(['glob', 'is', 'read']);
  * because theme cannot import the app (`kits/rail.test.ts` holds the two equal). Look and Settings stay at the rail's
  * foot and are not named. `RAIL_GAP` is a rule between groups.
  */
-export const RAIL_IDS: readonly string[] = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions'];
+export const RAIL_IDS: readonly string[] = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions', 'notes'];
 export const RAIL_GAP = '-';
-
-/** Most tools a kind's strip shows. */
-export const MAX_STRIP_TOOLS = 4;
-
-/**
- * Every tool id a `[strip]` list may name: the ids of `STRIP_TOOLS` in `apps/desktop/src/workspace/strip.ts`, restated
- * because theme cannot import the app (`strip.test.ts` holds the two equal). A tool whose command is not built yet is
- * still a known id; the strip draws it only once the command is registered.
- */
-export const STRIP_TOOL_IDS: readonly string[] = [
-  'focus', 'highlight', 'margin-notes', 'read-aloud',
-  'paths', 'changes', 'split-by-h2',
-  'paged', 'contents', 'justify', 'bookmark',
-  'outline', 'config-table', 'open-repo',
-  'examples-only', 'search-docs', 'prev-next',
-  'line-numbers', 'wrap', 'symbols', 'go-to-line',
-  'collapse-tools', 'only-you', 'only-assistant',
-  'table', 'column-stats', 'filter', 'transpose',
-  'backlinks', 'append-clipboard', 'daily',
-  'versions', 'copy-release-notes', 'on-this-page',
-  'filter-by-level', 'jump-to-first-error', 'follow-tail',
-  'copy-commands', 'copy-output',
-];
 
 /** What a config.toml created by the first appended rule starts with. */
 export const CONFIG_TEMPLATE = '# Marxy configuration. Edit freely; Marxy re-reads this file when it changes.\n';
@@ -118,8 +95,6 @@ export interface Config {
    * none doubled; null when the file does not say, and the rail is the app's own.
    */
   readonly rail: readonly string[] | null;
-  /** `[strip]`: per kind, the tool ids to show in the strip, in order; a kind not named keeps its own row. Ids are known and at most four. */
-  readonly strip: Readonly<Record<string, readonly string[]>>;
   /** The proposals, each on or off (`proposals.ts`); `proposalsNamed` is what the file itself says, for the next write. */
   readonly proposals: Proposals;
   readonly proposalsNamed: Readonly<Partial<Record<ProposalId, boolean>>>;
@@ -166,7 +141,6 @@ const DEFAULTS: Config = {
   linuxWeightOffset: null,
   kindRules: [],
   rail: null,
-  strip: {},
   proposals: PROPOSAL_DEFAULTS,
   proposalsNamed: {},
   commands: [],
@@ -198,7 +172,6 @@ export const KNOWN_KEYS: readonly string[] = [
   'linux',
   'kind',
   'rail',
-  'strip',
   'proposals',
   'command',
   'syntax',
@@ -323,7 +296,6 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
   const unknown = new Set(unknownKeys);
   const kindRules = parseKindRules(raw.kind, ctx.home, warnings, unknown);
   const rail = parseRail(raw.rail, warnings);
-  const strip = parseStrip(raw.strip, warnings);
   const { proposals, named: proposalsNamed } = parseProposals(raw.proposals, warnings);
   const commands = parseCommands(raw.command, warnings, unknown);
   const syntax = parseSyntax(raw.syntax, warnings);
@@ -351,7 +323,6 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
       linuxWeightOffset,
       kindRules,
       rail,
-      strip,
       proposals,
       proposalsNamed,
       commands,
@@ -548,42 +519,6 @@ export function parseRail(raw: unknown, warnings: string[]): readonly string[] |
   }
   if (out[out.length - 1] === RAIL_GAP) out.pop();
   return out;
-}
-
-/**
- * `[strip]`: `report = ["changes", "paths"]`. A key that is not a kind, a value that is not a list of strings, an
- * unknown tool id and a repeat warn and are skipped; more than `MAX_STRIP_TOOLS` warns and truncates. An empty list is
- * kept: the reader chose no tools for that kind.
- */
-function parseStrip(rawStrip: unknown, warnings: string[]): Record<string, readonly string[]> {
-  const strip: Record<string, readonly string[]> = {};
-  if (rawStrip === undefined) return strip;
-  if (!isRecord(rawStrip)) {
-    warnings.push('strip must be a table of kind = [tools]; ignored');
-    return strip;
-  }
-  for (const [kind, value] of Object.entries(rawStrip)) {
-    if (!KIND_NAMES.includes(kind)) {
-      warnings.push(`strip.${kind} is not one of the kinds; skipped`);
-      continue;
-    }
-    if (!Array.isArray(value) || value.some((v) => typeof v !== 'string')) {
-      warnings.push(`strip.${kind} must be a list of tool names; skipped`);
-      continue;
-    }
-    const tools: string[] = [];
-    for (const id of value as string[]) {
-      if (!STRIP_TOOL_IDS.includes(id)) warnings.push(`strip.${kind}: "${id}" is not a tool; skipped`);
-      else if (tools.includes(id)) warnings.push(`strip.${kind}: "${id}" is listed twice; the second skipped`);
-      else tools.push(id);
-    }
-    if (tools.length > MAX_STRIP_TOOLS) {
-      warnings.push(`strip.${kind} lists more than ${MAX_STRIP_TOOLS} tools; the rest dropped`);
-      tools.length = MAX_STRIP_TOOLS;
-    }
-    strip[kind] = tools;
-  }
-  return strip;
 }
 
 /** A TOML string value for `s`: literal quotes when nothing needs escaping, else a basic string. */

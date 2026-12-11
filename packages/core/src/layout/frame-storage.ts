@@ -15,7 +15,7 @@ export const BRANCHES = ['library', 'find', 'clip', 'transform', 'look', 'versio
 export type BranchId = (typeof BRANCHES)[number];
 
 /** The left section's eight panels, in the rail's order. */
-export const LEFT_PANELS = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions'] as const;
+export const LEFT_PANELS = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions', 'notes'] as const;
 export type LeftPanelId = (typeof LEFT_PANELS)[number];
 
 /** Open: the rail and the drawer; rail: the rail alone; hidden: neither. */

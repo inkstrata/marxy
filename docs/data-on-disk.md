@@ -24,7 +24,7 @@ never touch a reader's own Marxy.
 
 | File | Contents | Written by |
 | --- | --- | --- |
-| `config.toml` | settings (see [using-marxy.md](using-marxy.md#settings)): theme, variant, sizes, typesetting, Source options, contrast, versions, proposals, the rail's order (`rail`), `[syntax]` colours, `[[kind]]` rules, `[strip]` tools, `[[command]]` entries, `external_editor`. Applied before first paint. | `settings/settings.ts` and the commands that change one key (`commands/appearance.ts`, `commands/kind.ts`, `commands/source-view.ts`, `look/commands.ts`, `left/panels/versions.ts`, `frame/branches/look-by-language.ts`). A write changes one line over the bytes last read, and is refused if the file changed on disk or is not valid TOML. |
+| `config.toml` | settings (see [using-marxy.md](using-marxy.md#settings)): theme, variant, sizes, typesetting, Source options, contrast, versions, proposals, the rail's order (`rail`), `[syntax]` colours, `[[kind]]` rules, `[[command]]` entries, `external_editor`. Applied before first paint. | `settings/settings.ts` and the commands that change one key (`commands/appearance.ts`, `commands/kind.ts`, `commands/source-view.ts`, `look/commands.ts`, `left/panels/versions.ts`, `frame/branches/look-by-language.ts`). A write changes one line over the bytes last read, and is refused if the file changed on disk or is not valid TOML. |
 | `collection.toml` | places (`[[root]]`) and saved searches | `collection/load.ts`, `commands/collection.ts`, the Places and Search panels |
 | `look.toml` | whether looks are on, the look in use, scheme mode, lean-back, rule switches, per-look tweaks, the reader's own rules | `look/store.ts` |
 | `looks/<id>.look.toml` | one look of the reader's own | `look/store.ts` |

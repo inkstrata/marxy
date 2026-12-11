@@ -34,7 +34,7 @@ export interface ViewerPlace {
 export interface PaneViewer {
   readonly path: string;
   /** The viewer's kind, on the pane as `data-marxy-viewer`. */
-  readonly kind: 'card' | 'image' | 'archive' | 'pdf' | 'sqlite' | 'sheet' | 'mail' | 'page' | 'font' | 'media' | 'office' | 'book';
+  readonly kind: 'card' | 'image' | 'archive' | 'pdf' | 'sqlite' | 'sheet' | 'mail' | 'page' | 'font' | 'media' | 'office' | 'book' | 'app';
   /** The panel's card choices are kept for this group of kinds. */
   readonly group: CardGroup;
   /** The file holds a secret (a private key): no byte of it is drawn in Read, the Reading, Facts or Metadata cards; Source still shows the file. */

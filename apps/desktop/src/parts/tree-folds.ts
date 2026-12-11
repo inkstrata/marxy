@@ -28,13 +28,19 @@ function depthOf(d: Element, root: Element): number {
   return n;
 }
 
+/** The text of a branch's own key or index, read from its summary's children without a query; '?' when it has none. */
+function stepOf(d: Element): string {
+  for (const s of d.children) {
+    if (s.localName !== 'summary') continue;
+    for (const k of s.children) if (k.classList.contains('marxy-tree-key') || k.classList.contains('marxy-tree-index')) return k.textContent ?? '?';
+  }
+  return '?';
+}
+
 /** A branch's path of keys from the tree's top: what it is found again by after a redraw. */
 function keyOf(d: Element, root: Element): string {
   const steps: string[] = [];
-  for (let at: Element | null = d; at && root.contains(at); at = at.parentElement?.closest(BRANCH) ?? null) {
-    const key = at.querySelector(':scope > summary > .marxy-tree-key, :scope > summary > .marxy-tree-index');
-    steps.unshift(key?.textContent ?? '?');
-  }
+  for (let at: Element | null = d; at && root.contains(at); at = at.parentElement?.closest(BRANCH) ?? null) steps.unshift(stepOf(at));
   return steps.join('\u0000');
 }
 
@@ -53,8 +59,14 @@ function apply(article: HTMLElement, st: State): void {
   const root = treeRoot(article);
   if (!root) return;
   st.applying = true;
+  // Branches come in document order, so a branch's holder is keyed before it: each key is its holder's plus one step.
+  const keys = new Map<Element, string>();
   for (const d of root.querySelectorAll<HTMLDetailsElement>(BRANCH)) {
-    const own = st.own.get(keyOf(d, root));
+    const holder = d.parentElement?.closest(BRANCH) ?? null;
+    const above = holder && root.contains(holder) ? keys.get(holder) : undefined;
+    const key = above === undefined ? stepOf(d) : `${above}\u0000${stepOf(d)}`;
+    keys.set(d, key);
+    const own = st.own.get(key);
     const open = own ?? (st.depth === null ? null : depthOf(d, root) < st.depth - 1);
     if (open !== null && d.open !== open) d.open = open;
   }

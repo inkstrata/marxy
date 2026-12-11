@@ -56,11 +56,15 @@ const LONG = Array.from({ length: 60 }, (_, i) => [
   line({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `t${i}`, content: `ok ${i + 1}\ndone` }] } }),
 ].join('\n')).join('\n') + '\n';
 const body = (n) => Array.from({ length: 200 }, (_, i) => `Paragraph ${n}-${i} lorem ipsum dolor sit amet.\n`).join('\n');
+const plain = (tag) => Array.from({ length: 3000 }, (_, i) => `line ${tag} ${i + 1} some text to fill the row`).join('\n') + '\n';
 const FILES = {
   '/r/a.md': `# A\n\n${body('a')}\n[to b](b.md)\n\n[to deep](c.md#deep)\n`,
   '/r/b.md': `# B\n\n${body('b')}`,
   '/r/c.md': `# C\n\n${body('c')}\n## Deep\n\nThe deep place.\n\n${body('c2')}`,
   '/r/d.md': `# D\n\n${body('d')}`,
+  '/t/p.txt': plain('p'),
+  '/t/q.txt': plain('q'),
+  '/t/r.txt': plain('r'),
   '/s/long.jsonl': LONG,
   '/config': '[[kind]]\nglob = "/s/**"\nis = "transcript"\nread = true\n',
 };
@@ -185,6 +189,68 @@ test('a session transcript opened for the first time starts at its top', async (
     await page.waitForFunction(() => window.__h.panes().focused.path() === '/s/long.jsonl' && document.querySelector('article [data-marxy-derived]') !== null);
     await settled(page);
     assert.equal(await y(page), 0);
+  } finally {
+    await browser.close();
+  }
+});
+
+const focusedIs = (page, path) =>
+  page.waitForFunction((p) => window.__h.panes().focused.path() === p && document.querySelector('article')?.childElementCount > 0, path);
+const near = (got, want, what) => assert.ok(Math.abs(got - want) < 120, `${what}: at ${got}, kept ${want}`);
+
+test('Forward lands on the place a plain text file was left at, and Back after it on the place of the file it left', async (launch) => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    await boot(page);
+    await open(page, '/t/p.txt');
+    await scrollTo(page, 2500);
+    const keptP = await y(page);
+    await open(page, '/t/q.txt');
+    await scrollTo(page, 1500);
+    const keptQ = await y(page);
+    assert.ok(keptP > 2000 && keptQ > 1000 && keptQ < 2000, `scrolled to ${keptP}, ${keptQ}`);
+    await page.keyboard.press('Alt+ArrowLeft');
+    await focusedIs(page, '/t/p.txt');
+    await settled(page);
+    near(await y(page), keptP, 'Back');
+    await page.keyboard.press('Alt+ArrowRight');
+    await focusedIs(page, '/t/q.txt');
+    await settled(page);
+    near(await y(page), keptQ, 'Forward');
+    await page.keyboard.press('Alt+ArrowLeft');
+    await focusedIs(page, '/t/p.txt');
+    await settled(page);
+    near(await y(page), keptP, 'Back after Forward');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a closed plain text tab reopened with Mod+Shift+T lands on the place it was closed at', async (launch) => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    await boot(page);
+    await open(page, '/t/p.txt');
+    await scrollTo(page, 2500);
+    const kept = await y(page);
+    assert.ok(kept > 2000, `scrolled to ${kept}`);
+    await open(page, '/t/q.txt');
+    await page.keyboard.press('Alt+w');
+    await focusedIs(page, '/t/p.txt');
+    await settled(page);
+    await open(page, '/t/r.txt');
+    await page.keyboard.press('Alt+w');
+    await focusedIs(page, '/t/p.txt');
+    await settled(page);
+    await page.keyboard.press('Alt+w');
+    await focusedIs(page, '/r/a.md');
+    await settled(page);
+    await page.keyboard.press('Control+Shift+t');
+    await focusedIs(page, '/t/p.txt');
+    await settled(page);
+    near(await y(page), kept, 'Reopen');
   } finally {
     await browser.close();
   }

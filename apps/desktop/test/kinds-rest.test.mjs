@@ -142,13 +142,13 @@ test('y collects a part of any kind with its address; the tray quotes it with pa
     await page.waitForFunction(() => /!B5$/.test(document.querySelector('.marxy-verb-bar:not([hidden]) .marxy-verb-bar-where')?.textContent ?? ''));
     const address = (await bar(page)).where.replace(/^tide-log-2026\.xlsx/, '');
     await keys(page, 'y', 'Shift+T');
-    await page.waitForSelector('.marxy-apppage .marxy-piece');
-    assert.equal(await page.textContent('.marxy-apppage .marxy-piece-src'), `${XLSX}${address}`);
-    await page.click('.marxy-apppage [data-marxy-page-act="copy"]');
+    await page.waitForSelector('[data-marxy-app-page] .marxy-piece');
+    assert.equal(await page.textContent('[data-marxy-app-page] .marxy-piece-src'), `${XLSX}${address}`);
+    await page.click('[data-marxy-app-page] [data-marxy-page-act="copy"]');
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
     assert.match(await clipboard(page), new RegExp(`^> 434\\n\\n— \`${XLSX.replace(/[.]/g, '\\.')}${address.replace(/[!]/g, '\\!')}\`\\n$`));
     // Its source button goes back to the part.
-    await page.click('.marxy-apppage .marxy-piece-src');
+    await page.click('[data-marxy-app-page] .marxy-piece-src');
     await page.waitForFunction((a) => document.querySelector('.marxy-verb-bar:not([hidden]) .marxy-verb-bar-where')?.textContent === `tide-log-2026.xlsx${a}`, address);
   });
 });

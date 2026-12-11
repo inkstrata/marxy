@@ -2,11 +2,12 @@
 // outlives its tab. The row itself is window-tabs.ts; tab-row.ts measures and draws.
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
+import { isAppPage } from '../document/page-address.ts';
 
 export type { OpenHow } from './window-tabs.ts';
 
 /** A scratch document, a bundled page or an archive's entry: nothing to open again once no pane shows it. */
-export const isTransient = (path: string): boolean => isUntitled(path) || path.startsWith('marxy:') || isArchiveEntry(path);
+export const isTransient = (path: string): boolean => isUntitled(path) || isAppPage(path) || isArchiveEntry(path);
 
 export const graphemesOf = (s: string): string[] =>
   typeof Intl !== 'undefined' && 'Segmenter' in Intl ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((g) => g.segment) : Array.from(s);

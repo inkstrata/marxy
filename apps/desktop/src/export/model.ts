@@ -4,8 +4,8 @@ import { lineStarts } from '../line/refs.ts';
 import { sha256Hex, uniquePaths, type ZipEntry } from './zip.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
-export type ExportWhat = 'file' | 'selection' | 'ticked' | 'tray';
-export type ExportAs = 'html' | 'pdf' | 'raw' | 'text' | 'jsonl' | 'html1' | 'md1' | 'zip' | 'trmd' | 'brief';
+export type ExportWhat = 'file' | 'selection' | 'ticked' | 'tray' | 'notes' | 'placeNotes';
+export type ExportAs = 'html' | 'pdf' | 'raw' | 'text' | 'jsonl' | 'html1' | 'md1' | 'zip' | 'trmd' | 'brief' | 'nmd';
 
 export interface ExportForm {
   readonly id: ExportAs;
@@ -36,6 +36,7 @@ export function formsFor(what: ExportWhat, kind: FileKind | null): ExportForm[] 
       { id: 'trmd', label: 'Markdown', pv: 'each piece with its source' },
       { id: 'brief', label: 'A brief for an agent', pv: 'quoted, with file and lines' },
     ];
+  if (what === 'notes' || what === 'placeNotes') return [{ id: 'nmd', label: 'Markdown', pv: 'each note under its file and line' }];
   if (!kind) return [];
   const out: ExportForm[] = [];
   if (kind.text) {
@@ -48,7 +49,7 @@ export function formsFor(what: ExportWhat, kind: FileKind | null): ExportForm[] 
   return out;
 }
 
-const DEFAULT_AS: Readonly<Record<ExportWhat, ExportAs>> = { file: 'html', selection: 'raw', ticked: 'zip', tray: 'trmd' };
+const DEFAULT_AS: Readonly<Record<ExportWhat, ExportAs>> = { file: 'html', selection: 'raw', ticked: 'zip', tray: 'trmd', notes: 'nmd', placeNotes: 'nmd' };
 
 /** The form shown chosen: the reader's last choice for this "what" when it is offered, else the default, else the first. */
 export function chosenAs(what: ExportWhat, forms: readonly ExportForm[], want: ExportAs | undefined): ExportAs | null {
@@ -70,7 +71,7 @@ export function defaultWhat(can: Readonly<Record<ExportWhat, boolean>>, onTray: 
 /** Forms whose result is text, so it can be copied instead of saved. */
 export function isTextual(as: ExportAs, kind: FileKind | null): boolean {
   if (as === 'raw') return kind?.text === true;
-  return as === 'text' || as === 'jsonl' || as === 'md1' || as === 'trmd' || as === 'brief';
+  return as === 'text' || as === 'jsonl' || as === 'md1' || as === 'trmd' || as === 'brief' || as === 'nmd';
 }
 
 export const stemOf = (name: string): string => name.replace(/\.[^.]+$/, '') || name;
@@ -120,6 +121,8 @@ export function exportName(as: ExportAs, what: ExportWhat, base: string, fileNam
       return 'tray.md';
     case 'brief':
       return 'tray-brief.md';
+    case 'nmd':
+      return `${base}.md`;
   }
 }
 
@@ -163,6 +166,19 @@ export interface NoteLike {
 /** A file's notes as Markdown: each under its line number, the line it is on quoted, or under its address. */
 export function notesMarkdown(path: string, lines: readonly string[], notes: readonly NoteLike[]): string {
   return `# Notes on ${path}\n\n` + notes.map((n) => (n.address !== undefined ? `## \`${path}${n.address}\`\n\n${n.text}\n` : `## Line ${n.l0 + 1}\n\n> ${(lines[n.l0] ?? '').trim()}\n\n${n.text}\n`)).join('\n');
+}
+
+/** One file's notes in a feed of many: its path, its text as lines (for the quotes), and its notes. */
+export interface NotesOfFile {
+  readonly path: string;
+  readonly lines: readonly string[];
+  readonly notes: readonly NoteLike[];
+}
+
+/** Every note of `files` as one Markdown file, `title` over it: each file under its path, each note under its line with the line quoted, or under its address. */
+export function notesFeed(title: string, files: readonly NotesOfFile[]): string {
+  const body = files.map((f) => `## \`${f.path}\`\n\n` + f.notes.map((n) => (n.address !== undefined ? `### \`${f.path}${n.address}\`\n\n${n.text}\n` : `### Line ${n.l0 + 1}\n\n> ${(f.lines[n.l0] ?? '').trim()}\n\n${n.text}\n`)).join('\n'));
+  return `# ${title}\n\n${body.join('\n')}`;
 }
 
 /** What the tray writes for an agent: the pieces as Markdown under a line saying what they are. */

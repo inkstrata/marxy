@@ -39,6 +39,7 @@ import { buildAppContext } from '../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { isMac } from '../platform.ts';
 import { plural } from '../frame/dom.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 
 /** The root's attribute (scripts/registry.json): the deriver that made the view. */
 export const DERIVED_ATTRIBUTE = 'data-marxy-derived';
@@ -52,17 +53,8 @@ const SLICE_BYTES = 256 * 1024;
 const SLICE_MS = 8;
 
 
-/** Gives the loop back through a message, not a timer (a timer's clamp would add 4 ms a slice). */
-function yieldNow(): Promise<void> {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(null);
-  });
-}
+/** Gives the loop back through the scheduler, the one owner of the yield. */
+const yieldNow = (): Promise<void> => yieldToMain();
 
 export type Only = 'you' | 'agent' | null;
 
@@ -214,6 +206,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       const row = batch[k]!;
       rowOf.set(el, row);
       if (row.type === 'turn') {
+        // scale: one query inside one transcript turn's own children
         const folds = el.querySelectorAll<HTMLElement>(':scope > .marxy-tool, :scope > .marxy-thinking');
         const units = row.children.filter((c): c is DerivedTool | DerivedThinking => c.type === 'tool' || c.type === 'thinking');
         folds.forEach((f, i) => foldOf.set(f, units[i]!));
@@ -501,6 +494,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     holder.append(range.cloneContents());
     // A marker's character is the text; its label is drawing (its byte is visually hidden, so innerText would skip it).
     for (const marker of holder.querySelectorAll('.marxy-invisible')) {
+      // scale: one query inside one marker's own children
       marker.replaceWith(document.createTextNode(marker.querySelector('.marxy-invisible-byte')?.textContent ?? ''));
     }
     for (const el of holder.querySelectorAll(DISPLAY_ONLY)) el.remove();
