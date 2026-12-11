@@ -4,7 +4,7 @@ import { ENTRY_OPEN_CAP, shortSize } from '@marxy/core/src/viewer/archive.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ArchiveEntry } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
-import { appHandle } from '../commands/app-handle.ts';
+import type { appHandle } from '../commands/app-handle.ts';
 import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
 import { holdEntry, promotePreview } from '../document/entries.ts';
@@ -31,6 +31,8 @@ export interface OpenDeps {
   readonly embed?: { open(): void };
   readonly pane: () => HTMLElement | undefined;
   readonly pooled: (index: number) => PreviewPooled | undefined;
+  /** The app's handle, to open the entry's tab in the pane. */
+  readonly handle: typeof appHandle;
 }
 
 export async function openEntry(d: OpenDeps, e: ArchiveEntry): Promise<void> {
@@ -55,7 +57,7 @@ export async function openEntry(d: OpenDeps, e: ArchiveEntry): Promise<void> {
   }
   const mtimeMs = e.mtime ? Date.parse(e.mtime) : Number.NaN;
   const entry = promoted ?? holdEntry({ archive: path, name: e.path, index: e.index, bytes, mtimeMs: Number.isNaN(mtimeMs) ? null : mtimeMs });
-  const handle = appHandle();
+  const handle = d.handle();
   const at = handle?.panes().panes.find((p) => p.host === paneHost);
   if (!handle || !at) return;
   intend(paneHost, entry.path, 'new');
