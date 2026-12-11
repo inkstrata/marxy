@@ -3,12 +3,11 @@
 // row, the page cursor moving far down brings its row into the panel marked current, and a click there goes to its
 // heading. Playwright WebKit.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { showPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
-after(() => closeHarness());
 
 const N = 4000;
 const BIG = '/w/many.md';
@@ -178,7 +177,7 @@ test('a panel the reader scrolled away from the current row is left where it is 
     });
     await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="h:heading-0"]'));
     await cursorOn('### Heading 3510\n');
-    await page.waitForTimeout(1500);
+    await elapsed(page, 1500);
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-body').scrollTop), 0, 'the panel stays where the reader left it');
   });
 });

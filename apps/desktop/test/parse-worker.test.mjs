@@ -2,23 +2,17 @@
 // build (a dependency's browser build reads `document` when imported), the page quietly parsed in slices instead, and
 // nothing failed. The `parsed` mark says which way the parse was made; with no Worker the page parses in slices.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, harnessBase, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 /** Paragraphs with named character references (the decoder the worker once could not load), about 400 KB. */
 const DOC = Buffer.from(Array.from({ length: 4000 }, (_, i) => `Paragraph ${i} with &amp; &copy; &hearts; and some words to fill the line out.`).join('\n\n') + '\n');
 
 async function openLarge({ withWorker }) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     // No Worker at all, as in an engine or a policy that refuses one.

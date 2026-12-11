@@ -7,13 +7,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { build } from './support/shared-vite.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const outDir = mkdtempSync(join(tmpdir(), 'marxy-no-worker-'));
@@ -58,7 +54,7 @@ const FAILURES = {
 
 for (const [name, fail] of Object.entries(FAILURES)) {
   test(`${name}: both fences are plain lines, nothing is coloured, and the failure is logged once`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
       const warnings = [];

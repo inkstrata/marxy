@@ -1,12 +1,11 @@
 // The window in WebKit: one row of tabs for the window with the panes as views onto it, the
 // pane head as an address (crumbs with sibling menus, the heading chain under the reading line), and the spine.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { marksOf, pathsShown, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (n) => `Paragraph ${n} of the section, with words enough to wrap across the measure of a reading column at least twice over.`;
 const section = (title, level, n) => [`${'#'.repeat(level)} ${title}`, '', ...Array.from({ length: n }, (_, i) => [para(i), '']).flat()];
@@ -219,7 +218,7 @@ test('the spine marks the hits of find opened from the Line with a pattern, as f
     await page.keyboard.press('Slash');
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('/Paragraph [57] of/');
-    await page.waitForTimeout(250);
+    await elapsed(page, 250);
     await page.keyboard.press('Enter');
     await page.waitForSelector('.marxy-find-input');
     // Paragraph 5 in Scope, In, Out, Dates and Rollback; paragraph 7 in Dates and Rollback.

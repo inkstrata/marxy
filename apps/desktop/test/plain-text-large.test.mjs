@@ -4,17 +4,11 @@
 // going into the article whole: one root holding every paragraph, laid out and typeset at once, and one long run of sibling
 // paragraphs that the engine restyled whole for every paragraph the typesetter set. The bound is source-open-stall's.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, harnessBase, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 /** The longest the main thread may be held at once after first text, in milliseconds (source-open-stall.test.mjs). */
 const HELD_MS = 500;
@@ -35,7 +29,7 @@ function plainProse(bytes) {
 }
 
 test('a 2 MB plain .txt is mounted in runs and never holds the page for long once its first text is up', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const base = await harnessBase();
@@ -102,7 +96,7 @@ test('a 2 MB plain .txt is mounted in runs and never holds the page for long onc
 // wait for that parse (about 30 s at 2 MB here before, the whole of the time to first text). The parse is made behind the
 // page, in slices, once the page is complete, for what does read it (the selection, Source, the outline).
 test('a 2 MB plain .txt shows its first text before any Markdown parse, and is parsed behind the page after', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const base = await harnessBase();
@@ -150,7 +144,7 @@ test('a 2 MB plain .txt shows its first text before any Markdown parse, and is p
 // A text with no blank line is one Markdown paragraph, which the slices cannot cut: its parse was one task of seconds (4.7 s
 // at 4.9 MB) made behind the page. It is not made behind the page now; the store makes it when something asks for it.
 test('a plain .txt of 2 MB with no blank line is shown, held no longer than the page needs, and not parsed behind it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const base = await harnessBase();

@@ -8,13 +8,13 @@
 // adds no scroll range behind Source.
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { chromium, webkit } from 'playwright';
-import { launchOptions, launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { launchOptions, } from '../../../scripts/playwright-webkit.mjs';
+import { b64, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { openBrowser, } from './support/kit.mjs';
 
 const noWebkit = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1';
-after(() => closeHarness());
 
 /**
  * The most layout time, in ms, the way back from Source may spend on a page nothing was edited in. 2 MB of text took
@@ -194,7 +194,7 @@ nodeTest('leaving Source does not lay out the page behind it again (Chromium)', 
 });
 
 nodeTest('leaving Source shows the page behind it whole, at its place (WebKit)', { skip: noWebkit ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure' : false, timeout: 300_000 }, async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page);

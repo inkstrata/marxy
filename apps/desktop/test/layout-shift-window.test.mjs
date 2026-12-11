@@ -6,18 +6,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const entryPath = new URL('apps/desktop/src/harness/gate-entry.ts', root);
 const shiftPath = new URL('apps/desktop/src/harness/layout-shift.ts', root);
 const gatePath = new URL('scripts/gate-aesthetics.mjs', root);
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 /** Main-branch gate literals; they must not move. */
@@ -107,7 +103,7 @@ test('an unreserved image after the first snapshot still yields fontWindow > 0',
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${origin}/gate.html`, { waitUntil: 'domcontentloaded' });

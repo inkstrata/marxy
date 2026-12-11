@@ -4,22 +4,17 @@
 // and opened with the workspace unfolded at 1,400 px. At each size no text box of the left column meets one of the
 // right, every text box lies inside the window, and the layout equals that of a window opened at that width.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 600_000 }, fn);
 
 const PIECES = 38;
 const WIDTHS = [1000, 1400, 1920];
 const HEIGHT = 800;
 let browser;
-before(async () => { if (!skip) browser = await launchWebkit(); });
+before(async () => { if (!skip) browser = await openBrowser(); });
 after(async () => {
   await browser?.close();
   await closeHarness();
@@ -47,7 +42,7 @@ const measure = () => {
 async function settled(page) {
   let last = '';
   for (let i = 0; i < 60; i++) {
-    await page.waitForTimeout(150);
+    await elapsed(page, 150);
     const now = JSON.stringify(await page.evaluate(measure));
     if (now === last) return JSON.parse(now);
     last = now;

@@ -1,12 +1,11 @@
 // An app page (frame/app-page.ts: a folder's page) and the keys over it, and What a character is when the
 // shell names a character late (proposals/inspector.ts). Playwright WebKit over the memory shell.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const files = { '/docs/a.md': '# A page\n\nSome words — and a dash.\n' };
 
@@ -49,7 +48,7 @@ test('a character name the shell gives late puts no tip up once Alt is let go', 
     await p.mouse.move(at.x, at.y);
     await p.keyboard.down('Alt');
     await p.keyboard.up('Alt');
-    await p.waitForTimeout(700);
+    await elapsed(p, 700);
     assert.equal(await p.evaluate(() => document.querySelectorAll('.marxy-charinfo').length), 0);
     // Held, the late name is shown.
     await p.keyboard.down('Alt');

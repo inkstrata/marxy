@@ -5,13 +5,13 @@
 // holds it), so B's fold has not landed when A's keys arrive: the order that wrote A's text over B's and
 // lost it. Real keys and real clicks in WebKit, over the memory shell.
 import { after, before } from 'node:test';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 import { assert, editorText, focusPane, skip, test, texts, toSource, typeAtLineEnd } from './support/split-same.mjs';
+import { elapsed, openBrowser } from './support/kit.mjs';
 
 let browser = null;
 before(async () => {
-  if (!skip) browser = await launchWebkit();
+  if (!skip) browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -107,10 +107,10 @@ for (const [name, way] of Object.entries(WAYS)) {
           // A key per task, while the leave is waiting on the store.
           await page.keyboard.type('Y3');
         }
-        await page.waitForTimeout(150);
+        await elapsed(page, 150);
         await release(page);
         await settle(page);
-        await page.waitForTimeout(200);
+        await elapsed(page, 200);
         await settle(page);
 
         const stores = await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => (p.view.store() ? new TextDecoder().decode(p.view.store().snapshot().buffer.bytes) : '')));

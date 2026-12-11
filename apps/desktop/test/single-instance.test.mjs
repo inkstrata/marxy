@@ -1,18 +1,14 @@
 // Single-instance routing: second launch, Finder open, and Dock drop share one open path.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer as createViteServer } from 'vite';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const desktopRoot = join(repoRoot, 'apps', 'desktop');
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const firstPath = '/docs/first.md';
@@ -113,7 +109,7 @@ const earlyPath = '/docs/early.md';
 const earlyBody = '# early open\n';
 
 test('a Finder open that arrives before the listener exists is not lost', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${baseUrl}app.html`);
@@ -186,7 +182,7 @@ test('a Finder open that arrives before the listener exists is not lost', async 
 });
 
 test('second launch, Finder open, and Dock drop replace the open document', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${baseUrl}app.html`);
