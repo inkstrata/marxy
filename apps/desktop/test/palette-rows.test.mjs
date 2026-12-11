@@ -1,17 +1,11 @@
 // the palette's footer, results and preview keep to their own rows. The panel is a column (field, chips, body,
 // footer); the body takes what is left and its results and preview scroll inside it, so the footer never draws over them.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) => `${word} runs long enough to wrap across several lines of the column. `;
 const files = {};
@@ -98,7 +92,7 @@ const disjoint = (a, b) => a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
 for (const height of [600, 720, 900]) {
   for (const state of Object.keys(STATES)) {
     test(`${height} px tall, ${state}: the footer has its own row; results, preview chips and sections stay above it`, async () => {
-      const browser = await launchWebkit();
+      const browser = await openBrowser();
       try {
         const page = await browser.newPage({ viewport: { width: 1400, height } });
         await boot(page, 'dark');
@@ -107,7 +101,7 @@ for (const height of [600, 720, 900]) {
         const text = await STATES[state]();
         if (text) await page.locator('#marxy-palette .marxy-palette-query').fill(text);
         await page.waitForSelector('#marxy-palette .marxy-palette-row');
-        await page.waitForTimeout(500);
+        await idle(page);
         const m = await measure(page);
         const where = JSON.stringify({ foot: m.foot, body: m.body, results: m.results, aside: m.aside });
         assert.ok(m.foot.top >= m.body.bottom - 0.5, `footer top ${m.foot.top} is at or below body bottom ${m.body.bottom}: ${where}`);
@@ -129,7 +123,7 @@ for (const height of [600, 720, 900]) {
 }
 
 test('the shortest supported window (400 px) keeps at least three result rows visible; the body scrolls beyond', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 400 } });
     await boot(page, 'dark');
@@ -137,7 +131,7 @@ test('the shortest supported window (400 px) keeps at least three result rows vi
     await page.waitForSelector('#marxy-palette[open]');
     await page.locator('#marxy-palette .marxy-palette-query').fill('note');
     await page.waitForSelector('#marxy-palette .marxy-palette-row');
-    await page.waitForTimeout(500);
+    await idle(page);
     const m = await measure(page);
     const visible = m.rows.filter((r) => r.top >= m.results.top - 0.5 && r.bottom <= m.results.bottom + 0.5).length;
     assert.ok(visible >= 3, `${visible} rows fully visible in a results box ${m.results.h} px tall`);
@@ -148,7 +142,7 @@ test('the shortest supported window (400 px) keeps at least three result rows vi
 });
 
 test('one focus frame: the focused query draws no outline of its own, the field shows the ring', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await boot(page, 'dark');
@@ -170,13 +164,13 @@ test('one focus frame: the focused query draws no outline of its own, the field 
 });
 
 test('a window shorter than the floor (220 px): the body shrinks and scrolls, the footer keeps its own row', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 220 } });
     await boot(page, 'dark');
     await page.keyboard.press('ControlOrMeta+KeyP');
     await page.waitForSelector('#marxy-palette[open]');
-    await page.waitForTimeout(500);
+    await idle(page);
     const m = await measure(page);
     assert.ok(m.foot.top >= m.body.bottom - 0.5, `footer top ${m.foot.top} below body bottom ${m.body.bottom}`);
     assert.ok(m.results.bottom <= m.foot.top + 0.5, `results box (${m.results.top}..${m.results.bottom}) ends above the footer (${m.foot.top})`);
