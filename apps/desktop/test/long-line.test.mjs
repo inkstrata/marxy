@@ -127,9 +127,8 @@ test('a 2 MB line of words is read as it was, the typesetter leaves it to the en
   try {
     assert.ok(marks.includes('first_text'), marks.join());
     const shown = await page.evaluate(() => {
-      // The reading's account of how it shows the file is a paragraph too, ahead of the file's text.
-      const p = document.querySelector('#doc .marxy-prose > p');
-      if (!p) return { diag: document.getElementById('doc').outerHTML.replace(/>[^<]{200,}</g, '>[long]<').slice(0, 3000) };
+      // A .md: a .txt this long that the parse cannot cut is read as lines, with no paragraph to set.
+      const p = document.querySelector('#doc p');
       return { text: p.textContent, set: p.classList.contains('marxy-set'), lines: p.querySelectorAll('.marxy-lb').length, wbr: p.querySelectorAll('wbr').length };
     });
     assert.ok(shown.text.replaceAll(' ', ' ') === text, 'the text is the file\'s');
