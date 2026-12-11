@@ -274,7 +274,9 @@ test('an Outline of more headings than it draws says it lists the first 20,000; 
     // A page of 20,000 headings is mounted in many frames, and a hosted runner takes longer than 20 s to finish it.
     await page.evaluate(() => window.__marxyHandle.contentComplete());
     await page.evaluate(() => [...document.querySelectorAll('.marxy-article h2')].find((e) => e.textContent.trim() === 'Heading 20003').scrollIntoView({ block: 'center' }));
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-crumbs [data-marxy-crumb="section"]')].some((e) => e.textContent === 'Heading 20003'), null, { timeout: 120_000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-crumbs [data-marxy-crumb="section"]')].some((e) => e.textContent === 'Heading 20003'), null, { timeout: 60_000 }).catch(async (e) => {
+      throw new Error(`${e.message} crumbs ${JSON.stringify(await crumbsNow(page))} ${await page.evaluate(() => JSON.stringify({ y: window.scrollY, sh: document.documentElement.scrollHeight, h2: document.querySelectorAll('.marxy-article h2').length, cursor: document.querySelector('#doc .marxy-cursor')?.textContent.slice(0, 40) }))}`);
+    });
     assert.deepEqual(await crumbsNow(page), ['Top', 'Heading 20003']);
   });
 });

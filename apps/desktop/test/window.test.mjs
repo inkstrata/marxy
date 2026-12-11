@@ -246,6 +246,11 @@ test('a long page\'s spine has a tick for every heading, in order, down to its f
     await page.waitForFunction(() => parseFloat([...document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')].at(-1)?.style.top) > 95, null, { timeout: 60_000 }).catch(() => {});
     const tops = await page.$$eval('[data-marxy-pane="0"] .marxy-spine-tick', (ts) => ts.map((t) => parseFloat(t.style.top)));
     assert.ok(tops.every((t, i) => i === 0 || t >= tops[i - 1]), 'the ticks run in order down the spine');
-    assert.ok(tops.at(-1) > 95, `the last part sits at the spine's foot (${tops.at(-1)} %)`);
+    const diag = await page.evaluate(() => {
+      const a = document.querySelector('[data-marxy-pane="0"] .marxy-article');
+      const last = [...a.children].filter((c) => c.hasAttribute('data-marxy-e')).at(-1);
+      return JSON.stringify({ kids: a.children.length, lastEnd: last?.getAttribute('data-marxy-e'), sh: document.documentElement.scrollHeight, tops: [0, 10, 100, 700, 1400, 1499].map((i) => document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')[i]?.style.top) });
+    });
+    assert.ok(tops.at(-1) > 95, `the last part sits at the spine's foot (${tops.at(-1)} %) ${diag}`);
   });
 });

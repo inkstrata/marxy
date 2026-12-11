@@ -275,7 +275,7 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
     assert.equal(result.afterFinder, 'second doc');
     assert.equal(result.afterDock, 'second doc');
     assert.deepEqual(result.reads.filter((p) => p === firstPath).length, 1);
-    assert.ok(result.reads.filter((p) => p === secondPath).length >= 3);
+    assert.ok(result.reads.filter((p) => p === secondPath).length >= 3, JSON.stringify(result.reads));
   } finally {
     await browser.close();
   }
