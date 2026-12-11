@@ -232,6 +232,7 @@ export function mountLines(o: LinesOptions): LinesView {
     let changed = false;
     for (const el of body.children) {
       if (el === top || el === bottom || el === none) continue;
+      // scale: only the drawn rows (the window), reads only
       const rows = Math.max(1, Math.round(el.getBoundingClientRect().height / rowPx));
       if (rows !== heights.rowsOf(k)) {
         heights.set(k, rows);
@@ -463,7 +464,9 @@ export function mountLines(o: LinesOptions): LinesView {
       if (!drawn || k < drawn.first || k >= drawn.last) break;
       const el = body.children[1 + k - drawn.first];
       if (!(el instanceof HTMLElement)) break;
+      // scale: at most 3 passes
       const origin = sc === document.documentElement || sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top;
+      // scale: at most 3 passes
       const off = el.getBoundingClientRect().top - origin - readingLine(vh);
       if (Math.abs(off) < 2) break;
       o.scrollTo(sc.scrollTop + off);

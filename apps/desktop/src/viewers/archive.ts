@@ -959,6 +959,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     drawLede();
     for (const [rid, row] of drawnRows) {
       const n = nodes.get(rid);
+      // scale: only the drawn rows (the window), each queried inside itself
       const reads = row.querySelector('.marxy-arch-reads');
       if (!n || !reads) continue;
       const words = rowWords(n);

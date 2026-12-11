@@ -216,6 +216,7 @@ export function createSheetViewer(o: SheetOptions): PaneViewer {
     if (!g || !scroller || !g.tbody.isConnected || scroller.clientHeight === 0) return false;
     const foot = scroller.getBoundingClientRect().bottom;
     const before = g.drawn;
+    // scale: stops once the rows reach the foot of the screen
     while (g.drawn < g.rows.length && (g.tbody.lastElementChild?.getBoundingClientRect().bottom ?? 0) < foot) appendRows(g.step);
     if (g.drawn === before) return false;
     paintMarks();
@@ -705,6 +706,7 @@ export function createSheetViewer(o: SheetOptions): PaneViewer {
         if (state.cell && isDrawn(state.cell.r)) return unit(state.cell.r);
         const list = drawn();
         const top = host?.querySelector('.marxy-tpage')?.getBoundingClientRect().top ?? 0;
+        // scale: walks from the top to the view, reads only, so one layout
         return list.find((u) => (drawnEl(u.id)?.getBoundingClientRect().bottom ?? 0) > top) ?? list[0] ?? null;
       },
       sibling(u, dir) {
