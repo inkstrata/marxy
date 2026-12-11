@@ -186,6 +186,9 @@
     "apps/desktop/src/render/palette-preview.ts": {
       "line-split": 1
     },
+    "apps/desktop/src/render/tasks.ts": {
+      "layout-in-loop": 1
+    },
     "apps/desktop/src/render/word-diff.ts": {
       "spread-call": 1
     },

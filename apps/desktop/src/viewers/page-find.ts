@@ -56,7 +56,7 @@ export function pageFind(page: () => { readonly root: HTMLElement; readonly body
       const p = page();
       if (!p) return -1;
       const top = p.root.getBoundingClientRect().top;
-      // scale: reads only, and stops at the first match below the view top
+      // scale: walks from the top to the view, reads only, so one layout
       const at = found.findIndex((r) => r.getBoundingClientRect().bottom > top);
       return at < 0 ? (found.length > 0 ? 0 : -1) : at;
     },

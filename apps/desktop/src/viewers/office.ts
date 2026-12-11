@@ -486,7 +486,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
       readOnly: true,
       start() {
         const view = page?.root.getBoundingClientRect().top ?? 0;
-        // scale: reads only, and stops at the first unit past the view top
+        // scale: walks from the top to the view, reads only, so one layout
         return top.find((u) => (u.el()?.getBoundingClientRect().bottom ?? 0) > view) ?? top[0] ?? null;
       },
     });

@@ -706,7 +706,7 @@ export function createSheetViewer(o: SheetOptions): PaneViewer {
         if (state.cell && isDrawn(state.cell.r)) return unit(state.cell.r);
         const list = drawn();
         const top = host?.querySelector('.marxy-tpage')?.getBoundingClientRect().top ?? 0;
-        // scale: reads only, and stops at the first row past the view top
+        // scale: walks from the top to the view, reads only, so one layout
         return list.find((u) => (drawnEl(u.id)?.getBoundingClientRect().bottom ?? 0) > top) ?? list[0] ?? null;
       },
       sibling(u, dir) {

@@ -76,8 +76,9 @@ function taskBoxFor(ev: MouseEvent, article: HTMLElement): HTMLInputElement | nu
   const raw = ev.target;
   if (raw instanceof HTMLInputElement) return raw.type === 'checkbox' ? raw : null;
   if (!(raw instanceof Element) || raw.closest('a, button, input, textarea, select, summary')) return null;
-  for (const box of article.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-marxy-s]')) {
-    // scale: per click, reads only, so one layout
+  // The click fell on the item, its list or the article: only the boxes under the nearest of those are tried.
+  const scope = raw.closest('li, ul, ol') ?? article;
+  for (const box of scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-marxy-s]')) {
     const r = box.getBoundingClientRect();
     if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) return box;
   }

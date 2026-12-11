@@ -65,8 +65,13 @@ function columnsOf(box: HTMLElement): { ends: number[]; figures: boolean[] } {
   }
   if (!row) return { ends: [], figures: [] };
   const width = row.cells.length;
-  // scale: at most 9 rows
-  const rows = [...box.querySelectorAll('tr')].slice(0, 9).filter((r) => r.cells.length === width && r.querySelector('td'));
+  const firstRows: HTMLTableRowElement[] = [];
+  for (const r of box.querySelectorAll('tr')) {
+    firstRows.push(r);
+    if (firstRows.length >= 9) break;
+  }
+  // scale: at most 9 rows, collected above with a break
+  const rows = firstRows.filter((r) => r.cells.length === width && r.querySelector('td'));
   const edge = box.getBoundingClientRect();
   // Right to left, the first column is at the right and `scrollLeft` is zero there and negative as the box scrolls on.
   const rtl = getComputedStyle(box).direction === 'rtl';
