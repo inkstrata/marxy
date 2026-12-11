@@ -105,3 +105,41 @@ export function lineOfOffset(starts: readonly number[], offset: number): number 
   }
   return lo;
 }
+
+/**
+ * Every line of `text`, broken at CRLF, LF and a lone CR, as `text.split(/\r\n|\r|\n/)` breaks it: a closing break
+ * leaves an empty last line, and `''` is one empty line. The one splitter for text read as a file reader reads it.
+ * It holds every line at once: for a text that may be a whole document, walk it instead.
+ */
+export function linesOf(text: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c === 10) {
+      out.push(text.slice(start, i));
+      start = i + 1;
+    } else if (c === 13) {
+      out.push(text.slice(start, i));
+      if (text.charCodeAt(i + 1) === 10) i++;
+      start = i + 1;
+    }
+  }
+  out.push(text.slice(start));
+  return out;
+}
+
+/**
+ * Every line of `text`, broken at LF and CRLF only, as `text.split(/\r?\n/)` breaks it: a lone CR is part of its
+ * line. For formats whose line ends are LF or CRLF (headers, front matter, ignore files).
+ */
+export function lfLinesOf(text: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', start)) {
+    out.push(text.slice(start, i > start && text.charCodeAt(i - 1) === 13 ? i - 1 : i));
+    start = i + 1;
+  }
+  out.push(text.slice(start));
+  return out;
+}

@@ -328,7 +328,13 @@
     "packages/core/src/derive/transcript-html.ts": {
       "line-split": 2
     },
+    "packages/core/src/highlight/grammar.ts": {
+      "line-split": 3
+    },
     "packages/core/src/highlight/session.ts": {
+      "line-split": 1
+    },
+    "packages/core/src/highlight/terminal-lines.ts": {
       "line-split": 1
     },
     "packages/core/src/index-model/entry.ts": {
@@ -371,8 +377,12 @@
     "packages/core/src/office/xml.ts": {
       "dynamic-regexp": 1
     },
+    "packages/core/src/operations/copy-command.ts": {
+      "line-split": 1
+    },
     "packages/core/src/operations/front-matter-value.ts": {
-      "dynamic-regexp": 1
+      "dynamic-regexp": 1,
+      "line-split": 1
     },
     "packages/core/src/operations/plain-text.ts": {
       "line-split": 1
@@ -386,11 +396,17 @@
     "packages/core/src/reading/part-choices.ts": {
       "queue-in-loop": 1
     },
+    "packages/core/src/reading/parts.ts": {
+      "line-split": 1
+    },
     "packages/core/src/reading/tree-jsonc.ts": {
       "dynamic-regexp": 1
     },
     "packages/core/src/reading/tree.ts": {
       "dynamic-regexp": 1,
+      "line-split": 1
+    },
+    "packages/core/src/render/frontmatter.ts": {
       "line-split": 1
     },
     "packages/core/src/sanitize/sanitize-html.ts": {
