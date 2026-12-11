@@ -3,7 +3,8 @@
 // comes from the shell's `readArchiveHeads`; before it arrives an entry reads by its name.
 import { detectKind } from '../kind/detect.ts';
 import { contentTypeFor, fileTypeForExtension, nameTypeOf, type FileTypeRow } from '../kind/registry.ts';
-import { extensionOf, magicOf, textTest } from './bytes.ts';
+import { magicOf, textTest } from './bytes.ts';
+import { extensionOf } from '../index-model/paths.ts';
 
 /** How much of an entry is asked for to read it. */
 export const READING_HEAD_BYTES = 4096;
