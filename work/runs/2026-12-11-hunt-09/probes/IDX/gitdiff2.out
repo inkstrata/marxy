@@ -1,0 +1,27 @@
+DIFF  posix-class 
+   git:  ["a.md"]
+   mine: ["1.md","a.md"]
+SAME  dstar-slash-dir 
+SAME  lead-dstar-slash 
+SAME  escaped-star 
+SAME  escaped-bracket 
+SAME  bang-literal 
+DIFF  tri-star 
+   git:  []
+   mine: ["a/b.md"]
+DIFF  dstar-glued 
+   git:  ["a/b.md"]
+   mine: []
+SAME  dir-trailing-slash-negate 
+SAME  unicode 
+SAME  upper 
+DIFF  range-slash 
+   git:  ["a/b","a[/]b"]
+   mine: ["a[/]b"]
+SAME  leading-space 
+SAME  tab-trailing 
+SAME  nested-dstar-base 
+SAME  dot-prefix-dirs 
+DIFF  bom-gitignore 
+   git:  ["b.md"]
+   mine: ["a.md","b.md"]

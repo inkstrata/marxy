@@ -1,0 +1,23 @@
+export default async ({ boot, open, plantText }) => {
+  const page = await boot('plans/pg16-upgrade-plan.md');
+  const md = '# Top\n\nBefore para.\n\n## Secret\n\nHidden inside the fold.\n\nSecond hidden.\n\n## Next\n\nAfter para.\n';
+  await plantText(page, '/demo/f.md', md);
+  await open(page, '/demo/f.md');
+  await page.waitForSelector('.marxy-article h2');
+  await page.click('.marxy-article h2:nth-of-type(1)', { position: { x: 3, y: 3 } });
+  await page.keyboard.press('z');
+  await page.waitForTimeout(500);
+  const ps = await page.$$('.marxy-article p');
+  const vis = [];
+  for (const p of ps) vis.push(await p.isVisible());
+  console.log('visible paras', JSON.stringify(vis));
+  const a = await ps[0].boundingBox(); const z = await ps[ps.length - 1].boundingBox();
+  await page.mouse.move(a.x + 2, a.y + 5); await page.mouse.down();
+  await page.mouse.move(z.x + 40, z.y + 8, { steps: 8 }); await page.mouse.up();
+  console.log('native selection', JSON.stringify(await page.evaluate(() => getSelection().toString())));
+  const before = await page.evaluate(() => window.__marxyHandle.shell.calls.length);
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(800);
+  const out = await page.evaluate((n) => window.__marxyHandle.shell.calls.slice(n).map((c) => ({ m: c.method, a: JSON.stringify(c.args, (k, v) => (v instanceof Uint8Array ? new TextDecoder().decode(v) : v)).slice(0, 600) })), before);
+  console.log(JSON.stringify(out, null, 1));
+};

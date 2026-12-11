@@ -1,0 +1,5 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LOC/u16.mjs"
+w.txt fileBytes 28 before {"r":"Ln 3, Col 4 · byte 28","size":"13 bytes","enc":"UTF-16 LE"} afterTyping XYZ (3 chars) {"r":"Ln 3, Col 4 · byte 28","size":"16 bytes","enc":"UTF-16 LE"}
+  after save {"r":"Ln 3, Col 4 · byte 34","size":"16 bytes","enc":"UTF-16 LE"} disk n/a
+w2.txt fileBytes 9 before {"r":"Ln 3, Col 2 · byte 9","size":"12 bytes","enc":"Shift_JIS"} afterTyping XYZ (3 chars) {"r":"Ln 3, Col 2 · byte 9","size":"15 bytes","enc":"Shift_JIS"}
+  after save {"r":"Ln 3, Col 2 · byte 9","size":"15 bytes","enc":"Shift_JIS"} disk n/a

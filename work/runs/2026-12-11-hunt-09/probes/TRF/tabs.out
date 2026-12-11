@@ -1,0 +1,4 @@
+plain   "    x\n    x\n"
+bom     "﻿   x\n    x\n"
+emoji   "a😀 b\nab  b\n"
+cjk     "日   b\nab  b\n"

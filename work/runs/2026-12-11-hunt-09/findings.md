@@ -529,3 +529,278 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probes/VRB/p11.mjs (p11.out: run-ol-down, run-ol-up, ol-first-rm), driven by the keys
 - Confidence: high
 - Found by: catcher VRB, 2026-12-11
+
+### TRF-01 · Uppercase, Lowercase, Smart punctuation, Remove bold and Remove citation markers rewrite the inside of inline maths
+- Severity: S2 wrong output
+- Domain: transforms
+- Where: packages/core/src/transforms/prose.ts:151 (`mapInline` steps around code spans only), packages/core/src/transforms/case.ts:12-14 (`proseOnly` comment says math is stepped around), packages/core/src/transforms/clean.ts (strip-citations, strip-bold, smart-punct use `mapInline`)
+- Repro: a Markdown file `Say $"a" -- b...  c **x** [1]$ end and $$"q" -- z$$ ok`; Transforms: Smart punctuation, Uppercase, Lowercase, Remove bold, Remove citation markers (all flagged as leaving maths alone)
+- Expected: `docs/using-marxy.md` "Transforms": those that leave code alone do so for code, maths and front matter; the maths `$...$` and `$$...$$` stay byte for byte
+- Actual: Smart punctuation gives `$”a”—b…  c **x** [1]$` and `$$”q”—z$$`; Uppercase gives `$"A" -- B...  C **X** [1]$` (a formula `$x$` becomes `$X$`, which is another formula); Lowercase likewise; Remove bold gives `$... c x [1]$`; Remove citation markers gives `$... **x**$` (the `[1]` in the maths is dropped). Code spans and fenced and display maths blocks are untouched
+- Evidence: probe probes/TRF/inl.mjs (output probes/TRF/inl.out), through `TRANSFORMS[i].fn` on the core registry; the parser makes `mathInline` nodes (markup.ts:150) but `protectedSpans` lists only codeBlock, mathBlock and frontmatter and `CODE_SPAN` only backticks. Only inline maths is affected
+- Confidence: high
+- Found by: catcher TRF, 2026-12-11
+
+### IDX-01 · "ragged pdfs" does not narrow to PDFs: most kind words have no plural
+- Severity: S3 wrong narrowing
+- Domain: line / palette
+- Where: apps/desktop/src/palette/kind-words.ts:15-35 (the `entries` table), `kindQuery` at :62
+- Repro: open the Line; type `ragged pdfs`, then `ragged pdf`; also `csvs`, `zips`, `jsons`, `yamls`, `docxs`, `markdowns`, `mds`, `audios`, `mails`
+- Expected: docs/using-marxy.md "Kinds" lists pdf, csv, zip, json, yaml, docx, markdown, md, audio, mail "with their plurals"; `pdfs` narrows as `pdf` does
+- Actual: `pdfs` (and the other plural forms above) is not in `WORDS`, so `kindQuery` returns null: no narrowing, "pdfs" is fuzzy-matched as a name and lists non-PDFs (or nothing). Only words whose plural was typed into the table (images, sheets, logs, decks, epubs, fonts, videos, archives, notebooks) work
+- Evidence: probe probes/IDX/kinds.test.ts (run: `node --test --experimental-strip-types` from apps/desktop) prints NOT-A-KIND for pdfs, csvs, zips, jsons, yamls, docxs, markdowns, mds, audios, mails and kind for the singular. The `answersKinds` plural step (:117) only helps the name-word half, not the kind recognition
+- Confidence: high
+- Found by: catcher IDX, 2026-12-11
+
+### LOC-01 · A valid TOML or YAML file with CR-only line endings is "cannot draw as a tree: at line 1"
+- Severity: S3 wrong output
+- Domain: readings, failure line
+- Where: packages/core/src/reading/tree.ts (`parseToml`, `parseYaml`: lines are cut at LF only; the key/value rule at :484-495 and the YAML line reader at :291-326), against `LINE_BREAK = /\r\n|\r|\n/` in packages/core/src/reading/index.ts:88 and Source, which both count a lone CR as a line break
+- Repro: save `a = 1`, `b = "x"`, `[t]`, `c = 2` joined with lone CR as `a.toml` (and `a: 1`, `b:`, `  - x`, `  - y`, `c: z` with CR as `a.yaml`); open it in Read
+- Expected: the file reads as a tree like the same text with LF or CRLF, as the CR-only `.xml` does; Source shows four or five lines
+- Actual: "TOML that Marxy cannot draw as a tree: at line 1, the end of the line after the value" (YAML: "a key and a colon"); the page falls back to lines. The text is valid and the reported line is just where the parser lost its place, not where a fault is. The same file with CRLF or LF is fine.
+- Evidence: probes/LOC/cr.mjs (output probes/LOC/cr.out): toml and yaml with `\r` FAILED line 1, with `\n` and `\r\n` ok, xml with `\r` ok. A truly broken third line with CR endings (probes/LOC/fail.mjs, fail.out rows "toml bad line3 CR", "yaml bad line3 CR") is also blamed at line 1, not 3. JSON and XML with CR report line 3 correctly.
+- Confidence: high
+- Found by: catcher LOC, 2026-12-11
+
+### TRF-02 · A transform that changes the number of lines rewrites every line ending of a mixed-ending file to the first one, and the Transforms row counts them as changed lines
+- Severity: S2 wrong output
+- Domain: transforms
+- Where: packages/core/src/transforms/registry.ts:64-70 (the mixed-endings branch only keeps each line's own ending when the line count is unchanged; otherwise `out.replace(/\n/g, eol)` with the first ending), apps/desktop/src/left/transforms-model.ts:73-83 (`measure` counts lines whose ending differs)
+- Repro: a Markdown file whose first lines end CRLF and later lines LF (`# T\r\n\r\n\r\n\r\npara one\r\nsecond\r\n\r\n- a\n- b\n- a\n\n"q" -- z\n`); Transforms panel, "Unwrap paragraphs" (or the palette's Collapse blank lines, Remove duplicate lines); stage it
+- Expected: `docs/using-marxy.md` "Transforms": they keep line endings; each row says how many lines it would change. Only the paragraph (2 lines to 1) changes; the list and the last paragraph keep their LF
+- Actual: unwrap gives `...para one second\r\n\r\n- a\r\n- b\r\n- a\r\n\r\n"q" -- z\r\n`: the five LF lines far from the paragraph are now CRLF, the row says "7 lines · −1", and the staged patch rewrites those bytes. Collapse blank lines and Remove duplicate lines do the same. The same file under Smart punctuation (line count unchanged) keeps every ending
+- Evidence: probe probes/TRF/mixed.mjs (output probes/TRF/mixed.out) through the core registry and `txItem(...).fx`. The wrapper comment documents "first, when it mixes them", but that is a rewrite of lines the transform never touched; `minimalSplice` in `stage` then includes those bytes
+- Confidence: high
+- Found by: catcher TRF, 2026-12-11
+
+### IDX-02 · `#` stops at 20,000 files, not the 100,000 the doc promises, so files 20,001 to 100,000 in scope are never searched
+- Severity: S3 wrong promise
+- Domain: line / content search
+- Where: apps/desktop/src/palette/content.ts:73 (`CONTENT_FILE_CAP = 20_000`) and :125-133 (`paths.slice(0, CONTENT_FILE_CAP)`); docs/using-marxy.md "What it searches" (stops after 1 GB, 15 s or 100,000 files); collection/scope.ts:11 (`SCOPE_ENTRY_CAP = 100_000`); src-tauri/src/commands/search.rs:33 (`MAX_FILES = 100_000`)
+- Repro: add places so the scope holds more than 20,000 searchable files (each root keeps up to 50,000), then `#` and a phrase that only occurs in a file past the 20,000th in scope order
+- Expected: the search reads up to 100,000 files and says "Stopped after 100,000 files" past that
+- Actual: the front end passes only the first 20,000 paths; Rust's own 100,000 cap and its `Stop::Files` notice can never be reached from the Line. The notice does say "Searched the first 20,000 files in scope", so it is a wrong number in the doc and a quiet narrowing of the scope the index (100,000) shows, not a silent skip
+- Evidence: code reading alone (quoted lines above); `scopedEntries` admits 100,000 entries and `createContentSearch.run` then cuts to 20,000
+- Confidence: medium
+- Found by: catcher IDX, 2026-12-11
+
+### IDX-03 · `#` and the Search panel read and show the text of token and key files the credential list does not name (`.docker/config.json`, `.yarnrc.yml`, `.htpasswd`, `.s3cfg`, `.boto`, `.my.cnf`, `.dockercfg`, armoured `.asc` keys, `.vault_pass`)
+- Severity: S3 secret shown in a preview
+- Domain: line / search, file kinds
+- Where: packages/core/src/kind/registry.ts:355-357 (`SECRET_NAMES`, `SECRET_EXTENSIONS`, `SSH_KEY`), :363-371 (`isSecretName`); read by apps/desktop/src/palette/view.ts:1289 and apps/desktop/src/left/panels/search.ts:127
+- Repro: in a place, plant `.docker/config.json` with `{"auths":{"x":{"auth":"TOKEN123"}}}`, `.yarnrc.yml` with `npmAuthToken: TOKEN123`, `.htpasswd`, `.s3cfg` with `secret_key = TOKEN123`; Line, `#TOKEN123`; also the Search panel (Mod+Shift+F) for TOKEN123
+- Expected: docs/using-marxy.md says `#` skips "credential files (`.env`, `.npmrc`, keys and the like)"; a file that is by name a credential store is skipped as `.npmrc` is
+- Actual: `isSecretName` says false for each of those names, `fileTypeFor(...).searchable` is true, so the file is searched and its line (the token) is the preview row; the palette's own no-preview guard (view.ts:1480) uses the same list, so its head is read too. Every name the registry lists (`.env*`, `*.env`, `.flaskenv`, `.npmrc`, `.netrc`, `_netrc`, `.pgpass`, `.git-credentials`, `.pypirc`, `.envrc`, `id_*`, `*.pem/.crt/.cer/.der/.key/.ppk`, `.aws/credentials`) is skipped correctly in both
+- Evidence: probe probes/IDX/secrets.test.ts, output probes/IDX/secrets.out (`secret= false searchable= true` for each name above; `.pgpass.txt`, `.npmrc.bak` and `.envrc.local` too). Judgement call on "and the like": the list is what the doc defers to ("see file-kinds"), so this is a gap in the list, not a skip rule that fails
+- Confidence: medium
+- Found by: catcher IDX, 2026-12-11
+
+### TRF-03 · A Source selection inside a fenced block or front matter is transformed as prose: Smart punctuation, Uppercase, Unwrap, Promote headings rewrite the code
+- Severity: S2 wrong output
+- Domain: transforms
+- Where: apps/desktop/src/commands/transform.ts:130-165 (`sourceTarget` hands the sheet only `sliceString(from, to)`, with `fenceAt` used only for `[[command]]` runs via `part`), packages/core/src/transforms/prose.ts:101-121 (protected spans are found in the selected text alone); same for the Transforms panel's `core()` rows on a selection (apps/desktop/src/left/transforms-model.ts:143-147)
+- Repro: Source on a Markdown file with a fenced `js` block; select two lines inside the fence (`say("a" -- b);` and `x = "q"...`); Mod+/ then Smart punctuation (or Uppercase, Unwrap paragraphs, Promote headings); Apply. Same inside front matter (`title: "T -- U"`)
+- Expected: `docs/using-marxy.md` "Transforms": those that leave code alone do so for code, maths and front matter; the sheet's own note says they leave fenced code and front matter alone "wherever such lines are"
+- Actual: the selected code is rewritten: `say(“a”—b);` `x = “q”…`, `CONST A = "X";`, two code lines joined into one, `# comment` promoted. Whole-file runs and selections that include the fence lines are safe, so the caution reads as a promise the sheet does not keep for a selection that lies inside the block
+- Evidence: code reading plus probes/TRF/frag.mjs (output frag.out): `runTransform` on the exact text a Source selection gives returns the changes above (no fence in the text, so nothing is protected). Not driven through the Source editor (the WebKit sheet test harness was not run), hence medium
+- Confidence: medium
+- Found by: catcher TRF, 2026-12-11
+
+### LOC-02 · In a file with mixed line endings, `:N` in the Line (and the verb bar's address) count a lone CR as a line break, so Source's caret lands on a different line than N
+- Severity: S3 wrong output
+- Domain: Line go, Source frame
+- Where: apps/desktop/src/line/refs.ts:80-93 (`lineStarts`, ends a line at a lone CR), apps/desktop/src/selection/cursor.ts:174-185 (`lineStarts`) and apps/desktop/src/left/doc-model.ts:30-36 (`lineStartsOf`, the Metadata panel), against apps/desktop/src/source/frame-facts.ts:27-31 (`lineCountOf`: "a lone CR in a Mixed file is a character inside a line, as Source shows it") and the editor's line separator (source/buffer-commit.ts:28)
+- Repro: a file `l1 LF l2 CRLF l3 CR l4 LF LF LF l7 LF LF` (mixed endings). Open it, Mod+3 (Source), Mod+K, type `:4`, Enter; then `:5`, `:7`
+- Expected: `:4` puts the caret on line 4 of Source's own numbering (the empty line), the bar's "Ln" agrees with the number typed, and `:7` is a line Source counts
+- Actual: `:4` lands at "Ln 3, Col 4" (in the middle of "l3 CR l4"), `:5` at Ln 4, `:6` at Ln 5, `:7` at Ln 6 (the "l7" line), `:8` at Ln 7. Source's lines bar says "7 lines"; the Line reaches a line number "8". Every `:N` after the lone CR is one line off, and the same count feeds the verb bar's `name:12–18` and Metadata's lines. For pure CR-only files (no mixed) all three agree, so the break is only in Mixed files.
+- Evidence: probe probes/LOC/goline.mjs (output probes/LOC/goline.out), file g5.txt: "4->Ln 3, Col 4 | 5->Ln 4 | 6->Ln 5 | 7->Ln 6 | 8->Ln 7"; pure LF, CRLF, CR, UTF-16 and Shift_JIS files with the same text land on the right line.
+- Confidence: high
+- Found by: catcher LOC, 2026-12-11
+
+### IDX-04 · A Markdown file whose title or sections are underlined (setext) or sit in a quote or list has no title and no headings in the Line
+- Severity: S3 wrong result
+- Domain: index / Line headings
+- Where: packages/core/src/index-model/entry.ts:76-141 (`headingsFromMarkdown`, "ATX headings only"), :107 (`/^( {0,3})(#{1,6})...`); title from the first h1 at :55-58
+- Repro: plant `/demo/setext.md` = `Release notes\n=============\n\nBugs\n----\n\ntext\n` and `/demo/quote.md` = `> # Quoted\n\n- ## In a list\n`; Line, type the word `Bugs` or `Release`; also `#`-less heading search of other files, and the file's row title
+- Expected: docs/using-marxy.md "What it searches": "title and headings from their first 256 KB"; the page's own parse (and Outline) show `Release notes` as h1 and `Bugs` as h2
+- Actual: the index row's title is the file name (`setext`), the file has no headings, and a query for `Bugs` finds no heading row. A document the parser calls three headings is zero in the index
+- Evidence: probe probes/IDX/headings.test.ts (output probes/IDX/headings.out): `setext` index [] vs parse [1:Title, 2:Sub]; `quote` index [] vs parse [1:in quote, 1:in list, 2:numbered]. The code comment says ATX only on purpose; the doc does not say so. README files written with `===` underlines are common
+- Confidence: high
+- Found by: catcher IDX, 2026-12-11
+
+### IDX-05 · A fenced block opened on a list line (`- ```) turns the index upside down: a comment inside it becomes a heading and the next real heading is lost
+- Severity: S3 wrong result
+- Domain: index / Line headings
+- Where: packages/core/src/index-model/entry.ts:105-107 (`fenceMarker(line)` is tried only on the whole line, so `- ```` opens no fence), :140-141 (the later `  ```` line then opens one)
+- Repro: plant `/demo/fence.md` = `- ```\n  # in fence in list\n  ```\n# real\n`; Line, type `in fence`, then `real`
+- Expected: one heading, `real`, as the parser reads it
+- Actual: the index lists `in fence in list` as an h1 (title of the file) and has no `real`, because the closing line of the list item's fence is taken as the opening of a fence that runs on to the end
+- Evidence: probe probes/IDX/headings.test.ts, case `fenceinlist`: index [1:in fence in list@8] vs parse [1:real@33]. A fence that starts on the bullet line is a common way to write a code sample under a step
+- Confidence: high
+- Found by: catcher IDX, 2026-12-11
+
+### LOC-03 · The Source bar's "N bytes" for a UTF-16, Shift_JIS or other non-UTF-8 file is the page's UTF-8 size, not the file's
+- Severity: S3 wrong output
+- Domain: Source frame, legacy encodings
+- Where: apps/desktop/src/source/frame.ts:149 (`bytes = buffer.bytes.length`), :488 (`bytes += delta` with `encodeSourceText`), :551 (`bytes = next.bytes.length`), :192 (title "The size of the file in bytes, as it would be written now"); the file's real size is `fileBytesOf(path)` (document/encoding.ts:385), which the bar never reads
+- Repro: plant a UTF-16 LE file with BOM holding `abc CRLF def CRLF ghi` (28 bytes on disk) and a Shift_JIS file `82 A0 82 A2 0A 82 A4 0A 61` (9 bytes); open each, Mod+3 (Source); read the size on the bar
+- Expected: "28 bytes" and "9 bytes" (what the file is and what a save would write; the encoding fact beside it says "UTF-16 LE" and its title promises "offsets are the file's bytes")
+- Actual: "13 bytes" and "12 bytes": the UTF-8 length of the decoded text. In the first run's UTF-16 file of 42 bytes the bar said "24 bytes". After typing three ASCII letters the bar says 16 and 15; a save writes 34 and 12. The caret's "byte N" in the same bar is in file bytes (it reads 28 at the end of the UTF-16 file), so the two numbers on one bar disagree: the bar names a caret at byte 28 in a file it calls 13 bytes long.
+- Evidence: probes/LOC/u16.mjs (output probes/LOC/u16.out) and probes/LOC/frame.mjs (the u16.txt row: fileBytes 42, size "24 bytes", end "byte 42"). UTF-8 files (BOM, CRLF, CR) show the right size before and after an edit.
+- Confidence: high
+- Found by: catcher LOC, 2026-12-11
+
+### LOC-04 · In a UTF-16 file, after one typed edit the status bar's byte number stops at the old file size and, after a save, jumps
+- Severity: S3 wrong output
+- Domain: Source frame, UTF-16
+- Where: apps/desktop/src/source/frame.ts:214-231 (`byteOffsetAt` then `fileOffset(buffer.path, buffer.bytes, ...)`: the UTF-8 offset of the edited text is looked up in `buffer.bytes`, the text as first read), apps/desktop/src/document/encoding.ts:373-375, packages/core/src/encoding/byte-map.ts:312-314 (`units` case: `unitsBefore(text, at)` over the old text, then `Math.min(..., found.fileBytes)` the old file size)
+- Repro: plant a UTF-16 LE file with BOM holding `abc CRLF def CRLF ghi` (28 bytes); Mod+3; Mod+Home, type `XYZ`; Mod+End; read "byte N"
+- Expected: "byte 34" (28 plus three UTF-16 units), as the file will be written
+- Actual: "Ln 3, Col 4 · byte 28" (capped at the file as it was); after Ctrl+S the same position reads "byte 34". In a longer file with an edit before the caret the number is also short by what the edit added (a caret at the end of line 2 after typing `é😀` at its end read "byte 42", the old file's size, instead of 38). The hunt-08 note on UND-02 says UTF-16 (`units`) is not affected: it is, whenever the edit changes the length, because the `text` argument is the unedited bytes while the offset passed in is the edited text's.
+- Evidence: probes/LOC/u16.mjs (u16.out): end byte 28 before and after typing 3 characters, then 34 after save; probes/LOC/frame.mjs (u16.txt row): `afterEditL2` "byte 42", `afterEditEnd` "byte 42" for a 48-byte file. The same wiring feeds reading-persistence.ts:126 (the saved reading place).
+- Confidence: high
+- Found by: catcher LOC, 2026-12-11
+
+### WRD-01 · A video at one frame a second reads "1 frames a second", and one under half a frame reads "about 0 frames a second"
+- Severity: S3 wrong words
+- Domain: numbers into words (media)
+- Where: packages/core/src/viewer/media.ts:90 and :212 (`mediaLine`: `rate()` and `Math.round` on the frame rate, no singular); packages/core/src/viewer/media.ts:165-166 (the Media card's video row, the same pattern, not driven)
+- Repro: open a timelapse MP4 whose header frame rate is 1 (or an average rate of 0.4 or 1 fps); the Line and the Media card's video row read it.
+- Expected: "1 frame a second"; a rate under one frame a second is not rounded to "about 0 frames"
+- Actual: `MP4 · h264, 320 × 240, 1 frames a second · 10.0 s`; average 1 fps: "about 1 frames a second"; average 0.4 fps: "about 0 frames a second"
+- Evidence: probes/WRD/words.mjs and probes/WRD/words.out (calls `mediaLine` on synthetic MP4 facts). Code reading: the frame-rate ternary takes `frames a second` with no `n === 1` branch, as `channelWords` and `copiesWords` do for their singulars.
+- Confidence: high for the Line (driven through `mediaLine`); medium for the Media card row (code path certain, not driven)
+- Found by: catcher WRD, 2026-12-11
+
+### WRD-02 · A photo exposure of 0.6 s, 0.67 s or 0.8 s reads as 1/2 s or 1/1 s
+- Severity: S2 wrong output
+- Domain: numbers into words (image facts)
+- Where: packages/core/src/viewer/image-facts.ts:161 (`exif.exposure = et < 1 ? \`1/${Math.round(1 / et)} s\``)
+- Repro: a JPEG or HEIC whose EXIF ExposureTime is 3/5 s, 2/3 s or 4/5 s; the file card and the Metadata card show Exposure.
+- Expected: the exposure as written: a fraction only when the fraction is the value (0.6 s, 0.8 s, or 3/5 s)
+- Actual: 3/5 s -> "1/2 s" (0.5 s); 2/3 s -> "1/2 s"; 4/5 s -> "1/1 s"; 3/4 s -> "1/1 s"
+- Evidence: probes/WRD/exposure.mjs and probes/WRD/exposure.out: a synthetic little-endian TIFF with an Exif IFD holding tag 0x829A, read by `readExif`. The control 1/125 reads "1/125 s"; 1 s and 1.2 s read "1 s" and "1.2 s", because only the `< 1` branch rounds 1/et to a whole number.
+- Confidence: high
+- Found by: catcher WRD, 2026-12-11
+
+### WRD-03 · A file or copy of 1023.5 KB to just under 1 MB reads "1024 KB" in Versions and in the frame's large-file line
+- Severity: S3 wrong words
+- Domain: numbers into words (sizes)
+- Where: apps/desktop/src/left/versions-model.ts:27-31 (`sizeWords`); apps/desktop/src/frame/model/versions.ts:12-16 (`sizeWords`, a second copy). The same cause in `viewer/bytes.ts` and `viewer/archive.ts` is VWR-06 (todo row B104).
+- Repro: a copy of 1,048,550 bytes in the Versions panel's Earlier copies (its size); the frame's "larger than … the large-file limit" line uses the same helper for its limit.
+- Expected: "1.0 MB" (the unit promoted once the rounded KB reaches 1024)
+- Actual: "1024 KB" for every n from 1,047,552 up to 1,048,575 bytes
+- Evidence: probes/WRD/words.mjs and probes/WRD/words.out: left and frame `sizeWords(1048550)` and `sizeWords(1048575)` print "1024 KB"; the `toFixed(0)` branch for n >= 10 KB rounds 1023.5 to 1024 before the MB test. Two copies of the helper exist, so a fix to bytes.ts alone would leave this one wrong. This is a different place with the same cause as VWR-06, not a duplicate of it.
+- Confidence: high
+- Found by: catcher WRD, 2026-12-11
+
+### WRD-04 · An EPUB chapter of 16 MB or a book of 128 MB is refused with a sentence that says it is over its own limit
+- Severity: S3 wrong words
+- Domain: numbers into words (book sizes)
+- Where: packages/core/src/book/index.ts:194 (`said(... ${Math.round(size / 1024 / 1024)} MB unpacked, over the ${...} MB ...)`); packages/core/src/book/index.ts:127 (the same rounding in the `listed > chapterBytes` message)
+- Repro: an EPUB whose spine chapter's zip entry declares 16 MiB + 1 byte: the reader gets the note in place of the chapter. For the book limit, chapters that sum to 128 MiB + 1 byte.
+- Expected: the size as it is, e.g. "16.0 MB" or "just over 16 MB", never a number equal to the limit it is said to exceed
+- Actual: "OEBPS/ch1.xhtml is 16 MB unpacked, over the 16 MB a chapter is read up to." and "Its chapters unpack to 128 MB, more than the 128 MB a book is read from."
+- Evidence: probes/WRD/book-size.mjs and probes/WRD/book-size.out: `readEpub` on a synthetic EPUB (container.xml, OPF, one spine chapter whose declared size the probe sets). The comparison is on the exact byte count; the words use `Math.round` of the same count, so 16 MiB + 1 reads as 16.
+- Confidence: high
+- Found by: catcher WRD, 2026-12-11
+
+### IDX-06 · On Windows and macOS a `.gitignore` rule written in other letters than the file's name does not ignore it, though git does
+- Severity: S3 ignored file listed and searched
+- Domain: index / ignore rules
+- Where: packages/core/src/index-model/ignore.ts:99-104 (`compile` builds `new RegExp(...)` with no `i` flag); the same rules gate `walk.ts:isIgnored` and `apply-events.ts:allowed`
+- Repro: Windows (or macOS): in a git repo plant `.gitignore` = `Notes.md` and `SecretDir/`, files `notes.md` and `secretdir/x.md`; open one file of the repo; Line, type `notes`; `#` and a word held in `secretdir/x.md`
+- Expected: docs/using-marxy.md "`.gitignore` and `.ignore` are honoured": on a volume where git ignores case (its `core.ignorecase` is true by default on Windows and macOS) the file is left out, as the deny list already is (`isDeniedName` matches any ASCII case for this reason, deny.ts:21-28)
+- Actual: `notes.md` and everything under `secretdir/` are indexed, listed in the Line and searched by `#` and the Search panel
+- Evidence: probe probes/IDX/gitdiff.test.ts against real git on this Windows machine (output probes/IDX/ignorecase.out): `git ls-files -o --exclude-standard` gives [ok.md]; `collectFiles` gives [notes.md, ok.md, secretdir/x.md]. Not tried on macOS (no Mac here); the cause is platform-independent. Also seen, minor: `[[:digit:]]` and `a**b` patterns are read differently from git (probes/IDX/gitdiff2.out)
+- Confidence: high
+- Found by: catcher IDX, 2026-12-11
+
+### TRF-04 · In a file with CR line ends, a Transforms row that changes the line count says "1 line", marks line 1 and peeks the whole file as one changed line
+- Severity: S3 wrong count
+- Domain: transforms
+- Where: apps/desktop/src/left/transforms-model.ts:73-83 (`measure`) and :87-110 (`changedOld`) call core's `unifiedDiff`, which splits on LF only; apps/desktop/src/changes/patch.ts:3 says so ("a CR stays on its line"), apps/desktop/src/left/panels/transforms.ts:301 (`peekRows`)
+- Repro: plant a `.txt` of ten lines ending CR alone (`alpha beta beta gamma beta delta alpha epsilon zeta eta`, each followed by CR); Transforms panel, "Remove duplicate lines"
+- Expected: `docs/using-marxy.md` "Transforms": each row says how many lines it would change; the same file with LF or CRLF endings says "3 lines · −3", marks lines 3, 5 and 7, and peeks three lines
+- Actual: "1 line · −3"; the page marks line 1; `p` shows one removed line holding the whole file and one added line holding the whole file (`-one\rtwo  \r...\n\ No newline at end of file`). Rows that keep the line count are right (they compare piece by piece); every row that adds or removes lines (Unwrap, Wrap at 80, Remove duplicate lines, JSON formats) is wrong
+- Evidence: probes/TRF/crcount.mjs (output crcount.out) shows lf and crlf `c 3 d -3`, marks [2,4,6], cr `c 1 d -3`, marks [0]; probes/TRF/crpatch.mjs (output crpatch.out) shows the one-line patch. Not driven through the panel UI (model and `changesOf` called directly, the same calls the panel makes)
+- Confidence: high
+- Found by: catcher TRF, 2026-12-11
+
+### IDX-07 · The Search panel leaves out every file in a dot folder (`.github`, `.claude`, `.config`) without a word, where `#` searches them
+- Severity: S3 silent skip
+- Domain: search panel / scope
+- Where: apps/desktop/src/left/panels/search.ts:126 (`inDot`), :138 and :143 (the scope filters); contrast apps/desktop/src/palette/view.ts:1289 (the Line's `#` scope has no such test)
+- Repro: a place holding `.github/workflows/ci.md` and `.claude/notes.md` with the word `needle`; Line, `#needle` lists both; Search panel (Find across files), `needle` finds neither, and its note names no skipped files
+- Expected: docs/using-marxy.md "What it searches" lists what is skipped (`.gitignore`/`.ignore`, `node_modules`, `target`, `.git`, credentials; over 4 MB "saying how many"); a skip rule that applies to one search and not the other, and is in no doc, is said or removed
+- Actual: both searches read the same index entries but the panel drops any whose path below the root has a segment starting with `.`; `Result.note` (search.ts:279-290) counts only the 2,000-file cap and the 4 MB files
+- Evidence: code reading alone (the two filters quoted above); not driven. Same cause also leaves a `.gitignore`d or `node_modules` file that is open in a tab in the panel's scope (search.ts:139, :144 add every open path that is `searchable`)
+- Confidence: medium
+- Found by: catcher IDX, 2026-12-11
+
+### TRF-05 · "Tabs to spaces" on a file with a byte-order mark turns the first line's tab into three spaces, not four
+- Severity: S2 wrong output
+- Domain: transforms
+- Where: apps/desktop/src/left/transforms-model.ts:195-200 (`untab` measures the column with `out.length`, and line 0 still carries U+FEFF), :259 (the row is `eachLine(t, s, untab)` with no BOM handling, unlike `removingInvisible` at :301 which sets the mark aside)
+- Repro: plant a `.md` file starting with the byte-order mark, first line `\tcode`, second line `\tcode`; Transforms panel, "Tabs to spaces"; stage
+- Expected: each tab goes to the next stop of four columns, so both lines get four spaces
+- Actual: line 1 gets three spaces, line 2 four. In Markdown that turns the first line from an indented code block (four spaces) into a paragraph, and a list's continuation indent changes the same way; the count the row gave is right for what it did, so nothing warns
+- Evidence: probe probes/TRF/tabs.mjs (output tabs.out): plain `"    x\n    x\n"`, with the mark `"﻿   x\n    x\n"`. Same input through the model's own `fx`, as the panel runs it (`docOf` decodes with `ignoreBOM: true`, so the text keeps the mark)
+- Confidence: high
+- Found by: catcher TRF, 2026-12-11
+
+### LOC-05 · A JSON Lines file with CR-only line endings is not read as records
+- Severity: S3 wrong output
+- Domain: readings, line endings
+- Where: packages/core/src/reading/index.ts:768 (`recordsReading`, records cut at LF only), against `LINE_BREAK` (index.ts:88) and Source, which count a lone CR as a break; the same cause as LOC-01 in another reading
+- Repro: save `{"a":1}`, `{"a":2}`, `{"a":3}` joined by lone CR as `a.jsonl`; open it in Read
+- Expected: a table of three records, as with LF or CRLF
+- Actual: the "written" reading (JSON Lines with fewer than two records, shown line by line, as written)
+- Evidence: probes/LOC/jsonl.mjs (jsonl.out): `\n` and `\r\n` give `records`, `\r` gives `written`
+- Confidence: high
+- Found by: catcher LOC, 2026-12-11
+
+### LOC-06 · The rail marks for invisible characters and find matches say "at line:column" in UTF-16 units, the bar beside them counts characters
+- Severity: S3 wrong output
+- Domain: Source frame
+- Where: apps/desktop/src/source/frame.ts:280-283 (`lineColumn`: `pos - line.from + 1`), used for the titles at :377 and :415; the caret readout at :225-230 counts a surrogate pair as one character and its title says "column counted in characters"
+- Repro: a file whose first line is `😀😀 a`, U+200B, `b`; Mod+3 (Source); hover the mark on the right edge; put the caret just before the U+200B and read the bar
+- Expected: the mark and the bar name the same column
+- Actual: the mark's title says "U+200B ZERO WIDTH SPACE at 1:7"; the bar, with the caret right before that character, says "Ln 1, Col 5". Each astral character earlier on the line (an emoji, a rare CJK character) adds one to the mark's column. A find match mark ("Find match at 3:12") is off the same way.
+- Evidence: probe probes/LOC/marks.mjs (output probes/LOC/marks.out): marks "at 1:7", bar "Ln 1, Col 5 · byte 10"
+- Confidence: high
+- Found by: catcher LOC, 2026-12-11
+
+### LOC-07 · "It is not UTF-8: the byte E9 at offset N (line L, column C)" counts lines at LF only and the column in bytes
+- Severity: S3 wrong output
+- Domain: encodings, Metadata and Read as
+- Where: packages/core/src/encoding/decode.ts:111-121 (`firstNotUtf8`: only 0x0a starts a line; the column is `at - start + 1`, bytes), shown by apps/desktop/src/frame/encoding.ts:141
+- Repro: a file `a CR b CR` then the byte E9 then `x` (CR-only endings; or any file whose first non-UTF-8 byte follows an accented letter or emoji on its line, for example `é😀é` then E9); open it (no BOM, so it is guessed); Metadata (the Bytes row's explanation) or Read as › encoding
+- Expected: the position Source gives the same byte: "line 3, column 1" for the first, "column 4" for the second (Source's Col counts characters, its title says so), with the caret on that byte reading "Byte E9, not UTF-8"
+- Actual: "line 1, column 5" for the CR-only file (every CR-ended line is part of line 1); "column 9" for `é😀é` then E9, where Source's bar reads "Col 4". The sentence also says "offset", which agrees with Source's "byte N" only for files without a BOM.
+- Evidence: probes/LOC/deciding.mjs (deciding.out): CR-only gives {"line":1,"column":5}, `é😀é`+E9 gives {"line":1,"column":9}; LF and CRLF files with an ASCII line give the right line and column
+- Confidence: medium (the function is proved; the sentence is by code reading, not drawn in the window)
+- Found by: catcher LOC, 2026-12-11
+
+### TRF-06 · A `[[command]]` run on a file with CR line ends writes its output back with LF endings, and Apply makes the file mixed
+- Severity: S3 wrong output
+- Domain: transforms
+- Where: apps/desktop/src/commands/transform.ts:300-302 (the output is made to follow the document's ending only for `\r\n`, and for LF; `target.eol === '\r'` has no branch), then `openCommandSheet` (transform/sheet.ts:636) shows and applies `result` as it is; a built-in transform's result goes through `settled` (transform/chain.ts:44-47), a command's does not
+- Repro: config.toml `[[command]]` that sorts or reformats lines (any program that prints `\n`); open a `.txt` with CR-only line ends (`b\ra\r`); run the command on the file; Apply; save
+- Expected: the comment above the branch says the output is "written in the document's line ending"; a CR file stays CR throughout, as it does for every built-in transform
+- Actual: the program's `a\nb\n` is applied as it is, so the file holds LF endings (all of them, when the whole file was the input) or a mix of CR and LF (a selection)
+- Evidence: code reading alone (no probe: needs a program to run, and the memory shell used by the browser build cannot start one); the three branches are `eol === '\r\n'`, `eol === null`, and nothing for CR
+- Confidence: medium
+- Found by: catcher TRF, 2026-12-11
+
+### LOC-08 · In Source, the Line's "Go to line 2 and select to 4" places the caret on line 2 and selects nothing
+- Severity: S3 wrong output
+- Domain: Line go, Source
+- Where: apps/desktop/src/line/go.ts:87-97 (`landAt`: in Source it calls `handle.jumpToSource(byte)` and never uses `length`), called by `landAtLine` (go.ts:110-118) with the range's length; the row's title is made at apps/desktop/src/line/scopes-rows.ts:177
+- Repro: a six-line text file; Mod+3 (Source); Mod+K; type `:2-4`; the row reads "Go to line 2 and select to 4"; Enter
+- Expected: lines 2 to 4 selected (the bar would say "9 characters, 9 bytes selected"), as the row says
+- Actual: "Ln 2, Col 1 · byte 3", no selection. The same reference typed for a file that opens (`file.txt:2-4`, go-rows.ts:18) lands the same way. A range typed in Read selects the parts; in Source only the first line is reached.
+- Evidence: probe probes/LOC/range.mjs (output probes/LOC/range.out): after Enter in Source the readout is "Ln 2, Col 1 · byte 3" and the selection fact is empty
+- Confidence: high
+- Found by: catcher LOC, 2026-12-11
