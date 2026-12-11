@@ -66,7 +66,19 @@ async function install(page) {
         // Within a unit: a record's height is a difference of rounded tops, measured when it last reported, so a
         // shift by part of a unit since can round the records below it either way, never by more than one.
         const want = Math.round((top(el) - zero) / unit);
-        if (Math.abs(table.topUnits(i) - want) > 1) out.push(`record ${i} (${el.tagName}): table ${table.topUnits(i)}, page ${want}`);
+        if (Math.abs(table.topUnits(i) - want) > 1) {
+          out.push(`record ${i} (${el.tagName}): table ${table.topUnits(i)}, page ${want}`);
+          if (out.length === 1) {
+            // What the records just above the first difference hold, to say where it came from.
+            const rows = [];
+            for (let k = Math.max(0, i - 6); k <= i; k++) {
+              const r = table.record(k);
+              const e = first.get(k);
+              rows.push(`${k}:${r.kind}/${r.units}${r.measured ? '' : '?'}/${e ? `${e.tagName}@${e.getAttribute('data-marxy-s')} ${(top(e) - zero).toFixed(1)}px` : 'none'}`);
+            }
+            out.push(`unit ${unit}px; ${rows.join(' | ')}`);
+          }
+        }
         if (!table.record(i).mounted) out.push(`record ${i} is in the page, not marked mounted`);
         if (out.length > 6) break;
       }

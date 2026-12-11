@@ -205,6 +205,9 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   function syncPage(): void {
     const page = opts.page();
     if ((page?.ast ?? null) === ast) return;
+    // Hidden with no page to give (Source shows, the page is behind the bytes): keep the page as last shown. Whatever
+    // shows it again gives the page it shows, the same parse or a new one.
+    if (page === null && model !== null && !laidOut(article)) return;
     const old = { model, firstEl, recOf };
     ast = page?.ast ?? null;
     nodeMap = page?.nodeMap ?? new Map();
