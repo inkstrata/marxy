@@ -102,20 +102,22 @@ const round1 = (n) => Math.round(n * 10) / 10;
 
 // The final sweep ignores profiles: research-now gets the same caps, because the window it would have used is gone.
 // A boost uses the same rules with its own lines, its stop being `maxHours` from now or its end, whichever is sooner.
-function decideFinal({ now, l, usage, policy, out, refuse, boost }) {
+function decideFinal({ now, l, usage, policy, out, refuse, boost, prof }) {
   const f = boost ?? policy.finalSweep;
   // Stop five minutes before the reset so builders have time to push their drafts.
   const stopAt = boost ? new Date(Math.min(now.getTime() + f.maxHours * HOUR, Date.parse(f.ends))) : zonedTime(l.year, l.month, l.day, f.until - 1, 55, policy.tz);
   out = { ...out, stopAt: stopAt.toISOString(), finalSweep: true, boost: Boolean(boost) };
   // Past the stop nothing new starts: a job asking at 19:57 would get a stop time already gone.
   if (now >= stopAt) return refuse('final sweep has ended', out);
-  if (!usage) return refuse('final sweep needs a usage reading', out);
-  if (usage.fiveHour.pct >= f.fiveHour.hard) return refuse('5-hour hard stop', out);
+  // An always profile (`now`) is never refused here: with no reading it runs blind, past the hard line or the reserve it only carries over.
+  const always = Boolean(prof?.always);
+  if (!usage) return always ? { ...out, allowed: true, reason: 'boost: usage unreadable' } : refuse('final sweep needs a usage reading', out);
+  if (usage.fiveHour.pct >= f.fiveHour.hard && !always) return refuse('5-hour hard stop', out);
   out.noNewAgents = usage.fiveHour.pct >= f.fiveHour.soft;
   const headroom = 100 - f.weeklyReserve - usage.weekly.pct;
   out.reservePct = f.weeklyReserve; out.headroomPct = round1(headroom);
-  if (headroom <= 0) return refuse('weekly reserve', out);
-  return { ...out, allowancePct: round1(headroom), allowed: true, reason: out.noNewAgents ? '5-hour soft limit: no new agents' : boost ? 'boost: spend the week on Marxy' : 'final sweep: spend what is left before the 20:00 reset' };
+  if (headroom <= 0) { if (!always) return refuse('weekly reserve', out); out.noNewAgents = true; }
+  return { ...out, allowancePct: always && headroom <= 0 ? null : round1(headroom), allowed: true, reason: out.noNewAgents ? '5-hour soft limit: no new agents' : boost ? 'boost: spend the week on Marxy' : 'final sweep: spend what is left before the 20:00 reset' };
 }
 
 export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profile = 'night' }) {
@@ -128,8 +130,8 @@ export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profi
   const refuse = (reason, base = out) => ({ ...base, allowed: false, reason });
   const l = localParts(now, policy.tz);
   const fsw = prof?.always ? null : policy.finalSweep, b = policy.boost;
-  const boost = b && !prof?.always && profile !== 'research-now' && now >= new Date(b.starts) && now < new Date(b.ends) ? b : null;
-  if (boost || (fsw && l.weekday === fsw.weekday && l.hour >= fsw.from && l.hour < fsw.until)) return decideFinal({ now, l, usage, policy, out, refuse, boost });
+  const boost = b && profile !== 'research-now' && now >= new Date(b.starts) && now < new Date(b.ends) ? b : null;
+  if (boost || (fsw && l.weekday === fsw.weekday && l.hour >= fsw.from && l.hour < fsw.until)) return decideFinal({ now, l, usage, policy, out, refuse, boost, prof });
   if (!prof?.ignoreWindow && l.hour >= policy.ownerWindow.start && l.hour < policy.ownerWindow.end) return refuse('owner window');
 
   // The owner's day starts at 14:00, and a 5-hour block running into it would eat their budget.

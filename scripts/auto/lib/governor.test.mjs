@@ -231,3 +231,15 @@ test('boost: any hour, a flat 2% reserve, 80 soft and 90 hard, until the end of 
   assert.equal(at('2026-12-09T23:59:00', usage()).boost, undefined);
   assert.equal(at('2026-12-10T16:00:00', usage(), 'research-now').boost, undefined);
 });
+
+test('boost: a now run takes the boost lines and is never refused', () => {
+  const at = (s, u) => decide({ now: la(s), usage: u, profile: 'now' });
+  const d = at('2026-12-12T03:00:00', usage({ five: 65, weekly: 60 }));
+  assert.deepEqual([d.allowed, d.boost, d.noNewAgents, d.allowancePct, d.stopAt], [true, true, false, 38, iso('2026-12-12T08:00:00')]);
+  assert.equal(at('2026-12-12T03:00:00', usage({ five: 80 })).noNewAgents, true);
+  const hard = at('2026-12-12T03:00:00', usage({ five: 95 }));
+  assert.deepEqual([hard.allowed, hard.noNewAgents], [true, true]);
+  assert.deepEqual([at('2026-12-12T03:00:00', null).allowed, at('2026-12-12T03:00:00', usage({ weekly: 99 })).allowed], [true, true]);
+  // Outside the boost a now run still always starts.
+  assert.equal(decide({ now: la('2026-12-17T15:00:00'), usage: usage({ five: 95 }), profile: 'now' }).allowed, true);
+});
