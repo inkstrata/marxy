@@ -45,6 +45,14 @@ export interface BlockCache {
   invalidate(): void;
   /** Stops a warm in flight; entries kept. */
   cancel(): void;
+  /**
+   * Starts watching the page: a change inside a block (lines hidden or shown in place, a piece filtered as it arrives, a
+   * transcript's fold) marks that block, and its text is read again at the next walk, kept when it reads the same (a typesetter
+   * pass changes the nodes and not the text). Whatever changes a block's DOM is covered, signalled or not.
+   */
+  watch(): void;
+  /** Stops watching; what was marked is dropped with the entries. */
+  unwatch(): void;
 }
 
 export interface BlockCacheOptions {
@@ -82,6 +90,10 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
   let version = 0;
   let memo: { readonly version: number; readonly blocks: readonly Block[]; readonly index: BlockTextIndex } | null = null;
   let warming = 0;
+  /** Blocks whose DOM changed since their entry was made: read again at the next walk. */
+  const dirty = new Set<Block>();
+  let observer: MutationObserver | null = null;
+  const WATCHED: MutationObserverInit = { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'aria-hidden'] };
 
   function entry(block: Block): string {
     let text = entries.get(block);
@@ -101,6 +113,18 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
   }
 
   function walk(): Walked {
+    const pending = pendingBlocks(article);
+    if (observer && pending) observer.observe(pending, WATCHED);
+    for (const block of dirty) {
+      const old = entries.get(block);
+      if (old === undefined) continue;
+      const now = blockText(block);
+      if (now !== old) {
+        entries.set(block, now);
+        version += 1;
+      }
+    }
+    dirty.clear();
     const blocks = blocksOf(article);
     const texts = blocks.map(entry);
     // The joined text is kept while nothing changed; the nodes below are read again for every walk, because the
@@ -165,7 +189,28 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
         { lane: 'background', stale: () => warming !== mine },
       );
     },
+    watch() {
+      if (observer) return;
+      observer = new MutationObserver((records) => {
+        const pending = pendingBlocks(article);
+        for (const record of records) {
+          let node: Node | null = record.target;
+          if (node === article || node === pending) continue;
+          while (node !== null && node.parentNode !== article && node.parentNode !== pending) node = node.parentNode;
+          if (node !== null) dirty.add(node as Block);
+        }
+      });
+      observer.observe(article, WATCHED);
+      const pending = pendingBlocks(article);
+      if (pending) observer.observe(pending, WATCHED);
+    },
+    unwatch() {
+      observer?.disconnect();
+      observer = null;
+      dirty.clear();
+    },
     invalidate() {
+      dirty.clear();
       warming += 1;
       entries = new WeakMap();
       version += 1;

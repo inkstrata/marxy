@@ -706,6 +706,29 @@ test('find open before the level changes counts the next query on the lines now 
     await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 3 · 900 more in hidden lines', null, { timeout: 15_000 });
   }));
 
+test('find open while a hidden run is clicked open counts the lines it shows, in a piece far from the view', () =>
+  withPage(async (page) => {
+    const errors = Array.from({ length: 3 }, (_, i) => `2026-10-12T09:00:0${i}.000Z ERROR boom     zeta ${i}\n`).join('');
+    const infos = Array.from({ length: 900 }, (_, i) => `2026-10-12T09:01:00.000Z INFO  tick     zeta ${i}\n`).join('');
+    await bootTwoPanes(page, { files: { ...files, '/r/long.log': errors + infos }, open: ['/r/long.log'] });
+    await coloured(page);
+    const key = await modifier(page);
+    await page.keyboard.press(`${key}+KeyF`);
+    await typeQuery(page, 'zeta');
+    await chooseLevel(page, 'warn');
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 3 · 900 more in hidden lines', null, { timeout: 15_000 });
+    // The last run, in the last piece: nothing near the view reads it.
+    const run = page.locator('.marxy-log-hidden-run').last();
+    await run.scrollIntoViewIfNeeded();
+    const opened = Number(await run.getAttribute('data-marxy-log-hidden'));
+    assert.ok(opened > 0);
+    await run.click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.keyboard.press(`${key}+KeyA`);
+    await page.keyboard.type('zeta');
+    await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${3 + opened} · ${900 - opened} more in hidden lines`, { timeout: 15_000 });
+  }));
+
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
   withPage(async (page) => {
     const frames = Array.from({ length: 2500 }, (_, i) => `    at frame${i} (src/deep.ts:${i}:1)\n`).join('');

@@ -816,6 +816,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
           recountSoon();
         });
         // The text of every block is read in slices now, so the first query finds it kept.
+        blocks.watch();
         void blocks.warm();
         if (query.length > 0) run({ keep: false });
         // A long document mounts its last blocks at idle: once it is all in, match again, holding the
@@ -841,6 +842,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       textTimer = null;
       clearMatches();
       dropRanges();
+      blocks.unwatch();
       blocks.invalidate();
       watchView(false);
       inViewer?.clear();
