@@ -350,7 +350,7 @@ Folders under `apps/desktop/src/`:
 
 1. `packages/core/src/contracts/ast.ts`: the tree and its byte ranges.
 2. `packages/core/src/buffer/buffer.ts`: bytes, `splice`, folding editor text back.
-3. `apps/desktop/src/document/open.ts`: what happens when a file opens.
+3. `apps/desktop/src/document/open.ts`: what happens when a file opens. `createOpenPath` makes one state object (`open-state.ts`) and the modules beside it, each a factory over that shared context: `open-read.ts` (the read and the first page), `open-kind.ts` (what a file is), `open-finish.ts` (after first screens, the watch), `open-viewer.ts` (a file a viewer shows), `open-store.ts` (the store and warm stores), `open-save.ts` (title, fold, save), `open-parse.ts` and `open-boot.ts` (the launch).
 4. `apps/desktop/src/document/store.ts`: every change to a document.
 5. `apps/desktop/src/view/rendered-view.ts`: Read's page and mode switching.
 6. `apps/desktop/src/commands/index.ts` and `registry.ts`: the commands and their keys.
