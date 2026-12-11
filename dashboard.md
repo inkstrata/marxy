@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 10, 21:00 PT. Week of 2026-12-04.
+Updated Dec 10, 21:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261210-0030: queue 0 unstarted, ready rows 12, hunt yield n/a, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-10**
+- #906 docs(work): the explorer: fifteen concepts, the owner's rulings and a build plan
 - #898 ci: a nightly red only for a real red, and a hung aesthetics render capped
 - #904 feat(kits): the tray and a file's reply as pages in a tab, the Side from a page, Export's notes feed
 - #905 Owner's Marxy boost, 10-15 Dec: uncapped weekly, 90% 5-hour line
@@ -83,17 +84,16 @@ none
 - #869 fix(find): a typed space matches a line break in the page text
 
 ## Waiting for you
-- PR #906 docs(work): the explorer, fifteen concepts and a first synt...: labelled hold
 - PR #892 feat(auto): a now run always starts: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
-- R23 The explorer's nine decisions: where it sits (the folder page rebuilt in columns, as Places' page),...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
+- R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 3h ago
-- windows: ok, verify failed, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- main CI: in_progress, 3m ago
+- windows: ok, verify failed, 16h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 8h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
