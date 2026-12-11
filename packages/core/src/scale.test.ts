@@ -14,6 +14,7 @@ import { lfParseOf } from './parse/lf-copy.ts';
 import { parseMarkdown } from './parse/parse.ts';
 import { reparseMarkdown } from './parse/reparse.ts';
 import { BLOCKS } from './parse/testing/structured.ts';
+import { indexJson, jsonExpand } from './reading/json-index.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
 import { byteScale, parseScale } from './scale/record.ts';
@@ -210,6 +211,39 @@ test('a model with many blocks takes block splices and lazy sums in time that gr
     m.splice(m.count >> 1, 1, [{ kind: 'paragraph', bytes: 90 }]);
     return m.startByte(m.count) + m.indexAtByte(m.byteLength >> 1);
   }, { small: SMALL * 4, runs }));
+});
+
+const JSON_SHAPES: Record<string, (bytes: number) => string> = {
+  records: (b) => `[${fill(b, (i) => `${i ? ',' : ''}{"id":${i},"name":"${words(i, 3)}","v":[${i},${i * 2}],"ok":true,"n":null}`)}]`,
+  'wide map': (b) => `{${fill(b, (i) => `${i ? ',' : ''}"key${i}":${i}`)}}`,
+  'long strings': (b) => `[${fill(b, (i) => `${i ? ',' : ''}"${words(i, 400)}\\n"`)}]`,
+  nested: (b) => `[${fill(b, (i) => `${i ? ',' : ''}{"a":{"b":{"c":[${i},{"d":"${words(i, 2)}"}]}}}`)}]`,
+};
+
+for (const [shape, make] of Object.entries(JSON_SHAPES)) {
+  test(`the JSON node index (${shape}) grows with the file`, () => {
+    holds(`indexJson ${shape}`, (runs) => growth((n) => enc(make(n)), (bytes) => indexJson(bytes), { small: SMALL * 4, runs }));
+  });
+}
+
+test('expanding a window of the root late in the file costs the window, not its position', () => {
+  const make = (n: number) => ({ ix: indexJson(enc(JSON_SHAPES.records!(n))) });
+  holds('jsonExpand late window', (runs) => growth(make, ({ ix }) => jsonExpand(ix, 0, { from: ix.size[0]! - 200, limit: 200 }), { small: SMALL * 4, runs }));
+});
+
+test('the last window of a long list costs about what the first does', () => {
+  // A growth bound cannot see a walk from the start (linear in the position); the two windows side by side can.
+  const ix = indexJson(enc(`[${'1,'.repeat(499_999)}1]`));
+  const total = ix.size[0]!;
+  const best = (from: number): number => Math.min(...[0, 1, 2, 3, 4].map(() => cpuMsPerRun(() => jsonExpand(ix, 0, { from, limit: 100 }))));
+  const first = best(0);
+  const last = best(total - 100);
+  assert.ok(last < Math.max(first * 5, 0.05), `first window ${first.toFixed(4)} ms, last ${last.toFixed(4)} ms of ${total} entries`);
+});
+
+test('expanding a window of the root costs the window, not the file', () => {
+  const make = (n: number) => indexJson(enc(JSON_SHAPES.records!(n)));
+  holds('jsonExpand window', (runs) => growth(make, (ix) => jsonExpand(ix, 0, { limit: 200 }), { small: SMALL * 4, runs }));
 });
 
 const READINGS: Record<string, (bytes: number) => string> = {
