@@ -272,11 +272,14 @@
       "layout-in-loop": 1,
       "line-split": 1
     },
+    "apps/desktop/src/viewers/archive-page.ts": {
+      "spread-call": 1
+    },
     "apps/desktop/src/viewers/archive-reveal.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/viewers/archive.ts": {
-      "spread-call": 2
+    "apps/desktop/src/viewers/archive-rows.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/viewers/book.ts": {
       "layout-in-loop": 1

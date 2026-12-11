@@ -9,8 +9,8 @@ import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
 import { el, factRow } from '../frame/dom.ts';
 import { setMarked, spokenText } from '../frame/model/metadata-marks.ts';
 import type { CardDef } from '../frame/cards/types.ts';
+import { n2 } from './archive-state.ts';
 
-const n2 = (n: number): string => n.toLocaleString('en-GB');
 
 export interface ArchiveCardsDeps {
   readonly listing: ArchiveListing;
