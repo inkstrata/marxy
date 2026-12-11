@@ -729,8 +729,8 @@ test('find open while a hidden run is clicked open counts the lines it shows, in
       const { collectText } = await import('/src/find/walk.ts');
       return (collectText(document.getElementById('doc')).pieces.join('').match(/zeta/g) ?? []).length;
     });
-    assert.ok(shown > 3 && shown < 903, `the click showed some of the lines: ${shown}`);
-    await page.waitForFunction((n) => document.querySelector('.marxy-find-count')?.textContent === n, `1 of ${shown} · ${903 - shown} more in hidden lines`, { timeout: 15_000 });
+    assert.equal(shown, 903, 'the one run covers the whole log, and the click shows all of it');
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 903', null, { timeout: 15_000 });
   }));
 
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
