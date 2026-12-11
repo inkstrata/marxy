@@ -11,8 +11,8 @@ puts them side by side.
 > as Finder's do), files are read when the cursor rests on them (the rule of reading only when asked was "too
 > restrictive"), and Atlas becomes a kit of its own. The owner may refine the column page further. Each ruling
 > follows its question in section 8; R23's nine are ruled with it (`../2026-12-08-explorer/`, section 8). The build
-> is tracker rows F34 (shell), F35 (column page), F36 (glance), F37 (Atlas) and F38 (later verbs). The text below
-> is kept as it was written.
+> is planned in `../2026-12-10-explorer-plan/`: tracker rows F34 to F43, F38 the later verbs. Atlas, which the
+> owner then said needs more work, waits on a design pass (R25). The text below is kept as it was written.
 
 ## Bottom line
 
@@ -343,7 +343,7 @@ Each is a switch on the sheet's last page. The recommended answer is first.
 - [x] **8. Siblings in the Foot, once a file is open.** Yes; or no.
       **Later** (F38).
 - [x] **9. Weigh a folder (Atlas).** Later, as a verb you ask for; or in the first build; or no.
-      **A kit of its own** (F37): a rail button, the map on the Page, ranked rows in the Drawer, and *Weigh this folder* from the explorer. It weighs only when asked, keeps the weights with their date, shows them as stale next time, and *Reweigh* refreshes.
+      **A kit of its own**, after a design pass (R25): a rail button, the map on the Page, ranked rows in the Drawer, and *Weigh this folder* from the explorer. It weighs only when asked, keeps the weights with their date, shows them as stale next time, and *Reweigh* refreshes.
 - [x] **10. Set two folders side by side (Commander).** Later, as a verb; or no.
       **Later, as a verb** (F38).
 - [x] **11. "Any device".** Each device reads its own disk; or devices also read each other (Fleet).

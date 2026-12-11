@@ -237,7 +237,8 @@ rows in the page stay under a fixed count).
 > **Ruled on 2026-12-10**, with the fifteen concepts (`../2026-12-10-explorer-concepts/`, its rulings): every
 > recommended answer here stands but two. *Reading a file*: a file is read when the cursor rests on it, as Finder
 > does (the rule below was "too restrictive"), never a file kept online only. *The old folder page*: replaced by
-> the columns, with a table view of the same folder to sort by. The build is tracker rows F34 to F37.
+> the columns, with a table view of the same folder to sort by. The build is planned in
+> `../2026-12-10-explorer-plan/`.
 
 - [ ] **Where it sits.** The folder page, rebuilt in columns, as Places' page (recommended); or a kit of its own,
       *Files*, with a button in the rail.
