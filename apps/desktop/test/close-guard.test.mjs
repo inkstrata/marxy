@@ -6,14 +6,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -52,7 +48,7 @@ const B = '/d/b.md';
 const b64 = (s) => Buffer.from(s).toString('base64');
 
 async function withPage(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -87,7 +83,7 @@ async function makeDirty(page) {
     document.querySelector('#doc input[type=checkbox]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   });
   await page.waitForFunction(() => window.marxyDocumentEdit().dirty === true);
-  await page.waitForTimeout(150);
+  await idle(page);
 }
 
 test('closing a clean document confirms at once and shows nothing', () =>
@@ -183,11 +179,11 @@ test('opening another document over unsaved edits asks first; Dismiss keeps the 
     await makeDirty(page);
     const before = await page.evaluate(() => [...window.__boot.handle.openDocument().buffer.bytes].join());
     await page.evaluate((p) => window.__boot.handle.open(p), B);
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await openPath(page), A, 'nothing was opened');
     assert.deepEqual(await noticeButtons(page), ['Save and open', 'Open without saving', 'Dismiss']);
     await clickButton(page, 'Dismiss');
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await openPath(page), A);
     assert.equal(await page.evaluate(() => [...window.__boot.handle.openDocument().buffer.bytes].join()), before);
     assert.equal(await page.evaluate(() => window.marxyDocumentEdit().dirty), true);

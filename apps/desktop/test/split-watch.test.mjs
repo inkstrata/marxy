@@ -12,6 +12,7 @@ import {
   appWrites, assert, disk, editorText, files, focusPane, liveWatches, outside, paths, readsOf, storeText, test, texts,
   toSource, typeAtLineEnd, watchCalls, withPanes,
 } from './support/split-same.mjs';
+import { idle } from './support/kit.mjs';
 
 after(() => closeHarness());
 
@@ -128,11 +129,11 @@ test('recorded P4: after an outside write, a save from the other pane does not w
     await typeAtLineEnd(page, 1, 1, 'Qz');
     const elsewhere = '# Elsewhere\n\nWritten by another program.\n';
     await outside(page, '/r/A.md', elsewhere);
-    await page.waitForTimeout(500);
+    await idle(page);
     // The typed text is kept, and the file on disk is the other program's still: a save is refused.
     assert.ok((await editorText(page, 1)).startsWith('# AlphaQz\n'));
     await page.keyboard.press(`${mod}+s`);
-    await page.waitForTimeout(500);
+    await idle(page);
     assert.ok((await disk(page, '/r/A.md')) === elsewhere, 'the other program\'s write is still on disk');
     assert.deepEqual((await appWrites(page)).map((w) => w.path), [], 'nothing was written');
     assert.ok((await editorText(page, 1)).startsWith('# AlphaQz\n'), 'the typing is still in the editor');
@@ -147,10 +148,10 @@ test('recorded P4, from Rendered: the focused Rendered pane\'s save is refused t
     await typeAtLineEnd(page, 1, 1, 'Qz');
     const elsewhere = '# Elsewhere\n\nWritten by another program.\n';
     await outside(page, '/r/A.md', elsewhere);
-    await page.waitForTimeout(500);
+    await idle(page);
     await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().panes[0]));
     await page.keyboard.press(`${mod}+s`);
-    await page.waitForTimeout(500);
+    await idle(page);
     assert.ok((await disk(page, '/r/A.md')) === elsewhere, 'the other program\'s write is still on disk');
     assert.deepEqual((await appWrites(page)).map((w) => w.path), [], 'nothing was written');
     const all = [...(await texts(page, 0)), ...(await texts(page, 1))].join(' | ');
@@ -170,7 +171,7 @@ test('recorded P5: a rename on disk keeps both panes on one store at the new pat
       h.shell.emit([{ kind: 'renamed', path: '/r/A.md', to: '/r/A2.md' }]);
     }, files['/r/A.md']);
     await page.waitForFunction(() => window.__marxyHandle.panes().panes.every((p) => p.path() === '/r/A2.md'));
-    await page.waitForTimeout(400);
+    await idle(page);
     const state = await page.evaluate(() => {
       const [a, b] = window.__marxyHandle.panes().panes;
       return { paths: [a.path(), b.path()], same: a.view.store() === b.view.store() };
@@ -191,7 +192,7 @@ test('recorded P5, clean: a rename on disk takes both panes to the new path on o
       h.shell.emit([{ kind: 'renamed', path: '/r/A.md', to: '/r/A2.md' }]);
     }, files['/r/A.md']);
     await page.waitForFunction(() => window.__marxyHandle.panes().panes.every((p) => p.path() === '/r/A2.md'));
-    await page.waitForTimeout(300);
+    await idle(page);
     const same = await page.evaluate(() => {
       const [a, b] = window.__marxyHandle.panes().panes;
       return a.view.store() === b.view.store();
@@ -251,7 +252,7 @@ test('recorded: unsaved is read across every pane of the document: a save from t
     // The left pane takes the focus. Its own text is in the store; the right pane's is not.
     await focusPane(page, 0);
     await page.keyboard.press(`${mod}+s`);
-    await page.waitForTimeout(400);
+    await idle(page);
     assert.deepEqual((await appWrites(page)).map((w) => w.path), [], 'a save would say "saved" while the right pane\'s typing is not on disk');
     assert.ok((await editorText(page, 1)).startsWith('# AlphaY\n'), 'the right pane keeps its text');
     const title = await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'setTitle').at(-1)?.args[0]);
@@ -286,7 +287,7 @@ test('unsaved edits survive the file being deleted and written again, and the ch
     assert.ok((await editorText(page, 0)).startsWith('# AlphaQz\n'), 'and in the editor');
     assert.equal(await disk(page, '/r/A.md'), THEIRS, 'the other program\'s file is not written over');
     await page.keyboard.press(`${mod}+s`);
-    await page.waitForTimeout(400);
+    await idle(page);
     assert.equal(await disk(page, '/r/A.md'), THEIRS, 'a save is refused');
     assert.deepEqual((await appWrites(page)).map((w) => w.path), [], 'nothing was written');
   });

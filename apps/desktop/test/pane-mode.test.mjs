@@ -4,17 +4,11 @@
 // in a Source pane is never lost to what the other pane does. Booted on the shipped skeleton and CSS
 // (test/support/two-pane.mjs), over the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has ` +
@@ -31,7 +25,7 @@ const files = {
 };
 
 async function withPanes(open, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
     await bootTwoPanes(page, { files, open });
@@ -92,7 +86,7 @@ test('Mod+E with the right pane focused makes only the right pane Source; the bo
       const now = await page.evaluate(() => window.__marxyHandle.panes().panes[0].article.innerHTML);
       if (now === html) break;
       html = now;
-      await page.waitForTimeout(250);
+      await idle(page);
     }
     // The left pane scrolled away from the top, so "untouched" means something.
     await page.evaluate(() => {
@@ -260,7 +254,7 @@ test('the same file twice: a reload from disk keeps the Source pane\'s typed tex
       h.shell.emit([{ kind: 'modified', path: '/r/A.md' }]);
     }, elsewhere);
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readFile' || c.method === 'peekFile').length > 0);
-    await page.waitForTimeout(400);
+    await idle(page);
     // The watch asks every view of the store before it reloads: the typed text is an unsaved edit the store
     // cannot see, so the outside write is not adopted (and the stale-write guard stays on what was read).
     assert.ok((await editorText(page, 1)).startsWith('# AlphaQz\n'), 'the typed text is still in the editor');
@@ -419,7 +413,7 @@ test('a fold from the other pane meets Source text of this pane\'s own not yet f
     assert.equal(await storeText(page, 0), folded);
     await page.keyboard.press(`${mod}+Alt+ArrowRight`);
     await page.keyboard.press(`${mod}+e`);
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[1].view.mode), 'source');
     assert.equal(await storeText(page, 0), folded);
     assert.ok((await editorText(page, 1)).startsWith('# AlphaY\n'));
@@ -449,7 +443,7 @@ test('held apart, "Save and open" stops: it never writes the other pane\'s versi
     const answer = page.locator('.marxy-notice button', { hasText: 'Save and open' });
     await answer.waitFor();
     await answer.click();
-    await page.waitForTimeout(400);
+    await idle(page);
     assert.equal(await writes(), 0, 'nothing was written: the store holds only the other pane\'s text');
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[1].path()), '/r/A.md');
     assert.equal(await editorText(page, 1), heldText);
@@ -480,7 +474,7 @@ async function openOverUnfolded(page, mod, file, rightEdits, leftEdits) {
   for (const [line, typed] of leftEdits) await typeAtLineEnd(page, 0, line, typed);
   await page.keyboard.press(`${mod}+Alt+ArrowRight`);
   await page.keyboard.press(`${mod}+Alt+ArrowLeft`);
-  await page.waitForTimeout(200);
+  await idle(page);
 }
 
 async function typeAtLineEnd(page, slot, line, typed) {

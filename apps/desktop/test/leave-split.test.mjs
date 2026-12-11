@@ -2,17 +2,11 @@
 // memory shell in WebKit, driven by the real chords. There is no toolbar Read/Split/Source control: Split is
 // Mod+2 (or the palette), and each pane's head has its own Read / Source switch, which must agree with its pane.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) => `${word} runs long enough to wrap across several lines of the column, so the page has real paragraphs. `;
 const files = {
@@ -52,7 +46,7 @@ async function boot(browser, { data = {}, open = '/r/A.md' } = {}) {
 }
 
 async function withPage(fn, opts) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser, opts);
     const mod = (await page.evaluate(() => navigator.platform.toUpperCase().includes('MAC'))) ? 'Meta' : 'Control';
@@ -173,13 +167,13 @@ test('Source text typed in the closing pane is folded into the survivor, nothing
 test('the reading place survives leaving Split', async () => {
   await withPage(async (page) => {
     await page.evaluate(() => window.scrollTo(0, 1800));
-    await page.waitForTimeout(300);
+    await idle(page);
     await goSplit(page);
     const before = await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.position().byteOffset);
     assert.ok(before > 200, `scrolled: ${before}`);
     await press(page, 'Read');
     await settled(page, 1, 'rendered');
-    await page.waitForTimeout(400);
+    await idle(page);
     const after = await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.position().byteOffset);
     assert.ok(Math.abs(after - before) < 600, `place ${before} became ${after}`);
   });
@@ -189,7 +183,7 @@ test('two different documents are never closed by Read, Source or Split: the not
   await withPage(async (page, mod) => {
     await page.evaluate(() => window.__marxyHandle.panes().openIn('other', '/r/B.md'));
     await page.keyboard.press(`${mod}+2`);
-    await page.waitForTimeout(400);
+    await idle(page);
     let s = await state(page);
     assert.deepEqual(s.paths, ['/r/A.md', '/r/B.md']);
     const notice = await page.evaluate(() => document.body.textContent.includes('Split shows one document twice'));
@@ -209,7 +203,7 @@ test('quitting after leaving Split relaunches with one pane (the stuck layout)',
     await goSplit(page);
     await press(page, 'Read');
     await settled(page, 1, 'rendered');
-    await page.waitForTimeout(600);
+    await idle(page);
     await page.evaluate(() => window.__marxyHandle.shell.quit(0));
     const saved = await layout(page);
     assert.equal(JSON.parse(saved).columns.length, 1, saved);

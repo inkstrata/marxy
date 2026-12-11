@@ -5,17 +5,11 @@
 // Settings is a branch of the drawer (src/settings/settings.ts): one scroll of groups, a category each, under a
 // search field, beside the page rather than over it, and its notices are the app's own. `category` reads one group.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
-import { idle, openBrowser } from './support/kit.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) => `${word} runs long enough to wrap across several lines of the column, so the page is tall enough to scroll. `;
 const files = {
@@ -212,7 +206,9 @@ test('a changed value carries the dot already in the file: size = 22 is changed,
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /Reset Text size/.test(n.textContent)));
     assert.equal(await config(page), CONFIG.replace('size = 22   # my eyes\n', ''));
     assert.ok((await pillTexts(page)).some((t) => /Reset Text size/.test(t)));
-    await page.click('.marxy-notice .marxy-notice-action');
+    // The notice is redrawn as the file reloads; press its button once it holds still, not while it is replaced.
+    await idle(page);
+    await page.locator('.marxy-notice .marxy-notice-action').click();
     await configBecomes(page, CONFIG);
     assert.equal(await config(page), CONFIG, 'Undo puts the line back exactly, its comment included');
   });
