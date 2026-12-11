@@ -368,7 +368,7 @@
     "packages/core/src/office/markdown.ts": {
       "line-split": 2
     },
-    "packages/core/src/office/rtf.ts": {
+    "packages/core/src/office/rtf-scan.ts": {
       "spread-call": 3
     },
     "packages/core/src/office/slides.ts": {
