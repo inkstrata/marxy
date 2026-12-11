@@ -2,12 +2,11 @@
 // the window's tab row that says what the cap closed, has a door to every tab, keeps the current tab in view and is
 // worked from the keys; focus rings on the page's stops; what is pressed or a field in forced colours; and Escape and Tab between the left section's panel and the page. Playwright WebKit.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { drawerShows, panelHero, panelRows, rowOf, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const HANDOFF = '/r/handoff.md';
 const FILES = {
@@ -61,7 +60,7 @@ test('a narrow window keeps tab names legible in the one row', async () => {
       await openHere(page, '/r/auth-refactor-handoff.md');
       await page.evaluate(() => window.__marxyHandle.panes().openIn(1, '/r/tide-table.txt'));
       await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length === 4);
-      await page.waitForTimeout(400);
+      await elapsed(page, 400);
       const got = await page.evaluate(() => {
         const bar = document.querySelector('.marxy-tabbar');
         const row = bar.querySelector('.marxy-tabs').getBoundingClientRect();

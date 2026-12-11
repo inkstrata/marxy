@@ -3,23 +3,17 @@
 // scope, so each open route (the launch, the restored layout, an open from history, Save as, Compare) is seen to tell the
 // shell before it reads, and what the index reads is seen never to become served.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const doc = (word) => `# ${word}\n\n${word} is a short page with one paragraph of text.\n`;
 const WIDE = { width: 1470, height: 700 };
 
 async function withPage(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: WIDE });
     const base = await harnessBase();

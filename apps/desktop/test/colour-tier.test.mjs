@@ -3,12 +3,11 @@
 // colours what is in view, says so in the head and is kept in readings.json. A file on the full page is coloured and
 // its head is quiet. Playwright WebKit.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { howText, showPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const line = 'export function f(a) { return "s" + a * 2; } // a comment\n';
 const FILES = {
@@ -44,7 +43,7 @@ test('past 2 MB: plain text, said in the head and the Reading card; colour anywa
   await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
     await open(page, '/r/big.js');
     assert.deepEqual(await headSays(page), { text: 'Plain text · no colour past 2 MB', tier: true });
-    await page.waitForTimeout(1500);
+    await elapsed(page, 1500);
     assert.equal(await tokensInView(page), 0, 'no colour');
     await showPanel(page, 'metadata');
     await page.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-how .marxy-tiers'));
@@ -60,7 +59,7 @@ test('past 2 MB: plain text, said in the head and the Reading card; colour anywa
     // Written a moment after the choice (an async predicate never waits in waitForFunction, so this polls).
     let kept = null;
     for (let i = 0; i < 40 && !(kept ?? []).includes('/r/big.js'); i++) {
-      await page.waitForTimeout(150);
+      await elapsed(page, 150);
       kept = await page.evaluate(async () => {
         try {
           return JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.readFile('/data/readings.json'))).colour ?? [];

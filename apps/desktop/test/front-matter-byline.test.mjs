@@ -5,12 +5,11 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const fixture = readFileSync(new URL('../../../fixtures/corpus/33-article-byline.md', import.meta.url), 'utf8');
 const front = fixture.slice(0, fixture.indexOf('\n---\n') + 5);
@@ -184,7 +183,7 @@ test('an edit anywhere keeps the title first and the byline under it, its ranges
         ({ A, title }) => document.querySelector(`${A} > h1`)?.textContent === title,
         { A, title: /^# (.*)$/m.exec(next)[1] },
       );
-      await page.waitForTimeout(300);
+      await elapsed(page, 300);
       const t = await top(page);
       const at = new TextEncoder().encode(next);
       assert.deepEqual(t.drawn.slice(0, 2), ['h1', 'dl']);

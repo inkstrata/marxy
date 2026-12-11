@@ -6,20 +6,16 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { updateRecord } from '../../../scripts/lib/perf-record.mjs';
 import { togglePin, recordOpen, emptySession, goBack, goForward } from '../src/palette/session.ts';
 import { paletteResults } from '../src/palette/search.ts';
 import { historyDirection } from '../src/palette/keys.ts';
+import { elapsed, frames, openBrowser, scrollSettled, skip } from './support/kit.mjs';
 
 const desktopRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = join(desktopRoot, '..', '..');
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const outDir = mkdtempSync(join(tmpdir(), 'marxy-palette-'));
@@ -140,7 +136,7 @@ nodeTest('empty query lists pinned paths before MRU (model)', () => {
 });
 
 test('bootApplication mounts dialog#marxy-palette; Mod+P summons input and list', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -172,7 +168,7 @@ test('bootApplication mounts dialog#marxy-palette; Mod+P summons input and list'
 });
 
 test('Mod+K and Mod+P open the Line and keep it open, Esc closes it; Mod+Shift+P opens it on commands and Mod+/ on the transforms, from Rendered and from Source', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -188,7 +184,7 @@ test('Mod+K and Mod+P open the Line and keep it open, Esc closes it; Mod+Shift+P
         rows: document.querySelectorAll('#marxy-palette .marxy-palette-row').length,
         mode: document.body.dataset.marxyMode,
       }));
-    const press = async (chord) => { await page.keyboard.press(chord); await page.waitForTimeout(50); };
+    const press = async (chord) => { await page.keyboard.press(chord); await frames(page, 3); };
 
     for (const where of ['rendered', 'source']) {
       if (where === 'source') {
@@ -203,7 +199,7 @@ test('Mod+K and Mod+P open the Line and keep it open, Esc closes it; Mod+Shift+P
         await press(chord);
         assert.equal((await state()).open, true, `${chord} again keeps the Line open in ${where}, its text selected`);
         await page.keyboard.press('Escape');
-        await page.waitForTimeout(50);
+        await frames(page, 3);
         assert.equal((await state()).open, false, `Escape closes it in ${where}`);
       }
       // Mod+Shift+P opens on every command; Mod+/ on the transforms.
@@ -227,7 +223,7 @@ test('Mod+K and Mod+P open the Line and keep it open, Esc closes it; Mod+Shift+P
 });
 
 test('the palette chords work from the find field and with a typed query open', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -241,7 +237,7 @@ test('the palette chords work from the find field and with a typed query open', 
         open: document.querySelector('#marxy-palette')?.open === true,
         query: document.querySelector('#marxy-palette .marxy-palette-query')?.value,
       }));
-    const press = async (chord) => { await page.keyboard.press(chord); await page.waitForTimeout(50); };
+    const press = async (chord) => { await page.keyboard.press(chord); await frames(page, 3); };
 
     // From inside the find field each chord still opens the palette.
     await press(`${mod}+KeyF`);
@@ -253,7 +249,7 @@ test('the palette chords work from the find field and with a typed query open', 
       assert.equal(opened.open, true, `${chord} opens from the find field`);
       assert.equal(opened.query, query, `${chord} opens on ${JSON.stringify(query)} from the find field`);
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(50);
+      await frames(page, 3);
       assert.equal((await state()).open, false);
     }
 
@@ -267,7 +263,7 @@ test('the palette chords work from the find field and with a typed query open', 
     await press(`${mod}+KeyK`);
     assert.equal((await state()).open, true);
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(50);
+    await frames(page, 3);
     assert.equal((await state()).open, false);
   } finally {
     await browser.close();
@@ -275,7 +271,7 @@ test('the palette chords work from the find field and with a typed query open', 
 });
 
 test('a row shows the kind its index entry recorded; the path decides only for an entry that records none', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -301,7 +297,7 @@ test('a row shows the kind its index entry recorded; the path decides only for a
 });
 
 test('Go lists the headings beside the files (no Tab to reach them); Enter on a heading scrolls to the reading line', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -336,7 +332,7 @@ test('Go lists the headings beside the files (no Tab to reach them); Enter on a 
         : Number.POSITIVE_INFINITY;
     });
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(250);
+    await scrollSettled(page, null, 15);
     const after = await page.evaluate(() => {
       const target = document.querySelector('#doc h2');
       const line = 0.4 * window.innerHeight;
@@ -355,7 +351,7 @@ test('Go lists the headings beside the files (no Tab to reach them); Enter on a 
 });
 
 test('Mod+. with no hit selected does not pin an empty path', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -396,7 +392,7 @@ nodeTest('Mod+[ / Mod+] map to history and the session stack walks back and forw
 });
 
 test('keystroke to rows painted p95 stays under 16 ms on a 20k index', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -470,7 +466,7 @@ async function commandRows(page, mod, query = '>') {
 const b64Doc = (text) => Buffer.from(text).toString('base64');
 
 test('with a document open, > lists Save with its key and Toggle line numbers in Source', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const mod = await bootCommands(page, { '/docs/readme.md': b64Doc(CMD_DOC) }, ['/docs/readme.md']);
@@ -487,7 +483,7 @@ test('with a document open, > lists Save with its key and Toggle line numbers in
 });
 
 test('> lists Revoke after a trust grant', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const docPath = '/docs/html.md';
@@ -506,7 +502,7 @@ test('> lists Revoke after a trust grant', async () => {
 });
 
 test('> lists Jump to source once a block is selected', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const mod = await bootCommands(page, { '/docs/readme.md': b64Doc(CMD_DOC) }, ['/docs/readme.md']);
@@ -521,7 +517,7 @@ test('> lists Jump to source once a block is selected', async () => {
 });
 
 test('with no document, > lists no Save and throws nothing', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const errors = [];
@@ -536,7 +532,7 @@ test('with no document, > lists no Save and throws nothing', async () => {
 });
 
 test('running Toggle line numbers in Source from the palette shows the gutter', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const mod = await bootCommands(page, { '/docs/readme.md': b64Doc(CMD_DOC) }, ['/docs/readme.md']);
@@ -554,7 +550,7 @@ test('running Toggle line numbers in Source from the palette shows the gutter', 
 });
 
 test('opening a hit in root /b makes /b current, and /b hits then sort first', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}test/palette-boot.html`);
@@ -577,7 +573,7 @@ test('opening a hit in root /b makes /b current, and /b hits then sort first', a
     assert.deepEqual(await keys(), ['/a/guide.md:doc', '/b/guide.md:doc']);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => window.__marxyPalette.session.currentRoot === '/b');
     assert.equal(await page.evaluate(() => window.__marxyPalette.session.currentRoot), '/b');
 
     await page.keyboard.press(`${mod}+KeyP`);
@@ -636,7 +632,7 @@ const changedSaid = (page) =>
   });
 
 test('the empty palette shows Pinned, Recent and Suggested in order, arrows skip labels, and an opened file moves to Recent; nothing says what changed', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await bootEmptyState(page);
@@ -741,7 +737,7 @@ test('the empty palette shows Pinned, Recent and Suggested in order, arrows skip
 });
 
 test('typed results show the age and the path, and no changed mark in a watched folder or elsewhere', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await bootEmptyState(page);
@@ -769,7 +765,7 @@ test('typed results show the age and the path, and no changed mark in a watched 
 });
 
 test('opening a file by any route puts it in Recent; a save from Marxy leaves the order alone and marks nothing', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await bootEmptyState(page);
@@ -812,7 +808,7 @@ test('opening a file by any route puts it in Recent; a save from Marxy leaves th
       const result = await h.save();
       if (result !== 'saved') throw new Error(`save said ${JSON.stringify(result)}`);
     });
-    await page.waitForTimeout(100);
+    await elapsed(page, 100);
     await summon();
     assert.deepEqual(await changedSaid(page), { marks: 0, words: false });
     assert.deepEqual(await page.evaluate(() => window.__marxyPalette.session.mru.slice()), order, 'a save leaves the MRU order alone');
@@ -822,7 +818,7 @@ test('opening a file by any route puts it in Recent; a save from Marxy leaves th
 });
 
 test('the empty list follows an index publish while the palette is open', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await bootEmptyState(page);
@@ -852,7 +848,7 @@ async function bootDocument(page, width = 1440, height = 900) {
 }
 
 test('the field has its scope word, prompt and Esc button; the first character picks the scope; order is field, list (the Line)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     const mod = await bootDocument(page);
@@ -913,7 +909,7 @@ test('the field has its scope word, prompt and Esc button; the first character p
 });
 
 test('> lists the commands under group headers that are not options; the arrows walk the rows only; a row is one 30 px line (the Line)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     const mod = await bootDocument(page);

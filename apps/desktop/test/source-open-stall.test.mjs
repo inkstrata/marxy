@@ -10,17 +10,11 @@
 // hold under 100 ms on the machine this was written on and the fault held it for 4,000 to 12,000, so the bound of 500 ms is
 // a slow runner's allowance and not room for a regression.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 /** The longest the main thread may be held at once after the first line, in milliseconds. */
 const HELD_MS = 500;
@@ -28,13 +22,13 @@ const HELD_MS = 500;
 test('a 2 MB Markdown file opened in Source never holds the page for long once its first line is up', async () => {
   const para = 'A paragraph of ordinary prose that fills a line of the file with words.\n\n';
   const big = `# Big\n\n${para.repeat(Math.ceil(2_000_000 / para.length))}\n#### Skips\n\n\`\`\`\nnever closed\n`;
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     await bootTwoPanes(page, { files: { '/r/big.md': big }, open: ['/r/big.md'], guard: true });
     await page.waitForFunction(() => window.__marxyHandle !== undefined);
     // The page is still being made in Rendered when Source is asked for: that is when the fault was worst.
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     const seen = await page.evaluate(async () => {
       const t0 = performance.now();
       const out = { text: null, longest: 0, at: 0, last: 0 };

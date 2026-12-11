@@ -1,17 +1,13 @@
 // Live reload through startApp and the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit as launchWebkitUntracked } from '../../../scripts/playwright-webkit.mjs';
 import { createServer } from './support/shared-vite.mjs';
 import { DISK_CHANGED_EDITS_KEPT, FILE_REMOVED_ON_DISK } from '../src/notices/disk.ts';
 import { fileURLToPath } from 'node:url';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 // CI lost 15-minute jobs to a test of this file that never returned. `page.evaluate` has no timeout of
 // its own, so a page promise that never settles waits forever. Each test now has a deadline that fails it by
 // name, and the browsers it launched are closed when it ends so a stuck evaluate is cancelled and the
@@ -19,7 +15,7 @@ const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_T
 const TEST_TIMEOUT_MS = 60_000;
 const launched = new Set();
 async function launchWebkit(...args) {
-  const browser = await launchWebkitUntracked(...args);
+  const browser = await openBrowser();
   launched.add(browser);
   return browser;
 }
@@ -386,7 +382,7 @@ test('a reload while the first mount is still filling does not set a formula twi
     await page.evaluate(() => window.__marxyHandle.contentComplete());
     const unset = () => document.querySelectorAll('#doc code.marxy-math:not([data-marxy-done="math"])').length;
     await page.waitForFunction(`(${unset})() === 0`, null, { timeout: 60000 });
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     const formulas = (p) => p.evaluate(() => [...document.querySelectorAll('#doc code.marxy-math')].map((el) => el.textContent));
     const got = await formulas(page);
     // The same document opened and left alone: what KaTeX makes of each formula once.
