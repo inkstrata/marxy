@@ -1,0 +1,4 @@
+CM TYPED x line
+MID {"path":"/demo/x.txt","dirty":false,"text":"x line\nsecond\n"}
+XSTORE false:"x line\nsecond\n"
+END {"path":"/demo/x.txt","notices":[],"tabs":["/demo/plans/pg16-upgrade-plan.md","/demo/x.txt"],"dialog":["GoescRecentPostgres 14 → 16 upgrade plandemo/plans/pg16-upgrade-plan.md3ySuggest"]}

@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/PGS/pgs01.verify.mjs"
+typed; field = on two EDITED
+after outside change: notes [ '6-7:Two.:on two' ] | field INPUT:on two EDITED | label undefined
+after Enter: notes [ '6-7:Two.:on two' ]
+status NoteKept the noteDismiss
+shots: page.waitForFunction: Timeout 10000ms exceeded.
+    at Module.default (D:\Dev\marxy-wt\hunt-08\work\runs\2026-12-10-hunt-08\probes\PGS\pgs01.verify.mjs:36:14)
+    at async main (D:\Dev\marxy-wt\hunt-08\apps\desktop\scripts\shots.mjs:216:5)
+    at async file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/scripts/shots.mjs:239:36
+[ELIFECYCLE] Command failed with exit code 1.
