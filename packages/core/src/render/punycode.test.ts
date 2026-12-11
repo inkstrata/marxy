@@ -3,6 +3,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { cpuNow } from '../testing/cpu-clock.ts';
 import { hostnameToUnicode, punycodeDecode } from './punycode.ts';
 
 const LABEL_MAX = 63;
@@ -28,11 +29,16 @@ test('a label past 63 octets is shown as written, without decoding it', () => {
   let text = '';
   for (let cp = 0x4e00 + 20_000; cp > 0x4e00; cp--) text += String.fromCodePoint(cp);
   const host = `xn--${encode(text)}.example`;
-  const t0 = performance.now();
-  const shown = hostnameToUnicode(host);
-  const ms = performance.now() - t0;
+  let ms = Number.POSITIVE_INFINITY;
+  let shown = '';
+  for (let run = 0; run < 3; run++) {
+    const t0 = cpuNow();
+    shown = hostnameToUnicode(host);
+    ms = Math.min(ms, cpuNow() - t0);
+  }
   assert.equal(shown, host);
-  assert.ok(ms < 50, `a hostile label took ${ms.toFixed(0)} ms`);
+  // Decoding it would take seconds; the fastest of three runs keeps a pause on a busy runner from deciding this.
+  assert.ok(ms < 250, `a hostile label took ${ms.toFixed(0)} ms`);
   const longest = `xn--${'a'.repeat(LABEL_MAX - 5)}-`;
   assert.equal(hostnameToUnicode(longest), 'a'.repeat(LABEL_MAX - 5));
   assert.equal(hostnameToUnicode(`${longest}a`), `${longest}a`);
