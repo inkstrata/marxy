@@ -27,21 +27,22 @@ export function renderCorpus(file) {
 
 const LOSS_RETRIES = 2;
 
-/** Whether an error says the browser, its context or the page went away under the call. */
-const browserLost = (error) => /has been closed|browser has disconnected|Target crashed|crashed/i.test(String(error?.message ?? error));
+/** Whether an error says the browser went away under the call. A page that crashed (`Target crashed`) is not that: it may be the typesetter's doing. */
+const browserLost = (error) => /has been closed|browser has disconnected|Browser closed/i.test(String(error?.message ?? error));
 
-async function retryIfClosed(fn) {
+/** Runs `fn`, again after a lost browser, and only when the browser is really gone, so a page the typesetter broke still fails. */
+async function retryIfLost(fn, isGone = () => true) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
     } catch (error) {
-      if (attempt >= LOSS_RETRIES || !browserLost(error)) throw error;
+      if (attempt >= LOSS_RETRIES || !browserLost(error) || !isGone()) throw error;
     }
   }
 }
 
 function launchWithRetry() {
-  return retryIfClosed(() => launchWebkit());
+  return retryIfLost(() => launchWebkit());
 }
 
 /** Starts the page server; `close()` when done. */
@@ -94,11 +95,16 @@ window.lineBox = parseFloat(getComputedStyle(doc).lineHeight); typeset.snapToGri
 </body></html>`);
     const load = async () => {
       const page = await (await liveBrowser()).newPage({ viewport: { width, height } });
-      await page.goto(origin + path);
-      await page.waitForFunction(() => window.harnessReady === true);
+      try {
+        await page.goto(origin + path);
+        await page.waitForFunction(() => window.harnessReady === true);
+      } catch (error) {
+        await page.close().catch(() => {});
+        throw error;
+      }
       return page;
     };
-    return retryIfClosed(load);
+    return retryIfLost(load, () => !browser.isConnected());
   }
 
   return {

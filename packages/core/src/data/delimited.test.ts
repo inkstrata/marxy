@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Node } from '../contracts/ast.ts';
-import { cpuNow } from '../testing/cpu-clock.ts';
+import { cpuMsPerRun } from '../testing/growth.ts';
 import { DERIVED_TABLE_INVARIANTS, type DerivedCell, type DerivedNode, type DerivedRow, type DerivedTable } from '../contracts/derived.ts';
 import {
   breaksIn,
@@ -404,19 +404,17 @@ test('breaksIn never searches past `to` (a CR scan to EOF made every slice cost 
   for (let i = 99; i < 5000; i += 100) bytes[i] = 0x0a;
   // Against one scan of the whole file, not a fixed number of milliseconds: a slice that searched to the end of the file
   // would cost as much as that scan, and both rise together on a busy runner.
+  // `cpuMsPerRun` repeats a run until the clock has moved well past its step, so a slice of microseconds is read in
+  // thousands of runs at once, not as 0 ms on a clock that moves in ticks.
   const fastest = (to: number): number => {
     let best = Number.POSITIVE_INFINITY;
-    for (let run = 0; run < 5; run++) {
-      const t0 = cpuNow();
-      breaksIn(bytes, 0, to);
-      best = Math.min(best, cpuNow() - t0);
-    }
+    for (let run = 0; run < 3; run++) best = Math.min(best, cpuMsPerRun(() => breaksIn(bytes, 0, to)));
     return best;
   };
   assert.equal(breaksIn(bytes, 0, 5000), 50);
   const slice = fastest(5000);
   const whole = fastest(bytes.length);
-  assert.ok(slice < Math.max(whole / 20, 5), `breaksIn(0, 5000) on 50 MB LF-only took ${slice.toFixed(2)} ms, the whole file ${whole.toFixed(2)} ms`);
+  assert.ok(slice < whole / 20, `breaksIn(0, 5000) on 50 MB LF-only took ${slice.toFixed(4)} ms, the whole file ${whole.toFixed(2)} ms`);
   const edge = new TextEncoder().encode('a\r\nb\rc\n\r');
   assert.equal(breaksIn(edge, 0, edge.length), 4);
   assert.equal(breaksIn(edge, 2, 5), 2);
