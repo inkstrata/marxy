@@ -4,12 +4,11 @@
 // state that goes when the file comes back; an empty file says so; a block takes its own direction and language.
 // Playwright WebKit over the memory shell.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { cardText, panelKvs, panelText, rowOf, showPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const open = (page, path) => page.evaluate((p) => window.__marxyHandle.open(p), path);
 /** Waits until the cards' head (Metadata's) says they are about file 
@@ -76,7 +75,7 @@ test('a wide table ends between two columns, fades at the side with more, and co
     // A table that fits is left as it is.
     await open(page, '/r/narrow.md');
     await page.waitForFunction(() => document.querySelector('.marxy-article h1')?.textContent === 'Wide' && document.querySelector('.marxy-article table')?.rows[0].cells.length === 3);
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await page.$('.marxy-article table[data-marxy-cut], .marxy-article table[data-marxy-more-cols]'), null);
   });
 });

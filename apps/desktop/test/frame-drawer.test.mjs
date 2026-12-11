@@ -3,12 +3,11 @@
 // lying over it, the fold and its peek, and Mod+Alt+B. These replace the retired sidebar and status bar tests.
 // Playwright WebKit.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { drawerShows, frameNow, savedFrame, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const DOC = '/r/plan.md';
 const FILES = {
@@ -193,7 +192,7 @@ test('Mod+Alt+B shows Metadata, and with Metadata shown sets the rail; the mode 
 });
 
 const peekNow = (page) => page.evaluate(() => document.body.getAttribute('data-marxy-peek'));
-const settle = (page, ms = 350) => page.waitForTimeout(ms);
+const settle = (page, ms = 350) => elapsed(page, ms);
 
 test('the edge peek is only for a folded frame at rest: not after an unfold, with a menu open, mid-drag, or once the pointer has left', async () => {
   await withFrame({ files: FILES, open: [DOC] }, async (page, { mod }) => {
@@ -272,7 +271,7 @@ test('in a short window the rail scrolls to its foot: Look and Settings stay rea
     // A wheel over the rail, as a hand would: a rail that clips does not move.
     await page.mouse.move(20, 200);
     await page.mouse.wheel(0, 600);
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     const at = await page.evaluate((sel) => {
       const b = document.querySelector(sel).getBoundingClientRect();
       return { x: b.left + b.width / 2, y: b.top + b.height / 2, bottom: b.bottom };

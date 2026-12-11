@@ -14,6 +14,7 @@ import { lfParseOf } from './parse/lf-copy.ts';
 import { parseMarkdown } from './parse/parse.ts';
 import { reparseMarkdown } from './parse/reparse.ts';
 import { BLOCKS } from './parse/testing/structured.ts';
+import { indexJson, jsonExpand } from './reading/json-index.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
 import { byteScale, parseScale } from './scale/record.ts';
@@ -61,12 +62,13 @@ const SMALL = 24 * 1024;
 const BOUND = 1.45;
 
 /**
- * Measures with one timed run of each size; a reading over the bound is measured again with three before it fails, so a
- * pause on a shared runner does not fail linear work, while work that really grows too fast fails both times.
+ * Measures with one timed run of each size; a reading over the bound is measured again with three, then seven, before it
+ * fails, so a pause on a shared runner does not fail linear work, while work that really grows too fast fails every time.
  */
 function holds(what: string, measure: (runs: number) => Growth): void {
   let g = measure(1);
   if (g.exponent >= BOUND) g = measure(3);
+  if (g.exponent >= BOUND) g = measure(7);
   assert.ok(g.exponent < BOUND, `${describeGrowth(what, g)}; the bound is ${BOUND}`);
 }
 
@@ -157,10 +159,39 @@ for (const [shape, make] of Object.entries({
   });
 }
 
+// The count over a parsed page takes a tenth of a millisecond at the small size, where cache and collection noise is a
+// large part of any ratio between sizes. So it is timed against a bare walk of the same tree, which meets the same noise:
+// the cost of the count per node of the walk must not grow with the page.
+const walkOnly = (doc: { children: readonly unknown[] }): number => {
+  let n = 0;
+  const stack: unknown[] = [...doc.children];
+  while (stack.length > 0) {
+    const node = stack.pop() as { children?: unknown };
+    n++;
+    if (Array.isArray(node.children)) for (const child of node.children) stack.push(child);
+  }
+  return n;
+};
+
 for (const shape of ['prose']) {
   test(`the scale record's parse facts (${shape}) grow with the page`, () => {
-    const make = (n: number) => parseMarkdown(enc(MARKDOWN[shape]!(n)), { file: 'big.md' });
-    holds(`parseScale ${shape}`, (runs) => growth(make, (doc) => parseScale(doc), { small: 1024 * 1024, runs }));
+    const small = parseMarkdown(enc(MARKDOWN[shape]!(1024 * 1024)), { file: 'big.md' });
+    const large = parseMarkdown(enc(MARKDOWN[shape]!(4 * 1024 * 1024)), { file: 'big.md' });
+    const perWalk = (doc: typeof small): number => {
+      let count = Number.POSITIVE_INFINITY;
+      let walk = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 5; i++) {
+        count = Math.min(count, cpuMsPerRun(() => parseScale(doc)));
+        walk = Math.min(walk, cpuMsPerRun(() => walkOnly(doc)));
+      }
+      return count / Math.max(walk, 0.01);
+    };
+    perWalk(small);
+    perWalk(large);
+    // Linear work keeps the ratio level (about 1); a pass over the page per part of it makes it 4 times as big at 4 times the size.
+    let growthOfRatio = Number.POSITIVE_INFINITY;
+    for (let attempt = 0; attempt < 3 && growthOfRatio >= 2; attempt++) growthOfRatio = perWalk(large) / perWalk(small);
+    assert.ok(growthOfRatio < 2, `parseScale ${shape}: its cost per walk of the tree grew ${growthOfRatio.toFixed(2)} times from 1 MB to 4 MB; the bound is 2`);
   });
 }
 
@@ -180,6 +211,39 @@ test('a model with many blocks takes block splices and lazy sums in time that gr
     m.splice(m.count >> 1, 1, [{ kind: 'paragraph', bytes: 90 }]);
     return m.startByte(m.count) + m.indexAtByte(m.byteLength >> 1);
   }, { small: SMALL * 4, runs }));
+});
+
+const JSON_SHAPES: Record<string, (bytes: number) => string> = {
+  records: (b) => `[${fill(b, (i) => `${i ? ',' : ''}{"id":${i},"name":"${words(i, 3)}","v":[${i},${i * 2}],"ok":true,"n":null}`)}]`,
+  'wide map': (b) => `{${fill(b, (i) => `${i ? ',' : ''}"key${i}":${i}`)}}`,
+  'long strings': (b) => `[${fill(b, (i) => `${i ? ',' : ''}"${words(i, 400)}\\n"`)}]`,
+  nested: (b) => `[${fill(b, (i) => `${i ? ',' : ''}{"a":{"b":{"c":[${i},{"d":"${words(i, 2)}"}]}}}`)}]`,
+};
+
+for (const [shape, make] of Object.entries(JSON_SHAPES)) {
+  test(`the JSON node index (${shape}) grows with the file`, () => {
+    holds(`indexJson ${shape}`, (runs) => growth((n) => enc(make(n)), (bytes) => indexJson(bytes), { small: SMALL * 4, runs }));
+  });
+}
+
+test('expanding a window of the root late in the file costs the window, not its position', () => {
+  const make = (n: number) => ({ ix: indexJson(enc(JSON_SHAPES.records!(n))) });
+  holds('jsonExpand late window', (runs) => growth(make, ({ ix }) => jsonExpand(ix, 0, { from: ix.size[0]! - 200, limit: 200 }), { small: SMALL * 4, runs }));
+});
+
+test('the last window of a long list costs about what the first does', () => {
+  // A growth bound cannot see a walk from the start (linear in the position); the two windows side by side can.
+  const ix = indexJson(enc(`[${'1,'.repeat(499_999)}1]`));
+  const total = ix.size[0]!;
+  const best = (from: number): number => Math.min(...[0, 1, 2, 3, 4].map(() => cpuMsPerRun(() => jsonExpand(ix, 0, { from, limit: 100 }))));
+  const first = best(0);
+  const last = best(total - 100);
+  assert.ok(last < Math.max(first * 5, 0.05), `first window ${first.toFixed(4)} ms, last ${last.toFixed(4)} ms of ${total} entries`);
+});
+
+test('expanding a window of the root costs the window, not the file', () => {
+  const make = (n: number) => indexJson(enc(JSON_SHAPES.records!(n)));
+  holds('jsonExpand window', (runs) => growth(make, (ix) => jsonExpand(ix, 0, { limit: 200 }), { small: SMALL * 4, runs }));
 });
 
 const READINGS: Record<string, (bytes: number) => string> = {

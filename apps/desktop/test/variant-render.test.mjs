@@ -9,15 +9,11 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const desktop = fileURLToPath(new URL('..', import.meta.url));
 const palettes = JSON.parse(readFileSync(new URL('../../../packages/theme/test/palettes.json', import.meta.url), 'utf8'));
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 // A hung WebKit (starved or killed under load) leaves a promise pending with nothing keeping the event loop
 // alive, and node:test then reports only "Promise resolution is still pending". An explicit timeout turns
 // that into a failure that names this test.
@@ -51,7 +47,7 @@ before(async () => {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   origin = `http://127.0.0.1:${server.address().port}`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
 });
 
 after(async () => {

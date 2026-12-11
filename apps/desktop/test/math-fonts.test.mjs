@@ -7,14 +7,10 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
 import { injectStyleNonces, loadConfiguredCsp, releaseStyleCsp } from '../../../scripts/check-csp.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { build } from './support/shared-vite.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const outDir = mkdtempSync(join(tmpdir(), 'marxy-math-fonts-'));
@@ -51,7 +47,7 @@ const DOC = '/maths.md';
 const TEXT = 'Inline $x^2 + \\frac{a}{b}$ and a block:\n\n$$\n\\sum_{i=0}^{n} i = \\frac{n(n+1)}{2} \\bigl( \\Bigl( \\biggl( \\Biggl( x \\Biggr) \\biggr) \\Bigr) \\bigr)\n$$\n';
 
 test('under the release CSP every KaTeX face loads from a woff2 file, and no woff or ttf file is asked for', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}app.html`);

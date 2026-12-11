@@ -1,12 +1,11 @@
 // A page of the app's own is opened by an address (`marxy:hue-test`): it has a tab, Back brings the document it
 // replaced, and it opens beside one, with nothing asked of the shell for it. Playwright WebKit over the memory shell.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { pathsShown, rowOf, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const files = { '/docs/a.md': '# A page\n\nSome words.\n' };
 const HUE = 'marxy:hue-test';
@@ -90,7 +89,7 @@ test('layout.json and the history never name a page of the app, so a restart fin
   await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
     await p.evaluate((a) => window.__marxyHandle.open(a, { target: 'other' }), HUE);
     await p.waitForSelector(PRIMARY);
-    await p.waitForTimeout(400);
+    await elapsed(p, 400);
     await p.evaluate(() => window.__marxyHandle.shell.quit(0));
     const writes = await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic').map((c) => [c.args[0], new TextDecoder().decode(c.args[1])]));
     const layout = writes.filter(([path]) => /layout\.json$/.test(path));
@@ -133,7 +132,7 @@ test('Alt+Left on a part tab of a page moves the tab and does not go Back', asyn
       b.focus();
     });
     await p.keyboard.press('Alt+ArrowLeft');
-    await p.waitForTimeout(300);
+    await elapsed(p, 300);
     assert.deepEqual(await pathsShown(p), [HUE]);
   });
 });
