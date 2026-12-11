@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basename, dirname, isUnderRoot, joinPath, normalizePath, pathUnder, relativePath, fileKey, sameFilePath } from './paths.ts';
+import { basename, dirname, dotExtensionOf, extensionOf, isUnderRoot, joinPath, normalizePath, pathUnder, relativePath, fileKey, sameFilePath } from './paths.ts';
 
 test('normalizePath strips trailing slashes except the filesystem root', () => {
   assert.equal(normalizePath('/a/b/'), '/a/b');
@@ -128,3 +128,25 @@ test('fileKey is one key for every spelling of a file, and differs between files
   assert.equal(fileKey('untitled'), 'untitled');
   assert.equal(fileKey('archive-entry:4/notes//a.md'), 'archive-entry:4/notes//a.md', 'a name that is not a path is its own key');
 });
+
+test('extensionOf: lower case, no dot; a dotfile, a trailing dot and no dot have none', () => {
+  assert.equal(extensionOf('/a/b/Report.PDF'), 'pdf');
+  assert.equal(extensionOf('archive.tar.gz'), 'gz');
+  assert.equal(extensionOf('/a/.gitignore'), '');
+  assert.equal(extensionOf('/a/README'), '');
+  assert.equal(extensionOf('a.'), '');
+  assert.equal(extensionOf(''), '');
+  assert.equal(extensionOf('/a.d/README'), '');
+  assert.equal(extensionOf('C:\\a.d\\file'), '');
+  assert.equal(extensionOf('C:\\a.d\\file.TXT'), 'txt');
+  assert.equal(extensionOf('/a/dir.x/'), 'x');
+});
+
+test('dotExtensionOf is extensionOf with its dot, and the bare dot for a trailing dot', () => {
+  assert.equal(dotExtensionOf('/a/b/Report.PDF'), '.pdf');
+  assert.equal(dotExtensionOf('/a/.gitignore'), '');
+  assert.equal(dotExtensionOf('a.'), '.');
+  assert.equal(dotExtensionOf('README'), '');
+  assert.equal(dotExtensionOf('.a.b'), '.b');
+});
+

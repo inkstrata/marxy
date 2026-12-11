@@ -383,12 +383,10 @@
       "dynamic-regexp": 1
     },
     "packages/core/src/index-model/ignore.ts": {
-      "dynamic-regexp": 1,
-      "line-split": 1
+      "dynamic-regexp": 1
     },
     "packages/core/src/kind/detect.ts": {
-      "dynamic-regexp": 1,
-      "line-split": 3
+      "dynamic-regexp": 1
     },
     "packages/core/src/kind/registry.ts": {
       "dynamic-regexp": 1
@@ -400,12 +398,9 @@
       "line-split": 1
     },
     "packages/core/src/mail/mime.ts": {
-      "line-split": 2,
+      "line-split": 1,
       "queue-in-loop": 1,
       "spread-call": 1
-    },
-    "packages/core/src/mail/sniff.ts": {
-      "line-split": 1
     },
     "packages/core/src/office/markdown.ts": {
       "line-split": 2

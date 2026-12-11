@@ -3,7 +3,8 @@
 // size of its box, never the whole decoded photo: a folder of thousands opens at once and scrolls without holding every
 // photo. An image this system cannot draw shows its extension. Nothing is kept once the page closes.
 import { viewerOf } from '@marxy/core/src/kind/registry.ts';
-import { extensionOf, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import { orientedSize } from '@marxy/core/src/viewer/image.ts';
 import type { FileStat } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
