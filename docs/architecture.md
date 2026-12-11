@@ -74,7 +74,8 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    words make, past ASCII and at any length; an `id` in a document's own HTML is held to a short ASCII shape.
    Those ids are `headingIdsForDocument`'s (`render/heading-ids.ts`), and a link's anchor is read by its `fragmentId`:
    a click and the Links panel both find a heading through `headingStartsById`, so what Links says leads nowhere is
-   what a click cannot land on.
+   what a click cannot land on. A click lands through the view's `landOn`, as an open lands on a place: held while the
+   page is set, and newer than a place an open still under way was asked to land on, which then gives way to it.
 7. **Mount.** `apps/desktop/src/view/rendered-view.ts` puts the page into the pane: two screens from the
    landing place at once, the rest in idle slices (`render/progressive.ts`), one a frame, each cut by the elements it
    brings (3,000) and put in with one insertion, with no layout read inside it; find and a copy of the whole page also read the blocks not yet appended
@@ -134,10 +135,16 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   by halving; a read measures a few dozen boxes however long the block is. The table's heights only choose where
   to look; the answer is read from the page, so a height still estimated costs a few more reads, never a wrong place.
   `onMoved` tells a reader who read a place in the frame before the table heard of that frame's layout, on the next
-  frame; it is there for the holds, and nothing subscribes to it yet. The holds (a resize, a scroller moved between panes, a page set again, the landing anchor), Source's return, the
-  spine, crumbs and the outline mark still read the whole block list (`render/post.ts`, `buildBlocks`), which the view
-  keeps beside the table: a hold reads the place the reader saw before a relayout, which that list still holds and the
-  page no longer does, so it moves with a table that keeps the page as last seen.
+  frame.
+- **The holds read it as last seen.** A hold (a resize burst, a scroller moved between panes, a new face, a change made
+  in place) keeps the place the reader saw before the relayout, which the page no longer shows when the hold is made.
+  So at each scroll the view hears or makes, and on the frame after the table moved under the reading line (`onMoved`),
+  the view has the table `look` at the reading line: the blocks around it are read then and kept, tops and all, and
+  `seen()` answers from them with no layout read. What a hold puts back, the landing anchor and the leave from Source
+  are put back through `nearByte` on the page as it is set now; the place read before a re-render (a reload, a repaint)
+  or on entering Source is the page as it stands, through `near`. The spine, crumbs and the outline mark still read the
+  whole block list (`render/post.ts`, `buildBlocks`), which the view keeps beside the table and builds again at every
+  grid pass, and a reading, a derived view and plain text keep their own lists.
 
 ### Work on untrusted files
 
