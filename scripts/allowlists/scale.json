@@ -188,7 +188,7 @@
       "line-split": 1
     },
     "apps/desktop/src/render/post.ts": {
-      "layout-in-loop": 6
+      "layout-in-loop": 5
     },
     "apps/desktop/src/render/progressive.ts": {
       "layout-in-loop": 2

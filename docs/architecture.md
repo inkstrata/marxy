@@ -108,9 +108,31 @@ records tile the file and a blank line belongs to the block above it. The height
 and size (`estimateUnits`) until something measures it. Where a block starts, in bytes or in units, is a prefix sum
 rebuilt lazily from the first record that changed, so `splice` over blocks costs the blocks it replaces and the blocks
 after them move with no work of their own. An `Anchor` (block, byte, grid units into the block) names a place that
-`resolve` finds again after an edit by its byte. `position/geometry.ts` holds the rules for settling measured boxes
-(`settleRecords`) and searching them. Nothing in the app reads the model yet: no adapter measures blocks and no reader
-asks it for a place.
+`resolve` finds again after an edit by its byte. `position/geometry.ts` holds the rules for settling the model against the page (`settleUnits`) and for searching
+outward from a guess (`firstPastFrom`).
+
+The model is the page's geometry table. Its DOM half is the mounted-set adapter (`view/mounted-set.ts`), one per
+rendered view, over a Markdown page (a reading, a derived view and plain text keep their own block lists):
+
+- **The only way in.** Blocks are mounted through `mountThrough(byte)` and `ensureMounted(from, to)`, which ask the
+  progressive mount for them; the view never asks the mount itself. The idle chunks the mount adds on its own and the
+  blocks a reload replaces are heard through a MutationObserver on the article's children, and each element is matched
+  to its record by the byte it starts at, so a record exists for every block, mounted or not, and one not yet mounted
+  keeps its estimate. A child with no byte range (a note in the margin) has no record.
+- **Measured by notification.** A ResizeObserver over the mounted blocks reports the ones that changed size once a
+  frame, after layout, so reading tops in its callback forces nothing. A reported record's height is the difference of
+  its top and the next record's, each rounded to grid units, so the heights above any record add up to its rounded top
+  and no rounding piles up; the records below move with the prefix sums, with no loop over them. A margin that changed
+  with no block changing size is found from the end of the page by halving. A record that draws nothing (a link
+  definition) is 0 tall. While the article is hidden (Source, a hidden tab) nothing is measured, and the table keeps the
+  page as last shown. A reload builds the table again from the new parse, and a block the reload kept keeps its height.
+- **Readers ask it for a place.** The reading position (`currentPosition` in the view) and putting it back
+  (`restoreTo`) read the inner blocks (a list's items, a quote's paragraphs) of the few top-level blocks around the
+  reading line or the byte, measured when asked: `near(y)` and `nearByte(byte)`. The table's heights only choose where
+  to look; the answer is read from the page, so a height still estimated costs a few more reads, never a wrong place.
+  `onMoved` tells a reader who read a place in the frame before the table heard of that frame's layout, on the next
+  frame. The spine, crumbs, the outline mark, the hold mechanisms and Source's return still read the whole block list
+  (`render/post.ts`, `buildBlocks`), which the view keeps beside the table.
 
 ### Work on untrusted files
 

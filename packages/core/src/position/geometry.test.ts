@@ -1,9 +1,11 @@
-// The geometry table's pure rules: searching records by top and by byte, the window a position is read from, and
-// settling the records after blocks changed size or margins moved, counted in reads.
+// The geometry table's pure rules: searching records by top and by byte, the window a position is read from, the
+// search outward from a guess, and settling the byte model's heights against the page after blocks changed size or
+// margins moved, counted in reads.
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { recordIndexAtByte, recordIndexAtY, recordWindow, settleRecords, type GeometryBox, type GeometryRecord } from './geometry.ts';
+import { createByteModel, type ByteModel } from './byte-model.ts';
+import { firstPastFrom, recordIndexAtByte, recordIndexAtY, recordWindow, settleUnits, type GeometryBox } from './geometry.ts';
 
 /** A page: blocks of the given heights, `gap` px apart. */
 function page(heights: readonly number[], gap = 10): GeometryBox[] {
@@ -16,21 +18,29 @@ function page(heights: readonly number[], gap = 10): GeometryBox[] {
   return out;
 }
 
-const records = (boxes: readonly GeometryBox[]): GeometryRecord[] => boxes.map((b) => ({ top: b.top, height: b.height, measured: true }));
+/** The real tops of a page whose records are `heights` units tall, as `settleUnits` reads them: `tops[i]`, and the end at `count`. */
+function realTops(heights: readonly number[]): number[] {
+  const tops = [0];
+  for (const h of heights) tops.push(tops[tops.length - 1]! + h);
+  return tops;
+}
 
-/** A measure over `live` that counts its reads. */
-function measuring(live: readonly (GeometryBox | null)[]): { measure: (i: number) => GeometryBox | null; reads: () => number } {
+/** A reader of `tops` that counts its reads. */
+function reading(tops: readonly number[]): { topAt: (i: number) => number; reads: () => number } {
   let reads = 0;
   return {
-    measure: (i) => {
+    topAt: (i) => {
       reads += 1;
-      return live[i] ?? null;
+      return tops[Math.min(i, tops.length - 1)]!;
     },
     reads: () => reads,
   };
 }
 
-const boxesOf = (rs: readonly GeometryRecord[]): GeometryBox[] => rs.map((r) => ({ top: r.top, height: r.height }));
+/** A model whose records are measured at `heights`. */
+const measured = (heights: readonly number[]): ByteModel => createByteModel(heights.map((units) => ({ kind: 'paragraph' as const, bytes: 10, units })));
+
+const heightsOf = (m: ByteModel): number[] => Array.from({ length: m.count }, (_, i) => m.record(i).units);
 
 test('the record at a y is the first whose bottom is below it, the gap before a block counting as that block', () => {
   const boxes = page([100, 50, 200]);
@@ -62,70 +72,114 @@ test('the window reaches past records with no inner blocks to one that has some 
   assert.deepEqual(recordWindow(0, 0, () => true), [0, -1]);
 });
 
-test('one block grows: it is read, the run below is read at its two ends and moved, nothing else is read', () => {
-  const heights = Array.from({ length: 1000 }, () => 40);
-  const before = records(page(heights));
-  heights[500] = 90;
-  const live = page(heights);
-  const m = measuring(live);
-  const r = settleRecords(before, (i) => i === 500, m.measure);
-  assert.deepEqual(boxesOf(before), live);
-  // The run above (2 ends), the block, the run below (2 ends).
-  assert.equal(m.reads(), 5);
-  assert.equal(r.reads, 5);
-  assert.equal(r.moved, 500, 'the block and the 499 below it');
+test('the first index past a line is found from a guess in a few calls, near or far, and the same as a scan', () => {
+  const bottoms = Array.from({ length: 5000 }, (_, i) => (i + 1) * 3);
+  for (const y of [0, 1, 2, 3, 299, 300, 7_000, 14_999, 15_000, 20_000]) {
+    const want = bottoms.findIndex((b) => b > y);
+    for (const guess of [0, 100, 2500, 4999, want < 0 ? 4999 : want]) {
+      let calls = 0;
+      const got = firstPastFrom(guess, bottoms.length, (i) => {
+        calls += 1;
+        return bottoms[i]! > y;
+      });
+      assert.equal(got, want < 0 ? bottoms.length : want, `y ${y} from ${guess}`);
+      assert.ok(calls <= 2 * Math.ceil(Math.log2(bottoms.length)) + 3, `${calls} calls for y ${y} from ${guess}`);
+    }
+  }
+  let calls = 0;
+  firstPastFrom(700, bottoms.length, (i) => {
+    calls += 1;
+    return bottoms[i]! > 2101;
+  });
+  assert.ok(calls <= 3, `a right guess costs ${calls} calls`);
+  assert.equal(firstPastFrom(3, 0, () => true), 0);
 });
 
-test('a margin change with no size change anywhere moves only part of a run, and halving finds where', () => {
-  const heights = Array.from({ length: 1000 }, () => 40);
-  const before = records(page(heights));
-  // A theme rule puts 24 px more above block 731, and 12 px more above block 900: no block changed size.
-  const live = page(heights).map((b, i) => ({ top: b.top + (i >= 731 ? 24 : 0) + (i >= 900 ? 12 : 0), height: b.height }));
-  const m = measuring(live);
-  const r = settleRecords(before, () => false, m.measure);
-  assert.deepEqual(boxesOf(before), live);
-  assert.ok(m.reads() <= 2 * (2 + Math.ceil(Math.log2(1000))) + 2, `${m.reads()} reads`);
+test('one record grows: it is read and measured, everything below moves with no read of its own', () => {
+  const heights = Array.from({ length: 1000 }, () => 3);
+  const m = measured(heights);
+  heights[500] = 7;
+  const r = reading(realTops(heights));
+  const s = settleUnits(m, [500], r.topAt, 999);
+  assert.deepEqual(heightsOf(m), heights);
+  assert.equal(m.topUnits(999), realTops(heights)[999]);
+  // The record's two tops, then the end checked once.
+  assert.equal(r.reads(), 3);
+  assert.equal(s.changed, 1);
+  assert.equal(s.whole, false);
 });
 
-test('a margin change inside a run below a changed block is found too', () => {
-  const heights = Array.from({ length: 300 }, () => 40);
-  const before = records(page(heights));
-  heights[10] = 80;
-  const live = page(heights).map((b, i) => ({ top: b.top + (i >= 200 ? 30 : 0), height: b.height }));
-  settleRecords(before, (i) => i === 10, measuring(live).measure);
-  assert.deepEqual(boxesOf(before), live);
+test('a margin change with no size change anywhere is found by halving from the end, and moves everything after it', () => {
+  const heights = Array.from({ length: 1000 }, () => 3);
+  const m = measured(heights);
+  // A theme rule puts a line more above record 731 and two more above record 900: the records before them get taller.
+  const live = heights.slice();
+  live[730] += 1;
+  live[899] += 2;
+  const r = reading(realTops(live));
+  const s = settleUnits(m, [], r.topAt, 999);
+  assert.deepEqual(heightsOf(m), live);
+  assert.equal(s.changed, 2);
+  assert.ok(r.reads() <= 3 * (2 + 2 * Math.ceil(Math.log2(1000))), `${r.reads()} reads`);
 });
 
-test('a block taken out above blocks that kept their size: every record below moves up', () => {
-  const heights = Array.from({ length: 50 }, () => 40);
-  const was = records(page(heights));
-  // The table already dropped the record (the article's children changed); the page closed the gap.
-  was.splice(20, 1);
-  const live = page(heights.slice(1));
-  settleRecords(was, () => false, measuring(live).measure);
-  assert.deepEqual(boxesOf(was), live);
+test('a margin change below a record that grew is found too', () => {
+  const heights = Array.from({ length: 300 }, () => 3);
+  const m = measured(heights);
+  const live = heights.slice();
+  live[10] = 6;
+  live[199] = 5;
+  settleUnits(m, [10], reading(realTops(live)).topAt, 299);
+  assert.deepEqual(heightsOf(m), live);
 });
 
-test('new records are estimates until measured, and settling measures them', () => {
-  const rs: GeometryRecord[] = [{ top: 0, height: 40, measured: true }, { top: 40, height: 0, measured: false }, { top: 40, height: 0, measured: false }];
-  const live = page([40, 60, 20]);
-  const r = settleRecords(rs, (i) => !rs[i]!.measured, measuring(live).measure);
-  assert.deepEqual(boxesOf(rs), live);
-  assert.ok(rs.every((x) => x.measured));
-  assert.equal(r.moved, 2);
+test('heights are differences of rounded tops: no rounding piles up down a long page', () => {
+  // Every block is 1.4 units: rounded alone each would be 1, and record 4,999 would sit 2,000 units too high.
+  const count = 5000;
+  const tops = Array.from({ length: count + 1 }, (_, i) => Math.round(i * 1.4));
+  const m = createByteModel(Array.from({ length: count }, () => ({ kind: 'paragraph' as const, bytes: 10 })));
+  settleUnits(m, Array.from({ length: count }, (_, i) => i), (i) => tops[i]!, count - 1);
+  for (const i of [0, 1, 2, 777, 4999, 5000]) assert.equal(m.topUnits(i), tops[i], `record ${i}`);
 });
 
-test('a block that is not laid out takes the bottom of the one before it and no height', () => {
-  const rs = records(page([40, 30, 40]));
-  const live: (GeometryBox | null)[] = [{ top: 0, height: 40 }, null, { top: 50, height: 40 }];
-  settleRecords(rs, (i) => i === 1 || i === 2, measuring(live).measure);
-  assert.deepEqual(boxesOf(rs), [{ top: 0, height: 40 }, { top: 40, height: 0 }, { top: 50, height: 40 }]);
+test('records past the last one in the page keep their estimates; a record that draws nothing is 0 tall', () => {
+  const m = createByteModel([
+    { kind: 'paragraph', bytes: 160 },
+    { kind: 'paragraph', bytes: 30 },
+    { kind: 'paragraph', bytes: 160 },
+    { kind: 'paragraph', bytes: 400 },
+  ]);
+  const estimate = m.record(3).units;
+  // Record 1 (a link definition, say) drew nothing: its top is the next record's.
+  const tops = [0, 5, 5, 9];
+  settleUnits(m, [0, 1, 2], (i) => tops[i]!, 2);
+  assert.deepEqual(heightsOf(m), [5, 0, 4, estimate]);
+  assert.equal(m.record(3).measured, false);
 });
 
-test('nothing changed: two reads, nothing moved', () => {
-  const rs = records(page(Array.from({ length: 100 }, () => 30)));
-  const live = page(Array.from({ length: 100 }, () => 30));
-  const r = settleRecords(rs, () => false, measuring(live).measure);
-  assert.equal(r.reads, 2);
-  assert.equal(r.moved, 0);
+test('a new grid unit (every height changes): it gives up halving and measures every record in the page once', () => {
+  const heights = Array.from({ length: 400 }, (_, i) => 2 + (i % 3));
+  const m = measured(heights);
+  const live = heights.map((h) => h * 2);
+  const r = reading(realTops(live));
+  const s = settleUnits(m, [], r.topAt, 399);
+  assert.deepEqual(heightsOf(m), live);
+  assert.equal(s.whole, true);
+  assert.ok(r.reads() < 400 * 2 + 33 * (2 + Math.ceil(Math.log2(400))), `${r.reads()} reads`);
+});
+
+test('nothing changed: one read, nothing set', () => {
+  const heights = Array.from({ length: 100 }, () => 3);
+  const m = measured(heights);
+  const r = reading(realTops(heights));
+  const s = settleUnits(m, [], r.topAt, 99);
+  assert.equal(r.reads(), 1);
+  assert.equal(s.changed, 0);
+});
+
+test('an empty model or nothing in the page: nothing read', () => {
+  const r = reading([0]);
+  assert.deepEqual(settleUnits(createByteModel(), [0], r.topAt, 0), { reads: 0, changed: 0, whole: false });
+  assert.deepEqual(settleUnits(measured([3, 3]), [0], r.topAt, -1), { reads: 0, changed: 0, whole: false });
+  assert.equal(r.reads(), 0);
 });

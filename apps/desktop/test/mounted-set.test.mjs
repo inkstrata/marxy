@@ -1,0 +1,362 @@
+// The page's geometry table (view/mounted-set.ts) against the page. After each kind of change, once the page is quiet,
+// every mounted record's top in the table is the page's, in grid units; the reading position the view reads (from the
+// few blocks the table finds around the reading line) is the one a block list of the whole page gives; and the view
+// puts a place back where the whole list would. Also: an open that lands deep in a long page, notes in the margin, an
+// item that grows inside a list that does not, and a reader told the frame after the table moved. Counted reads, not
+// times. WebKit, over the shipped skeleton and the memory shell.
+import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { frames, quiet as stillFor, skip, typesetIdle, withApp } from './support/kit.mjs';
+
+const test = (name, fn) => nodeTest(name, { skip, timeout: 400_000 }, fn);
+
+const sentence = (n) => `Sentence ${n} of the reader keeps a place on the page while paragraphs are set line by line and the rag is balanced.`;
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="317"><rect width="300" height="317" fill="#888"/></svg>';
+const MATHS = ['$$', String.raw`\sum_{k=1}^{n} k = \frac{n(n+1)}{2}`, '$$'].join('\n');
+const CODE = ['```js', 'const x = 1;', 'const y = 2;', '```'].join('\n');
+
+/** Prose with images, maths, code, lists, quotes and link definitions among it: every kind of block that changes height after it is first drawn, and one that draws nothing. */
+function mixed(count = 700) {
+  const out = [];
+  for (let n = 0; n < count; n++) {
+    out.push(
+      n % 30 === 0 ? `## Part ${n}`
+        : n % 37 === 0 ? `![pic](./pic${n}.svg)`
+        : n % 41 === 0 ? MATHS
+        : n % 43 === 0 ? `[ref${n}]: ./elsewhere${n}.md`
+        : n % 13 === 0 ? `- ${sentence(n)}\n- ${sentence(n + 1)} ${sentence(n + 2)}\n- ${sentence(n + 3)}`
+        : n % 19 === 0 ? `> ${sentence(n)}\n>\n> ${sentence(n + 1)}`
+        : n % 23 === 0 ? CODE
+        : Array.from({ length: 4 }, (_, i) => sentence(n + i)).join(' '),
+    );
+  }
+  return `${out.join('\n\n')}\n`;
+}
+
+/** Puts the checks on `window`: `__compare()` lists where the table, or what the view reads from it, differs from the page. */
+async function install(page) {
+  await page.evaluate(async () => {
+    const { buildBlocks } = await import('/src/render/post.ts');
+    const { currentPosition } = await import('/src/position/position.ts');
+    const view = () => window.__marxyHandle.panes().panes[0].view;
+    const article = document.getElementById('doc');
+    window.__offset = () => {
+      const scroller = view().scroller;
+      return article.getBoundingClientRect().top - (scroller === document.documentElement ? 0 : scroller.getBoundingClientRect().top) + scroller.scrollTop;
+    };
+    /** The table against the page: each mounted record's top, in grid units from the first record's. */
+    window.__tableDiff = () => {
+      const set = view().mountedSet();
+      const table = set.table();
+      if (!table) return ['no table'];
+      const first = new Map();
+      for (const el of article.children) {
+        const i = set.recordOf(el);
+        if (i !== undefined && !first.has(i)) first.set(i, el);
+      }
+      const out = [];
+      if (first.size === 0) return ['no record is mounted'];
+      const unit = parseFloat(getComputedStyle(article).lineHeight);
+      const origin = article.getBoundingClientRect().top;
+      const top = (el) => el.getBoundingClientRect().top - origin;
+      const zero = top(first.get(Math.min(...first.keys())));
+      for (const [i, el] of first) {
+        if (el.getClientRects().length === 0) continue;
+        const want = Math.round((top(el) - zero) / unit);
+        if (table.topUnits(i) !== want) out.push(`record ${i} (${el.tagName}): table ${table.topUnits(i)}, page ${want}`);
+        if (!table.record(i).mounted) out.push(`record ${i} is in the page, not marked mounted`);
+        if (out.length > 6) break;
+      }
+      return out;
+    };
+    /** Positions the view reads, and the places it puts back, against a block list of the whole page. */
+    window.__positionDiff = (steps = 40) => {
+      const v = view();
+      const scroller = v.scroller;
+      const path = window.__marxyHandle.currentPath();
+      const whole = buildBlocks(article, v.document().nodeMap);
+      const offset = window.__offset();
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      const out = [];
+      for (let k = 1; k <= steps && out.length < 8; k++) {
+        scroller.scrollTop = Math.round((max * k) / (steps + 1));
+        const want = currentPosition(scroller, whole, path, 'rendered', offset);
+        const got = v.blockPosition(path, 'rendered');
+        if (want.byteOffset !== got.byteOffset || Math.abs(want.fraction - got.fraction) > 0.002 || Math.abs((want.lead ?? 0) - (got.lead ?? 0)) > 0.5) {
+          out.push(`at ${scroller.scrollTop}: whole ${JSON.stringify(want)}, table ${JSON.stringify(got)}`);
+          continue;
+        }
+        const at = scroller.scrollTop;
+        scroller.scrollTop = 0;
+        v.restore(want);
+        if (Math.abs(scroller.scrollTop - at) > 1 && want.fraction > 0 && want.fraction < 1) out.push(`put back ${JSON.stringify(want)} at ${scroller.scrollTop}, was ${at}`);
+      }
+      return out;
+    };
+  });
+}
+
+/** Scrolls through the page a screen at a time, as a reader would, letting each frame paint. */
+async function scrollThrough(page, steps = 30) {
+  for (let i = 0; i < steps; i++) {
+    await page.evaluate(() => {
+      window.__marxyHandle.panes().panes[0].view.scroller.scrollTop += 1400;
+    });
+    await frames(page, 2);
+  }
+}
+
+/** Until the typesetter has gone quiet again and two frames have painted: when the table must equal the page. */
+async function quiet(page) {
+  await stillFor(page);
+  await frames(page, 3);
+}
+
+async function agrees(page, step, { positions = true } = {}) {
+  await quiet(page);
+  assert.deepEqual(await page.evaluate(() => window.__tableDiff()), [], `the table after ${step}`);
+  if (positions) assert.deepEqual(await page.evaluate(() => window.__positionDiff()), [], `positions after ${step}`);
+}
+
+const pictures = () => Object.fromEntries(Array.from({ length: 700 }, (_, n) => n).filter((n) => n % 37 === 0).map((n) => [`/r/pic${n}.svg`, SVG]));
+
+test('the table equals the page, and positions read from it equal the whole page\'s, through opening, scrolling, width changes, splices, a theme, a margin-only change, Source and another document', async () => {
+  await withApp({ files: { '/r/long.md': mixed(), '/r/other.md': mixed(120), ...pictures() }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    await install(page);
+    await agrees(page, 'opening');
+    await scrollThrough(page);
+    await agrees(page, 'scrolling through, images sized and type set as it came near');
+
+    await page.setViewportSize({ width: 820, height: 900 });
+    await agrees(page, 'a narrower pane');
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await agrees(page, 'a wider pane');
+
+    // A paragraph written by an outside editor: the blocks around it are replaced and every block below moves.
+    const write = (from, to) => page.evaluate(async ({ from, to }) => {
+      const handle = window.__marxyHandle;
+      const path = handle.currentPath();
+      const text = new TextDecoder().decode(await handle.shell.readFile(path));
+      await handle.shell.writeFileAtomic(path, new TextEncoder().encode(text.replace(new RegExp(from), to)));
+      handle.shell.emit([{ kind: 'modified', path }]);
+    }, { from, to });
+    await write('## Part 300\n', 'A new paragraph an outside editor wrote, long enough to wrap a line or two on the page when it is set.\n\n## Part 300\n');
+    await page.waitForFunction(() => document.getElementById('doc').textContent.includes('an outside editor wrote'));
+    await agrees(page, 'a splice from outside');
+    await write('A new paragraph an outside editor wrote[^\\n]*\\n\\n', '');
+    await page.waitForFunction(() => !document.getElementById('doc').textContent.includes('an outside editor wrote'));
+    await agrees(page, 'a block taken out');
+
+    // A theme that changes the size of the type: every block changes size, and so does the grid unit.
+    await page.evaluate(() => {
+      const style = document.createElement('style');
+      style.id = 'test-theme';
+      style.textContent = '#doc { font-size: 19px; line-height: 30px; }';
+      document.head.append(style);
+    });
+    await agrees(page, 'a theme change');
+    // A rule that moves headings down by whole lines and changes no block's size: no block reports.
+    await page.evaluate(() => {
+      const style = document.createElement('style');
+      style.textContent = '#doc > h2 { margin-top: 90px; }';
+      document.head.append(style);
+    });
+    await agrees(page, 'a margin-only change');
+
+    const units = () => page.evaluate(() => {
+      const table = window.__marxyHandle.panes().panes[0].view.mountedSet().table();
+      return Array.from({ length: table.count }, (_, i) => table.record(i).units);
+    });
+    const shown = await units();
+    await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.toggleMode());
+    await page.waitForFunction(() => document.body.dataset.marxyMode === 'source');
+    await page.evaluate(() => document.getElementById('test-theme').remove());
+    await frames(page, 3);
+    // Hidden, every block reports a size of nothing: the table keeps the page as it was last shown.
+    assert.deepEqual(await units(), shown, 'the table while the page is hidden for Source');
+    await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.toggleMode());
+    await page.waitForFunction(() => document.body.dataset.marxyMode !== 'source' && !document.getElementById('doc').hidden);
+    await agrees(page, 'Source and back, the theme changed while the page was hidden');
+
+    await page.evaluate(() => window.__marxyHandle.open('/r/other.md'));
+    await page.waitForFunction(() => document.getElementById('doc').children.length < 200 && document.getElementById('doc').textContent.includes('Part 90'));
+    await agrees(page, 'another document in the same article');
+    const count = await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.mountedSet().table().count);
+    assert.ok(count > 100 && count < 130, `the table is the new document's: ${count} records`);
+  });
+});
+
+test('an open that lands deep in a long page mounts through the table and puts the landing block on the reading line', async () => {
+  const parts = Array.from({ length: 3000 }, (_, n) => (n % 30 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
+  const text = `${parts.join('\n\n')}\n`;
+  const at = new TextEncoder().encode(text.slice(0, text.indexOf('## Part 2400\n'))).length;
+  await withApp({ files: { '/r/start.md': '# Start\n', '/r/long.md': text }, open: ['/r/start.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    const r = await page.evaluate(async (at) => {
+      const handle = window.__marxyHandle;
+      await handle.open('/r/long.md', { at });
+      const view = handle.panes().panes[0].view;
+      const set = view.mountedSet();
+      const table = set.table();
+      const heading = [...document.querySelectorAll('#doc > h2')].find((h) => h.textContent === 'Part 2400');
+      const line = 0.4 * view.scroller.clientHeight + (view.scroller === document.documentElement ? 0 : view.scroller.getBoundingClientRect().top);
+      const box = heading?.getBoundingClientRect();
+      const i = table.indexAtByte(at);
+      return {
+        found: Boolean(heading),
+        offLine: box ? Math.max(0, box.top - line, line - box.bottom) : null,
+        position: view.blockPosition('/r/long.md', 'rendered').byteOffset,
+        records: table.count,
+        mounted: table.record(i).mounted,
+        recordOfHeading: heading ? set.recordOf(heading) : null,
+        record: i,
+      };
+    }, at);
+    assert.ok(r.found, 'the landing block is in the page');
+    assert.ok(r.records > 2900, `${r.records} records, mounted or not`);
+    assert.equal(r.recordOfHeading, r.record, 'the heading is its record in the table');
+    assert.ok(r.mounted, 'the table marks the landing block mounted');
+    assert.ok(r.offLine !== null && r.offLine <= 30, `the landing block is ${r.offLine} px off the reading line`);
+    assert.equal(r.position, at, 'the place read back is the landing block');
+  });
+});
+
+test('notes in the margin are kept out of the table, and the place on a long reference with notes is the place a whole list gives', async () => {
+  const ref = readFileSync(new URL('../../../fixtures/corpus/32-long-reference.md', import.meta.url), 'utf8');
+  await withApp({ files: { '/r/ref.md': ref }, open: ['/r/ref.md'], full: false, viewport: { width: 2200, height: 1000 } }, async (page) => {
+    await page.waitForFunction(() => document.querySelector('#doc > .marxy-note-margin'), null, { timeout: 60_000 });
+    await typesetIdle(page);
+    await install(page);
+    await scrollThrough(page, 60);
+    await agrees(page, 'notes set in the margin of a long reference');
+    const r = await page.evaluate(() => {
+      const set = window.__marxyHandle.panes().panes[0].view.mountedSet();
+      const notes = [...document.querySelectorAll('#doc > .marxy-note-margin')];
+      return { notes: notes.length, inTable: notes.filter((n) => set.recordOf(n) !== undefined).length };
+    });
+    assert.ok(r.notes > 0, 'the page has notes in its margin');
+    assert.equal(r.inTable, 0);
+  });
+});
+
+test('one block that grows is read alone: the table reads a handful of boxes, not one per block', async () => {
+  const parts = Array.from({ length: 1200 }, (_, n) => (n % 30 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
+  await withApp({ files: { '/r/long.md': `${parts.join('\n\n')}\n` }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    await install(page);
+    await quiet(page);
+    const r = await page.evaluate(async () => {
+      const set = window.__marxyHandle.panes().panes[0].view.mountedSet();
+      const article = document.getElementById('doc');
+      const frame = () => new Promise((res) => requestAnimationFrame(res));
+      const before = { reads: set.stats.reads, callbacks: set.stats.callbacks };
+      // Count every box the page is asked for while the change is heard.
+      let rects = 0;
+      const bounding = Element.prototype.getBoundingClientRect;
+      const client = Element.prototype.getClientRects;
+      Element.prototype.getBoundingClientRect = function () {
+        rects++;
+        return bounding.call(this);
+      };
+      Element.prototype.getClientRects = function () {
+        rects++;
+        return client.call(this);
+      };
+      article.children[600].style.paddingBottom = '48px';
+      await frame();
+      await frame();
+      Element.prototype.getBoundingClientRect = bounding;
+      Element.prototype.getClientRects = client;
+      return { records: set.table().count, reads: set.stats.reads - before.reads, callbacks: set.stats.callbacks - before.callbacks, rects, diff: window.__tableDiff() };
+    });
+    assert.ok(r.records > 1000, `${r.records} records`);
+    assert.ok(r.callbacks >= 1, 'the change was heard');
+    assert.ok(r.reads <= 8, `${r.reads} tops read`);
+    assert.ok(r.rects <= 16, `${r.rects} boxes asked of the page in all`);
+    assert.deepEqual(r.diff, []);
+  });
+});
+
+test('an item that grows inside a list padded back to the size it had: positions in the list follow the item', async () => {
+  const parts = Array.from({ length: 200 }, (_, n) => (n === 100
+    ? Array.from({ length: 12 }, (_, i) => `- ${sentence(n + i)}`).join('\n')
+    : `${sentence(n)} ${sentence(n + 1)}`));
+  await withApp({ files: { '/r/long.md': `${parts.join('\n\n')}\n` }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    await install(page);
+    await quiet(page);
+    const r = await page.evaluate(async () => {
+      const { buildBlocks } = await import('/src/render/post.ts');
+      const { currentPosition } = await import('/src/position/position.ts');
+      const view = window.__marxyHandle.panes().panes[0].view;
+      const article = document.getElementById('doc');
+      const frame = () => new Promise((res) => requestAnimationFrame(res));
+      const list = article.querySelector(':scope > ul');
+      const items = list.querySelectorAll('li');
+      const scroller = view.scroller;
+      const offset = window.__offset();
+      const listTop = list.getBoundingClientRect().top - article.getBoundingClientRect().top;
+      const lineAt = (y) => { scroller.scrollTop = y + offset - 0.4 * scroller.clientHeight; };
+      // Read in the list first, so anything a table might keep of it is kept.
+      lineAt(listTop + 10);
+      view.blockPosition('/r/long.md', 'rendered');
+      const height = list.getBoundingClientRect().height;
+      // The first item grows by 40 px; the list loses 40 px of padding, so its own size is what it was.
+      items[0].style.paddingBottom = '40px';
+      list.style.height = `${height}px`;
+      list.style.boxSizing = 'border-box';
+      list.style.overflow = 'hidden';
+      await frame();
+      await frame();
+      const whole = buildBlocks(article, view.document().nodeMap);
+      const off = [];
+      for (let y = listTop; y < listTop + height; y += 7) {
+        lineAt(y);
+        if (Math.abs(scroller.scrollTop - (y + offset - 0.4 * scroller.clientHeight)) > 1) continue;
+        const want = currentPosition(scroller, whole, '/r/long.md', 'rendered', offset);
+        const got = view.blockPosition('/r/long.md', 'rendered');
+        if (want.byteOffset !== got.byteOffset || Math.abs(want.fraction - got.fraction) > 0.002) off.push([y, want, got]);
+      }
+      return { same: Math.abs(list.getBoundingClientRect().height - height) < 0.5, off: off.slice(0, 3), count: off.length };
+    });
+    assert.ok(r.same, 'the list kept its size');
+    assert.deepEqual(r.off, [], `${r.count} places in the list differ from a whole list`);
+  });
+});
+
+test('a reader who read a place in the frame before the table heard of a change is told the next frame, once, and not after it stops listening', async () => {
+  const parts = Array.from({ length: 300 }, (_, n) => (n % 30 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
+  await withApp({ files: { '/r/long.md': `${parts.join('\n\n')}\n` }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    await quiet(page);
+    const r = await page.evaluate(async () => {
+      const view = window.__marxyHandle.panes().panes[0].view;
+      const set = view.mountedSet();
+      const article = document.getElementById('doc');
+      const frame = () => new Promise((res) => requestAnimationFrame(res));
+      let told = 0;
+      const off = set.onMoved(() => { told++; });
+      // Read in this frame, then the page moves under the reading line in the same frame: told the frame after the table hears.
+      view.scroller.scrollTop = 3000;
+      view.blockPosition('/r/long.md', 'rendered');
+      article.children[2].style.paddingBottom = '90px';
+      const atOnce = told;
+      await frame();
+      await frame();
+      await frame();
+      await frame();
+      const after = told;
+      off();
+      view.blockPosition('/r/long.md', 'rendered');
+      article.children[3].style.paddingBottom = '60px';
+      await frame();
+      await frame();
+      await frame();
+      return { atOnce, after, gone: told - after };
+    });
+    assert.equal(r.atOnce, 0, 'not told in the frame it read in');
+    assert.equal(r.after, 1, 'told once, after the table heard');
+    assert.equal(r.gone, 0, 'a reader who stopped listening is not told');
+  });
+});
