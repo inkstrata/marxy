@@ -112,11 +112,14 @@ export function buildBlocksByRange(article: HTMLElement): BlockList {
   const candidates = [...article.querySelectorAll<HTMLElement>('[data-marxy-s]')].filter((el) => {
     // A sorted table is one block: its rows are in the view's order, not the file's, and the list must run in the file's.
     const sorted = el.closest('[data-marxy-sorted]');
+    // scale: the whole mounted page, reads only, so one layout
     if (sorted) return el === sorted && el.getBoundingClientRect().height > 0;
     // Inside a folded branch there is no box, and asking each such element for its box or style would resolve it one at a
     // time: a tree of thousands of folded values made that the page's slowest step.
     if (el.parentElement?.closest('details:not([open])')) return false;
+    // scale: the whole mounted page, reads only, so one layout
     if (!RANGE_DISPLAYS.has(getComputedStyle(el).display)) return false;
+    // scale: the whole mounted page, reads only, so one layout
     return el.getBoundingClientRect().height > 0;
   });
   const inner = new Set(candidates);
@@ -127,6 +130,7 @@ export function buildBlocksByRange(article: HTMLElement): BlockList {
   const blocks: Block[] = [];
   for (const el of candidates) {
     if (!inner.has(el)) continue;
+    // scale: the whole mounted page, reads only, so one layout
     const rect = el.getBoundingClientRect();
     blocks.push({ el, start: Number(el.getAttribute('data-marxy-s')), top: rect.top - origin, height: rect.height });
   }
@@ -142,12 +146,15 @@ function innermost(candidates: readonly HTMLElement[], stop: Element | null): HT
   return candidates.filter((el) => inner.has(el));
 }
 
-const blockCandidate = (el: HTMLElement, map: NodeMap): boolean => BLOCK_DISPLAYS.has(getComputedStyle(el).display) && nodeFor(map, el) !== undefined;
+const blockCandidate = (el: HTMLElement, map: NodeMap): boolean =>
+  // scale: asked of the carriers of the whole mounted page or of one block, reads only, so one layout
+  BLOCK_DISPLAYS.has(getComputedStyle(el).display) && nodeFor(map, el) !== undefined;
 
 export function buildBlocks(article: HTMLElement, map: NodeMap): BlockList {
   const blocks = innermost([...article.querySelectorAll<HTMLElement>(BLOCK_CARRIERS)].filter((el) => blockCandidate(el, map)), article);
   const origin = article.getBoundingClientRect().top;
   return blocks.map((el) => {
+    // scale: the whole mounted page, reads only, so one layout
     const rect = el.getBoundingClientRect();
     return { el, start: Number(el.getAttribute('data-marxy-s')), top: rect.top - origin, height: rect.height };
   });

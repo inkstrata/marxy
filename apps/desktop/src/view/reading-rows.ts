@@ -162,6 +162,7 @@ export function mountRows(o: RowsOptions): RowsView {
   function measureRow(): void {
     for (const tr of tbody.rows) {
       if (tr.classList.contains('marxy-rows-gap') || tr.classList.contains('marxy-records-bad')) continue;
+      // scale: stops at the first row with a height
       const h = tr.getBoundingClientRect().height;
       if (h > 0) {
         rowPx = h;
@@ -174,14 +175,20 @@ export function mountRows(o: RowsOptions): RowsView {
   function holdWidths(): void {
     const cells = table.tHead?.rows[0]?.cells;
     if (!cells) return;
+    // Every read first, then every write: one layout for the head, not one per column.
+    const read: number[] = [];
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i]!;
+      // scale: one head cell per column, reads only, before any write
       const style = getComputedStyle(cell);
       // min-width is of the content box: the padding comes off, or every draw would widen the column by it.
-      const w = cell.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      if (w > (widths[i] ?? 0)) widths[i] = w;
+      // scale: one head cell per column, reads only, before any write
+      read.push(cell.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    }
+    for (let i = 0; i < cells.length; i++) {
+      if (read[i]! > (widths[i] ?? 0)) widths[i] = read[i]!;
       const min = `${widths[i]}px`;
-      if (cell.style.minWidth !== min) cell.style.minWidth = min;
+      if (cells[i]!.style.minWidth !== min) cells[i]!.style.minWidth = min;
     }
   }
 

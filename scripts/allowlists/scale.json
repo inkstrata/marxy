@@ -175,7 +175,6 @@
       "queue-in-loop": 1
     },
     "apps/desktop/src/render/highlight.ts": {
-      "layout-in-loop": 1,
       "line-split": 3
     },
     "apps/desktop/src/render/log-page.ts": {
@@ -187,18 +186,8 @@
     "apps/desktop/src/render/palette-preview.ts": {
       "line-split": 1
     },
-    "apps/desktop/src/render/post.ts": {
-      "layout-in-loop": 5
-    },
-    "apps/desktop/src/render/progressive.ts": {
-      "layout-in-loop": 2
-    },
     "apps/desktop/src/render/tasks.ts": {
       "layout-in-loop": 1
-    },
-    "apps/desktop/src/render/wide-tables.ts": {
-      "layout-in-loop": 6,
-      "query-in-loop": 4
     },
     "apps/desktop/src/render/word-diff.ts": {
       "spread-call": 1
@@ -279,22 +268,15 @@
     "apps/desktop/src/versions/store.ts": {
       "queue-in-loop": 1
     },
-    "apps/desktop/src/view/block-list.ts": {
-      "layout-in-loop": 2,
-      "query-in-loop": 1
-    },
     "apps/desktop/src/view/reading-lines.ts": {
-      "layout-in-loop": 3,
       "spread-call": 1
     },
     "apps/desktop/src/view/reading-rows.ts": {
-      "layout-in-loop": 3,
       "spread-call": 1
     },
     "apps/desktop/src/view/rendered-view.ts": {
       "layout-in-loop": 1,
-      "line-split": 1,
-      "query-in-loop": 1
+      "line-split": 1
     },
     "apps/desktop/src/viewers/archive-reveal.ts": {
       "spread-call": 1
@@ -303,12 +285,11 @@
       "queue-in-loop": 1
     },
     "apps/desktop/src/viewers/archive.ts": {
-      "query-in-loop": 1,
       "queue-in-loop": 1,
       "spread-call": 2
     },
     "apps/desktop/src/viewers/book.ts": {
-      "layout-in-loop": 3
+      "layout-in-loop": 1
     },
     "apps/desktop/src/viewers/card.ts": {
       "spread-call": 1
@@ -321,7 +302,6 @@
     },
     "apps/desktop/src/viewers/image.ts": {
       "line-split": 1,
-      "query-in-loop": 4,
       "spread-call": 1
     },
     "apps/desktop/src/viewers/mail.ts": {
@@ -332,30 +312,19 @@
       "spread-call": 1
     },
     "apps/desktop/src/viewers/office.ts": {
-      "layout-in-loop": 1,
-      "query-in-loop": 1,
       "spread-call": 1
-    },
-    "apps/desktop/src/viewers/page-find.ts": {
-      "layout-in-loop": 1
     },
     "apps/desktop/src/viewers/pdf-blocks.ts": {
       "spread-call": 4
     },
     "apps/desktop/src/viewers/pdf.ts": {
-      "query-in-loop": 1,
       "queue-in-loop": 1,
       "spread-call": 2
     },
     "apps/desktop/src/viewers/sandbox.ts": {
-      "layout-in-loop": 1,
       "spread-call": 1
     },
-    "apps/desktop/src/viewers/sheet.ts": {
-      "layout-in-loop": 2
-    },
     "apps/desktop/src/viewers/sqlite.ts": {
-      "layout-in-loop": 1,
       "queue-in-loop": 1
     },
     "apps/desktop/src/viewers/table-cards.ts": {

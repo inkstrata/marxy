@@ -1803,6 +1803,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     for (const el of added) {
       if (el.matches(ISLANDS)) islandObserver.observe(el);
+      // scale: the elements of the chunk just mounted
       for (const island of el.querySelectorAll(ISLANDS)) islandObserver.observe(island);
     }
   }

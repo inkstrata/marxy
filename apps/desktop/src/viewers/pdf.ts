@@ -704,6 +704,7 @@ export function createPdfViewer(o: PdfOptions): PaneViewer {
           if (!e.isIntersecting) continue;
           seen.unobserve(e.target);
           const b = e.target as HTMLElement;
+          // scale: only the thumbnails that crossed into view, each queried inside itself
           thumbOf(Number(b.dataset.marxyPage), b.querySelector<HTMLElement>('.marxy-pdf-thumb-sheet')!);
         }
       });
