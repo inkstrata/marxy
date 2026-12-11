@@ -13,20 +13,15 @@
 // `foldedOnly`: only in the folded window, where the surface has the room it needs). `open(page, s)` runs the command and resolves when the
 // surface is up; `close(page, s)` dismisses it and resolves when it is gone. `s.mod` is the platform's modifier key.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { TRANSFORMS } from '../../../packages/core/src/index.ts';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const corpus = join(fileURLToPath(new URL('../../../fixtures/corpus/', import.meta.url)));
 const A = '/r/long.md';
@@ -287,7 +282,7 @@ const measure = (page) =>
   });
 
 async function withApp(fn, { split = false, doc = DOC } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await bootTwoPanes(page, { files: { [A]: doc, [B]: DOC }, open: split ? [A, B] : [A], guard: true });

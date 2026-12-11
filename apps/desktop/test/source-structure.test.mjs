@@ -2,14 +2,11 @@
 // the file's bytes go in through `cmDocText` and `lineSeparatorFor`, an operation runs, and the bytes come out
 // through `leaveSourceMode`, the Source fold the app uses, so what is checked is what would be saved.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
+import { test, test as nodeTest } from 'node:test';
 import { defaultKeymap, history, historyKeymap, undo, undoDepth } from '@codemirror/commands';
 import { searchKeymap } from '@codemirror/search';
 import { EditorSelection, EditorState } from '@codemirror/state';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
 import { createBuffer } from '../../../packages/core/src/index.ts';
 import { PANE_CHORDS } from '../src/pane/keys.ts';
 import { commands } from '../src/commands/index.ts';
@@ -19,6 +16,7 @@ import { keyBindingChords, registryChord, replaceRange, runStructure, runTableTo
 import { runTransform } from '../../../packages/core/src/index.ts';
 import { copyTableCsv } from '../../../packages/core/src/operations/copy-table.ts';
 import { parseMarkdown } from '../../../packages/core/src/parse/parse.ts';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const encoder = new TextEncoder();
 const SEPARATORS = { lf: '\n', crlf: '\r\n', cr: '\r' };
@@ -513,11 +511,7 @@ test('registry: the editor keeps none of the chords the registry binds in Source
 });
 
 // In the running app: the keys, from inside the editor and past the pane listener, and two panes.
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const browserTest = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const files = {
   '/r/A.md': '# Alpha\n\nalpha one\nalpha two\n\n## Part\n\nalpha three\n',
@@ -539,7 +533,7 @@ async function skipOffMac(page, t) {
 }
 
 async function withPanes(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
     await bootTwoPanes(page, { files, open: ['/r/A.md', '/r/B.md'] });
@@ -684,7 +678,7 @@ const TABLE_DOC = '/r/T.md';
 const TABLE_FILE = '﻿# Notes\r\n\r\n| k | v |\r\n|:--|--:|\r\n| b | 1 |\r\n| a | 22 |';
 
 async function withTable(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
     await bootTwoPanes(page, { files: { [TABLE_DOC]: TABLE_FILE }, open: [TABLE_DOC], guard: true });

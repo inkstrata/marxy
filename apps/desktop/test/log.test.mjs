@@ -6,18 +6,13 @@
 // tests are reading-lines.test.mjs) and record the time to first text and to a filtered page (commitment 5); the numbers
 // are printed, and what is asserted is that first text does not wait.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes, harnessBase, routeSkeleton } from './support/two-pane.mjs';
 import { keptLines } from '../src/kinds/log-filter.ts';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
-after(() => closeHarness());
 
 const fixture = readFileSync(new URL('../../../fixtures/corpus/35-build.log', import.meta.url), 'utf8');
 const fixtureLines = fixture.replace(/\n$/, '').split('\n');
@@ -30,7 +25,7 @@ const files = {
 };
 
 async function withPage(fn, { width = 1280, height = 900, sample = false } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height } });
     // A sampler on every frame from before the page's scripts: the number of frames a heading was painted in #doc.
@@ -131,7 +126,7 @@ test('a .log opens in Read with no heading painted from a # line in any frame, a
   withPage(async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/headed.log'] });
     await coloured(page);
-    await page.waitForTimeout(150);
+    await elapsed(page, 150);
     const seen = await page.evaluate(() => ({
       mode: window.__marxyHandle.panes().focused.view.mode,
       kind: document.querySelector('section.marxy-pane').getAttribute('data-marxy-kind'),
@@ -543,7 +538,7 @@ test('a click on a run of words shows its lines, and nothing else; the filter is
     await open(page, '/r/note.md');
     await open(page, '/r/build.log');
     await coloured(page);
-    await page.waitForTimeout(100);
+    await elapsed(page, 100);
     assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-log-hidden-run, .marxy-log-hidden-text').length), 0);
     assert.equal(await page.evaluate(() => window.__shownLines().length), fixtureLines.length);
   }));
@@ -807,7 +802,7 @@ test('a file that changes on disk while a level is being set: the notice when it
     }, ['/r/grow.log', grown]);
     assert.equal(busy, true, 'the file changed while the level was being set');
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent.startsWith('Warn and above')), null, { timeout: 60_000 });
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     const notices = await page.evaluate(() => [...document.querySelectorAll('.marxy-notice-text')].map((n) => n.textContent).filter((t) => t.startsWith('Warn and above')));
     const total = 30_000 + 10 + 1000;
     assert.deepEqual(notices, [`Warn and above · 30,000 lines of ${total.toLocaleString('en-US')} hidden · the file is unchanged`], 'the numbers are the new file\'s');
@@ -884,7 +879,7 @@ test(`a log of ${process.env.MARXY_LOG_MB ?? 4.5} MB: first text does not wait f
     console.log(`# log ${mb} MB: wholly in the page after ${complete.toFixed(0)} ms`);
     assert.ok(complete > first.at, 'the rest arrived after first text');
     // The page's own work at the end of a mount (typesetting, the grid) is not the filter's: let it finish before the filter is timed.
-    await page.waitForTimeout(2500);
+    await elapsed(page, 2500);
     await page.evaluate(PAGE_HELPERS);
 
     // The filter, chosen as a reader does. The page is worked through a slice a frame and stays live: the longest stretch the

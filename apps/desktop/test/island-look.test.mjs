@@ -1,17 +1,11 @@
 // The island look: the in-place block editor inside Rendered keeps Rendered's code metrics, grid padding,
 // and ground, not Source's own. Values are read from the token contract in the page.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 90_000 }, fn);
-after(() => closeHarness());
 
 const file = '03-ai-plan.md';
 // A code fence, so the block under edit is code.
@@ -20,7 +14,7 @@ const firstParagraphStart = text.indexOf('\n\n') >= 0 ? 0 : 0;
 
 /** Opens the first paragraph in the block editor, then reads the island's look against the tokens, per variant. */
 async function readIsland(variant) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { [`/c/${file}`]: text }, open: [`/c/${file}`] });

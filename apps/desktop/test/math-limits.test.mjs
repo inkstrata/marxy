@@ -1,18 +1,13 @@
 // KaTeX in a real WebKit page with the options and theme the app uses: a hostile formula stays
 // bounded (maxSize/maxExpand) and a wide display formula scrolls inside its own block
 // instead of widening the page at narrow widths.
-
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { defaultThemeCss } from '../../../packages/theme/scripts/inline.mjs';
 import { katexOptions } from '../src/render/math.ts';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const katexDir = new URL('../node_modules/katex/dist/', import.meta.url);
@@ -20,7 +15,7 @@ const katexJs = readFileSync(new URL('katex.min.js', katexDir), 'utf8');
 const katexCss = readFileSync(new URL('katex.min.css', katexDir), 'utf8').replace(/url\(fonts\/[^)]*\)/g, 'url(data:,)');
 
 async function withMath(width, blocks, inlines, run) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${defaultThemeCss()}${katexCss}</style></head><body>

@@ -3,12 +3,11 @@
 // frame.json, opened again on both sides, and forgotten. The Library's Recent section and its Names section are gone
 // (the palette keeps Recent; the filter field narrows Places' own rows). Playwright WebKit.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { drawerShows, rowOf, savedFrame, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const doc = (name) => `# ${name}\n\nThe ${name} file.\n`;
 const FILES = {
@@ -115,7 +114,7 @@ test('Add a folder… (the head\'s + menu) asks for a folder and keeps the one c
       window.__marxyHandle.shell.openDialog = async () => [];
     });
     await addMenuItem(page, 'Add a folder…');
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     const after = await page.evaluate(async () => new TextDecoder().decode(await window.__marxyHandle.shell.readFile('/collection.toml')));
     assert.equal(after, toml);
   });

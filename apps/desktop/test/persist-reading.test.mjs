@@ -1,10 +1,8 @@
 // Reading position, palette history, and config theme survive relaunch.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { createServer } from './support/shared-vite.mjs';
 import { createMemoryShell } from '../src/shell/memory.ts';
 import { fileURLToPath } from 'node:url';
@@ -19,10 +17,8 @@ import {
   parsePositionsFile,
 } from '@marxy/core/src/position/storage.ts';
 import { createReadingPersistence } from '../src/position/reading-persistence.ts';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -159,7 +155,7 @@ nodeTest('a newer version of history.json read at launch is left byte for byte b
 });
 
 test('a window close writes what quit writes: the pins and a part read another way survive a relaunch', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const a = '/r/a.md';
@@ -204,7 +200,7 @@ test('a window close writes what quit writes: the pins and a part read another w
 });
 
 test('first launch without store files records only the document and config reads', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const path = '/docs/README.md';
@@ -240,7 +236,7 @@ test('first launch without store files records only the document and config read
 });
 
 test('scroll position survives quit and relaunch on the long corpus doc', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const path = '/r/long.md';
@@ -294,7 +290,7 @@ test('scroll position survives quit and relaunch on the long corpus doc', async 
 });
 
 test('palette empty query lists pinned document before MRU after relaunch', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const a = '/r/a.md';
@@ -353,7 +349,7 @@ test('palette empty query lists pinned document before MRU after relaunch', asyn
 });
 
 test('positions.json and history.json match design envelopes', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
     const path = '/r/doc.md';
@@ -392,7 +388,7 @@ test('positions.json and history.json match design envelopes', async () => {
 });
 
 test('config.toml is read once before first_text, and its theme applies after it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const config = new TextEncoder().encode('theme = "/t/quiet"\n');
@@ -437,7 +433,7 @@ test('config.toml is read once before first_text, and its theme applies after it
 });
 
 test('no persistence read or write precedes first_text in the shell call record', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
     const path = '/r/x.md';

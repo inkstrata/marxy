@@ -2,7 +2,7 @@
 // regexes care about; and they stay linear where the regexes were quadratic or worse.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { atxHeading, lineOfOffset, lineStartsOf, own, trailingRun, trimEndOf, withoutClosingHashes, withoutTrailingBreaks } from './text.ts';
+import { atxHeading, lfLinesOf, lineOfOffset, linesOf, lineStartsOf, own, trailingRun, trimEndOf, withoutClosingHashes, withoutTrailingBreaks } from './text.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
 /** Every string of length up to `max` over `alphabet`. */
@@ -63,4 +63,19 @@ test('lineOfOffset finds the line of every offset', () => {
   const starts = lineStartsOf(text);
   assert.deepEqual(starts, [0, 2, 5, 6]);
   assert.deepEqual([...text, ''].map((_, i) => lineOfOffset(starts, i)), [0, 0, 1, 1, 1, 2, 3, 3]);
+});
+
+test('linesOf and lfLinesOf break exactly where the regexes they replace did', () => {
+  for (const s of strings('a\r\n', 7)) {
+    assert.deepEqual(linesOf(s), s.split(/\r\n|\r|\n/), JSON.stringify(s));
+    assert.deepEqual(lfLinesOf(s), s.split(/\r?\n/), JSON.stringify(s));
+  }
+});
+
+test('linesOf and lfLinesOf: the edge cases a caller leans on', () => {
+  assert.deepEqual(linesOf(''), ['']);
+  assert.deepEqual(linesOf('a\n'), ['a', '']);
+  assert.deepEqual(linesOf('a\rb\r\nc'), ['a', 'b', 'c']);
+  assert.deepEqual(lfLinesOf('a\rb\r\nc'), ['a\rb', 'c']);
+  assert.deepEqual(lfLinesOf('\r\n\r\n'), ['', '', '']);
 });

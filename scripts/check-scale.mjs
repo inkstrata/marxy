@@ -12,7 +12,7 @@
 //                     walk of the page per item (`closest` walks only ancestors, and is left out)
 //   queue-in-loop     `shift()`, `unshift()`, `concat()` or a sort inside a loop: each call copies or reorders the
 //                     whole array, so the loop is quadratic
-//   line-split        a text split into all its lines (`split('\n')`, `split(/\r?\n/)`): an array of every line of
+//   line-split        a text split into all its lines (`split('\n')`, `split(/\r?\n/)`, `linesOf(text)`): an array of every line of
 //                     whatever text it is given, which is a whole document more often than it looks
 //   dynamic-regexp    `new RegExp(<not a literal>)`: a pattern built at run time, often from what the reader typed,
 //                     run by a backtracking engine on the main thread; a worker (`*.worker.ts`) is exempt, since
@@ -51,6 +51,8 @@ const LAYOUT_CALLS = new Set(['getBoundingClientRect', 'getClientRects', 'getCom
 const LAYOUT_PROPS = new Set(['offsetTop', 'offsetLeft', 'offsetWidth', 'offsetHeight', 'offsetParent', 'clientTop', 'clientLeft', 'clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight', 'innerText']);
 // `closest` is left out: it walks an element's ancestors, not the page.
 const QUERY_CALLS = new Set(['querySelectorAll', 'querySelector', 'getElementsByClassName', 'getElementsByTagName', 'getElementsByName']);
+// `linesOf` and `lfLinesOf` (packages/core/src/util/text.ts) split a whole text into its lines.
+const LINE_HELPERS = new Set(['linesOf', 'lfLinesOf']);
 const QUEUE_CALLS = new Set(['shift', 'unshift', 'concat', 'sort', 'toSorted']);
 
 const kindFor = (f) => (/\.tsx$/.test(f) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -116,6 +118,16 @@ export function hitsIn(text, fileName = 'file.ts') {
   // A pattern in a worker cannot freeze the page, and the page can terminate it: that is the remedy, not the risk.
   const inWorker = /\.worker\.[cm]?[jt]s$/.test(fileName);
   const out = [];
+  // Another file's own `linesOf` is not the core's: only a name imported from `util/text.ts` (or a test's bare source) counts.
+  const helpers = new Set();
+  for (const st of sf.statements) {
+    if (ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier) && /util\/text(\.ts)?$/.test(st.moduleSpecifier.text)) {
+      for (const el of st.importClause?.namedBindings && ts.isNamedImports(st.importClause.namedBindings) ? st.importClause.namedBindings.elements : []) {
+        if (LINE_HELPERS.has((el.propertyName ?? el.name).text)) helpers.add(el.name.text);
+      }
+    }
+  }
+  if (fileName === 'file.ts') for (const h of LINE_HELPERS) helpers.add(h);
   const add = (rule, node) => {
     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
     // In a chain over several lines the comment may sit on the call's own line (`.push(...rows) // scale: ...`).
@@ -144,6 +156,8 @@ export function hitsIn(text, fileName = 'file.ts') {
       if (name && QUEUE_CALLS.has(name) && ts.isPropertyAccessExpression(node.expression) && inLoop(node)) add('queue-in-loop', node);
       // A limit (`split('\n', 40)`) bounds what it makes.
       if (name === 'split' && ts.isPropertyAccessExpression(node.expression) && node.arguments.length === 1 && isLineSeparator(node.arguments[0])) add('line-split', node);
+      // The core's line helpers (`util/text.ts`) build every line, as `split` does.
+      if (ts.isIdentifier(node.expression) && helpers.has(node.expression.text) && node.arguments.length === 1) add('line-split', node);
     } else if (ts.isPropertyAccessExpression(node) && LAYOUT_PROPS.has(node.name.text)) {
       const p = node.parent;
       const written = p && ts.isBinaryExpression(p) && p.left === node && p.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && p.operatorToken.kind <= ts.SyntaxKind.LastAssignment;

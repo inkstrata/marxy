@@ -1,15 +1,10 @@
 // Code, formulas and diagrams drawn once are drawn the same way at once the next time the same text is rendered.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { after, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { createServer } from './support/shared-vite.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 90_000 }, fn);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -33,7 +28,7 @@ async function openPage(browser) {
 }
 
 test('a second render of twenty code blocks posts nothing to the worker, writes each block once, and matches the first', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
@@ -98,7 +93,7 @@ test('a second render of twenty code blocks posts nothing to the worker, writes 
 });
 
 test('a formula set before is set from its kept markup, equal to what KaTeX made', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
@@ -142,7 +137,7 @@ test('a formula set before is set from its kept markup, equal to what KaTeX made
 });
 
 test('a diagram drawn before is drawn from its kept svg, with ids of its own', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
@@ -187,7 +182,7 @@ test('a diagram drawn before is drawn from its kept svg, with ids of its own', a
 });
 
 test('Source colours a fence too long for the shared store once, and does not ask for it again', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
