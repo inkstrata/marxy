@@ -702,10 +702,16 @@ test('find open before the level changes counts the next query on the lines now 
     await typeQuery(page, 'sync');
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), `1 of ${inShown + inHidden}`);
     await chooseLevel(page, 'warn');
+    // Find's own recount after a text change is held off (a timer of 150 ms and up is not run), so only the kept text of the
+    // blocks being dropped when the filter finished can make the count right: a Range read of a changed block would heal it later.
+    await page.evaluate(() => {
+      window.__setTimeout = window.setTimeout;
+      window.setTimeout = (fn, ms, ...rest) => (ms >= 149 && ms <= 2000 ? 0 : window.__setTimeout(fn, ms, ...rest));
+    });
     await page.keyboard.press(`${key}+KeyA`);
     await typeQuery(page, 'sync');
-    // Read at once, before a Range read of a changed block could notice it: the kept text of the blocks was dropped when the filter finished.
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), `1 of ${inShown} · ${inHidden} more in hidden lines`);
+    await page.evaluate(() => { window.setTimeout = window.__setTimeout; });
   }));
 
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
