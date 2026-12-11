@@ -9,7 +9,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBlockTextIndex } from './position/block-text.ts';
 import { byteModelOf, createByteModel } from './position/byte-model.ts';
-import { createBuffer, splice } from './buffer/buffer.ts';
+import { createBuffer, foldText, splice } from './buffer/buffer.ts';
+import { foldSlice } from './buffer/fold-slice.ts';
+import { sourceTextOfRange } from './buffer/source-text.ts';
 import { diffLines } from './diff/lines.ts';
 import { lfParseOf } from './parse/lf-copy.ts';
 import { parseMarkdown } from './parse/parse.ts';
@@ -291,3 +293,41 @@ test('the find block index grows with the page: the join, then one locate per ma
       return sum;
     }, { small: SMALL * 4, runs }));
 });
+
+// A file that holds a stray byte (not UTF-8) has a Source text built whole for each new version of its bytes; a block
+// edit and a block's text name only the block's bytes and must not need it. `fresh` makes a version the caches have not met.
+const strayDoc = (n: number) => {
+  const bytes = enc(MARKDOWN.prose!(n));
+  bytes[n >> 1] = 0xff;
+  return { buffer: createBuffer('big.md', bytes), n };
+};
+const fresh = <T extends object>(b: T): T => ({ ...b });
+
+/** A per-range function may not grow with the file at all: held well under linear (1.0), with the same retries. */
+function holdsFlat(what: string, measure: (runs: number) => Growth): void {
+  const flat = 0.5;
+  let g = measure(1);
+  if (g.exponent >= flat) g = measure(3);
+  if (g.exponent >= flat) g = measure(7);
+  assert.ok(g.exponent < flat, `${describeGrowth(what, g)}; the bound is ${flat}`);
+}
+
+test("a block's Source text in a file with a stray byte does not grow with the file", () => {
+  holdsFlat('sourceTextOfRange', (runs) => growth(strayDoc, ({ buffer, n }) => sourceTextOfRange(fresh(buffer), { file: 'big.md', start: 100, end: 400 + (n & 1) }), { small: SMALL * 4, runs }));
+});
+
+test("folding a block's edit in a file with a stray byte does not grow with the file", () => {
+  holdsFlat('foldSlice', (runs) => growth(strayDoc, ({ buffer }) => foldSlice(fresh(buffer), { file: 'big.md', start: 100, end: 400 }, 'edited'), { small: SMALL * 4, runs }));
+});
+
+for (const stray of [false, true]) {
+  test(`folding the whole text back (${stray ? 'a stray byte' : 'valid UTF-8'}) grows with the file, not faster`, () => {
+    const make = (n: number) => {
+      const bytes = enc(MARKDOWN.prose!(n));
+      if (stray) bytes[n >> 1] = 0xff;
+      const buffer = createBuffer('big.md', bytes);
+      return { buffer, text: `${buffer.text.slice(0, n >> 2)}edit${buffer.text.slice(n >> 2)}` };
+    };
+    holds('foldText', (runs) => growth(make, ({ buffer, text }) => foldText(fresh(buffer), stray ? text.replace('\uFFFD', '\uDCFF') : text), { small: SMALL * 4, runs }));
+  });
+}
