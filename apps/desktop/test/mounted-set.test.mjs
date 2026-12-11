@@ -460,11 +460,12 @@ test('the holds keep the place the table last saw: a narrower and a wider window
       assert.ok(Math.abs(got.fraction - start.fraction) <= 0.08, `${step}: as far down it (${got.fraction}, was ${start.fraction})`);
     };
 
-    // A new width sets every paragraph again: the place is read as the reader saw it at the old one.
-    await page.setViewportSize({ width: 860, height: 900 });
+    // A new width sets every paragraph again: the place is read as the reader saw it at the old one. Narrower than the
+    // measure, so the article itself changes width and the page under the reading line is another one once laid out.
+    await page.setViewportSize({ width: 600, height: 900 });
     await typesetIdle(page);
     kept('a narrower window', await place());
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 900 });
     await typesetIdle(page);
     kept('a wider window', await place());
 
