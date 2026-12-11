@@ -632,12 +632,14 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
           sub: `every row in ${part.kind === 'view' ? 'the order the view gives' : 'stored order'}; a BLOB as its size`,
           async build(keep, stopped) {
             let header: string[] | null = part.columns.map((c) => c.name);
+            // scale: one row's columns
             if (part.rowid) header.unshift('rowid');
             for (let from = 0; ; from += EXPORT_PAGE) {
               const got = (await shell.tablesRows(path, part.name, from, EXPORT_PAGE, alone(), true)) as DbRowsPage;
               if (got.columns && from === 0) header = [...got.columns];
               const rows = got.rows.map((r, i) => {
                 const vals = r.map(dbCsvValue);
+                // scale: one row's columns
                 if (part.rowid) vals.unshift(String(got.rowids?.[i] ?? ''));
                 return vals;
               });
