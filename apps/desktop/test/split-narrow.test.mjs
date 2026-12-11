@@ -4,17 +4,11 @@
 // its document stays a tab, its place is kept, and widening again brings the split back when nothing has changed.
 // Booted on the shipped skeleton over the memory shell (test/support/two-pane.mjs), unfolded so the sidebar is open.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) => `${word} runs long enough to wrap across several lines of the column, so the page has real paragraphs. `;
 const files = {
@@ -24,12 +18,12 @@ const files = {
 };
 
 async function withPage(open, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 900 } });
     await bootTwoPanes(page, { files, open });
     await page.evaluate(() => window.__marxyHandle.frame().unfold());
-    await page.waitForTimeout(200);
+    await idle(page);
     await fn(page);
   } finally {
     await browser.close();
@@ -90,7 +84,7 @@ test('a split narrowed to 800 px leaves one pane, as a split is refused there at
 test('the given-back document stays a tab, and widening again restores the split at both places', async () => {
   await withPage(['/r/A.md', '/r/B.md'], async (page) => {
     await scrollPane(page, 1, 2400);
-    await page.waitForTimeout(200);
+    await idle(page);
     const leftBefore = await place(page, 0);
     const rightBefore = await place(page, 1);
     assert.ok(rightBefore > 1000, `B is read part way: ${rightBefore}`);
@@ -131,7 +125,7 @@ test('unsaved edits survive: a dirty surviving pane stays dirty, a dirty given-b
     await tick(1);
     await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].view.store()?.snapshot().dirty === true);
     await narrow(page);
-    await page.waitForTimeout(800);
+    await idle(page);
     // The given-back pane has an edit that is nowhere else: it is asked about, in its pane, and not closed.
     assert.equal((await paths(page)).length, 2, 'nothing is closed over an unsaved edit');
     const text = await page.evaluate(() => document.getElementById('marxy-notices-2')?.textContent ?? '');
@@ -162,13 +156,13 @@ test('a dirty surviving pane keeps its edit, and the saved layout still names bo
         .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
     await page.waitForFunction(() => window.__marxyHandle.panes().panes[0].view.store()?.snapshot().dirty === true);
-    await page.waitForTimeout(700);
+    await idle(page);
     const layout = () => page.evaluate(async () => new TextDecoder().decode(await window.__marxyHandle.shell.readFile('/data/layout.json')));
     const before = JSON.parse(await layout());
     assert.equal(before.columns.length, 2);
     await narrow(page);
     await count(page, 1);
-    await page.waitForTimeout(700);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.store().snapshot().dirty), true, 'the edit is kept');
     assert.equal(JSON.parse(await layout()).columns.length, 2, 'layout.json is left as it was');
     await narrow(page, 1920);
@@ -183,7 +177,7 @@ test('opening a document while narrowed ends the promise: widening does not brin
     await count(page, 1);
     await page.evaluate(() => window.__marxyHandle.panes().openIn('focused', '/r/B.md'));
     await narrow(page, 1920);
-    await page.waitForTimeout(600);
+    await idle(page);
     assert.deepEqual(await paths(page), ['/r/B.md']);
   });
 });
@@ -203,7 +197,7 @@ test('a scratch document is never the pane given back: the file goes, the scratc
     assert.ok((await tabs(page)).includes('/r/A.md'), 'A keeps its tab');
     await narrow(page, 1920);
     await count(page, 2);
-    await page.waitForTimeout(500);
+    await idle(page);
     const shown = await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => [p.path(), p.article.textContent.slice(0, 80)]));
     assert.ok(shown.every(([path, text]) => path !== null && !/Error/.test(text)), JSON.stringify(shown));
   });
@@ -234,9 +228,9 @@ test('closing the given-back document\'s tab while narrowed ends the restore', a
     await narrow(page);
     await count(page, 1);
     await page.locator('[data-marxy-tab-path="/r/B.md"] .marxy-tab-close').click();
-    await page.waitForTimeout(300);
+    await idle(page);
     await narrow(page, 1920);
-    await page.waitForTimeout(700);
+    await idle(page);
     assert.deepEqual(await paths(page), ['/r/A.md']);
   });
 });
@@ -247,7 +241,7 @@ test('a restore keeps the surviving pane as the reader left it, in mode and plac
     await count(page, 1);
     await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.setMode('source'));
     await scrollPane(page, 0, 2400);
-    await page.waitForTimeout(300);
+    await idle(page);
     const at = await place(page, 0);
     await narrow(page, 1920);
     await count(page, 2);
@@ -272,7 +266,7 @@ test('Dismiss on the question, then a save: the cramped split gives a pane back'
     await narrow(page);
     await page.waitForSelector('#marxy-notices-2 .marxy-notice button');
     await page.locator('#marxy-notices-2 .marxy-notice button', { hasText: 'Dismiss' }).click();
-    await page.waitForTimeout(400);
+    await idle(page);
     assert.equal((await paths(page)).length, 2, 'dismissed: nothing closed');
     await page.evaluate(() => window.__marxyHandle.panes().panes[1].content.save());
     await count(page, 1);
@@ -319,7 +313,7 @@ test('a Source pane given back on the right comes back at the place it was left'
       const sc = window.__marxyHandle.panes().panes[1].host.querySelector('.cm-scroller');
       sc.scrollTop = sc.scrollHeight * 0.37;
     });
-    await page.waitForTimeout(400);
+    await idle(page);
     const at = await place(page, 1);
     assert.ok(at > 300, `B is read part way: ${at}`);
     await narrow(page);
@@ -344,7 +338,7 @@ test('a Source pane that survives a narrowing keeps its mode and place when the 
       const sc = window.__marxyHandle.panes().panes[1].host.querySelector('.cm-scroller');
       sc.scrollTop = sc.scrollHeight * 0.37;
     });
-    await page.waitForTimeout(400);
+    await idle(page);
     const at = await place(page, 1);
     assert.ok(at > 300, `B is read part way: ${at}`);
     await narrow(page);

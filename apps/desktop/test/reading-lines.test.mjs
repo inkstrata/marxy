@@ -4,14 +4,14 @@
 // the log is made in the page and written to the memory shell, so no large fixture is kept.
 import { strict as assert } from 'node:assert';
 import { after, before, test as nodeTest } from 'node:test';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { closeHarness, harnessBase } from './support/two-pane.mjs';
 import { skip } from './support/frame.mjs';
+import { idle, openBrowser } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
 let browser = null;
 before(async () => {
-  if (!skip) browser = await launchWebkit();
+  if (!skip) browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -99,7 +99,7 @@ test('a 20 MB log opens as Lines, its rows near the screen only, each with its b
     assert.notEqual(marks.info, '700');
     assert.equal(marks.time, true);
     // Nothing has asked for the parse of the whole file: the page is drawn from the bytes.
-    await page.waitForTimeout(1500);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.marxy.handle.panes().focused.content.store().parsed()), false);
     await toEnd(page);
     const end = await drawn(page);
@@ -126,9 +126,9 @@ test('a resize keeps a screen of rows and the line the reader was on', async () 
       window.__seen.observe(document.querySelector('[data-marxy-lines]'), { childList: true });
     });
     await page.setViewportSize({ width: 900, height: 860 });
-    await page.waitForTimeout(600);
+    await idle(page);
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.waitForTimeout(600);
+    await idle(page);
     const touched = await page.evaluate(() => (window.__seen.disconnect(), window.__touched));
     const after = await drawn(page);
     assert.ok(after.length < 300, `${after.length} rows after the resize`);
@@ -198,7 +198,7 @@ test('a 6 MB plain .txt opens as Lines, no time marked, and is never parsed behi
     assert.equal(await page.textContent('.marxy-article .marxy-lines .marxy-reading-head'), 'Lines');
     assert.equal(await page.$('.marxy-article .marxy-lines-time'), null);
     await page.evaluate(() => window.marxy.handle.panes().focused.view.contentComplete());
-    await page.waitForTimeout(2000);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.marxy.handle.panes().focused.content.store().parsed()), false);
   } finally {
     await page.close();

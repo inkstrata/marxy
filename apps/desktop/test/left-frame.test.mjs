@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { drawerShows, frameNow, savedFrame, skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -67,7 +68,7 @@ test("a panel's name shows on hover after a rest, with its key and what it is fo
     const shownNow = async () => (await tip()).shown;
     assert.equal(await shownNow(), false, 'at rest');
     await page.hover('.marxy-rail .marxy-l-rb[data-marxy-left="outline"]');
-    await page.waitForTimeout(120);
+    await idle(page);
     assert.equal(await shownNow(), false, 'not the instant the pointer crosses the button');
     await page.waitForFunction(() => !document.querySelector('body > .marxy-l-tip').hidden, null, { timeout: 2000 });
     // A tip's two lines: the name and its key, then what the panel is for.
@@ -76,13 +77,13 @@ test("a panel's name shows on hover after a rest, with its key and what it is fo
     assert.equal(await page.getAttribute('.marxy-rail .marxy-l-rb[data-marxy-left="outline"]', 'aria-label'), 'Outline');
     // Down the rail the next tip shows at once.
     await page.hover('.marxy-rail .marxy-l-rb[data-marxy-left="links"]');
-    await page.waitForTimeout(30);
+    await idle(page);
     assert.match((await tip()).text, /^Links .* Where its links lead, and what points here$/, 'the next button, at once');
     // Off the rail long enough, the tip waits again; a press hides it.
     await page.mouse.move(800, 400);
-    await page.waitForTimeout(800);
+    await idle(page);
     await page.hover('.marxy-rail .marxy-l-rb[data-marxy-left="search"]');
-    await page.waitForTimeout(120);
+    await idle(page);
     assert.equal(await shownNow(), false, 'cold again after the pointer left the rail');
     await page.waitForFunction(() => !document.querySelector('body > .marxy-l-tip').hidden, null, { timeout: 2000 });
     await page.click('.marxy-rail .marxy-l-rb[data-marxy-left="search"]');
@@ -218,7 +219,7 @@ test('Places: the view menu groups by kind and orders by size', async () => {
     const pick = async (title) => {
       await page.click('.marxy-drawer .marxy-l-fld button.marxy-l-v');
       await page.locator('[role="menu"] [role="menuitem"]', { hasText: title }).first().click();
-      await page.waitForTimeout(100);
+      await idle(page);
     };
     await pick('Grouped by kind');
     const groups = await page.$$eval('.marxy-drawer .marxy-l-prow[data-marxy-left-row^="k:"] .marxy-l-nm', (els) => els.map((e) => e.textContent));
@@ -368,7 +369,7 @@ test('the panels are commands in the finder', async () => {
     await page.keyboard.press(`${mod}+Shift+P`);
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('show the panel');
-    await page.waitForTimeout(300);
+    await idle(page);
     const labs = await page.evaluate(() => document.querySelector('#marxy-palette').innerText);
     for (const n of ['Places', 'Metadata', 'Outline', 'Links', 'Search', 'Transforms', 'Export', 'Versions']) assert.ok(labs.includes(`${n}: show the panel`), `${n} is listed`);
   });

@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -150,7 +151,7 @@ test('6: at 1180 x 720 the specimen keeps each page at the canvas width and scro
   await withFrame({ files: FILES, open: ['/r/plans/plan.md'], viewport: { width: 1180, height: 720 } }, async (page) => {
     await openStudio(page, 'sheet');
     await page.waitForSelector('.marxy-studio-galley-sec');
-    await page.waitForTimeout(300);
+    await idle(page);
     const s = await page.evaluate(() => {
       const g = document.querySelector('.marxy-studio-galley');
       return { scrolls: g.scrollHeight > g.clientHeight, page: document.querySelector('.marxy-studio-galley-page').getBoundingClientRect() };
@@ -287,7 +288,7 @@ test('with the theme painting the page, Compare\'s before is the theme: Book\'s 
     await page.waitForFunction(() => document.querySelector('.marxy-studio-now')?.getAttribute('data-marxy-look') === 'book');
     await clickTop(page, 'Compare');
     await page.waitForSelector('.marxy-studio-compare-before .marxy-article p + p');
-    await page.waitForTimeout(200);
+    await idle(page);
     const s = await page.evaluate(() => {
       const ps = (sel) => [...document.querySelectorAll(`${sel} .marxy-article > p`)];
       const [b1, b2] = ps('.marxy-studio-compare-before');
@@ -337,7 +338,7 @@ test('the top bar fits the window: Fit and Done are on screen at 960 px and at t
     await withFrame({ files: FILES, open: ['/r/plans/plan.md'], viewport }, async (page) => {
       await openStudio(page, 'tone');
       await page.waitForSelector('.marxy-studio-now .marxy-article p');
-      await page.waitForTimeout(300);
+      await idle(page);
       const r = await page.evaluate(() => {
         const box = (e) => {
           const b = e.getBoundingClientRect();

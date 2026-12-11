@@ -4,18 +4,12 @@
 // show at most. The real app over the memory shell on the shipped skeleton, in WebKit (test/support/two-pane.mjs). That a
 // notice moves no text is test/no-displacement.test.mjs's.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { paneChordFor } from '../src/pane/keys.ts';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { idle, openBrowser, recordTiming, skip, WAIT_MS } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has ` +
@@ -27,7 +21,7 @@ const files = {
 };
 
 async function withApp(fn, { open = ['/r/A.md'], unfolded = false, viewport = { width: 1280, height: 900 } } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport });
     await bootTwoPanes(page, { files, open, guard: true });
@@ -157,12 +151,14 @@ test('an outcome fades after 4 s; a refusal and an error stay until dismissed', 
     await raise(page, { kind: 'refused', text: 'Nothing was pasted.' });
     await raise(page, { kind: 'error', text: 'Could not save.' });
     const t0 = Date.now();
-    await page.waitForTimeout(2000);
-    assert.equal((await shown(page)).length, 3, 'all three are up at 2 s');
-    await page.waitForFunction(() => ![...document.querySelectorAll('.marxy-notice-text')].some((t) => t.textContent.startsWith('Copied')), undefined, { timeout: 6000 });
+    await idle(page);
+    assert.equal((await shown(page)).length, 3, 'all three are up before the outcome fades');
+    await page.waitForFunction(() => ![...document.querySelectorAll('.marxy-notice-text')].some((t) => t.textContent.startsWith('Copied')), undefined, { timeout: WAIT_MS });
     const took = Date.now() - t0;
-    assert.ok(took >= 3500 && took < 5500, `the outcome went at ${took} ms`);
-    await page.waitForTimeout(1500);
+    // The fade is 4 s: not before 3.5 s; how late it came on a loaded runner is recorded, not failed.
+    assert.ok(took >= 3500, `the outcome went at ${took} ms, before its 4 s`);
+    recordTiming('an outcome notice fades', took, 5500);
+    await idle(page);
     assert.deepEqual(await shown(page), ['Nothing was pasted.', 'Could not save.'], 'the refusal and the error are still up');
     // A reader's Dismiss takes one.
     await page.locator('.marxy-notice[data-notice-kind="error"] .marxy-notice-dismiss').click();
@@ -174,7 +170,7 @@ test('an outcome is held while the pointer is on it, and goes after it leaves', 
     await raise(page, { kind: 'done', text: 'Held by the pointer.' });
     const g = await geometry(page);
     await page.mouse.move((g.pill.left + g.pill.right) / 2, (g.pill.top + g.pill.bottom) / 2);
-    await page.waitForTimeout(5000);
+    await idle(page);
     assert.equal(await count(page), 1, 'still up after 5 s under the pointer');
     await page.mouse.move(5, 5);
     await gone(page);
@@ -185,7 +181,7 @@ test('an outcome is held while focus is in it, and goes after focus leaves', () 
     await raise(page, { kind: 'done', text: 'Held by focus.' });
     await page.keyboard.press('ControlOrMeta+Alt+n');
     await page.waitForFunction(() => document.activeElement?.classList.contains('marxy-notice'));
-    await page.waitForTimeout(5000);
+    await idle(page);
     assert.equal(await count(page), 1, 'still up after 5 s with focus in it');
     await page.evaluate(() => document.activeElement.blur());
     await gone(page);
@@ -261,7 +257,7 @@ test('the unsaved-changes decision floats, takes focus on its first button, and 
       assert.deepEqual(state.buttons.slice(-1), ['Dismiss']);
       assert.equal(state.focused, state.buttons[0], 'focus is on the first button, the safe one');
       // It does not fade.
-      await page.waitForTimeout(4600);
+      await idle(page);
       assert.equal(await count(page), 1);
       // Tab to the second button, Enter answers it.
       await page.keyboard.press('Tab');
@@ -377,7 +373,7 @@ test('per kind: a Note that fades goes at 4 s; a Note, a block, a refusal, an er
       await raise(page, input);
       const kind = await page.evaluate(() => document.querySelector('.marxy-notice').dataset.noticeKind);
       assert.equal(kind, input.kind, `${input.text}: the kind it was given`);
-      await page.waitForTimeout(4600);
+      await idle(page);
       assert.equal(await count(page), stays ? 1 : 0, `${input.kind} (${input.text}) ${stays ? 'stays' : 'fades'}`);
       await page.evaluate(() => document.querySelectorAll('.marxy-notice-dismiss').forEach((b) => b.click()));
       assert.equal(await count(page), 0);

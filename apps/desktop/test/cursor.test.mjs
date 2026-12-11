@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -147,7 +148,7 @@ test('] and [ walk the headings; g g and G go to the first and last part', async
     assert.deepEqual([c.kind, c.text], ['section', 'Plan']);
     // A lone g is a prefix that lapses: g, a pause, then j is just j.
     await keys(page, 'g');
-    await page.waitForTimeout(1000);
+    await idle(page);
     await keys(page, 'j');
     assert.equal((await cur(page)).text, 'The first paragraph of the plan.');
   });
@@ -258,7 +259,7 @@ test('e opens the block editor on the part; t ticks a task; Enter opens the verb
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-verb-bar').hidden), true, 'no bar over Source');
     // In Source every key is the editor's: \ types a backslash and leaves the mode alone.
     await keys(page, '\\');
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__marxyHandle.sourceHarness().mode), 'source');
   });
 });
@@ -301,7 +302,7 @@ test('g t with one tab is a sequence that cannot run: the t is swallowed, the ta
     await keys(page, ']', 'l', 'j', 'l');
     assert.equal((await cur(page)).what, 'task');
     await keys(page, 'g', 't', 'g', 'Shift+T');
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await bufferText(page), PLAN, 'nothing ticked');
     await keys(page, 't');
     await page.waitForFunction(() => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes).includes('- [x] a task'));
@@ -335,7 +336,7 @@ test('the single keys are inert in a field, in Source and with verbs = false; th
     let c = await cur(page);
     assert.deepEqual([c.kind, c.where], ['node', null], 'a click still selects; no bar is drawn');
     await keys(page, 'j', 'c');
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal((await cur(page)).text, 'The first paragraph of the plan.');
     assert.equal(await clipboard(page), null, 'c copied nothing');
     await keys(page, 'Alt+ArrowDown');
