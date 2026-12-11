@@ -32,7 +32,11 @@ export interface MountedPage {
 export interface MountedSetOptions {
   /** The page now, or null when the article shows no Markdown page (a reading, a derived view, plain text, nothing). */
   page(): MountedPage | null;
-  /** One grid unit in CSS pixels: the article's line height. */
+  /**
+   * One grid unit in CSS pixels: the step the baseline grid puts every top on (half the body line box). Counted in
+   * anything coarser, a top on a step between two units rounds either way, and a shift of one step above moves the
+   * count of some records below and not others.
+   */
   unit(): number;
   /** For tests. */
   ResizeObserver?: typeof ResizeObserver;
@@ -78,13 +82,6 @@ export interface MountedSet {
   onMoved(fn: () => void): () => void;
   destroy(): void;
 }
-
-/**
- * A distance in whole grid units. The grid sets tops on whole and half lines, and a half line rounded to the nearest
- * unit goes up or down with sub-pixel noise from one read to the next, which left heights a unit off where nothing had
- * changed. Counted from a quarter line below, both stay a quarter line clear of where the count turns.
- */
-export const unitsOf = (px: number, unit: number): number => Math.floor(px / unit + 0.25);
 
 /** Top-level blocks a window reaches each way for one with inner blocks: past figures, rules and notes with none. */
 const REACH = 64;
@@ -286,7 +283,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
     }
     const origin = article.getBoundingClientRect().top;
     const zero = topPx(0, origin);
-    const topAt = (i: number): number => unitsOf(topPx(i, origin) - zero, unit);
+    const topAt = (i: number): number => Math.round((topPx(i, origin) - zero) / unit);
     const order = [...dirty].sort((a, b) => a - b);
     dirty.clear();
     const r = settleUnits(model, order, topAt, end);

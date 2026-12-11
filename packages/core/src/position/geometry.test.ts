@@ -133,6 +133,20 @@ test('a margin change below a record that grew is found too', () => {
   assert.deepEqual(heightsOf(m), live);
 });
 
+test('two margin changes that cancel out leave the end agreeing: a report below them finds them from its own top', () => {
+  const heights = Array.from({ length: 1000 }, () => 3);
+  const m = measured(heights);
+  // A line more above record 201 and a line less above record 801: the end of the page is where it was.
+  const live = heights.slice();
+  live[200] += 1;
+  live[800] -= 1;
+  live[500] = 5;
+  const r = reading(realTops(live));
+  settleUnits(m, [500], r.topAt, 999);
+  for (const i of [0, 200, 201, 500, 501, 800, 801, 1000]) assert.equal(m.topUnits(i), realTops(live)[i], `record ${i}`);
+  assert.ok(r.reads() <= 3 + 2 * 2 * Math.ceil(Math.log2(1000)), `${r.reads()} reads`);
+});
+
 test('heights are differences of rounded tops: no rounding piles up down a long page', () => {
   // Every block is 1.4 units: rounded alone each would be 1, and record 4,999 would sit 2,000 units too high.
   const count = 5000;

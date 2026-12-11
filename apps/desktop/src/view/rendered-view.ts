@@ -429,9 +429,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * own lists, and so, for now, do the holds, the anchor and Source's return.
    */
   const mounted = createMountedSet(doc, {
-    // Only a page that was made and is current: a document that opened in Source makes its parse when `ast` is read.
-    page: () => (shown && mount !== null && !pageStale && !reading && !derived && !plainText && !rowsView && !linesView ? shown : null),
-    unit: () => parseFloat(getComputedStyle(doc).lineHeight),
+    // Only a page that was made: a document that opened in Source makes its parse when `ast` is read. A page gone
+    // stale under Source is still the page as last shown, until whatever shows it again sets it.
+    page: () => (shown && mount !== null && !reading && !derived && !plainText && !rowsView && !linesView ? shown : null),
+    unit: () => parseFloat(getComputedStyle(doc).lineHeight) / 2,
   });
   /**
    * What this view scrolls (`pane/scroll.ts`): the window while its pane is the only one, its own

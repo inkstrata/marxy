@@ -127,21 +127,29 @@ const MAX_FIXES = 32;
  * top in units exactly and no rounding piles up down a long page. A height set moves every record after it with no work
  * of its own (the model's prefix sums).
  *
- * `dirty` are the records reported changed (a size report, a block that came in): measured first. Then the end is
- * checked against the page: a margin that changed with no block changing size moves part of the page with no report,
- * and where the end disagrees, the first record the model puts somewhere else is found by halving and the height
- * before it set, which moves every record below it at once. About one read for the check, and twice the log of the
- * page's length for each margin change; past `MAX_FIXES` of those (a theme change, a new grid unit) one pass over every
- * record.
+ * `dirty` are the records reported changed (a size report, a block that came in): measured first, top to bottom. A
+ * margin that changed with no block changing size moves part of the page with no report, so the top of each reported
+ * record, read to measure it, and the end of the page are checked against the model first; where one disagrees, the
+ * first record the model puts somewhere else is found by halving and the height before it set, which moves every
+ * record below it at once. Two such changes that cancel out leave the end agreeing, and the next report below them
+ * finds them. Each top is read once per call; about one read for the end, and twice the log of the page's length for
+ * each margin change; past `MAX_FIXES` of those (a theme change, a new grid unit) one pass over every record.
  */
 export function settleUnits(model: ByteModel, dirty: Iterable<number>, topAt: (i: number) => number, last: number): SettleResult {
   let reads = 0;
   let changed = 0;
   const end = Math.min(last, model.count - 1);
   if (end < 0) return { reads, changed, whole: false };
+  // Nothing is written to the page while settling: a top read once holds for the whole call.
+  const seen = new Map<number, number>();
   const read = (i: number): number => {
-    reads += 1;
-    return topAt(i);
+    let top = seen.get(i);
+    if (top === undefined) {
+      reads += 1;
+      top = topAt(i);
+      seen.set(i, top);
+    }
+    return top;
   };
   const set = (i: number, units: number): void => {
     const r = model.record(i);
@@ -149,30 +157,31 @@ export function settleUnits(model: ByteModel, dirty: Iterable<number>, topAt: (i
     if (!r.measured || r.units !== next) changed += 1;
     model.measure(i, next);
   };
-  for (const i of dirty) {
-    if (i < 0 || i > end) continue;
+  let fixes = 0;
+  /** Makes the model's top of `p` the page's, by halving above it; false when it gave up for a whole pass. */
+  const agreeAt = (p: number): boolean => {
+    for (;;) {
+      if (model.topUnits(p) === read(p)) return true;
+      if (fixes++ >= MAX_FIXES) return false;
+      // Record 0 is where the tops are counted from: it agrees. Find a boundary `b` that disagrees with the one before agreeing.
+      let lo = 0;
+      let hi = p;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (model.topUnits(mid) === read(mid)) lo = mid;
+        else hi = mid;
+      }
+      set(hi - 1, read(hi) - read(hi - 1));
+    }
+  };
+  let agrees = true;
+  const order = [...dirty].filter((i) => i >= 0 && i <= end).sort((a, b) => a - b);
+  for (const i of order) {
+    if (!(agrees = agreeAt(i))) break;
     set(i, read(i + 1) - read(i));
   }
-  let fixes = 0;
-  for (;;) {
-    const real = read(end + 1);
-    if (model.topUnits(end + 1) === real) return { reads, changed, whole: false };
-    if (fixes++ >= MAX_FIXES) break;
-    // Record 0 is where the tops are counted from: it agrees. Find a boundary `b` that disagrees with the one before agreeing.
-    let lo = 0;
-    let hi = end + 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (model.topUnits(mid) === read(mid)) lo = mid;
-      else hi = mid;
-    }
-    set(hi - 1, read(hi) - read(hi - 1));
-  }
+  if (agrees && agreeAt(end + 1)) return { reads, changed, whole: false };
   // scale: once per page change no halving could follow (a new grid unit, a theme); bounded by the records in the page
-  for (let i = 0, top = read(0); i <= end; i++) {
-    const next = read(i + 1);
-    set(i, next - top);
-    top = next;
-  }
+  for (let i = 0; i <= end; i++) set(i, read(i + 1) - read(i));
   return { reads, changed, whole: true };
 }
