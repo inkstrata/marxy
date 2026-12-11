@@ -7,6 +7,7 @@
 // takes a whole document, or a new shape of input that a reader meets, gets a case here (docs/big-files.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildBlockTextIndex } from './position/block-text.ts';
 import { byteModelOf, createByteModel } from './position/byte-model.ts';
 import { createBuffer, splice } from './buffer/buffer.ts';
 import { diffLines } from './diff/lines.ts';
@@ -278,4 +279,15 @@ test('a line diff of two long texts with a few changes grows with the texts', ()
 test('sanitising a big HTML page grows with the page', () => {
   const make = (n: number) => fill(n, (i) => `<h2>Part ${i}</h2>\n<p>${words(i, 30)} <a href="#p${i}">link</a></p>\n<ul><li>${words(i, 4)}</li></ul>\n`);
   holds('sanitizeHtml', (runs) => growth(make, (html) => sanitizeHtml(html), { small: SMALL, runs }));
+});
+
+test('the find block index grows with the page: the join, then one locate per match', () => {
+  const make = (n: number) => fill(n, (i) => `${words(i, 13)}\n`).split('\n'); // scale: a test input of known size
+  holds('buildBlockTextIndex and a locate per block', (runs) =>
+    growth(make, (texts) => {
+      const index = buildBlockTextIndex(texts);
+      let sum = 0;
+      for (let at = 0; at < index.text.length; at += 97) sum += index.locate(at).block;
+      return sum;
+    }, { small: SMALL * 4, runs }));
 });

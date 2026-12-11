@@ -64,7 +64,7 @@ export function buildTextIndex(pieces: readonly string[]): TextIndex {
 }
 
 /** Every non-overlapping match of `re` in the index text, in order. Empty matches are skipped. */
-export function findAll(index: TextIndex, re: RegExp): Span[] {
+export function findAll(index: { readonly text: string }, re: RegExp): Span[] {
   const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
   const pattern = new RegExp(re.source, flags);
   const out: Span[] = [];
