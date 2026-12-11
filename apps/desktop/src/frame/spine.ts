@@ -1,12 +1,13 @@
 // The spine: a narrow map along a pane's right edge in Rendered, in place of the scrollbar. Ticks for
 // headings by level, the view as a thumb to drag, a mark for the cursor's part, marks for find's hits while find is
-// open; a press goes there. Every place comes from bytes through the block list (spine-map.ts), never from measuring
-// the page, so a long page costs a binary search per mark. Later slices add their own marks with
+// open; a press goes there. Every place comes from bytes through the page's geometry table (view/mounted-set.ts,
+// `places`; a reading's own block list where the page has no table), never from measuring the page per mark, so a long
+// page costs a binary search per mark. Later slices add their own marks with
 // `spineMarks(pane).set(kind, ranges)`.
 import { appHandle } from '../commands/app-handle.ts';
 import { activeFind } from '../find/view.ts';
 import { headingsOf } from './crumbs.ts';
-import { scrollTopAt, spineFraction, thumbOf, type SpineGeometry } from './spine-map.ts';
+import { placesOfBlocks, scrollTopAt, spineFraction, thumbOf, type SpineGeometry } from './spine-map.ts';
 import type { FramePane } from './types.ts';
 
 /** A span of the document's bytes a mark stands for; a mark is drawn at its start. */
@@ -79,7 +80,11 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
     const offset = pane.article.getBoundingClientRect().top - top + s.scrollTop;
     const store = pane.content.store();
     const total = store?.snapshot().buffer.bytes.length ?? 0;
-    const blocks = pane.view.blocks();
+    const at = { offset: Number.isFinite(offset) ? offset : 0, scrollHeight: s.scrollHeight, totalBytes: total };
+    // A Markdown page's places come from its geometry table, which hears every block mounted and every height changed;
+    // a page with none (a reading, a derived view) keeps its own block list.
+    const table = pane.view.mountedSet().places();
+    if (table) return { ...at, places: table, mountedBytes: Math.min(total, table.mountedBytes) };
     let mounted = total;
     for (let n = pane.article.lastElementChild; n !== null; n = n.previousElementSibling) {
       const end = n.getAttribute('data-marxy-e');
@@ -88,7 +93,7 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
         break;
       }
     }
-    return { blocks, offset: Number.isFinite(offset) ? offset : 0, scrollHeight: s.scrollHeight, totalBytes: total, mountedBytes: mounted };
+    return { ...at, places: placesOfBlocks(pane.view.blocks()), mountedBytes: mounted };
   }
 
   function viewHeight(): number {
@@ -269,6 +274,8 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
   });
   moved.observe(document.body, { attributes: true, attributeFilter: ['style', 'data-marxy-frame', 'data-marxy-moving', 'data-marxy-drawer', 'data-marxy-left'] });
   const offDoc = pane.content.onDocumentChange(() => later(true));
+  // The table moved under the marks it placed (a block came in or was set, a margin changed): they are placed again.
+  const offMoved = pane.view.mountedSet().onMoved(() => later(true));
   const modes = new MutationObserver(() => later(true));
   modes.observe(pane.host, { attributes: true, attributeFilter: ['data-marxy-mode', 'data-marxy-kind'] });
   if (pane.slot === 0) modes.observe(document.body, { attributes: true, attributeFilter: ['data-marxy-mode'] });
@@ -328,6 +335,7 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
       modes.disconnect();
       offCursor();
       offDoc();
+      offMoved();
       tip?.remove();
       pane.host.removeAttribute('data-marxy-spine');
       el.remove();
