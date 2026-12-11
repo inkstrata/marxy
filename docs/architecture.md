@@ -148,9 +148,11 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   thousands on a long page, so it cannot measure a block for each: it asks `places()`, which reads two boxes and
   answers every byte from the table's heights (a byte inside a block sits down it by its share of the block's bytes),
   and it is drawn again when the table tells it the page moved (`onMoved`). The crumbs and the Outline's mark read the
-  reader's place through the view's `position`, from the table. The view still keeps the whole block list
-  (`render/post.ts`, `buildBlocks`) beside the table, built again at every grid pass, for the places the table cannot
-  answer; a reading, a derived view and plain text keep their own lists, and the spine reads those.
+  reader's place through the view's `position`, from the table. A Markdown page's whole block list
+  (`render/post.ts`, `buildBlocks`) is no longer built at each grid pass, colour batch or splice: those only mark it
+  stale, and it is built when something the table cannot answer asks for it (the page not laid out, a spine with no
+  table to read), while the page is laid out. At the top of the page the place is the file's start and no list is
+  built. A reading, a derived view and plain text keep their own lists, built as before, and the spine reads those.
 
 ### Work on untrusted files
 
