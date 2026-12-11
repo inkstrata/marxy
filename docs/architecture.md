@@ -142,9 +142,15 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   the view has the table `look` at the reading line: the blocks around it are read then and kept, tops and all, and
   `seen()` answers from them with no layout read. What a hold puts back, the landing anchor and the leave from Source
   are put back through `nearByte` on the page as it is set now; the place read before a re-render (a reload, a repaint)
-  or on entering Source is the page as it stands, through `near`. The spine, crumbs and the outline mark still read the
-  whole block list (`render/post.ts`, `buildBlocks`), which the view keeps beside the table and builds again at every
-  grid pass, and a reading, a derived view and plain text keep their own lists.
+  or on entering Source is the page as it stands, through `near`. At the top of the page nothing is kept, and while
+  the page is hidden what was seen is kept only while the reading line is among its blocks.
+- **The spine maps the whole page from it.** The spine places a tick or mark for every heading, find hit and change,
+  thousands on a long page, so it cannot measure a block for each: it asks `places()`, which reads two boxes and
+  answers every byte from the table's heights (a byte inside a block sits down it by its share of the block's bytes),
+  and it is drawn again when the table tells it the page moved (`onMoved`). The crumbs and the Outline's mark read the
+  reader's place through the view's `position`, from the table. The view still keeps the whole block list
+  (`render/post.ts`, `buildBlocks`) beside the table, built again at every grid pass, for the places the table cannot
+  answer; a reading, a derived view and plain text keep their own lists, and the spine reads those.
 
 ### Work on untrusted files
 

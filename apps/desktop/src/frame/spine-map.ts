@@ -1,7 +1,7 @@
-// Where a byte of the document sits along the spine: from the block list the reading position already
-// keeps (core position/, render/post.ts), never by measuring the page. While a long page is still being mounted, what
-// lies past the mounted end is placed by its share of the bytes not yet in, over the height those bytes will take at
-// the mounted part's rate. Pure.
+// Where a byte of the document sits along the spine: from the page's geometry table (view/mounted-set.ts), or for a
+// page with none (a reading, a derived view) from its block list, never by measuring the page per mark. While a long
+// page is still being mounted, what lies past the mounted end is placed by its share of the bytes not yet in, over the
+// height those bytes will take at the mounted part's rate. Pure.
 
 export interface SpineBlock {
   readonly start: number;
@@ -9,9 +9,17 @@ export interface SpineBlock {
   readonly height: number;
 }
 
+/** Where the mounted part of the page puts its bytes, tops from the article's top. */
+export interface SpinePlaces {
+  /** The y of `byte`, for a byte the page holds. */
+  yOf(byte: number): number;
+  /** The foot of the mounted part. */
+  readonly mountedEnd: number;
+}
+
 export interface SpineGeometry {
-  /** The page's blocks in document order, tops measured from the article. */
-  readonly blocks: readonly SpineBlock[];
+  /** The mounted part's places, or null when there is nothing to place by. */
+  readonly places: SpinePlaces | null;
   /** How far the article's top sits below the top of the scroller's content. */
   readonly offset: number;
   /** The scroller's content height as laid out now. */
@@ -21,36 +29,45 @@ export interface SpineGeometry {
   readonly mountedBytes: number;
 }
 
+/** The places of a block list in document order: a byte at the top of the block holding it. Null for an empty list. */
+export function placesOfBlocks(blocks: readonly SpineBlock[]): SpinePlaces | null {
+  const last = blocks[blocks.length - 1];
+  if (!last) return null;
+  return {
+    mountedEnd: last.top + last.height,
+    yOf(byte) {
+      let lo = 0;
+      let hi = blocks.length - 1;
+      let at = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (blocks[mid]!.start <= byte) {
+          at = mid;
+          lo = mid + 1;
+        } else hi = mid - 1;
+      }
+      return blocks[at]!.top;
+    },
+  };
+}
+
 /** The height the whole page will take: what is laid out, and the bytes still to come at the rate of those that are. */
 export function estimatedHeight(g: SpineGeometry): number {
-  const last = g.blocks[g.blocks.length - 1];
-  if (!last || g.mountedBytes <= 0 || g.mountedBytes >= g.totalBytes) return Math.max(1, g.scrollHeight);
-  const mountedEnd = g.offset + last.top + last.height;
+  if (!g.places || g.mountedBytes <= 0 || g.mountedBytes >= g.totalBytes) return Math.max(1, g.scrollHeight);
+  const mountedEnd = g.offset + g.places.mountedEnd;
   const rest = ((g.totalBytes - g.mountedBytes) / g.mountedBytes) * mountedEnd;
   return Math.max(1, g.scrollHeight, mountedEnd + rest);
 }
 
 /** The y of `byte` in the scroller's content (in `estimatedHeight`'s frame). */
 export function yOfByte(g: SpineGeometry, byte: number, height: number = estimatedHeight(g)): number {
-  const blocks = g.blocks;
-  if (blocks.length === 0) return g.totalBytes > 0 ? (byte / g.totalBytes) * height : 0;
-  const last = blocks[blocks.length - 1]!;
+  if (!g.places) return g.totalBytes > 0 ? (byte / g.totalBytes) * height : 0;
   if (g.mountedBytes < g.totalBytes && byte >= g.mountedBytes) {
-    const mountedEnd = g.offset + last.top + last.height;
+    const mountedEnd = g.offset + g.places.mountedEnd;
     const share = (byte - g.mountedBytes) / Math.max(1, g.totalBytes - g.mountedBytes);
     return mountedEnd + share * Math.max(0, height - mountedEnd);
   }
-  let lo = 0;
-  let hi = blocks.length - 1;
-  let at = 0;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (blocks[mid]!.start <= byte) {
-      at = mid;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
-  return g.offset + blocks[at]!.top;
+  return g.offset + g.places.yOf(byte);
 }
 
 /** `byte`'s place along the spine, 0 at the top and 1 at the bottom. */

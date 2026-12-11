@@ -4,7 +4,8 @@
 // puts a place back where the whole list would. Also: an open that lands deep in a long page, notes in the margin, an
 // item that grows inside a list that does not, a reader told the frame after the table moved, and a place read inside
 // one long list costing the same at four times the items, and the holds (a width change, a landing, a change made in
-// place) keeping the place the table last saw with the whole list emptied. Every place compared is checked to have come
+// place) keeping the place the table last saw with the whole list emptied, and what it saw let go at the top or, while
+// the page is hidden, once the reading line has left it. Every place compared is checked to have come
 // from the table, not the whole list the view keeps beside it. Counted reads, and one growth in time. WebKit, over the shipped
 // skeleton and the memory shell.
 import { strict as assert } from 'node:assert';
@@ -502,5 +503,37 @@ test('the holds keep the place the table last saw: a narrower and a wider window
     });
     assert.equal(after.byteOffset, before.byteOffset, `a change in place: ${JSON.stringify(after)}, was ${JSON.stringify(before)}`);
     assert.ok(Math.abs(after.fraction - before.fraction) <= 0.02, `a change in place: as far down the block (${after.fraction}, was ${before.fraction})`);
+  });
+});
+
+test('what the table last saw is let go at the top, and while the page is hidden once the reading line has left the blocks it kept', async () => {
+  const parts = Array.from({ length: 300 }, (_, n) => (n % 30 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
+  await withApp({ files: { '/r/long.md': `${parts.join('\n\n')}\n` }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    await quiet(page);
+    const r = await page.evaluate(() => {
+      const set = window.__marxyHandle.panes().panes[0].view.mountedSet();
+      const article = document.getElementById('doc');
+      const kept = () => set.seen() !== null;
+      set.look(6000);
+      const shown = kept();
+      // Hidden, as for Source: nothing can be read, and what was seen stands while the reading line is among it.
+      article.style.display = 'none';
+      set.look(6010);
+      const hiddenNear = kept();
+      set.look(60_000);
+      const hiddenFar = kept();
+      article.style.display = '';
+      set.look(6000);
+      const again = kept();
+      set.look(null);
+      const atTop = kept();
+      return { shown, hiddenNear, hiddenFar, again, atTop };
+    });
+    assert.equal(r.shown, true, 'kept what it saw');
+    assert.equal(r.hiddenNear, true, 'kept while hidden, the reading line among what it saw');
+    assert.equal(r.hiddenFar, false, 'let go while hidden once the reading line left what it saw');
+    assert.equal(r.again, true, 'kept again once shown');
+    assert.equal(r.atTop, false, 'let go at the top');
   });
 });
