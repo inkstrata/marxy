@@ -85,6 +85,7 @@ export function installQuietDates(handle: AppHandle): () => void {
     frame = 0;
     const ranges: Range[] = [];
     for (const section of main.querySelectorAll('[data-marxy-kind="changelog"], [data-marxy-kind="notes"]')) {
+      // scale: one query inside each of the page's few changelog or notes sections
       const article = section.querySelector('.marxy-article');
       if (article) pushAll(ranges, quietRanges(article, section.getAttribute('data-marxy-kind') ?? ''));
     }

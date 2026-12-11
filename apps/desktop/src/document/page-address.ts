@@ -1,4 +1,5 @@
-// A page of the app's own is opened by an address, `marxy:<name>` (the hue test is `marxy:hue-test`). It is no file: the
+// A page of the app's own is opened by an address, `marxy:<name>` (the hue test is `marxy:hue-test`), or `marxy:<name>:<what>`
+// for a page about one thing (a file's reply is `marxy:reply:<path>`). It is no file: the
 // open path asks the shell nothing about it (no read, no detection, no watch, no Recent), and `createViewer` maps the
 // name to the page's viewer (viewers/app-pages.ts, which holds the names). Light on purpose: the open path imports it.
 
@@ -10,11 +11,32 @@ export const HUE_TEST_PAGE = `${PREFIX}hue-test`;
 /** Whether `path` names a page of the app's own. */
 export const isAppPage = (path: string | null | undefined): boolean => typeof path === 'string' && path.startsWith(PREFIX);
 
-/** The page's name: `hue-test` for `marxy:hue-test`. */
-export const appPageName = (path: string): string => path.slice(PREFIX.length);
+/** The tray's address. */
+export const TRAY_PAGE = `${PREFIX}tray`;
+
+/** The address of the reply page of `path`'s notes. */
+export const replyPageOf = (path: string): string => `${PREFIX}reply:${path}`;
+
+/** The page's name: `hue-test` for `marxy:hue-test`, `reply` for `marxy:reply:/a.md`. */
+export const appPageName = (path: string): string => path.slice(PREFIX.length).split(':', 1)[0]!;
+
+/** What the page is about, after its name: the file of a reply; null for a page that is about nothing. */
+export const appPageSubject = (path: string): string | null => {
+  const rest = path.slice(PREFIX.length);
+  const at = rest.indexOf(':');
+  return at < 0 ? null : rest.slice(at + 1);
+};
 
 /** What each page is called in a tab, the window's title and the crumb; a page is made by viewers/app-pages.ts. */
-const LABELS: Readonly<Record<string, string>> = { 'hue-test': 'The hue test' };
+const LABELS: Readonly<Record<string, string>> = { 'hue-test': 'The hue test', tray: 'Tray' };
 
 /** The page's name as a tab says it, or null where no page has this address. */
-export const appPageLabel = (path: string): string | null => (isAppPage(path) ? (LABELS[appPageName(path)] ?? null) : null);
+export function appPageLabel(path: string): string | null {
+  if (!isAppPage(path)) return null;
+  const name = appPageName(path);
+  if (name === 'reply') {
+    const file = appPageSubject(path);
+    return file ? `Reply to ${file.slice(Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1)}` : null;
+  }
+  return LABELS[name] ?? null;
+}

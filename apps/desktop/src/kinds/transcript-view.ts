@@ -206,6 +206,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       const row = batch[k]!;
       rowOf.set(el, row);
       if (row.type === 'turn') {
+        // scale: one query inside one transcript turn's own children
         const folds = el.querySelectorAll<HTMLElement>(':scope > .marxy-tool, :scope > .marxy-thinking');
         const units = row.children.filter((c): c is DerivedTool | DerivedThinking => c.type === 'tool' || c.type === 'thinking');
         folds.forEach((f, i) => foldOf.set(f, units[i]!));
@@ -493,6 +494,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     holder.append(range.cloneContents());
     // A marker's character is the text; its label is drawing (its byte is visually hidden, so innerText would skip it).
     for (const marker of holder.querySelectorAll('.marxy-invisible')) {
+      // scale: one query inside one marker's own children
       marker.replaceWith(document.createTextNode(marker.querySelector('.marxy-invisible-byte')?.textContent ?? ''));
     }
     for (const el of holder.querySelectorAll(DISPLAY_ONLY)) el.remove();

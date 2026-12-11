@@ -295,9 +295,9 @@ the limit it goes in as the text it is.
 - **Changes page** (Shift+R, or the head's Unsaved chip). The patch saving would make, kept up to date,
   with Save, Undo the last change, Discard them all and Copy the patch. With `review_changes` on, Save
   opens it first.
-- **Tray** (Shift+T). What `y` collected, in order, each with its source and a note line; copy all as
+- **Tray** (Shift+T). A tab: what `y` collected, in order, each with its source and a note line; copy all as
   Markdown or write it to a new file. Kept for the session only.
-- **Reply page** (Shift+Y). A file's margin notes under the lines they belong to, to copy or write out.
+- **Reply page** (Shift+Y). A tab for each file: its margin notes under the lines they belong to, to copy or write out.
 
 ## Editing and saving
 
@@ -335,12 +335,13 @@ the disk's version; "Take the version on disk" discards the edits.
 
 ## The tray, notes and the reply page
 
-- **Tray**: `y` collects the part under the cursor, with its file and lines; `T` opens the tray page to
-  reorder, annotate, copy everything as Markdown or write it to a new file. It lasts for the session.
+- **Tray**: `y` collects the part under the cursor, with its file and lines; `T` opens the tray page, a tab
+  (Back returns to the document), to reorder, annotate, copy everything as Markdown or write it to a new file.
+  A piece's source button opens its file beside, at its lines. It lasts for the session.
 - **Margin notes**: `n` writes a note on the part; notes are kept in `notes.json` in the data folder,
   never in the file, and follow their lines through edits. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or
-  write out as `<name>.reply.md`.
+  write out as `<name>.reply.md`. It is a tab too, one for each file, and follows the file's notes as they change.
 - **Notes in the rail** (the proposal `notes`, off by default): a ninth button, Notes (Alt+9 in the
   rail's own order; `rail` moves it), whose badge counts the notes in the focused file. Its panel lists
   every note, grouped by file: this file, then the other files of its place, then the rest; after them,
@@ -393,6 +394,7 @@ from `config.toml` run on the selection or file through the shell and show their
 ## Export
 
 The Export panel (or "Export…") writes this file, the selection, the files ticked in Places or the tray
+(and every note, or the notes of the file's place, as one Markdown file: each file under its path, each note under its line with the line quoted)
 as a web page (sanitised, no scripts, with the look or plain, notes as asides), a PDF through the
 system's print dialog, the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
