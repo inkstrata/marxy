@@ -231,6 +231,16 @@ test('expanding a window of the root late in the file costs the window, not its 
   holds('jsonExpand late window', (runs) => growth(make, ({ ix }) => jsonExpand(ix, 0, { from: ix.size[0]! - 200, limit: 200 }), { small: SMALL * 4, runs }));
 });
 
+test('the last window of a long list costs about what the first does', () => {
+  // A growth bound cannot see a walk from the start (linear in the position); the two windows side by side can.
+  const ix = indexJson(enc(`[${'1,'.repeat(499_999)}1]`));
+  const total = ix.size[0]!;
+  const best = (from: number): number => Math.min(...[0, 1, 2, 3, 4].map(() => cpuMsPerRun(() => jsonExpand(ix, 0, { from, limit: 100 }))));
+  const first = best(0);
+  const last = best(total - 100);
+  assert.ok(last < Math.max(first * 5, 0.05), `first window ${first.toFixed(4)} ms, last ${last.toFixed(4)} ms of ${total} entries`);
+});
+
 test('expanding a window of the root costs the window, not the file', () => {
   const make = (n: number) => indexJson(enc(JSON_SHAPES.records!(n)));
   holds('jsonExpand window', (runs) => growth(make, (ix) => jsonExpand(ix, 0, { limit: 200 }), { small: SMALL * 4, runs }));
