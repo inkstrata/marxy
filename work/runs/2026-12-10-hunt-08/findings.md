@@ -628,3 +628,135 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probe probes/UNF/transforms-stale.mjs (output transforms-stale.out): unfolded shows "nothing to change", after `foldSource()` the same row reads "1 line"; probes/UNF/transforms-click.mjs shows the click still stages. The counts are drawn from `docOf(ctx)` without the fold that only the action does
 - Confidence: high
 - Found by: catcher UNF, 2026-12-10
+
+### FLD-01 · A task checkbox clicked in one pane, while the other pane of the file has typed Source text, does nothing and says nothing
+- Severity: S3 silent drop
+- Domain: panes, tasks
+- Where: apps/desktop/src/render/tasks.ts:52-58 (`baseVersion` is the page's version, read at the click), apps/desktop/src/commands/edits.ts:27-47 (`applyDocumentMutation` returns false with no notice), apps/desktop/src/selection/apply.ts:28-36 (a `false` just closes the palette), apps/desktop/src/pane/modes.ts:24 (the blur fold is `void`, started at mousedown)
+- Repro: open one .md file with `- [ ] one` in two panes; left pane to Source, type a few characters (not folded); click the checkbox of the right (Read) pane
+- Expected: the box ticks (the typing is folded first, as a click away from Source folds it), or a notice says why not
+- Actual: the file keeps `- [ ] one`; no notice, nothing staged. The typing was folded by the blur (store reads `TYPED # Title...`), so the click's `baseVersion` is one behind and the store refuses it. A second click works.
+- Evidence: probe probes/FLD/task-click.test.mjs (run `node --test` from the worktree root; imports `apps/desktop/test/support`). With typing: store `TYPED # Title\n\n- [ ] one`, notices `[]`. Control (`NOTYPE=1`, same clicks, no typing): `- [x] one`. Same shape for any writer whose version is read from the page at the click and whose store write has no fold of its own.
+- Confidence: high
+- Found by: catcher FLD, 2026-12-10
+
+### BAD-01 · A history.json that did not parse is written over with no copy kept when the first attempt to set it aside fails
+- Severity: S2 data loss
+- Domain: state files, history
+- Where: apps/desktop/src/palette/history.ts:257-265 (`historyRead = true` is set before the quarantine writes), :279-283 (`savePaletteHistory` writes whenever `historyRead && !historyReadOnly`), packages/core/src/position/persistence.ts:49-53 and the twins in layout, frame, readings, trust
+- Repro: history.json holds truncated JSON; the write of `history.json.bad-<ms>` fails once (disk full, a lock, a sync client); open a file; quit
+- Expected: nothing is written over history.json until its bytes are set aside (positions, layout, frame, readings and trust all leave the original alone when the `.bad-` write throws)
+- Actual: `loadPaletteHistory` rejects, but the module is already marked read and not read-only; the debounced save and the quit flush then write a session-only history over the unparseable file. No `.bad-` file exists, no notice. Sibling modules are safe on this step (original intact in the probe)
+- Evidence: probe probes/BAD/quarantine-fail.mjs, output probes/BAD/quarantine-fail.out: "history failBad REJECTED disk full ... history after flush: files /data/history.json | main now: { "version": 1, "opens": [ { "path": "/r/a.md"" and no `.bad-` file; the other five modules print "original intact: true". A truncated history.json is recoverable by hand (the opens, pins and recent roots), so the loss is real though the trigger is a transient write failure
+- Confidence: high
+- Found by: catcher BAD, 2026-12-10
+
+### BAD-02 · A state file that did not parse, with the folder or file refused for writing, switches positions, layout, frame, readings and trust off for the session with nothing said
+- Severity: S3 silent no-save
+- Domain: state files
+- Where: packages/core/src/position/persistence.ts:44-56 (`open` awaits both quarantine writes), layout/persistence.ts:44-70, layout/frame-storage.ts:195-205, reading/part-choices.ts:150-166, apps/desktop/src/trust/trust.ts:199-203; callers: position/reading-persistence.ts:208-218 and :221-232 (`ensurePositions` rejects for good, so history is never loaded and scroll persistence never installed), :270-281 (`loadLayout` swallows it), render/readings-file.ts:63-66 and frame/state.ts:83-86 (a `console.warn` and `null`)
+- Repro: a data folder (or the state file itself) that refuses writes (read-only attribute, locked, full disk) and a positions.json, layout.json, frame.json, readings.json or trust.json that is truncated; launch, read, scroll, change the layout, quit
+- Expected: the reader is told once that Marxy cannot keep its state (as kinds.json, readings.json's quarantine and look.toml tell), or at least a rejected open is retried
+- Actual: `open` rejects, the module stays dead for the session (the rejected promise is cached), nothing is saved and nothing is shown; with a refused main write a new `.bad-<ms>` copy is also made on every launch. The valid-file case is the same: a refused write ends in `console.warn` only (positions.json at persistence.ts:70, layout.json at layout/persistence.ts:92, frame.json at frame/state.ts:93), so a reader whose data folder cannot be written loses place, layout, folds and saved sets on every launch and never learns why
+- Evidence: probe probes/BAD/quarantine-fail.mjs (output .out): for each of positions, layout, frame, readings, trust, both failure modes print "REJECTED"; no notice call exists in position/, layout/ (restore.ts notifies only about files left out), palette/history.ts or frame/state.ts (grep for `notify`). Real window and a real read-only folder not driven
+- Confidence: medium
+- Found by: catcher BAD, 2026-12-10
+
+### BAD-03 · A layout, frame, history or trust file whose container has the wrong type is replaced at the next write, never set aside
+- Severity: S3 silent loss
+- Domain: state files
+- Where: packages/core/src/layout/storage.ts:83-92 (`columns` not an array is read as none), layout/frame-storage.ts:124-134 and :157-163 (`frame` of the wrong type gives DEFAULT_FRAME), apps/desktop/src/palette/history.ts:52-67 (`opens` not an array is none), packages/core/src/position/storage.ts:56-58 and trust/trust.ts (an array passes the "is an object" test and is read as keys "0", "1")
+- Repro: plant `{"version":1,"columns":{"0":{"path":"/r/a.md"}},"ratio":0.5,"focused":0,"tabs":["/r/a.md"]}` as layout.json (or `{"version":1,"frame":[{"sets":[...]}]}` as frame.json, `{"version":1,"opens":{...}}` as history.json); launch and change a pane or the frame
+- Expected: `docs/data-on-disk.md` says a state file that did not parse is set aside as `<file>.bad-<ms>`; readings.json and kinds.json set aside a wrong-shaped `parts` and positions an array only by accident. A file of the right version that holds the wrong shape for its main field is not Marxy's, and its bytes should be kept
+- Actual: no `.bad-` file; the next write puts an empty layout, default frame or one-entry history in its place. In trust.json an array under `documents` becomes a grant for the path "0"
+- Evidence: probe probes/BAD/wrong-shape.mjs, output probes/BAD/wrong-shape.out: "layout: set aside=false | file now: { "version": 1, "columns": [] ...", "frame: set aside=false ... "sets": []", "history: set aside=false ... opens: [ /r/c.md ]", "trust: set aside=false ... "0": { "html": true"", "positions: ... "0": {...}"; readings (`colour` aside, `parts` array) is the only one that sets aside. Wrong-typed single entries inside a good container are dropped on purpose and not counted here
+- Confidence: high
+- Found by: catcher BAD, 2026-12-10
+
+### BAD-04 · Settings says readings.json "was written by a newer Marxy" when it was only unreadable, and the session's reading choices are never saved
+- Severity: S3 wrong notice
+- Domain: state files, readings
+- Where: packages/core/src/reading/part-choices.ts:150-156 (a read that fails for any reason but not-found gives `readOnly` true), apps/desktop/src/render/readings-file.ts:147 (`readOnly` maps to 'newer'), apps/desktop/src/settings/settings.ts:635-637
+- Repro: readings.json exists and its read fails at launch (locked by a scanner, a permission error); choose a part's reading (Read this part another way); Settings, Privacy, Forget how parts are read
+- Expected: choices are kept, or the reader is told they are not; the forget refusal names the real reason
+- Actual: nothing is written all session, with no notice at the time of the choices; the Forget button answers "readings.json was written by a newer Marxy and is unchanged", which is false
+- Evidence: probe probes/BAD/readings-unreadable.mjs (output .out): `readOnly: true | quarantined: false | writes made: 0` for a read rejected with code `io`; the message mapping read from settings.ts:635
+- Confidence: high
+- Found by: catcher BAD, 2026-12-10
+
+### FLD-02 · Undo from the Transforms panel's menu, with Source text typed, locks that Source and Save refuses, blaming "the other pane" in a window with one pane
+- Severity: S2 wrong result
+- Domain: left panels, undo, Source
+- Where: apps/desktop/src/left/panels/transforms.ts:315-319 (`undo` calls `store.undo()` with no fold; menu item at :352, row verbs :450 and :476); the same bare call at apps/desktop/src/left/panels/search.ts:745 and apps/desktop/src/left/panels/outline.ts:313. Compare apps/desktop/src/commands/edits.ts:60-72 (`undoDocumentEdit`, which folds first)
+- Repro: open a .md file with one earlier staged edit (any applied change, so Undo is live); Source; type a few characters; Transforms panel (drawer), its `⋯` menu, "Undo the last change to this file"; then Mod+S
+- Expected: the typing is folded first and undone with the rest as its own step (as Undo from the palette or `u` does), or the typing stays; Save writes it
+- Actual: the store is undone under the unfolded editor; Source keeps the typing ("TYPED # One...") but is held apart from the store, a notice says "Source in the other pane changed this file; your text here was not folded in..." (there is one pane), and Save returns `cancelled`, writing nothing. The reader must undo their own typing by hand to Save.
+- Evidence: probe probes/FLD/panel-undo.test.mjs (browser, `node --test` from the worktree root): BEFORE `unfolded:true`; RESULT `held:true`, `save:"cancelled"`, store `# One\n\nalpha...` (typing not in it), cm `TYPED # OneALPHA...`; console "Source held unfolded text at a repaint". Same shape as ASK-03/ASK-05 with a different writer, in a single pane. The Outline row `u` and the Search row `u` are the same bare call by code reading (a click on an Outline row folded in my probe, so their keyboard route was not reached from Source).
+- Confidence: high
+- Found by: catcher FLD, 2026-12-10
+
+### PLC-01 · A plain text file shown as written always comes back at the top, by every route
+- Severity: S2 wrong result
+- Domain: position
+- Where: apps/desktop/src/position/position.ts:30-35 (`currentPosition` with an empty block list returns byte 0 / fraction 0 for a scrolled reader), apps/desktop/src/view/rendered-view.ts:3011 (`blockPosition` over `shown?.blocks ?? []`), apps/desktop/src/render/post.ts:111 (`buildBlocksByRange` finds only `[data-marxy-s]` elements)
+- Repro: plant a `.txt` of 300 lines `plain text line N here` with single newlines and no blank line (a verse or as-written file; it gets `data-marxy-reading="written"`, one `div`, no `data-marxy-s` carriers); open it, scroll to 3000 px; open any other file; press Mod+[ (or open the .txt again from Places or the Line)
+- Expected: the page comes back where it was left (docs/using-marxy.md, opening a file step 4: "The page is shown at the place it was last read")
+- Actual: it opens at scroll 0. While scrolled, `view.position()` already reports `{byteOffset: 0, fraction: 0}`, so what positions.json keeps is the top, and Back, a tab click, Places, a restart and a reload all land there. A prose .txt with blank lines (blocks) keeps 3000.
+- Evidence: probe probes/PLC/txt3.mjs prints scrolled 3000, Back 0, open 0; probes/PLC/txt2.mjs shows `position()` = byteOffset 0 fraction 0 at scrollY 3000 and `article.children` = one DIV without `data-marxy-s`; probes/PLC/txt.mjs: a.txt (3000 lines) and b.txt (300 lines) -> 0, c.txt (blank-line prose) -> 3000. The same probe on csv, json, log and diff files kept their place. Not driven: restart and disk reload (same stored place).
+- Confidence: high
+- Found by: catcher PLC, 2026-12-10
+
+### FLD-03 · Search "Stage" over files stages into the other pane's file without folding its Source: the replacement is invisible there and Save of that file is refused
+- Severity: S2 wrong result
+- Domain: search panel, panes, Source
+- Where: apps/desktop/src/left/panels/search.ts:383-385 (`foldFirst` asks `handle.hasUnfoldedSource()` and `handle.foldSource()`, both the focused pane's only), :426-450 (`stageAll`) and :406-420 (`replaceHit`) which then `store.apply` into every ticked file's store, the other pane's included; apps/desktop/src/pane/modes.ts:19-25 (the blur fold needs a store shared by two panes, so two panes on two files never fold on blur)
+- Repro: two panes, `A.md` left and `B.md` right, both holding "colour"; left to Source and type a few characters; click the right pane (nothing folds: the files differ); Search panel, Find `colour`, Replace `color`, "Stage 2 places in 2 files"; then Save the left file
+- Expected: A's typing is folded first (so the stage works on what the reader has) or A is refused with a word; Save writes
+- Actual: A's store now reads "the color red", the left Source still shows "TYPED # A ... the colour red" (the replacement is not in the editor), the editor is held apart, the notice says "Source in the other pane changed this file..." right before "Staged 2 places in 2 files", and Save returns `cancelled`; disk unchanged. The typing is never lost, but neither text can be saved without undoing one by hand, and the notice blames the right pane, which did nothing to this file.
+- Evidence: probe probes/FLD/search-stage.test.mjs (browser, `node --test` from the worktree root): BEFORE `focused:1, unfolded0:true`; RESULT store `# A\n\nthe color red\n`, cm `TYPED # Athe colour red`, `held:true`; SAVE `cancelled`, disk `...the colour red`; console "Source held unfolded text at a repaint". A different trigger from ASK-06 (no slow read or typing during the loop is needed: the typed pane is simply not the focused one), and a different gap in `foldFirst`: it folds the focused store only. The same `handle.hasUnfoldedSource()` gate (focused pane only) guards `left/panels/transforms.ts:204`, `commands/transform.ts:59`, which stage into the focused store only, so they are not affected here.
+- Confidence: high
+- Found by: catcher FLD, 2026-12-10
+
+### FLD-04 · "Undo the last change" on the Changes page, while the file's Source holds typing, leaves the typing held apart and unsavable
+- Severity: S2 wrong result
+- Domain: changes page, undo, panes
+- Where: apps/desktop/src/commands/edits.ts:63-75 (`stepHistory` folds only when `appHandle().document() === store`, i.e. the focused pane shows that very store), called from apps/desktop/src/changes/page.ts:96 and :104 with the page's `source`, a store the focused pane (the page's own) does not show
+- Repro: file A with one unsaved edit; palette "Read what you have changed" (the Changes page opens in the other pane); in A's pane go to Source and type a few characters; click "Undo the last change" in the page's bar; then Save A
+- Expected: A's typing is folded first and undone with the rest (as `u` in A's pane does), or the button says it cannot
+- Actual: the store is undone under A's unfolded editor; A's Source keeps the typing over the old text, held apart; Save is `cancelled` ("Source in the other pane changed this file; your text here was not folded in..."); disk unchanged
+- Evidence: probe probes/FLD/changes-undo.test.mjs (browser, `node --test` from the worktree root): panes `["/w/A.md","untitled"]`; RESULT `held:true`, `unfolded:true`, store back to the pre-edit bytes, cm `TYPED ...`; SAVE `cancelled`; console "Source held unfolded text at a repaint". Same family as ASK-05 (which is the page's "Discard them all"), a different button and file. The same `document() === store` test is why any history step on a store the focused pane does not show skips the fold; `changes/page.ts:114` `discardAll` has no fold at all.
+- Confidence: high
+- Found by: catcher FLD, 2026-12-10
+
+### PLC-02 · Read as (a reread) in a split moves the unfocused pane to the focused pane's place
+- Severity: S2 wrong result
+- Domain: position
+- Where: apps/desktop/src/read-as/reopen.ts:8-14, apps/desktop/src/document/open.ts:660-667 (`lands` taken from `persistence.storedFor` whenever `at` is undefined, with one stored place per path), apps/desktop/src/layout/restore.ts:28-31 (`writerFor`: only one pane's place is kept)
+- Repro: open a long file, Open beside it (same file in both panes); scroll the left pane to 9000 px and the right to 3000 px (right is focused); choose Read as > another reading (or any `reopen(handle, path)` caller)
+- Expected: each pane is read again and keeps its own place (docs say a reload keeps its place)
+- Actual: both panes land at the focused pane's place: the left pane goes from A-P122 to A-P042
+- Evidence: probe probes/PLC/twopane.mjs (runs reopen.ts's calls: `handle.open(path,{reread:true})` for the focused pane, then `pane.content.open(path,{reread:true})` for the others): "scrolled apart [9000 P122, 3000 P042]" -> "after reopen [3000 P042, 3000 P042]". The same single-place-per-path source also decides a pane's landing for Back or a tab click while another pane shows the file (the place is the writer's, not the pane's own).
+- Confidence: high
+- Found by: catcher PLC, 2026-12-10
+
+### PLC-03 · A scrolled HTML page or e-mail message comes back at the top by every route
+- Severity: S3 wrong result
+- Domain: position
+- Where: apps/desktop/src/viewers/html-page.ts:98-125 (keeps `scrollTop` only across its own redraws), apps/desktop/src/viewers/mail.ts (no `remember`), apps/desktop/src/document/open.ts:858-870 (`rememberFor`, which only the book viewer (viewers/book.ts:385) uses)
+- Repro: plant a long `a.html` (1500 `<p>`) or a long `a.eml`; open it, scroll its page (the `.marxy-htmlpage` / `.marxy-mailpage` div) to 40%; open another file; Back (Mod+[) or open the file again from the Line or Places
+- Expected: "The page is shown at the place it was last read" (docs/using-marxy.md, opening a file, step 4); Markdown, code, tables, logs, JSON and notebooks all do this
+- Actual: both open at scrollTop 0. Their scroller is an inner div, and neither viewer reads or writes positions.json
+- Evidence: probe probes/PLC/many2.mjs (output many2.out): a.html scrolled 22774 -> back 0; a.eml scrolled 28589 -> back 0; the .srt, .rst and .env files that open in Source come back within 1.5 k px of where they were left (line-height rounding). Same probe shape on csv, tsv, json, jsonl, yaml, toml, xml, ipynb and code files comes back at the same place (probes/PLC/many.mjs). Restart not driven (the same positions.json holds no entry). Could be judged by-design for viewers; the doc's step 4 does not say so.
+- Confidence: high
+- Found by: catcher PLC, 2026-12-10
+
+### PLC-04 · On Windows a file reached under another spelling of its path (drive letter case, `..`, a verbatim prefix) has no kept place
+- Severity: S3 wrong result
+- Domain: position
+- Where: packages/core/src/position/storage.ts:60-70 (the keys of positions.json are `normalizePath(path)` only), packages/core/src/position/storage.ts:92-100 (`upsertStoredPosition` keys by the raw `path`), apps/desktop/src/position/reading-persistence.ts:228-233 (`storedFor`); the owner of "one key every spelling of a file shares" is `fileKey` in packages/core/src/index-model/paths.ts:34-60, used for the shell's stale-write guard and encodings but not for places
+- Repro: Windows real window only. Read `D:\Dev\x.md`, scroll to the middle, leave it; then launch `marxy d:\dev\x.md` (lower-case drive and folders), drop it, or follow a link that spells the path with `..` or `//?/D:/`; the place kept under `D:/Dev/x.md` is not found and the page opens at the top. The place noted while it is open there is kept under the second spelling, so the file has two entries.
+- Expected: one place per file, as one stale-write fingerprint and one encoding choice per file (`fileKey`)
+- Actual: positions.json keys on the spelling
+- Evidence: code reading alone (storage.ts lines above; `storedFor` passes `path` as given). Not driven: the memory shell is case-sensitive and POSIX, so the browser build cannot show it; a real-window run would.
+- Confidence: medium
+- Found by: catcher PLC, 2026-12-10

@@ -1,0 +1,12 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/SLG/keys.mjs"
+[
+ "t | T",
+ "a | A",
+ "a-2 | A",
+ "a-2 | A 2",
+ "title-custom | Title {#custom}",
+ "section | 😀",
+ "section-2 | ☕",
+ "日本 | 日本"
+]
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0658

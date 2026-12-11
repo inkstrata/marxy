@@ -400,3 +400,87 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: n/a (was S2)
 - Fix hint: none needed; ASK-03's landing does not follow for a minimal splice. A typed edit that deletes or replaces the very range being staged was not tried.
 - Checked by: verifier K, 2026-12-10
+
+### BAD-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/BAD/history-order.verify.mjs (own probe, output history-order.verify.out): truncated history.json, the first `.bad-` write throws once, the disk then works; after load (rejects) and the quit flush the files are only history.json, holding a one-entry session history, and the original bytes exist nowhere. history.ts:257 sets `historyRead = true` before the `.bad-` write at :260; positions/layout/readings/trust set nothing before it. Not in ANC-06 (that is notes.json, never written) or todo.md; docs/data-on-disk.md:49 promises the set-aside copy.
+- Severity: S2 data loss (trigger is a transient write failure on an already-corrupt file; recoverable only by hand)
+- Fix hint: set `historyRead = true` only after both quarantine writes succeed (or set `historyReadOnly = true` in a catch); add a test with a `.bad-` write that throws once.
+- Checked by: verifier P, 2026-12-10
+
+### BAD-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/BAD/quarantine-fail.out (catcher's, code read by me): positions.json:44-56 awaits both quarantine writes, `ensurePositions` caches the rejected promise (reading-persistence.ts:209-217) so history is never loaded and scroll persistence is never installed; no notify call on these paths. The file-not-overwritten part is deliberate (comment at persistence.ts:30 "the reader's file is never written over"); the missing notice and the extra `.bad-<ms>` on every launch when the main write is refused are the defects. Same family as ANC-06 (silent no-save), not the same code, so not a duplicate. Real window and a read-only folder not driven.
+- Severity: S3 silent no-save
+- Fix hint: catch the open failure, start session-only and notify once; write the `.bad-` copy only if none with identical bytes exists.
+- Checked by: verifier P, 2026-12-10
+
+### BAD-03 verdict
+- Verdict: BY-DESIGN
+- Proof: packages/core/src/layout/storage.test.ts:57 ("columns of the wrong shape yield an empty layout without throwing") pins the behaviour; docs/data-on-disk.md:49 promises a set-aside only for "a state file that did not parse", and these files parse. Marxy never writes such shapes, so only a hand-edited or foreign file reaches it. The inconsistency with readings.json (which sets aside a wrong `parts`) is real but cosmetic.
+- Severity: S4 (hand-made files only)
+- Fix hint: if wanted, treat a wrong-typed main container as quarantine in each parser, as parsePartChoicesFile does, and change the layout test.
+- Checked by: verifier P, 2026-12-10
+
+### BAD-04 verdict
+- Verdict: CONFIRMED
+- Proof: part-choices.ts:150-153 returns readOnly true for any non-not-found read failure; readings-file.ts:147 maps readOnly to 'newer'; settings.ts:635-637 prints "written by a newer Marxy". The catcher's probes/BAD/readings-unreadable.out shows readOnly true, quarantined false, 0 writes for an `io` error. Read-only-on-unreadable is deliberate (part-choices.ts:140 comment); the false wording and the lack of any notice are the defect. Not a duplicate of BAD-02 (different symptom, wrong message).
+- Severity: S3 wrong notice
+- Fix hint: carry a reason ('newer' | 'unreadable') on PartChoicesFile and give the forget refusal its own text.
+- Checked by: verifier P, 2026-12-10
+
+### FLD-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FLD/fld.verify.mjs (output fld.verify.out), own variants: two panes on one .md, left Source typed "TYPED " unfolded, click the right pane's second checkbox at once: store "TYPED # Title...- [ ] two", box unticked, no notice. Variant that first clicks the right pane's body (letting the blur fold finish), then the box: "- [x] two" ticks. So it is the race between the async blur fold and the click's baseVersion read at click.
+- Severity: S3 (agrees)
+- Fix hint: fold the store's Source (or re-read the version) inside the task toggle before applying, or notify when applyDocumentMutation refuses; not a duplicate of ASK-03/05 (different cause).
+- Checked by: verifier Q, 2026-12-10
+
+### FLD-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FLD/fld.verify.mjs (FLD02 lines): one pane, one staged edit, Source typed "ONE " and "TWO" unfolded, Transforms drawer menu "Undo the last change to this file": store back to old bytes, editor keeps typing, held true, notice "Source in the other pane changed this file..." in a one-pane window; Ctrl+S in the editor and h.save() both "cancelled", disk unchanged.
+- Severity: S2 (agrees)
+- Fix hint: route transforms.ts:315, search.ts:745, outline.ts:313 through undoDocumentEdit (which folds) instead of store.undo(); test: type in Source, panel undo, expect store, editor and Save to agree. Different fix site from ASK-03/05, so no DUPLICATE.
+- Checked by: verifier Q, 2026-12-10
+
+### FLD-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FLD/fld.verify.mjs (FLD03 lines): A.md (left, Source typed unfolded) and B.md (right, focused); Search colour to color, Stage 2 places: A store "the color red", editor "TYPED # Athe colour red", held true, notices blame "the other pane", Save "cancelled", disk unchanged. Control with the typed pane focused: foldFirst folds, store "TYPED # A ...color", Save "saved". So the gap is that foldFirst folds the focused pane only. Distinct from ASK-06 (NOT-REPRODUCED: a typed pane that is focused, typing during the loop, minimal splice carries it) and from UNF-01..06 (those are readers of the unfolded text, not whole-store writers).
+- Severity: S2 (agrees)
+- Fix hint: in search.ts stageAll/replaceHit fold the Source of each pane whose store is a target (not just the focused handle), or refuse such a file with a word; test: two files, type in the unfocused one, Stage, expect Save to write both.
+- Checked by: verifier Q, 2026-12-10
+
+### FLD-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/FLD/fld.verify.mjs (FLD04 lines): A has one staged edit, Changes page in the other pane, A's Source typed "ZZ " unfolded, click the page's "Undo the last change": store at the pre-edit bytes, editor "ZZ # A...COLOUR", held true, notice "Source in the other pane...", Save "cancelled", disk unchanged. Cause as named: stepHistory (commands/edits.ts:68) folds only when the focused pane shows that store, and the page's pane does not.
+- Severity: S2 (agrees)
+- Fix hint: in stepHistory fold the Source of whichever pane shows `store` (find it by store, not by the focused pane); the same change would cover the page's Discard (ASK-05) only if discardAll also folds, so not marked a duplicate.
+- Checked by: verifier Q, 2026-12-10
+
+### PLC-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PLC/txt.verify.mjs (output txt.verify.out): a 300-line and a 3000-line `plain text line N here` .txt scroll to 3000 and come back at 0 after open-other-file then Mod+[; a 400-line differently worded .txt (probes/PLC/all.verify.mjs) keeps 3000, so it depends on how the page's blocks come out. docs/using-marxy.md:28 promises the kept place with no exception for text files. Not in todo or other findings.
+- Severity: S2 (agrees)
+- Fix hint: `buildBlocksByRange` (render/post.ts:111) drops carriers whose display is not block-like (the per-line carriers are probably inline), leaving an empty list so `currentPosition` returns byte 0; fall back to the carriers' own boxes. Test: open such a .txt, scroll, Back.
+- Checked by: verifier R, 2026-12-10
+
+### PLC-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PLC/all.verify.mjs (tail, all.verify.out): two panes on one file scrolled apart [9000,3000]; the reopen calls (focused first, then the others, as read-as/reopen.ts does) give [3000,3000]. Not in todo or other findings; hunt-07's B64 is not a place row.
+- Severity: S2 (was S2; S3 is arguable, the reread is a rare gesture)
+- Fix hint: the reread of each pane should take that pane's own current place as `at` (read it before reopening), not storedFor's single entry; test: split on one file, scroll apart, Read as, compare.
+- Checked by: verifier R, 2026-12-10
+
+### PLC-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/PLC/all.verify.mjs, 2 runs each: an HTML page and an .eml scrolled to 3000 come back at 0 by Back and by reopening; .txt files and the Markdown page keep 3000. docs/using-marxy.md:28 promises the kept place for every file, and nothing in docs/ exempts HTML or mail viewers (the book viewer does keep its place, via rememberFor).
+- Severity: S3 (agrees)
+- Fix hint: give html-page.ts and mail.ts the book viewer's `remember` route (open.ts:858-870); test: scroll, open another file, Back.
+- Checked by: verifier R, 2026-12-10
+
+### PLC-04 verdict
+- Verdict: PLAUSIBLE
+- Proof: probes/PLC/keys.verify.mjs (output keys.verify.out) runs `upsertStoredPosition` with `D:/Dev/x.md` and `d:/dev/x.md`: two separate entries, though `fileKey` gives both `D:/DEV/X.MD`; `..` and backslash spellings are also not the same key in the store. The storage half is shown; whether launch args, drops and links hand the app these spellings needs the real Windows window (check:tauri, not run here). Side note: `fileKey('//?/D:/Dev/x.md')` (forward-slash verbatim) returns `/?/D:/Dev/x.md` because `isWindowsPath` does not take it, so a fix keyed on fileKey needs that case too.
+- Severity: S3 (agrees)
+- Fix hint: key positions.json (parse, upsert, positionForOpen) by `fileKey`; unit test over the spellings above.
+- Checked by: verifier R, 2026-12-10
