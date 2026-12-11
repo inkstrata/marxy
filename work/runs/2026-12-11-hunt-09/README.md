@@ -17,3 +17,8 @@ WebView2 window (`check:tauri`), which catchers may not run.
 **Incident.** Verifier F cleared a hung probe with `taskkill` on `python.exe`, which killed every Python process on the
 machine, including the hub's Apple TV remote service. The orchestrator restarted it (its scheduled task, then a 200 from
 its port). Later briefs say: stop only a process you started, by its PID.
+
+## Round 2
+
+Five axes (TRF, SCL, LOC, IDX, WRD): 31 findings, 23 found by one axis alone. Round 3 (planner-r3) runs PRT, LEG, CMP and
+LNC; LNS, MTH and WIN wait.

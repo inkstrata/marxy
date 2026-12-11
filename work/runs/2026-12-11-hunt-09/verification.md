@@ -456,3 +456,45 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S3 (agrees)
 - Fix hint: use `Math.ceil` or one decimal for the size; test: 16 MiB + 1 byte
 - Checked by: verifier F, 2026-12-11
+
+### SCL-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/SCL/scl.verify.mjs (output scl.verify.out, "S1" lines): after click + Mod+A on the docx, eml and even the Markdown plan, window.getSelection() holds the rail ("Aa", "Places", "by name ▾", "26 prose..."); on the viewers Marxy writes nothing itself (viewers.out: marxy writes 0), so the browser copy takes the whole body. No Marxy select-all exists (grep of src: only selectsAll for a Markdown article, copy-text.ts:86). The Markdown page is clean only because its copy path rebuilds from the article. Headless Chromium, memory shell; real window not driven. No doc promises this for these kinds (using-marxy.md:273 speaks of long pages being drawn), so not by-design.
+- Severity: S2 (agrees)
+- Fix hint: scope Mod+A in a viewer pane to the viewer's own content (a select-all command that selects the page's node), with a browser test per kind that copies and checks no rail text.
+- Checked by: verifier I, 2026-12-11
+
+### SCL-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/SCL/scl.verify.mjs (scl.verify.out, "S2" lines): "October" on the xlsx page and "notice" on the HTML page, both read off the page, answer "0 of 0"; the docx control "harbour" answers "1 of 3". docs/using-marxy.md:372-376 describes find for Markdown, PDF and passes and says nothing that exempts these pages. Matches catcher's zero.out.
+- Severity: S3 (agrees)
+- Fix hint: give sheet, mail, html-page, sqlite and archive viewers a `find` (viewers/types.ts:67), or have find/view.ts:362 say the page cannot be searched instead of "0 of 0".
+- Checked by: verifier I, 2026-12-11
+
+### SCL-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/SCL/scl.verify.mjs ("S3" lines), CSV of 14 columns x 40 rows with one 30-wide row at different positions: row 2 says "19 more columns", rows 20 and 35 say "3 more columns" though scrollWidth is 2321 vs 1026 for no ragged row. So only the first four rows count; the cut at columnsOf's break (wide-tables.ts) is the cause. Same mechanism as catcher's wide.out.
+- Severity: S3 (agrees)
+- Fix hint: columnsOf (render/wide-tables.ts:62-69) should use the widest row the reading knows (a count kept by the reading's row scan) not the first four; test: ragged row 20 gives the same count as row 2.
+- Checked by: verifier I, 2026-12-11
+
+### SCL-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/SCL/scl.verify.mjs ("S456 a.csv"): 5,000-row CSV, click, Mod+A, Mod+C writes 1734 chars holding 60 of 5000 "zeta", starting with the page note; cells and rows glued ("58name58note 58 zeta59name..."). Not covered by todo L33 (find/copy over Markdown model) nor by the known hunt-08 list as far as searched; docs/using-marxy.md:273 promises the whole document for long pages still drawn.
+- Severity: S2 (agrees)
+- Fix hint: a select-all in a windowed reading should produce the file's rows from its bytes (as Copy as markdown does); test: 5,000-row CSV, Mod+A Mod+C, clipboard has 5,000 rows.
+- Checked by: verifier I, 2026-12-11
+
+### SCL-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/SCL/scl.verify.mjs ("S456 c.txt"): a three-line .txt copies "Plain textEvery line is shown as the file writes it, numbered...1line one2line two3line three": card note first, line numbers spliced in, no breaks between lines. Same as catcher's cp7.out on tide-table.txt.
+- Severity: S2 (agrees)
+- Fix hint: textFromFragment (selection/copy-text.ts:141) joins text nodes with no block breaks and does not skip the note card or gutter numbers; give lines pages the code-run treatment (source bytes) or skip display-only classes and break at line elements. SCL-05 and SCL-06 share this cause; one repair.
+- Checked by: verifier I, 2026-12-11
+
+### SCL-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/SCL/scl.verify.mjs ("S456 b.csv"): a 2-row CSV "a,b / 1,2 / 3,4" copies 560 chars starting with the page's note and ending "...never the file.ab1234" (no tabs or newlines between cells). cp8.out shows the YAML tree glyphs and notebook note the same way. Same cause as SCL-05 (textFromFragment); distinct page kinds, so kept separate.
+- Severity: S2 (agrees)
+- Fix hint: as SCL-05; the test copies a short CSV and expects the rows tab-separated, one per line, with no note text.
+- Checked by: verifier I, 2026-12-11
