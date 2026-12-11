@@ -103,6 +103,7 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
     const top = Math.max(0, head ? head.bottom : host.top);
     const bottom = Math.min(window.innerHeight, host.bottom);
     // The minimap (a proposal) keeps the pane's very edge; the spine sits just inside it.
+    // scale: one minimap per pane, reads only, so one layout
     const map = [...document.querySelectorAll<HTMLElement>('.marxy-mmap')].map((m) => m.getBoundingClientRect()).find((b) => b.width > 0 && Math.abs(b.right - host.right) < 2);
     // Written only when changed: a style write that changes nothing still wakes every observer of the attribute.
     setStyle(el, 'left', `${Math.round((map ? map.left : host.right) - 18)}px`);
