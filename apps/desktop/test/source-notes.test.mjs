@@ -5,7 +5,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, frames, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -32,7 +32,7 @@ async function withApp(open, fn, fileSet = files, { source = true } = {}) {
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     await bootTwoPanes(page, { files: fileSet, open: [open], guard: true });
     await page.waitForFunction(() => window.__marxyHandle !== undefined);
-    await idle(page);
+    await frames(page, 18);
     if (source) {
       if ((await page.evaluate(() => document.body.dataset.marxyMode)) !== 'source') await runCommand(page, 'view.mode-source');
       await page.waitForFunction(() => document.body.dataset.marxyMode === 'source' && document.querySelector('#marxy-source .cm-line'));
