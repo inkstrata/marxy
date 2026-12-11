@@ -77,6 +77,7 @@ export function applyBreaks(p: HTMLElement, tokens: readonly Token[], after: rea
       cuts.set(token.node, list);
     }
     for (const [node, list] of cuts) {
+      // scale: each node's own list, sorted once: n log n over all the cuts together
       list.sort((a, b) => a.at - b.at);
       // The nodes the splits would leave: the head always (empty or not), each piece between two
       // breaks, and the tail only when it holds text.
@@ -144,6 +145,7 @@ export function overflow(p: HTMLElement, right: number): number {
   for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
     if (node.length === 0) continue;
     range.selectNodeContents(node);
+    // scale: reads only, nothing written between them, so the text nodes of this paragraph cost one layout
     for (const rect of range.getClientRects()) if (rect.width > 0) most = Math.max(most, rect.right - right);
   }
   return most;

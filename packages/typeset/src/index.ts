@@ -661,6 +661,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     // nothing is written: the paragraph's line start, from its candidate's box, and the element's style.
     const styles = new Map<Element, string>();
     if (hanging === 'left') {
+      // scale: each plan's own paragraph subtree, walked once, as this batch is set
       for (const { p, right, width } of plans) for (const el of [p, ...p.querySelectorAll('*')]) styles.set(el, advanceStyle(el, right - width));
     }
     const styleOf = (el: Element): string => styles.get(el) ?? advanceStyle(el, 0);
@@ -709,6 +710,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   const canMoveLines = (r: MutationRecord): boolean => {
     if (r.type !== 'childList' || r.removedNodes.length > 0) return true;
     for (const n of r.addedNodes) {
+      // scale: reads only, no write between them, so one style pass; stops at the first node that shows
       if (n.nodeType !== Node.ELEMENT_NODE || getComputedStyle(n as Element).display !== 'none') return true;
     }
     return false;
@@ -857,6 +859,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       for (let j = i; j < blocks.length && box === undefined; j++) {
         box = boxes.get(j);
         if (box !== undefined) break;
+        // scale: reads only, no write between them (one layout), and each block is read once: its box is kept in `boxes`
         const r = blocks[j]!.getBoundingClientRect();
         if (r.width > 0 || r.height > 0) box = r;
         hidden.push(j);
@@ -1065,6 +1068,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     // With the kill switch on, a page whose background has finished is left as it is: a step queued here would un-set it.
     const bg = background;
     if (bg === null || bg.mine !== generation || killed()) return;
+    // scale: each root's own subtree, walked once as it is adopted: the work of adopting it
     const found = roots.flatMap((root) => [...(root.matches(CANDIDATES) ? [root] : []), ...root.querySelectorAll<HTMLElement>(CANDIDATES)]);
     if (found.length > 0) lastAdopt = performance.now();
     enqueue(found);
