@@ -126,13 +126,16 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   with no block changing size is found from the end of the page by halving. A record that draws nothing (a link
   definition) is 0 tall. While the article is hidden (Source, a hidden tab) nothing is measured, and the table keeps the
   page as last shown. A reload builds the table again from the new parse, and a block the reload kept keeps its height.
-- **Readers ask it for a place.** The reading position (`currentPosition` in the view) and putting it back
-  (`restoreTo`) read the inner blocks (a list's items, a quote's paragraphs) of the few top-level blocks around the
-  reading line or the byte, measured when asked: `near(y)` and `nearByte(byte)`. The table's heights only choose where
+- **Readers ask it for a place.** The reader's place as the page stands (the view's `position` and `blockPosition`,
+  which persistence, splits, live reload and the panels read) and putting a place back (`restore`) read the inner
+  blocks (a list's items, a quote's paragraphs) of the few top-level blocks around the reading line or the byte,
+  measured when asked: `near(y)` and `nearByte(byte)`. The table's heights only choose where
   to look; the answer is read from the page, so a height still estimated costs a few more reads, never a wrong place.
   `onMoved` tells a reader who read a place in the frame before the table heard of that frame's layout, on the next
-  frame. The spine, crumbs, the outline mark, the hold mechanisms and Source's return still read the whole block list
-  (`render/post.ts`, `buildBlocks`), which the view keeps beside the table.
+  frame. The holds (a resize, a scroller moved between panes, a page set again, the landing anchor), Source's return, the
+  spine, crumbs and the outline mark still read the whole block list (`render/post.ts`, `buildBlocks`), which the view
+  keeps beside the table: a hold reads the place the reader saw before a relayout, which that list still holds and the
+  page no longer does, so it moves with a table that keeps the page as last seen.
 
 ### Work on untrusted files
 

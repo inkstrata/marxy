@@ -34,7 +34,7 @@ function mixed(count = 700) {
   return `${out.join('\n\n')}\n`;
 }
 
-/** Puts the checks on `window`: `__compare()` lists where the table, or what the view reads from it, differs from the page. */
+/** Puts the checks on `window`: `__tableDiff()` and `__positionDiff()` list where the table, or what the view reads from it, differs from the page. */
 async function install(page) {
   await page.evaluate(async () => {
     const { buildBlocks } = await import('/src/render/post.ts');
@@ -63,8 +63,10 @@ async function install(page) {
       const zero = top(first.get(Math.min(...first.keys())));
       for (const [i, el] of first) {
         if (el.getClientRects().length === 0) continue;
+        // Within a unit: a record's height is a difference of rounded tops, measured when it last reported, so a
+        // shift by part of a unit since can round the records below it either way, never by more than one.
         const want = Math.round((top(el) - zero) / unit);
-        if (table.topUnits(i) !== want) out.push(`record ${i} (${el.tagName}): table ${table.topUnits(i)}, page ${want}`);
+        if (Math.abs(table.topUnits(i) - want) > 1) out.push(`record ${i} (${el.tagName}): table ${table.topUnits(i)}, page ${want}`);
         if (!table.record(i).mounted) out.push(`record ${i} is in the page, not marked mounted`);
         if (out.length > 6) break;
       }

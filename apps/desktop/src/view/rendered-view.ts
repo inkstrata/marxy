@@ -423,12 +423,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const life = new AbortController();
   const { signal } = life;
   /**
-   * The geometry table of a Markdown page and the only way its blocks are mounted (`view/mounted-set.ts`): reading
-   * positions are read from it and put back through it, from the few blocks around the place rather than a list of
-   * every block on the page. A reading, a derived view and plain text keep their own lists.
+   * The geometry table of a Markdown page and the only way its blocks are mounted (`view/mounted-set.ts`): the reader's
+   * place (`position`, `blockPosition`) is read from it and `restore` puts one back through it, from the few blocks
+   * around the place rather than a list of every block on the page. A reading, a derived view and plain text keep their
+   * own lists, and so, for now, do the holds, the anchor and Source's return.
    */
   const mounted = createMountedSet(doc, {
-    page: () => (shown && !reading && !derived && !plainText && !rowsView && !linesView ? shown : null),
+    // Only a page that was made and is current: a document that opened in Source makes its parse when `ast` is read.
+    page: () => (shown && mount !== null && !pageStale && !reading && !derived && !plainText && !rowsView && !linesView ? shown : null),
     unit: () => parseFloat(getComputedStyle(doc).lineHeight),
   });
   /**
@@ -463,20 +465,23 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight };
     seenOffset = contentOffset();
   };
-  /**
-   * The reading position on `geometry` (the scroller, or what it last was): over the blocks the geometry table finds
-   * around the reading line, or over `blocks` when it has none to give (a reading, a hidden page). The offset puts the
-   * blocks' tops in the scroller's content.
-   */
+  /** The reading position on `geometry` (the scroller, or what it last was), over `blocks`; the offset puts the list's tops in the scroller's content. */
   const currentPosition = (
     geometry: ScrollerGeometry,
     blocks: BlockList,
     path: string,
     mode: ReadingPosition['mode'],
-  ): HeldPosition => {
-    const offset = geometry === seen ? seenOffset : contentOffset();
-    const near = geometry.scrollTop > 0 ? mounted.near(geometry.scrollTop - offset + readingLine(geometry.clientHeight)) : null;
-    return positionOf(geometry, near ?? blocks, path, mode, offset);
+  ): HeldPosition =>
+    positionOf(geometry, blocks, path, mode, geometry === seen ? seenOffset : contentOffset());
+  /**
+   * The reader's place on the page as it stands now: read from the blocks the geometry table finds around the reading
+   * line, or from the block list when it has none to give (a reading, a hidden page). Not for a hold: a hold reads the
+   * place the reader saw before a relayout, which the block list still holds and the page no longer does.
+   */
+  const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
+    const offset = contentOffset();
+    const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
+    return positionOf(scroller, near ?? shown?.blocks ?? [], path, mode, offset);
   };
   const onScrollerScroll = (): void => {
     // A scroll nobody here made (every restore notes its own, and the event finds nothing moved) is the
@@ -530,12 +535,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   scrollTarget(scroller).addEventListener('scroll', onScrollerScroll, { passive: true, signal });
 
   let restored: { readonly place: HeldPosition; readonly scroller: HTMLElement; readonly top: number } | null = null;
-  /**
-   * Puts `p` on the reading line of this view's scroller, and notes where that left it: from the blocks the geometry
-   * table finds around its byte, or from `blocks` when it has none to give.
-   */
+  /** Puts `p` on the reading line of this view's scroller, and notes where that left it. */
   function restoreTo(blocks: BlockList, p: HeldPosition, offset: number = contentOffset()): void {
-    restoreScrollToPosition(scroller, mounted.nearByte(p.byteOffset) ?? blocks, p, offset);
+    restoreScrollToPosition(scroller, blocks, p, offset);
     noteScroll();
     restored = { place: p, scroller, top: scroller.scrollTop };
   }
@@ -2987,7 +2989,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   function position(): ReadingPosition {
     const path = openPathNow() ?? '';
-    return sourcePosition(path) ?? currentPosition(scroller, shown?.blocks ?? [], path, viewMode);
+    return sourcePosition(path) ?? placeNow(path, viewMode);
   }
 
   const view: RenderedView = {
@@ -3028,12 +3030,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     position,
     sourcePosition: () => sourcePosition(openPathNow() ?? ''),
-    blockPosition: (path, mode = viewMode) => currentPosition(scroller, shown?.blocks ?? [], path, mode),
+    blockPosition: (path, mode = viewMode) => placeNow(path, mode),
     restore(p) {
       lastReadingByteOffset = p.byteOffset;
       lastReadingFraction = p.fraction;
       mountThrough(p.byteOffset);
-      if (shown) restoreTo(shown.blocks, p);
+      // From the blocks the geometry table finds around the byte, just mounted if they were not.
+      if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? shown.blocks, p);
     },
     landOn,
     mountThrough,
