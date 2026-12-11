@@ -202,7 +202,11 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
       const kids = [...el.children] as HTMLElement[];
       for (const k of kids) k.hidden = false;
       // What the steps would take uncut (each shrinks to fit, so the row itself never overflows).
-      const over = (): boolean => kids.reduce((w, k) => w + (k.hidden ? 0 : k.scrollWidth), 0) > el.clientWidth + 1;
+      // Read once, before any crumb is hidden: a hidden crumb only drops out of the sum, so each step asks without a layout.
+      // scale: one crumb per path segment, reads only, so one layout
+      const widths = kids.map((k) => k.scrollWidth);
+      const room = el.clientWidth + 1;
+      const over = (): boolean => kids.reduce((w, k, i) => w + (k.hidden ? 0 : widths[i]!), 0) > room;
       if (!over()) return;
       const folders = kids.filter((k) => k.dataset.marxyCrumb === 'root' || k.dataset.marxyCrumb === 'dir');
       const sections = kids.filter((k) => k.dataset.marxyCrumb === 'section');
