@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marxy explorer concepts</title>
+<meta name="claude:search" content="Fifteen drawn concepts for a file explorer in the Marxy reader, started from the column view of the Mac Finder. Pick a concept from the list to see it as a drawn app window over one made-up computer, move the cursor with the arrow keys, then compare them in a table, mix a column view of your own and read a first synthesis. Dark indigo window mock-ups, a design concept sheet.">
+<style>
+/* A concept sheet: fifteen drawings of one explorer for Marxy, over one made-up computer. Not Marxy's code. The window
+   is laid out to Marxy's numbers (a 44 px rail, a 316 px drawer, 44 px heads) and wears the Indigo look's colours;
+   opened from a checkout it also finds the fonts Marxy bundles. Layout: a bench of rows at the left, one drawn
+   window, that concept's notes under it. */
+@font-face { font-family: "Inter"; src: local("Inter Variable"), local("Inter"), url("../../../fonts/inter/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: local("Source Serif 4 Variable"), local("Source Serif 4"), url("../../../fonts/source-serif-4/SourceSerif4Variable-Roman.ttf") format("truetype"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: local("JetBrains Mono"), url("../../../fonts/jetbrains-mono/JetBrainsMono%5Bwght%5D.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+:root {
+  --ground: #0b0c12; --bg: #11131b; --surface: #181b26; --raise: #1f2331; --rule: #2a2e3d; --rule2: #363b4d; --edge: #6c7184;
+  --text: #dedcd5; --strong: #e8e6df; --second: #a9a8b6; --faint: #9291a0;
+  --accent: #9daafa; --accent2: #c4ceff; --accent-fg: #11131b; --wash: rgba(157, 170, 250, .12); --sel: #272b47;
+  --ok: #7fc8b2; --warn: #e7b450; --err: #e48a6f;
+  --paper: #f1efe8; --ink: #1c1e26;
+  /* One colour per family of kinds, used only where the drawing is a chart. */
+  --k-prose: #9daafa; --k-data: #7fc8b2; --k-code: #e7b450; --k-image: #e48a6f; --k-print: #c3a6e8; --k-media: #7cb8e6; --k-lines: #c9bf9a; --k-pack: #9aa58b; --k-bytes: #5f6479;
+  --ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+:root[data-look="day"] {
+  --ground: #e4e6ec; --bg: #f3f4f6; --surface: #ffffff; --raise: #ffffff; --rule: #d9dbe2; --rule2: #c5c8d2; --edge: #828693;
+  --text: #1c1e26; --strong: #0d0f16; --second: #5c5e6b; --faint: #6a6c79;
+  --accent: #3c4ed0; --accent2: #2a3799; --accent-fg: #ffffff; --wash: rgba(60, 78, 208, .08); --sel: #d7ddf6;
+  --ok: #1b745c; --warn: #8e5c00; --err: #b04327;
+  --paper: #ffffff; --ink: #1c1e26;
+  --k-prose: #3c4ed0; --k-data: #1b745c; --k-code: #8e5c00; --k-image: #b04327; --k-print: #7a4bb0; --k-media: #1f6fa8; --k-lines: #7b6f3a; --k-pack: #5a6b3f; --k-bytes: #8b8d9a;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--ground); color: var(--text); font: 13px/1.45 var(--ui); display: grid; grid-template-columns: 286px minmax(0, 1fr); }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+kbd { font: 10.5px var(--mono); border: 1px solid var(--rule2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--second); background: var(--bg); white-space: nowrap; }
+
+/* ---------- the bench: the sheet's own controls, outside the window ---------- */
+.bench { height: 100%; overflow: auto; border-right: 1px solid var(--rule); background: var(--bg); padding: 16px 0 28px; }
+.bench h1 { font: 600 19px/1.2 var(--serif); margin: 0 16px 2px; color: var(--strong); text-wrap: balance; }
+.bench .sub { margin: 0 16px 10px; color: var(--second); font-size: 12px; }
+.bench h2 { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 14px 16px 3px; display: flex; justify-content: space-between; }
+.bench h2 span { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.brow { display: flex; align-items: baseline; gap: 8px; min-height: 25px; padding: 3px 12px 3px 16px; width: 100%; position: relative; }
+.brow:hover { background: var(--surface); }
+.brow.on { background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.brow .no { font: 10.5px var(--mono); color: var(--faint); width: 15px; flex: none; }
+.brow .nm { flex: 1; min-width: 0; color: var(--text); }
+.brow.on .nm { color: var(--strong); font-weight: 600; }
+.mk { font: 10px var(--mono); letter-spacing: .16em; color: var(--faint); white-space: nowrap; }
+.mk i { font-style: normal; opacity: .26; }
+.brow .sy { font-size: 11.5px; color: var(--faint); white-space: nowrap; }
+.mk i.on { opacity: 1; color: var(--accent); }
+.sw { display: flex; margin: 3px 16px 4px; border: 1px solid var(--rule2); border-radius: 6px; overflow: hidden; width: max-content; max-width: calc(100% - 32px); }
+.sw button { padding: 3px 10px; color: var(--second); font-size: 12px; white-space: nowrap; }
+.sw button + button { border-left: 1px solid var(--rule2); }
+.sw button.on { background: var(--sel); color: var(--strong); font-weight: 600; }
+.sw button:disabled { opacity: .35; cursor: default; text-decoration: line-through; }
+.keys { margin: 2px 16px; color: var(--second); font-size: 12px; display: grid; grid-template-columns: 78px 1fr; gap: 3px 8px; }
+.bench .where { margin: 2px 16px 0; font: 11px/1.45 var(--mono); color: var(--second); word-break: break-all; }
+
+/* ---------- the stage ---------- */
+.stage { height: 100%; overflow: auto; padding: 18px 22px 44px; min-width: 0; }
+.fit { position: relative; }
+.win-wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.spec { margin-top: 16px; max-width: 1200px; }
+.spec h2 { font: 600 23px/1.2 var(--serif); margin: 0; color: var(--strong); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.spec h2 .no { font: 12px var(--mono); color: var(--faint); }
+.spec h2 .grp { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.spec .pitch { margin: 4px 0 12px; color: var(--text); font-size: 14.5px; max-width: 68ch; }
+.spec .rowsx { columns: 2 380px; column-gap: 36px; }
+.frow { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 4px 0; border-top: 1px solid var(--rule); break-inside: avoid; }
+.frow > span { color: var(--faint); font-size: 12px; }
+.frow > b { font-weight: 400; }
+.frow.breaks > b { color: var(--warn); }
+.frow.none > b { color: var(--second); }
+.spec .try { margin-top: 10px; color: var(--second); font-size: 12px; }
+
+/* synthesis pages */
+.sheet { max-width: 1180px; }
+.sheet h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 4px; color: var(--strong); }
+.sheet h3 { font: 600 17px/1.3 var(--serif); margin: 22px 0 6px; color: var(--strong); }
+.sheet .lede { color: var(--second); margin: 0 0 14px; max-width: 70ch; font-size: 14px; }
+.sheet ul { margin: 0 0 8px; padding-left: 18px; max-width: 78ch; }
+.sheet li { margin: 3px 0; }
+.sheet li b { color: var(--strong); font-weight: 600; }
+.tblwrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); }
+table.cmp { border-collapse: collapse; width: 100%; min-width: 980px; font-size: 12.5px; }
+table.cmp th { text-align: left; font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); padding: 8px 10px; border-bottom: 1px solid var(--rule2); white-space: nowrap; position: sticky; top: 0; background: var(--bg); }
+table.cmp td { padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.cmp tr:last-child td { border-bottom: 0; }
+table.cmp td.n { font: 11px var(--mono); color: var(--faint); }
+table.cmp td.nm button { color: var(--strong); font-weight: 600; white-space: nowrap; }
+table.cmp td.nm button:hover { color: var(--accent); }
+table.cmp tr.grp td { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); background: var(--surface); padding: 5px 10px; }
+table.cmp td.w { color: var(--warn); }
+table.cmp td.q { color: var(--second); }
+.dots { white-space: nowrap; letter-spacing: 2px; color: var(--accent); }
+.dots i { font-style: normal; color: var(--rule2); }
+.dec { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 3px 16px; padding: 9px 0; border-top: 1px solid var(--rule); max-width: 940px; align-items: start; }
+.dec > b { color: var(--strong); font-weight: 600; padding-top: 4px; }
+.dec .opts { display: flex; flex-wrap: wrap; gap: 5px; }
+.dec .opt { border: 1px solid var(--rule2); border-radius: 6px; padding: 3px 10px; color: var(--second); font-size: 12.5px; }
+.dec .opt:hover { color: var(--text); border-color: var(--edge); }
+.dec .opt.on { background: var(--sel); color: var(--strong); border-color: var(--accent); font-weight: 600; }
+.dec .opt .rec { color: var(--ok); font-weight: 400; font-size: 11px; margin-left: 7px; }
+.dec .why { grid-column: 2; color: var(--second); font-size: 12px; }
+.picks { font: 11.5px/1.65 var(--mono); color: var(--second); background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; max-width: 940px; white-space: pre-wrap; margin: 10px 0 0; }
+.sheet kbd { margin: 0 1px; }
+.duo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 30px; align-items: start; }
+.duo .spec { margin-top: 0; }
+.duo .spec .rowsx { columns: 1; }
+.keep { margin-left: auto; font: 12px var(--ui); display: inline-flex; align-items: center; gap: 7px; }
+.keep.on { border-color: var(--ok); color: var(--ok); }
+.kp { color: var(--ok); font-size: 9px; flex: none; }
+.mixbar { display: grid; grid-template-columns: 96px 1fr; gap: 6px 10px; align-items: center; margin: 0 0 12px; max-width: 900px; }
+.mixbar > span { color: var(--faint); font-size: 12px; }
+.mixbar .sw { margin: 0; }
+.mixsay { color: var(--second); margin: 10px 0 0; font-size: 13px; min-height: 20px; }
+.mixsay b { color: var(--strong); }
+.mixsay .no { color: var(--warn); }
+.copy { border: 1px solid var(--rule2); border-radius: 6px; padding: 4px 12px; color: var(--strong); background: var(--surface); }
+.copy:hover { border-color: var(--accent); }
+
+/* ---------- the drawn window ---------- */
+.win { background: var(--bg); color: var(--text); border: 1px solid var(--rule2); border-radius: 9px; overflow: hidden; display: grid; grid-template-rows: 36px minmax(0, 1fr); font: 13px/1.35 var(--ui); position: relative; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+.tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); padding: 0 8px 0 6px; min-width: 0; background: var(--bg); }
+.tablist { display: flex; flex: 1; min-width: 0; overflow: hidden; }
+.tab { padding: 0 13px; color: var(--second); position: relative; white-space: nowrap; max-width: 250px; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.tab .ic { width: 13px; height: 13px; flex: none; }
+.tab.on { color: var(--strong); font-weight: 600; }
+.tab.on::after, .tab.on2::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent); }
+.tab.on2 { color: var(--text); }
+.tab.on2::after { opacity: .45; }
+.tab.glance { font-style: italic; }
+.wbtn { display: flex; align-items: center; gap: 2px; color: var(--faint); }
+.ib { width: 26px; height: 26px; display: grid; place-items: center; color: var(--second); border-radius: 5px; flex: none; }
+.ib:hover { color: var(--text); background: var(--surface); }
+.ib svg { width: 15px; height: 15px; }
+.ib.on { color: var(--accent); }
+.body { display: flex; min-height: 0; min-width: 0; position: relative; }
+.rail { flex: none; width: 44px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; }
+.rb { width: 34px; height: 32px; border-radius: 7px; border: 1px solid transparent; color: var(--faint); display: grid; place-items: center; position: relative; flex: none; }
+.rb svg { width: 18px; height: 18px; }
+.rb.on { color: var(--strong); background: var(--surface); border-color: var(--rule); }
+.rb.on::before { content: ""; position: absolute; left: -6px; top: 7px; bottom: 7px; width: 2px; background: var(--accent); }
+.rb.new { color: var(--accent); }
+.rb .badge { position: absolute; right: 1px; top: 1px; font: 600 8.5px var(--ui); background: var(--accent); color: var(--accent-fg); border-radius: 6px; padding: 0 3px; }
+.rsep { width: 18px; height: 1px; background: var(--rule); margin: 4px 0; flex: none; }
+.rail .sp { flex: 1; }
+.drawer { flex: none; width: 316px; border-right: 1px solid var(--rule); display: grid; grid-template-rows: 44px minmax(0, 1fr) 32px; min-height: 0; min-width: 0; }
+.phead { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid transparent; }
+.phead b { font-size: 14.5px; color: var(--strong); font-weight: 600; }
+.phead > span:not(.ib) { color: var(--faint); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.pbody { overflow: hidden; padding: 0 0 10px; min-height: 0; position: relative; }
+.cap { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); padding: 9px 12px 4px; margin-top: 4px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 8px; }
+.cap:first-child { border-top: 0; margin-top: 0; }
+.cap span { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.pfoot { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 11px; color: var(--second); white-space: nowrap; overflow: hidden; }
+.pfoot kbd, .fkeys kbd, .line .ft kbd { margin-right: 5px; }
+.centre { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative; }
+.pane { flex: 1 1 0; display: grid; grid-template-rows: 44px minmax(0, 1fr) auto; min-width: 0; min-height: 0; position: relative; }
+.pane + .pane { border-left: 1px solid var(--rule2); }
+.pane.fix { flex: none; }
+.head { display: flex; align-items: center; gap: 3px; padding: 0 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; min-width: 0; }
+.head .lbl { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); padding: 0 6px; flex: none; }
+.head .say { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; flex: 0 1 auto; min-width: 0; }
+.head .grow { flex: 1; min-width: 0; }
+.crumbs { display: flex; align-items: center; overflow: hidden; flex: 1; min-width: 0; padding-left: 2px; color: var(--second); font-size: 12.5px; }
+.crumbs button { padding: 2px 3px; border-radius: 4px; white-space: nowrap; flex: 0 1 auto; min-width: 1.6em; overflow: hidden; text-overflow: ellipsis; }
+.crumbs button:last-child { flex: none; color: var(--strong); font-weight: 600; max-width: 100%; }
+.crumbs button:hover { background: var(--surface); color: var(--text); }
+.crumbs i { font-style: normal; opacity: .5; margin: 0 1px; flex: none; }
+.page { overflow: hidden; min-height: 0; min-width: 0; position: relative; }
+.foot { border-top: 1px solid var(--rule); min-width: 0; overflow: hidden; }
+
+/* rows */
+.r { display: flex; align-items: center; gap: 7px; padding: 0 8px 0 10px; height: 24px; white-space: nowrap; font-size: 12.5px; width: 100%; min-width: 0; position: relative; }
+.r .ic { width: 14px; height: 14px; flex: none; color: var(--second); }
+.r .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.r .ch { width: 11px; height: 11px; flex: none; color: var(--faint); }
+.r .ln { width: 11px; height: 11px; flex: none; color: var(--second); margin-left: -3px; }
+.r .rt { color: var(--faint); font-size: 11.5px; flex: none; font-variant-numeric: tabular-nums; }
+.r:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.r.on { background: var(--surface); }
+.r.cur { background: var(--sel); box-shadow: inset 2px 0 var(--accent); color: var(--strong); }
+.r.dim { color: var(--faint); }
+.r.dim .ic { opacity: .7; }
+.r.say { color: var(--faint); cursor: default; }
+.r.two { height: 42px; align-items: flex-start; padding-top: 5px; }
+.r.two .ic { margin-top: 2px; }
+.r .tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.r .tx .nm { flex: none; }
+.r .mt { color: var(--faint); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.r.cur .mt { color: var(--second); }
+.r.big { height: 50px; font-size: 14px; padding: 7px 14px 0 14px; gap: 11px; align-items: flex-start; }
+.r.big .ic { width: 18px; height: 18px; margin-top: 2px; }
+.r.big .mt { font-size: 12px; }
+.r.big .ch { width: 14px; height: 14px; margin-top: 5px; }
+.meter { width: 46px; height: 4px; border-radius: 2px; background: var(--rule2); flex: none; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.meter.hot i { background: var(--warn); }
+
+/* columns */
+.cols { display: flex; height: 100%; min-width: 0; }
+.c { flex: 1 1 0; min-width: 0; border-right: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; }
+.c:last-child { border-right: 0; }
+.c.fixw { flex: none; }
+.cc { flex: none; padding: 8px 10px 4px; font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c .rows { flex: 1; overflow: hidden; min-height: 0; }
+.c.act .cc { color: var(--accent); }
+.spine { flex: none; width: 30px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; color: var(--second); background: color-mix(in srgb, var(--surface) 45%, transparent); }
+.spine:hover { background: var(--surface); color: var(--strong); }
+.spine .ic { width: 14px; height: 14px; flex: none; }
+.spine span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 70%; }
+.spine em { font: normal 9.5px var(--mono); color: var(--faint); margin-top: auto; }
+.gap-say { flex: none; width: 26px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--faint); font: 11px var(--mono); }
+.gap-say:hover { background: var(--surface); color: var(--strong); }
+.noacc { padding: 8px 10px; font-size: 12.5px; }
+.noacc span { display: block; color: var(--second); font-size: 12px; margin-top: 3px; white-space: normal; }
+
+/* facts */
+.facts { padding: 10px 12px 16px; overflow: hidden; min-width: 0; }
+.facts h3 { font: 600 13px/1.35 var(--ui); margin: 2px 0 9px; word-break: break-word; color: var(--strong); }
+.fact { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 2.5px 0; font-size: 12px; break-inside: avoid; }
+.fact span { color: var(--faint); }
+.fact b { font-weight: 400; word-break: break-word; }
+.fact b.m { font: 11px/1.5 var(--mono); }
+.card { border-top: 1px solid var(--rule); padding: 8px 12px 9px; }
+.card:first-child { border-top: 0; }
+.card h4 { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 0 0 5px; }
+.peekbox { border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); overflow: hidden; position: relative; }
+.peekbox::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
+.factline { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; font-size: 12px; color: var(--second); white-space: nowrap; overflow: hidden; }
+.factline .ic { width: 14px; height: 14px; flex: none; }
+.factline b { color: var(--strong); font-weight: 600; overflow: hidden; text-overflow: ellipsis; flex: 0 0 auto; max-width: 62%; }
+.factline i { font-style: normal; opacity: .45; }
+.factline .path { margin-left: auto; font: 11px var(--mono); color: var(--faint); overflow: hidden; text-overflow: ellipsis; padding-left: 16px; flex: 0 1 auto; min-width: 0; }
+
+/* made-up pages, by kind */
+.doc { max-width: 620px; margin: 0 auto; padding: 30px 36px 60px; font: 15.5px/1.6 var(--ui); }
+.doc h1 { font: 600 31px/1.18 var(--serif); margin: 2px 0 6px; color: var(--strong); letter-spacing: -.005em; }
+.doc h2 { font: 600 20px/1.3 var(--serif); margin: 24px 0 8px; color: var(--strong); }
+.doc p { margin: 0 0 13px; }
+.doc ul { margin: 0 0 13px; padding-left: 20px; }
+.doc li { margin: 2px 0; }
+.doc .stamp { color: var(--second); font: 12px var(--mono); margin: 0 0 18px; }
+.doc.sm { padding: 12px 14px 20px; font-size: 12px; line-height: 1.5; max-width: none; }
+.doc.sm h1 { font-size: 18px; margin-bottom: 3px; }
+.doc.sm h2 { font-size: 14px; margin: 12px 0 4px; }
+.doc.sm p, .doc.sm ul { margin-bottom: 8px; }
+.doc.sm .stamp { font-size: 10.5px; margin-bottom: 9px; }
+.src { font: 12px/19px var(--mono); padding: 16px 0 30px; white-space: pre; overflow: hidden; }
+.src div { padding-right: 16px; }
+.src div::before { content: attr(data-n); display: inline-block; width: 38px; text-align: right; margin-right: 14px; color: var(--faint); opacity: .6; }
+.src .k { color: var(--accent); } .src .s { color: var(--ok); } .src .n { color: var(--warn); } .src .f { color: var(--err); } .src .c { color: var(--faint); }
+.src .warn { color: var(--warn); } .src .err { color: var(--err); } .src .meta { color: var(--faint); }
+.src.sm { font-size: 10.5px; line-height: 16px; padding: 8px 0 14px; }
+.src.sm div::before { width: 24px; margin-right: 8px; }
+.grid { margin: 20px 22px; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.grid th, .grid td { border: 1px solid var(--rule); padding: 5px 11px; text-align: left; white-space: nowrap; }
+.grid th { background: var(--surface); font-weight: 600; color: var(--strong); }
+.grid td.n { text-align: right; font-family: var(--mono); font-size: 11.5px; }
+.grid.sm { margin: 10px 12px; font-size: 10.5px; }
+.grid.sm th, .grid.sm td { padding: 3px 7px; }
+.pic { display: block; margin: 24px auto; width: min(560px, 86%); border: 1px solid var(--rule); border-radius: 3px; }
+.pic.sm { margin: 10px auto; width: calc(100% - 20px); }
+.paper { width: min(430px, 84%); margin: 26px auto 50px; background: var(--paper); color: var(--ink); padding: 40px 38px 70px; font: 13px/1.55 var(--serif); box-shadow: 0 2px 14px rgba(0, 0, 0, .35); }
+.paper h1 { font: 600 21px/1.25 var(--serif); margin: 0 0 4px; color: var(--ink); }
+.paper .by { font: 10.5px var(--ui); color: #5c5e6b; margin-bottom: 16px; letter-spacing: .04em; text-transform: uppercase; }
+.paper table { border-collapse: collapse; width: 100%; font: 11.5px var(--ui); font-variant-numeric: tabular-nums; }
+.paper td, .paper th { border-bottom: 1px solid #c9c6bb; padding: 3px 4px; text-align: left; }
+.paper th { font-weight: 600; }
+.paper.sm { width: calc(100% - 28px); margin: 12px auto; padding: 16px 16px 24px; font-size: 10px; }
+.paper.sm h1 { font-size: 14px; }
+.paper.sm table { font-size: 9px; }
+.media { margin: 40px auto; width: min(520px, 84%); }
+.media .scr { aspect-ratio: 16 / 9; background: #07080c; border: 1px solid var(--rule); border-radius: 4px; display: grid; place-items: center; color: var(--second); }
+.media .bar { height: 3px; background: var(--rule2); margin-top: 10px; border-radius: 2px; }
+.media .bar i { display: block; width: 0; height: 100%; background: var(--accent); }
+.media .t { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--faint); margin-top: 5px; }
+.lst { padding: 14px 20px; }
+.lst .r { padding-left: 4px; }
+.mini { position: relative; overflow: hidden; background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; flex: none; }
+.mini > div { position: absolute; left: 0; top: 0; width: 520px; transform-origin: 0 0; pointer-events: none; }
+.mini.folder { display: grid; place-items: center; color: var(--second); background: var(--surface); }
+
+/* 07 the ladder */
+.rung { display: flex; align-items: center; gap: 7px; height: 23px; padding: 0 10px 0 12px; font-size: 12px; color: var(--second); width: 100%; white-space: nowrap; position: relative; }
+.rung .ic { width: 13px; height: 13px; flex: none; }
+.rung::before { content: ""; position: absolute; left: 18px; top: 18px; height: 10px; width: 1px; background: var(--rule2); }
+.rung:hover { color: var(--strong); background: var(--surface); }
+.rung.here { color: var(--strong); font-weight: 600; font-size: 13px; height: 30px; border-bottom: 1px solid var(--rule); margin-bottom: 3px; }
+.rung.here::before { display: none; }
+.rung .rt { margin-left: auto; color: var(--faint); font-size: 11px; font-weight: 400; }
+
+/* 08 the outline */
+.tree { height: 100%; overflow: hidden; }
+.thead, .trow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 84px 118px; align-items: center; gap: 0 10px; padding: 0 16px 0 8px; }
+.thead { height: 28px; font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--rule); }
+.thead span:nth-child(3), .trow .sz { text-align: right; }
+.trow { height: 25px; font-size: 12.5px; width: 100%; white-space: nowrap; }
+.trow:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.trow.cur { background: var(--sel); box-shadow: inset 2px 0 var(--accent); color: var(--strong); }
+.trow.path { color: var(--strong); }
+.trow .n1 { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; }
+.trow .n1 .ic { width: 14px; height: 14px; flex: none; color: var(--second); }
+.trow .n1 .tw { width: 11px; height: 11px; flex: none; color: var(--faint); }
+.trow .n1 .nm { overflow: hidden; text-overflow: ellipsis; }
+.trow .gd { width: 14px; height: 100%; flex: none; border-left: 1px solid var(--rule); margin-left: 5px; margin-right: -5px; }
+.trow .kd, .trow .sz, .trow .dt { color: var(--faint); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.trow.dim { color: var(--faint); }
+.unfold { display: flex; padding: 0 16px 6px 8px; }
+.unfold .gd { width: 14px; flex: none; border-left: 1px solid var(--rule); margin-left: 5px; margin-right: -5px; }
+.unfold .in { flex: 1; min-width: 0; margin-left: 31px; border-left: 2px solid var(--accent); background: var(--surface); border-radius: 0 6px 6px 0; max-height: 178px; overflow: hidden; position: relative; }
+.unfold .in .doc.sm { max-width: 760px; margin: 0; }
+.unfold .in::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(transparent, var(--surface)); }
+
+/* 09 the contents page */
+.toc { max-width: 640px; margin: 0 auto; padding: 30px 34px 50px; }
+.toc .kick { font: 11.5px var(--mono); color: var(--faint); margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc h1 { font: 600 38px/1.1 var(--serif); margin: 0 0 6px; color: var(--strong); }
+.toc .sum { color: var(--second); font-size: 13px; margin-bottom: 20px; }
+.toc h2 { font: 600 11px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin: 18px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; }
+.toc h2 span { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.tl { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 4px 8px 4px 10px; margin: 0 -10px; width: calc(100% + 20px); font: 16px/1.4 var(--serif); border-radius: 4px; }
+.tl .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.tl .ld { flex: 1 1 20px; min-width: 20px; border-bottom: 1px dotted var(--edge); transform: translateY(-4px); opacity: .7; }
+.tl .mt { font: 12px var(--ui); color: var(--second); white-space: nowrap; font-variant-numeric: tabular-nums; flex: none; }
+.tl .mt b { font-weight: 400; display: inline-block; min-width: 56px; text-align: right; }
+.tl:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.tl.cur { background: var(--sel); box-shadow: inset 2px 0 var(--accent); color: var(--strong); }
+.tl.dir .nm { font-weight: 600; }
+
+/* 10 the filmstrip, 15 the light table */
+.strip { display: flex; align-items: stretch; gap: 0; height: 92px; padding: 7px 8px 0; overflow: hidden; }
+.sc { flex: 0 0 auto; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 4px 0; border-radius: 6px 6px 0 0; color: var(--second); font-size: 10.5px; position: relative; min-width: 0; }
+.sc .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc:hover { background: var(--surface); }
+.sc.cur { background: var(--sel); color: var(--strong); }
+.sc.cur::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; background: var(--accent); }
+.sc.up { width: 74px; justify-content: center; gap: 6px; color: var(--faint); border-right: 1px solid var(--rule); border-radius: 0; margin-right: 6px; padding-right: 8px; }
+.sc.up .ic { width: 18px; height: 18px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px; padding: 20px 22px; align-content: start; height: 100%; overflow: hidden; }
+.tile { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px; border: 1px solid transparent; min-width: 0; align-items: stretch; }
+.tile .mini { width: 100%; }
+.tile .nm { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.tile .mt { font-size: 11.5px; color: var(--faint); margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.tile.cur { background: var(--sel); border-color: var(--accent); }
+.tile.cur .nm { color: var(--strong); font-weight: 600; }
+
+/* 11 the commander */
+.cmd { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.cmd .thead, .cmd .trow { grid-template-columns: 18px minmax(0, 1fr) 86px 64px 92px; padding: 0 10px 0 8px; gap: 0 8px; }
+.cmd .rows { flex: 1; min-height: 0; overflow: hidden; }
+.cmd .mark { font: 600 12px var(--mono); text-align: center; }
+.cmd .mark.eq { color: var(--faint); } .cmd .mark.ne { color: var(--warn); } .cmd .mark.only { color: var(--ok); } .cmd .mark.gone { color: var(--err); }
+.cmd .stat { flex: none; height: 26px; border-top: 1px solid var(--rule); padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--second); white-space: nowrap; overflow: hidden; }
+.cmd .stat b { font-weight: 600; color: var(--strong); }
+.pane.idle .crumbs { pointer-events: none; }
+.cmd .thead span:nth-child(3) { text-align: left; }
+.cmd .thead span:nth-child(4) { text-align: right; }
+.pane.idle .trow.cur { background: var(--surface); box-shadow: inset 2px 0 var(--rule2); color: var(--text); }
+.fkeys { position: absolute; left: 44px; right: 0; bottom: 0; height: 30px; border-top: 1px solid var(--rule2); background: var(--surface); display: flex; align-items: center; gap: 18px; padding: 0 14px; font-size: 11.5px; color: var(--second); white-space: nowrap; overflow: hidden; z-index: 3; }
+.fkeys s { opacity: .45; }
+
+/* 12 the go line */
+.dimmed { opacity: .32; filter: saturate(.6); pointer-events: none; }
+.line { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); width: 820px; max-width: 92%; background: var(--raise); border: 1px solid var(--rule2); border-radius: 10px; box-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 46px rgba(0, 0, 0, .55); z-index: 6; overflow: hidden; }
+.line .in { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; border-bottom: 1px solid var(--rule); font: 13.5px var(--mono); white-space: nowrap; overflow: hidden; }
+.line .in .sc0 { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--accent-fg); background: var(--accent); border-radius: 4px; padding: 2px 6px; flex: none; }
+.line .in .p { color: var(--second); overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.line .in .p bdi { direction: ltr; unicode-bidi: bidi-override; }
+.line .in .ty { color: var(--strong); flex: none; }
+.line .in .caret { width: 1.5px; height: 17px; background: var(--accent); margin-left: -6px; flex: none; }
+.line .in .hint { margin-left: auto; font: 11.5px var(--ui); color: var(--faint); flex: none; padding-left: 12px; }
+.line .bd { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: 372px; }
+.line .ls { border-right: 1px solid var(--rule); padding: 6px 0; overflow: hidden; }
+.line .pk { overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.line .pk .top { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.line .pk .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(transparent, var(--raise)); }
+.line .ft { display: flex; gap: 16px; align-items: center; height: 32px; padding: 0 14px; border-top: 1px solid var(--rule); font-size: 11.5px; color: var(--second); white-space: nowrap; overflow: hidden; }
+
+/* 13 the atlas */
+.atlas { position: relative; height: 100%; overflow: hidden; }
+.atlas svg { display: block; stroke-width: 1; }
+.atlas text { stroke: none; font-family: var(--ui); }
+.legend { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 13px; padding: 0 12px; height: 34px; font-size: 11.5px; color: var(--second); white-space: nowrap; overflow: hidden; border-top: 1px solid var(--rule); }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.wrow { display: grid; grid-template-columns: 16px minmax(0, 1fr) 62px; gap: 2px 7px; align-items: center; padding: 4px 12px; font-size: 12.5px; width: 100%; }
+.wrow .ic { width: 14px; height: 14px; color: var(--second); }
+.wrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrow .sz { text-align: right; color: var(--second); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wrow .bar { grid-column: 2 / 4; height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.wrow .bar i { display: block; height: 100%; border-radius: 2px; }
+.wrow:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.wrow.cur { background: var(--sel); box-shadow: inset 2px 0 var(--accent); }
+.wrow.dim .nm { color: var(--faint); }
+
+/* 06 the pocket sheet */
+.sheetup { position: absolute; left: 0; right: 0; bottom: 0; background: var(--raise); border-top: 1px solid var(--rule2); border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .4); display: flex; flex-direction: column; overflow: hidden; z-index: 4; }
+.sheetup .grab { flex: none; height: 18px; display: grid; place-items: center; }
+.sheetup .grab i { width: 38px; height: 4px; border-radius: 2px; background: var(--rule2); }
+.sheetup .top { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.sheetup .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: linear-gradient(transparent, var(--raise)); }
+.sheetup .verbs { flex: none; display: flex; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid var(--rule); }
+.sheetup .verbs button { flex: 1; height: 44px; border: 1px solid var(--rule2); border-radius: 9px; text-align: center; font-size: 14px; color: var(--strong); }
+.sheetup .verbs button.pri { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+
+/* 14 the fleet */
+.away { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--warn); padding: 0 8px; flex: none; }
+.away .ic { width: 13px; height: 13px; }
+
+.topbar { display: none; }
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  body { display: block; }
+  /* No room for the list beside the drawing: it folds to a bar that names the drawing and steps through them. */
+  .topbar { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 40; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--rule); }
+  .topbar button { font: 500 13px var(--ui); color: var(--text); background: var(--surface); border: 1px solid var(--rule2); border-radius: 7px; min-height: 36px; min-width: 36px; padding: 0 11px; cursor: pointer; }
+  .topbar .cur { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--strong); }
+  .topbar .cur .no { font: 11px var(--mono); color: var(--faint); }
+  .topbar .cur[aria-expanded="true"] { border-color: var(--accent); }
+  .bench { display: none; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .bench.open { display: block; }
+  /* The switches stack: a label, then its choices one to a row, each wide enough to tap. */
+  .mixbar { grid-template-columns: 1fr; gap: 3px; }
+  .mixbar > span { margin-top: 6px; }
+  .mixbar .sw { flex-direction: column; width: auto; max-width: 100%; }
+  .mixbar .sw button { text-align: left; padding: 8px 10px; white-space: normal; }
+  .mixbar .sw button + button { border-left: 0; border-top: 1px solid var(--rule2); }
+  .stage { height: auto; overflow: visible; padding: 14px 16px 40px; }
+  .spec .rowsx { columns: 1; }
+  .duo { display: block; }
+  .duo .spec { margin-top: 16px; }
+  .dec { grid-template-columns: 1fr; }
+  .dec .why { grid-column: 1; }
+}
+@media (prefers-reduced-motion: no-preference) { .win-wrap { transition: none; } }
+.line .pk .ask{margin:6px 14px 0;color:var(--faint);font-size:12px}
+.line .pk .ask kbd{margin-right:5px}
+</style>
+</head>
+<body>
+<nav class="topbar" id="topbar" aria-label="This drawing"></nav>
+<aside class="bench" id="bench" aria-label="Concepts and controls"></aside>
+<main class="stage" id="stage"></main>
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// The sheet's own clock: every date in the made-up computers is read against this morning.
+const NOW = new Date(2026, 11, 10, 10, 42);
+
+// ---- glyphs: the frame's on a 16-unit grid, the rail's on 18 ----------------------------------------------------------
+const G = {
+  folder: '<path d="M2 4.5c0-.8.7-1.5 1.5-1.5h3l1.5 1.5h4.5c.8 0 1.5.7 1.5 1.5v5.5c0 .8-.7 1.5-1.5 1.5h-9c-.8 0-1.5-.7-1.5-1.5z"/>',
+  doc: '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3"/>',
+  prose: '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3M6 8h4M6 10.5h4"/>',
+  table: '<rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="M2 6.3h12M2 9.6h12M6.5 3v10"/>',
+  data: '<path d="M6 2.5c-1.4 0-2 .6-2 1.8v1.9c0 .9-.5 1.5-1.5 1.8 1 .3 1.5.9 1.5 1.8v1.9c0 1.2.6 1.8 2 1.8M10 2.5c1.4 0 2 .6 2 1.8v1.9c0 .9.5 1.5 1.5 1.8-1 .3-1.5.9-1.5 1.8v1.9c0 1.2-.6 1.8-2 1.8"/>',
+  lines: '<path d="M2.5 4h11M2.5 6.7h11M2.5 9.4h8M2.5 12.1h10"/>',
+  code: '<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>',
+  image: '<rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="m2.5 12 3.8-4 2.7 2.6 1.6-1.4 3 2.8"/><circle cx="10.6" cy="6" r="1"/>',
+  pdf: '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3M6 11.5h4"/>',
+  archive: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.2"/><path d="M8 2.5v1.5M8 5v1M8 7v1M7 9h2v2H7z"/>',
+  bytes: '<rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="M2 6h12M4.5 8.5v2.5M7 8.5h1.5v2.5H7zM11 8.5v2.5"/>',
+  media: '<rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="M6.8 6v4l3.4-2z"/>',
+  app: '<rect x="2.5" y="2.5" width="11" height="11" rx="3"/><path d="M5.5 10.5 8 5l2.5 5.5M6.4 8.6h3.2"/>',
+  home: '<path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5"/>',
+  disk: '<rect x="1.75" y="4.5" width="12.5" height="7" rx="1.5"/><path d="M4 9h3M11.5 8.6v.2"/>',
+  usb: '<rect x="4.5" y="6" width="7" height="8" rx="1.2"/><path d="M6 6V2.5h4V6M7 4v.2M9 4v.2"/>',
+  net: '<rect x="1.75" y="2" width="12.5" height="6.5" rx="1.5"/><path d="M4 5.3h3M8 8.5v3M2.5 13.5h4M9.5 13.5h4M8 11.5v2"/><circle cx="8" cy="13.5" r=".8"/>',
+  computer: '<rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5"/><path d="M5.5 13.5h5M8 11v2.5"/>',
+  laptop: '<rect x="3" y="3" width="10" height="7" rx="1.2"/><path d="M1.5 12.5h13"/>',
+  handheld: '<rect x="1.5" y="4.5" width="13" height="7" rx="2.2"/><rect x="5" y="6" width="6" height="4" rx=".6"/><path d="M3.2 7.4v.2M12.8 8.4v.2"/>',
+  link: '<path d="M5 11 11 5M6.3 5H11v4.7"/>',
+  chev: '<path d="M6 4 10 8 6 12"/>',
+  chevd: '<path d="M4 6 8 10 12 6"/>',
+  back: '<path d="M10 3.5 5.5 8 10 12.5"/>',
+  forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
+  up: '<path d="M8 12.5v-9M4 7l4-4 4 4"/>',
+  split: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M8 2.75v10.5"/>',
+  plus: '<path d="M8 3.5v9M3.5 8h9"/>',
+  hidden: '<path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+  addplace: '<path d="M2 4.5c0-.8.7-1.5 1.5-1.5h3l1.5 1.5h4.5c.8 0 1.5.7 1.5 1.5v5.5c0 .8-.7 1.5-1.5 1.5h-9c-.8 0-1.5-.7-1.5-1.5z"/><path d="M8 6.8v4M6 8.8h4"/>',
+  sort: '<path d="M3 4.5h10M3 8h7M3 11.5h4"/>',
+  weigh: '<path d="M8 2.5v11M4.5 13.5h7M3 5h10M3 5l-1.5 4.5h3zM13 5l-1.5 4.5h3z"/>',
+  cloud: '<path d="M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7 1 2.5 2.5 0 0 1 .2 5z"/>',
+  lock: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
+  wifi: '<path d="M2 6.5a9 9 0 0 1 12 0M4.2 9a5.6 5.6 0 0 1 7.6 0M6.4 11.4a2.3 2.3 0 0 1 3.2 0"/>',
+  sheets: '<rect x="4.5" y="4.5" width="9" height="9.5" rx="1.2"/><path d="M2.5 11.5v-8a1 1 0 0 1 1-1h7"/>',
+};
+const RAIL = {
+  files: '<rect x="2.5" y="3.5" width="13" height="11" rx="1.6"/><path d="M6.8 3.5v11M11.2 3.5v11"/>',
+  places: '<path d="M2.5 5h4.2l1.5 1.6h7.3v7.9h-13z"/>',
+  metadata: '<circle cx="9" cy="9" r="6.3"/><path d="M9 8.3v4.2M9 5.6v.3"/>',
+  outline: '<path d="M3 4h12M6 7.3h9M6 10.7h9M3 14h12"/>',
+  links: '<path d="M7.6 10.4a3 3 0 0 0 4.3 0l2.2-2.2a3 3 0 0 0-4.3-4.3l-.9.9M10.4 7.6a3 3 0 0 0-4.3 0L3.9 9.8a3 3 0 0 0 4.3 4.3l.9-.9"/>',
+  search: '<circle cx="8" cy="8" r="4.6"/><path d="M11.5 11.5l4 4"/>',
+  transforms: '<path d="M3 6.3h11l-2.4-2.4M15 11.7H4l2.4 2.4"/>',
+  export: '<path d="M9 11.2V3M6 5.9l3-3 3 3M3.5 9.6v5h11v-5"/>',
+  versions: '<path d="M3.3 9.2a5.8 5.8 0 1 0 1.8-4.4M3.2 3.2v2.7h2.7M9 6.2v3.1l2.2 1.4"/>',
+  notes: '<path d="M3.5 3.5h11v8l-3 3h-8z"/><path d="M11.5 14.5v-3h3M6 7h6M6 9.7h3.5"/>',
+  look: '<text x="9" y="13.2" text-anchor="middle" font-size="11" font-weight="700" stroke="none" fill="currentColor" font-family="Georgia,serif">Aa</text>',
+  settings: '<circle cx="9" cy="9" r="5.6"/><circle cx="9" cy="9" r="2.3"/>',
+};
+const ico = (id, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true">${G[id] || G.doc}</svg>`;
+const rico = (id) => `<svg viewBox="0 0 18 18" aria-hidden="true">${RAIL[id]}</svg>`;
+
+// ---- kinds: the family (its colour in a chart), the words Marxy would say, the glyph -----------------------------------
+const KINDS = {
+  md: ['prose', 'Markdown', 'prose'], txt: ['prose', 'plain text', 'prose'], epub: ['prose', 'a book', 'prose'],
+  csv: ['data', 'data, a table', 'table'], sqlite: ['data', 'a database', 'table'],
+  json: ['data', 'data', 'data'], toml: ['data', 'data', 'data'], yaml: ['data', 'data', 'data'], ini: ['data', 'data', 'data'],
+  log: ['lines', 'a log', 'lines'],
+  pdf: ['print', 'PDF', 'pdf'],
+  jpg: ['image', 'a picture', 'image'], png: ['image', 'a picture', 'image'], ico: ['image', 'a picture', 'image'],
+  mp4: ['media', 'video', 'media'], mp3: ['media', 'audio', 'media'],
+  zip: ['pack', 'an archive', 'archive'],
+  ts: ['code', 'code, TypeScript', 'code'], js: ['code', 'code, JavaScript', 'code'], rs: ['code', 'code, Rust', 'code'], py: ['code', 'code, Python', 'code'],
+  exe: ['bytes', 'bytes, a program', 'bytes'], dll: ['bytes', 'bytes, a library', 'bytes'], dmg: ['bytes', 'bytes, a disc image', 'bytes'],
+  appimage: ['bytes', 'bytes, a program', 'bytes'], bin: ['bytes', 'bytes', 'bytes'], dat: ['bytes', 'bytes', 'bytes'], sys: ['bytes', 'bytes', 'bytes'], tmp: ['bytes', 'bytes', 'bytes'],
+};
+const TEXTY = new Set(['HEAD', 'config', '.gitignore', '.env', '.gitconfig', '.zshrc', 'checksums']);
+const FAMILY = { prose: 'Prose', data: 'Data', code: 'Code', image: 'Pictures', print: 'Print', media: 'Sound and video', lines: 'Logs', pack: 'Archives', bytes: 'Bytes', folder: 'Folders' };
+const LEFT_OUT = new Set(['node_modules', 'target', '.git', 'dist', '.venv', '__pycache__']);
+const isDir = (n) => !!(n.d || n.l);
+function ext(name) { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i + 1).toLowerCase() : ''; }
+function kindOf(n) {
+  if (n.pkg) return ['bytes', 'an app, a folder', 'app'];
+  if (n.l) return ['folder', 'a link to a folder', 'folder'];
+  if (n.d) return ['folder', 'a folder', 'folder'];
+  if (TEXTY.has(n.n) || TEXTY.has(n.n.replace(/\.\w+$/, ''))) return ['prose', 'plain text', 'prose'];
+  return KINDS[ext(n.n)] || ['bytes', 'bytes', 'bytes'];
+}
+const glyph = (n) => (n.vol ? ({ local: 'disk', system: 'disk', removable: 'usb', network: 'net' })[n.vol.type] : kindOf(n)[2]);
+
+// ---- sizes and dates ----------------------------------------------------------------------------------------------------
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const TYPICAL = { prose: [900, 9000], data: [400, 40000], code: [600, 14000], lines: [4000, 300000], print: [90000, 2600000], image: [900000, 4300000], media: [3e6, 9e6], pack: [2e5, 2e7], bytes: [1e5, 1.5e7], folder: [0, 0] };
+function sizeOf(n) {
+  if (n._s != null) return n._s;
+  let s;
+  if (n.S != null) s = n.S;
+  else if (n.d) s = n.d.reduce((a, c) => a + sizeOf(c), 0);
+  else if (n.l) s = 0;
+  else if (n.s != null) s = n.s;
+  else { const [lo, hi] = TYPICAL[kindOf(n)[0]]; s = Math.round(lo + (hash(n.n) % 1000) / 1000 * (hi - lo)); }
+  n._s = s;
+  return s;
+}
+function fmtSize(b) {
+  if (b == null) return '';
+  if (b < 1000) return b + ' bytes';
+  const u = ['KB', 'MB', 'GB', 'TB'];
+  let v = b / 1024, i = 0;
+  while (v >= 1000 && i < 3) { v /= 1024; i += 1; }
+  return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + ' ' + u[i];
+}
+function when(n) {
+  if (n._t) return n._t;
+  let d;
+  if (n.t) { const m = /(\d+)-(\d+)-(\d+)(?: (\d+):(\d+))?/.exec(n.t); d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 9 + hash(n.n) % 9), +(m[5] || hash(n.n) % 60)); }
+  else if (n.d && n.d.length) d = new Date(Math.max(...n.d.map((c) => when(c).getTime())));
+  else d = new Date(NOW.getTime() - (12 + hash(n.n) % 700) * 864e5 - (hash(n.n + 't') % 86400) * 1000);
+  n._t = d;
+  return d;
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const two = (x) => String(x).padStart(2, '0');
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+function fmtShort(d) {
+  if (sameDay(d, NOW)) return `today ${two(d.getHours())}:${two(d.getMinutes())}`;
+  if (d.getFullYear() === NOW.getFullYear()) return `${d.getDate()} ${MON[d.getMonth()]}`;
+  return `${MON[d.getMonth()]} ${d.getFullYear()}`;
+}
+const fmtLong = (d) => `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${two(d.getHours())}:${two(d.getMinutes())}`;
+const count = (x, one, many) => `${x.toLocaleString('en-GB')} ${x === 1 ? one : many || one + 's'}`;
+
+// ---- the made-up computers ----------------------------------------------------------------------------------------------
+// A node: n name, d its entries, s bytes, S a folder's bytes when its entries are not drawn, t changed, h hidden, l where a
+// link leads (names from the computer down), j a junction, x why it cannot be read, c kept in the cloud, pkg an app.
+const F = (n, s, t, o) => ({ n, s, t, ...o });
+const D = (n, d, o) => ({ n, d: d || [], ...o });
+const L = (n, to, o) => ({ n, l: to, ...o });
+const seq = (stem, k, e, from, pad) => Array.from({ length: k }, (_, i) => F(`${stem}${String(i + from).padStart(pad, '0')}.${e}`));
+
+function marxyRepo() {
+  return D('marxy', [
+    D('.git', [F('HEAD', 21), F('config', 310), D('objects', [], { S: 3.1e8 }), D('refs', [], { S: 41000 })], { h: 1 }),
+    D('node_modules', [D('.pnpm', [], { h: 1, S: 2.97e8 }), D('playwright', [F('package.json', 2100)], { S: 9.4e7 }), D('typescript', [F('package.json', 1800)], { S: 6.6e7 }), D('vite', [F('package.json', 3300)], { S: 2.9e7 })]),
+    D('apps', [D('desktop', [D('src', [F('boot.ts', 6100), F('main.ts', 2400)], { S: 5.8e6 }), D('src-tauri', [D('src', [F('main.rs', 9100), F('scope.rs', 15200)]), F('Cargo.toml', 1900)], { S: 1.4e6 }), F('package.json', 2400)])]),
+    D('docs', [F('architecture.md', 41000), F('desktop-shell.md', 28000), F('README.md', 5200)]),
+    D('logs', [F('build-2026-12-07.log', 388000, '2026-12-07 23:10')]),
+    D('packages', [D('core', [F('package.json', 900)], { S: 4.1e6 }), D('theme', [F('package.json', 800)], { S: 1.2e6 })]),
+    D('target', [D('debug', [], { S: 2.1e9 })]),
+    F('.env', 120, null, { h: 1 }), F('.gitignore', 240, null, { h: 1 }),
+    F('AGENTS.md', 12400, '2026-12-09 22:31'), F('package.json', 1900), F('pnpm-lock.yaml', 212000), F('README.md', 3100),
+  ]);
+}
+function notes2026() {
+  return D('2026', [
+    F('2026-11-28 harbour walk.md', 5210, '2026-11-28 18:40'),
+    F('2026-12-01 on margins.md', 7566, '2026-12-01 09:12', { made: '2026-12-01 08:47' }),
+    F('2026-12-04 reading list.md', 2318, '2026-12-04 21:05'),
+    F('harbour-map.png', 1840000, '2026-11-28 17:02'),
+    F('tide-readings.csv', 18640, '2026-12-03 07:30'),
+    F('tide-table.pdf', 212000, '2026-11-30 12:00'),
+    F('walk-route.json', 3402, '2026-11-28 17:55'),
+  ]);
+}
+function backupNotes() {
+  return D('backup', [D('Notes', [D('2026', [
+    F('2026-11-28 harbour walk.md', 5210, '2026-11-28 18:40'),
+    F('2026-12-01 on margins.md', 6902, '2026-12-01 08:51'),
+    F('old-draft.md', 2100, '2026-11-20 10:00'),
+    F('tide-readings.csv', 18640, '2026-12-03 07:30'),
+    F('walk-route.json', 3402, '2026-11-28 17:55'),
+  ]), F('ideas.md', 3100, '2026-11-30 19:00'), F('inbox.md', 900, '2026-11-30 19:00')])]);
+}
+function homeKids(os) {
+  const setup = os === 'win' ? F('reader-setup.exe', 9437184, '2026-11-20') : os === 'mac' ? F('reader.dmg', 9437184, '2026-11-20') : F('reader.AppImage', 9437184, '2026-11-20');
+  const kids = [
+    D('Desktop', [F('harbour poster.pdf', 2400000, '2026-10-02'), F('todo.md', 1100, '2026-12-09 08:15')]),
+    D('Documents', [
+      D('Notes', [
+        notes2026(),
+        D('book', [F('chapter 1.md', 14200, '2026-10-12'), F('chapter 2.md', 12900, '2026-10-19'), F('chapter 10.md', 9800, '2026-11-21'), F('chapter 11.md', 4100, '2026-12-06'), F('outline.md', 2200, '2026-12-06')]),
+        D('pictures', [...seq('harbour-', 8, 'jpg', 1, 2), F('captions.md', 1800, '2026-11-29')]),
+        D('.notes-cache', [F('index.json', 48000)], { h: 1 }),
+        F('ideas.md', 3900, '2026-12-08 22:10'), F('inbox.md', 1240, '2026-12-10 08:02'), F('sync.log', 92000, '2026-12-09 21:40'), F('tides-2026.csv', 61000, '2026-12-01 06:00'),
+      ]),
+      D('projects', [marxyRepo(), D('tide-tables', [D('.venv', [D('lib', [], { S: 9.4e7 })], { h: 1 }), F('README.md', 2600, '2026-09-30'), F('stations.sqlite', 12400000, '2026-11-02'), F('tides.py', 7300, '2026-11-02')])]),
+      F('budget-2026.csv', 38000, '2026-11-15'), F('lease.pdf', 1200000, '2025-03-11'), F('letter to the harbour office.md', 3050, '2026-12-02 16:20'),
+      os === 'win' ? F('desktop.ini', 402, null, { h: 1 }) : F('.DS_Store', 6148, null, { h: 1 }),
+    ]),
+    D('Downloads', [F('harbour-survey-2026.zip', 771584, '2026-11-25'), F('tide-table.pdf', 212000, '2026-11-30'), setup]),
+    D('Music', [F('fog signal.mp3', 4100000, '2025-06-01'), F('shipping forecast.mp3', 7700000, '2025-06-01')]),
+    D('Pictures', [D('harbour', seq('IMG_', 6, 'JPG', 412, 4)), F('boat-ribs.jpg', 3300000, '2026-07-19'), F('tide-chart.png', 900000, '2026-07-19')]),
+    D(os === 'mac' ? 'Movies' : 'Videos', [F('ferry.mp4', 6.2e8, '2026-08-14'), F('slipway timelapse.mp4', 1.4e9, '2026-09-02')]),
+  ];
+  if (os === 'win') {
+    kids.push(
+      D('.cache', [D('pnpm', [], { S: 1.9e9 })], { h: 1 }), F('.gitconfig', 180, null, { h: 1 }),
+      D('AppData', [D('Local', [D('Marxy', [F('state.json', 5200)]), D('Microsoft', [], { S: 1.9e9 }), D('Packages', [], { S: 1.6e9 }), D('pnpm-store', [], { S: 9.2e8 }), D('Temp', [F('setup-41.tmp', 880000)], { S: 4.6e8 })]), D('LocalLow', [], { S: 2.2e8 }), D('Roaming', [D('Code', [], { S: 7.4e8 }), D('Marxy', [F('config.toml', 2100)]), D('npm', [], { S: 3.6e8 })])], { h: 1 }),
+      L('Application Data', ['C:', 'Users', 'reader', 'AppData', 'Roaming'], { h: 1, j: 1 }),
+      D('OneDrive', [D('Photos', [F('quay.jpg', 2900000, '2026-05-03', { c: 'online only, in OneDrive' })]), F('shared notes.md', 4400, '2026-11-11', { c: 'online only, in OneDrive' })]),
+      F('NTUSER.DAT', 3145728, null, { h: 1 }),
+    );
+  } else if (os === 'mac') {
+    kids.push(
+      D('Library', [D('Application Support', [D('Marxy', [F('config.toml', 2100), F('state.json', 5200)])], { S: 5.1e9 }), D('Caches', [], { S: 3.3e9 }), D('Mail', [], { x: 'macOS keeps this folder private: Full Disk Access in System Settings opens it to Marxy' })], { h: 1 }),
+      D('Public', [F('about this share.txt', 400)]), F('.zshrc', 820, null, { h: 1 }),
+    );
+  } else {
+    kids.push(
+      D('.config', [D('marxy', [F('config.toml', 2100)])], { h: 1 }), D('.cache', [], { h: 1, S: 2.6e9 }),
+      D('.local', [D('share', [D('Marxy', [F('state.json', 5200)]), D('Steam', [], { S: 6.1e10 })])], { h: 1 }), F('.bashrc', 610, null, { h: 1 }),
+    );
+  }
+  return kids;
+}
+const office = () => [D('handbook', [F('berthing.md', 9200, '2026-04-02'), F('safety.md', 15100, '2026-04-02')]), D('minutes', [F('2026-11-03.md', 4800, '2026-11-03'), F('2026-12-01.md', 5300, '2026-12-01')]), F('rota.csv', 2900, '2026-12-08')];
+const dcim = () => D('DCIM', [D('100PHOTO', seq('IMG_', 5, 'JPG', 1, 4))]);
+
+const DEVICES = {
+  win: {
+    id: 'win', os: 'Windows', name: 'desk', glyph: 'computer', sep: '\\', home: ['C:', 'Users', 'reader'], backup: ['E:', 'backup', 'Notes', '2026'],
+    vols: [
+      D('C:', [
+        D('$Recycle.Bin', [], { h: 1, S: 2.1e8 }),
+        L('Documents and Settings', ['C:', 'Users'], { h: 1, j: 1 }),
+        D('Program Files', [D('Common Files', [], { S: 9e8 }), D('Marxy', [D('resources', [F('icon.ico', 91000)]), F('marxy.exe', 14680064, '2026-12-08')])], { S: 1.4e10 }),
+        D('Program Files (x86)', [D('Common Files', [], { S: 3e8 })], { S: 3.1e9 }),
+        D('ProgramData', [D('Marxy', []), D('Package Cache', [], { S: 3.9e9 })], { h: 1, S: 4.4e9 }),
+        D('System Volume Information', [], { h: 1, x: 'Windows keeps this folder to the system' }),
+        D('Users', [
+          L('All Users', ['C:', 'ProgramData'], { h: 1, j: 1 }), D('Default', [D('Documents', [])], { h: 1, S: 2.4e6 }),
+          D('guest', [], { x: 'another account\u2019s home' }), D('Public', [D('Documents', []), D('Pictures', [])], { S: 1.2e6 }),
+          D('reader', homeKids('win')), F('desktop.ini', 174, null, { h: 1 }),
+        ]),
+        D('Windows', [D('Fonts', [], { S: 4.1e8 }), D('System32', [D('drivers', [], { S: 6.2e8 }), F('kernel32.dll', 836608), F('notepad.exe', 360448)], { S: 9.6e9 }), F('win.ini', 92)], { S: 2.8e10 }),
+        F('pagefile.sys', 4294967296, null, { h: 1 }),
+      ], { vol: { label: 'Local Disk', letter: 'C:', type: 'local', mount: 'C:\\', cap: 512e9, free: 148e9 } }),
+      D('D:', [
+        D('$RECYCLE.BIN', [], { h: 1 }),
+        D('builds', [L('latest', ['D:', 'builds', 'releases', '2026-12']), D('releases', ['2026-10', '2026-11', '2026-12'].map((m) => D(m, [F('build.log', 240000, m + '-08 23:00'), F('checksums.txt', 420, m + '-08 23:01'), F('marxy-setup.exe', 12582912, m + '-08 23:01'), F('release notes.md', 3900, m + '-09 09:00')])))]),
+        D('data', [D('readings', [], { S: 2.4e9, many: 100000 }), F('stations.csv', 51000, '2026-02-01')]),
+        D('scans', [F('deed.pdf', 3800000, '2024-05-20'), F('survey 1987.pdf', 41000000, '2024-05-20')]),
+        D('System Volume Information', [], { h: 1, x: 'Windows keeps this folder to the system' }),
+      ], { vol: { label: 'Data', letter: 'D:', type: 'local', mount: 'D:\\', cap: 2000e9, free: 1310e9 } }),
+      D('E:', [backupNotes(), dcim(), F('backup-notes.zip', 6200000, '2026-11-30')], { vol: { label: 'USB', letter: 'E:', type: 'removable', mount: 'E:\\', cap: 64e9, free: 51e9 } }),
+      D('Z:', office(), { vol: { label: '', letter: 'Z:', type: 'network', mount: 'Z:\\' } }),
+    ],
+  },
+  mac: {
+    id: 'mac', os: 'macOS', name: 'laptop', glyph: 'laptop', sep: '/', home: ['Macintosh HD', 'Users', 'reader'], backup: ['Backup', 'backup', 'Notes', '2026'],
+    vols: [
+      D('Macintosh HD', [
+        D('Applications', [D('Marxy.app', [D('Contents', [F('Info.plist', 1900), D('MacOS', [F('marxy', 15200000)])])], { pkg: 1 }), D('Preview.app', [D('Contents', [])], { pkg: 1, S: 1.1e7 }), D('Safari.app', [D('Contents', [])], { pkg: 1, S: 2.4e7 })], { S: 2.2e10 }),
+        D('Library', [D('Fonts', [], { S: 6e8 })], { S: 1.8e10 }),
+        D('System', [D('Library', [], { S: 1.2e10 })], { S: 1.2e10 }),
+        D('Users', [D('Shared', [], { S: 4e5 }), D('reader', homeKids('mac'))]),
+        D('bin', [F('ls', 154000), F('zsh', 1300000)], { h: 1 }),
+        L('etc', ['Macintosh HD', 'private', 'etc'], { h: 1 }),
+        D('private', [D('etc', [F('hosts', 213), F('zshrc', 3100)]), D('tmp', []), D('var', [], { S: 3.1e9 })], { h: 1 }),
+        L('tmp', ['Macintosh HD', 'private', 'tmp'], { h: 1 }),
+        D('usr', [D('bin', [], { S: 3e8 }), D('lib', [], { S: 9e8 }), D('share', [D('man', [], { S: 4e7 })], { S: 5e8 })], { h: 1 }),
+        L('var', ['Macintosh HD', 'private', 'var'], { h: 1 }),
+      ], { vol: { label: 'Macintosh HD', type: 'local', mount: '/', cap: 494e9, free: 201e9 } }),
+      D('Backup', [backupNotes(), D('Photos archive', [], { S: 3.8e11 })], { vol: { label: 'Backup', type: 'removable', mount: '/Volumes/Backup', cap: 1000e9, free: 590e9 } }),
+      D('office', office(), { vol: { label: 'office', type: 'network', mount: '/Volumes/office' } }),
+    ],
+  },
+  linux: {
+    id: 'linux', os: 'Linux', name: 'handheld', glyph: 'handheld', sep: '/', home: ['Home', 'reader'], backup: ['SD card', 'backup', 'Notes', '2026'],
+    vols: [
+      D('Home', [D('reader', homeKids('linux')), D('lost+found', [], { x: 'only the system reads this folder' })], { vol: { label: 'Home', type: 'local', mount: '/home', cap: 512e9, free: 210e9 } }),
+      D('Root', [
+        L('bin', ['Root', 'usr', 'bin']), D('boot', [], { S: 2.1e8 }), D('etc', [F('fstab', 610), F('hostname', 9), F('os-release', 380)], { S: 2.4e7 }),
+        D('home', [], { x: 'a volume of its own: Home, in This computer' }), D('mnt', []), D('opt', [], { S: 3e8 }),
+        D('root', [], { x: 'the administrator\u2019s home' }), D('run', [D('media', [D('reader', [])])]), D('tmp', []),
+        D('usr', [D('bin', [], { S: 9e8 }), D('lib', [], { S: 3.9e9 }), D('share', [D('fonts', [], { S: 2e8 }), D('man', [], { S: 6e7 })], { S: 1.3e9 })], { S: 6.1e9 }),
+        D('var', [D('log', [F('boot.log', 61000, '2026-12-10 07:58')])], { S: 1.6e9 }),
+      ], { vol: { label: 'Root', type: 'system', mount: '/', cap: 5.4e9, free: 0.4e9, say: 'the system, read-only' } }),
+      D('SD card', [backupNotes(), dcim(), D('Games', [], { S: 3.6e11 })], { vol: { label: 'SD card', type: 'removable', mount: '/run/media/reader/SDCARD', cap: 512e9, free: 96e9 } }),
+    ],
+  },
+};
+for (const d of Object.values(DEVICES)) d.root = { n: 'This computer', d: d.vols, root: 1 };
+const PLACES = [['Notes', ['Documents', 'Notes']], ['marxy', ['Documents', 'projects', 'marxy']]];
+
+// ---- the state every concept draws from: one computer, one folder, one cursor ---------------------------------------------
+const S = { dev: 'win', path: [], cur: null, view: 'finder', glance: true, hidden: false, look: 'night', mix: { fold: 'scroll', preview: 'side', facts: 'col' } };
+const dev = () => DEVICES[S.dev];
+const kids = (n) => (n.l ? (nodeAt(n.l) || { d: [] }).d : n.d) || [];
+function nodeAt(names, d = dev()) { let n = d.root; for (const name of names) { n = (n.d || []).find((c) => c.n === name); if (!n) return null; if (n.l) n = nodeAt(n.l, d) || n; } return n; }
+function chainOf(names) { const out = [dev().root]; let n = dev().root; for (const name of names) { n = kids(n).find((c) => c.n === name); if (!n) break; out.push(n); } return out; }
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const byName = (a, b) => (isDir(b) - isDir(a)) || collator.compare(a.n, b.n);
+const isHidden = (n) => !!n.h || n.n.startsWith('.');
+const shown = (n) => S.hidden || !isHidden(n);
+function listOf(f) { const l = kids(f).filter(shown); return f.root ? l : l.slice().sort(byName); }
+const folderNow = () => { const c = chainOf(S.path); return c[c.length - 1]; };
+function selNow() { const l = listOf(folderNow()); return l.find((n) => n.n === S.cur) || l[0] || null; }
+function volName(v, d = dev()) { return d.id === 'win' ? (v.vol.label ? `${v.vol.label} (${v.vol.letter})` : v.vol.letter) : v.vol.label; }
+const showName = (n, i) => (n.root ? 'This computer' : n.vol ? volName(n) : n.n);
+function pathText(names, leaf, d = dev()) {
+  const all = leaf ? [...names, leaf] : names.slice();
+  if (!all.length) return 'This computer';
+  const v = d.vols.find((x) => x.n === all[0]);
+  const rest = all.slice(1);
+  if (d.sep === '\\') return v.vol.mount + rest.join('\\');
+  return (v.vol.mount === '/' ? '/' : v.vol.mount + (rest.length ? '/' : '')) + rest.join('/');
+}
+function placeOf(names) {
+  const h = dev().home;
+  for (const [name, rel] of PLACES) { const p = [...h, ...rel]; if (p.every((x, i) => names[i] === x)) return name; }
+  return null;
+}
+const leftOut = (names, leaf) => [...names, leaf].find((x) => LEFT_OUT.has(x)) || null;
+
+// The moves. Every concept answers the same ones, so the cursor carries from one drawing to the next.
+function move(by) { const l = listOf(folderNow()); if (!l.length) return; const i = Math.max(0, l.findIndex((n) => n.n === S.cur)); S.cur = l[Math.max(0, Math.min(l.length - 1, i + by))].n; }
+function edge(last) { const l = listOf(folderNow()); if (l.length) S.cur = l[last ? l.length - 1 : 0].n; }
+function into() {
+  const s = selNow();
+  if (!s || !isDir(s) || s.x) return false;
+  if (s.l) S.path = s.l.slice(); else S.path = [...S.path, s.n];
+  const l = listOf(folderNow());
+  S.cur = l[0] ? l[0].n : null;
+  return true;
+}
+function out() { if (!S.path.length) return false; S.cur = S.path[S.path.length - 1]; S.path = S.path.slice(0, -1); return true; }
+function goTo(names, cur) { S.path = names.slice(); const l = listOf(folderNow()); S.cur = cur && l.some((n) => n.n === cur) ? cur : (l[0] ? l[0].n : null); }
+function goHome() { goTo([...dev().home, 'Documents', 'Notes', '2026'], '2026-12-01 on margins.md'); }
+
+
+// ---- made-up pages, by kind: what a file looks like once Marxy reads it ---------------------------------------------------
+const DOCS = {
+  '2026-12-01 on margins.md': { title: 'On margins', stamp: '1 December 2026', body: [
+    ['p', 'The harbour office keeps its tide tables in a ledger with margins wide enough to write in, and for sixty years the keepers have written in them: a gale here, a late ferry there, once a seal asleep on the slipway.'],
+    ['p', 'A margin is where a page admits it was read. The printed column says what was measured. The margin says what somebody thought about it at the time, in their own hand, beside the line that made them think it.'],
+    ['h2', 'What I want from a page'],
+    ['ul', ['room beside the text, not under it', 'a note tied to its line, so it moves when the line moves', 'nothing lost when the page is set again']],
+    ['p', 'The ledger for 1987 has a note that runs the whole height of the page and turns the corner. Nobody has tidied it away. That is the standard.'],
+    ['h2', 'Still to check'],
+    ['p', 'Whether the office will let me photograph the 1962 volume, and who wrote in green ink.'],
+  ] },
+  '2026-11-28 harbour walk.md': { title: 'Harbour walk', stamp: '28 November 2026', body: [
+    ['p', 'Out by the north mole at low water, back along the quay. Wind from the west, enough to hear the halyards.'],
+    ['p', 'The tide board by the slip still shows last week. Eleven boats on the hard, two with their ribs showing.'],
+    ['h2', 'To look up'],
+    ['ul', ['why the inner light is green', 'the year the old slip was cut', 'who keeps the tide board']],
+    ['p', 'The route is in walk-route.json and the map beside it. Four kilometres, an hour and a quarter with the stops.'],
+  ] },
+  '2026-12-04 reading list.md': { title: 'Reading list', stamp: '4 December 2026', body: [
+    ['p', 'For the winter, in no order.'],
+    ['ul', ['a history of tide prediction', 'the keepers’ ledgers, 1962 to 1987', 'a manual of chart drawing', 'something on margins that is not about money']],
+    ['p', 'Ask at the office whether the ledgers can be read there on Thursdays.'],
+  ] },
+};
+const POOL = [
+  'Low water was later than the table said, by twenty minutes or so. The keeper says the table is right and the harbour is wrong.',
+  'Nothing here is finished. It is a place to put a thought down before it is lost, and to find it again by its date.',
+  'The slip was cut in the year of the long frost, or so the plaque says. The ledger for that year is missing its first six pages.',
+  'Copied out by hand, with where it came from, so that it can be checked against the page it was taken from.',
+  'Two readings disagree. Keep both, say which instrument gave which, and leave the choosing to whoever reads this next.',
+];
+function proseOf(n) {
+  if (DOCS[n.n]) return DOCS[n.n];
+  const stem = n.n.replace(/\.[^.]+$/, '').replace(/^\d{4}-\d{2}-\d{2} /, '');
+  const h = hash(n.n);
+  return { title: stem.charAt(0).toUpperCase() + stem.slice(1), stamp: fmtLong(when(n)).replace(/,.*/, ''), body: [['p', POOL[h % 5]], ['p', POOL[(h >> 3) % 5 === h % 5 ? (h + 1) % 5 : (h >> 3) % 5]], ['h2', 'Next'], ['ul', ['check it against the ledger', 'date it', 'file it under the right year']]] };
+}
+function proseHtml(n, sm) {
+  const d = proseOf(n);
+  const part = ([t, x]) => (t === 'ul' ? `<ul>${x.map((li) => `<li>${esc(li)}</li>`).join('')}</ul>` : `<${t}>${esc(x)}</${t}>`);
+  return `<div class="doc${sm ? ' sm' : ''}"><h1>${esc(d.title)}</h1><div class="stamp">${esc(d.stamp)}</div>${d.body.map(part).join('')}</div>`;
+}
+function tableOf(n) {
+  if (/budget/.test(n.n)) return { head: ['month', 'item', 'amount'], num: [2], rows: [['Jan', 'mooring', '184.00'], ['Jan', 'chart paper', '22.50'], ['Feb', 'mooring', '184.00'], ['Feb', 'lamp oil', '9.80'], ['Mar', 'mooring', '184.00'], ['Mar', 'ledger binding', '61.00'], ['Apr', 'mooring', '184.00'], ['Apr', 'tide board paint', '14.20']] };
+  if (/station|sqlite|rota/.test(n.n)) return { head: ['station', 'opened', 'gauge', 'keeper'], num: [1], rows: [['North mole', '1962', 'float', 'office'], ['Inner light', '1971', 'float', 'office'], ['Old slip', '1987', 'staff', 'volunteers'], ['Ferry stage', '2004', 'radar', 'port'], ['Outer buoy', '2019', 'pressure', 'port']] };
+  return { head: ['time', 'station', 'height_m', 'state'], num: [2], rows: [['2026-12-03 00:14', 'North mole', '4.82', 'high'], ['2026-12-03 06:31', 'North mole', '0.71', 'low'], ['2026-12-03 12:40', 'North mole', '4.65', 'high'], ['2026-12-03 18:52', 'North mole', '0.94', 'low'], ['2026-12-04 01:02', 'North mole', '4.71', 'high'], ['2026-12-04 07:18', 'North mole', '0.83', 'low'], ['2026-12-04 13:27', 'North mole', '4.58', 'high'], ['2026-12-04 19:39', 'North mole', '1.02', 'low'], ['2026-12-05 01:51', 'North mole', '4.57', 'high']] };
+}
+function tableHtml(n, sm) {
+  const t = tableOf(n);
+  return `<table class="grid${sm ? ' sm' : ''}"><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${t.rows.slice(0, sm ? 6 : 99).map((r) => `<tr>${r.map((c, i) => `<td${t.num.includes(i) ? ' class="n"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+const SRC = {
+  json: [['{'], ['  <span class="k">"name"</span>: <span class="s">"Harbour walk"</span>,'], ['  <span class="k">"date"</span>: <span class="s">"2026-11-28"</span>,'], ['  <span class="k">"km"</span>: <span class="n">4.2</span>,'], ['  <span class="k">"points"</span>: ['], ['    { <span class="k">"at"</span>: <span class="s">"north mole"</span>, <span class="k">"x"</span>: <span class="n">12</span>, <span class="k">"y"</span>: <span class="n">4</span> },'], ['    { <span class="k">"at"</span>: <span class="s">"inner light"</span>, <span class="k">"x"</span>: <span class="n">31</span>, <span class="k">"y"</span>: <span class="n">9</span> },'], ['    { <span class="k">"at"</span>: <span class="s">"old slip"</span>, <span class="k">"x"</span>: <span class="n">44</span>, <span class="k">"y"</span>: <span class="n">22</span> },'], ['    { <span class="k">"at"</span>: <span class="s">"ferry stage"</span>, <span class="k">"x"</span>: <span class="n">58</span>, <span class="k">"y"</span>: <span class="n">20</span> }'], ['  ],'], ['  <span class="k">"stops"</span>: <span class="n">3</span>'], ['}']],
+  log: [['<span class="meta">2026-12-09 21:40:02</span> start  notes to usb'], ['<span class="meta">2026-12-09 21:40:02</span> scan   214 files'], ['<span class="meta">2026-12-09 21:40:03</span> copy   2026/2026-12-04 reading list.md'], ['<span class="meta">2026-12-09 21:40:03</span> <span class="warn">warn   pictures/harbour-07.jpg is newer on the usb</span>'], ['<span class="meta">2026-12-09 21:40:04</span> <span class="err">error  book/chapter 10.md: in use, skipped</span>'], ['<span class="meta">2026-12-09 21:40:04</span> copy   2026/tide-readings.csv'], ['<span class="meta">2026-12-09 21:40:04</span> done   2 copied, 1 skipped, 1 warning']],
+  code: [['<span class="c">// Heights at a station, from its constituents.</span>'], ['<span class="k">export function</span> <span class="f">height</span>(station: Station, at: Date): <span class="k">number</span> {'], ['  <span class="k">let</span> h = station.mean;'], ['  <span class="k">for</span> (<span class="k">const</span> c <span class="k">of</span> station.constituents) {'], ['    h += c.amplitude * Math.<span class="f">cos</span>(c.speed * <span class="f">hours</span>(at) - c.phase);'], ['  }'], ['  <span class="k">return</span> <span class="f">round</span>(h, <span class="n">2</span>);'], ['}'], [''], ['<span class="k">const</span> <span class="f">hours</span> = (d: Date) => d.<span class="f">getTime</span>() / <span class="n">3.6e6</span>;']],
+  bytes: [['<span class="meta">00000000</span>  4d 5a 90 00 03 00 00 00  04 00 00 00 ff ff 00 00  <span class="c">MZ..............</span>'], ['<span class="meta">00000010</span>  b8 00 00 00 00 00 00 00  40 00 00 00 00 00 00 00  <span class="c">........@.......</span>'], ['<span class="meta">00000020</span>  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  <span class="c">................</span>'], ['<span class="meta">00000030</span>  00 00 00 00 00 00 00 00  00 00 00 00 f8 00 00 00  <span class="c">................</span>'], ['<span class="meta">00000040</span>  0e 1f ba 0e 00 b4 09 cd  21 b8 01 4c cd 21 54 68  <span class="c">........!..L.!Th</span>'], ['<span class="meta">00000050</span>  69 73 20 70 72 6f 67 72  61 6d 20 63 61 6e 6e 6f  <span class="c">is program canno</span>'], ['<span class="meta">00000060</span>  74 20 62 65 20 72 75 6e  20 69 6e 20 44 4f 53 20  <span class="c">t be run in DOS </span>']],
+};
+const srcHtml = (lines, sm) => `<div class="src${sm ? ' sm' : ''}">${lines.map((l, i) => `<div data-n="${i + 1}">${l[0]}</div>`).join('')}</div>`;
+let PIC = 0;
+function pictureSvg(n, cls) {
+  const id = 'pc' + (PIC += 1);
+  const h = hash(n.n);
+  if (/map|chart/.test(n.n)) {
+    return `<svg class="pic${cls ? ' ' + cls : ''}" viewBox="0 0 300 200" role="img" aria-label="A drawn map of the harbour" style="stroke-width:1"><rect width="300" height="200" fill="#1b2748" stroke="none"/><path d="M0 0h300v58c-40 10-70 4-104 16s-52 34-96 34S40 96 0 104z" fill="#2f3654" stroke="#4a5276"/><path d="M196 74l46 62 6-4-44-62zM100 108l-10 70 8 1 9-70z" fill="#4a5276" stroke="none"/><path d="M0 172c50-8 90 10 150 2s100-6 150-14v40H0z" fill="#2f3654" stroke="#4a5276"/><path d="M60 92c30 20 70 30 110 18s50-20 70 22" stroke="#e7b450" stroke-dasharray="4 4" stroke-width="1.6"/><circle cx="60" cy="92" r="3" fill="#e7b450" stroke="none"/><circle cx="240" cy="132" r="3" fill="#e7b450" stroke="none"/><circle cx="246" cy="138" r="4" fill="none" stroke="#7fc8b2"/><g fill="#a9a8b6" stroke="none" font-family="sans-serif" font-size="8"><text x="202" y="66">north mole</text><text x="84" y="190">old slip</text><text x="22" y="30">town</text><text x="252" y="142">light</text></g><path d="M268 26v24M256 38h24M268 22l-3 6h6z" stroke="#a9a8b6"/></svg>`;
+  }
+  const pal = [['#2b2f5a', '#e48a6f', '#1a2340', '#f0c27a'], ['#44506e', '#c9c4d6', '#27324a', '#e8e6df'], ['#1d2a44', '#7fc8b2', '#152033', '#d8f0e6']][h % 3];
+  const sx = 50 + h % 200, bx = 40 + (h >> 4) % 160;
+  return `<svg class="pic${cls ? ' ' + cls : ''}" viewBox="0 0 300 200" role="img" aria-label="A photograph of the harbour" style="stroke-width:1"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal[0]}"/><stop offset="1" stop-color="${pal[1]}"/></linearGradient></defs><rect width="300" height="118" fill="url(#${id})" stroke="none"/><circle cx="${sx}" cy="104" r="15" fill="${pal[3]}" stroke="none" opacity=".9"/><rect y="118" width="300" height="82" fill="${pal[2]}" stroke="none"/><path d="M0 118h300" stroke="${pal[3]}" opacity=".5"/><path d="M${sx - 16} 132h32M${sx - 9} 144h18M${sx - 22} 158h44" stroke="${pal[3]}" opacity=".45"/><path d="M190 118l110-16v16z" fill="#0d1120" stroke="none"/><path d="M${bx} 150h54l-8 12h-38zM${bx + 26} 150v-40l20 34z" fill="#0d1120" stroke="none"/></svg>`;
+}
+function paperHtml(n, sm) {
+  const rows = [['Tue 1', '00:02', '4.9', '06:20', '0.6'], ['Wed 2', '00:44', '4.8', '07:01', '0.7'], ['Thu 3', '00:14', '4.8', '06:31', '0.7'], ['Fri 4', '01:02', '4.7', '07:18', '0.8'], ['Sat 5', '01:51', '4.6', '08:07', '0.9'], ['Sun 6', '02:43', '4.4', '09:00', '1.1'], ['Mon 7', '03:40', '4.3', '09:58', '1.2']];
+  const tide = /tide/.test(n.n);
+  return `<div class="paper${sm ? ' sm' : ''}"><h1>${tide ? 'Tide table, December 2026' : esc(n.n.replace(/\.pdf$/, ''))}</h1><div class="by">${tide ? 'North mole · heights in metres' : 'page 1 of ' + (2 + hash(n.n) % 30)}</div>${tide ? `<table><tr><th>day</th><th>high</th><th>m</th><th>low</th><th>m</th></tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>` : `<p>${esc(POOL[hash(n.n) % 5])}</p><p>${esc(POOL[(hash(n.n) + 2) % 5])}</p>`}</div>`;
+}
+function folderHtml(n, names, sm) {
+  if (n.x) return `<div class="noacc"><b>No access</b><span>${esc(n.x)}</span></div>`;
+  const l = listOf(n);
+  return `<div class="lst">${l.slice(0, sm ? 7 : 16).map((c) => `<div class="r">${ico(glyph(c))}<span class="nm">${esc(c.n)}</span><span class="rt">${isDir(c) ? '' : fmtSize(sizeOf(c))}</span></div>`).join('') || '<div class="r say">Empty</div>'}${l.length > (sm ? 7 : 16) ? `<div class="r say">and ${l.length - (sm ? 7 : 16)} more</div>` : ''}</div>`;
+}
+/** A file as Marxy would read it: its kind's page. `sm` is the same page set small, for a peek. */
+function pv(n, sm, names) {
+  if (!n) return '';
+  if (isDir(n)) return folderHtml(n, names, sm);
+  if (n.c) return `<div class="noacc"><b>Not on this disk</b><span>Kept ${esc(n.c)}. Moving the cursor never fetches it; open it and it is fetched.</span></div>`;
+  const k = kindOf(n);
+  if (k[2] === 'prose') return proseHtml(n, sm);
+  if (k[2] === 'table') return tableHtml(n, sm);
+  if (k[2] === 'data') return srcHtml(SRC.json, sm);
+  if (k[2] === 'lines') return srcHtml(SRC.log, sm);
+  if (k[2] === 'code') return srcHtml(SRC.code, sm);
+  if (k[2] === 'image') return pictureSvg(n, sm ? 'sm' : '');
+  if (k[2] === 'pdf') return paperHtml(n, sm);
+  if (k[2] === 'media') return `<div class="media"><div class="scr">${ico('media')}</div><div class="bar"><i></i></div><div class="t"><span>0:00</span><span>${k[1]} · ${1 + hash(n.n) % 40}:${two(hash(n.n) % 60)}</span></div></div>`;
+  if (k[2] === 'archive') return `<div class="lst">${['notes/2026/', 'notes/book/', 'notes/ideas.md', 'notes/inbox.md', 'notes/tides-2026.csv'].map((x) => `<div class="r">${ico(x.endsWith('/') ? 'folder' : 'doc')}<span class="nm">${x}</span></div>`).join('')}</div>`;
+  return srcHtml(SRC.bytes, sm);
+}
+/** The page in miniature: the real page, scaled, so a file is known by how it looks. */
+function mini(n, w, h, names) {
+  if (isDir(n)) return `<div class="mini folder" style="width:${w}px;height:${h}px">${ico(n.pkg ? 'app' : 'sheets')}</div>`;
+  return `<div class="mini" style="width:${w}px;height:${h}px"><div style="transform:scale(${(w / 520).toFixed(4)})">${pv(n, false, names)}</div></div>`;
+}
+
+// ---- facts: what the listing already knows, and what reading the file adds ----------------------------------------------
+const kindWords = (n) => (n.vol ? `a volume, ${n.vol.type === 'system' ? 'the system’s' : n.vol.type}` : kindOf(n)[1]);
+function metaOf(n) {
+  if (n.vol) return n.vol.cap ? `${fmtSize(n.vol.free)} free of ${fmtSize(n.vol.cap)}` : 'on the network';
+  if (n.x) return 'no access';
+  if (n.l) return 'leads to ' + n.l[n.l.length - 1];
+  if (isDir(n)) return count(listOf(n).length, 'entry', 'entries');
+  return `${kindOf(n)[1]} · ${fmtSize(sizeOf(n))} · ${fmtShort(when(n))}`;
+}
+function factsOf(n, names) {
+  const f = [['Kind', kindWords(n)]];
+  if (n.vol) { if (n.vol.cap) f.push(['Room', `${fmtSize(n.vol.free)} free of ${fmtSize(n.vol.cap)}`]); f.push(['Mounted', n.vol.mount, 1]); if (n.vol.say) f.push(['Note', n.vol.say]); return f; }
+  if (n.l) f.push(['Leads to', pathText(n.l), 1]);
+  else if (isDir(n)) f.push(['Holds', n.x ? 'not read' : count(listOf(n).length, 'entry', 'entries')]);
+  else f.push(['Size', fmtSize(sizeOf(n))]);
+  f.push(['Changed', fmtLong(when(n))]);
+  if (n.made) f.push(['Made', fmtLong(when({ n: n.n, t: n.made }))]);
+  f.push(['Where', pathText(names), 1]);
+  f.push(['Place', placeOf(names) || 'none']);
+  const lo = leftOut(names, n.n);
+  if (lo) f.push(['Search', `leaves out ${lo}`]);
+  if (isHidden(n)) f.push(['Hidden', 'a hidden name']);
+  if (n.c) f.push(['Kept', n.c]);
+  if (n.x) f.push(['Access', n.x]);
+  return f;
+}
+const factRows = (rows) => rows.map(([k, v, m]) => `<div class="fact"><span>${k}</span><b${m ? ' class="m"' : ''}>${esc(v)}</b></div>`).join('');
+const factsHtml = (n, names) => `<div class="facts"><h3>${esc(showName(n))}</h3>${factRows(factsOf(n, names))}</div>`;
+/** What only the bytes tell: shown where a concept has read the file. */
+function readFacts(n) {
+  const k = kindOf(n);
+  if (isDir(n) || n.c) return [];
+  const s = sizeOf(n);
+  if (k[2] === 'prose') return [['Read as', k[1]], ['Words', Math.round(s / 6.2).toLocaleString('en-GB')], ['Lines', Math.round(s / 88).toLocaleString('en-GB')], ['Text', 'UTF-8, LF']];
+  if (k[2] === 'table') return [['Read as', k[1]], ['Rows', Math.round(s / 34).toLocaleString('en-GB')], ['Columns', '4'], ['Text', 'UTF-8, LF']];
+  if (k[2] === 'image') return [['Read as', k[1]], ['Pixels', '3000 × 2000'], ['Colour', 'sRGB']];
+  if (k[2] === 'pdf') return [['Read as', k[1]], ['Pages', String(2 + hash(n.n) % 30)], ['Text', 'yes, searchable']];
+  return [['Read as', k[1]]];
+}
+const factLine = (n, names) => `<div class="factline">${ico(glyph(n))}<b>${esc(showName(n))}</b><i>·</i>${esc(metaOf(n)).replace(/ · /g, ' <i>·</i> ')}${placeOf(names) ? ` <i>·</i> in ${esc(placeOf(names))}` : ''}<span class="path">${esc(pathText(names))}</span></div>`;
+
+// ---- rows and columns -------------------------------------------------------------------------------------------------------
+/** One row. `depth` is how many names of the path lead to its folder, so a click knows where it is. */
+function rowHtml(n, depth, o = {}) {
+  const dir = isDir(n);
+  const cls = ['r', o.cur === n.n ? 'cur' : '', o.on === n.n ? 'on' : '', (isHidden(n) || LEFT_OUT.has(n.n)) ? 'dim' : '', o.two ? 'two' : '', o.big ? 'two big' : ''].filter(Boolean).join(' ');
+  const name = `<span class="nm">${esc(showName(n))}</span>`;
+  const text = (o.two || o.big) ? `<span class="tx">${name}<span class="mt">${esc(metaOf(n))}</span></span>` : name;
+  const tail = (n.vol && n.vol.cap && !o.two && !o.big ? `<span class="meter${n.vol.free / n.vol.cap < .12 ? ' hot' : ''}" title="${esc(metaOf(n))}"><i style="width:${Math.round(100 - 100 * n.vol.free / n.vol.cap)}%"></i></span>` : '') + (n.c ? ico('cloud', 'ln') : '') + (n.l ? ico('link', 'ln') : '') + (n.x ? ico('lock', 'ln') : '') + (dir && !n.x ? ico('chev', 'ch') : '');
+  return `<button class="${cls}" data-act="pick" data-d="${depth}" data-n="${esc(n.n)}">${ico(glyph(n))}${text}${tail}</button>`;
+}
+function rowsHtml(f, depth, o = {}) {
+  if (f.x) return `<div class="noacc"><b>No access</b><span>${esc(f.x)}</span></div>`;
+  const l = listOf(f);
+  const homeRow = f.root && !o.noHome ? `<button class="r${o.big ? ' two big' : ''}" data-act="home">${ico('home')}${o.big ? '<span class="tx"><span class="nm">Home</span><span class="mt">' + esc(pathText(dev().home)) + '</span></span>' : '<span class="nm">Home</span>'}</button>` : '';
+  if (f.many) return `<div class="r say">${f.many.toLocaleString('en-GB')} entries, drawn a screen at a time</div>`;
+  return homeRow + (l.map((n) => rowHtml(n, depth, o)).join('') || '<div class="r say">Empty</div>');
+}
+function colHtml(c, o = {}) {
+  const w = o.w ? ` fixw" style="width:${o.w}px` : '';
+  return `<div class="c${c.act ? ' act' : ''}${w}" data-col="${c.depth}"><div class="cc">${esc(showName(c.node))}</div><div class="rows">${rowsHtml(c.node, c.depth, { cur: c.cur, on: c.on, two: o.two && c.act })}</div></div>`;
+}
+const spineHtml = (c) => `<button class="spine" data-act="go" data-p='${esc(JSON.stringify(S.path.slice(0, c.depth)))}' data-c="${esc(c.on || '')}" title="${esc(showName(c.node))}">${ico(c.node.root ? 'computer' : glyph(c.node))}<span>${esc(showName(c.node))}</span></button>`;
+function crumbsHtml(names, leaf) {
+  const ch = chainOf(names);
+  const bs = ch.map((n, i) => (i === ch.length - 1 && !leaf ? `<button>${esc(showName(n))}</button>` : `<button data-act="go" data-p='${esc(JSON.stringify(names.slice(0, i)))}' data-c="${esc(names[i] || '')}">${esc(showName(n))}</button>`));
+  if (leaf) bs.push(`<button>${esc(leaf)}</button>`);
+  return `<div class="crumbs">${bs.join('<i>›</i>')}</div>`;
+}
+const navBtns = () => `<span class="ib">${ico('back')}</span><span class="ib" style="opacity:.4">${ico('forward')}</span>`;
+const tools = () => `<button class="ib${S.hidden ? ' on' : ''}" data-act="hidden" title="Hidden names (.)" aria-label="Hidden names">${ico('hidden')}</button><span class="ib" title="Add this folder as a place (+)">${ico('addplace')}</span>`;
+const pageHead = (names, extra = '') => `<div class="head">${navBtns()}${crumbsHtml(names)}${extra}${tools()}</div>`;
+
+// ---- the window --------------------------------------------------------------------------------------------------------------
+const RAIL_ORDER = [['places'], ['metadata', 'outline', 'links'], ['search', 'transforms'], ['export', 'versions'], ['notes']];
+function railHtml(o) {
+  const lit = new Set(o.rail || []);
+  const b = (id) => `<span class="rb${lit.has(id) ? ' on' : ''}" title="${id.charAt(0).toUpperCase() + id.slice(1)}">${rico(id)}</span>`;
+  const groups = RAIL_ORDER.map((g) => g.map(b).join(''));
+  if (o.kit) groups.unshift(`<span class="rb${lit.has('files') ? ' on' : ' new'}" title="Files: the kit this concept adds">${rico('files')}</span>`);
+  return `<nav class="rail" aria-label="Rail">${groups.join('<i class="rsep"></i>')}<i class="sp"></i>${b('look')}${b('settings')}</nav>`;
+}
+function tabsHtml(tabs) {
+  return `<div class="tabs"><div class="tablist">${tabs.map((t) => `<span class="tab${t.on ? ' on' : ''}${t.on2 ? ' on2' : ''}${t.glance ? ' glance' : ''}">${t.ic ? ico(t.ic) : ''}${esc(t.t)}</span>`).join('')}</div><div class="wbtn"><span class="ib">${ico('plus')}</span><span class="ib">${ico('split')}</span></div></div>`;
+}
+function drawerHtml(d) {
+  if (!d) return '';
+  return `<aside class="drawer" data-place="drawer"${d.w ? ` style="width:${d.w}px"` : ''}><div class="phead"><b>${esc(d.name)}</b><span>${esc(d.subject || '')}</span>${d.tools || ''}</div><div class="pbody">${d.body}</div><div class="pfoot">${d.foot || ''}</div></aside>`;
+}
+function paneHtml(p, i) {
+  return `<section class="pane${p.w ? ' fix' : ''}${p.cls ? ' ' + p.cls : ''}" data-place="${i ? 'side' : 'page'}"${p.w ? ` style="width:${p.w}px"` : ''}>${p.head}<div class="page">${p.body}</div>${p.foot ? `<div class="foot" data-place="foot">${p.foot}</div>` : ''}${p.pfoot ? `<div class="foot">${p.pfoot}</div>` : ''}</section>`;
+}
+/** The drawn window: the tab row, the Rail, the Drawer when a panel is in it, the Page, the Side, and anything laid over. */
+function winHtml(o) {
+  const w = o.w || 1200, h = o.h || 720;
+  // A lit rail button is a panel open in the Drawer; a kit's button that is there but shut is drawn in the accent.
+  return `<div class="win" id="win" data-view="${o.view || ''}" style="width:${w}px;height:${h}px">${tabsHtml(o.tabs || [])}<div class="body">${railHtml(o)}${drawerHtml(o.drawer)}<div class="centre${o.dim ? ' dimmed' : ''}">${o.panes.map(paneHtml).join('')}${o.inner || ''}</div>${o.over || ''}</div></div>`;
+}
+const verbs = (list) => list.map(([k, w]) => `<span><kbd>${k}</kbd>${w}</span>`).join('');
+
+// ---- panels a concept may put in the Drawer or the Side ---------------------------------------------------------------------
+function drawerFiles() {
+  const h = dev().home;
+  const place = ([name, rel]) => `<button class="r" data-act="go" data-p='${esc(JSON.stringify([...h, ...rel.slice(0, -1)]))}' data-c="${esc(rel[rel.length - 1])}">${ico('folder')}<span class="nm">${name}</span><span class="rt">a place</span></button>`;
+  return { name: 'Files', subject: `this ${dev().name}`, body: `<div class="cap">Places</div>${PLACES.map(place).join('')}<div class="cap">This computer</div>${rowsHtml(dev().root, 0, { on: S.path[0] })}`, foot: verbs([['o', 'open'], ['+', 'add as a place'], ['.', 'hidden names']]) };
+}
+function drawerMetadata(n, names, read) {
+  const cards = [`<div class="card"><h4>The file under the cursor</h4><div class="fact"><span>Name</span><b>${esc(showName(n))}</b></div>${factRows(factsOf(n, names).filter(([k]) => k !== 'Where' && k !== 'Place'))}</div>`,
+    `<div class="card"><h4>Where</h4>${factRows(factsOf(n, names).filter(([k]) => k === 'Where' || k === 'Place'))}</div>`];
+  const rf = read ? readFacts(n) : [];
+  cards.push(`<div class="card"><h4>How it is read</h4>${rf.length ? factRows(rf) : `<div class="fact"><span>Read as</span><b>${esc(kindWords(n))}, by its name</b></div><div class="fact"><span></span><b style="color:var(--faint)">Space reads it: then words, lines and text</b></div>`}</div>`);
+  if (DOCS[n.n] && read) cards.push(`<div class="card"><h4>Yours</h4><div class="fact"><span>Notes</span><b>2 in the margin</b></div><div class="fact"><span>Pinned</span><b>no</b></div></div>`);
+  return { name: 'Metadata', subject: 'the file under the cursor', body: cards.join(''), foot: verbs([['c', 'copy'], ['o', 'open']]) };
+}
+function sidePage(n, names, o = {}) {
+  const say = o.facts ? `<span class="say">${esc(isDir(n) ? metaOf(n) : `${kindOf(n)[1]} · ${fmtSize(sizeOf(n))} · changed ${fmtShort(when(n))}`)}</span>` : '';
+  return { cls: 'side', head: `<div class="head"><span class="lbl">${o.lbl || 'glance'}</span><div class="crumbs"><button>${esc(showName(n))}</button></div>${say}${o.extra || ''}</div>`, body: pv(n, false, names) };
+}
+function sidePanel(n, names, o) {
+  const top = o.preview ? `<div style="padding:12px 12px 4px"><div class="peekbox" style="height:${o.facts ? 236 : 420}px">${pv(n, true, names)}</div></div>` : '';
+  const facts = o.facts ? `<div class="facts" style="padding-top:8px">${top ? '' : `<h3>${esc(showName(n))}</h3>`}${top ? `<h3 style="margin-top:6px">${esc(showName(n))}</h3>` : ''}${factRows(factsOf(n, names))}</div>` : '';
+  return { cls: 'side panel', w: 300, head: `<div class="head"><span class="lbl">about</span><span class="say">the file under the cursor</span></div>`, body: top + facts, pfoot: `<div class="pfoot" style="height:32px">${verbs([['o', 'open'], ['O', 'beside'], ['c', 'path']])}</div>` };
+}
+
+
+// ---- 01 to 05, 14 and the mixer: one drawing of columns, told where the preview and the facts go --------------------------
+// o.fold 'scroll' | 'fold'; o.preview 'col' | 'side' | 'panel' | 'none'; o.facts 'col' | 'drawer' | 'panel' | 'foot' | 'head' | 'row';
+// o.drawer 'files'; o.onSpace: the glance waits for Space; o.kit false: no button of its own; o.fleet: column zero is devices.
+function colsWin(o) {
+  const names = S.path, chain = chainOf(names), sel = selNow();
+  const selNames = sel ? [...names, sel.n] : names;
+  const drawerKind = o.facts === 'drawer' ? 'metadata' : (o.drawer === 'files' ? 'files' : null);
+  const W = o.W || 1200, rest = W - 44 - (drawerKind ? 316 : 0);
+  const selDir = !sel || isDir(sel);
+  const glanceOn = o.preview === 'side' && (!o.onSpace || S.glance) && !!sel;
+  const panelOn = !glanceOn && (o.preview === 'panel' || o.facts === 'panel') && !!sel;
+  // Facts that ride in the glance's head fall back to the column after a file while the glance is closed.
+  const facts = (o.fallback && !glanceOn && o.facts === 'head') ? 'col' : o.facts;
+  const lastCol = selDir ? null : (o.preview === 'col' ? 'preview' : facts === 'col' ? 'facts' : null);
+  const cols = chain.map((node, i) => ({ node, depth: i, on: names[i] || null, cur: i === chain.length - 1 ? (sel && sel.n) : null, act: i === chain.length - 1 }));
+  if (sel && isDir(sel) && !sel.x) cols.push({ node: sel.l ? (nodeAt(sel.l) || sel) : sel, depth: chain.length });
+  else if (sel && sel.x) cols.push({ node: sel, depth: chain.length });
+  const T = cols.length, fold = o.fold === 'fold';
+  const fleetW = o.fleet ? 178 : 0;
+  const lastW = lastCol === 'preview' ? (fold ? 380 : 300) : lastCol === 'facts' ? 244 : 0;
+  const fit = (avail, colW) => { if (!fold) return Math.max(1, Math.min(T, Math.floor(avail / colW))); let k = T; while (k > 1 && k * colW + (T - k) * 30 > avail) k -= 1; return k; };
+  let pageW = rest - (panelOn ? 300 : 0), n;
+  if (glanceOn) {
+    const need = (k) => k * 212 + (fold ? (T - k) * 30 : (T > k ? 26 : 0)) + lastW + fleetW;
+    n = Math.min(T, fold || o.fleet ? 2 : (lastCol || rest < 900 ? 2 : 3));
+    while (n > 1 && need(n) > rest - 400 + 24) n -= 1;
+    pageW = Math.min(need(n), rest - 400);
+  } else {
+    n = fit(pageW - lastW - fleetW - (fold ? 0 : 26), fold && lastCol === 'preview' ? 224 : 204);
+  }
+  const gone = cols.slice(0, T - n), seen = cols.slice(T - n);
+  const flexLast = fold && lastCol === 'preview';
+  colsWin.last = { seen: seen.length, gone: gone.length, about: lastCol || '', side: glanceOn ? 'page' : panelOn ? 'panel' : '', sideW: glanceOn ? rest - pageW : panelOn ? 300 : 0 };
+  let html = '';
+  if (o.fleet) {
+    const devs = Object.values(DEVICES).map((d) => `<button class="r two${d.id === S.dev ? ' on' : ''}" data-act="dev" data-dev="${d.id}">${ico(d.glyph)}<span class="tx"><span class="nm">${d.name}</span><span class="mt">${d.id === 'win' ? 'this computer' : 'awake, at home'}</span></span>${ico('chev', 'ch')}</button>`).join('');
+    html += `<div class="c fixw" style="width:${fleetW}px"><div class="cc">Devices</div><div class="rows">${devs}<div class="r two dim" style="cursor:default">${ico('laptop')}<span class="tx"><span class="nm">old laptop</span><span class="mt">asleep · seen 21:40</span></span></div></div></div>`;
+  }
+  if (fold) html += gone.map(spineHtml).join('');
+  else if (gone.length) html += `<button class="gap-say" data-act="go" data-p='${esc(JSON.stringify(names.slice(0, gone.length - 1)))}' data-c="${esc(names[gone.length - 1] || '')}" title="${gone.length} more to the left"><span>‹</span><span>${gone.length}</span></button>`;
+  html += seen.map((c) => colHtml(c, { two: facts === 'row', w: flexLast ? 224 : 0 })).join('');
+  if (lastCol === 'preview') {
+    const wide = flexLast;
+    html += `<div class="c${wide ? '' : ' fixw'}" data-col="about"${wide ? '' : ' style="width:300px"'}><div class="cc">${esc(sel.n)}</div><div style="${wide ? 'flex:1;min-height:0;overflow:hidden;position:relative' : 'flex:none;padding:0 10px'}">${wide ? pv(sel, false, selNames) : `<div class="peekbox" style="height:238px">${pv(sel, true, selNames)}</div>`}</div>${facts === 'col' ? `<div style="flex:none${wide ? ';border-top:1px solid var(--rule)' : ''}">${wide ? `<div class="facts" style="columns:2;column-gap:22px;padding-bottom:12px">${factRows(factsOf(sel, selNames))}</div>` : `<div class="facts">${factRows(factsOf(sel, selNames))}</div>`}</div>` : ''}</div>`;
+  } else if (lastCol === 'facts') {
+    html += `<div class="c fixw" data-col="about" style="width:244px"><div class="cc">about</div>${factsHtml(sel, selNames)}</div>`;
+  }
+  const away = o.fleet && S.dev !== 'win';
+  const headExtra = (facts === 'head' && !glanceOn && sel ? `<span class="say">${esc(metaOf(sel))}</span>` : '') + (away ? `<span class="away">${ico('wifi')}read from ${dev().name}</span>` : '');
+  const page = { w: glanceOn ? pageW : 0, head: pageHead(names, headExtra), body: `<div class="cols">${html}</div>`, foot: facts === 'foot' && sel ? factLine(sel, selNames) : '' };
+  const panes = [page];
+  if (glanceOn) panes.push(sidePage(sel, selNames, { facts: facts === 'head', extra: away ? `<span class="away">${ico('wifi')}from ${dev().name}</span>` : '' }));
+  else if (panelOn) panes.push(sidePanel(sel, selNames, { preview: o.preview === 'panel', facts: o.facts === 'panel' }));
+  const rail = drawerKind ? [drawerKind] : [];
+  const tabs = [{ t: showName(chain[chain.length - 1]), ic: 'folder', on: true }];
+  if (glanceOn && !selDir) tabs.push({ t: sel.n, glance: true, on2: true });
+  return winHtml({ view: o.view, w: W, kit: o.kit !== false, rail, tabs, panes, drawer: drawerKind === 'metadata' ? (sel ? drawerMetadata(sel, selNames, glanceOn) : null) : drawerKind === 'files' ? drawerFiles() : null });
+}
+
+// ---- 06 Pocket: one column and a sheet ------------------------------------------------------------------------------------
+function pocketWin() {
+  const names = S.path, chain = chainOf(names), f = chain[chain.length - 1], sel = selNow();
+  const up = names.length ? `<button class="ib" data-act="out" aria-label="Up">${ico('back')}</button>` : `<span class="ib" style="opacity:.3">${ico('back')}</span>`;
+  const above = chain.slice(0, -1).map((n) => showName(n));
+  const trail = (above.length > 2 ? '… › ' : '') + above.slice(-2).join(' › ');
+  const head = `<div class="head" style="height:52px;gap:6px">${up}<div class="crumbs" style="font-size:15px"><button>${esc(showName(f))}</button></div><span class="say" style="max-width:52%">${esc(trail)}</span>${tools()}</div>`;
+  const sheet = (S.glance && sel) ? `<div class="sheetup" style="height:${isDir(sel) ? 300 : 392}px"><div class="grab"><i></i></div>${factLine(sel, [...names, sel.n]).replace('<span class="path">', '<span class="path" style="display:none">')}<div class="top">${pv(sel, false, [...names, sel.n])}</div><div class="verbs"><button class="pri" data-act="${isDir(sel) ? 'into' : ''}">${isDir(sel) ? 'Go in' : 'Open'}</button><button>Beside</button><button>Copy path</button></div></div>` : '';
+  const page = { head, body: `<div style="height:100%;overflow:hidden">${rowsHtml(f, names.length, { cur: sel && sel.n, big: true })}</div>` };
+  return winHtml({ view: 'pocket', w: 620, h: 820, kit: true, rail: [], tabs: [{ t: showName(f), ic: 'folder', on: true }], panes: [page], inner: sheet });
+}
+
+// ---- 07 Ladder: the path stood on end, in the Drawer; the Page reads ----------------------------------------------------
+function ladderWin() {
+  const names = S.path, chain = chainOf(names), f = chain[chain.length - 1], sel = selNow();
+  const rungs = chain.slice(0, -1).map((n, i) => `<button class="rung" data-act="go" data-p='${esc(JSON.stringify(names.slice(0, i)))}' data-c="${esc(names[i] || '')}">${ico(n.root ? 'computer' : glyph(n))}<span>${esc(showName(n))}</span></button>`).join('');
+  const here = `<div class="rung here">${ico(f.root ? 'computer' : glyph(f))}<span>${esc(showName(f))}</span><span class="rt">${esc(f.root ? '' : metaOf(f))}</span></div>`;
+  const drawer = { name: 'Files', subject: `this ${dev().name}`, w: 340, tools: tools(), body: rungs + here + rowsHtml(f, names.length, { cur: sel && sel.n, two: true }), foot: verbs([['←', 'up'], ['→', 'in'], ['Enter', 'keep'], ['O', 'beside']]) };
+  const selNames = sel ? [...names, sel.n] : names;
+  const page = { head: `<div class="head">${navBtns()}<span class="lbl">glance</span><div class="crumbs"><button>${esc(showName(sel || f))}</button></div><span class="say">${sel ? esc(metaOf(sel)) : ''}</span></div>`, body: sel ? pv(sel, false, selNames) : '' };
+  return winHtml({ view: 'ladder', kit: true, rail: ['files'], tabs: [{ t: sel ? sel.n : showName(f), ic: sel ? glyph(sel) : 'folder', glance: true, on: true }], drawer, panes: [page] });
+}
+
+// ---- 08 Outline: one tree, facts in columns, rows that unfold ---------------------------------------------------------------
+function outlineWin() {
+  const names = S.path, sel = selNow();
+  const rootAt = Math.max(Math.min(1, names.length), names.length - 2);
+  const rootNames = names.slice(0, rootAt), root = chainOf(rootNames).pop();
+  const open = new Set(S.open || []);
+  const rows = [];
+  const guides = (d) => '<i class="gd"></i>'.repeat(d);
+  (function walk(node, at, d) {
+    for (const c of listOf(node)) {
+      const here = [...at, c.n], key = JSON.stringify(here);
+      const onPath = here.every((x, i) => names[i] === x);
+      const isCur = sel && at.length === names.length && at.every((x, i) => names[i] === x) && c.n === sel.n;
+      const dir = isDir(c), exp = dir && !c.x && (onPath || open.has(key));
+      const cls = ['trow', isCur ? 'cur' : '', onPath ? 'path' : '', (isHidden(c) || LEFT_OUT.has(c.n)) ? 'dim' : ''].filter(Boolean).join(' ');
+      rows.push(`<button class="${cls}" data-act="tree" data-p='${esc(JSON.stringify(at))}' data-n="${esc(c.n)}"><span class="n1">${guides(d)}${dir ? ico(exp ? 'chevd' : 'chev', 'tw') : '<i class="tw"></i>'}${ico(glyph(c))}<span class="nm">${esc(c.n)}</span>${c.l ? ico('link', 'ln') : ''}${c.x ? ico('lock', 'ln') : ''}</span><span class="kd">${esc(kindWords(c))}</span><span class="sz">${dir ? (c.x ? '' : listOf(c).length + ' in it') : fmtSize(sizeOf(c))}</span><span class="dt">${fmtShort(when(c))}</span></button>`);
+      if (isCur && !dir && S.glance) rows.push(`<div class="unfold">${guides(d)}<div class="in">${pv(c, true, here)}</div></div>`);
+      if (exp) walk(c.l ? (nodeAt(c.l) || c) : c, here, d + 1);
+    }
+  })(root, rootNames, 0);
+  const head = `<div class="head">${navBtns()}${crumbsHtml(rootNames)}<span class="say">the tree hangs from this crumb</span><span class="ib" title="Sort">${ico('sort')}</span>${tools()}</div>`;
+  const body = `<div class="tree"><div class="thead"><span>Name</span><span>Kind</span><span>Size</span><span>Changed</span></div>${rows.join('')}</div>`;
+  return winHtml({ view: 'outline', kit: true, rail: [], tabs: [{ t: showName(root), ic: 'folder', on: true }], panes: [{ head, body }] });
+}
+
+// ---- 09 Contents page: a folder is a kind of document ---------------------------------------------------------------------
+const FAMILY_ORDER = ['folder', 'prose', 'data', 'code', 'image', 'print', 'media', 'lines', 'pack', 'bytes'];
+function contentsWin() {
+  const names = S.path, chain = chainOf(names), f = chain[chain.length - 1], sel = selNow();
+  const l = listOf(f);
+  const groups = FAMILY_ORDER.map((fam) => [fam, l.filter((n) => (isDir(n) ? 'folder' : kindOf(n)[0]) === fam)]).filter(([, g]) => g.length);
+  const line = (n) => `<button class="tl${sel && sel.n === n.n ? ' cur' : ''}${isDir(n) ? ' dir' : ''}" data-act="pick" data-d="${names.length}" data-n="${esc(n.n)}"><span class="nm">${esc(showName(n))}</span><span class="ld"></span><span class="mt">${f.root ? esc(metaOf(n)) : (isDir(n) ? esc(metaOf(n)) : fmtSize(sizeOf(n)))}<b>${f.root ? '' : fmtShort(when(n))}</b></span></button>`;
+  const total = l.reduce((a, n) => a + (isDir(n) ? 0 : sizeOf(n)), 0);
+  const toc = `<div class="toc"><div class="kick">${esc(names.length ? pathText(names.slice(0, -1)) : 'this ' + dev().name)}</div><h1>${esc(showName(f))}</h1><div class="sum">${count(l.length, 'entry', 'entries')}${total ? ' · ' + fmtSize(total) : ''}${l.length && !f.root ? ' · last changed ' + fmtShort(new Date(Math.max(...l.map((n) => when(n).getTime())))) : ''}</div>${f.x ? `<div class="noacc"><b>No access</b><span>${esc(f.x)}</span></div>` : groups.map(([fam, g]) => `<h2>${f.root ? 'Volumes' : FAMILY[fam]}<span>${g.length}</span></h2>${g.map(line).join('')}`).join('')}</div>`;
+  const ways = chain.map((n, i) => `<button class="r${i === chain.length - 1 ? ' cur' : ''}" style="padding-left:${10 + i * 11}px" data-act="go" data-p='${esc(JSON.stringify(names.slice(0, i)))}' data-c="${esc(names[i] || '')}">${ico(n.root ? 'computer' : glyph(n))}<span class="nm">${esc(showName(n))}</span></button>`).join('');
+  const parts = groups.map(([fam, g]) => `<div class="r">${ico('lines')}<span class="nm">${f.root ? 'Volumes' : FAMILY[fam]}</span><span class="rt">${g.length}</span></div>`).join('');
+  const drawer = { name: 'Outline', subject: 'this folder, as a page', body: `<div class="cap">The way here</div>${ways}<div class="cap">On this page</div>${parts}`, foot: verbs([['o', 'go'], ['/', 'filter']]) };
+  const panes = [{ w: (S.glance && sel && !isDir(sel)) ? 420 : 0, head: `<div class="head">${navBtns()}${crumbsHtml(names)}${tools()}</div>`, body: toc }];
+  const tabs = [{ t: showName(f), ic: 'folder', on: true }];
+  if (S.glance && sel && !isDir(sel)) { panes.push(sidePage(sel, [...names, sel.n], { facts: false })); tabs.push({ t: sel.n, glance: true, on2: true }); }
+  return winHtml({ view: 'contents', kit: false, rail: ['outline'], tabs, drawer, panes });
+}
+
+// ---- 10 Filmstrip: the file is the page, its folder a strip in the Foot ---------------------------------------------------
+function filmstripWin() {
+  const names = S.path, chain = chainOf(names), f = chain[chain.length - 1], sel = selNow();
+  const l = listOf(f), i = Math.max(0, l.findIndex((n) => sel && n.n === sel.n));
+  const room = 10, start = Math.max(0, Math.min(l.length - room, i - 4));
+  const cells = l.slice(start, start + room).map((n) => `<button class="sc${sel && n.n === sel.n ? ' cur' : ''}" data-act="pick" data-d="${names.length}" data-n="${esc(n.n)}">${mini(n, 92, 58, [...names, n.n])}<span class="nm">${esc(showName(n))}</span></button>`).join('');
+  const up = names.length ? `<button class="sc up" data-act="out">${ico('up')}<span class="nm">${esc(showName(chain[chain.length - 2]))}</span></button>` : '';
+  const selNames = sel ? [...names, sel.n] : names;
+  const head = `<div class="head">${navBtns()}${crumbsHtml(names, sel ? sel.n : '')}<span class="say">${sel ? esc(metaOf(sel)) : ''}</span>${tools()}</div>`;
+  return winHtml({ view: 'filmstrip', kit: false, rail: [], tabs: [{ t: sel ? sel.n : showName(f), ic: sel ? glyph(sel) : 'folder', on: true }], panes: [{ head, body: sel ? pv(sel, false, selNames) : '', foot: `<div class="strip">${up}${cells}</div>` }] });
+}
+
+// ---- 11 Commander: two lists, and what differs ------------------------------------------------------------------------------
+function commanderWin() {
+  const names = S.path, chain = chainOf(names), f = chain[chain.length - 1], sel = selNow();
+  const otherNames = nodeAt(dev().backup) && names.join('/') !== dev().backup.join('/') ? dev().backup : [...dev().home, 'Documents', 'Notes', '2026'];
+  const other = nodeAt(otherNames) || dev().root;
+  const a = listOf(f), b = listOf(other);
+  const same = (x, y) => isDir(x) === isDir(y) && (isDir(x) || (sizeOf(x) === sizeOf(y) && when(x).getTime() === when(y).getTime()));
+  const markOf = (n, there) => { const m = there.find((x) => x.n === n.n); return !m ? ['only', '+', 'only here'] : same(n, m) ? ['eq', '=', 'the same'] : ['ne', '≠', when(n) > when(m) ? 'newer here' : 'older here']; };
+  const list = (rows, there, at, active) => rows.map((n) => { const [c, ch, say] = markOf(n, there); return `<button class="trow${active && sel && sel.n === n.n ? ' cur' : ''}" ${active ? `data-act="pick" data-d="${at.length}" data-n="${esc(n.n)}"` : ''} title="${say}"><span class="mark ${c}">${ch}</span><span class="n1">${ico(glyph(n))}<span class="nm">${esc(showName(n))}</span></span><span class="kd">${esc(kindOf(n)[1])}</span><span class="sz">${isDir(n) ? '' : fmtSize(sizeOf(n))}</span><span class="dt">${fmtShort(when(n))}</span></button>`; }).join('') || '<div class="r say">Empty</div>';
+  const tally = (rows, there) => { const t = { only: 0, ne: 0, eq: 0 }; rows.forEach((n) => { t[markOf(n, there)[0]] += 1; }); return t; };
+  const ta = tally(a, b), tb = tally(b, a);
+  const thead = '<div class="thead"><span></span><span>Name</span><span>Kind</span><span>Size</span><span>Changed</span></div>';
+  const stat = (rows, t) => `<div class="stat"><b>${count(rows.length, 'entry', 'entries')}</b><span>${t.only} only here</span><span>${t.ne} differ</span><span>${t.eq} the same</span></div>`;
+  const left = { head: `<div class="head">${navBtns()}${crumbsHtml(names)}</div>`, body: `<div class="cmd" style="padding-bottom:30px">${thead}<div class="rows">${list(a, b, names, true)}</div>${stat(a, ta)}</div>` };
+  const selNames = sel ? [...names, sel.n] : names;
+  const right = S.quick && sel ? sidePage(sel, selNames, { lbl: 'quick view', facts: true }) : { cls: 'idle', head: `<div class="head">${crumbsHtml(otherNames)}</div>`, body: `<div class="cmd" style="padding-bottom:30px">${thead}<div class="rows">${list(b, a, otherNames, false)}</div>${stat(b, tb)}</div>` };
+  if (S.quick && sel) right.body = `<div style="height:100%;overflow:hidden;padding-bottom:30px">${right.body}</div>`;
+  const keys = `<div class="fkeys">${verbs([['Tab', 'other side'], ['Space', S.quick ? 'back to the list' : 'quick view'], ['~', 'compare the two files'], ['Enter', 'open'], ['O', 'open beside'], ['.', 'hidden names']])}<s>F5 copy · F6 move: not Marxy’s</s></div>`;
+  return winHtml({ view: 'commander', kit: true, rail: [], tabs: [{ t: showName(f), ic: 'folder', on: true }, S.quick && sel ? { t: sel.n, glance: true, on2: true } : { t: showName(other), ic: 'folder', on2: true }], panes: [left, right], over: keys });
+}
+
+// ---- 12 Go line: no place taken ----------------------------------------------------------------------------------------------
+function goWin() {
+  const names = S.path, chain = chainOf(names), f = chain[chain.length - 1], sel = selNow();
+  const under = nodeAt([...dev().home, 'Documents', 'Notes']).d.find((n) => n.n === 'inbox.md');
+  const page = { head: `<div class="head">${navBtns()}${crumbsHtml([...dev().home, 'Documents', 'Notes'], 'inbox.md')}</div>`, body: pv(under, false) };
+  const selNames = sel ? [...names, sel.n] : names;
+  // A folder under the cursor lists, as a column would. A file is read only once Tab has asked; the peek then follows.
+  const peeked = sel && (isDir(sel) || S.glance);
+  const text = names.length ? pathText(names) + (pathText(names).endsWith(dev().sep) ? '' : dev().sep) : '';
+  const line = `<div class="line" role="dialog" aria-label="Go to"><div class="in"><span class="sc0">Go</span><span class="p"><bdi>${esc(text)}</bdi></span><span class="ty"></span><i class="caret"></i><span class="hint">type a name · a path goes there</span></div><div class="bd"><div class="ls">${rowsHtml(f, names.length, { cur: sel && sel.n, two: true })}</div><div class="pk">${!sel ? '' : peeked ? `<div class="top">${pv(sel, true, selNames)}</div><div style="border-top:1px solid var(--rule)"><div class="facts" style="padding:8px 14px 10px">${factRows(factsOf(sel, selNames).slice(0, 4))}</div></div>` : `<div class="facts" style="padding:14px 14px 10px">${factRows(factsOf(sel, selNames))}</div><p class="ask"><kbd>Tab</kbd> reads its first lines</p>`}</div></div><div class="ft">${verbs([['Tab', !sel || isDir(sel) ? 'into it' : S.glance ? 'close the peek' : 'peek'], ['←', 'up'], ['Enter', 'open'], ['Ctrl Enter', 'open beside'], ['Esc', 'leave']])}</div></div>`;
+  return winHtml({ view: 'go', kit: false, rail: [], tabs: [{ t: 'inbox.md', ic: 'prose', on: true }], panes: [page], dim: true, over: line });
+}
+
+// ---- 13 Atlas: the computer drawn to scale ---------------------------------------------------------------------------------
+function squarify(items, x, y, w, h) {
+  const total = items.reduce((a, i) => a + i.v, 0), out = [];
+  if (!total || w <= 0 || h <= 0) return out;
+  const scale = (w * h) / total;
+  let rest = items.slice(), rx = x, ry = y, rw = w, rh = h;
+  while (rest.length) {
+    const short = Math.min(rw, rh), row = [];
+    let best = Infinity, sum = 0, hi = 0, lo = Infinity;
+    for (const it of rest) {
+      const a = it.v * scale, s2 = sum + a, mx = Math.max(hi, a), mn = Math.min(lo, a);
+      const worst = Math.max((short * short * mx) / (s2 * s2), (s2 * s2) / (short * short * mn));
+      if (row.length && worst > best) break;
+      best = worst; row.push(it); sum = s2; hi = mx; lo = mn;
+    }
+    const thick = sum / short;
+    let off = 0;
+    for (const it of row) { const len = (it.v * scale) / thick; out.push(rw >= rh ? { it, x: rx, y: ry + off, w: thick, h: len } : { it, x: rx + off, y: ry, w: len, h: thick }); off += len; }
+    if (rw >= rh) { rx += thick; rw -= thick; } else { ry += thick; rh -= thick; }
+    rest = rest.slice(row.length);
+  }
+  return out;
+}
+const under = (names, base) => base.every((x, i) => names[i] === x);
+/** The folder the map hangs from: the one last weighed, while the cursor is still inside it; else home, else the volume. */
+function weighed() {
+  if (S.weigh && under(S.path, S.weigh)) return S.weigh;
+  const h = dev().home;
+  return under(S.path, h) ? h : S.path.slice(0, 1);
+}
+// What a folder mostly holds, by weight: said for the ones this sketch does not list, worked out for the rest.
+const MOSTLY = { debug: 'bytes', objects: 'pack', '.pnpm': 'code', pnpm: 'pack', 'pnpm-store': 'pack', typescript: 'code', vite: 'code', npm: 'code', src: 'code', 'src-tauri': 'code', core: 'code', theme: 'code', lib: 'code', Microsoft: 'data', Code: 'data', 'Application Support': 'data', Caches: 'pack', '.cache': 'pack', var: 'lines', 'Photos archive': 'image', readings: 'data', Fonts: 'print', fonts: 'print', man: 'prose' };
+function mostly(c) {
+  if (c._m) return c._m;
+  let m = MOSTLY[c.n];
+  if (!m && kids(c).length && !c.l) {
+    const by = {};
+    for (const k of kids(c)) { if (k.l) continue; const f = isDir(k) ? mostly(k) : kindOf(k)[0]; by[f] = (by[f] || 0) + sizeOf(k); }
+    m = Object.keys(by).sort((p, q) => by[q] - by[p])[0];
+  }
+  c._m = m || 'bytes';
+  return c._m;
+}
+function atlasWin() {
+  const names = S.path, sel = selNow();
+  const mapNames = weighed(), root = chainOf(mapNames).pop();
+  const W = 840, H = 606, parts = [];
+  let here = null, hereDepth = -1, curBox = null;
+  // A folder this sketch lists only part of gets one box for the rest, so what is drawn stays to scale.
+  const all = (node) => {
+    const items = kids(node).filter((c) => !c.l && sizeOf(c) > 0).map((c) => ({ v: sizeOf(c), n: c }));
+    const sum = items.reduce((t, i) => t + i.v, 0), more = sizeOf(node) - sum;
+    if (items.length && more > sum * .02) items.push({ v: more, n: { n: 'and more', more: mostly(node) } });
+    return items.sort((p, q) => q.v - p.v);
+  };
+  const label = (r, text, line, o = {}) => `<text x="${(r.x + 6).toFixed(1)}" y="${(r.y + (line ? 27 : 14)).toFixed(1)}" font-size="${line ? 10 : 11}" font-weight="${o.bold ? 600 : 400}" style="fill:var(--${o.quiet || line ? 'second' : 'strong'})" pointer-events="none">${esc(text)}</text>`;
+  (function draw(node, at, x, y, w, h, d) {
+    for (const r of squarify(all(node), x, y, w, h)) {
+      const c = r.it.n;
+      if (r.w < 1.5 || r.h < 1.5) continue;
+      const X = r.x + .5, Y = r.y + .5, w2 = Math.max(0, r.w - 1), h2 = Math.max(0, r.h - 1);
+      const box = `x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${w2.toFixed(1)}" height="${h2.toFixed(1)}" rx="2"`;
+      if (c.more) {
+        parts.push(`<rect ${box} style="fill:var(--k-${c.more});fill-opacity:.22;stroke:var(--bg)"><title>More in ${esc(showName(node))}, mostly ${FAMILY[c.more].toLowerCase()} · ${fmtSize(r.it.v)}</title></rect>`);
+        if (r.w > 70 && r.h > 20) parts.push(label(r, 'and more', 0, { quiet: 1 }));
+        if (r.w > 70 && r.h > 34) parts.push(label(r, fmtSize(r.it.v), 1));
+        continue;
+      }
+      const p = [...at, c.n], lo = LEFT_OUT.has(c.n), dir = isDir(c);
+      const deep = dir && kids(c).length > 0 && r.w > 46 && r.h > 34 && d < 5;
+      const fam = dir ? mostly(c) : kindOf(c)[0];
+      parts.push(`<rect ${box} style="fill:${deep ? 'var(--surface)' : `var(--k-${fam})`};fill-opacity:${deep ? .5 : dir ? .3 : .55};stroke:var(--bg);cursor:pointer" data-act="go" data-p='${esc(JSON.stringify(at))}' data-c="${esc(c.n)}"><title>${esc(pathText(p))} · ${fmtSize(r.it.v)}${dir ? ` · mostly ${FAMILY[fam].toLowerCase()}` : ''}</title></rect>`);
+      if (lo) parts.push(`<rect ${box} fill="url(#hatch)" stroke="none" pointer-events="none"/>`);
+      const room = Math.floor((r.w - 10) / 6.4);
+      if (r.w > 58 && r.h > 20) parts.push(label(r, c.n.length > room ? c.n.slice(0, Math.max(3, room - 1)) + '…' : c.n, 0, { bold: dir, quiet: lo || isHidden(c) }));
+      if (r.w > 58 && r.h > 34 && !(deep && r.h <= 60)) parts.push(label(r, fmtSize(r.it.v) + (lo && r.w > 170 ? ' · search leaves it out' : ''), 1));
+      if (p.length <= names.length && under(names, p) && p.length > hereDepth) { here = { x: X, y: Y, w: w2, h: h2 }; hereDepth = p.length; }
+      if (sel && p.length === names.length + 1 && under(p, names) && c.n === sel.n) curBox = { x: X, y: Y, w: w2, h: h2 };
+      if (deep) draw(c, p, r.x + 3, r.y + (r.h > 60 ? 32 : 18), r.w - 6, r.h - (r.h > 60 ? 35 : 21), d + 1);
+    }
+  })(root, mapNames, 0, 0, W, H, 0);
+  const ring = (b, sw) => `<rect x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" rx="2" style="fill:none;stroke:var(--accent);stroke-width:${sw}" pointer-events="none"/>`;
+  if (curBox) parts.push(ring(curBox, 2));
+  if (here) {
+    // The marker says so when the folder the cursor is in is too small to draw: it points at the smallest box that holds it.
+    const f = folderNow(), exact = hereDepth === names.length;
+    const say = exact ? `You are here: ${showName(f)} · ${fmtSize(sizeOf(f))}` : `You are in here: ${showName(f)} is ${fmtSize(sizeOf(f))}, too small to draw`;
+    const tw = Math.round(say.length * 6.1) + 20;
+    const right = here.x + here.w + 16 + tw < W;
+    const lx = right ? here.x + here.w + 16 : Math.max(4, here.x - 16 - tw);
+    const ly = Math.min(H - 20, Math.max(20, here.y + here.h - 18));
+    parts.push(`${curBox ? '' : ring(here, 1.5)}<path d="M${(right ? here.x + here.w : here.x).toFixed(1)} ${ly.toFixed(1)}H${(right ? lx : lx + tw).toFixed(1)}" style="stroke:var(--accent)" pointer-events="none"/><g pointer-events="none"><rect x="${lx.toFixed(1)}" y="${(ly - 13).toFixed(1)}" width="${tw}" height="26" rx="5" style="fill:var(--raise);stroke:var(--accent)"/><text x="${(lx + 10).toFixed(1)}" y="${(ly + 4).toFixed(1)}" font-size="11.5" style="fill:var(--strong)">${esc(say)}</text></g>`);
+  }
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(showName(root))} drawn to scale: each box is a file or a folder, its area its size"><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7" style="stroke:var(--strong);stroke-width:1.1;opacity:.3"/></pattern></defs>${parts.join('')}</svg>`;
+  const ranked = all(root).filter((i) => !i.n.more), top = ranked[0] ? ranked[0].v : 1, total = sizeOf(root) || 1;
+  const lost = (function walk(node) { let s = 0; for (const c of kids(node)) { if (c.l) continue; if (LEFT_OUT.has(c.n)) s += sizeOf(c); else if (isDir(c)) s += walk(c); } return s; })(root);
+  const wrows = ranked.slice(0, 11).map(({ v, n }) => `<button class="wrow${names[mapNames.length] === n.n ? ' cur' : ''}${LEFT_OUT.has(n.n) || isHidden(n) ? ' dim' : ''}" data-act="go" data-p='${esc(JSON.stringify(mapNames))}' data-c="${esc(n.n)}">${ico(glyph(n))}<span class="nm">${esc(showName(n))}</span><span class="sz">${fmtSize(v)}</span><span class="bar"><i style="width:${Math.max(1, Math.round(100 * v / top))}%;background:var(--k-${isDir(n) ? mostly(n) : kindOf(n)[0]})"></i></span></button>`).join('');
+  const pct = Math.round(100 * lost / total);
+  const drawer = { name: 'Weigh', subject: `${showName(root)} · ${fmtSize(total)}`, body: `<div class="cap">Heaviest first<span>${Math.min(11, ranked.length)} of ${ranked.length}</span></div>${wrows}<div class="cap">Search leaves out</div><div class="wrow"><span></span><span class="nm">build and tool folders</span><span class="sz">${fmtSize(lost)}</span><span class="bar"><i style="width:${Math.max(1, pct)}%;background:var(--warn)"></i></span></div><div class="fact" style="padding:2px 12px;grid-template-columns:1fr"><span>${pct < 1 ? 'under 1' : pct}% of ${esc(showName(root))}, by weight</span></div>`, foot: verbs([['w', 'weigh this folder'], ['→', 'in'], ['←', 'out']]) };
+  const legend = `<div class="legend">${['prose', 'data', 'code', 'image', 'print', 'media', 'lines', 'pack', 'bytes'].map((k) => `<span><i style="background:var(--k-${k});opacity:.75"></i>${FAMILY[k]}</span>`).join('')}<span><i style="background:repeating-linear-gradient(45deg,var(--second) 0 1.5px,transparent 1.5px 4px)"></i>left out of search</span></div>`;
+  const head = `<div class="head">${navBtns()}${crumbsHtml(mapNames)}<span class="say">weighed 10:42 · 3.1 s · names and sizes only</span></div>`;
+  return winHtml({ view: 'atlas', kit: true, rail: ['files'], tabs: [{ t: showName(root) + ', weighed', ic: 'weigh', on: true }], drawer, panes: [{ head, body: `<div class="atlas">${svg}${legend}</div>` }] });
+}
+
+// ---- 15 Light table: sheets on a table ------------------------------------------------------------------------------------
+function tableWin() {
+  const names = S.path, chain = chainOf(names), f = chain[chain.length - 1], sel = selNow();
+  const tiles = listOf(f).slice(0, 12).map((n) => `<button class="tile${sel && sel.n === n.n ? ' cur' : ''}" data-act="pick" data-d="${names.length}" data-n="${esc(n.n)}">${mini(n, 248, 150, [...names, n.n])}<span class="nm">${esc(showName(n))}</span><span class="mt">${esc(metaOf(n))}</span></button>`).join('');
+  return winHtml({ view: 'light-table', kit: true, rail: [], tabs: [{ t: showName(f), ic: 'folder', on: true }], panes: [{ head: pageHead(names), body: f.x ? `<div class="noacc"><b>No access</b><span>${esc(f.x)}</span></div>` : `<div class="tiles">${tiles}</div>` }] });
+}
+
+// ---- the fifteen ---------------------------------------------------------------------------------------------------------------
+// takes: the places a concept uses, of Rail, Drawer, Page, Side, Foot. size: a guess, on the earlier designs' scale.
+const MIXES = {
+  finder: { fold: 'scroll', preview: 'col', facts: 'col', drawer: 'files' },
+  glance: { fold: 'scroll', preview: 'side', facts: 'foot', onSpace: true },
+  inspector: { fold: 'scroll', preview: 'panel', facts: 'panel' },
+  fed: { fold: 'scroll', preview: 'side', facts: 'drawer', onSpace: true, kit: false },
+  spines: { fold: 'fold', preview: 'col', facts: 'col' },
+  fleet: { fold: 'scroll', preview: 'side', facts: 'head', fleet: true },
+  'first-cut': { fold: 'fold', preview: 'side', facts: 'head', onSpace: true, fallback: true, kit: false },
+};
+const CONCEPTS = [
+  { id: 'finder', group: 'Columns', name: 'Finder, faithful', takes: 'RDP', size: 'L',
+    pitch: 'Finder’s column view moved in whole: places and volumes in the Drawer, columns on the Page, and the column after a file shows the file and its facts.',
+    nav: 'Columns on the Page; places and volumes in the Drawer.', preview: 'The column after a file: its first screen, small.', facts: 'Under the preview, in the same column.',
+    reads: 'The head of each file the cursor rests on.', narrow: 'Columns scroll sideways; the preview column is the first to go.', breaks: 'The earlier design’s rule that a file is read only when you ask.',
+    good: 'Nothing to learn for a Mac user. The Side stays free for a document of your own.', cost: 'The preview is a thumbnail, too small to read. Three things share the Page’s width.', draw: () => colsWin({ ...MIXES.finder, view: 'finder' }) },
+  { id: 'glance', group: 'Columns', name: 'Glance beside', takes: 'RPSF', size: 'L',
+    pitch: 'The Side reads the file under the cursor, whole and at reading size. Its facts are one line in the Foot.',
+    nav: 'Columns on the Page.', preview: 'The Side, as a glance tab that follows the cursor after a rest.', facts: 'One line in the Foot.',
+    reads: 'Every file the cursor rests on.', narrow: 'The Side lies over the columns.', breaks: 'Reads without being asked. The Foot is for siblings and dials, not facts.',
+    good: 'Browsing by reading: the real page, at a real measure.', cost: 'The Side is taken, so a document of yours beside waits behind it. A slow or cloud file stalls a glance.', draw: () => colsWin({ ...MIXES.glance, view: 'glance' }) },
+  { id: 'inspector', group: 'Columns', name: 'Inspector', takes: 'RPS', size: 'L',
+    pitch: 'A narrow panel in the Side holds what the cursor is on: a peek at its first screen, then every fact.',
+    nav: 'Columns on the Page, four across.', preview: 'The top of a panel in the Side: a peek, not a page. Space reads it whole.', facts: 'The same panel, under the peek.',
+    reads: 'The head of the file under the cursor, one bounded read.', narrow: 'The panel folds away first.', breaks: 'Nothing ruled out: a panel may stand in the Side. It does read a head unasked.',
+    good: 'The most columns of any concept. The facts never move.', cost: 'A new panel only this kit uses. A peek and a glance are two previews to tell apart.', draw: () => colsWin({ ...MIXES.inspector, view: 'inspector' }) },
+  { id: 'fed', group: 'Columns', name: 'Fed kits', takes: 'DPS', size: 'L',
+    pitch: 'The explorer adds one page and nothing else. Facts are the Metadata kit, fed by the cursor. The preview is the glance tab Space already opens.',
+    nav: 'Columns on the Page: Places’ page, no new button.', preview: 'The Side: a glance, on Space; then it follows the cursor.', facts: 'The Metadata kit in the Drawer, fed by the cursor.',
+    reads: 'Nothing until Space.', narrow: 'The Drawer lies over, then the Side.', breaks: 'Nothing.',
+    good: 'The smallest build. No second facts pane and no second preview: one owner each.', cost: 'Three panes leave the columns 440 px of a 1200 px window. Metadata must learn a second subject: the cursor, not the page.', draw: () => colsWin({ ...MIXES.fed, view: 'fed' }) },
+  { id: 'spines', group: 'Columns', name: 'Spines', takes: 'RP', size: 'L',
+    pitch: 'Folders you have passed fold to spines, like books on a shelf. The folder you are in and the file you are on get the room.',
+    nav: 'Columns on the Page; folders passed fold to 30 px spines.', preview: 'The column after a file, wide enough to read.', facts: 'Under it, in two columns.',
+    reads: 'The file the cursor rests on.', narrow: 'This is the narrow answer: fold more spines. The last two columns always fit.', breaks: 'Reads on rest. Names set on their side.',
+    good: 'Deep paths with no sideways scrolling. The first cut folds the same way at 900 px.', cost: 'A folded folder’s siblings are a click away, not in view. Sideways names read slowly.', draw: () => colsWin({ ...MIXES.spines, view: 'spines' }) },
+  { id: 'pocket', group: 'Columns', name: 'Pocket', takes: 'RP', size: 'M',
+    pitch: 'One column at a time, rows a thumb can hit, and a sheet that rises with the file. For the handheld, a tablet held upright, or half a screen.',
+    nav: 'One column; ← and →, or a swipe, move along the path.', preview: 'A sheet over the foot of the page; drag it up to read on.', facts: 'Each row’s second line, and the sheet’s first.',
+    reads: 'On a tap, when the sheet opens.', narrow: 'This is the narrow form of every column concept.', breaks: 'A sheet laid over the page. Rows 50 px tall.',
+    good: 'Touch, 600 px, one hand.', cost: 'No breadth: one folder in view. A second layout to keep true.', draw: pocketWin },
+  { id: 'ladder', group: 'Not columns', name: 'Ladder', takes: 'RDP', size: 'M',
+    pitch: 'The path stood on end. The explorer is a panel in the Drawer: the folders above as rungs, this folder’s rows under them. The Page reads the file.',
+    nav: 'A panel in the Drawer: a rung for each folder above, two-line rows for this one.', preview: 'The Page itself, as a glance tab: full width, full measure.', facts: 'The second line of every row.',
+    reads: 'The file the cursor rests on; or only on Space.', narrow: 'Already narrow: 340 px.', breaks: 'Nothing, if it waits for Space. It is not columns.',
+    good: 'The document gets the biggest place, which is what a reader is for. Long names fit. The Side stays free.', cost: 'One folder in view. Close to what Places already is.', draw: ladderWin },
+  { id: 'outline', group: 'Not columns', name: 'Outline', takes: 'RP', size: 'L',
+    pitch: 'One tree for the whole computer, with kind, size and date in columns of their own. A file’s row unfolds to its first lines, in place.',
+    nav: 'A tree on the Page; several branches open at once.', preview: 'Inside the row: it unfolds where it is.', facts: 'Columns beside every name: kind, size, changed.',
+    reads: 'The head of a file, when you unfold it.', narrow: 'Columns drop from the right: date, then size, then kind.', breaks: 'A table of columns, which is a grid of a kind.',
+    good: 'Observing: every row’s facts at once, and a sort. Two folders compared in one view.', cost: 'Deep paths indent off the page. One big folder pushes the rest out of sight.', draw: outlineWin },
+  { id: 'contents', group: 'Not columns', name: 'Contents page', takes: 'DPS', size: 'M',
+    pitch: 'No kit at all. A folder is a kind of document: Marxy sets it as a contents page, and the kits you have work on it.',
+    nav: 'Lines on a typeset page, grouped by kind. Back and Forward, as in any document.', preview: 'Space reads beside, as for any link.', facts: 'The end of each line, after the leader: size and date.',
+    reads: 'Nothing until Space or Enter.', narrow: 'One column of text, as any page.', breaks: 'The brief: it is neither a kit nor columns.',
+    good: 'It looks like Marxy and nothing else. Outline, Find, Export and Metadata work on a folder for nothing.', cost: 'One folder a page, no breadth. A folder of 100,000 lines needs the windowing documents have.', draw: contentsWin },
+  { id: 'filmstrip', group: 'Not columns', name: 'Filmstrip', takes: 'PF', size: 'M',
+    pitch: 'The file is the page. Its folder is a strip in the Foot, and you leaf through it.',
+    nav: 'The Foot: this folder as a strip. ← → leaf, ↑ the folder above, ↓ into a folder.', preview: 'The Page: each file is read whole as you pass.', facts: 'The head’s line of words; Metadata for the rest.',
+    reads: 'Everything you pass.', narrow: 'The strip scrolls sideways, as strips do.', breaks: 'Reads every file passed. A row of thumbnails.',
+    good: 'Reading through a folder: notes by date, scans, pictures. It is the picture strip Marxy has, for every kind.', cost: 'Poor for finding: one row of names. Heavy in a folder of big files.', draw: filmstripWin },
+  { id: 'commander', group: 'Not columns', name: 'Commander', takes: 'RPS', size: 'L',
+    pitch: 'Two folders side by side, the old two-pane way, for one question: what differs between here and there?',
+    nav: 'A list on the Page and a list in the Side; Tab changes sides.', preview: 'Space turns the other side into the file under the cursor.', facts: 'Columns in each list, a count under it.',
+    reads: 'Nothing until Space.', narrow: 'One list; Tab swaps which.', breaks: 'Stacked chrome: a key bar and a count line. Marks that tint rows. One step from copying and moving, which Marxy does not do.',
+    good: 'A folder against its backup, at a glance. All keyboard.', cost: 'The Side is spent on a second list. The marks need both folders listed and compared.', draw: commanderWin },
+  { id: 'go', group: 'Not columns', name: 'Go line', takes: '', size: 'S',
+    pitch: 'The explorer takes no place. It is a scope of the Line: type a path, Tab goes into each part, and on a file Tab shows its first lines.',
+    nav: 'The Line, over the window. Tab goes in, ← comes up.', preview: 'The right half of the Line: Tab on a file reads its first lines there; the peek then follows the cursor.', facts: 'Each row’s second line; the right half holds the rest.',
+    reads: 'Nothing until Tab on a file.', narrow: 'The peek drops; the list stays.', breaks: 'Nothing. With an index of every name on the disk, it would.',
+    good: 'Fastest when you know where. Nothing new on screen until asked.', cost: 'You must know roughly where. No overview.', draw: goWin },
+  { id: 'atlas', group: 'Not columns', name: 'Atlas', takes: 'RDP', size: 'L',
+    pitch: 'The computer drawn to scale. Weigh a folder and see where the bytes are, by kind, and how much of it search leaves out.',
+    nav: 'A map on the Page: click a box to go to it. The same folder as ranked rows in the Drawer.', preview: 'None. Enter opens.', facts: 'Size is the drawing; the rows in the Drawer say the rest.',
+    reads: 'No file’s bytes, but every name and size under the folder.', narrow: 'The map alone; the rows on demand.', breaks: 'Reads a whole tree, where the scope lists one folder at a time. A picture, not rows. Colour by kind.',
+    good: 'Observing: why a disk is full, what a place holds that search skips.', cost: 'Seconds to minutes on a big tree; macOS asks folder by folder. Useless for finding one file.', draw: atlasWin },
+  { id: 'fleet', group: 'Past the fences', name: 'Fleet', takes: 'RPS', size: 'XL',
+    pitch: 'Column zero is your devices. Each computer that runs Marxy serves its tree to the others on the home network.',
+    nav: 'Columns; the first lists devices.', preview: 'The Side; the file comes over the network.', facts: 'The Side’s head.',
+    reads: 'Names from the other device as you go; bytes when you read.', narrow: 'As the columns.', breaks: 'No network, the firmest fence. Something must listen on every device.',
+    good: 'The other reading of “any device”: a note on the laptop, read at the desk.', cost: 'A server, pairing and trust between devices. A sleeping device shows nothing.', draw: () => colsWin({ ...MIXES.fleet, view: 'fleet' }) },
+  { id: 'light-table', group: 'Past the fences', name: 'Light table', takes: 'RP', size: 'M',
+    pitch: 'A folder laid out as sheets on a table. Every file is its own page in miniature, so you know it by its look.',
+    nav: 'Tiles on the Page; a folder is a stack.', preview: 'The tile is the preview.', facts: 'Two lines under each tile.',
+    reads: 'The head of every file in view.', narrow: 'Fewer tiles across.', breaks: 'No grid of tiles: your rule, squarely. Reads everything in view.',
+    good: 'Folders of pictures, scans and PDFs. Telling ten drafts apart.', cost: 'Twelve files a screen where rows show thirty. Names cut short. A read per file.', draw: tableWin },
+];
+CONCEPTS.forEach((c, i) => { c.no = String(i + 1).padStart(2, '0'); });
+const conceptOf = (id) => CONCEPTS.find((c) => c.id === id);
+
+
+// ---- the sheet itself: a bench of rows at the left, one drawn window, that drawing's notes under it -----------------------
+Object.assign(S, { keep: [], picks: {}, quick: false, open: [], weigh: null, width: 1200, copied: '' });
+Object.assign(S.mix, { fold: 'fold', preview: 'side', facts: 'head', drawer: '' });
+const FIVE = [['R', 'Rail'], ['D', 'Drawer'], ['P', 'Page'], ['S', 'Side'], ['F', 'Foot']];
+const takesWords = (t) => (t ? FIVE.filter(([l]) => t.includes(l)).map(([, w]) => w).join(', ') : 'No place of its own: a scope of the Line, over the window');
+const marks = (t) => `<span class="mk" title="${takesWords(t)}">${FIVE.map(([l]) => `<i${t.includes(l) ? ' class="on"' : ''}>${l}</i>`).join('')}</span>`;
+const SIZES = { S: 'Small', M: 'Medium', L: 'Large', XL: 'Very large' };
+const SYNTH = [['compare', 'Compare', 'fifteen on five questions'], ['mix', 'Mix', 'a column view of your own'], ['first-cut', 'First cut', 'one way to put them together']];
+const VIEWS = [...CONCEPTS.map((c) => c.id), ...SYNTH.map(([id]) => id)];
+const shownView = () => (S.view === 'first-cut' && S.width === 600 ? 'pocket' : S.view);
+
+// Each concept in a line a table can hold: the listing, the preview, the facts, what is read before you ask, the fence it
+// crosses; then four marks out of three: how much of the tree you see, how well you read the file, how many facts are in
+// view, how well it sits inside Marxy's rules. The marks are one reading, set down to be argued with.
+const SHORT = {
+  finder: ['Page: columns. Drawer: places', 'Last column, small', 'Last column', 'A head, on rest', 'Reads unasked', [3, 1, 3, 2]],
+  glance: ['Page: columns', 'Side: the page, whole', 'Foot: one line', 'The file, on rest', 'Reads unasked; facts in the Foot', [2, 3, 1, 2]],
+  inspector: ['Page: columns', 'Side: a panel, a peek', 'Side: the same panel', 'A head, on rest', 'Reads unasked', [3, 1, 3, 2]],
+  fed: ['Page: columns', 'Side: the page, on Space', 'Drawer: Metadata, fed', 'Nothing', 'None', [1, 3, 3, 3]],
+  spines: ['Page: columns that fold', 'Last column, wide', 'Under the preview', 'The file, on rest', 'Reads unasked; names on their side', [2, 2, 2, 2]],
+  pocket: ['Page: one column', 'A sheet over the page', 'Under each name', 'Nothing', 'A sheet laid over the page', [1, 2, 2, 2]],
+  ladder: ['Drawer: rungs and rows', 'The Page itself', 'Under each name', 'The file, on rest', 'None, if it waits for Space', [1, 3, 2, 3]],
+  outline: ['Page: a tree', 'Inside the row', 'Columns beside names', 'Nothing', 'A table of columns', [3, 1, 3, 2]],
+  contents: ['Page: typeset lines', 'Side: the page, on Space', 'End of each line', 'Nothing', 'Not a kit, not columns', [1, 3, 2, 3]],
+  filmstrip: ['Foot: a strip', 'The Page itself', 'The head’s line', 'Every file passed', 'Reads all it passes; thumbnails', [1, 3, 1, 1]],
+  commander: ['Page and Side: two lists', 'The other side, on Space', 'Columns, and a count', 'Nothing', 'Stacked chrome; tinted marks', [2, 2, 3, 1]],
+  go: ['The Line, over the window', 'Half the Line, on Tab', 'Under each name', 'Nothing', 'None', [1, 1, 2, 3]],
+  atlas: ['Page: a map. Drawer: ranked', 'None', 'Size is the drawing', 'Every name and size below', 'Reads a whole tree; a picture', [3, 0, 2, 1]],
+  fleet: ['Page: columns, from devices', 'Side: over the network', 'The Side’s head', 'Names, over the network', 'The network', [3, 3, 2, 0]],
+  'light-table': ['Page: tiles', 'The tile itself', 'Two lines under a tile', 'A head for every tile', 'A grid of tiles', [1, 2, 1, 0]],
+};
+const TRY = {
+  finder: 'Arrow keys walk the tree; click any row in any column. The strip at the left edge counts the columns scrolled away.',
+  glance: 'Move the cursor and the Side follows. Space gives the Side back.',
+  inspector: 'Move the cursor: the panel keeps its place and changes its subject.',
+  fed: 'Space closes the glance: the columns get the room back, and Metadata says only what the listing knows.',
+  spines: 'Go deeper with → and the folders behind you fold. Click a spine to step back to it.',
+  pocket: '→ goes in and ← comes out, as a swipe would. Space lowers the sheet.',
+  ladder: 'Click a rung to climb to it. The Page reads whatever the cursor is on.',
+  outline: 'Space folds the file back into its row. Click a folder twice to open it without leaving where you are.',
+  contents: 'Click a folder’s line to turn to its page. Space closes the file beside.',
+  filmstrip: '← → leaf through the folder; ↑ steps out to the folder above, ↓ into a folder.',
+  commander: 'Space turns the right side into a quick view of the file under the cursor.',
+  go: '↑ ↓ choose; → or Tab goes into a folder, ← comes back up. On a file, Tab closes the peek and opens it again.',
+  atlas: 'Click a box to put the cursor there. w weighs the folder the cursor is in; ← steps back out.',
+  fleet: 'Click a device in the first column: the tree, the paths and the volumes change with it.',
+  'light-table': '← → ↑ ↓ move across the tiles; Enter opens a stack; Backspace steps out.',
+};
+
+// ---- the bench ------------------------------------------------------------------------------------------------------------
+function benchHtml() {
+  const sel = selNow();
+  const row = (c) => `<button class="brow${S.view === c.id ? ' on' : ''}" data-act="view" data-v="${c.id}"><span class="no">${c.no}</span><span class="nm">${c.name}</span>${S.keep.includes(c.id) ? '<span class="kp" title="Kept">●</span>' : ''}${marks(c.takes)}</button>`;
+  const groups = ['Columns', 'Not columns', 'Past the fences'].map((g, i) => `<h2>${g}${i ? '' : '<span>Rail Drawer Page Side Foot</span>'}</h2>${CONCEPTS.filter((c) => c.group === g).map(row).join('')}`).join('');
+  const synth = SYNTH.map(([id, name, say]) => `<button class="brow${S.view === id ? ' on' : ''}" data-act="view" data-v="${id}"><span class="no"></span><span class="nm">${name}</span><span class="sy">${say}</span></button>`).join('');
+  const sw = (act, key, cur, opts) => `<div class="sw">${opts.map(([v, w]) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-${key}="${v}">${w}</button>`).join('')}</div>`;
+  return `<h1>Marxy explorer concepts</h1><p class="sub">Fifteen drawings of one explorer, over one made-up computer. The cursor carries from drawing to drawing.</p>${groups}<h2>Synthesis</h2>${synth}
+<h2>Computer</h2>${sw('dev', 'dev', S.dev, Object.values(DEVICES).map((d) => [d.id, d.os]))}
+<h2>Look</h2>${sw('look', 'l', S.look, [['night', 'Night'], ['day', 'Day']])}
+<h2>Keys</h2><div class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>along the folder</span><span><kbd>→</kbd> <kbd>←</kbd></span><span>into a folder, back out</span><span><kbd>Space</kbd></span><span>the preview, where there is one</span><span><kbd>.</kbd></span><span>hidden names</span><span><kbd>[</kbd> <kbd>]</kbd></span><span>the drawing before, the next</span><span><kbd>k</kbd></span><span>keep this concept</span><span><kbd>h</kbd></span><span>back to the start</span></div>
+<h2>Cursor</h2><div class="where" id="where">${esc(pathText(S.path, sel ? sel.n : ''))}</div>`;
+}
+
+// ---- one concept: the window, then its notes ------------------------------------------------------------------------------
+function specHtml(c) {
+  const row = (k, v, cls) => `<div class="frow${cls ? ' ' + cls : ''}"><span>${k}</span><b>${v}</b></div>`;
+  const kept = S.keep.includes(c.id);
+  return `<section class="spec"><h2><span class="no">${c.no}</span>${c.name}<span class="grp">${c.group}</span><button class="copy keep${kept ? ' on' : ''}" data-act="keep">${kept ? 'Kept' : 'Keep'} <kbd>k</kbd></button></h2><p class="pitch">${c.pitch}</p><div class="rowsx">${row('Takes', takesWords(c.takes))}${row('Moving', c.nav)}${row('Preview', c.preview)}${row('Facts', c.facts)}${row('Reads', c.reads)}${row('Narrow', c.narrow)}${row('Breaks', c.breaks, /^Nothing\.?$/.test(c.breaks) ? 'none' : 'breaks')}${row('Good at', c.good)}${row('Costs', c.cost)}${row('Size', SIZES[c.size] + ', at a guess')}</div><p class="try">${TRY[c.id]}</p></section>`;
+}
+const winBox = (html) => `<div class="fit" id="fit"><div class="win-wrap" id="wrap">${html}</div></div>`;
+
+// ---- compare ----------------------------------------------------------------------------------------------------------------
+const dots = (k) => `<td class="dots" title="${k} of 3">${'●'.repeat(k)}<i>${'●'.repeat(3 - k)}</i></td>`;
+function compareHtml() {
+  const head = ['', 'Concept', 'Takes', 'The listing', 'Preview', 'Facts', 'Read before you ask', 'Fence crossed', 'Tree', 'File', 'Facts', 'Fits', 'Size'];
+  let rows = '', g = '';
+  for (const c of CONCEPTS) {
+    if (c.group !== g) { g = c.group; rows += `<tr class="grp"><td colspan="${head.length}">${g}</td></tr>`; }
+    const s = SHORT[c.id];
+    rows += `<tr data-id="${c.id}"><td class="n">${c.no}</td><td class="nm"><button data-act="view" data-v="${c.id}">${c.name}</button>${S.keep.includes(c.id) ? ' <span class="kp" title="Kept">●</span>' : ''}</td><td>${marks(c.takes)}</td><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td><td class="${s[3] === 'Nothing' ? 'q' : ''}">${s[3]}</td><td class="${s[4] === 'None' ? 'q' : 'w'}">${s[4]}</td>${s[5].map(dots).join('')}<td class="n">${c.size}</td></tr>`;
+  }
+  return `<div class="sheet"><h2>Compare</h2><p class="lede">The fifteen on the same five questions. The four columns of dots are one reading, set down to be argued with: how much of the tree is in view, how well the file can be read, how many facts are in view, how well it sits inside Marxy’s rules.</p>
+<div class="tblwrap"><table class="cmp"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+<h3>What the table says</h3><ul>
+<li><b>Three parts, five places.</b> Every concept is the same three parts, the path, the listing and the about, set in different places. What differs is which part gets the Page.</li>
+<li><b>A file can only be read in the Side or on the Page.</b> In a column, a panel or a tile it is a thumbnail (01, 03, 15): enough to know it by, not to read.</li>
+<li><b>Facts never need a pane of their own.</b> Four concepts carry them under the names (06, 07, 12) or beside them (08); one feeds the kit Marxy already has (04).</li>
+<li><b>Three concepts read nothing until asked and cross none of Marxy’s fences</b> (04, 09, 12; 09 breaks only the brief). Each waits for one key: Space, or Tab in the Line.</li>
+<li><b>Narrow is where columns fail.</b> Spines and Pocket are one answer at two widths. Ladder is the answer that needs none.</li>
+<li><b>Observing wants more than finding does.</b> Facts in columns to sort by (08), a second folder to set against (11), a weight (13). Finding wants Go (12).</li>
+</ul></div>`;
+}
+
+// ---- mix: the column concepts are one drawing with four switches ----------------------------------------------------------
+const MIX_SW = [
+  ['fold', 'Folders passed', [['scroll', 'Scroll away'], ['fold', 'Fold to spines']]],
+  ['preview', 'Preview', [['none', 'None'], ['col', 'The last column'], ['side', 'The Side, a page'], ['panel', 'The Side, a panel']]],
+  ['facts', 'Facts', [['col', 'The last column'], ['head', 'A line in the head'], ['foot', 'A line in the Foot'], ['row', 'Under each name'], ['drawer', 'The Drawer: Metadata'], ['panel', 'The Side, a panel']]],
+  ['drawer', 'Drawer', [['', 'Closed'], ['files', 'Places and volumes']]],
+];
+function mixBlocked(k, v) {
+  const m = S.mix;
+  if ((k === 'facts' && v === 'panel' && m.preview === 'side') || (k === 'preview' && v === 'side' && m.facts === 'panel')) return 'The Side holds one thing: a page or a panel';
+  if ((k === 'facts' && v === 'drawer' && m.drawer === 'files') || (k === 'drawer' && v === 'files' && m.facts === 'drawer')) return 'The Drawer holds one panel';
+  return '';
+}
+const mixKey = (x) => [x.fold, x.preview, x.facts, x.drawer || ''].join(' ');
+function mixSay() {
+  const m = S.mix, l = colsWin.last || { seen: 0, gone: 0, sideW: 0 };
+  const named = ['finder', 'glance', 'inspector', 'fed', 'spines'].find((id) => mixKey(MIXES[id]) === mixKey(m));
+  let what = 'None of the fifteen is set this way.';
+  if (named) { const c = conceptOf(named); what = `This is <b>${c.no} ${c.name}</b>.`; }
+  else if (mixKey(m) === mixKey(MIXES['first-cut'])) what = 'This is the <b>First cut</b>.';
+  else if (mixKey(m) === 'scroll none col ') what = 'This is the design of <b>8 December</b>: facts in the last column, and nothing read until you open it.';
+  const blocked = MIX_SW.flatMap(([k, , opts]) => opts.map(([v]) => mixBlocked(k, v))).filter(Boolean);
+  return `${what} In a 1200 px window: ${count(l.seen, 'column')} in view${l.gone ? `, ${l.gone} ${m.fold === 'fold' ? 'folded' : 'scrolled away'}` : ''}${l.sideW ? `, ${l.sideW} px for the Side` : ''}.${blocked.length ? ` <span class="no">${[...new Set(blocked)].join('. ')}.</span>` : ''}`;
+}
+function mixHtml() {
+  const win = colsWin({ ...S.mix, drawer: S.mix.drawer || null, onSpace: true, kit: S.mix.drawer === 'files', view: 'mix' });
+  const bar = MIX_SW.map(([k, label, opts]) => `<span>${label}</span><div class="sw">${opts.map(([v, w]) => { const no = mixBlocked(k, v); return `<button class="${S.mix[k] === v ? 'on' : ''}" data-act="mix" data-k="${k}" data-v="${v}"${no ? ` disabled title="${no}"` : ''}>${w}</button>`; }).join('')}</div>`).join('');
+  return `<div class="sheet"><h2>Mix</h2><p class="lede">Concepts 01 to 05 are one drawing with four switches. Set them and see what the window can hold.</p><div class="mixbar">${bar}</div></div>${winBox(win)}<p class="mixsay" id="mixsay">${mixSay()}</p>`;
+}
+
+// ---- first cut ---------------------------------------------------------------------------------------------------------------
+const DECISIONS = [
+  { id: 'kit', q: 'One kit or two', rec: 'places', opts: [['places', 'Places grows this page'], ['files', 'A new Files kit, with a rail button']], why: 'The explorer is where Places leads. A second button for the same disk is two answers to one question.' },
+  { id: 'preview', q: 'Where a file is previewed', rec: 'side', opts: [['side', 'The Side, as a page'], ['col', 'The last column'], ['panel', 'A panel in the Side'], ['page', 'The Page (Ladder, Filmstrip)']], why: 'Only the Side and the Page are wide enough to read in. The Side keeps the tree in view.' },
+  { id: 'read', q: 'When a file is read', rec: 'space', opts: [['space', 'On Space; then it follows the cursor'], ['each', 'On each Space only, as the 8 December design'], ['rest', 'Whenever the cursor rests']], why: 'Walking the tree costs nothing until you ask. Once asked, the glance following the cursor is what you asked for; a file kept in the cloud is still never fetched by the cursor.' },
+  { id: 'facts', q: 'Where the facts go', rec: 'fed', opts: [['fed', 'No pane: next column, head line, Metadata fed'], ['panel', 'An inspector panel in the Side'], ['foot', 'A line in the Foot'], ['row', 'Under every name']], why: 'Metadata is already the place for facts. A second one would have to be kept in step with it.' },
+  { id: 'narrow', q: 'When the window is narrow', rec: 'fold', opts: [['fold', 'Fold to spines, then one column'], ['scroll', 'Scroll sideways, as Finder does'], ['ladder', 'Move to the Drawer (Ladder)']], why: 'One rule from 1200 px down to 600 px, and the folder you are in always fits.' },
+  { id: 'list', q: 'A second view, to sort by', rec: 'table', opts: [['table', 'Yes: the Outline’s table'], ['toc', 'Yes: the Contents page'], ['no', 'No: columns only']], why: 'Observing means asking which is biggest and which is newest. Columns cannot sort.' },
+  { id: 'go', q: 'Go, a scope of the Line', rec: 'yes', opts: [['yes', 'Yes, with the peek'], ['plain', 'Yes, without the peek'], ['no', 'No']], why: 'The fastest way to a folder you can name, and it takes no place.' },
+  { id: 'strip', q: 'Siblings in the Foot, once a file is open', rec: 'yes', opts: [['yes', 'Yes'], ['no', 'No']], why: 'It is what the Foot is for: the others of the one you are on.' },
+  { id: 'weigh', q: 'Weigh a folder (Atlas)', rec: 'later', opts: [['later', 'Later, as a verb you ask for'], ['first', 'In the first build'], ['no', 'No']], why: 'It reads a whole tree, so it should be a thing you ask for, bounded, with nothing kept.' },
+  { id: 'compare', q: 'Set two folders side by side (Commander)', rec: 'later', opts: [['later', 'Later, as a verb'], ['no', 'No']], why: 'Useful against a backup. It spends the Side, and sits one step from file management.' },
+  { id: 'device', q: '“Any device”', rec: 'own', opts: [['own', 'Each device reads its own disk'], ['fleet', 'Devices also read each other']], why: 'Reading another device needs something listening on the network, the firmest fence Marxy has. Fleet draws what it would be.' },
+];
+function picksText() {
+  const kept = CONCEPTS.filter((c) => S.keep.includes(c.id)).map((c) => `${c.no} ${c.name}`);
+  const lines = ['Marxy explorer: my picks', `Keep: ${kept.length ? kept.join(', ') : 'none marked'}`];
+  DECISIONS.forEach((d, i) => { const a = S.picks[d.id] || d.rec; const o = d.opts.find(([id]) => id === a) || d.opts[0]; lines.push(`${i + 1}. ${d.q}: ${o[1]}${o[0] === d.rec ? '' : '  (not the first cut’s answer)'}`); });
+  const m = S.mix;
+  lines.push(`Mix: folders passed ${m.fold === 'fold' ? 'fold' : 'scroll away'}; preview ${m.preview}; facts ${m.facts}; drawer ${m.drawer || 'closed'}`);
+  return lines.join('\n');
+}
+function firstHtml() {
+  const W = S.width;
+  const win = W === 600 ? pocketWin() : colsWin({ ...MIXES['first-cut'], view: 'first-cut', W });
+  const widths = `<div class="mixbar"><span>Window</span><div class="sw">${[[1200, '1200 px, the desk'], [900, '900 px, half a screen'], [600, '600 px, the handheld']].map(([v, w]) => `<button class="${W === v ? 'on' : ''}" data-act="width" data-w="${v}">${w}</button>`).join('')}</div></div>`;
+  const decs = DECISIONS.map((d, i) => { const a = S.picks[d.id] || d.rec; return `<div class="dec" data-dec="${d.id}"><b>${i + 1}. ${d.q}</b><div class="opts">${d.opts.map(([id, w]) => `<button class="opt${a === id ? ' on' : ''}" data-act="dec" data-q="${d.id}" data-a="${id}">${w}${id === d.rec ? ' <span class="rec">first cut</span>' : ''}</button>`).join('')}</div><span class="why">${d.why}</span></div>`; }).join('');
+  return `<div class="sheet"><h2>First cut: columns that fold, a glance beside, facts fed</h2><p class="lede">One way to put the fifteen together: a place to start arguing from, not a ruling. Every part of it is one of the drawings. Space opens and closes the glance; the switch below narrows the window.</p>${widths}</div>${winBox(win)}
+<div class="sheet"><h3>Your two questions</h3><ul>
+<li><b>Preview the file in the Side?</b> Yes: as a page, not a panel. Space opens it as a glance tab, it then follows the cursor, and Esc gives the Side back. Nothing is read until Space.</li>
+<li><b>A pane for the selection’s facts?</b> No new pane. The facts take three steps: the column after a file says what the listing knows; with the glance open they are one line in its head; all of them are in Metadata, fed by the cursor.</li>
+</ul>
+<h3>What it takes, and from where</h3><ul>
+<li><b>Columns, as the page Places leads to</b> (01, 04). No new rail button.</li>
+<li><b>Folding, not scrolling</b> (05, 06). Folders passed fold to spines; at 600 px one column is left. One rule from the desk to the handheld.</li>
+<li><b>The glance beside</b> (02, 04), opened by Space.</li>
+<li><b>Facts fed, not housed</b> (04). Metadata learns a second subject: the cursor, while a folder page is in front.</li>
+<li><b>A table to sort by</b> (08), as a second view of the same folder.</li>
+<li><b>Go</b> (12): a scope of the Line, with a peek on Tab.</li>
+<li><b>A strip of siblings</b> (10) in the Foot once a file is opened from here: leaf through its folder without coming back.</li>
+<li><b>Later, as verbs you ask for:</b> weigh this folder (13); set it beside another (11).</li>
+<li><b>Left out:</b> Fleet (14), which needs the network. Light table (15): rows say more. Inspector (03): a second preview, and a panel only this kit would use. Ladder (07): close to what Places is, but the fallback if columns prove too wide. Contents page (09): better kept for Export, a folder’s listing as a document.</li>
+</ul>
+<h3>Every device, its own disk</h3><ul>
+<li><b>Windows.</b> This computer lists the drives, with letters and room. Junctions show as links. A file kept in OneDrive is never fetched by the cursor. Folders Windows keeps to itself say so.</li>
+<li><b>macOS.</b> Volumes, not letters. An app is a folder you can go into. A folder macOS keeps private says why, and what opens it. /etc, /tmp and /var show as the links they are.</li>
+<li><b>Linux, a handheld.</b> Home and the read-only system are two volumes; the card is a third. At 600 px the columns are one column.</li>
+<li><b>Nothing crosses the network.</b> A device reads its own disk and the shares it has mounted. One device reading another is Fleet, past the fence.</li>
+</ul>
+<h3>Decisions</h3><p class="lede">Each starts on the first cut’s answer. Change any, mark concepts to keep with <kbd>k</kbd>, then copy the lot.</p>${decs}
+<p style="margin:14px 0 0"><button class="copy" data-act="copy">${S.copied || 'Copy my picks'}</button></p><pre class="picks" id="picks">${esc(picksText())}</pre></div>`;
+}
+
+// ---- drawing, fitting, keeping ---------------------------------------------------------------------------------------------
+function stageHtml() {
+  const c = conceptOf(S.view);
+  if (c) return c.id === 'pocket' ? `<div class="duo">${winBox(c.draw())}${specHtml(c)}</div>` : winBox(c.draw()) + specHtml(c);
+  if (S.view === 'compare') return compareHtml();
+  if (S.view === 'mix') return mixHtml();
+  return firstHtml();
+}
+/** The window is drawn at its own size and scaled to the room: 1200 px wide, whatever the screen. */
+function fitWin() {
+  const f = $('#fit'), w = $('#win');
+  if (!f || !w) return;
+  const st = $('#stage'), W = w.offsetWidth, H = w.offsetHeight;
+  const tall = H > 740 && st.clientHeight > 300 ? Math.max(.5, (st.clientHeight - 60) / H) : 1;
+  const s = Math.min(1, (st.clientWidth - 44) / W, tall);
+  $('#wrap').style.transform = s < 1 ? `scale(${s.toFixed(4)})` : '';
+  f.style.width = Math.ceil(W * s) + 'px';
+  f.style.height = Math.ceil(H * s) + 'px';
+}
+let drawn = '';
+// On a narrow screen the bench folds to this bar: the drawing before, this one's name (which opens the list), the next, and Space for a screen with no keys.
+function topHtml() {
+  const c = conceptOf(S.view), s = SYNTH.find(([id]) => id === S.view);
+  const name = c ? `<span class="no">${c.no}</span> ${c.name}` : (s ? s[1] : '');
+  return `<button data-act="step" data-by="-1" aria-label="The drawing before">‹</button><button class="cur" data-act="bench" aria-expanded="${S.bench ? 'true' : 'false'}">${name}</button><button data-act="step" data-by="1" aria-label="The next drawing">›</button><button data-act="space">Space</button>`;
+}
+const space = () => { if (shownView() === 'commander') S.quick = !S.quick; else S.glance = !S.glance; };
+function render() {
+  document.documentElement.dataset.look = S.look;
+  $('#topbar').innerHTML = topHtml();
+  $('#bench').classList.toggle('open', !!S.bench);
+  $('#bench').innerHTML = benchHtml();
+  const st = $('#stage'), keep = drawn === S.view ? st.scrollTop : 0;
+  st.innerHTML = stageHtml();
+  st.scrollTop = keep;
+  drawn = S.view;
+  S.copied = '';
+  fitWin();
+  save();
+}
+const STORE = 'marxy-explorer-concepts';
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ look: S.look, dev: S.dev, keep: S.keep, picks: S.picks, mix: S.mix })); } catch (e) { /* a window that keeps nothing: fine */ } }
+function load() {
+  try {
+    const o = JSON.parse(localStorage.getItem(STORE) || '{}');
+    if (o.look === 'day' || o.look === 'night') S.look = o.look;
+    if (DEVICES[o.dev]) S.dev = o.dev;
+    if (Array.isArray(o.keep)) S.keep = o.keep.filter((id) => conceptOf(id));
+    if (o.picks && typeof o.picks === 'object') for (const d of DECISIONS) if (d.opts.some(([id]) => id === o.picks[d.id])) S.picks[d.id] = o.picks[d.id];
+    if (o.mix && typeof o.mix === 'object') for (const [k, , opts] of MIX_SW) if (opts.some(([v]) => v === o.mix[k])) S.mix[k] = o.mix[k];
+    for (const [k, , opts] of MIX_SW) if (mixBlocked(k, S.mix[k])) S.mix[k] = opts[0][0];
+  } catch (e) { /* nothing kept, or nothing readable: start fresh */ }
+}
+
+// ---- routes, clicks, keys ----------------------------------------------------------------------------------------------------
+function route() { const id = decodeURIComponent(location.hash.slice(1)); S.view = VIEWS.includes(id) ? id : 'finder'; }
+function show(id) {
+  if (!VIEWS.includes(id)) return;
+  // The view changes at once and the address follows, so two quick steps are two steps.
+  S.view = id;
+  S.bench = false;
+  render();
+  if (location.hash.slice(1) !== id) { try { location.hash = id; } catch (e) { /* the drawing is shown either way */ } }
+}
+const step = (by) => show(VIEWS[(VIEWS.indexOf(S.view) + by + VIEWS.length) % VIEWS.length]);
+function toggleKeep() { const id = S.view; if (!conceptOf(id)) return; S.keep = S.keep.includes(id) ? S.keep.filter((x) => x !== id) : [...S.keep, id]; }
+// Where one folder is in view at a time, a click on a folder goes into it; in columns it only selects, and the next column shows it.
+const ENTERS = new Set(['pocket', 'ladder', 'contents', 'filmstrip', 'go', 'light-table']);
+function pick(d, n) {
+  let base = S.path.slice(0, d);
+  if (d > S.path.length) { const s = selNow(); base = s.l ? s.l.slice() : [...S.path, s.n]; }
+  goTo(base, n);
+  if (ENTERS.has(shownView())) { const s = selNow(); if (s && isDir(s) && !s.x) into(); }
+}
+window.addEventListener('hashchange', () => { const was = S.view; route(); if (S.view !== was) render(); });
+window.addEventListener('resize', fitWin);
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act]');
+  if (!t || t.disabled) return;
+  const a = t.dataset.act;
+  if (a === 'view') { show(t.dataset.v); return; }
+  if (a === 'step') { step(+t.dataset.by); return; }
+  if (a === 'bench') { S.bench = !S.bench; render(); return; }
+  if (a === 'space') { space(); render(); return; }
+  if (a === 'copy') {
+    const done = (ok) => { S.copied = ok ? 'Copied' : 'Could not copy: select the text below'; render(); };
+    try { navigator.clipboard.writeText(picksText()).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+    return;
+  }
+  if (a === 'look') S.look = t.dataset.l === 'day' ? 'day' : 'night';
+  else if (a === 'dev') { if (DEVICES[t.dataset.dev]) { S.dev = t.dataset.dev; S.open = []; S.weigh = null; goHome(); } }
+  else if (a === 'mix') { if (!mixBlocked(t.dataset.k, t.dataset.v)) S.mix[t.dataset.k] = t.dataset.v; }
+  else if (a === 'dec') S.picks[t.dataset.q] = t.dataset.a;
+  else if (a === 'width') S.width = +t.dataset.w;
+  else if (a === 'keep') toggleKeep();
+  else if (a === 'pick') pick(+t.dataset.d, t.dataset.n);
+  else if (a === 'go') goTo(JSON.parse(t.dataset.p), t.dataset.c);
+  else if (a === 'home') goTo(dev().home);
+  else if (a === 'hidden') S.hidden = !S.hidden;
+  else if (a === 'out') out();
+  else if (a === 'into') into();
+  else if (a === 'tree') {
+    const at = JSON.parse(t.dataset.p), n = t.dataset.n, key = JSON.stringify([...at, n]), s = selNow();
+    const node = kids(chainOf(at).pop()).find((c) => c.n === n);
+    if (node && isDir(node) && s && s.n === n && JSON.stringify(at) === JSON.stringify(S.path)) S.open = S.open.includes(key) ? S.open.filter((k) => k !== key) : [...S.open, key];
+    else goTo(at, n);
+  } else return;
+  render();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key, v = shownView();
+  if (k === '[' || k === ']') { e.preventDefault(); step(k === ']' ? 1 : -1); return; }
+  if (S.view === 'compare') return;
+  let hit = true;
+  if (k === ' ') space();
+  // Esc gives the Side back, as it does in Marxy; it never opens anything.
+  else if (k === 'Escape' && v === 'commander' && S.quick) S.quick = false;
+  else if (k === 'Escape' && v !== 'commander' && v !== 'go' && S.glance) S.glance = false;
+  else if (k === '.') S.hidden = !S.hidden;
+  else if (k === 'h') goHome();
+  else if (k === 'k' && conceptOf(S.view)) toggleKeep();
+  else if (k === 'w' && v === 'atlas') S.weigh = S.weigh && S.weigh.join('\n') === S.path.join('\n') ? null : S.path.slice();
+  else if (k === 'Home') edge(false);
+  else if (k === 'End') edge(true);
+  else if (k === 'Enter') into();
+  else if (k === 'Backspace') out();
+  else if ((k === 'Tab' || k === 'ArrowRight') && v === 'go') { const s = selNow(); if (s && !isDir(s)) S.glance = !S.glance; else into(); }
+  else if (v === 'filmstrip' && k.startsWith('Arrow')) { if (k === 'ArrowLeft') move(-1); else if (k === 'ArrowRight') move(1); else if (k === 'ArrowUp') out(); else into(); }
+  else if (v === 'light-table' && k.startsWith('Arrow')) move(k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : k === 'ArrowUp' ? -4 : 4);
+  else if (k === 'ArrowUp') move(-1);
+  else if (k === 'ArrowDown') move(1);
+  else if (k === 'ArrowRight') into();
+  else if (k === 'ArrowLeft') out();
+  else hit = false;
+  if (hit) { e.preventDefault(); render(); }
+});
+load();
+route();
+goHome();
+render();
+</script>
+</body>
+</html>
