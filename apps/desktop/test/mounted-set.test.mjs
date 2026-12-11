@@ -439,6 +439,13 @@ test('the holds keep the place the table last saw: a narrower and a wider window
   const text = `${parts.join('\n\n')}\n`;
   const heading = new TextEncoder().encode(text.slice(0, text.indexOf('## Part 450\n'))).length;
   await withApp({ files: { '/r/long.md': text }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    // Headings whose height follows the article's width, as a picture's does: a new width moves the page under the reading
+    // line as soon as it is laid out, before any paragraph is set again, so a place read then is not the one the reader saw.
+    await page.evaluate(() => {
+      const style = document.createElement('style');
+      style.textContent = '#doc > h2 { padding-top: 25%; }';
+      document.head.append(style);
+    });
     await typesetIdle(page);
     // The whole block list the view keeps beside the table now reads empty and takes nothing: a hold that read it would
     // find no place (the top of the file) and put nothing back.
