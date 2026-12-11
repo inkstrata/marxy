@@ -118,6 +118,27 @@ test('what is not JSON is refused with the byte it stopped at', () => {
   }
 });
 
+test('a raw tab, carriage return or control byte in a string is read as the whole-text parse reads it', () => {
+  for (const text of ['"a\tb"', '"a\rb"', '"a\u0001b"', '{"k\tk":"v\rw"}']) {
+    assert.deepEqual(open(indexJson(enc(text)), 0), parseJson(text), JSON.stringify(text));
+  }
+  assert.throws(() => indexJson(enc('"a\nb"')), (e: unknown) => e instanceof TreeError && /line ends/.test(e.message));
+});
+
+test('a window far into a long container is found through the skips and matches a walk', () => {
+  const n = 1000;
+  const ix = indexJson(enc(`[${Array.from({ length: n }, (_, i) => i).join(',')}]`));
+  for (const from of [0, 1, 63, 64, 65, 127, 128, 500, 999, 1000]) {
+    assert.deepEqual(jsonChildren(ix, 0, from, 7).map((c) => jsonLeafValue(ix, c)), Array.from({ length: Math.min(7, Math.max(0, n - from)) }, (_, i) => String(from + i)), `from ${from}`);
+  }
+});
+
+test('the arrays are trimmed to the nodes there are', () => {
+  const ix = indexJson(enc('[1,2,3]'));
+  assert.equal(ix.kind.length, ix.count);
+  assert.equal(ix.next.length, ix.count);
+});
+
 test('nesting past the limit is refused instead of running out of stack', () => {
   const deep = (n: number): string => '['.repeat(n) + ']'.repeat(n);
   assert.doesNotThrow(() => indexJson(enc(deep(TREE_MAX_DEPTH))));

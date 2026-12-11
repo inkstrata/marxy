@@ -226,6 +226,11 @@ for (const [shape, make] of Object.entries(JSON_SHAPES)) {
   });
 }
 
+test('expanding a window of the root late in the file costs the window, not its position', () => {
+  const make = (n: number) => ({ ix: indexJson(enc(JSON_SHAPES.records!(n))) });
+  holds('jsonExpand late window', (runs) => growth(make, ({ ix }) => jsonExpand(ix, 0, { from: ix.size[0]! - 200, limit: 200 }), { small: SMALL * 4, runs }));
+});
+
 test('expanding a window of the root costs the window, not the file', () => {
   const make = (n: number) => indexJson(enc(JSON_SHAPES.records!(n)));
   holds('jsonExpand window', (runs) => growth(make, (ix) => jsonExpand(ix, 0, { limit: 200 }), { small: SMALL * 4, runs }));

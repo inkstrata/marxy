@@ -37,7 +37,12 @@ export interface JsonIndex {
   readonly size: Uint32Array;
   /** The node after this one's subtree: the next sibling, or what follows its parent. */
   readonly next: Uint32Array;
+  /** For a container of more than SKIP_EVERY entries: the node of entry SKIP_EVERY, 2 * SKIP_EVERY and so on. */
+  readonly skips: ReadonlyMap<number, readonly number[]>;
 }
+
+/** Every this many entries of a long container, its index keeps the entry's node, so a window far in costs the window. */
+export const SKIP_EVERY = 64;
 
 const QUOTE = 0x22;
 const BACKSLASH = 0x5c;
@@ -74,7 +79,8 @@ function stringEnd(b: Uint8Array, i: number): number {
     const c = b[k];
     if (c === QUOTE) return k + 1;
     if (c === undefined) return fail('a closing quote', k);
-    if (c < 0x20) return fail('the string to close before the line ends', k);
+    // Only a line break ends a string early: a raw tab or other control byte is read as written, as the whole-text parse does.
+    if (c === 0x0a) return fail('the string to close before the line ends', k);
     if (c === BACKSLASH) {
       const e = b[k + 1];
       if (e === 0x75) {
@@ -123,6 +129,7 @@ export function indexJson(bytes: Uint8Array): JsonIndex {
   let size = new Uint32Array(cap);
   let next = new Uint32Array(cap);
   let n = 0;
+  const skips = new Map<number, number[]>();
   const stack = new Uint32Array(TREE_MAX_DEPTH + 1);
   let sp = 0;
 
@@ -150,7 +157,15 @@ export function indexJson(bytes: Uint8Array): JsonIndex {
     keyStart[id] = ks;
     keyEnd[id] = ke;
     next[id] = id + 1;
-    if (sp > 0) size[stack[sp - 1]!]!++;
+    if (sp > 0) {
+      const parent = stack[sp - 1]!;
+      const entries = ++size[parent]!;
+      if (entries > SKIP_EVERY && (entries - 1) % SKIP_EVERY === 0) {
+        const held = skips.get(parent);
+        if (held) held.push(id);
+        else skips.set(parent, [id]);
+      }
+    }
     return id;
   };
 
@@ -208,7 +223,9 @@ export function indexJson(bytes: Uint8Array): JsonIndex {
       if (sp === 0) {
         i = skipWs(b, i);
         if (i < b.length) fail('the end of the file', i);
-        return { bytes, count: n, kind, start, end, keyStart, keyEnd, size, next };
+        // The arrays were sized by a guess; keep only the nodes there are.
+        const fit = <T extends Uint8Array | Uint32Array>(a: T): T => (n === cap ? a : (a.slice(0, n) as T));
+        return { bytes, count: n, kind: fit(kind), start: fit(start), end: fit(end), keyStart: fit(keyStart), keyEnd: fit(keyEnd), size: fit(size), next: fit(next), skips };
       }
       i = skipWs(b, i);
       const top = stack[sp - 1]!;
@@ -265,7 +282,14 @@ export function jsonChildren(ix: JsonIndex, id: number, from = 0, limit = Number
   const out: number[] = [];
   const total = ix.size[id]!;
   let child = id + 1;
-  for (let k = 0; k < from && k < total; k++) child = ix.next[child]!;
+  let k0 = 0;
+  const jump = from >= SKIP_EVERY && from < total ? ix.skips.get(id) : undefined;
+  if (jump) {
+    const j = Math.min(Math.floor(from / SKIP_EVERY), jump.length);
+    child = jump[j - 1]!;
+    k0 = j * SKIP_EVERY;
+  }
+  for (let k = k0; k < from && k < total; k++) child = ix.next[child]!;
   for (let k = from; k < total && out.length < limit; k++) {
     out.push(child);
     child = ix.next[child]!;
