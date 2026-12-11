@@ -8,10 +8,10 @@ has a design row of its own (section 6).
 
 ## Bottom line
 
-- **Nine pieces, in three stretches**: the shell (2 pieces), the column page (4), the glance (3). The tracker
-  rows are F34 to F37 and F39 to F43 (section 5); F38 keeps the later verbs.
-- **The first piece waits on the owner's merge**: new commands change `src-tauri/capabilities/`, a CODEOWNERS
-  path. So does the second. Everything after them is ordinary.
+- **Eleven pieces, in three stretches**: the shell (3 pieces), the column page (5), the glance (3), none bigger than
+  a night's M. The tracker rows are F34 to F37 and F39 to F45 (section 5); F38 keeps the later verbs.
+- **The first two pieces wait on the owner's merge**: new commands change `src-tauri/capabilities/`, a CODEOWNERS
+  path. Everything after them is ordinary.
 - **What the code changes in the design.** Five things the designs did not know (section 2): pages get no shell
   in their context, so the kit context grows one member; the listing today drops every link, so the explorer gets
   a listing of its own; reading on rest needs a capped read that refuses a file kept online, which Marxy cannot
@@ -76,7 +76,15 @@ has a design row of its own (section 6).
 ## 4. The pieces
 
 Each piece names its rows, what it changes for the reader, the files it touches, its tests and what must be
-true before it starts. Sizes are guesses: S under a night's piece, M a night's piece, L more.
+true before it starts. Sizes are guesses: S under a night's piece, M a night's piece.
+
+**For every builder.** Read sections 2 and 3 first, then the designs: `../2026-12-08-explorer/README.md`, sections
+2 to 5, is the column page in detail (rows, keys, facts, the scope's reasons, each system, big folders), and
+everything there stands except what the rulings changed (`../2026-12-10-explorer-concepts/README.md`, the rulings
+block and section 8). **The look** is the 8 December `prototype.html` (open it in a browser: the columns, the rows,
+the facts, the glance beside) and the concepts sheet's *First cut* page with the glance closed
+(`first-cut-closed.png`), without the spines: folded folders there become columns scrolled off to the left. Rows
+are the drawer's rows; colours and type come from the theme's tokens, never fixed values, so every look draws it.
 
 ### Shell
 
@@ -87,15 +95,13 @@ read on rest.
   `mark_browsed(dir)` refuses a relative path and a share's name, accepts a drive's root. `browse_dir(dir)` and
   `read_rest(path, max)` as section 2 says. A flat `watch_root` on a browsed folder works through Folder; never on
   a network volume.
-- The online-only test: `file_attributes()` on Windows (the `windows` crate is already a dependency), `st_flags`
-  on macOS; Linux has none.
 - TypeScript: `Shell` gains `browseDir`, `markBrowsed`, `readRest`; `shell/tauri.ts`; the memory shell learns
-  hidden names, links, an entry with no access and a file kept online, and `readRest` refuses that file; the kit
+  hidden names, links and an entry with no access; the kit
   context's `files` member (section 2), with `KIT_CONTEXT_KEYS` and its test.
 - `build.rs`, `generate_handler!`, `capabilities/main.json`; `docs/desktop-shell.md` (the scope table and why it
   is safe, from the 8 December design, section 3, with reading on rest added).
 - Tests: `scope_tests.rs` (a browsed folder lists; a file in it reads; a file one folder down does not; a
-  document's link cannot list; a root is browsable but not a place; a placeholder is refused by `read_rest`),
+  document's link cannot list; a root is browsable but not a place; `read_rest` stops at its cap),
   the memory twin's scope test, `shell-boundary.test.mjs`.
 
 **`explorer-computer`** (F37, S; owner merges: capabilities). This computer.
@@ -106,9 +112,17 @@ read on rest.
   handheld) in `test/support/`, for every later browser test.
 - After `explorer-shell` (same files).
 
+**`explorer-cloud`** (F44, S). A file kept online is known and never read on rest.
+- `browse_dir` flags it and `read_rest` refuses it with `online-only`: on Windows by `file_attributes()` (recall on
+  data access, recall on open, offline; the `windows` crate is already a dependency), on macOS by the dataless
+  flag in `st_flags`; Linux has none. The ordinary open is unchanged, so opening such a file still fetches it.
+- The memory twin learns a file kept online; `readRest` refuses it there too. `docs/desktop-shell.md`.
+- Tests: `scope_tests.rs` or a unit test over the attribute test with each flag; the memory twin's refusal.
+- After `explorer-computer` (same files). It may be built beside `explorer-columns`, which touches no Rust.
+
 ### The column page
 
-**`explorer-columns`** (F35, L). The column page, replacing the folder page.
+**`explorer-columns`** (F35, M). The column page, at its address.
 - `files` in `PAGES`, at `marxy:files` (This computer) and `marxy:files:<folder>`; its label; restored at start
   (section 3).
 - Column 0 This computer; a column per folder on the path; the folder under the cursor opens in the next column at
@@ -120,12 +134,20 @@ read on rest.
 - The facts column: what the listing knows (name, kind in `readAsWords`, size, dates, the place, where a link
   leads, `leftOutWhy`).
 - Keys, on a `role=listbox` per column: arrows, Home, End, PageUp, PageDown, →, ←, Enter and `o`, `O`, `.`.
-- A place's head row and the search crumbs open it instead of the overlay; `frame/folder-page.ts` and
-  `test/folder-page.test.mjs` go, its picture column moving into rows inside a place.
+- Reached only by its address in this piece (a test, or `handle.open('marxy:files')`); the folder page stays.
 - Tests: a browser file over the made-up computers, one test per key, the 100,000 folder keeping its rows in the
   page under a fixed count, Back over a crumb; registered in `verify-map.json`, with one smoke case in
   `browser-smoke.json`.
 - After `explorer-computer`.
+
+**`explorer-switch`** (F45, S). The column page replaces the folder page.
+- A place's head row, a folder row's `o` and the search crumbs open the column page instead of the overlay;
+  `frame/folder-page.ts` and `test/folder-page.test.mjs` go, and its picture column becomes the small picture at
+  the start of a row inside a place. `docs/` that describe the folder page follow.
+- If nothing else then uses the overlay (`frame/app-page.ts`), a tracker row to retire it (section 3), not this
+  piece.
+- Tests: each way in lands on the column page at that folder; a folder of pictures shows them in its rows.
+- After `explorer-columns`.
 
 **`explorer-head`** (F39, S). The first lines in the facts column.
 - Resting on a file about 150 ms reads its head through `files.rest` (a screen of text, not 2 MB) and shows its
@@ -133,7 +155,7 @@ read on rest.
   does not read shows its kind and no lines.
 - Tests: rest reads once; arrowing through 50 files reads none of the passed ones; the online file is never read
   (the memory shell counts calls).
-- After `explorer-columns`.
+- After `explorer-switch` and `explorer-cloud`.
 
 **`explorer-table`** (F40, M). The table view.
 - `v` and a switch in the head turn the cursor's folder into a table: Name, Kind, Size, Changed, sorted by a
@@ -158,6 +180,11 @@ read on rest.
   cursor: a rest of about 150 ms opens the file under it, and the open path's newest-wins drops the older. Space
   or Esc closes it and gives the Side back (section 3). Enter or `o` opens the file as a real tab in the
   explorer's pane, read whole.
+- How it opens: a new open option in a module of its own, not grown inside `document/open.ts`: `glance: { max }`
+  reads through `files.rest`, wraps the store with `readOnlyStore` (`document/entries.ts`) and marks a cut file;
+  Enter reopens the file with no option, so it is read whole and editable. The tab is the glance tab
+  (`frame/window-tabs.ts`), placed in the other pane; its "an edit keeps it" never fires, since nothing can be
+  typed.
 - A file kept online: the glance says so, with *Fetch*, which opens it the ordinary way. A kind Marxy does not
   read: the file card, with *Open in default app* (the click is the asking, so it marks the file opened first).
 - The facts as one line in the glance's head. The facts column gives its room to the columns while the glance is
@@ -186,21 +213,26 @@ read on rest.
 | --- | --- | --- | --- | --- | --- |
 | 1 | the shell | F34 | M | `explorer-shell` | yes |
 | 2 | This computer | F37 | S | `explorer-computer` | yes |
-| 3 | the column page | F35 | L | `explorer-columns` | |
-| 4 | first lines on rest | F39 | S | `explorer-head` | |
-| 5 | the glance | F36 | M | `explorer-glance` | |
-| 6 | the table | F40 | M | `explorer-table` | |
-| 7 | Metadata follows | F42 | S | `explorer-metadata` | |
-| 8 | Go, places, Back | F41 | M | `explorer-places` | |
-| 9 | the narrow window | F43 | S | `explorer-narrow` | |
+| 3 | the column page | F35 | M | `explorer-columns` | |
+| 4 | files kept online | F44 | S | `explorer-cloud` | |
+| 5 | it replaces the folder page | F45 | S | `explorer-switch` | |
+| 6 | first lines on rest | F39 | S | `explorer-head` | |
+| 7 | the glance | F36 | M | `explorer-glance` | |
+| 8 | the table | F40 | M | `explorer-table` | |
+| 9 | Metadata follows | F42 | S | `explorer-metadata` | |
+| 10 | Go, places, Back | F41 | M | `explorer-places` | |
+| 11 | the narrow window | F43 | S | `explorer-narrow` | |
 | later | Go in the Line, siblings in the Foot, Set beside | F38 | M | | |
 
-The glance comes before the table and Go because it is what the owner asked for most. Pieces 3 to 9 touch the
-column page's module, so they go one at a time. Pieces 1 and 2 can be built while the owner's merge of the one
-before is waiting, but the page cannot start until 2 has landed.
+Each piece starts from `origin/main`, so a piece waits until the one it is after has landed. 1 and 2 share the
+shell's files and each needs the owner's merge, so 2 starts once 1 is merged. 4 touches only the shell and 3 only
+the page, so they may be built side by side. From 5 on every piece touches the column page and they go one at a
+time. The glance comes before the table and Go because it is what the owner asked for most.
 
-For next week's plan (Friday): about three pieces fit a week at last week's pace (1, 2 and 3), more under the
-boost, which runs to 15 December.
+**How the runs pick them up.** Only rows on `main` count. A night run's top-up takes ready rows from Next, and a
+row whose text says "after F…" is never ready, so only F34 can be a top-up; the rest reach builders through a
+week's queue, in this order, with these branch names. For next week's plan (Friday): 1 to 4 at last week's pace,
+more under the boost, which runs to 15 December.
 
 ## 6. Atlas: what a design pass must answer first
 
