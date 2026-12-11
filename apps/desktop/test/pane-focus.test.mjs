@@ -2,17 +2,11 @@
 // gesture after a pause over the other pane moves it, and the selection, copy and undo act on the focused
 // pane. Booted on the shipped skeleton and CSS (test/support/two-pane.mjs), over the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has ` +
@@ -43,7 +37,7 @@ const reflowDone = (page) =>
   });
 
 async function withTwoPanes(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
     await bootTwoPanes(page, { files, open: ['/r/A.md', '/r/B.md'] });
@@ -176,14 +170,14 @@ test('a click in the unfocused pane focuses it and selects the block under it; a
     // The pointer over the left pane, still for longer than the gap: the first wheel event focuses it.
     const [leftX, rightX] = await paneMiddles(page);
     await page.mouse.move(leftX, 450);
-    await page.waitForTimeout(300);
+    await idle(page);
     await page.mouse.wheel(0, 40);
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.slot === 0);
     // Straight on over the right pane, inside the same gesture: focus stays where the gesture began.
     await page.mouse.move(rightX, 450);
     await page.mouse.wheel(0, 40);
     await page.mouse.wheel(0, 40);
-    await page.waitForTimeout(50);
+    await elapsed(page, 50);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().focused.slot), 0);
   });
 });
@@ -255,7 +249,7 @@ test('Mod+Z undoes the focused pane\'s file only: the right pane\'s tick, then a
 });
 
 test('one pane: the focus chords do nothing and the palette lists neither focus command', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
     await bootTwoPanes(page, { files, open: ['/r/A.md'] });

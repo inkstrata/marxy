@@ -3,17 +3,11 @@
 // closing keep the reader on the same block. Booted on the shipped skeleton and CSS
 // (test/support/two-pane.mjs), over the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 // The `para` of test/live-reload.test.mjs, twelve separate paragraphs (blocks) per document.
 const para = (word) =>
@@ -24,7 +18,7 @@ const doc = (word) =>
 const files = { '/r/A.md': doc('Alpha'), '/r/B.md': doc('Bravo'), '/r/D.md': doc('Delta') };
 
 async function withPage(fn, viewport = { width: 1470, height: 700 }) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport });
     await fn(page);
@@ -303,7 +297,7 @@ test("two panes: each pane's scroll writes the place of its own file", async () 
       right.host.scrollTop = 400;
     });
     // Past the debounce (POSITIONS_DEBOUNCE_MS, 500 ms).
-    await page.waitForTimeout(1200);
+    await elapsed(page, 1200);
     const seen = await page.evaluate(async () => {
       const handle = window.__marxyHandle;
       let text = null;
@@ -340,7 +334,7 @@ test('two panes: a paragraph above a pane\'s reading line that the typesetter se
         host.scrollTop = paras[6].getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop - 40;
       }, slot);
       // Past the typesetter's quiet window after a scroll (INPUT_QUIET_MS, 200 ms).
-      await page.waitForTimeout(500);
+      await elapsed(page, 500);
       await scrollsSettled(page);
       const before = await page.evaluate(({ slot, other }) => {
         const panes = window.__marxyHandle.panes().panes;
@@ -391,7 +385,7 @@ test('two panes: a pane scrolled to its end keeps its last paragraph in view whe
         const host = window.__marxyHandle.panes().panes[slot].host;
         host.scrollTop = host.scrollHeight;
       }, slot);
-      await page.waitForTimeout(500);
+      await elapsed(page, 500);
       await scrollsSettled(page);
       const before = await page.evaluate(({ slot, other }) => {
         const panes = window.__marxyHandle.panes().panes;
@@ -446,7 +440,7 @@ test("two panes: wheeling one pane while the other is set again leaves the other
         const host = window.__marxyHandle.panes().panes[slot].host;
         host.scrollTop = host.scrollHeight * 0.6;
       }, slot);
-      await page.waitForTimeout(500);
+      await elapsed(page, 500);
       await scrollsSettled(page);
       const prep = await page.evaluate((slot) => {
         const host = window.__marxyHandle.panes().panes[slot].host;
@@ -513,7 +507,7 @@ async function scrollBothPanes(page) {
       s.scrollTop = p.getBoundingClientRect().top - top + s.scrollTop - 120;
     }
   });
-  await page.waitForTimeout(500);
+  await elapsed(page, 500);
   await scrollsSettled(page);
 }
 
@@ -574,7 +568,7 @@ test('a window resize keeps one pane, and each of two, on its block', async () =
     await bootTwoPanes(page, { files, open: ['/r/A.md'] });
     await settle(page);
     await scrollToSixth(page);
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     await scrollsSettled(page);
     await markReading(page);
     await page.setViewportSize({ width: 1100, height: 700 });
@@ -600,10 +594,10 @@ test('a scroll made just after the second pane opens is not reset by the late re
     for (const delay of [0, 60, 120]) {
       // Booted with both panes: the second has only just opened when this resolves.
       await bootTwoPanes(page, { files: pages, open: ['/r/L.md', '/r/M.md'] });
-      await page.waitForTimeout(delay);
+      await elapsed(page, delay);
       // Made in the page so that its time is exact (a mouse wheel from here lands ~140 ms late, after the relayout).
       await page.evaluate(() => { window.__marxyHandle.panes().panes[0].host.scrollTop = 900; });
-      await page.waitForTimeout(2500);
+      await elapsed(page, 2500);
       await settle(page);
       const top = await page.evaluate(() => window.__marxyHandle.panes().panes[0].host.scrollTop);
       assert.ok(top >= 700, `after ${delay} ms the left pane was at ${top}, not near the 900 px it was scrolled to`);

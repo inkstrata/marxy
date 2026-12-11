@@ -3,19 +3,13 @@
 // row beside; a window narrower than two columns at the typography floor makes no second pane and says so.
 // Booted on the shipped skeleton (palette dialog included) over the memory shell, with the real palette.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { PANE_CHORDS, paneChordFor } from '../src/pane/keys.ts';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 const plain = (name, fn) => nodeTest(name, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has ` +
@@ -42,7 +36,7 @@ const entries = Object.keys(files).map((path) => ({
 const FIT = 'Marxy needs a window at least 973 px wide to show two documents side by side.';
 
 async function withPage(width, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     await fn(page);
@@ -232,7 +226,7 @@ test('900 px: Mod+Alt+\\ shows the fit notice naming 973 px and opens no palette
   await withPage(900, async (page) => {
     await boot(page, { open: ['/r/note-1.md', '/r/B.md', '/r/A.md'] });
     await beside(page);
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), false);
     assert.deepEqual(await paths(page), ['/r/A.md']);
     assert.deepEqual((await notices(page, 0)).map((n) => n.text), [FIT]);
@@ -242,7 +236,7 @@ test('900 px: Mod+Alt+\\ shows the fit notice naming 973 px and opens no palette
     // 972 is still too narrow; 973 holds two columns.
     await page.setViewportSize({ width: 972, height: 900 });
     await beside(page);
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), false);
     await page.setViewportSize({ width: 973, height: 900 });
     await beside(page);
@@ -264,7 +258,7 @@ test('in a Source editor Mod+Alt+\\ is CodeMirror\'s (indent selection): open be
       window.addEventListener('keydown', (e) => window.__seen.push({ code: e.code, prevented: e.defaultPrevented }));
     });
     await beside(page);
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), false, 'no palette from inside the editor');
     assert.deepEqual(await paths(page), ['/r/A.md'], 'no second pane');
     const seen = await page.evaluate(() => window.__seen.filter((k) => k.code === 'Backslash'));
@@ -285,7 +279,7 @@ test('a row opened beside from a palette that is already up, in a window too nar
     await page.keyboard.press('ControlOrMeta+KeyP');
     await page.fill('#marxy-palette .marxy-palette-query', 'Bravo');
     await page.keyboard.press('ControlOrMeta+Enter');
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await dialogOpen(page), true, 'the palette stays up');
     assert.deepEqual(await paths(page), ['/r/A.md']);
     assert.ok((await paletteNotice(page)).startsWith(FIT), 'the notice says what the fit notice says');
@@ -308,7 +302,7 @@ test('open beside a dirty document in the other pane asks in that pane and repla
     await beside(page);
     assert.deepEqual(await rows(page), ['Charlie', 'Note one'], 'the dirty document on screen is not offered');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(400);
+    await elapsed(page, 400);
     assert.deepEqual(await paths(page), ['/r/A.md', '/r/B.md'], 'nothing replaced yet');
     assert.deepEqual(await notices(page, 1), [
       { text: 'B.md has changes that are not saved.', buttons: ['Save and open', 'Open without saving', 'Dismiss'] },
@@ -316,7 +310,7 @@ test('open beside a dirty document in the other pane asks in that pane and repla
     assert.deepEqual(await notices(page, 0), [], 'the left pane is not asked');
     assert.equal(await focusedSlot(page), 0, 'focus has not moved to a pane that is still waiting');
     await page.locator('#marxy-notices-2 .marxy-notice button', { hasText: 'Dismiss' }).click();
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.deepEqual(await paths(page), ['/r/A.md', '/r/B.md'], 'Dismiss keeps the document');
   });
 });
@@ -328,7 +322,7 @@ test('Alt+Arrow without Mod is history, not a pane chord: with the right pane fo
     await focus(page, 1);
     await page.keyboard.press('Alt+ArrowLeft');
     await page.keyboard.press('Alt+ArrowRight');
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.equal(await focusedSlot(page), 1);
     // And with Mod, they are the chords.
     await page.keyboard.press('ControlOrMeta+Alt+ArrowLeft');
@@ -399,10 +393,10 @@ test('splitting reads the first pane\'s place live: a script scroll, or a resize
   await withPage(1470, async (page) => {
     await boot(page, { open: ['/r/A.md'] });
     await page.evaluate(() => window.scrollTo(0, 1400));
-    await page.waitForTimeout(300);
+    await idle(page);
     // A resize moves the reading line (0.4 of the height) without a scroll event.
     await page.setViewportSize({ width: 1470, height: 500 });
-    await page.waitForTimeout(400);
+    await idle(page);
     const live = await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.position().byteOffset);
     const after = await page.evaluate(async () => {
       const panes = window.__marxyHandle.panes();
