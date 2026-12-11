@@ -4,7 +4,7 @@
 // store owns the bytes; the view subscribes to the store it shows and sets the page again when they
 // change. Nothing here is held at module scope, so a second view can be created beside the first.
 
-import { byteToUtf16, contentHash, utf16ToByte, type Buffer, type Document } from '@marxy/core';
+import { byteToUtf16, contentHash, readingLine, utf16ToByte, type Buffer, type Document } from '@marxy/core';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { blockedImagesFrom, renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices } from '@marxy/core/src/render/index.ts';
 import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
@@ -26,6 +26,7 @@ import type { ScrollerGeometry } from '../position/position.ts';
 import { renderRecord, spliceRendered, type RenderRecord } from '../render/incremental.ts';
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { blockListStats, builtList, topLevelOf, updateBlocks } from './block-list.ts';
+import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { markBlockDirections } from '../render/direction.ts';
@@ -279,6 +280,8 @@ export interface RenderedView {
   /** `{ ast, html, nodeMap, blocks }` of the shown document, or null. */
   document(): OpenDocument | null;
   blocks(): BlockList;
+  /** The page's geometry table and the only way its blocks are mounted (`view/mounted-set.ts`). */
+  mountedSet(): MountedSet;
   sourceHarness(): SourceHarness | null;
   debugCounts(): { typesetters: number; resizeObservers: number };
   /** Opens and mode switches in this view run one at a time on this queue. */
@@ -420,6 +423,18 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const life = new AbortController();
   const { signal } = life;
   /**
+   * The geometry table of a Markdown page and the only way its blocks are mounted (`view/mounted-set.ts`): the reader's
+   * place (`position`, `blockPosition`) is read from it and `restore` puts one back through it, from the few blocks
+   * around the place rather than a list of every block on the page. A reading, a derived view and plain text keep their
+   * own lists, and so, for now, do the holds, the anchor and Source's return.
+   */
+  const mounted = createMountedSet(doc, {
+    // Only a page that was made: a document that opened in Source makes its parse when `ast` is read. A page gone
+    // stale under Source is still the page as last shown, until whatever shows it again sets it.
+    page: () => (shown && mount !== null && !reading && !derived && !plainText && !rowsView && !linesView ? shown : null),
+    unit: () => parseFloat(getComputedStyle(doc).lineHeight) / 2,
+  });
+  /**
    * What this view scrolls (`pane/scroll.ts`): the window while its pane is the only one, its own
    * pane while two are shown. `rebindScroller` moves it, keeping the reader's place.
    */
@@ -459,6 +474,16 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     mode: ReadingPosition['mode'],
   ): HeldPosition =>
     positionOf(geometry, blocks, path, mode, geometry === seen ? seenOffset : contentOffset());
+  /**
+   * The reader's place on the page as it stands now: read from the blocks the geometry table finds around the reading
+   * line, or from the block list when it has none to give (a reading, a hidden page). Not for a hold: a hold reads the
+   * place the reader saw before a relayout, which the block list still holds and the page no longer does.
+   */
+  const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
+    const offset = contentOffset();
+    const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
+    return positionOf(scroller, near ?? shown?.blocks ?? [], path, mode, offset);
+  };
   const onScrollerScroll = (): void => {
     // A scroll nobody here made (every restore notes its own, and the event finds nothing moved) is the
     // reader's or a script's, and releases whatever this view is holding the place with, as the reader's
@@ -2684,6 +2709,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       },
     });
     mount = current;
+    mounted.attach(current);
     attachRows(current);
     attachLines(current);
     void current.complete.then(() => {
@@ -2705,11 +2731,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       if (shown && !pageHidden()) shown.blocks = derived.blocks();
       return;
     }
-    if (mount && !mount.isComplete()) {
-      const before = doc.childElementCount;
-      mount.ensureThrough(byte);
-      if (doc.childElementCount !== before) snapPending(doc);
-    }
+    if (mounted.mountThrough(byte)) snapPending(doc);
     if (rowsView?.windowed()) {
       rowsView.ensureThrough(byte);
       if (shown && !pageHidden()) shown.blocks = blocksOf(doc);
@@ -2968,7 +2990,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   function position(): ReadingPosition {
     const path = openPathNow() ?? '';
-    return sourcePosition(path) ?? currentPosition(scroller, shown?.blocks ?? [], path, viewMode);
+    return sourcePosition(path) ?? placeNow(path, viewMode);
   }
 
   const view: RenderedView = {
@@ -3009,12 +3031,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     position,
     sourcePosition: () => sourcePosition(openPathNow() ?? ''),
-    blockPosition: (path, mode = viewMode) => currentPosition(scroller, shown?.blocks ?? [], path, mode),
+    blockPosition: (path, mode = viewMode) => placeNow(path, mode),
     restore(p) {
       lastReadingByteOffset = p.byteOffset;
       lastReadingFraction = p.fraction;
       mountThrough(p.byteOffset);
-      if (shown) restoreTo(shown.blocks, p);
+      // From the blocks the geometry table finds around the byte, just mounted if they were not.
+      if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? shown.blocks, p);
     },
     landOn,
     mountThrough,
@@ -3109,6 +3132,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     document: () => shown,
     blocks: () => shown?.blocks ?? [],
+    mountedSet: () => mounted,
     sourceHarness,
     debugCounts: () => ({ typesetters: liveTypesetters.size, resizeObservers: liveResizeObservers }),
     serially,
@@ -3119,6 +3143,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       foot = null;
       unwire();
       scrollListeners.clear();
+      mounted.destroy();
       life.abort();
       offReadingSort();
       rowsView?.destroy();
