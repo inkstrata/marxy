@@ -138,6 +138,11 @@ export interface SelectionTarget {
   currentPath(): string | null;
   /** Mounts every block up to the one holding `byte` (a link to a heading not yet on the page). */
   mountThrough(byte: number): void;
+  /**
+   * Lands on the block holding `byte` and holds it there while the page is set, as an open lands: a link to a heading.
+   * The newest place asked for, so a place the view held or was about to put back gives way to it.
+   */
+  landOn(byte: number): void;
 }
 
 /** The first pane's article, which the selection starts on, and what every pane shares. */
@@ -292,6 +297,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     open: (path: string) => active.target.open(path),
     currentPath: () => active.target.currentPath(),
     mountThrough: (byte: number) => active.target.mountThrough(byte),
+    landOn: (byte: number) => active.target.landOn(byte),
   };
 
   const runtimeOf = (record: PaneRecord): SelectionRuntime | null => {
@@ -401,15 +407,20 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /**
    * Land on a fragment. A long document mounts progressively, so the heading may not be on the page
-   * yet: mount through it, at once, and land. An id the document has no heading for does nothing. It
-   * never waits, so nothing can pull the page after the reader has moved on.
+   * yet: the view mounts through it, at once, and lands, holding it while the passes set the page until the reader
+   * moves. Another id is scrolled to if it is on the page; an id with nothing to land on does nothing.
    */
   const landFragment = (record: PaneRecord, fragment: string): void => {
     const id = fragmentId(fragment);
-    if (scrollToFragment(record, id)) return;
+    // A heading is landed on by the view, as an open lands on a place: held while the page is set around it, and newer
+    // than a place the view was still putting back (an open landing on its stored place when the link was followed).
     const byte = headingByte(record, id);
-    if (byte === undefined) return;
-    record.target.mountThrough(byte);
+    if (byte !== undefined) {
+      const el = record.target.article.querySelector(`#${CSS.escape(id)}`);
+      if (el instanceof HTMLElement) exposeAt(el);
+      record.target.landOn(byte);
+      return;
+    }
     scrollToFragment(record, id);
   };
 

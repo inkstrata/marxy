@@ -2,17 +2,11 @@
 // palette command, every fold says how many lines it hides, and none of it touches the bytes. Commitment 3 (a fold is
 // a view: the buffer, a copy and a save are the file's own) and commitment 4 (a fold says what it hides).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 /** The research's fixture: 60 items of `{id, name, tags: [a, b], ok}`, indent 2: 544 lines. */
 const ITEMS = JSON.stringify({ items: Array.from({ length: 60 }, (_, i) => ({ id: i, name: `item ${i}`, tags: ['a', 'b'], ok: true })) }, null, 2);
@@ -26,7 +20,7 @@ const files = {
 
 /** A page tall enough to draw all of a folded file (CodeMirror draws only what is in view). */
 async function withApp(open, fn, { height = 2600, inSource = true } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height } });
     await bootTwoPanes(page, { files, open: [open], guard: true });
@@ -57,7 +51,7 @@ async function run(page, id) {
     return editor !== null && depthFoldKind(editor.view.state) !== null;
   });
   await page.evaluate(`(${runCommandSource})(${JSON.stringify(id)})`);
-  await page.waitForTimeout(150);
+  await idle(page);
 }
 
 /** Which of the five depth commands the palette's own list offers for the open file. */
@@ -151,7 +145,7 @@ test('Mod+A Mod+C after folding to depth 1 copies every byte of the file, and a 
     await page.keyboard.press('Escape');
     await page.keyboard.press(`${mod}+Home`);
     await page.keyboard.press(`${mod}+s`);
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await page.evaluate((p) => window.__disk(p), JSON_PATH), ITEMS, 'a clean save leaves the file as it was');
     await page.keyboard.type(' ');
     await page.keyboard.press(`${mod}+s`);
@@ -181,7 +175,7 @@ test('a change inside a fold counts its lines again', async () => {
       const at = view.state.doc.toString().indexOf('"name"');
       view.dispatch({ changes: { from: at, insert: '"x": 1,\n"y": 2,\n"z": 3,\n' } });
     });
-    await page.waitForTimeout(100);
+    await idle(page);
     const s = await shown(page);
     assert.equal(s.folds, 60);
     assert.equal(s.placeholders[0], '… 10 lines');

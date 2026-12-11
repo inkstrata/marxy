@@ -7,13 +7,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -84,7 +80,7 @@ const stateOf = (page) => page.evaluate(() => ({
 }));
 
 test('typeset = false: no paragraph is engine-set, and first text is still emitted', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser, '# my config\ntypeset = false\n');
     const s = await stateOf(page);
@@ -100,7 +96,7 @@ test('typeset = false: no paragraph is engine-set, and first text is still emitt
 });
 
 test('no config: the typesetter sets paragraphs', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser, null);
     const s = await stateOf(page);
@@ -114,7 +110,7 @@ test('no config: the typesetter sets paragraphs', async () => {
 });
 
 test('typeset = true behaves as no config', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser, 'typeset = true\n');
     const s = await stateOf(page);

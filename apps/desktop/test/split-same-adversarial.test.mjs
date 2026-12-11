@@ -11,6 +11,7 @@ import { closeHarness } from './support/two-pane.mjs';
 import {
   appWrites, assert, disk, editorText, focusPane, mode, outside, storeText, test, texts, toSource, typeAtLineEnd, withPanes,
 } from './support/split-same.mjs';
+import { idle } from './support/kit.mjs';
 
 after(() => closeHarness());
 
@@ -81,23 +82,23 @@ async function drive(page, mod, log) {
       await outside(page, path, `${await disk(page, path)}${token}\n`);
       written.push(token);
       log.push(`outside write ${token}`);
-      await page.waitForTimeout(250);
+      await idle(page);
     },
     async save(slot) {
       await focusPane(page, slot);
       await page.keyboard.press(`${mod}+s`);
       log.push(`save from pane ${slot}`);
-      await page.waitForTimeout(250);
+      await idle(page);
     },
     async focus(slot) {
       await page.keyboard.press(`${mod}+Alt+${slot === 0 ? "ArrowLeft" : "ArrowRight"}`);
       log.push(`focus pane ${slot}`);
-      await page.waitForTimeout(120);
+      await idle(page);
     },
     async toggle(slot) {
       await page.evaluate((s) => window.__marxyHandle.panes().panes[s].view.toggleMode(), slot);
       log.push(`toggle mode of pane ${slot}`);
-      await page.waitForTimeout(150);
+      await idle(page);
     },
     async rename() {
       const from = await pathNow();
@@ -113,7 +114,7 @@ async function drive(page, mod, log) {
       );
       log.push(`rename on disk ${from} -> ${to}`);
       await page.waitForFunction((to) => window.__marxyHandle.panes().panes.every((p) => p.path() === to), to, { timeout: 4000 }).catch(() => {});
-      await page.waitForTimeout(250);
+      await idle(page);
     },
     async closePane(slot) {
       const before = await page.evaluate(() => window.__marxyHandle.panes().panes.length);
@@ -125,7 +126,7 @@ async function drive(page, mod, log) {
       log.push(`close pane ${slot}${asked ? ', asked, dismissed' : ''}`);
       const closed = await page.evaluate(() => window.__closing);
       if (closed) await page.evaluate(() => window.__marxyHandle.panes().openIn('other', window.__marxyHandle.panes().panes[0].path()));
-      await page.waitForTimeout(200);
+      await idle(page);
     },
     async quit() {
       const before = await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'confirmClose').length);
@@ -147,7 +148,7 @@ async function drive(page, mod, log) {
       await page.locator(`#${slot === 0 ? 'doc' : 'doc-2'} a[href="./T.md"]`).click({ modifiers: ['ControlOrMeta'], timeout: 3000 });
       const asked = await answer('Dismiss');
       log.push(`cmd-click a link in pane ${slot}${asked ? ', neighbour asked, dismissed' : ''}`);
-      await page.waitForTimeout(300);
+      await idle(page);
       await ops.restoreSame(slot === 0 ? 1 : 0);
     },
     /** Puts the file back in pane `slot` if something else was opened over it, as the reader would. */
@@ -294,7 +295,7 @@ test('named: Cmd-click a link in one pane while the other pane holds typing: ove
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[1].path()), '/r/L.md', 'nothing was replaced before the answer');
     assert.deepEqual(await texts(page, 0), [], 'the question is in the pane being replaced, not the one clicked in');
     await page.locator('#marxy-notices-2 .marxy-notice-dismiss').click();
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[1].path()), '/r/L.md');
     assert.ok((await editorText(page, 1)).includes('Rtyped'), 'the typing is still in the editor');
     assert.deepEqual((await appWrites(page)).map((w) => w.path), []);
@@ -430,17 +431,17 @@ for (const [name, modifiers] of [['Cmd-click', ['ControlOrMeta']], ['plain click
       });
       await page.waitForFunction(() => window.__marxyHandle.panes().panes[0].view.store().snapshot().dirty === true);
       await outside(page, '/r/D.md', `${SELF}OUTSIDE\n`);
-      await page.waitForTimeout(500);
+      await idle(page);
       await focusPane(page, 0);
       await page.locator('#doc-2 a[href="./D.md"]').click({ modifiers });
-      await page.waitForTimeout(700);
+      await idle(page);
       // A plain click over unsaved edits may ask first: keep them.
       await page.evaluate(() => {
         for (const b of document.querySelectorAll('.marxy-notice button')) if (b.textContent === 'Dismiss') b.click();
       });
       await focusPane(page, 0);
       await page.keyboard.press(`${mod}+s`);
-      await page.waitForTimeout(500);
+      await idle(page);
       assert.ok((await disk(page, '/r/D.md')).includes('OUTSIDE'), 'the other program\'s write is still on disk');
       assert.deepEqual((await appWrites(page)).map((w) => w.path), [], 'nothing was written');
     }, { extra: { '/r/D.md': SELF } });

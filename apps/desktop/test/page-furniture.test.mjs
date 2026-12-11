@@ -9,6 +9,7 @@ import { after, test as nodeTest } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -131,7 +132,7 @@ for (const [name, inner] of [['/r/icon.png.gz', '.marxy-imgpage'], ['/r/ragged.p
   test(`a gzipped ${name.endsWith('.pdf.gz') ? 'PDF' : 'image'} draws one key and one account, the archive page's`, async () => {
     await withFrame({ files: FILES, open: [name] }, async (page) => {
       await page.waitForSelector(`.marxy-arch-one ${inner}`, { timeout: 20_000 });
-      await page.waitForTimeout(300);
+      await idle(page);
       const all = await keys(page);
       assert.equal(all.length, 1, JSON.stringify(all));
       assert.equal(all[0].label, 'How this is shown');
@@ -174,7 +175,7 @@ test('the page keeps a foot as tall as the verb bar: no line is under the bar, a
     assert.ok(mid.roomAbove >= 8, `with room above it (${mid.roomAbove} px)`);
     // At the end: the last line is above the bar.
     await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
-    await page.waitForTimeout(200);
+    await idle(page);
     const end = await page.evaluate(() => {
       const bar = document.querySelector('.marxy-verb-bar').getBoundingClientRect();
       const last = [...document.querySelectorAll('[data-marxy-pane="0"] .marxy-article > p')].at(-1).getBoundingClientRect();
@@ -196,7 +197,7 @@ test('without the verb bar there is no foot; with it, a part brought into view s
     assert.equal(await foot(), '""');
     // The cursor walked down the page, one part at a time, each brought into view only as far as it must.
     for (let i = 0; i < 24; i++) await page.keyboard.press('j');
-    await page.waitForTimeout(300);
+    await idle(page);
     const walked = await page.evaluate(() => {
       const bar = document.querySelector('.marxy-verb-bar').getBoundingClientRect();
       const at = document.querySelector('[data-marxy-pane="0"] .marxy-cursor').getBoundingClientRect();
@@ -237,7 +238,7 @@ test('opening an archive\'s entry says one notice, not two', async () => {
     await page.waitForFunction(() => document.querySelector('.marxy-article h1')?.textContent === 'Configuration');
     await page.waitForFunction(() => document.querySelectorAll('.marxy-notice').length > 0);
     // Anything the open would add comes within a beat; wait past it.
-    await page.waitForTimeout(600);
+    await idle(page);
     const said = await page.$$eval('.marxy-notice-text', (els) => els.map((e) => e.textContent));
     assert.deepEqual(said, ['An entry of tidemark-0.5.0.zip, opened into memory when you asked: tidemark-0.5.0/docs/config.md. It is not on disk, and nothing here can be edited.']);
   });
@@ -294,7 +295,7 @@ test('a find put away does not come back over a find the reader has open on anot
     // Alpha comes back in the left pane: Beta's find stays, and Alpha's does not come back over it.
     await openIn(page, 0, '/r/a.md');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"] .marxy-article h1')?.textContent === 'Alpha');
-    await page.waitForTimeout(800);
+    await idle(page);
     assert.deepEqual(await findIn(page, 1), { query: 'about', count: '1 of 1' });
     assert.equal(await findIn(page, 0), null);
   });
@@ -314,7 +315,7 @@ test('a find put away is let go when its document\'s tab closes, and when the re
     await page.waitForFunction(() => ![...document.querySelectorAll('.marxy-tabbar .marxy-tab-name')].some((n) => n.textContent === 'a.md'));
     await openIn(page, 0, '/r/a.md');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"] .marxy-article h1')?.textContent === 'Alpha');
-    await page.waitForTimeout(800);
+    await idle(page);
     assert.equal(await findIn(page, 0), null, 'its tab closed: it does not come back');
     // Put away again, then a find opened and closed by the reader on Gamma: Alpha's is let go too.
     await putAway();
@@ -322,7 +323,7 @@ test('a find put away is let go when its document\'s tab closes, and when the re
     await page.keyboard.press('Escape');
     await openIn(page, 0, '/r/a.md');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"] .marxy-article h1')?.textContent === 'Alpha');
-    await page.waitForTimeout(800);
+    await idle(page);
     assert.equal(await findIn(page, 0), null, 'the reader closed a find since: it does not come back');
   });
 });
@@ -335,7 +336,7 @@ test('the same document opened in the other pane leaves the find where it is', a
     await page.waitForFunction(() => /of 2/.test(document.querySelector('[data-marxy-pane="0"] .marxy-find-count')?.textContent ?? ''));
     await openIn(page, 1, '/r/a.md');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="1"] .marxy-article h1')?.textContent === 'Alpha');
-    await page.waitForTimeout(800);
+    await idle(page);
     assert.equal((await findIn(page, 0))?.query, 'index', 'still in the pane it was opened in');
     assert.equal(await findIn(page, 1), null, 'and not moved to the other');
   });

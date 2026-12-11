@@ -616,7 +616,13 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
     const start = match.startContainer;
     const element = start instanceof Element ? start : start.parentElement;
     for (let d = element?.closest('details'); d; d = d.parentElement?.closest('details')) {
-      const summary = d.querySelector(':scope > summary');
+      let summary: Element | null = null;
+      for (const child of d.children) {
+        if (child.localName === 'summary') {
+          summary = child;
+          break;
+        }
+      }
       if (!d.open && !(summary && summary.contains(element!))) d.open = true;
     }
     if (element) exposeAt(element);

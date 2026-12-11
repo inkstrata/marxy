@@ -8,7 +8,7 @@ import { DEFAULT_LINE_CAP, lineCapFor } from './line-cap.ts';
 import { logLevelClassForToken } from './line-classes.ts';
 import { LANGUAGE_TO_GRAMMAR } from './languages.generated.ts';
 import { marxyScopeForTokenColor } from './scopes.ts';
-import { own } from '../util/text.ts';
+import { linesOf, own } from '../util/text.ts';
 
 export * from './index.ts';
 
@@ -34,10 +34,10 @@ export const MAX_HIGHLIGHT_LINE_CHARS = DEFAULT_LINE_CAP;
 export async function highlight(code: string, lang: string): Promise<HighlightToken[][] | null> {
   const normalized = lang.trim().toLowerCase();
   if (!normalized || normalized === 'plaintext' || normalized === 'text' || normalized === 'txt') return null;
-  if (normalized === 'log') return code.split(/\r\n|\r|\n/).map(logLineTokens);
-  if (isTerminalLang(normalized)) return terminalTokens(code.split(/\r\n|\r|\n/));
+  if (normalized === 'log') return linesOf(code).map(logLineTokens);
+  if (isTerminalLang(normalized)) return terminalTokens(linesOf(code));
   if (!own(LANGUAGE_TO_GRAMMAR, normalized)) return null;
-  const rawLines = code.split(/\r\n|\r|\n/);
+  const rawLines = linesOf(code);
   if (code.length > MAX_HIGHLIGHT_BLOCK_CHARS) return rawLines.map((line) => (line === '' ? [] : [{ text: line }]));
   return (await grammarTokens(rawLines, normalized))?.lines ?? null;
 }

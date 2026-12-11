@@ -489,6 +489,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     box.append(...spans);
     if (extra) box.append(extra);
     el.append(box);
+    // scale: one per tab name and per glyph not yet cached (the cache keeps at most 4000), reads only, so one layout
     const out = spans.map((x) => x.getBoundingClientRect().width);
     if (extra) out.push(extra.getBoundingClientRect().width);
     box.remove();
@@ -505,6 +506,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     for (const [i, node] of nodes.entries()) {
       node.style.width = '';
       node.classList.remove('marxy-tab-squeezed');
+      // scale: one per open tab, and each query walks only that tab
       const where = node.querySelector<HTMLElement>('.marxy-tab-where');
       if (where) where.style.minWidth = '';
       if (infos[i]!.el.hasAttribute('data-marxy-cut')) drawName(infos[i]!.el, infos[i]!.text, null);
@@ -512,6 +514,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     allTabs.hidden = false;
 
     const font = getComputedStyle(el).font;
+    // scale: one per open tab (the reader opens them, not the file), reads only, so one layout
     const weights = nodes.map((n) => getComputedStyle(n).fontWeight);
     const key = (g: string, weight: string, italic: boolean): string => `${font}|${weight}|${italic ? 'i' : 'n'}|${g}`;
     const wanted = new Map<string, { text: string; weight: string; italic: boolean }>();
@@ -527,7 +530,9 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     const whole = read.slice(0, infos.length);
     [...wanted.keys()].forEach((k, i) => glyphs.set(k, read[infos.length + i]!));
     const floor = read[read.length - 1]!;
+    // scale: one per open tab (the reader opens them, not the file), reads only, so one layout
     const around = nodes.map((n, i) => n.getBoundingClientRect().width - infos[i]!.el.getBoundingClientRect().width);
+    // scale: one per open tab, each query walks only that tab, reads only
     const whereW = nodes.map((n) => n.querySelector('.marxy-tab-where')?.getBoundingClientRect().width ?? 0);
     const bar = getComputedStyle(el);
     const gap = parseFloat(bar.columnGap) || 0;
@@ -547,6 +552,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     const closeEl = nodes[0]?.querySelector<HTMLElement>('.marxy-tab-close');
     const closeCs = closeEl ? getComputedStyle(closeEl) : null;
     const slot = closeEl && closeCs && !closeEl.hidden ? closeEl.getBoundingClientRect().width + parseFloat(closeCs.marginLeft) + parseFloat(closeCs.marginRight) : 0;
+    // scale: one per open tab, and each query walks only that tab
     const squeezable = nodes.map((n) => n.getAttribute('aria-selected') !== 'true' && !n.querySelector('.marxy-tab-close[data-marxy-dirty]'));
     const texts = infos.map((i) => i.text);
     const cuts = infos.map((info, i) => {
@@ -569,6 +575,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     for (const [i, node] of nodes.entries()) {
       node.style.width = `${Math.min(naturals[i]!, width)}px`;
       if (naturals[i]! > width && squeezable[i] && slot > 0) node.classList.add('marxy-tab-squeezed');
+      // scale: one per open tab, and each query walks only that tab
       const where = node.querySelector<HTMLElement>('.marxy-tab-where');
       if (where && naturals[i]! > width) where.style.minWidth = `${Math.min(whereW[i]!, HINT_MIN)}px`;
       const cut = cuts[i] ?? null;
@@ -590,6 +597,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     strip.style.setProperty('--lb-fade-end', strip.scrollLeft < max - 1 ? '24px' : '0px');
     const r = strip.getBoundingClientRect();
     const out = [...strip.querySelectorAll<HTMLElement>('.marxy-tab')].filter((t) => {
+      // scale: one per open tab (the reader opens them, not the file), reads only, so one layout
       const b = t.getBoundingClientRect();
       return b.left < r.left - 1 || b.right > r.right + 1;
     }).length;
@@ -709,6 +717,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const dropIndex = (x: number): number => {
     const nodes = [...strip.querySelectorAll<HTMLElement>('.marxy-tab:not([data-marxy-dragging])')];
     const at = nodes.findIndex((n) => {
+      // scale: one per open tab (the reader opens them, not the file), reads only, so one layout
       const box = n.getBoundingClientRect();
       return x < box.left + box.width / 2;
     });

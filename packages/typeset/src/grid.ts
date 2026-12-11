@@ -139,6 +139,7 @@ function pass(article: HTMLElement, unit: number, spans: readonly Span[], height
     : spans.flatMap((span) => span.tail!.flatMap((el) => [...(el.matches(ISLANDS) ? [el] : []), ...el.querySelectorAll<HTMLElement>(ISLANDS)]));
   for (const el of islands) {
     if (!isBlock(el)) continue;
+    // scale: every island of the article (or of the window), reads only, so one layout
     const height = el.getBoundingClientRect().height;
     heights.set(el, height);
     const short = shortfall(height, unit);
@@ -167,7 +168,9 @@ function pass(article: HTMLElement, unit: number, spans: readonly Span[], height
   const pushed = new Map<HTMLElement, number>();
   const unpushed: (readonly number[])[] = [];
   for (let round = 0; round < MAX_ROUNDS; round++) {
+    // scale: at most MAX_ROUNDS rounds
     const origin = article.getBoundingClientRect().top;
+    // scale: every child of the spans, reads only: one layout per round, at most MAX_ROUNDS rounds
     const tops = spans.map((span) => span.children.map((el) => el.getBoundingClientRect().top - origin));
     const changes: Plan[] = [];
     let planned = 0;
@@ -249,6 +252,7 @@ function driftedAbove(article: HTMLElement, after: ReadonlySet<Element>, heights
     if (after.has(block)) continue;
     // Less only the padding passes added: the inline value also carries the theme's own (a `pre`'s).
     const inline = el.style.paddingBottom === '' ? 0 : parseFloat(el.style.paddingBottom) - (themePadding.get(el) ?? 0);
+    // scale: every remembered island, reads only, so one layout
     const now = el.getBoundingClientRect().height - inline;
     if (Math.abs(now - height) < SETTLED) continue;
     drifted.add(block);
@@ -400,6 +404,7 @@ function isBlock(el: HTMLElement): boolean {
  */
 function apply(plans: readonly Plan[], mine: Set<HTMLElement>, article?: HTMLElement): void {
   const side = (el: HTMLElement): 'padding-top' | 'padding-bottom' => (el === article ? 'padding-top' : 'padding-bottom');
+  // scale: every planned padding, all read before the first write: one style recalculation
   const current = plans.map(({ el }) => parseFloat(getComputedStyle(el).getPropertyValue(side(el))) || 0);
   plans.forEach(({ el, add }, i) => {
     if (!mine.has(el)) themePadding.set(el, current[i]!);

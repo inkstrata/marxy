@@ -8,18 +8,12 @@
 // 2. Source Mod+Z after an undo in Rendered added a byte (the editor's history outlived a change made outside it).
 // 3. A block edit across the bare LF or CRLF of a mixed-ending block rewrote the endings it did not touch.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { blockEditRange, parseMarkdown } from '../../../packages/core/src/index.ts';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PATH = '/c/p.md';
 /** Bytes from strings (UTF-8) and arrays (raw byte values). */
@@ -42,7 +36,7 @@ function named(text) {
 }
 
 async function withApp(bytes, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { [PATH]: bytes }, open: [PATH] });
@@ -168,7 +162,7 @@ test('Source: a save that makes a uniform file mixed, then Mod+Z, writes no byte
     await t.toRendered();
     for (let i = 0; i < 4 && (await t.page.evaluate(() => window.__marxyHandle.document().snapshot().canUndo)); i++) {
       await t.page.keyboard.press(`${t.mod}+z`);
-      await t.page.waitForTimeout(100);
+      await idle(t.page);
       assert.ok(states.has(hex(await t.buf())), 'Rendered undo is exact');
     }
     assert.equal(hex(await t.buf()), hex(orig), 'and reaches the original');
@@ -308,13 +302,13 @@ for (const [name, orig, prior] of [
          ed.view.dispatch({ changes: { from: at, insert: 'Q' }, selection: { anchor: at + 1 }, userEvent: 'input.type' });`,
         { mod: t.mod },
       );
-      await t.page.waitForTimeout(500);
+      await idle(t.page);
       assert.ok((await t.doc()).includes(0x51), `the keystroke was dropped: ${hex(await t.doc())}`);
       // The keystroke is in the editor and the store. The first save may already have written it (the fold takes it in
       // before the write); either way a second Mod+S leaves the disk holding it.
       assert.equal(hex(await t.buf()), hex(await t.doc()), 'the store holds it too');
       await t.page.keyboard.press(`${t.mod}+s`);
-      await t.page.waitForTimeout(500);
+      await idle(t.page);
       assert.equal(hex(await t.disk()), hex(await t.doc()), 'the disk is what the editor names');
       assert.ok((await t.disk()).includes(0x51), 'the save wrote the keystroke');
       // It was this pane's own keystroke, not another pane's change: nothing says the text was held apart.
@@ -421,7 +415,7 @@ for (const [name, orig] of [
       await t.page.keyboard.press(`${t.mod}+s`);
       await t.page.waitForFunction(() => window.__titles > 0, null, { timeout: 5000 });
       await t.page.keyboard.type('Q'); // after the fold, during the title refresh
-      await t.page.waitForTimeout(1500);
+      await elapsed(t.page, 1500);
       assert.equal(await t.writesTo(PATH), writes + 1, 'the save wrote the file');
       assert.equal(hex(await t.disk()), folded, 'the disk holds the text the save folded');
       assert.ok(Buffer.from(await t.doc()).toString('latin1').includes('ZQ'), 'the editor kept the key');

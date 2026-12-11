@@ -3,17 +3,12 @@
 // following the page, and a page that is thrown away left as it was set. Counted, not timed. WebKit, over the shipped
 // skeleton and the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { frames, openBrowser, quiet, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 400_000 }, fn);
-after(() => closeHarness());
 
 const sentence = (n) => `Sentence ${n} of the reader keeps a place on the page while paragraphs are set line by line and the rag is balanced.`;
 
@@ -83,7 +78,7 @@ async function openMarkdown(page, files, first) {
 }
 
 test('every block list the view patches equals one built whole, through colour, images, maths, chunks, a width change, a splice and typesetting passes', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const files = { '/r/long.md': mixed() };
@@ -123,17 +118,17 @@ test('every block list the view patches equals one built whole, through colour, 
         await page.evaluate(() => {
           window.__marxyHandle.panes().panes[0].view.scroller.scrollTop += 1400;
         });
-        await page.waitForTimeout(60);
+        await frames(page, 4);
       }
     };
     await scrollThrough();
-    await page.waitForTimeout(3000);
+    await quiet(page, { still: 60 });
     await page.setViewportSize({ width: 820, height: 900 });
     await scrollThrough();
-    await page.waitForTimeout(2000);
+    await quiet(page, { still: 60 });
     await page.setViewportSize({ width: 1400, height: 900 });
     await scrollThrough();
-    await page.waitForTimeout(2000);
+    await quiet(page, { still: 60 });
     await page.evaluate(async () => {
       const handle = window.__marxyHandle;
       const path = handle.currentPath();
@@ -144,7 +139,7 @@ test('every block list the view patches equals one built whole, through colour, 
       await new Promise((res) => setTimeout(res, 1500));
     });
     await scrollThrough();
-    await page.waitForTimeout(2000);
+    await quiet(page, { still: 60 });
     await page.evaluate(async () => {
       const view = window.__marxyHandle.panes().panes[0].view;
       await view.toggleMode();
@@ -152,10 +147,10 @@ test('every block list the view patches equals one built whole, through colour, 
       await view.toggleMode();
     });
     await scrollThrough();
-    await page.waitForTimeout(2000);
+    await quiet(page, { still: 60 });
     await page.evaluate(() => window.__marxyHandle.open('/r/ref.md'));
     await scrollThrough();
-    await page.waitForTimeout(3000);
+    await quiet(page, { still: 60 });
     const r = await page.evaluate(() => ({ mismatches: window.__mismatches, patched: window.__stats.patched, whole: window.__stats.whole }));
     console.log(`block list updates: ${r.patched} patched, ${r.whole} built whole, ${r.mismatches.length} mismatches`);
     assert.deepEqual(r.mismatches, [], 'a patched list differed from one built whole');
@@ -166,7 +161,7 @@ test('every block list the view patches equals one built whole, through colour, 
 });
 
 test('a block that grew with no report (a details opened, a block edited in place) keeps the list from being patched past it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const parts = Array.from({ length: 400 }, (_, n) => (n === 300 ? '![pic](./pic.svg)' : n % 30 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
@@ -194,7 +189,7 @@ test('a block that grew with no report (a details opened, a block edited in plac
 });
 
 test('the reading position is searched where the list stands, not in a copy of it, and follows the page moving under it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await openMarkdown(page, { '/r/long.md': markdown(300) }, '/r/long.md');
@@ -229,7 +224,7 @@ test('the reading position is searched where the list stands, not in a copy of i
 });
 
 test('opening another document leaves the paragraphs it replaces as they were set: no write inside them first', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await openMarkdown(page, { '/r/long.md': markdown(300), '/r/other.md': '# Other\n\nA short page.\n' }, '/r/long.md');

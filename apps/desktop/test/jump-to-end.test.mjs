@@ -10,23 +10,17 @@
 // machine (measured at 0.1 to 1.7 s; it was 4 to 19 s) and is printed. WebKit, over the shipped skeleton and the memory shell,
 // as diff-file.test.mjs runs.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { frames, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 400_000 }, fn);
-after(() => closeHarness());
 
 /** The longest the main thread may be held after the jump: generous (it was 4 to 19 s without the change). */
 const LONGEST_BLOCK_MS = 4000;
 
 async function withPage(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await fn(page);
@@ -198,9 +192,9 @@ test('a jump to the end and the reader scrolling up: the end is not held against
     await page.mouse.move(600, 400);
     for (let i = 0; i < 10; i++) {
       await page.mouse.wheel(0, -240);
-      await page.waitForTimeout(40);
+      await frames(page, 3);
     }
-    await page.waitForTimeout(1500);
+    await idle(page);
     await page.evaluate(() => window.__quiet());
     const after = await page.evaluate(() => ({ top: document.documentElement.scrollTop, distance: window.__ends().distance }));
     assert.ok(after.top < before - 1000, `scrolled from ${before} to ${after.top}`);

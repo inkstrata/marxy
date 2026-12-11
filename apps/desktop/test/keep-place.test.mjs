@@ -4,18 +4,13 @@
 // While the reader's own input drives the scroll nothing is compensated. WebKit, through startApp and
 // the memory shell on the Vite dev server, as test/progressive.test.mjs runs it.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { generateLarge } from '../../../scripts/perf-harness.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -144,7 +139,7 @@ const growByMarkers = (page) =>
   });
 
 test('a paragraph far above grows by markers: the block at the top of the screen stays within 1 px', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await deepAt1Mb(page, 0.5);
@@ -163,7 +158,7 @@ test('a paragraph far above grows by markers: the block at the top of the screen
 });
 
 test('a paragraph far above is re-set in idle time with a line more: the block at the top stays within 1 px', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await deepAt1Mb(page, 0.6);
@@ -188,14 +183,14 @@ test('a paragraph far above is re-set in idle time with a line more: the block a
 });
 
 test('opened deep, once the reader scrolls the chunks and idle passes above leave the reading block within 1 px', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page, { '/docs/small.md': b64(SMALL), '/docs/big.md': b64(BIG) }, ['/docs/small.md']);
     await page.evaluate((at) => window.__h.open('/docs/big.md', { at }), Math.floor(BIG.length * 0.8));
     // The reader takes over: the open's held position lets go, and the reading block is picked here.
     await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' })));
-    await page.waitForTimeout(400);
+    await elapsed(page, 400);
     const place = await pickPlace(page);
     assert.ok(place.index > 100, `block ${place.index}`);
     // Samples every frame until the document is whole and set, then the largest drift seen.
@@ -221,7 +216,7 @@ test('opened deep, once the reader scrolls the chunks and idle passes above leav
 });
 
 test('while the reader scrolls, a reflow above is not compensated; once they stop it is', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await deepAt1Mb(page, 0.5);

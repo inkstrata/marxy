@@ -5,17 +5,12 @@
 // memory shell on the Vite dev server, as test/progressive.test.mjs runs it. The bounds are generous (the bug was
 // 40 to 150 s; the fix is 1 to 7 s), and what is exact is what the page holds.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -53,7 +48,7 @@ const words = (size) => 'ab c de f gh i '.repeat(Math.ceil(size / 15)).slice(0, 
 
 /** Boots the app on one file; reports the main thread's longest stall from the first moment the file is asked for. */
 async function openLong(path, text) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const root = await base();
   await page.goto(`${root}app.html`);
@@ -168,7 +163,7 @@ for (const [path, build] of [
       if (await page.evaluate(() => window.__h.panes().focused.view.mode) !== 'rendered') await page.keyboard.press(`${modifier}+Digit1`);
       await page.waitForFunction(() => (document.getElementById('doc')?.textContent.length ?? 0) > 0, null, { timeout: 90_000, polling: 25 });
       await page.evaluate(() => window.__h.contentComplete());
-      await page.waitForTimeout(2000);
+      await elapsed(page, 2000);
       const shown = await page.evaluate(() => document.getElementById('doc').textContent);
       // Read sets a .json as a tree, which shows the key and the value, never the file's `{"blob":"`: the letters are the text.
       const body = path.endsWith('.json') ? letters(MB) : text;

@@ -8,6 +8,7 @@
 // A front matter with a line this reader does not understand is `unreadable` as a whole.
 import type { Document } from '../contracts/ast.ts';
 import { utf8Length } from '../util/count.ts';
+import { linesOf } from '../util/text.ts';
 
 export type Quoting = 'plain' | 'double' | 'single';
 export type FrontMatterFormat = 'yaml' | 'toml';
@@ -72,7 +73,7 @@ const blank = (t: string): boolean => t.trim() === '';
 const WS = /[ \t]/;
 
 function dedent(text: string): string {
-  const lines = text.split(/\r\n|\r|\n/);
+  const lines = linesOf(text);
   let min = Infinity;
   for (const l of lines) if (!blank(l)) min = Math.min(min, /^[ \t]*/.exec(l)![0].length);
   if (!Number.isFinite(min) || min === 0) return lines.join('\n');

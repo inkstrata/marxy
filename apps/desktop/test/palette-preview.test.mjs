@@ -7,17 +7,11 @@
 // transforms are previewed; a narrow palette has no column; the page under the palette does not move; and looking at
 // previews, then closing, changes no state and writes nothing.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 60_000 }, fn);
-after(() => closeHarness());
 
 const READ_CAP = 256 * 1024;
 const LARGE = 2 * 1024 * 1024;
@@ -68,7 +62,7 @@ const entries = [
 ];
 
 async function withPage(fn, { width = 1440 } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     // A wait that cannot be met fails in seconds, not at the suite's cap.
@@ -134,7 +128,7 @@ const selectedRow = (page) =>
 test('highlighting a file row for 200 ms shows its first forty lines, set as code; the keystroke itself reads and redraws nothing, and moves nothing', async () => {
   await withPage(async (page) => {
     await boot(page);
-    await page.waitForTimeout(400);
+    await idle(page);
     const before = await page.evaluate(() => document.querySelector('#doc h1').getBoundingClientRect().top);
     const mark = await callCount(page);
     await openPalette(page);
@@ -173,7 +167,7 @@ test('highlighting a file row for 200 ms shows its first forty lines, set as cod
 test('holding the arrow key over a list of files reads no file until the key is released', async () => {
   await withPage(async (page) => {
     await boot(page);
-    await page.waitForTimeout(400);
+    await idle(page);
     await openPalette(page, 'doc');
     await page.waitForFunction(() => document.querySelectorAll('#marxy-palette .marxy-palette-row[data-row-key$=":doc"]').length === 12);
     // Let the first row's own preview come and go.
@@ -190,7 +184,7 @@ test('holding the arrow key over a list of files reads no file until the key is 
     const last = await selectedRow(page);
     assert.match(last.key, /\.md:doc$/, 'the highlight stopped on a file row');
     await page.waitForFunction((from) => window.__marxyHandle.shell.calls.slice(from).some((c) => c.method === 'readHead'), mark, { timeout: 8000 });
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     const after_ = reads(await callsSince(page, mark));
     assert.equal(after_.length, 1, 'one read, once the key was released');
     assert.equal(`${after_[0].path}`, last.key.slice(0, last.key.lastIndexOf(':')), 'and it was of the row the highlight stopped on');
@@ -200,7 +194,7 @@ test('holding the arrow key over a list of files reads no file until the key is 
 test('a file preview reads at most readHead\'s 256 KB of the highlighted file and nothing else', async () => {
   await withPage(async (page) => {
     await boot(page);
-    await page.waitForTimeout(400);
+    await idle(page);
     await openPalette(page);
     // The first row, the open guide, is previewed once it has been highlighted for the pause; under load that pause
     // can pass before the query is typed, so its read is let land before the count starts.
@@ -208,7 +202,7 @@ test('a file preview reads at most readHead\'s 256 KB of the highlighted file an
     const mark = await callCount(page);
     await page.locator('#marxy-palette .marxy-palette-query').fill('long');
     await waitAside(page, 'A sentence that fills the page');
-    await page.waitForTimeout(400);
+    await elapsed(page, 400);
     const calls = await callsSince(page, mark);
     // Marxy's own data directory is not the reader's file: only the reader's documents (`/r/`) are in question.
     const touched = calls.filter((c) => c.path.startsWith('/r/') || c.method === 'readFile' || c.method === 'readDir');
@@ -221,12 +215,12 @@ test('a file preview reads at most readHead\'s 256 KB of the highlighted file an
 test('a file over the large-file limit says "Too large to preview" from the index and is not read', async () => {
   await withPage(async (page) => {
     await boot(page);
-    await page.waitForTimeout(400);
+    await idle(page);
     await openPalette(page);
     const mark = await callCount(page);
     await page.locator('#marxy-palette .marxy-palette-query').fill('huge.txt');
     await waitAside(page, 'Too large to preview');
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     assert.deepEqual(reads(await callsSince(page, mark)).filter((c) => c.path === '/r/big/huge.txt'), []);
     const col = await aside(page);
     assert.ok(col.includes('2.0 MB') || col.includes('MB'), `its size, from the index: ${col}`);
@@ -246,13 +240,13 @@ test('a preview of a Markdown file with a remote image fetches nothing and leave
     await boot(page);
     // The control: the page can be seen making a request, so a quiet list below means something.
     await page.evaluate(() => fetch('https://control.invalid/x').catch(() => {}));
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.ok(external.some((u) => u.includes('control.invalid')), 'the harness sees a request when one is made');
     external.length = 0;
     await openPalette(page);
     await page.locator('#marxy-palette .marxy-palette-query').fill('remote');
     await waitAside(page, 'Before');
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     assert.deepEqual(external, [], 'nothing left the machine');
     const requested = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /logo\.png|x\.png|pic\.png|away/.test(n)));
     assert.deepEqual(requested, [], 'no image was asked for, local or remote');
@@ -269,7 +263,7 @@ test('a preview of a Markdown file with a remote image fetches nothing and leave
 test('Go lists each document\'s Install heading with its document (this one first), shows the section, and Enter opens the document there; `@install` is this document only', async () => {
   await withPage(async (page) => {
     await boot(page, { open: '/r/docs/guide.md' });
-    await page.waitForTimeout(400);
+    await idle(page);
     await openPalette(page, 'install');
     await page.waitForFunction(() => [...document.querySelectorAll('#marxy-palette .marxy-palette-group')].find((g) => g.querySelector('.marxy-palette-section')?.textContent === 'Headings')?.querySelectorAll('.marxy-palette-row').length === 2);
     const rows = await page.evaluate(() =>
@@ -302,7 +296,7 @@ test('Go lists each document\'s Install heading with its document (this one firs
 test('a command shows its group and key; a transform shows its result on the first 1,400 characters of the document', async () => {
   await withPage(async (page) => {
     await boot(page, { open: '/r/notes/doc.md' });
-    await page.waitForTimeout(400);
+    await idle(page);
     await openPalette(page, '>find in this');
     await waitAside(page, 'Find in this pane');
     const cmd = await aside(page);
@@ -325,11 +319,11 @@ test('a narrow palette has no column and reads nothing', async () => {
   await withPage(
     async (page) => {
       await boot(page);
-      await page.waitForTimeout(400);
+      await idle(page);
       await openPalette(page);
       const mark = await callCount(page);
       await page.locator('#marxy-palette .marxy-palette-query').fill('lib.py');
-      await page.waitForTimeout(700);
+      await elapsed(page, 700);
       const col = await page.evaluate(() => {
         const el = document.querySelector('#marxy-palette .marxy-palette-aside');
         return { display: getComputedStyle(el).display, text: el.textContent };
@@ -344,7 +338,7 @@ test('a narrow palette has no column and reads nothing', async () => {
 test('looking at previews and closing the palette opens nothing, changes no state and writes nothing', async () => {
   await withPage(async (page) => {
     await boot(page, { open: '/r/docs/guide.md' });
-    await page.waitForTimeout(400);
+    await idle(page);
     const state = () => page.evaluate(() => ({ path: window.__marxyHandle.currentPath(), mru: window.__marxyHandle.palette.session.mru, history: window.__marxyHandle.palette.session.history }));
     const before = await state();
     const mark = await callCount(page);
@@ -352,7 +346,7 @@ test('looking at previews and closing the palette opens nothing, changes no stat
     await waitAside(page, 'Body');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('marxy-palette').open);
     assert.deepEqual(await state(), before);
@@ -366,7 +360,7 @@ test('looking at previews and closing the palette opens nothing, changes no stat
 test('a file named for credentials or keys is not read for a preview: a line says it may hold secrets', async () => {
   await withPage(async (page) => {
     await boot(page);
-    await page.waitForTimeout(400);
+    await idle(page);
     for (const [query, name] of [['prod.env', '/r/vault/prod.env'], ['server.pem', '/r/vault/server.pem']]) {
       const mark = await callCount(page);
       await openPalette(page, query);
