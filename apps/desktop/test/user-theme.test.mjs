@@ -113,7 +113,7 @@ test('config theme applies after first_text with #marxy-theme and keeps scroll p
   }
 });
 
-test('theme.css change re-applies within 200 ms', async () => {
+test('theme.css change re-applies within 1 s', async () => {
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });

@@ -256,7 +256,7 @@ test('6. a folder under the cursor previews as its files\' tiles', async () => {
   });
 });
 
-test('7. 2,000 entries as a sheet open and scroll with no block of the main thread over 400 ms', async () => {
+test('7. 2,000 entries as a sheet open and scroll with no block of the main thread over 1,500 ms', async () => {
   const icon = picture('tidemark-icon.png');
   const many = [];
   for (let i = 0; i < 2_000; i++) many.push(i % 5 < 3 ? [`big/p-${String(i).padStart(4, '0')}.png`, icon] : [`big/t-${String(i).padStart(4, '0')}.md`, `# Page ${i}\n\nA line.\n`]);
@@ -289,7 +289,7 @@ test('7. 2,000 entries as a sheet open and scroll with no block of the main thre
       window.__gaps.on = false;
       return window.__gaps.max;
     });
-    // A hosted runner holds a block 600 ms; the fault this guards held the page for seconds.
+    // A hosted runner holds a block about 600 ms; the limit leaves room for that and still catches a block of seconds.
     holdBudget(assert, 'archive sheet longest main-thread block', max, 1500);
     assert.ok((await page.$$eval('.marxy-arch-tile .marxy-embed', (e) => e.length)) <= 48);
   });
