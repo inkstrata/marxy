@@ -235,3 +235,8 @@ into the existing cause row B49, rewritten and resized to M. Five cause rows: B8
   closed. The Rust readers on zero-byte and tiny files (`tables/sqlite.rs`, `font/mod.rs`, media facts; VWR, EMP): closed.
   MIME parsing of ordinary and empty mail (VWR, EMP): closed, apart from B103. Back, Forward and reopen over the text kinds
   (PLC, and hunt 07 HIS): closed in the browser; the restart and layout restore go to the real window (WIN).
+
+**Late note on PGS-01.** Its verdict says the control step timed out. The verifier's background rerun finished after the
+verdict was written, and the control passed (`probes/PGS/pgs01.verify.out`): with no change to the file while the field
+was open, the same typing saved the note. The only difference in the failing run is the line inserted while the field
+was open, so the proof holds.
