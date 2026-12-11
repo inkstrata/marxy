@@ -722,6 +722,7 @@ test('find open while a hidden run is clicked open counts the lines it shows, in
     await run.scrollIntoViewIfNeeded();
     await run.click();
     await page.evaluate(() => window.scrollTo(0, 0));
+    await page.focus('.marxy-find-input');
     await page.keyboard.press(`${key}+KeyA`);
     await page.keyboard.type('zeta');
     // The truth is the page's own text now: what a walk of the DOM reads, which the reveal changed.
