@@ -1,0 +1,5 @@
+foo/bar{#foo}/foo    ["foo","foo","foo-1"]
+a{#b}/B              ["b","b"]
+x{#s}/x{#s}          ["s","s"]
+escaped \{#x}        ["x"]
+{#Top}               ["Top","top"]

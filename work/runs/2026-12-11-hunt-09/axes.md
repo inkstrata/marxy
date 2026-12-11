@@ -71,7 +71,7 @@ files, `tables.ts` codes, state files, place keeping in the browser. Hunt 08's w
 - Model: sonnet
 
 ### TRF · the transforms against their promises
-- Round:
+- Round: 2
 - Type: spec
 - Source: `docs/using-marxy.md` "Transforms" (they keep line endings and BOM; those that leave code alone do so for code, maths and front matter; each row says how many lines it would change; apply as one undo step, chain, open as a new document); one finding site ever in `packages/core/src/transforms`, none in `src/transform`
 - Lens: Assume some of the fifty transforms break the doc's promises. Run each, through the core registry first (cheap and exact) and then through the sheet, on a small Markdown file holding front matter, a fenced block, inline code, inline and display maths, CRLF and CR endings and a BOM, on the whole file and on a selection that starts and ends mid-line. Find a transform that changes code, maths or front matter it says it leaves, changes a line ending or the BOM, reports a line count other than the lines its patch changes, or changes text outside the selection; also a chain whose second step reads the first step's input. Leave out L35.
@@ -79,7 +79,7 @@ files, `tables.ts` codes, state files, place keeping in the browser. Hunt 08's w
 - Model: sonnet
 
 ### SCL · what #909 and #915 rewrote, and find and select all on every page kind
-- Round:
+- Round: 2
 - Type: domain
 - Source: the standard axis, `git log --stat 6fa943bb..origin/main` (#909: 20 files in render, view and viewers; #915: find, crumbs, spine, tab row, typeset; #912: `scale/class.ts`, unused; #913: test waits only); hunt-08 NBR's half that ASK did not read (#861: select all copies the whole file, and find counts again after KaTeX and the code pass)
 - Lens: Assume a loop that #909 or #915 bounded, batched or rewrote changed what it does: `measureBoxes` and `columnsOf` in wide tables (only the first 9 rows, RTL), `holdWidths` in reading rows, `slideNumbers` keyed by start (two slides at one start), the task box found only under the nearest `li, ul, ol` (a click beside a nested task, a task in a table), and the crumb widths read once. Separately, assume #861 holds only for the Markdown page: run find's count and stepping, and Select all then Copy, on the lines, rows, PDF, book and office pages and after diagrams draw. Find a changed result, a count that is off, or a copy that holds less than the file.
@@ -87,7 +87,7 @@ files, `tables.ts` codes, state files, place keeping in the browser. Hunt 08's w
 - Model: sonnet
 
 ### LOC · a line, column or byte the app names to the reader
-- Round:
+- Round: 2
 - Type: invariant
 - Source: hunt-08 POS (waiting, never run); UND-02 (plausible: the Shift_JIS byte readout after an edit); EMP-05 (a one-line JSON, XML or notebook blamed at "line 2"); the frame's promise "the caret's line, column and byte" and the status title's "offsets are the file's bytes"
 - Lens: Assume a line, column or byte the app shows is counted on the wrong text. Check Source's frame (line, column, byte), a reading's failure line (JSON, XML, YAML, TOML, notebook, CSV), `:N` and the Line's go rows, a verb bar address (`notes.md:12–18`, `@0x1F00`), and the Metadata panel's counts. Use files with a BOM, CRLF, CR only, astral characters and tabs, a missing or doubled final newline, and UTF-16 or Latin-1, before and after one unsaved edit. Leave out UND-02 itself and the kept reading place (closed by hunt 08 PLC).
@@ -95,7 +95,7 @@ files, `tables.ts` codes, state files, place keeping in the browser. Hunt 08's w
 - Model: sonnet
 
 ### IDX · what the Line and the Search panel search, and what they skip
-- Round:
+- Round: 2
 - Type: spec
 - Source: `docs/using-marxy.md` "The Line", "What it searches" (`.gitignore` and `.ignore` honoured, `node_modules`, `target` and `.git` skipped, credential files such as `.env` and `.npmrc` skipped by `#`, stops after 1 GB, 15 s or 100,000 files with the counts said, the Search panel leaves out files over 4 MB and says how many), "Kinds" (kind words and `.ext` narrow; `md` keeps `md-guide.txt`); no finding site ever in `src/index`
 - Lens: Assume the search scope and its skip rules break the doc's promises. Build a place with nested `.gitignore` and `.ignore` (negations, a directory pattern, a rule in a subfolder), `node_modules` and `target` at depth, credential files by each name the registry lists, a binary named `.txt` and a 5 MB file. Then run `#`, the Search panel and the Line with kind words, plurals and `.ext`. Find an ignored or credential file searched or listed, a skipped file not counted in the notice, a kind word that narrows wrongly, and an index that misses a heading after a tree-watch patch.
@@ -103,7 +103,7 @@ files, `tables.ts` codes, state files, place keeping in the browser. Hunt 08's w
 - Model: sonnet
 
 ### WRD · numbers turned into words outside the sheet
-- Round:
+- Round: 2
 - Type: pattern
 - Source: hunt-08 UNT (waiting, never run); VWR-05 ("1 min 60 s"), VWR-06 ("1024.0 KB"), EMP-02 ("1 bytes"), all three confirmed (B104, B108): a unit chosen before rounding, a plural with no singular
 - Lens: Assume other helpers that turn a number into words round after choosing the unit or the form, or pluralise "1". Search with `rg -n "toFixed\(|>= 1024|bytes\`|\$\{n\} \w+s\b"`. For every size, length, count, percent, rate and relative-time helper (cards, Metadata, the status line, archive and PDF strips, Versions times, the Line, notices), feed it its boundaries: 0, 1, a value a hair under each unit, 99.95 %, a negative and a huge value. Leave out the three findings above.

@@ -7,3 +7,9 @@
 
 **Base.** `origin/main` at 07294f2f. Hunt 08 (#914) and B110 (#916) were still open pull requests when this hunt started, so
 their findings and rows are copied into `known/` and every catcher and verifier treats them as known.
+
+## Round 1
+
+Six axes (PAG, VRB, TXT, HID, CPY, SAN): 48 findings. SAN found no script, request or file past the boundaries.
+Round 2 takes the next five by rank (TRF, SCL, LOC, IDX, WRD). WIN is left out of this hunt: its lens needs the real
+WebView2 window (`check:tauri`), which catchers may not run.

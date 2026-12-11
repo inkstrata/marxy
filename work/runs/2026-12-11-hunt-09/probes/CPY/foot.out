@@ -1,0 +1,24 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/CPY/foot.mjs"
+{
+ "tops": [
+  "h1:0-3",
+  "p:5-28",
+  "h2:30-37",
+  "p:39-49",
+  "li:51-68",
+  "li:69-87"
+ ],
+ "html": "<h1>T</h1>\n<p>Claim<sup><a href=\"#marxy-fn-1\">1</a></sup> and more<sup><a href=\"#marxy-fn-2\">2</a></sup>.</p>\n<h2>Next</h2>\n<p>Tail para.</p>\n<li><p>First note.</p><a href=\"#marxy-fnref-1\">↩</a></li>\n<li><p>Second note.</p><a href=\"#marxy-fnref-2\">↩</a></li>",
+ "text": "T\nClaim1 and more2.\nNext\nTail para.\n\n\nFirst note.↩\nSecond note.↩\n",
+ "articleKids": [
+  "h1.",
+  "p.",
+  "h2.",
+  "p.",
+  "hr.",
+  "ol.marxy-footnotes",
+  "aside.marxy-note-margin",
+  "aside.marxy-note-margin"
+ ]
+}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0843
