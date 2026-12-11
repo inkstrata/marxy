@@ -46,6 +46,7 @@ async function install(page) {
       return article.getBoundingClientRect().top - (scroller === document.documentElement ? 0 : scroller.getBoundingClientRect().top) + scroller.scrollTop;
     };
     /** The table against the page: each mounted record's top, in grid units from the first record's. */
+    const { unitsOf } = await import('/src/view/mounted-set.ts');
     window.__tableDiff = () => {
       const set = view().mountedSet();
       const table = set.table();
@@ -63,9 +64,9 @@ async function install(page) {
       const zero = top(first.get(Math.min(...first.keys())));
       for (const [i, el] of first) {
         if (el.getClientRects().length === 0) continue;
-        // Within a unit: a record's height is a difference of rounded tops, measured when it last reported, so a
-        // shift by part of a unit since can round the records below it either way, never by more than one.
-        const want = Math.round((top(el) - zero) / unit);
+        // Within a unit: a record's height is a difference of tops counted in units when it last reported, so a shift
+        // by part of a unit since can count the records below it either way, never by more than one.
+        const want = unitsOf(top(el) - zero, unit);
         if (Math.abs(table.topUnits(i) - want) > 1) {
           out.push(`record ${i} (${el.tagName}): table ${table.topUnits(i)}, page ${want}`);
           if (out.length === 1) {

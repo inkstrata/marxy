@@ -121,10 +121,10 @@ const MAX_FIXES = 32;
 /**
  * Brings the model's heights up to date with the page, for the records `0..last` that are in it.
  *
- * `topAt(i)` is the real top of record `i` in grid units, rounded, from the first record's top: for a record with
+ * `topAt(i)` is the real top of record `i` in whole grid units, from the first record's top: for a record with
  * nothing drawn it is the next drawn record's, and `topAt(last + 1)` is where the last record ends. Each record's height
- * is set to `topAt(i + 1) - topAt(i)`: a difference of rounded tops, so the heights above any record add up to its
- * rounded top exactly and no rounding piles up down a long page. A height set moves every record after it with no work
+ * is set to `topAt(i + 1) - topAt(i)`: a difference of whole-unit tops, so the heights above any record add up to its
+ * top in units exactly and no rounding piles up down a long page. A height set moves every record after it with no work
  * of its own (the model's prefix sums).
  *
  * `dirty` are the records reported changed (a size report, a block that came in): measured first. Then the end is

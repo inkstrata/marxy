@@ -121,7 +121,7 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   keeps its estimate. A child with no byte range (a note in the margin) has no record.
 - **Measured by notification.** A ResizeObserver over the mounted blocks reports the ones that changed size once a
   frame, after layout, so reading tops in its callback forces nothing. A reported record's height is the difference of
-  its top and the next record's, each rounded to grid units, so the heights above any record add up to its rounded top
+  its top and the next record's, each counted in whole grid units (from a quarter line below, since the grid puts tops on whole and half lines), so the heights above any record add up to its rounded top
   and no rounding piles up; the records below move with the prefix sums, with no loop over them. A margin that changed
   with no block changing size is found from the end of the page by halving. A record that draws nothing (a link
   definition) is 0 tall. While the article is hidden (Source, a hidden tab) nothing is measured, and the table keeps the
