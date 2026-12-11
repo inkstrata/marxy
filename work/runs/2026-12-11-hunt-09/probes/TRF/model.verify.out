@@ -1,0 +1,7 @@
+lf dedupe-lines c 3 d -3 marked [2,4,5]
+crlf dedupe-lines c 3 d -3 marked [2,4,5]
+cr dedupe-lines c 1 d -3 marked [0]
+tabs plain "    x\n    x\n"
+tabs bom   "﻿   x\n    x\n"
+tabs bom mid-line "﻿ab x\n" "ab  x\n"
+mixed collapse undefined undefined

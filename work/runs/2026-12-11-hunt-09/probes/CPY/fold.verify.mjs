@@ -15,7 +15,8 @@ export default async ({ boot, open, plantText }) => {
   await page.mouse.move(a.x + 2, a.y + 5); await page.mouse.down();
   await page.mouse.move(z.x + 40, z.y + 8, { steps: 8 }); await page.mouse.up();
   console.log('native selection', JSON.stringify(await page.evaluate(() => getSelection().toString())));
-  const before = await page.evaluate(() => window.__marxyHandle.shell.calls.length);
+  const keys = await page.evaluate(() => Object.keys(window).filter((k) => /marxy/i.test(k))); console.log(keys.join(','));
+  const before = 0;
   await page.keyboard.press('Control+c');
   await page.waitForTimeout(800);
   const out = await page.evaluate((n) => window.__marxyHandle.shell.calls.slice(n).map((c) => ({ m: c.method, a: JSON.stringify(c.args, (k, v) => (v instanceof Uint8Array ? new TextDecoder().decode(v) : v)).slice(0, 600) })), before);

@@ -1,3 +1,4 @@
-$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/HID/bigfrag2.mjs"
-{"title":"big.md — Marxy","text":"Lines 41957 Words that fill a line of text so the file is big enough to be read as lines. Words that fill a line of text so the file is big enough to be read as lines. Words that fill a line of text so the file is big enough to be read as lines. 41958 41959 Words that fill a line of text so the file is big enough to be read as lines. Words that fill a line of text so the file is big enough to be read as lines. Words that fill a line of text so the file is big enough to be read as lines. 41960 41961 Words that fill a line of text so the file is big enough to be read as lines. Words that fill a line of text so the file is big enough to be read as lines. Words that fill a line of text so the fi","cls":292}
-0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0843
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/HID/bigfrag.mjs"
+size 5664024
+{"vis":[],"first":["Lines","","41957","Words that fill a line of text"],"text":"LinesThis Markdown file is 5.4 MB in 48,","top":0,"lines":0,"hasId":false,"title":"big.md — Marxy"}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0902

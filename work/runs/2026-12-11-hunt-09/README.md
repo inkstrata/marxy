@@ -13,3 +13,7 @@ their findings and rows are copied into `known/` and every catcher and verifier 
 Six axes (PAG, VRB, TXT, HID, CPY, SAN): 48 findings. SAN found no script, request or file past the boundaries.
 Round 2 takes the next five by rank (TRF, SCL, LOC, IDX, WRD). WIN is left out of this hunt: its lens needs the real
 WebView2 window (`check:tauri`), which catchers may not run.
+
+**Incident.** Verifier F cleared a hung probe with `taskkill` on `python.exe`, which killed every Python process on the
+machine, including the hub's Apple TV remote service. The orchestrator restarted it (its scheduled task, then a 200 from
+its port). Later briefs say: stop only a process you started, by its PID.

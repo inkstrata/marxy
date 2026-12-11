@@ -8,17 +8,12 @@ export default async ({ boot, open }) => {
     try {
       await T(open(page, '/demo/' + f), 15000, 'open');
       await page.waitForTimeout(1500);
-      const n0 = await page.evaluate(() => window.marxy.handle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').length);
+      const n0 = await page.evaluate(() => window.marxy.handle.shell.pasteboardNativeWrites);
       await page.mouse.click(720, 450).catch(() => {});
       await page.keyboard.press(`${mod}+KeyA`);
       await page.keyboard.press(`${mod}+KeyC`);
       await page.waitForTimeout(1000);
-      const got = await page.evaluate((n0) => {
-        const w = window.marxy.handle.shell.calls.filter((c) => c.method === 'clipboardWriteItem');
-        if (w.length <= n0) return null;
-        const plain = w[w.length - 1].args[0].find((r) => /plain/.test(r.type));
-        return new TextDecoder().decode(plain.bytes);
-      }, n0);
+      const got = await page.evaluate((n0) => { const sh = window.marxy.handle.shell; if (sh.pasteboardNativeWrites <= n0) return null; const it = sh.lastPasteboardWrite; const k = Object.keys(it).find((t) => /plain|text/i.test(t)); return new TextDecoder().decode(it[k]); }, n0);
       let src = null; try { src = readFileSync('D:/Dev/marxy-wt/hunt-09/fixtures/demo/' + f, 'utf8'); } catch {}
       const words = (s) => (s.match(/[A-Za-z0-9]{3,}/g) ?? []).length;
       console.log(f.padEnd(40), 'copied', got === null ? 'NONE' : got.length + ' w=' + words(got), src && !/\x00/.test(src.slice(0,500)) ? 'src ' + src.length + ' w=' + words(src) : '');

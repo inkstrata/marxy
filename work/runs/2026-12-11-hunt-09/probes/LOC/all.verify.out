@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LOC/all.verify.mjs"
+LOC-03 BE file bytes 30 {"r":"Ln 1, Col 1 · byte 2","size":"14 bytes","selected":null}
+LOC-04 after typing QQ, end of file (expect byte 34) {"r":"Ln 4, Col 1 · byte 30","size":"16 bytes","selected":null}
+LOC-02 mixed :3 {"r":"Ln 2, Col 3 · byte 4","size":"11 bytes","selected":null}
+LOC-02 mixed :4 {"r":"Ln 3, Col 1 · byte 7","size":"11 bytes","selected":null}
+LOC-02 mixed :5 {"r":"Ln 4, Col 1 · byte 9","size":"11 bytes","selected":null}
+LOC-06 marks ["U+200B ZERO WIDTH SPACE at 1:4"]
+LOC-06 caret before U+200B {"r":"Ln 1, Col 3 · byte 5","size":"10 bytes","selected":null}
+LOC-08 {"r":"Ln 2, Col 1 · byte 4","size":"20 bytes","selected":null}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0902

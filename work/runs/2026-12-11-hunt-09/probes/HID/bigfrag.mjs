@@ -13,7 +13,7 @@ export default async ({ boot, open, plantText }) => {
   await page.waitForTimeout(3000);
   console.log(JSON.stringify(await t(page.evaluate(() => {
     const d = document.getElementById('doc');
-    const sc = d.closest('[data-marxy-scroller]') ?? document.scrollingElement;
-    return { text: d.textContent.slice(0, 40), top: sc.scrollTop, lines: d.querySelectorAll('[data-marxy-line],.marxy-line').length, hasId: !!d.querySelector('#target'), title: document.title };
+    const vis = [...d.querySelectorAll("*")].filter((e) => e.children.length === 0 && /Target|here$/.test(e.textContent) && e.getBoundingClientRect().top > 0 && e.getBoundingClientRect().top < innerHeight).map((e) => e.textContent.slice(0, 30)); const sc = document.scrollingElement;
+    return { vis, first: [...d.querySelectorAll("*")].filter((e) => e.children.length === 0 && e.getBoundingClientRect().top > 0).slice(0, 4).map((e) => e.textContent.slice(0, 30)), text: d.textContent.slice(0, 40), top: sc.scrollTop, lines: d.querySelectorAll('[data-marxy-line],.marxy-line').length, hasId: !!d.querySelector('#target'), title: document.title };
   }))));
 };

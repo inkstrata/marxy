@@ -804,3 +804,25 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probe probes/LOC/range.mjs (output probes/LOC/range.out): after Enter in Source the readout is "Ln 2, Col 1 · byte 3" and the selection fact is empty
 - Confidence: high
 - Found by: catcher LOC, 2026-12-11
+
+### SCL-01 · Select all then Copy on a PDF, Word, deck, spreadsheet or mail page copies the Places panel's text, and a mail's own body is not in it
+- Severity: S2 wrong output
+- Domain: selection, viewers
+- Where: apps/desktop/src/selection/copy-text.ts:81 (the select-all path is built for the Markdown article only); apps/desktop/src/viewers/office.ts and the PDF, mail pages (no Select all of their own; the key falls to the browser's)
+- Repro: open fixtures/demo/documents/harbour-survey-2026.docx (also tide-gauge-upgrade.pptx, sheets/tide-log-2026.xlsx, reading/the-case-for-ragged-lines.pdf, mail/low-water-notice.eml) with the Places panel open; Mod+A then Mod+C; read the clipboard
+- Expected: the file's text, as the Markdown page gives (docs/using-marxy.md "Select all then Copy ... copies the whole document")
+- Actual: the clipboard starts with the rail's text ("Aa", "Places", "Filter files and folders by name ▾", "26 prose · 5 code · 18 data ...") and then the page. On the .eml page the copy holds that chrome plus the header facts and attachment list, but none of the message's body text (sandboxed body). Marxy's own copy path is not used (pasteboardNativeWrites stays 0), so it is the browser's select all of the whole body. On a Markdown page the same keys copy only the document.
+- Evidence: probe probes/SCL/viewers.mjs (output probes/SCL/viewers.out) and probes/SCL/v2.mjs (v2.out): clip lengths 1509 (pdf), 2592 (docx), 1603 (pptx), 1787 (xlsx), 1492 (eml), each beginning "\r\n\r\n\r\n\r\nAa\r\n\r\nPlaces\r\n\r\nFilter files and folders"; the .html page (827 chars) is clean. The Markdown page: Marxy's copy of 2128 chars, no chrome. Headless Chromium over the memory shell; the real window not driven.
+- Confidence: high
+- Found by: catcher SCL, 2026-12-11
+
+### SCL-02 · Find on a spreadsheet, mail, HTML, database or archive page says "0 of 0" for words plainly on the page
+- Severity: S3 wrong result
+- Domain: find, viewers
+- Where: apps/desktop/src/viewers/types.ts:67 (`find?` is optional; sheet.ts, mail.ts, html-page.ts, sqlite.ts, archive.ts define none); apps/desktop/src/find/view.ts:362 (the count line then reads "0 of 0")
+- Repro: open fixtures/demo/sheets/tide-log-2026.xlsx, mail/low-water-notice.eml (find "Office"), site/harbour-notice.html (find "harbour"), data/gauges.sqlite (find "columns"), archives/vendor-drop.zip (find "scale"); Mod+F, type the word that is on screen
+- Expected: a count and stepping as on a PDF or Word page, or a plain statement that this page cannot be searched
+- Actual: the field opens, types, and answers "0 of 0" for a word read straight off the page (the mail and HTML bodies sit in an iframe; the sheet and database pages are grids/cards with no find). A reader concludes the word is not in the file. docs/using-marxy.md names only Markdown and PDF for Mod+F.
+- Evidence: probe probes/SCL/zero.mjs (output zero.out): every one of the five answers `0 of 0`; html.mjs: "the" on the HTML page, 0 of 0, Enter does nothing. By contrast docx, pptx, PDF, notebook, text, CSV and log pages count (probes/SCL/find.out). Not a regression of #909/#915 as far as read; it is the page kinds #861 does not reach.
+- Confidence: high
+- Found by: catcher SCL, 2026-12-11
