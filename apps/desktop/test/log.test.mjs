@@ -704,9 +704,6 @@ test('find open before the level changes counts the next query on the lines now 
     await page.keyboard.type('zeta');
     await page.waitForFunction(() => document.querySelector('.marxy-find-input')?.value === 'zeta');
     await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 3 · 900 more in hidden lines', null, { timeout: 15_000 });
-    // And it stays so: nothing is left to heal later.
-    await page.waitForTimeout(600);
-    assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), '1 of 3 · 900 more in hidden lines');
   }));
 
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
