@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 10:30 PT. Week of 2026-12-04.
+Updated Dec 11, 11:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #934 refactor(core): split readRtf into a scanner, handlers, a text pipeline and a block assembler
 - #935 refactor(open): split createOpenPath into modules over one shared state
 - #937 feat(find): find matches a per-block rendered-text cache
 - #942 perf(view): a Markdown page builds its whole block list only when the table cannot answer
@@ -121,11 +122,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 29h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 1h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 82% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
