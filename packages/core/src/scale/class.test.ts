@@ -73,3 +73,39 @@ test('a notice is said once for a document, again only for a higher class or a n
   assert.equal(once.take('d.md', huge, []), null, 'nothing turned down, nothing said, and nothing recorded');
   assert.notEqual(once.take('d.md', huge, ['colour']), null);
 });
+
+test('a file of 5,000 bytes in two lines is not a long-line file; the size guard holds', () => {
+  assert.equal(hasLongLine({ bytes: 5_000, lines: 2, longestLine: 2_500 }), false);
+  assert.equal(hasLongLine({ bytes: 10_001, lines: 2, longestLine: 5_001 }), true);
+});
+
+test('a heavy file that gains a long line is told again, in a sentence that names the line', () => {
+  const once = scaleNoticeOnce();
+  const heavy = rec({ bytes: 2 * 1024 * 1024 });
+  const heavyLong = rec({ bytes: 2 * 1024 * 1024, longestLine: 50_000 });
+  const first = once.take('a', heavy, ['colour']);
+  const second = once.take('a', heavyLong, ['colour']);
+  assert.notEqual(second, null);
+  assert.notEqual(second, first);
+  assert.match(second!, /heavy file \(2\.0 MB\) with a very long line \(50,000 bytes\)/);
+  assert.equal(once.take('a', heavyLong, ['colour']), null, 'and once');
+});
+
+test('huge, then heavy with a long line, does not announce huge twice, and the long line stays said', () => {
+  const once = scaleNoticeOnce();
+  const huge = rec({ bytes: 6 * 1024 * 1024 });
+  const heavyLong = rec({ bytes: 2 * 1024 * 1024, longestLine: 50_000 });
+  assert.notEqual(once.take('a', huge, ['colour']), null);
+  assert.notEqual(once.take('a', heavyLong, ['colour']), null, 'the long line is news');
+  assert.equal(once.take('a', huge, ['colour']), null, 'huge was said, and the class was not lowered by the step between');
+  assert.equal(once.take('a', heavyLong, ['colour']), null, 'the long line was said and stays said');
+});
+
+test('the long line stays said when a higher class is announced after it', () => {
+  const once = scaleNoticeOnce();
+  const heavyLong = rec({ bytes: 2 * 1024 * 1024, longestLine: 50_000 });
+  const huge = rec({ bytes: 6 * 1024 * 1024 });
+  assert.notEqual(once.take('a', heavyLong, ['colour']), null);
+  assert.notEqual(once.take('a', huge, ['colour']), null);
+  assert.equal(once.take('a', heavyLong, ['colour']), null);
+});
