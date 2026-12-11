@@ -5,7 +5,7 @@
 // the codec (asked first, then told by the player's error), the page is a card of the facts with the way out, and the head
 // says "Facts only · cannot play here" in grey, as a tier. Source is the hex view.
 import { accountElement } from '../frame/account.ts';
-import { extensionOf } from '@marxy/core/src/viewer/bytes.ts';
+import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import {
   DECODE_BYTES_MAX,
   DECODE_SECONDS_MAX,
