@@ -62,16 +62,25 @@ export function followLines(notes: readonly Note[], before: readonly string[] | 
     let tail = 0;
     while (tail < before.length - head && tail < after.length - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
     const changed = { head, oldEnd: before.length - tail, newEnd: after.length - tail };
-    out = notes.map((n) => followOne(n, changed, before, after));
+    const taken = new Set<number>();
+    out = notes.map((n) => followOne(n, changed, before, after, taken));
   }
   return out.every((n, i) => n === notes[i]) ? notes : out;
 }
 
-/** The line of `after` in [from, to) that reads `key`, the one nearest `near`; -1 when none does. */
-function nearestKey(after: readonly string[], key: string, from: number, to: number, near: number): number {
+/**
+ * The line of `after` in [from, to) that reads `key`, the one nearest `near`, a line not yet `taken` by a twin first; -1 when
+ * none does.
+ */
+function nearestKey(after: readonly string[], key: string, from: number, to: number, near: number, taken?: ReadonlySet<number>): number {
   let best = -1;
-  for (let i = from; i < to; i++) if (after[i] === key && (best < 0 || Math.abs(i - near) < Math.abs(best - near))) best = i;
-  return best;
+  let free = -1;
+  for (let i = from; i < to; i++) {
+    if (after[i] !== key) continue;
+    if (best < 0 || Math.abs(i - near) < Math.abs(best - near)) best = i;
+    if (!taken?.has(i) && (free < 0 || Math.abs(i - near) < Math.abs(free - near))) free = i;
+  }
+  return free >= 0 ? free : best;
 }
 
 /**
@@ -80,14 +89,17 @@ function nearestKey(after: readonly string[], key: string, from: number, to: num
  * again when the key comes back among the changed lines (an undo, an outside change and back). A note whose line is among
  * those changed follows its key to where that line went (a reorder), and only a line edited in place takes its new text as key.
  */
-function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number; readonly newEnd: number }, before: readonly string[], after: readonly string[]): Note {
+function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number; readonly newEnd: number }, before: readonly string[], after: readonly string[], taken: Set<number>): Note {
   if (n.address !== undefined) return n;
   const span = n.l1 - n.l0;
   const orphan = before[n.l0] !== n.key;
   // A blank key matches any blank line, however far: such an orphan waits where it is.
   if (orphan) {
-    const at = n.key === '' ? -1 : nearestKey(after, n.key, c.head, c.newEnd, n.l0);
-    if (at >= 0) return { ...n, l0: at, l1: Math.min(at + span, after.length) };
+    const at = n.key === '' ? -1 : nearestKey(after, n.key, c.head, c.newEnd, n.l0, taken);
+    if (at >= 0) {
+      taken.add(at);
+      return { ...n, l0: at, l1: Math.min(at + span, after.length) };
+    }
   } else if (n.l1 <= c.head) return n;
   const delta = c.newEnd - c.oldEnd;
   const last = Math.max(0, after.length - 1);
@@ -95,9 +107,14 @@ function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number;
   if (orphan && n.l1 <= c.head) return n;
   let l0 = n.l0;
   let key = n.key;
+  let moved = false;
   if (n.l0 >= c.head) {
-    const at = nearestKey(after, n.key, c.head, c.newEnd, n.l0);
-    if (at >= 0) l0 = at;
+    const at = nearestKey(after, n.key, c.head, c.newEnd, n.l0, taken);
+    if (at >= 0) {
+      l0 = at;
+      moved = at !== n.l0;
+      if (moved) taken.add(at);
+    }
     else if (c.newEnd === c.head) l0 = Math.max(0, Math.min(n.l0, c.head - 1, last));
     else {
       // Edited in place, split or replaced: it stays on the nearest line and takes that line's text, unless it was already waiting.
@@ -105,7 +122,8 @@ function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number;
       if (!orphan) key = after[l0] ?? '';
     }
   }
-  const end = n.l1 >= c.oldEnd ? n.l1 + delta : Math.min(span + l0, c.newEnd);
+  // A note that moved by its key keeps its own span; one that stayed grows or shrinks with the change.
+  const end = moved ? l0 + span : n.l1 >= c.oldEnd ? n.l1 + delta : Math.min(span + l0, c.newEnd);
   const l1 = Math.max(l0 + 1, Math.min(end, after.length));
   return l0 === n.l0 && l1 === n.l1 && key === n.key ? n : { ...n, l0, l1, key };
 }

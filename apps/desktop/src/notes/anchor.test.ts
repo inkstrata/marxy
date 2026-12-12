@@ -100,6 +100,23 @@ test('followLines: a same-length reorder moves a note with its line instead of r
   assert.deepEqual(edited[0], note(1, 2, 'y'), 'a line edited in place still takes its new text');
 });
 
+test('followLines: a reorder keeps each moved note on its own lines, whatever sits at the end of the change', () => {
+  const swap = followLines([note(1, 2, 'a'), note(2, 3, 'b')], ['p', 'a', 'b', 'q'], ['p', 'b', 'a', 'q']);
+  assert.deepEqual(swap.map((n) => [n.l0, n.l1]), [[2, 3], [1, 2]], 'a two-line swap');
+  const before = ['# One', 'x', '# Two', 'y', 'z'];
+  const moved = followLines([note(2, 5, '# Two')], before, ['# Two', 'y', 'z', '# One', 'x']);
+  assert.deepEqual([moved[0]!.l0, moved[0]!.l1], [0, 3], 'a section move');
+  const last = followLines([note(3, 4, 'd')], ['a', 'b', 'c', 'd'], ['d', 'a', 'b', 'c']);
+  assert.deepEqual([last[0]!.l0, last[0]!.l1], [0, 1], 'the last line moved up');
+});
+
+test('followLines: undoing the delete of two identical noted lines puts each note on its own line', () => {
+  const t0 = ['x', '}', '}', 'y'];
+  const gone = followLines([note(1, 2, '}', 'one'), note(2, 3, '}', 'two')], t0, ['x', 'y']);
+  const back = followLines(gone, ['x', 'y'], t0);
+  assert.deepEqual(back.map((n) => [n.l0, n.text]), [[1, 'one'], [2, 'two']]);
+});
+
 test('putNote: writing one of several notes stacked on a line leaves the others', () => {
   const a = note(3, 4, 'b', 'one');
   const b = note(3, 4, 'c', 'two');
