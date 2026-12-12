@@ -87,15 +87,21 @@ function rows(list: HTMLElement, pieces: readonly Piece[], editable: boolean, ki
   const was = field ? fieldFor.get(field) : undefined;
   const at = keptRow && was ? findPiece(pieces, was, rowIndex(keptRow)) : -1;
   if (!keptRow || at < 0) {
-    list.replaceChildren(...pieces.map((p, i) => rowFor(p, i, editable, kit, commit)));
+    const all = document.createDocumentFragment();
+    pieces.forEach((p, i) => all.append(rowFor(p, i, editable, kit, commit)));
+    list.replaceChildren(all);
     return;
   }
   for (const c of [...list.children]) if (c !== keptRow) c.remove();
   keptRow.setAttribute('data-marxy-piece', String(at));
-  const made = pieces.map((p, i) => rowFor(p, i, editable, kit, commit));
   // Rows go in before and after the kept one; it is never moved, which would take focus from the field.
-  list.prepend(...made.slice(0, at));
-  list.append(...made.slice(at + 1));
+  const before = document.createDocumentFragment();
+  const after = document.createDocumentFragment();
+  pieces.forEach((p, i) => {
+    if (i !== at) (i < at ? before : after).append(rowFor(p, i, editable, kit, commit));
+  });
+  list.prepend(before);
+  list.append(after);
 }
 
 /** Opens where a piece came from beside the page, at its lines: the file in the Side, the page kept as it is. */
