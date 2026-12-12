@@ -604,7 +604,8 @@ export function openDocumentStore(
   const step = (edit: Edit, direction: 'forward' | 'back'): Pick<State, 'buffer' | 'tree'> => {
     const [from, to] = direction === 'forward' ? [edit.before, edit.after] : [edit.after, edit.before];
     const range = { file: state.path, start: edit.range.start, end: edit.range.start + from.length };
-    return reparse(splice(state.buffer, range, to));
+    // Exact bytes, not a character boundary: an earlier undo or edit may have joined stray bytes into a character this range cuts.
+    return reparse(splice(state.buffer, range, to, { anyByte: true }));
   };
 
   const store: DocumentStore = {
