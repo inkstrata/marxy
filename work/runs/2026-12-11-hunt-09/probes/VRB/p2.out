@@ -1,0 +1,46 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p2.mjs"
+ol-width [node:listItem] Alt+ArrowDown
+  in : "9. a\n   - x\n10. b\n    - y\n\ntail\n"
+  out: "9. b\n    - y\n10. a\n   - x\n\ntail\n" steps=1
+  undo ok=true 
+fm-up [node:paragraph] Alt+ArrowUp
+  in : "---\ntitle: x\n---\n\npara\n"
+  out: "para\n\n---\ntitle: x\n---\n" steps=1
+  undo ok=true 
+list-up [node:listItem] Alt+ArrowUp
+  in : "para\n- a\n- b\n\ntail\n"
+  out: "para\n- a\n- b\n\ntail\n" steps=0
+  undo ok=true 
+quote-down [node:paragraph] Alt+ArrowDown
+  in : "text\n> q\n\ntail\n"
+  out: "> q\ntext\n\ntail\n" steps=1
+  undo ok=true 
+th-rm [node:tableCell] d
+  in : "| h | i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n"
+  out: "| i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n" steps=1
+  undo ok=true 
+tr-down [node:tableCell] Alt+ArrowDown
+  in : "| h | i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n"
+  out: "| i || h \n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n" steps=1
+  undo ok=true 
+item-rm-only [node:list] d
+  in : "- only\n\ntail\n"
+  out: "tail\n" steps=1
+  undo ok=true 
+quote-rm-only [node:paragraph] d
+  in : "> only\n\ntail\n"
+  out: "> \n\ntail\n" steps=1
+  undo ok=true 
+crlf-rm [node:paragraph] d
+  in : "a\r\n\r\nb\r\n\r\nc"
+  out: "a\r\n\r\nc" steps=1
+  undo ok=true 
+crlf-last [node:paragraph] Alt+ArrowUp
+  in : "a\r\n\r\nb\r\n\r\nc"
+  out: "a\r\n\r\nc\r\n\r\nb" steps=1
+  undo ok=true 
+rm-nested [node:listItem] d
+  in : "- a\n  - x\n  - y\n- b\n"
+  out: "- a\n  - y\n- b\n" steps=1
+  undo ok=true 
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0838

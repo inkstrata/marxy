@@ -1,0 +1,54 @@
+"## Setup {#my-setup}\n" 
+   html: ["my-setup <= Setup {#my-setup}"] 
+   outline: ["Setup {#my-setup}"] scan: ["Setup {#my-setup}"]
+"## Setup {#a b}\n" 
+   html: ["setup-a-b <= Setup {#a b}"] 
+   outline: ["Setup {#a b}"] scan: ["Setup {#a b}"]
+"## Setup {#}\n" 
+   html: ["setup- <= Setup {#}"] 
+   outline: ["Setup {#}"] scan: ["Setup {#}"]
+"# ![logo](a.png) Title\n" 
+   html: ["title <=  Title"] 
+   outline: ["logo Title"] scan: ["logo Title"]
+"# Uses $x^2$ here\n" 
+   html: ["uses-here <= Uses x^2 here"] 
+   outline: ["Uses x^2 here"] scan: ["Uses $x^2$ here"]
+"# Note[^1]\n\n[^1]: x\n" 
+   html: ["note <= Note1"] 
+   outline: ["Note"] scan: ["Note[^1]"]
+"# A <kbd>B</kbd> C\n" 
+   html: ["a-b-c <= A B C"] 
+   outline: ["A B C"] scan: ["A B C"]
+"# Tom & Jerry &amp; Co\n" 
+   html: ["tom--jerry--co <= Tom &amp; Jerry &amp; Co"] 
+   outline: ["Tom & Jerry & Co"] scan: ["Tom & Jerry & Co"]
+"# C++ & C#\n" 
+   html: ["c--c <= C++ &amp; C#"] 
+   outline: ["C++ & C#"] scan: ["C++ & C#"]
+"Setext\n======\n\nSecond\n------\n" 
+   html: ["setext <= Setext","second <= Second"] 
+   outline: ["Setext","Second"] scan: []
+"> # Quoted\n\n- # In list\n\n# Quoted\n\n# In list\n" 
+   html: ["quoted <= Quoted","in-list <= In list","quoted-1 <= Quoted","in-list-1 <= In list"] 
+   outline: ["Quoted","In list","Quoted","In list"] scan: ["Quoted","In list"]
+"# A  B\t C\n" 
+   html: ["a-b-c <= A  B\t C"] 
+   outline: ["A B C"] scan: ["A B C"]
+"# `code` and **bold** and [link](http://x)\n" 
+   html: ["code-and-bold-and-link <= code and bold and link"] 
+   outline: ["code and bold and link"] scan: ["code and bold and link"]
+"# Café\n\n# Café\n" 
+   html: ["café <= Café","café <= Café"] 
+   outline: ["Café","Café"] scan: ["Café","Café"]
+"# 1. Intro\n\n# 1. Intro\n" 
+   html: ["1-intro <= 1. Intro","1-intro-1 <= 1. Intro"] 
+   outline: ["1. Intro","1. Intro"] scan: ["1. Intro","1. Intro"]
+"# a\\_b\n" 
+   html: ["a_b <= a_b"] 
+   outline: ["a_b"] scan: ["a_b"]
+"# \\# hash \\{#x}\n" 
+   html: ["x <= # hash {#x}"] 
+   outline: ["# hash {#x}"] scan: ["# hash {#x}"]
+"## <span id=\"q\">Raw</span>\n\n[x](#q)\n" 
+   html: ["raw <= Raw"] 
+   outline: ["Raw"] scan: ["Raw"]

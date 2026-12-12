@@ -202,6 +202,7 @@ export function createBookViewer(o: BookOptions): PaneViewer {
     for (let i = lo; i < blocks.length; i++) {
       const b = blocks[i]!;
       if (b.hidden) continue;
+      // scale: hidden blocks are skipped without a read, and the loop returns at the first shown one with a range
       const box = b.getBoundingClientRect();
       const r = range(b);
       if (!r) continue;

@@ -1,0 +1,13 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/CPY/log.mjs"
+{
+  hiddenText: 2,
+  hiddenRun: 2,
+  shown: 5,
+  textLines: 41,
+  textHasInfo: true,
+  htmlHasInfo: true,
+  sample: '2024-05-01 10:00:00 INFO routine message 0\n' +
+    '2024-05-01 10:00:01 INFO routine message 1\n' +
+    '2024-05-01 10:00:02 INFO routine m'
+}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0841

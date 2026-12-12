@@ -1,0 +1,4 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/leg04.verify.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/outv4"
+LEG-04 ctl "FILES\nOstrich ledger\ndemo/v/ctl.md\n3y\nharbour-notice.html\ndemo/site/harbour-notice.html\n3y\n2026-10-14-incremental-spike.jsonl\ndemo/transcripts/2026-10-14-incremental-spike.jsonl\n3y\nIncremental indexing: re-read only what changed\ndemo/tidemark/docs/specs/incremental-indexing.md\n3y\npg16-plan-tldr.diff\ndemo/patches/pg16-plan-tldr.diff\n3y\ntide-table.txt.gz\nArchive · 318 B · demo/archives/tide-table.tx"
+LEG-04 be16 "FILES\nbe16.md\ndemo/v/be16.md\n3y\nArticle\n136 B\n\nNot text, so there is nothing to show"
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\LEG\outv4

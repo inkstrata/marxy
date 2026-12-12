@@ -1,0 +1,24 @@
+"<div>first</div>\n<div>second</div>\n" 
+   "first\nsecond" 
+   removed: element:div,element:div
+"<div align=\"center\">\n<h1>Title</h1>\n<p>sub</p>\n</div>\n" 
+   "\n<h1>Title</h1>\n<p>sub</p>\n" 
+   removed: element:div
+"<details>\n<summary>Sum</summary>\n\nbody para\n\n</details>\n" 
+   "\nSum\n<p>body para</p>" 
+   removed: element:details,element:summary
+"<center>Hello</center>\n\n<section><p>a</p></section>\n" 
+   "Hello\n<p>a</p>" 
+   removed: element:center,element:section
+"Text <kbd>Ctrl</kbd>+<kbd>C</kbd> and <br> <span>s</span> <mark>m</mark>\n" 
+   "<p>Text <kbd>Ctrl</kbd>+<kbd>C</kbd> and <br /> s </p>" 
+   removed: element:span,element:mark
+"<details><summary>raw</summary>hidden html</details>\n" 
+   "rawhidden html" 
+   removed: element:details,element:summary
+"<!-- a comment -->\n\nvisible\n" 
+   "<p>visible</p>" 
+   removed: comment:#comment
+"<p>one</p><p>two</p>\n" 
+   "<p>one</p><p>two</p>" 
+   removed: 

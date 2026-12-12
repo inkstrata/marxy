@@ -1,0 +1,3 @@
+"--- /x.txt\n+++ /x.txt\n@@ -1,1 +1,1 @@\n-one\rtwo  \rthree\rfour\rfive\rsix\rseven\reight\rnine\rten\r\n\\ No newline at end of file\n+one\rtwo\rthree\rfour\rfive\rsix\rseven\reight\rnine\rten\r\n\\ No newline at end of file\n"
+["patch","places","added","removed","lines","exact"]
+"--- /x.txt\n+++ /x.txt\n@@ -1,5 +1,5 @@\n one\n-two  \n+two\n three\n four\n five\n"

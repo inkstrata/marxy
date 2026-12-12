@@ -1,0 +1,18 @@
+{
+ "same": true,
+ "got": "# Changes to s.txt\n\nNot yet written: saving would leave the file changed in 1 place, +7 −0 lines, and touch no other byte.\n\n```diff\n--- /r/s.txt\n+++ /r/s.txt\n@@ -1,3 +1,10 @@\n+E5\n+E4\n+E3\n+E2\n+E1\n+E0\n+A\n line 0\n line 1\n line 2\n```\n",
+ "want": "# Changes to s.txt\n\nNot yet written: saving would leave the file changed in 1 place, +7 −0 lines, and touch no other byte.\n\n```diff\n--- /r/s.txt\n+++ /r/s.txt\n@@ -1,3 +1,10 @@\n+E5\n+E4\n+E3\n+E2\n+E1\n+E0\n+A\n line 0\n line 1\n line 2\n```\n",
+ "panes": [
+  "/r/s.txt",
+  "untitled:3"
+ ]
+}
+✔ stale page (4750.8727ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5353.3945
