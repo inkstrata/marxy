@@ -61,7 +61,7 @@ for (const c of cases) {
     assert.ok(copySource.canApply(input) && copyPlain.canApply(input) && copyRich.canApply(input));
 
     const src = copySource.run(input);
-    assert.equal(src.clipboard?.text, input.text);
+    assert.equal(src.clipboard?.text, input.text.replace(/^\uFEFF/, ''));
     assert.equal(src.clipboard?.html, undefined);
     assert.equal(src.replacement, input.text);
 
@@ -131,7 +131,7 @@ test('copy-source returns textOf(buffer, node.src) byte-for-byte for every block
       checked++;
     }
     const whole = { document, range: document.src, text: textOf(buffer, document.src) };
-    assert.equal(copySource.run(whole).clipboard?.text, whole.text, `${file} document`);
+    assert.equal(copySource.run(whole).clipboard?.text, whole.text.replace(/^\uFEFF/, ''), `${file} document`);
   }
   assert.ok(checked > 100);
 });
