@@ -44,7 +44,7 @@ act. A held key runs its command once, so `d` held removes one part. Only what i
 | `z` / `Z` | fold the section / fold every section to its second level |
 | `v` | only this part on the page (again or Esc to show everything) |
 | `d` | remove the part (staged) |
-| Alt+↑ / Alt+↓ | move the part past its neighbour (a section moves with its heading) |
+| Alt+↑ / Alt+↓ | move the part past its neighbour (a section moves with its heading); refused when the result would not parse to the same blocks, and never on a table cell |
 | `<` / `>` | promote / demote a heading with its section |
 | `u` / `U` | undo / redo |
 | `y` / `T` | collect into the tray / open the tray |
