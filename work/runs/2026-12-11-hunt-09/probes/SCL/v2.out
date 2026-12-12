@@ -1,0 +1,70 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/v2.mjs"
+== mail/low-water-notice.eml 1460 marxyWrites 0 activeEl BODY.
+, L opens a folder.
+A mail message · multipart/mixed · 6 parts
+Low water walk — 14 November
+From
+Harbour Office office@harbour.example
+To
+Reader Lab lab@reader.example
+Cc
+notices@harbour.example
+Date
+Mon 2 Nov 2026, 08:14 +0000, as the message writes it
+HTML
+Text
+sent as both; the HTML part first
+3 images from the network are not loaded. One is 1 × 1 pixel, the size senders use to learn that a message was opened. Loading them tells news.harbour.example and t.harbour.example that this message was read, and when.
+Attachments 3
+CSV
+tide-table-november.csv
+text/csv · 1.0 KB
+Open
+harbour-mouth.jpg
+image/jpeg · 15.7 KB
+Open
+ICS
+low-water-walk.ics
+text/calendar · 405 bytes
+Open
+== documents/harbour-survey-2026.docx 2560 marxyWrites 0 activeEl BODY.
+h quay	6.2 m	+0.1 m
+Fish dock | inner	3.8 m	−0.3 m
+Slipway, not sounded this year		
+A week of tide heights at the north gauge: two highs a day, the spring tide on Thursday
+Chart, not drawn: Dredged depth by berth
+Sounding record
+fix  time   depth
+01   09:12  6.24
+02   09:14  <6.10>
+The sea is the only surveyor that never misses a day.
+Next steps
+Dredge the fish dock before the spring tides.3
+Survey again in March.
+Tom Reyes · 9 Oct 2026, 16:05
+March suits the launch crew.
+In the margin box: readings are in metres above chart datum.
+Lowest astronomical tide, as the 2026 tables give it.↩
+Gauge serial 7731, last calibrated in 2024.↩
+The dredging contract allows for two weeks of work.↩
+== plans/pg16-upgrade-plan.md 2560 marxyWrites 0 activeEl BODY.
+h quay	6.2 m	+0.1 m
+Fish dock | inner	3.8 m	−0.3 m
+Slipway, not sounded this year		
+A week of tide heights at the north gauge: two highs a day, the spring tide on Thursday
+Chart, not drawn: Dredged depth by berth
+Sounding record
+fix  time   depth
+01   09:12  6.24
+02   09:14  <6.10>
+The sea is the only surveyor that never misses a day.
+Next steps
+Dredge the fish dock before the spring tides.3
+Survey again in March.
+Tom Reyes · 9 Oct 2026, 16:05
+March suits the launch crew.
+In the margin box: readings are in metres above chart datum.
+Lowest astronomical tide, as the 2026 tables give it.↩
+Gauge serial 7731, last calibrated in 2024.↩
+The dredging contract allows for two weeks of work.↩
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0859

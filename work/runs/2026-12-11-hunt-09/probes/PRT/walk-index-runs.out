@@ -1,0 +1,40 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PRT/walk.mjs"
+
+=== data/index-runs.jsonl
+#0 cur="2026-10-14T09:00:04Z~/code/tidemark3915118true[ target/**, *.lock ]" where="index-runs.jsonl:6" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T09:00:04Z\",\"root\":\"~/code/tidemark\",\"files\":391,\"changed\":5,\"ms\":118,\"ok\":true,\"skipped\":[\"target/**\",\"*.lock\"]}"
+   C="> {\"at\":\"2026-10-14T09:00:04Z\",\"root\":\"~/code/tidemark\",\"files\":391,\"changed\":5,\"ms\":118,\"ok\":true,\"skipped\":[\"target/**\",\"*.lock\"]}\n\n— `/demo/data/index-runs.jsonl:6`\n"
+#1 cur="2026-10-14T10:00:01Z~/notes1206041true" where="index-runs.jsonl:7" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:01Z\",\"root\":\"~/notes\",\"files\":1206,\"changed\":0,\"ms\":41,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:01Z\",\"root\":\"~/notes\",\"files\":1206,\"changed\":0,\"ms\":41,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:7`\n"
+#2 cur="2026-10-14T10:00:02Z~/papers96963310true" where="index-runs.jsonl:8" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:8`\n"
+#3 cur="2026-10-14T10:00:02Z~/papers96963310true" where="index-runs.jsonl:8" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:8`\n"
+#4 cur="2026-10-14T10:00:02Z~/papers96963310true" where="index-runs.jsonl:8" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:8`\n"
+#5 cur="2026-10-14T10:00:02Z~/papers96963310true" where="index-runs.jsonl:8" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:8`\n"
+#6 cur="2026-10-14T10:00:02Z~/papers96963310true" where="index-runs.jsonl:8" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:8`\n"
+#7 cur="2026-10-14T10:00:02Z~/papers96963310true" where="index-runs.jsonl:8" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:8`\n"
+#8 cur="2026-10-14T10:00:02Z~/papers96963310true" where="index-runs.jsonl:8" what="record"
+   verbs=c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+   c="{\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}"
+   C="> {\"at\":\"2026-10-14T10:00:02Z\",\"root\":\"~/papers\",\"files\":96,\"changed\":96,\"ms\":3310,\"ok\":true}\n\n— `/demo/data/index-runs.jsonl:8`\n"
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0918

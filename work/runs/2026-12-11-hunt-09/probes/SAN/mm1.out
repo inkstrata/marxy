@@ -1,0 +1,28 @@
+"graph TD\n A[\"<img src=x onerror=alert(1)>\"]-->B" ok= true note= 
+SUSPECT "graph TD\n A[x\" onload=\"alert(1)]-->B" ok= true note= 
+     owchart, top to bottom: 2 nodes, 1 connection</title><desc id="mm1-desc">x&quot; onload=&quot;alert(1) to B.</desc><defs><marker id="mm1-arrow" viewBox="0 0 10 10" refX
+"graph TD\n A\"onload=\"alert(1)-->B" ok= false note= Line 2 could not be read: unexpected ""onload="alert".
+"graph TD\n \"A onmouseover=alert(1)\"-->B" ok= false note= Line 2 could not be read: unexpected """.
+"graph TD\n A-->B\n style A fill:red\" onload=\"alert(1)" ok= true note= 
+"graph TD\n A-->B\n style A fill:url(https://evil/x)" ok= true note= 
+"graph TD\n A-->B\n style A fill:url(#a);stroke:url(https://evil/y)" ok= false note= Line 3 could not be read: unexpected ":url(https://e".
+"graph TD\n A-->B\n classDef c fill:url(https://evil/x)\n class A c" ok= true note= 
+"graph TD\n A-->B\n class A \"><script>alert(1)</script>" ok= true note= 
+"graph TD\n A-->B\n click A \"javascript:alert(1)\"" ok= true note= 
+"graph TD\n A-->B\n click A href \"https://evil\" _blank" ok= true note= 
+"graph TD\n A-->B\n linkStyle 0 stroke:red\" onload=\"1" ok= true note= 
+"graph TD\n subgraph \"<script>alert(1)</script>\"\n A-->B\n end" ok= true note= 
+"graph TD\n A--\"</text><script>alert(1)</script>\"-->B" ok= true note= 
+"graph TD\n A-->|\"<b>x</b>\"|B" ok= true note= 
+"sequenceDiagram\n participant A as <img src=x onerror=alert(1)>\n A->>B: <scrip ok= true note= 
+SUSPECT "sequenceDiagram\n A->>B: x\" onload=\"alert(1)" ok= true note= 
+     ipants, 1 message</title><desc id="mm1-desc">Participants: A, B. A to B: x&quot; onload=&quot;alert(1).</desc><defs><marker id="mm1-arrow" viewBox="0 0 10 10" refX="6" 
+"sequenceDiagram\n Note over A,B: </text><script>1</script>" ok= true note= 
+"sequenceDiagram\n title: <svg onload=alert(1)>" ok= false note= The sequence diagram has no participants to draw.
+SUSPECT "---\ntitle: <svg onload=alert(1)>\n---\ngraph TD\n A-->B" ok= true note= 
+     labelledby="mm1-title" aria-describedby="mm1-desc"><title id="mm1-title">&lt;svg onload=alert(1)&gt;. Flowchart, top to bottom: 2 nodes, 1 connection</title><desc id="m
+"graph TD\n A[(db)]-->B{{x}}\n B-->C((y))\n C-->D>z]" ok= true note= 
+SUSPECT "graph TD\n A-->B\n accTitle: <script>1</script>\n accDescr: \"x\" onload=\"1" ok= true note= 
+     1-title">&lt;script&gt;1&lt;/script&gt;</title><desc id="mm1-desc">&quot;x&quot; onload=&quot;1 A to B.</desc><defs><marker id="mm1-arrow" viewBox="0 0 10 10" refX="6" 
+"%{init: {\"themeVariables\":{\"primaryColor\":\"red\\\" onload=\\\"alert(1)\"} ok= true note= 
+"graph TD\n A@{ shape: rect, label: \"<img onerror=1 src=x>\" }" ok= true note= 

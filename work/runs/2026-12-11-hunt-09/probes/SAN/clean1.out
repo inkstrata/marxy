@@ -1,0 +1,192 @@
+"<style>a{background:u\\72l(https://evil.test/x)}</style><p>x</p>"
+  html: "<p>x</p>"
+  css : ["a{background:u\\72l(https://evil.test/x)}"]
+  imgs: [] sheets []
+"<style>a{background:\\75rl(\"https://evil.test/x\")}</style>"
+  html: ""
+  css : ["a{background:\\75rl(\"https://evil.test/x\")}"]
+  imgs: [] sheets []
+"<style>a{background:url( https://evil.test/x )}</style>"
+  html: ""
+  css : ["a{background:none}"]
+  imgs: ["https://evil.test/x"] sheets []
+"<style>a{background:URL(//evil.test/x)}</style>"
+  html: ""
+  css : ["a{background:none}"]
+  imgs: ["//evil.test/x"] sheets []
+"<style>a{background:url(\\\\\\\\host\\\\share\\\\x.png)}</style>"
+  html: ""
+  css : ["a{background:none}"]
+  imgs: [] sheets []
+"<style>a{background:image-set(\"https://evil.test/x\" 1x)}</style>"
+  html: ""
+  css : ["a{background:image-set(\"https://evil.test/x\" 1x)}"]
+  imgs: [] sheets []
+"<style>a{background:image-set(url(https://evil.test/x) 1x)}</style>"
+  html: ""
+  css : ["a{background:image-set(none 1x)}"]
+  imgs: ["https://evil.test/x"] sheets []
+"<style>a{background:-webkit-image-set(\"//evil.test/x\" 1x)}</style>"
+  html: ""
+  css : ["a{background:-webkit-image-set(\"//evil.test/x\" 1x)}"]
+  imgs: [] sheets []
+"<style>@font-face{font-family:x;src:url(https://evil.test/f.woff)}</style>"
+  html: ""
+  css : ["@font-face{font-family:x;src:none}"]
+  imgs: ["https://evil.test/f.woff"] sheets []
+"<style>@import \"https://evil.test/a.css\";</style>"
+  html: ""
+  css : [""]
+  imgs: [] sheets ["https://evil.test/a.css"]
+"<style>@IMPORT\\n\"https://evil.test/a.css\";</style>"
+  html: ""
+  css : ["@IMPORT\\n\"https://evil.test/a.css\";"]
+  imgs: [] sheets []
+"<style>a{cursor:url(https://evil.test/c.png),auto}</style>"
+  html: ""
+  css : ["a{cursor:none,auto}"]
+  imgs: ["https://evil.test/c.png"] sheets []
+"<style>a{list-style:url(https://evil.test/c.png)}</style>"
+  html: ""
+  css : ["a{list-style:none}"]
+  imgs: ["https://evil.test/c.png"] sheets []
+"<style>a{content:url(https://evil.test/c.png)}</style>"
+  html: ""
+  css : ["a{content:none}"]
+  imgs: ["https://evil.test/c.png"] sheets []
+"<style>a{border-image:url(https://evil.test/c.png) 1}</style>"
+  html: ""
+  css : ["a{border-image:none 1}"]
+  imgs: ["https://evil.test/c.png"] sheets []
+"<style>a{mask:src('https://evil.test/c.png')}</style>"
+  html: ""
+  css : ["a{mask:src('https://evil.test/c.png')}"]
+  imgs: [] sheets []
+"<style>a{background:src(\"https://evil.test/c.png\")}</style>"
+  html: ""
+  css : ["a{background:src(\"https://evil.test/c.png\")}"]
+  imgs: [] sheets []
+"<style>a{background:url('https://evil.test/c.png'}</style>"
+  html: ""
+  css : ["a{background:url('https://evil.test/c.png'}"]
+  imgs: [] sheets []
+"<p style=\"background:url(https://evil.test/x)\">x</p>"
+  html: "<p style=\"background:none\">x</p>"
+  css : []
+  imgs: ["https://evil.test/x"] sheets []
+"<p style=\"background:u&#114;l(https://evil.test/x)\">x</p>"
+  html: "<p style=\"background:none\">x</p>"
+  css : []
+  imgs: ["https://evil.test/x"] sheets []
+"<p style=\"background:\\75 rl(https://evil.test/x)\">x</p>"
+  html: "<p style=\"background:\\75 rl(https://evil.test/x)\">x</p>"
+  css : []
+  imgs: [] sheets []
+"<p style=\"background:url(&quot;https://evil.test/x&quot;)\">x</p>"
+  html: "<p style=\"background:none\">x</p>"
+  css : []
+  imgs: ["https://evil.test/x"] sheets []
+"<p style=\"b:url(data:text/html,<script>)\">x</p>"
+  html: "<p style=\"b:none\">x</p>"
+  css : []
+  imgs: [] sheets []
+"<p style=\"b:url(data:image/svg+xml,x)\">x</p>"
+  html: "<p style=\"b:url(data:image/svg+xml,x)\">x</p>"
+  css : []
+  imgs: [] sheets []
+"<table background=\"https://evil.test/b.png\"><tr><td background=\"\\\\host\\s\\x.png\">x</td></tr></table>"
+  html: "<table><tr><td>x</td></tr></table>"
+  css : []
+  imgs: ["https://evil.test/b.png","https://host/s/x.png"] sheets []
+"<body background=\"//evil.test/b.png\">x"
+  html: "<body>x"
+  css : []
+  imgs: ["https://evil.test/b.png"] sheets []
+"<img src=\"\\\\host\\share\\x.png\">"
+  html: "<img src=\"data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2280%22%20viewBox%3D%220%200%20320%2080%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23eceae4%22%20stroke%3D%22%23b9b5ab%22%20stroke-dasharray%3D%224%203%22%2F%3E%3C%2Fsvg%3E\" />"
+  css : []
+  imgs: [] sheets []
+"<img src=\"file://host/share/x.png\">"
+  html: "<img src=\"data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2280%22%20viewBox%3D%220%200%20320%2080%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23eceae4%22%20stroke%3D%22%23b9b5ab%22%20stroke-dasharray%3D%224%203%22%2F%3E%3C%2Fsvg%3E\" />"
+  css : []
+  imgs: [] sheets []
+"<img src=\"//evil.test/x.png\">"
+  html: "<img src=\"data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2280%22%20viewBox%3D%220%200%20320%2080%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23eceae4%22%20stroke%3D%22%23b9b5ab%22%20stroke-dasharray%3D%224%203%22%2F%3E%3C%2Fsvg%3E\" />"
+  css : []
+  imgs: [] sheets []
+"<img srcset=\"https://evil.test/x.png 1x\" src=\"data:image/png;base64,AA\">"
+  html: "<img src=\"data:image/png;base64,AA\" />"
+  css : []
+  imgs: [] sheets []
+"<img src=\"data:image/svg+xml,<svg onload=alert(1)>\">"
+  html: "<img src=\"data:image/svg+xml,&lt;svg onload=alert(1)&gt;\" />"
+  css : []
+  imgs: [] sheets []
+"<img src=\"data:image/png;base64,AA\" style=\"x:y\">"
+  html: "<img style=\"x:y\" src=\"data:image/png;base64,AA\" />"
+  css : []
+  imgs: [] sheets []
+"<a href=\"javascript:alert(1)\">x</a>"
+  html: "<a>x</a>"
+  css : []
+  imgs: [] sheets []
+"<a href=\" jav&#x09;ascript:alert(1)\">x</a>"
+  html: "<a>x</a>"
+  css : []
+  imgs: [] sheets []
+"<video poster=\"https://evil.test/p\"><source src=\"https://evil.test/v\"></video>"
+  html: ""
+  css : []
+  imgs: [] sheets []
+"<svg><image href=\"https://evil.test/x\"/><script>1</script></svg>"
+  html: ""
+  css : []
+  imgs: [] sheets []
+"<math href=\"javascript:1\"><mi>x</mi></math>"
+  html: ""
+  css : []
+  imgs: [] sheets []
+"<meta http-equiv=\"refresh\" content=\"0;url=https://evil.test\"><base href=\"https://evil.test/\">"
+  html: ""
+  css : []
+  imgs: [] sheets []
+"<link rel=\"stylesheet\" href=\"https://evil.test/a.css\">"
+  html: ""
+  css : []
+  imgs: [] sheets ["https://evil.test/a.css"]
+"<link rel=\"preload\" href=\"https://evil.test/a.css\" as=\"image\">"
+  html: ""
+  css : []
+  imgs: [] sheets []
+"<object data=\"https://evil.test\"></object>"
+  html: "<div style=\"padding:14px;margin:8px 0;border:1px dashed #b9b5ab;color:#6d6a63;font:13px sans-serif;background:#f3f1ec\">A frame from evil.test, not loaded.</div><div hidden></div>"
+  css : []
+  imgs: [] sheets []
+"<input type=\"image\" src=\"https://evil.test/x\">"
+  html: "<input disabled />"
+  css : []
+  imgs: [] sheets []
+"<button formaction=\"https://evil.test\">x</button>"
+  html: "<button disabled>x</button>"
+  css : []
+  imgs: [] sheets []
+"<form action=\"https://evil.test\"><input type=submit></form>"
+  html: "<form><input type=\"submit\" disabled /></form>"
+  css : []
+  imgs: [] sheets []
+"<img src=\"data:image/png;base64,AA\" onerror=\"alert(1)\">"
+  html: "<img src=\"data:image/png;base64,AA\" />"
+  css : []
+  imgs: [] sheets []
+"<img src=x onerror=alert(1)>"
+  html: "<img />"
+  css : []
+  imgs: [] sheets []
+"<p style=\"x:expr/**/ession(1)\">x</p>"
+  html: "<p style=\"x:expr/**/ession(1)\">x</p>"
+  css : []
+  imgs: [] sheets []
+"<style>a{b:\\65xpression(1)}</style>"
+  html: ""
+  css : ["a{b:\\65xpression(1)}"]
+  imgs: [] sheets []

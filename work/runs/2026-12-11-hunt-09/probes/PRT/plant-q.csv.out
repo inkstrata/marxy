@@ -1,0 +1,19 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PRT/plant.mjs"
+
+=== q.csv
+#0 key=k where="q.csv:6" what="row"
+   c="3,plain,end,z"
+   Ctail="> 3,plain,end,z\n\n— `/demo/q.csv:6`\n"
+#1 key=k where="q.csv:4" what="row"
+   c="2,\"say \"\"hi\"\"\",,y"
+   Ctail="> 2,\"say \"\"hi\"\"\",,y\n\n— `/demo/q.csv:4`\n"
+#2 key=k where="q.csv:2–3" what="row"
+   c="1,\"Smith, J\",\"line one\r\nline two\",x"
+   Ctail="> 1,\"Smith, J\",\"line one\n> line two\",x\n\n— `/demo/q.csv:2–3`\n"
+#10 key=j where="q.csv:4" what="row"
+   c="2,\"say \"\"hi\"\"\",,y"
+   Ctail="> 2,\"say \"\"hi\"\"\",,y\n\n— `/demo/q.csv:4`\n"
+#11 key=j where="q.csv:6" what="row"
+   c="3,plain,end,z"
+   Ctail="> 3,plain,end,z\n\n— `/demo/q.csv:6`\n"
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0922

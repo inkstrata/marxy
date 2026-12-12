@@ -1,0 +1,50 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p6.mjs"
+sec-down [node:heading] Alt+ArrowDown
+  in : "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n"
+  out: "# A\n\na text\n\nx\n\n## A1\n\n## A2\n\ny\n\n# B\n\nb text\n" steps=1
+  undo ok redo ok
+sec-up [node:heading] Alt+ArrowUp
+  in : "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n"
+  out: "# A\n\na text\n\n## A1\n\n## A2\n\nx\n\ny\n\n# B\n\nb text\n" steps=1
+  undo ok redo ok
+sec-down-last [node:heading] Alt+ArrowDown
+  in : "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n"
+  out: "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\nb text\n\n# B\n" steps=1
+  undo ok redo ok
+sec-rm-mid [node:heading] d
+  in : "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n"
+  out: "# A\n\na text\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" steps=1
+  undo ok redo ok
+sec-rm-last-nonl [node:heading] d
+  in : "# A\n\na\n\n# B\n\nb"
+  out: "# A\n\na\n\nb" steps=1
+  undo ok redo ok
+promote [node:heading] <
+  in : "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n"
+  out: "# A\n\na text\n\n# A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" steps=1
+  undo ok redo ok
+demote [node:heading] >
+  in : "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n"
+  out: "# A\n\na text\n\n### A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" steps=1
+  undo ok redo ok
+demote-h6 [node:heading] >
+  in : "###### six\n\ntext\n"
+  out: "###### six\n\ntext\n" steps=0
+  undo ok redo ok
+promote-h1 [node:heading] <
+  in : "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n"
+  out: "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" steps=0
+  undo ok redo ok
+setext-demote [node:heading] >
+  in : "Title\n=====\n\ntext\n\nSub\n---\n\nmore\n"
+  out: "Title\n=====\n\ntext\n\nSub\n---\n\nmore\n" steps=0
+  undo ok redo ok
+sec-crlf-down [node:heading] Alt+ArrowDown
+  in : "# A\r\n\r\na\r\n\r\n# B\r\n\r\nb"
+  out: "a\r\n\r\n# A\r\n\r\n# B\r\n\r\nb" steps=1
+  undo ok redo ok
+sec-fm-up [node:heading] Alt+ArrowUp
+  in : "---\nt: 1\n---\n\n# A\n\na\n\n# B\n\nb\n"
+  out: "---\nt: 1\n---\n\n# A\n\n# B\n\na\n\nb\n" steps=1
+  undo ok redo ok
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0844

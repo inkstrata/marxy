@@ -1,0 +1,9 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/html.verify.mjs"
+start {"t":"T Before. one two rawhidden html After.","v":""}
+j "h.md:10 | paragraph"
+j "h.md:10 | paragraph"
+j "h.md:10 | paragraph"
+j "h.md:10 | paragraph"
+on "h.md:5–6 | list of 2"
+after v: "one two rawhidden html"
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0851
