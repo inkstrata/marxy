@@ -5,7 +5,7 @@
 import type { List, ListItem, Node } from '../contracts/ast.ts';
 import { demoteHeading, promoteHeading } from '../operations/heading-level.ts';
 import { markerSpans, mergesWithNeighbour } from '../operations/list-markers.ts';
-import { applyEdits, atxHeadings, indexOf, gapsOf, mapInline, mapOutsideCodeSpans, mapProse, mapProseWithTail, nodesOf, parseText, walk } from './prose.ts';
+import { applyEdits, atxHeadings, indexOf, gapsOf, mapInline, mapOutsideCodeSpans, mapProse, mapProseShielded, mapProseWithTail, nodesOf, parseText, walk } from './prose.ts';
 import type { TransformDef } from './types.ts';
 import { wrap80 } from './wrap.ts';
 import { trailingRun, trimEndOf } from '../util/text.ts';
@@ -77,7 +77,7 @@ export const stripCitations: TransformDef = {
     // holds nothing that opens or closes a block, removing it leaves the blocks around it as they were, and the one
     // parse already made serves; otherwise the second parse is still made, so the output is the same either way.
     if (standAlone(lf, DEF)) {
-      return mapProse(lf, (prose) => mapOutsideCodeSpans(prose.replace(DEF, ''), markers));
+      return mapProseShielded(lf, (prose) => mapOutsideCodeSpans(prose.replace(DEF, ''), markers));
     }
     return mapInline(mapProse(lf, (p) => p.replace(DEF, '')), markers);
   },

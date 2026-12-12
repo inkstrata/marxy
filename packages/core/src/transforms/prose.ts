@@ -92,8 +92,49 @@ export function nodesOf<T extends Node = Node>(lf: string, doc: Document, types:
   return out;
 }
 
+/**
+ * What a selection's surroundings say about it: the protected spans and inline maths of the whole document, cut to
+ * the selection, in the selection's own indices. Set by `withSurround` for the length of one transform call.
+ */
+let ambient: { lf: string; protectedSpans: Span[]; math: Span[] } | undefined;
+
+function clip(spans: readonly Span[], from: number, to: number): Span[] {
+  const out: Span[] = [];
+  for (const s of spans) {
+    const start = Math.max(s.start, from);
+    const end = Math.min(s.end, to);
+    if (start < end) out.push({ start: start - from, end: end - from });
+  }
+  return out;
+}
+
+/**
+ * Runs `fn` where `lf` is a selection of a larger document: `before` and `after` are the text on either side (LF).
+ * Code blocks, math and front matter are then read from the whole document and cut to the selection, so a selection
+ * inside a fence is protected as the fence is, not read as prose. `fn` is told whether the selection lies wholly
+ * inside protected bytes.
+ */
+export function withSurround<T>(lf: string, before: string, after: string, fn: (inside: boolean) => T): T {
+  const full = before + lf + after;
+  const doc = parseMarkdown(enc.encode(full), { file: 'transform' });
+  const from = before.length;
+  const to = from + lf.length;
+  const prot = clip(protectedSpans(full, doc), from, to);
+  const math = clip(nodesOf(full, doc, ['mathInline']).map((n) => n.span), from, to);
+  const inside = lf.length > 0 && prot.length === 1 && prot[0]!.start === 0 && prot[0]!.end === lf.length;
+  const prev = ambient;
+  ambient = { lf, protectedSpans: prot, math };
+  try {
+    return fn(inside);
+  } finally {
+    ambient = prev;
+  }
+}
+
 /** Code blocks, math blocks and front matter: the bytes a prose transform never touches. Sorted, merged. */
-export function protectedSpans(lf: string, doc: Document = parseText(lf)): Span[] {
+export function protectedSpans(lf: string, doc?: Document): Span[] {
+  if (doc === undefined && ambient?.lf === lf) return ambient.protectedSpans;
+  doc ??= parseText(lf);
   const spans = nodesOf(lf, doc, ['codeBlock', 'mathBlock', 'frontmatter']).map((s) => s.span).sort((a, b) => a.start - b.start);
   const merged: Span[] = [];
   for (const s of spans) {
@@ -158,9 +199,46 @@ export function mapOutsideCodeSpans(prose: string, f: (piece: string) => string)
   return out + f(prose.slice(at));
 }
 
-/** Like `mapProse`, and also steps around inline code spans. For rewrites that do not depend on a line start. */
+/** The inline maths of `lf` (the parser's `mathInline` spans), sorted. */
+function inlineMath(lf: string, doc?: Document): Span[] {
+  if (doc === undefined && ambient?.lf === lf) return ambient.math;
+  return nodesOf(lf, doc ?? parseText(lf), ['mathInline']).map((n) => n.span);
+}
+
+/**
+ * Like `mapProse`, and `f` never sees an inline maths span: each is set aside as one placeholder character, which
+ * is no space and no punctuation, and put back after, so what `f` reads around a formula is as if it were a word.
+ */
+export function mapProseShielded(lf: string, f: (prose: string) => string, doc?: Document): string {
+  const math = inlineMath(lf, doc);
+  if (math.length === 0) return mapProse(lf, f, doc);
+  let mark = 0xe000;
+  while (lf.includes(String.fromCharCode(mark))) mark++;
+  const ch = String.fromCharCode(mark);
+  let out = '';
+  let at = 0;
+  for (const g of gapsWithTail(lf, doc)) {
+    out += lf.slice(at, g.start);
+    const held: string[] = [];
+    let shielded = '';
+    let pos = g.start;
+    for (const m of math) {
+      if (m.start < g.start || m.end > g.end) continue;
+      shielded += lf.slice(pos, m.start) + ch;
+      held.push(lf.slice(m.start, m.end));
+      pos = m.end;
+    }
+    shielded += lf.slice(pos, g.end);
+    const mapped = f(shielded);
+    out += held.length === 0 ? mapped : mapped.split(ch).reduce((acc, part, i) => acc + (held[i - 1] ?? '') + part);
+    at = g.end;
+  }
+  return out + lf.slice(at);
+}
+
+/** Like `mapProse`, and also steps around inline code spans and inline maths. For rewrites that do not depend on a line start. */
 export function mapInline(lf: string, f: (piece: string) => string, doc?: Document): string {
-  return mapProse(lf, (prose) => mapOutsideCodeSpans(prose, f), doc);
+  return mapProseShielded(lf, (prose) => mapOutsideCodeSpans(prose, f), doc);
 }
 
 function isAtxAt(lf: string, at: number, level: number): boolean {

@@ -11,7 +11,7 @@ import { CLEAN } from './clean.ts';
 import { CONVERT } from './convert.ts';
 import { EXTRACT } from './extract.ts';
 import { LINES } from './lines.ts';
-import { withParse } from './prose.ts';
+import { withParse, withSurround } from './prose.ts';
 import type { TransformContext, TransformDef, TransformKind } from './types.ts';
 
 export type { ParsedText, TransformContext, TransformKind } from './types.ts';
@@ -58,7 +58,12 @@ function wrap(def: TransformDef): Transform['fn'] {
     const endings = body.match(/\r\n|\r|\n/g) ?? [];
     const eol = endings[0] ?? '\n';
     const lf = body.replace(/\r\n|\r/g, '\n');
-    const out = withParse(lf, ctx.parsed, () => def.run(lf, ctx));
+    const toLf = (s: string): string => s.replace(/\r\n|\r/g, '\n');
+    const out = ctx.surround
+      ? withSurround(lf, toLf(ctx.surround.before), toLf(ctx.surround.after), (inside) =>
+          inside && def.outsideCode ? lf : withParse(lf, ctx.parsed, () => def.run(lf, ctx)),
+        )
+      : withParse(lf, ctx.parsed, () => def.run(lf, ctx));
     if (out === lf) return text;
     let restored: string;
     if (new Set(endings).size > 1 && out.split('\n').length - 1 === endings.length) {

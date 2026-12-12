@@ -152,6 +152,7 @@ async function sourceTarget(opts: { readonly part?: boolean } = {}): Promise<She
     scope: main || fence ? 'selection' : 'document',
     ...(part === undefined ? {} : { part }),
     ...(held === null ? {} : { parsed: held }),
+    ...(main || fence ? { surround: { before: state.doc.sliceString(0, from, state.lineBreak), after: state.doc.sliceString(to, undefined, state.lineBreak) } } : {}),
     eol: state.lineBreak === '\r\n' || state.lineBreak === '\r' ? (state.lineBreak as Eol) : null,
     markdown: isMarkdown(path),
     // The editor's text holds a byte that is not UTF-8 as a lone surrogate and writes it back as that byte, so
@@ -240,7 +241,7 @@ export async function stageTransform(ctx: AppContext, id: string): Promise<void>
   }
   let result: string;
   try {
-    result = output(chain, target.parsed);
+    result = output(chain, target.parsed, target.surround);
   } catch (error) {
     ctx.showNotice(`Could not run ${id}: ${error instanceof Error ? error.message : String(error)}. The document is unchanged.`, { kind: 'error' });
     return;
