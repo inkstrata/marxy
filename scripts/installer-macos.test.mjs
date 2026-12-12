@@ -80,7 +80,10 @@ test('the command opens through Launch Services, quotes the app path, and is the
     assert.equal(shimIsOurs(path), true, 'absent');
     writeFileSync(path, text, { mode: 0o755 });
     assert.equal(shimIsOurs(path), true, 'ours');
-    assert.equal(spawnSync('sh', ['-n', path]).status, 0, 'valid sh');
+    // Windows hosts and scheduled tasks may have no `sh` on the PATH; the syntax check then cannot run, and says so.
+    const syntax = spawnSync('sh', ['-n', path]);
+    if (syntax.error?.code === 'ENOENT') console.log('# skipped: the `sh -n` syntax check, no `sh` on the PATH');
+    else assert.equal(syntax.status, 0, 'valid sh');
     writeFileSync(path, '#!/bin/sh\necho someone else\n');
     assert.equal(shimIsOurs(path), false, "someone else's");
   } finally {
