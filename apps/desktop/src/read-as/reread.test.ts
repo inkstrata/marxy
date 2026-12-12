@@ -27,12 +27,12 @@ function pane(own: number, stored: { at: number }): RereadPane & { now: number }
 
 test('a reread keeps each pane at its own place, not the focused pane\'s', async () => {
   const stored = { at: 3000 };
-  const a = pane(3000, stored);
+  const a = pane(1000, stored);
   const b = pane(9000, stored);
   await rereadPanes([a, b], a, '/a.md', async () => {
     a.now = stored.at;
   });
-  assert.equal(a.now, 3000);
+  assert.equal(a.now, 1000);
   assert.equal(b.now, 9000);
 });
 
