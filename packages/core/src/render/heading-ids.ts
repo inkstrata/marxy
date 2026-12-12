@@ -122,3 +122,50 @@ export function headingStartsById(document: Document): Map<string, number> {
   }
   return starts;
 }
+
+/**
+ * The ids a link's fragment may name, best first: as written, the form the page writes a name that would clobber a DOM
+ * name (`user-content-`), and the same two lowercased (`#Setup` for `# Setup`, whose id is `setup`). A fragment copied
+ * from a GitHub page carries that prefix already (`#user-content-setup`), so the name without it is tried last. The
+ * prefixed form of a plain `x` also finds a heading literally named `user-content-x` when no `x` exists: a harmless
+ * fallback GitHub does not make.
+ */
+export function fragmentIdCandidates(fragment: string): string[] {
+  const id = fragmentId(fragment);
+  const lower = id.toLowerCase();
+  const bare = id.startsWith(CLOBBER_PREFIX) ? id.slice(CLOBBER_PREFIX.length) : '';
+  const all = [id, `${CLOBBER_PREFIX}${id}`, lower, `${CLOBBER_PREFIX}${lower}`, bare, bare.toLowerCase()];
+  return [...new Set(all)].filter((c) => c !== '' && c !== CLOBBER_PREFIX);
+}
+
+const CLOBBER_PREFIX = 'user-content-';
+
+/** The heading a fragment names, with the id the page gives it: the first of `fragmentIdCandidates` that `starts` has. */
+export function headingForFragment(starts: ReadonlyMap<string, number>, fragment: string): { readonly id: string; readonly start: number } | undefined {
+  for (const id of fragmentIdCandidates(fragment)) {
+    const start = starts.get(id);
+    if (start !== undefined) return { id, start };
+  }
+  return undefined;
+}
+
+/** The line a fragment cites (`L12`, `L12-L20`, `L12-20`), or undefined: `L2-cache` is a heading id, not a line. */
+export function lineFragment(fragment: string): number | undefined {
+  const m = /^L(\d+)(?:-L?\d+)?$/.exec(fragment.startsWith('#') ? fragment.slice(1) : fragment);
+  return m ? Number(m[1]) : undefined;
+}
+
+/**
+ * Where a link's fragment lands: a cited line (`L12`) at the byte `lineByte` gives for it, as the Links panel goes,
+ * else the heading it names (with the id the page gives it), else nowhere.
+ */
+export function fragmentLanding(
+  starts: ReadonlyMap<string, number>,
+  fragment: string,
+  lineByte: (line: number) => number,
+): { readonly kind: 'line'; readonly start: number } | { readonly kind: 'heading'; readonly id: string; readonly start: number } | undefined {
+  const line = lineFragment(fragment);
+  if (line !== undefined) return { kind: 'line', start: lineByte(line) };
+  const hit = headingForFragment(starts, fragment);
+  return hit === undefined ? undefined : { kind: 'heading', ...hit };
+}

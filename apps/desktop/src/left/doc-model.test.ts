@@ -103,6 +103,8 @@ test('links are placed: to a file here, nowhere, within the file, outside; writt
     ['file', 7, '/w/src/x.ts', 12],
   ]);
   assert.deepEqual(splitTarget('a%20b.md:9'), { path: 'a b.md', line: 9 });
+  assert.deepEqual(splitTarget('b.md#L2-cache'), { path: 'b.md', anchor: 'L2-cache' });
+  assert.deepEqual(splitTarget('b.md#L12-L20'), { path: 'b.md', line: 12 });
   assert.equal(posixJoin('C:/Dev/w', '../x.md'), 'C:/Dev/x.md');
   assert.equal(posixJoin('C:/Dev', '../../x.md'), 'C:/x.md');
   assert.equal(posixJoin('/w/a', '../../../x.md'), '/x.md');

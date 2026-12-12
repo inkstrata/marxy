@@ -5,6 +5,7 @@ import { logHead } from '@marxy/core/src/highlight/line-classes.ts';
 import { logStamp } from '@marxy/core/src/log/head.ts';
 import { summariseLog, type LogSummary } from '@marxy/core/src/log/summary.ts';
 import { linesLogShape, logLinesOf } from '@marxy/core/src/reading/lines.ts';
+import { lineFragment } from '@marxy/core/src/render/heading-ids.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
 import { yieldToMain } from '../scheduler/index.ts';
 import { maxOf, minOf } from '@marxy/core/src/util/spread.ts';
@@ -334,9 +335,9 @@ export function splitTarget(url: string): { readonly path: string; readonly line
   if (hash >= 0) {
     anchor = path.slice(hash + 1);
     path = path.slice(0, hash);
-    const l = /^L(\d+)/.exec(anchor);
-    if (l) {
-      line = Number(l[1]);
+    const cited = lineFragment(anchor);
+    if (cited !== undefined) {
+      line = cited;
       anchor = undefined;
     }
   }
