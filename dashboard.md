@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 20:30 PT. Week of 2026-12-04.
+Updated Dec 11, 21:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #928 perf(core): offset table with checkpoints, no per-unit tables
 - #944 test(scale): timing checks hold on a loaded runner
 - #943 perf(save): the save check hashes with the CPU's SHA instructions
 - #930 feat(core): cap undo history by bytes and bound the line diff
@@ -111,11 +112,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 39h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 12h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 0m ago
+- last usage reading: 30m ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
