@@ -20,6 +20,16 @@ export const pieceRef = (p: Pick<Piece, 'path' | 'first' | 'last' | 'address'>):
 const cited = (p: Piece): string =>
   p.address !== undefined && p.text === '' ? `— \`${pieceRef(p)}\`\n` : p.address !== undefined ? `${p.text.split(/\r\n|\r|\n/).map((line) => `> ${line}`).join('\n')}\n\n— \`${pieceRef(p)}\`\n` : citeText(p.text, p.path, p);
 
+/** Where the piece a field was typed for is now: the match of source and text nearest `near`, or -1 when it is gone. */
+export function findPiece(pieces: readonly Piece[], like: Pick<Piece, 'path' | 'first' | 'last' | 'text' | 'address'>, near: number): number {
+  let best = -1;
+  pieces.forEach((p, i) => {
+    if (p.path !== like.path || p.first !== like.first || p.last !== like.last || p.text !== like.text || p.address !== like.address) return;
+    if (best < 0 || Math.abs(i - near) < Math.abs(best - near)) best = i;
+  });
+  return best;
+}
+
 export function piecesAsMarkdown(pieces: readonly Piece[]): string {
   return pieces.map((p) => cited(p) + (p.note.trim() ? `\n${p.note.trim()}\n` : '')).join('\n');
 }

@@ -31,3 +31,13 @@ test('collectMany of nothing tells no one', () => {
   off();
   assert.equal(told, 0);
 });
+
+test('findPiece finds the piece a field was typed for, the nearest of two alike, or -1', async () => {
+  const { findPiece } = await import('./markdown.ts');
+  const a = piece(1);
+  const list = [piece(0), a, piece(2), { ...a, note: 'x' }];
+  assert.equal(findPiece(list, a, 1), 1);
+  assert.equal(findPiece(list, a, 3), 3);
+  assert.equal(findPiece(list, piece(9), 0), -1);
+  assert.equal(findPiece([], a, 0), -1);
+});

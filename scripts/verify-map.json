@@ -45,7 +45,7 @@
     "apps/desktop/src/testing": [],
     "apps/desktop/src/theme": ["bundled-themes.test.mjs","config-writers.test.mjs","contrast.test.mjs","kind-profiles.test.mjs","lang-scope.test.mjs","offset.test.mjs","reader-config.test.mjs","theme-config-paths.test.mjs","typeset-defaults.test.mjs","typeset-off.test.mjs","user-theme.test.mjs"],
     "apps/desktop/src/transform": ["transform-clipboard.test.mjs","transform-sheet.test.mjs"],
-    "apps/desktop/src/tray": ["page-states.test.mjs","notes-kit.test.mjs"],
+    "apps/desktop/src/tray": ["page-states.test.mjs","notes-kit.test.mjs","tray-typing.test.mjs"],
     "apps/desktop/src/trust": ["save-trust.test.mjs","tauri-stale-write.test.mjs","trust-controller.test.mjs","trust.test.mjs"],
     "apps/desktop/src/versions": ["store-undo.test.mjs","store-walk.test.mjs","lifetimes.test.mjs"],
     "apps/desktop/src/view": ["link-during-open.test.mjs","mounted-set.test.mjs","foot-strip.test.mjs","typeset-view.test.mjs","log-colour.test.mjs","markdown-lines.test.mjs","plain-text-lines.test.mjs","reading-lines.test.mjs","reading-rows.test.mjs","transcript-jsonl.test.mjs","typing.test.mjs","view-guards.test.mjs","view-lifecycle.test.mjs","view-modes.test.mjs","lifetimes.test.mjs"],
