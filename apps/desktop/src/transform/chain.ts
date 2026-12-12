@@ -7,6 +7,12 @@
 // store untouched) when the bytes are no longer the ones the sheet read.
 import { runTransform, transformById, type ParsedText, type TransformKind } from '@marxy/core';
 
+/** The text on either side of a selection, for a transform that reads the document around it (see core's `TransformContext`). */
+export interface Surround {
+  readonly before: string;
+  readonly after: string;
+}
+
 /** The line ending a file uses throughout, when it is not LF: the chain writes its results in it. */
 export type Eol = '\r\n' | '\r';
 
@@ -52,24 +58,24 @@ function settled(text: string, kind: TransformKind | undefined, eol: Eol | null)
  * a later one after steps that changed nothing. A step on any other text parses for itself. It is a cache, so it never
  * changes what a step gives.
  */
-export function runStep(id: string, text: string, eol: Eol | null, parsed?: ParsedText | null): string {
-  return settled(runTransform(id, text, parsed ? { parsed } : {}), transformById(id)?.kind, eol);
+export function runStep(id: string, text: string, eol: Eol | null, parsed?: ParsedText | null, surround?: Surround | null): string {
+  return settled(runTransform(id, text, { ...(parsed ? { parsed } : {}), ...(surround ? { surround } : {}) }), transformById(id)?.kind, eol);
 }
 
 /** The text after each step, in order: `outputs(chain)[i]` is the input of step `i + 1`. */
-export function outputs(chain: Chain, parsed?: ParsedText | null): readonly string[] {
+export function outputs(chain: Chain, parsed?: ParsedText | null, surround?: Surround | null): readonly string[] {
   const out: string[] = [];
   let text = chain.input;
   for (const id of chain.steps) {
-    text = runStep(id, text, chain.eol, parsed);
+    text = runStep(id, text, chain.eol, parsed, surround);
     out.push(text);
   }
   return out;
 }
 
 /** What the chain makes: the input itself with no steps, else the last step's text. */
-export function output(chain: Chain, parsed?: ParsedText | null): string {
-  return outputs(chain, parsed).at(-1) ?? chain.input;
+export function output(chain: Chain, parsed?: ParsedText | null, surround?: Surround | null): string {
+  return outputs(chain, parsed, surround).at(-1) ?? chain.input;
 }
 
 /**
