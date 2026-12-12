@@ -4,7 +4,7 @@
 // between them stays where it was: the trade and its inverse give back the file byte for byte, CRLF and all. Ordered list
 // items keep their numbers in place, so a list never starts at a different number.
 import { reparseMarkdown, type Block, type Document, type Source } from '@marxy/core';
-import { byteSiblings, findParent, isBlock } from '../selection/selection.ts';
+import { isBlock } from '../selection/selection.ts';
 
 export interface Splice {
   readonly range: { readonly start: number; readonly end: number };
@@ -37,50 +37,110 @@ export interface Refusal {
 export const SHAPE_REFUSAL = 'Not changed · the file is unchanged · this would change what the neighbouring parts are (joined, split or unmade)';
 export const CELL_REFUSAL = 'Not changed · a table cell cannot be moved or removed on its own';
 
-/** One block's kind, as the page tells it apart: its type, a heading's level, a task's state, a list's order, a row's header. */
+/**
+ * One block's kind, as the page tells it apart: its type, a heading's level, a task's state, a list's order, a row's header.
+ * A list's tightness and start number and all inline content are left out on purpose: loosening a list by taking its first
+ * item out, or taking the lone paragraph of a footnote (which leaves its `[^1]` reference as plain text), are
+ * allowed edits, not a change of what the blocks are.
+ */
 function kindOf(b: Block): string {
   const x = b as unknown as { level?: number; task?: string; ordered?: boolean; header?: boolean };
   return `${b.type}${x.level ?? ''}${x.task ?? ''}${x.ordered ? 'o' : ''}${x.header ? 'h' : ''}`;
 }
 
-/** The blocks of a document as nested kinds, with `edit` applied to the sibling list under `holder`. */
-function shapeOf(node: Document | Block, holder: Document | Block, edit: (kinds: string[]) => string[]): string {
-  let kids = ((node.children ?? []) as Block[]).filter((c) => isBlock(c)).map((c) => shapeOf(c, holder, edit));
-  if (node === holder) kids = edit(kids);
-  return `(${'type' in node ? kindOf(node as Block) : ''}${kids.join(',')})`;
+type Parent = Document | Block;
+
+function blocksOf(n: Parent): Block[] {
+  const all = (n.children ?? []) as Block[];
+  const out: Block[] = [];
+  for (let x = 0; x < all.length; x++) if (isBlock(all[x]!)) out.push(all[x]!);
+  return out;
 }
+
+/** A block's holder, the holder's blocks, and the index of each ancestor on the way down from the document. */
+interface Located {
+  readonly holder: Parent;
+  readonly kids: Block[];
+  readonly path: number[];
+}
+
+function locate(doc: Document, target: Block): Located | null {
+  const path: number[] = [];
+  let node: Parent = doc;
+  for (;;) {
+    const kids = blocksOf(node);
+    if (kids.includes(target)) return { holder: node, kids, path };
+    const at = target.src.start;
+    const k = kids.findIndex((c) => c.src && c.src.start <= at && at < c.src.end);
+    if (k < 0) return null;
+    path.push(k);
+    node = kids[k]!;
+  }
+}
+
+/** A block and everything under it, as nested kinds. */
+function shapeOf(b: Block): string {
+  return `(${kindOf(b)}${blocksOf(b).map(shapeOf).join(',')})`;
+}
+
+/** A block's kind and how many blocks it holds: the cheap read of a neighbour the edit should not touch. */
+const shallowOf = (b: Block): string => `(${kindOf(b)}:${blocksOf(b).length})`;
 
 /**
  * Whether the spliced bytes parse to the blocks that were there, less the run (`remove`) or with it past its neighbour
  * (`move`): the types and the nesting, so a quote that swallows a paragraph, a list pulled out of its item, a front matter
- * that stops being one or a table that becomes text all fail.
+ * that stops being one or a table that becomes text all fail. The reparse leaves everything outside the spliced range as
+ * it was, so only the holder's run, the sibling it passes and one block either side are compared, and the count of blocks
+ * at each level down to the holder: the work follows the edit, not the file.
  */
-function keepsShape(doc: Document, bytes: Uint8Array, s: Splice, first: Block, last: Block, how: 'remove' | -1 | 1): boolean {
-  const holder = findParent(doc, first) ?? doc;
-  const sibs = ((holder.children ?? []) as Block[]).filter((c) => isBlock(c));
-  const i = sibs.indexOf(first);
-  const j = sibs.indexOf(last);
-  const expected = shapeOf(doc, holder, (k) => {
-    const run = k.slice(i, j + 1);
-    if (how === 'remove') return [...k.slice(0, i), ...k.slice(j + 1)];
-    if (how === 1) return [...k.slice(0, i), k[j + 1]!, ...run, ...k.slice(j + 2)];
-    return [...k.slice(0, i - 1), ...run, k[i - 1]!, ...k.slice(j + 1)];
-  });
+function keepsShape(doc: Document, bytes: Uint8Array, s: Splice, at: Located, first: Block, last: Block, how: 'remove' | -1 | 1): boolean {
+  const i = at.kids.indexOf(first);
+  const j = at.kids.indexOf(last);
   const out = new Uint8Array(bytes.length - (s.range.end - s.range.start) + s.replacement.length);
   out.set(bytes.subarray(0, s.range.start), 0);
   out.set(s.replacement, s.range.start);
   out.set(bytes.subarray(s.range.end), s.range.start + s.replacement.length);
   const made = reparseMarkdown(doc, bytes, out, { file: doc.path });
-  return shapeOf(made, made, (k) => k) === expected;
+  // The same ancestors in both trees: the block at each index on the path holds the same number of blocks, and its neighbours read alike.
+  let oldNode: Parent = doc;
+  let newNode: Parent = made;
+  for (const k of at.path) {
+    const o = blocksOf(oldNode);
+    const n = blocksOf(newNode);
+    if (o.length !== n.length || !n[k] || kindOf(o[k]!) !== kindOf(n[k]!)) return false;
+    for (let x = Math.max(0, k - 1); x <= Math.min(o.length - 1, k + 1); x++) {
+      if (shallowOf(o[x]!) !== shallowOf(n[x]!) && x !== k) return false;
+    }
+    oldNode = o[k]!;
+    newNode = n[k]!;
+  }
+  const n = blocksOf(newNode);
+  const removed = how === 'remove' ? j - i + 1 : 0;
+  if (n.length !== at.kids.length - removed) return false;
+  // The blocks the edit moves or takes are read in full, one on either side by kind and size.
+  const lo = how === -1 ? i - 1 : i;
+  const hi = how === 1 ? j + 1 : j;
+  const from = Math.max(0, lo - 1);
+  const to = Math.min(at.kids.length - 1, hi + 1);
+  const entry = (b: Block, x: number): { s: string; full: boolean } => (x >= lo && x <= hi ? { s: shapeOf(b), full: true } : { s: shallowOf(b), full: false });
+  const old = at.kids.slice(from, to + 1).map((b, x) => entry(b, from + x));
+  const run = old.slice(i - from, j - from + 1);
+  const expected =
+    how === 'remove'
+      ? [...old.slice(0, i - from), ...old.slice(j - from + 1)]
+      : how === 1
+        ? [...old.slice(0, i - from), old[j - from + 1]!, ...run, ...old.slice(j - from + 2)]
+        : [...old.slice(0, i - 1 - from), ...run, old[i - 1 - from]!, ...old.slice(j - from + 1)];
+  if (expected.length > 0 && !n[from + expected.length - 1]) return false;
+  return expected.every((e, x) => (e.full ? shapeOf(n[from + x]!) : shallowOf(n[from + x]!)) === e.s);
 }
 
-/** The run of sibling blocks `first`..`last` and the siblings around it. Null when they are not siblings. */
-function around(doc: Document, first: Block, last: Block): { readonly before: Block | null; readonly after: Block | null } | null {
-  const siblings = byteSiblings(doc, first);
-  const i = siblings.indexOf(first);
-  const j = siblings.indexOf(last);
+/** The siblings `kids` around the run `first`..`last`. Null when they are not siblings. */
+function around(kids: readonly Block[], first: Block, last: Block): { readonly before: Block | null; readonly after: Block | null } | null {
+  const i = kids.indexOf(first);
+  const j = kids.indexOf(last);
   if (i < 0 || j < i) return null;
-  return { before: siblings[i - 1] ?? null, after: siblings[j + 1] ?? null };
+  return { before: kids[i - 1] ?? null, after: kids[j + 1] ?? null };
 }
 
 /** How many digits the ordered list item `b` opens its marker with (`12.`, `3)`); 0 for any other block. */
@@ -97,21 +157,20 @@ function markerDigits(bytes: Uint8Array, b: Block): number {
  */
 export function removePart(doc: Document, bytes: Uint8Array, first: Block, last: Block): Splice | Refusal | null {
   if (first.type === 'tableCell') return { refused: CELL_REFUSAL };
+  let at = locate(doc, first);
   // Alone in a quote, item or footnote, the part takes its holder with it: the holder is not left empty.
-  for (;;) {
-    const n = around(doc, first, last);
-    if (!n || n.before || n.after) break;
-    const parent = findParent(doc, first);
-    if (!parent || parent === doc || !isBlock(parent) || parent.type === 'tableRow' || parent.type === 'table') break;
-    first = last = parent;
+  while (at && at.kids.length === 1 && at.holder !== doc && isBlock(at.holder) && at.holder.type !== 'tableRow' && at.holder.type !== 'table') {
+    first = last = at.holder;
+    at = locate(doc, first);
   }
-  const s = removeRaw(doc, bytes, first, last);
+  if (!at) return null;
+  const s = removeRaw(bytes, at.kids, first, last);
   if (!s) return null;
-  return keepsShape(doc, bytes, s, first, last, 'remove') ? s : { refused: SHAPE_REFUSAL };
+  return keepsShape(doc, bytes, s, at, first, last, 'remove') ? s : { refused: SHAPE_REFUSAL };
 }
 
-function removeRaw(doc: Document, bytes: Uint8Array, first: Block, last: Block): Splice | null {
-  const n = around(doc, first, last);
+function removeRaw(bytes: Uint8Array, kids: readonly Block[], first: Block, last: Block): Splice | null {
+  const n = around(kids, first, last);
   if (!n) return null;
   // The first item of an ordered list sets its start number: the next item takes over that number, not its own.
   const keep = !n.before && n.after ? markerDigits(bytes, first) : 0;
@@ -149,13 +208,15 @@ export function trade(bytes: Uint8Array, a: { start: number; end: number }, b: {
 /** Moves the run `first`..`last` past the sibling before it (`-1`) or after it (`1`). Null at the edge. */
 export function movePart(doc: Document, bytes: Uint8Array, first: Block, last: Block, dir: -1 | 1): Splice | Refusal | null {
   if (first.type === 'tableCell') return { refused: CELL_REFUSAL };
-  const s = moveRaw(doc, bytes, first, last, dir);
+  const at = locate(doc, first);
+  if (!at) return null;
+  const s = moveRaw(bytes, at.kids, first, last, dir);
   if (!s) return null;
-  return keepsShape(doc, bytes, s, first, last, dir) ? s : { refused: SHAPE_REFUSAL };
+  return keepsShape(doc, bytes, s, at, first, last, dir) ? s : { refused: SHAPE_REFUSAL };
 }
 
-function moveRaw(doc: Document, bytes: Uint8Array, first: Block, last: Block, dir: -1 | 1): Splice | null {
-  const n = around(doc, first, last);
+function moveRaw(bytes: Uint8Array, kids: readonly Block[], first: Block, last: Block, dir: -1 | 1): Splice | null {
+  const n = around(kids, first, last);
   if (!n) return null;
   const run = { start: first.src.start, end: last.src.end };
   const numbers = (x: Block, y: Block): [number, number] => {

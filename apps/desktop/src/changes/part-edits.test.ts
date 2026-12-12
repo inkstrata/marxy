@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseMarkdown, type Block, type Document } from '@marxy/core';
-import { movePart as move, removePart as remove, type Refusal, type Splice } from './part-edits.ts';
+import { growth, describeGrowth } from '../../../../packages/core/src/testing/growth.ts';
+import { CELL_REFUSAL, movePart as move, removePart as remove, type Refusal, type Splice } from './part-edits.ts';
 
 const ok = (s: Splice | Refusal | null): Splice => {
   assert.ok(s && !('refused' in s), 'the edit was refused');
@@ -153,8 +154,8 @@ test('a table cell has no move or remove', () => {
   const doc = parse(bytes);
   const cell = ((doc.children[0] as Block).children![0] as Block).children![0] as Block;
   assert.equal(cell.type, 'tableCell');
-  refused(move(doc, bytes, cell, cell, 1));
-  refused(remove(doc, bytes, cell, cell));
+  assert.deepEqual(move(doc, bytes, cell, cell, 1), { refused: CELL_REFUSAL });
+  assert.deepEqual(remove(doc, bytes, cell, cell), { refused: CELL_REFUSAL });
 });
 
 test('d on a block between two lines of one paragraph does not join the neighbours', () => {
@@ -164,10 +165,13 @@ test('d on a block between two lines of one paragraph does not join the neighbou
   assert.equal(doc.children.length, 3);
   refused(remove(doc, bytes, doc.children[1]!, doc.children[1]!));
   // Under a setext underline, the same: removing the paragraph before `---` would make it a rule, not a heading.
-  const u = 'x\n\ny\n---\n';
+  const u = 'y\n# h\n---\n';
   const ub = enc(u);
   const ud = parse(ub);
-  assert.equal(ud.children[1]!.type, 'heading');
+  assert.deepEqual(ud.children.map((c) => c.type), ['paragraph', 'heading', 'thematicBreak']);
+  refused(remove(ud, ub, ud.children[1]!, ud.children[1]!));
+  // The paragraph moved away from its underline would also leave the rule a setext heading.
+  refused(move(ud, ub, ud.children[1]!, ud.children[1]!, -1));
 });
 
 test('d on the only part of a quote or an item removes the holder, leaving no empty marker', () => {
@@ -182,12 +186,41 @@ test('d on the only part of a quote or an item removes the holder, leaving no em
   assert.equal(dec(apply(only.bytes, removePart(only.doc, only.bytes, p, p))), 'x\n');
 });
 
-// A fuzz over the demo-like text: every move and remove either is refused or leaves the blocks outside the part as they were.
-function shape(n: Document | Block): unknown[] {
-  return ((n.children ?? []) as Block[]).filter((c) => c.src && c.type !== ('text' as string) && BLOCKS.has(c.type)).map((c) => [c.type, ...shape(c)]);
-}
-const flat = (d: Document): string[] => JSON.stringify(shape(d)).match(/"[a-zA-Z]+"/g)!.sort();
+// The blocks of a document as nested kinds (type, heading level, task state, list order, row header), built here and not by the guard.
 const BLOCKS = new Set(['heading', 'paragraph', 'blockquote', 'list', 'listItem', 'codeBlock', 'htmlBlock', 'thematicBreak', 'table', 'tableRow', 'tableCell', 'mathBlock', 'footnoteDefinition', 'frontmatter']);
+type Tree = [string, ...Tree[]];
+const blocksIn = (n: Document | Block): Block[] => ((n.children ?? []) as Block[]).filter((c) => c.src && BLOCKS.has(c.type));
+const label = (b: Block): string => {
+  const x = b as unknown as { level?: number; task?: string; ordered?: boolean; header?: boolean };
+  return [b.type, x.level, x.task, x.ordered, x.header].join('/');
+};
+const treeOf = (n: Document | Block): Tree[] => blocksIn(n).map((c): Tree => [label(c), ...treeOf(c)]);
+/** `doc`'s tree with `part` removed, or moved past its neighbour: what a correct edit must leave. */
+function expectedTree(doc: Document, part: Block, how: 'remove' | -1 | 1): Tree[] {
+  const walk = (n: Document | Block): Tree[] => {
+    const kids = blocksIn(n);
+    const trees = kids.map((c): Tree => [label(c), ...walk(c)]);
+    const i = kids.indexOf(part);
+    if (i < 0) return trees;
+    if (how === 'remove') return trees.filter((_, x) => x !== i);
+    const j = i + how;
+    [trees[i], trees[j]] = [trees[j]!, trees[i]!];
+    return trees;
+  };
+  return walk(doc);
+}
+const holderOf = (doc: Document, part: Block): Document | Block => {
+  let found: Document | Block = doc;
+  const walk = (n: Document | Block): void => {
+    for (const c of blocksIn(n)) {
+      if (c === part) found = n;
+      else walk(c);
+    }
+  };
+  walk(doc);
+  return found;
+};
+const flat = (d: Document): string[] => JSON.stringify(treeOf(d)).match(/"[a-zA-Z]+/g)!.sort();
 
 test('fuzz: no move or remove leaves a document whose blocks outside the part changed', () => {
   const docs = [
@@ -220,15 +253,52 @@ test('fuzz: no move or remove leaves a document whose blocks outside the part ch
           continue;
         }
         const made = parse(apply(bytes, s));
-        const before = flat(doc);
-        const after = flat(made);
-        // A move keeps every block, in some order; a removal takes the part (and a lone part's holder) and nothing else.
-        if (how !== 'remove') assert.deepEqual(after, before, `${how} ${b.type} at ${b.src.start}`);
-        else assert.ok(after.length < before.length, `remove ${b.type} at ${b.src.start}`);
+        // The blocks, nested and in order, are the old ones with the part moved or gone: a lone part's holder goes with it.
+        let part = b;
+        if (how === 'remove') {
+          for (;;) {
+            const h = holderOf(doc, part);
+            if (h === doc || blocksIn(h).length !== 1 || ['tableRow', 'table'].includes((h as Block).type)) break;
+            part = h as Block;
+          }
+        }
+        assert.deepEqual(treeOf(made), expectedTree(doc, part, how), `${how} ${b.type} at ${b.src.start}`);
         changed++;
       }
     }
   }
   // Not vacuous: edits were tried, some applied, and the unsafe ones were refused.
   assert.ok(tried > 40 && changed > 10 && refusedN > 3, `${tried} ${changed} ${refusedN}`);
+});
+
+test('a move or a remove in the middle of a big page reads the blocks around it, not the page', () => {
+  const unit = (i: number): string => (i % 3 === 0 ? `- item ${i}\n- more ${i}\n\n` : i % 3 === 1 ? `## Head ${i}\n\n` : `para ${i}\n\n`);
+  const text = Array.from({ length: 3000 }, (_, i) => unit(i)).join('');
+  const bytes = enc(text);
+  const doc = parse(bytes);
+  const reads = new Set<number>();
+  doc.children.forEach((c, i) => {
+    const kids = c.children;
+    Object.defineProperty(c, 'children', { get: () => (reads.add(i), kids) });
+  });
+  const at = 1500;
+  const mid = doc.children[at]!;
+  ok(move(doc, bytes, mid, mid, 1));
+  assert.ok(reads.size <= 8, `a move read the blocks of ${reads.size} top-level parts`);
+  reads.clear();
+  ok(remove(doc, bytes, mid, mid));
+  // The reparse maps the blocks after the edit; none before it may be read.
+  assert.deepEqual([...reads].filter((i) => i < at - 3), [], 'a removal read blocks far before it');
+});
+
+test('the guard on a move grows with the page no faster than the reparse under it', () => {
+  const make = (n: number): { bytes: Uint8Array; doc: Document } => {
+    const bytes = enc(Array.from({ length: n }, (_, i) => `## Head ${i}\n\npara ${i}\n\n`).join(''));
+    return { bytes, doc: parse(bytes) };
+  };
+  const g = growth(make, ({ bytes, doc }) => {
+    const part = doc.children[doc.children.length - 4]!;
+    return move(doc, bytes, part, part, 1);
+  }, { small: 4000 });
+  assert.ok(g.exponent < 1.5, describeGrowth('move at the end of a page', g));
 });
