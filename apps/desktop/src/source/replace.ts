@@ -21,7 +21,7 @@
 //     again one character on.
 //   - A match never starts or ends between the CR and the LF of a CRLF held inside a line (a file of mixed endings,
 //     where CodeMirror keeps the CR as a character): an end there moves back before the CR (the match is cut by it), a
-//     start there moves back before the CR and the CR is kept in front of the replacement. An empty match at the split
+//     start there moves back before the CR and the CR is kept in front of the replacement. `$'` then starts with that CR. An empty match at the split
 //     is only a second reading of the place before the CR and is skipped. No CRLF turns into a bare LF.
 //   - A match whose replacement is the text already there is not a change: it is neither counted nor applied.
 
@@ -78,7 +78,8 @@ export function compileQuery(query: ReplaceQuery): RegExp | { readonly error: st
   if (query.search === '') return { error: 'There is nothing to find.' };
   const source = query.regexp ? query.search : escapeRegExp(unquote(query.search, query.literal));
   try {
-    return new RegExp(source, `gmu${query.caseSensitive ? '' : 'i'}`);
+    // `d` (group indices) only to find the groups that took a CR a cut-back end gives up; it changes no match.
+    return new RegExp(source, `gmu${query.caseSensitive ? '' : 'i'}${query.regexp ? 'd' : ''}`);
   } catch (error) {
     return { error: `That regular expression is not valid (${error instanceof Error ? error.message : String(error)}).` };
   }
@@ -211,19 +212,37 @@ function* eachMatch(
     const to = splitsCrlf(text, rawTo) ? rawTo - 1 : rawTo;
     // An empty match at a split is a second reading of the place just before the CR (`^` after a CR, `$` before an LF):
     // it is skipped, not moved, so the place is not planned twice.
-    const kept = !(rawTo === rawFrom && startSplit) && (query.wholeWord !== true || wholeWordAt(text, from, to, isWord));
+    // A match that is only the CR (cut to nothing) is skipped too: nothing is left of it to replace.
+    const emptied = to === from && rawTo !== rawFrom;
+    const kept = !emptied && !(rawTo === rawFrom && startSplit) && (query.wholeWord !== true || wholeWordAt(text, from, to, isWord));
     if (!kept) {
       // Turned down: looked for again one character on, as `\b` in the expression would be.
       re.lastIndex = advance(text, rawFrom);
       floor = re.lastIndex;
       continue;
     }
-    if (to !== rawTo) m[0] = m[0].slice(0, to - rawFrom);
+    if (to !== rawTo) cutBack(m, rawTo);
     // Where the next search starts is decided before the consumer runs: it must not move `re`.
     const next = rawTo === rawFrom ? advance(text, rawFrom) : rawTo;
     yield { match: m, from, to, lead: startSplit ? '\r' : '' };
     re.lastIndex = next;
     floor = next;
+  }
+}
+
+/** A match whose end was cut back by its CR: the match and every group that ended with that CR lose it. */
+function cutBack(m: RegExpExecArray, rawTo: number): void {
+  const at = m.indices;
+  m[0] = m[0].slice(0, -1);
+  if (at === undefined) return;
+  for (let k = 1; k < m.length; k++) {
+    const span = at[k];
+    if (span !== undefined && span[1] === rawTo && m[k]?.endsWith('\r') === true) m[k] = (m[k] as string).slice(0, -1);
+  }
+  if (m.groups === undefined || at.groups === undefined) return;
+  for (const [name, span] of Object.entries(at.groups)) {
+    const v = m.groups[name];
+    if (span !== undefined && span[1] === rawTo && v?.endsWith('\r') === true) m.groups[name] = v.slice(0, -1);
   }
 }
 

@@ -211,6 +211,22 @@ test('a match that ends between a CR and its LF is cut back by the CR, never dro
   assert.equal(new TextDecoder().decode(lone.bytes), 'a\nX\r\n', 'a match of b plus the CR is cut to the b');
 });
 
+test('a group that took the CR of a cut-back match loses it too, so the CR is not written twice', async () => {
+  const bytes = encoder.encode('a\nb\r\nc');
+  const run = await replaceAllBytes(bytes, { search: '(b\\r)', replace: '$1', regexp: true });
+  assert.equal(new TextDecoder().decode(run.bytes), 'a\nb\r\nc');
+  const named = await replaceAllBytes(bytes, { search: '(?<x>b\\r)', replace: '$<x>', regexp: true });
+  assert.equal(new TextDecoder().decode(named.bytes), 'a\nb\r\nc');
+});
+
+test('a match that is only the CR is skipped, not counted or replaced', () => {
+  const text = 'a\r\nb\nc\r\n';
+  const plan = planReplace(text, { search: '\\r', replace: 'X', regexp: true });
+  assert.ok(!('error' in plan));
+  assert.equal(plan.matches, 0);
+  assert.equal(plan.changes.length, 0);
+});
+
 test('a match that starts at the LF of a CRLF in a mixed file keeps the CR', async () => {
   const bytes = encoder.encode('a\r\nb\nc\r\n');
   const run = await replaceAllBytes(bytes, { search: '\\n', replace: '|', regexp: true });
