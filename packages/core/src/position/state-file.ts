@@ -40,6 +40,13 @@ export function clearStateProblem(key: string): void {
 
 const reason = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** What kind of refusal it was, for saying it once: the error's code, else its message without any temp-file name (that changes every attempt). */
+const kindOf = (e: unknown): string => {
+  const code = e && typeof e === 'object' && 'code' in e ? (e as { code?: unknown }).code : undefined;
+  if (typeof code === 'string' && code !== '') return code;
+  return reason(e).replace(/\S*\.marxy-tmp-\S*/g, '');
+};
+
 export const asidePathFor = quarantinePathFor;
 
 /** Writes `bytes` to `path`; false (said once) when the folder refuses, true when it landed. The next call is the retry. */
@@ -47,7 +54,7 @@ export async function writeStateFile(io: StateWriteIo, path: string, bytes: Uint
   try {
     await io.writeFileAtomic(path, bytes);
   } catch (e) {
-    reportStateProblem(`write:${name}:${reason(e)}`, `${name} could not be saved, and the next change tries again: ${reason(e)}`);
+    reportStateProblem(`write:${name}:${kindOf(e)}`, `${name} could not be saved, and the next change tries again: ${reason(e)}`);
     return false;
   }
   clearStateProblem(`write:${name}`);
@@ -65,7 +72,7 @@ export async function setAsideAndRestart(io: StateWriteIo, path: string, bytes: 
     if (io.writeFileNew) await io.writeFileNew(copy, bytes);
     else await io.writeFileAtomic(copy, bytes);
   } catch (e) {
-    reportStateProblem(`aside:${name}:${reason(e)}`, `${name} could not be read and a copy of it could not be kept, so it is left as it is: ${reason(e)}`);
+    reportStateProblem(`aside:${name}:${kindOf(e)}`, `${name} could not be read and a copy of it could not be kept, so it is left as it is: ${reason(e)}`);
     return false;
   }
   reporter(`${name} could not be read: the old file was kept beside it as ${name}.bad-<time>`);

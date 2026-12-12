@@ -34,6 +34,19 @@ function folder(files: Record<string, string>, refuse: (path: string) => boolean
   };
 }
 
+test('a lasting refusal is said once even when each attempt names a different temp file', async () => {
+  let n = 0;
+  const io = {
+    writeFileAtomic: async () => {
+      throw Object.assign(new Error(`cannot write /data/.marxy-tmp-77-${++n}-123456`), { code: 'io' });
+    },
+  };
+  assert.equal(await writeStateFile(io, '/data/a.json', enc('1'), 'a.json'), false);
+  assert.equal(await writeStateFile(io, '/data/a.json', enc('2'), 'a.json'), false);
+  assert.equal(await writeStateFile(io, '/data/a.json', enc('3'), 'a.json'), false);
+  assert.equal(said.length, 1);
+});
+
 test('a refused write is said once, and the next write is the retry', async () => {
   let refusing = true;
   const { io, store } = folder({}, () => refusing);
