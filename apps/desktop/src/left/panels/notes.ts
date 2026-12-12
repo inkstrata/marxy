@@ -19,7 +19,7 @@ import { empty, fld, gh, hint, row, sec } from '../ui.ts';
  * What `e` is editing: a note (in its file) or a tray piece, held as the note or the piece itself and refound when the notes
  * or the tray change (notes-keep.ts), never by a line number or a place in the tray, which move while the field is open.
  */
-type Editing = { kind: 'note'; readonly path: string; note: Note } | { kind: 'piece'; piece: Piece; i: number };
+type Editing = { kind: 'note'; readonly path: string; note: Note; prev: readonly Note[] } | { kind: 'piece'; piece: Piece; i: number };
 
 export interface NotesState {
   /** The filter `/` writes. */
@@ -50,7 +50,14 @@ function follow(ctx: Ctx): void {
 /** The edit's note or piece after a change: held where it went; when it is gone the edit stays as it was, and Enter says so. */
 function track(st: NotesState): void {
   const e = st.editing;
-  if (e?.kind === 'note') e.note = refindNote(notesFor(e.path), e.note) ?? e.note;
+  if (e?.kind === 'note') {
+    const list = notesFor(e.path);
+    const at = refindNote(list, e.note, e.prev);
+    if (at !== undefined) {
+      e.note = at;
+      e.prev = list;
+    }
+  }
   else if (e?.kind === 'piece') {
     const at = refindPiece(trayPieces(), e.piece, e.i);
     if (at >= 0) {
@@ -127,7 +134,7 @@ function keepEdit(ctx: Ctx, text: string): void {
     else notePiece(at, text.trim());
   } else if (e?.kind === 'note') {
     const list = notesFor(e.path);
-    const held = refindNote(list, e.note);
+    const held = refindNote(list, e.note, e.prev);
     const kept = text.trim();
     if (held === undefined) ctx.say('That note is gone, so the change was not kept');
     else {
@@ -164,7 +171,7 @@ function noteRows(ctx: Ctx, body: HTMLElement, path: string, q: string): number 
         run: go,
         enter: () => go(),
         verbs: () => [
-          ['e', 'edit', () => edit(ctx, { kind: 'note', path, note: n }, n.text)],
+          ['e', 'edit', () => edit(ctx, { kind: 'note', path, note: n, prev: notesFor(path) }, n.text)],
           ['d', 'remove', () => {
             setNotes(path, notesFor(path).filter((x) => x !== n));
             ctx.say(`Removed the note at ${nameOf(path)}:${linesOf(n)}`);

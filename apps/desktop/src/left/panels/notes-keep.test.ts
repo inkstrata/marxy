@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { followLines } from '../../notes/anchor.ts';
 import { refindNote, refindPiece } from './notes-keep.ts';
 import type { Note } from '../../notes/anchor.ts';
 import type { Piece } from '../../tray/markdown.ts';
@@ -15,10 +16,25 @@ test('refindNote: a note that moved with its lines is found again, the very one 
   assert.equal(refindNote([note(1, 'a', 'on a')], held), undefined, 'gone');
 });
 
-test('refindNote: twins with one text are told apart by the nearest line', () => {
-  const held = note(4, 'x', 'same');
-  const near = note(5, 'x', 'same');
-  assert.equal(refindNote([note(0, 'x', 'same'), near], held), near);
+test('refindNote: twins with one text and key are told apart by their order, through the real follow pass', () => {
+  const before = ['# A', '---', 'x', 'y', '---'];
+  const first = { ...note(1, '---', 'check'), l1: 2 };
+  const second = { ...note(4, '---', 'check'), l1: 5 };
+  const prev = [first, second];
+  const after = ['# A', 'p', 'q', 'r', '---', 'x', 'y', '---'];
+  const moved = followLines(prev, before, after);
+  assert.deepEqual(moved.map((n) => n.l0), [4, 7]);
+  assert.equal(refindNote(moved, second, prev), moved[1], 'the second twin, not the one now nearest its old line');
+  assert.equal(refindNote(moved, first, prev), moved[0]);
+});
+
+test('refindNote: the key and the text both count; a note whose own line was edited is found by its index', () => {
+  const held = note(3, 'b', 'on b');
+  assert.equal(refindNote([note(1, 'a', 'on a'), note(3, 'c', 'on b')], held), undefined, 'same text, other key');
+  assert.equal(refindNote([note(1, 'a', 'on a'), note(3, 'b', 'other')], held), undefined, 'same key, other text');
+  const prev = [note(1, 'a', 'on a'), held];
+  const edited = [note(1, 'a', 'on a'), note(3, 'b edited', 'on b')];
+  assert.equal(refindNote(edited, held, prev), edited[1], 'its line edited in place: a new key, the same place in the list');
 });
 
 test('refindPiece: a reordered tray finds the piece again; a dropped one is gone', () => {
@@ -27,4 +43,5 @@ test('refindPiece: a reordered tray finds the piece again; a dropped one is gone
   assert.equal(refindPiece([b, a], a, 0), 1, 'moved down');
   assert.equal(refindPiece([b, { ...a, note: 'noted elsewhere' }], a, 0), 1, 'its note changed meanwhile');
   assert.equal(refindPiece([b], a, 0), -1, 'dropped');
+  assert.equal(refindPiece([{ ...a, text: 'other' }], a, 0), -1, 'same lines, other text');
 });

@@ -4,15 +4,23 @@
 import type { Note } from '../../notes/anchor.ts';
 import type { Piece } from '../../tray/markdown.ts';
 
-/** The note in `list` that `held` has become: the very one, else the one with its text and key nearest its line; undefined when gone. */
-export function refindNote(list: readonly Note[], held: Note): Note | undefined {
+const twin = (a: Note, b: Note): boolean => a.text === b.text && a.key === b.key && a.address === b.address;
+
+/**
+ * The note in `list` that `held` has become, `prev` being the list it was last seen in (it holds `held`); undefined when gone.
+ * The very one first. Else its rank among the notes with its text and key in `prev` is taken in `list`: the follow pass keeps the
+ * order and moves twins alike, so nearness to its old line would pick the wrong twin. Else, when its own line was edited in place
+ * (a new key) and the list is as long as before, the note at its index with its text.
+ */
+export function refindNote(list: readonly Note[], held: Note, prev: readonly Note[] = [held]): Note | undefined {
   if (list.includes(held)) return held;
-  let best: Note | undefined;
-  for (const n of list) {
-    if (n.text !== held.text || n.key !== held.key || n.address !== held.address) continue;
-    if (best === undefined || Math.abs(n.l0 - held.l0) < Math.abs(best.l0 - held.l0)) best = n;
-  }
-  return best;
+  const rank = Math.max(0, prev.filter((n) => twin(n, held) || n === held).indexOf(held));
+  const same = list.filter((n) => twin(n, held));
+  if (same[rank]) return same[rank];
+  if (same.length > 0 && rank >= same.length) return undefined; // twins were removed: which one is left cannot be told
+  const at = prev.indexOf(held);
+  const n = at >= 0 && list.length === prev.length ? list[at] : undefined;
+  return n !== undefined && n.text === held.text && n.address === held.address ? n : undefined;
 }
 
 /** The index in `pieces` of the piece `held`: the very one, else one with its file, lines and text nearest `hint`; -1 when gone. */
