@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 22:30 PT. Week of 2026-12-04.
+Updated Dec 11, 23:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #921 test(browser): three hosted-Windows reds, log, long-line and block-cache
 - #923 docs(work): bug hunt 09: 103 findings, 47 rows
 - #927 refactor(scale): mark bounded layout reads and queries in typeset, book viewer, memory shell
 - #945 test(scale): the transform growth checks hold on a loaded Windows runner
@@ -98,7 +99,6 @@ none
 - #874 refactor(mods): one table for the rail, its tips, the drawer's heads, commands and chords
 **2026-12-04**
 - #854 fix(encoding): map file bytes past 4 KB to the right character
-- #871 fix(startup): a system open naming several files opens each of them
 
 ## Waiting for you
 - Decisions to tick in the plan: #908
@@ -115,11 +115,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 41h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
