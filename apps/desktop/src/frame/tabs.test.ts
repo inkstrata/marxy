@@ -232,3 +232,18 @@ test('same names: each gains the shortest run of folders no other with that name
   const hints = folderHints(['/p/docs/README.md', '/p/api/docs/README.md', '/x/a.md', '/docs/README.md', 'C:\\w\\plans\\a.md']);
   assert.deepEqual(Object.fromEntries(hints), { '/p/docs/README.md': 'p/docs', '/p/api/docs/README.md': 'api/docs', '/docs/README.md': 'docs', '/x/a.md': 'x', 'C:\\w\\plans\\a.md': 'plans' });
 });
+
+test('the tabs to the right of a tab are found by its id, though pairing has replaced the tab since it was read', () => {
+  const t = new WindowTabs();
+  t.landed(0, '/a.md');
+  t.landed(0, '/b.md');
+  t.landed(0, '/c.md');
+  const b = t.byPath('/b.md')!;
+  assert.deepEqual(t.rightOf(b.id).map((x) => x.path), ['/c.md']);
+  t.landed(1, '/b.md');
+  t.pairShown();
+  assert.notEqual(t.byId(b.id), b, 'pairing replaced the tab');
+  assert.equal(t.tabs.indexOf(b), -1, 'so a held reference no longer finds its place');
+  assert.deepEqual(t.rightOf(b.id).map((x) => x.path), ['/c.md']);
+  assert.deepEqual(t.rightOf(999), []);
+});
