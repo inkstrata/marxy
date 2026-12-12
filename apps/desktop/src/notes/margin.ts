@@ -5,7 +5,7 @@
 import type { AppHandle } from '../app-types.ts';
 import type { Pane } from '../pane/index.ts';
 import { lineSpan } from '../selection/cursor.ts';
-import { putNote, sameSpot, type Note } from './anchor.ts';
+import { keepNote, openNote, sameSpot, type Note } from './anchor.ts';
 import { flushNotes, notesFor, onNotes, setNotes } from './store.ts';
 
 const BOX = 'marxy-mnote';
@@ -132,7 +132,7 @@ function finish(keep: boolean): void {
   editing = null;
   state.note = standing(state);
   if (keep) {
-    setNotes(state.path, putNote(notesFor(state.path), { ...state.note, text: state.draft.trim() }, state.held ? state.note : undefined));
+    setNotes(state.path, keepNote(notesFor(state.path), state.note, state.held, state.draft));
   }
   redrawAll();
   // Back to the page, where the keys are.
@@ -143,10 +143,8 @@ function finish(keep: boolean): void {
 /** Opens the note on `note`'s line for writing: the one there, or a new empty one. */
 export function beginNote(path: string, note: Note): void {
   if (editing) finish(true);
-  const kept = notesFor(path);
-  // A stored box opens that very note; only a new one at a spot finds the one there.
-  const held = kept.includes(note) ? note : kept.find((n) => sameSpot(n, note));
-  editing = { path, note: held ?? note, held: held !== undefined, draft: held?.text ?? '' };
+  const opened = openNote(notesFor(path), note);
+  editing = { path, note: opened.note, held: opened.held, draft: opened.held ? opened.note.text : '' };
   redrawAll();
 }
 

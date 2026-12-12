@@ -119,3 +119,17 @@ export function putNote(notes: readonly Note[], note: Note, replacing?: Note): N
   if (note.text.trim() !== '') rest.push(note);
   return rest.sort((a, b) => a.l0 - b.l0 || (a.address ?? '').localeCompare(b.address ?? ''));
 }
+
+/**
+ * Which note a click opens: a stored note opens that very one (by identity, so a twin on the same line stays itself); only a
+ * new one at a spot finds the stored note there. `held` says the opened note is a stored one.
+ */
+export function openNote(kept: readonly Note[], note: Note): { note: Note; held: boolean } {
+  const held = kept.includes(note) ? note : kept.find((n) => sameSpot(n, note));
+  return { note: held ?? note, held: held !== undefined };
+}
+
+/** The notes after an edit is kept: the opened stored note is the one replaced (by identity); a new note replaces by spot. */
+export function keepNote(kept: readonly Note[], opened: Note, held: boolean, text: string): Note[] {
+  return putNote(kept, { ...opened, text: text.trim() }, held ? opened : undefined);
+}

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { followLines, linesOf, putNote, reanchor, sameSpot, type Note } from './anchor.ts';
+import { followLines, keepNote, linesOf, openNote, putNote, reanchor, sameSpot, type Note } from './anchor.ts';
 import { pieceOf, piecesAsMarkdown, replyPieces } from '../tray/markdown.ts';
 
 const note = (l0: number, l1: number, key: string, text = 'n'): Note => ({ l0, l1, key, text });
@@ -194,4 +194,22 @@ test('followLines fuzz: over delete, undo and reorder no note is lost, merged or
     if (!twins) for (const n of notes) assert.equal(n.l0, Number(n.text.slice(1)), 'all undone: each note back where it began');
   }
   assert.ok(steps === runs * 6 && orphaned > 0, 'the fuzz grew: it ran every step and met deleted lines');
+});
+
+test('two notes on one line: a click opens the one clicked and finishing replaces only it', () => {
+  const a = note(2, 3, 'x', 'first');
+  const b = note(2, 3, 'x', 'second');
+  const kept = [a, b];
+  const opened = openNote(kept, b);
+  assert.equal(opened.note, b);
+  assert.ok(opened.held);
+  const after = keepNote(kept, opened.note, opened.held, ' changed ');
+  assert.deepEqual(after.map((n) => n.text).sort(), ['changed', 'first']);
+  assert.ok(after.includes(a), 'the other note is the same one');
+  // Emptied: only the opened note goes.
+  assert.deepEqual(keepNote(kept, a, true, '  ').map((n) => n.text), ['second']);
+  // A new note at a spot finds the stored one there; a free spot stays new.
+  const fresh = note(2, 3, 'x', '');
+  assert.equal(openNote([a], fresh).note, a);
+  assert.equal(openNote([a], note(5, 6, 'y', '')).held, false);
 });
