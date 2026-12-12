@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 23:00 PT. Week of 2026-12-04.
+Updated Dec 11, 23:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #919 test(browser): links and undo-endings pass on hosted Windows
 - #921 test(browser): three hosted-Windows reds, log, long-line and block-cache
 - #923 docs(work): bug hunt 09: 103 findings, 47 rows
 - #927 refactor(scale): mark bounded layout reads and queries in typeset, book viewer, memory shell
@@ -97,8 +98,6 @@ none
 - #878 feat(scale): node budget and predicted page nodes
 - #879 fix(transforms): no second parse for a file with a byte-order mark or CR line ends
 - #874 refactor(mods): one table for the rail, its tips, the drawer's heads, commands and chords
-**2026-12-04**
-- #854 fix(encoding): map file bytes past 4 KB to the right character
 
 ## Waiting for you
 - Decisions to tick in the plan: #908
@@ -114,7 +113,7 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: ok, verify failed, 41h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- windows: ok, verify failed, 42h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
