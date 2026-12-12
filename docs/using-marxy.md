@@ -337,7 +337,7 @@ the disk's version; "Take the version on disk" discards the edits.
 
 - **Tray**: `y` collects the part under the cursor, with its file and lines; `T` opens the tray page, a tab
   (Back returns to the document), to reorder, annotate, copy everything as Markdown or write it to a new file.
-  A piece's source button opens its file beside, at its lines. It lasts for the session.
+  A piece's source button opens its file beside, at its lines. A note is kept when its field is left, and a change to the tray while one is typed draws the other rows around the field, which keeps its focus and text. It lasts for the session.
 - **Margin notes**: `n` writes a note on the part; notes are kept in `notes.json` in the data folder,
   never in the file, and follow their lines through edits. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or

@@ -9,7 +9,7 @@ import type { KitContext } from '../kits/context.ts';
 import { notify } from '../notices/index.ts';
 import { notesFor, onNotes } from '../notes/store.ts';
 import { pieceRef, piecesAsMarkdown, replyPieces, type Piece } from './markdown.ts';
-import { clearTray, dropPiece, movePiece, notePiece, onTray, trayPieces } from './tray.ts';
+import { clearTray, dropPiece, movePiece, noteHeld, onTray, trayPieces } from './tray.ts';
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -29,46 +29,79 @@ function button(label: string, act: string, run: () => void, primary = false): H
   return b;
 }
 
-/** Draws `pieces` as rows into `list`; `editable` adds the tray's reorder, remove and note. */
-function rows(list: HTMLElement, pieces: readonly Piece[], editable: boolean, kit: KitContext): void {
-  list.replaceChildren();
+const rowIndex = (row: HTMLElement): number => Number(row.getAttribute('data-marxy-piece'));
+
+/** The note field the reader is typing in, if it is one of `list`'s. */
+const typingIn = (list: HTMLElement): HTMLInputElement | null => {
+  const a = document.activeElement;
+  return a instanceof HTMLInputElement && a.classList.contains('marxy-piece-note') && list.contains(a) ? a : null;
+};
+
+/** The piece a row's field was typed for, held as the object itself, to find it again when the rows are drawn anew. */
+const fieldFor = new WeakMap<HTMLElement, Piece>();
+
+function rowFor(p: Piece, i: number, editable: boolean, kit: KitContext, commit: (field: HTMLInputElement) => void): HTMLElement {
+  const row = el('div', 'marxy-piece');
+  row.setAttribute('data-marxy-piece', String(i));
+  row.tabIndex = -1;
+  const src = el('button', 'marxy-piece-src', pieceRef(p));
+  src.type = 'button';
+  src.title = 'Go to where this came from, in the Side';
+  src.addEventListener('click', () => void goTo(kit, p));
+  const text = el('pre', 'marxy-piece-text', p.text);
+  row.append(src, text);
+  if (editable) {
+    const note = el('input', 'marxy-piece-note');
+    note.type = 'text';
+    note.placeholder = 'A line of note';
+    note.value = p.note;
+    note.setAttribute('aria-label', `Note on ${pieceRef(p)}`);
+    fieldFor.set(note, p);
+    // The note is kept as the field is left, without the rows being drawn again, so the click that left it still lands.
+    note.addEventListener('blur', () => commit(note));
+    note.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        if (e.key === 'Enter') commit(note);
+        row.focus();
+      }
+    });
+    const acts = el('div', 'marxy-piece-acts');
+    acts.append(
+      button('Up', 'up', () => movePiece(rowIndex(row), -1)),
+      button('Down', 'down', () => movePiece(rowIndex(row), 1)),
+      button('Remove', 'remove', () => dropPiece(rowIndex(row))),
+    );
+    row.append(note, acts);
+  } else if (p.note) {
+    row.append(el('p', 'marxy-piece-said', p.note));
+  }
+  return row;
+}
+
+/** Draws `pieces` as rows into `list`; `editable` adds the tray's reorder, remove and note. A field being typed in keeps its row, and focus, where it is. */
+function rows(list: HTMLElement, pieces: readonly Piece[], editable: boolean, kit: KitContext, commit: (field: HTMLInputElement) => void = () => {}): void {
+  const field = editable ? typingIn(list) : null;
+  const keptRow = field?.closest<HTMLElement>('[data-marxy-piece]') ?? null;
+  const was = field ? fieldFor.get(field) : undefined;
+  const at = keptRow && was ? pieces.indexOf(was) : -1;
+  if (!keptRow || at < 0) {
+    const all = document.createDocumentFragment();
+    pieces.forEach((p, i) => all.append(rowFor(p, i, editable, kit, commit)));
+    list.replaceChildren(all);
+    return;
+  }
+  for (const c of [...list.children]) if (c !== keptRow) c.remove();
+  keptRow.setAttribute('data-marxy-piece', String(at));
+  // Rows go in before and after the kept one; it is never moved, which would take focus from the field.
+  const before = document.createDocumentFragment();
+  const after = document.createDocumentFragment();
   pieces.forEach((p, i) => {
-    const row = el('div', 'marxy-piece');
-    row.setAttribute('data-marxy-piece', String(i));
-    row.tabIndex = -1;
-    const src = el('button', 'marxy-piece-src', pieceRef(p));
-    src.type = 'button';
-    src.title = 'Go to where this came from, in the Side';
-    src.addEventListener('click', () => void goTo(kit, p));
-    const text = el('pre', 'marxy-piece-text', p.text);
-    row.append(src, text);
-    if (editable) {
-      const note = el('input', 'marxy-piece-note');
-      note.type = 'text';
-      note.placeholder = 'A line of note';
-      note.value = p.note;
-      note.setAttribute('aria-label', `Note on ${pieceRef(p)}`);
-      note.addEventListener('change', () => notePiece(i, note.value));
-      note.addEventListener('keydown', (e) => {
-        e.stopPropagation();
-        if (e.key === 'Enter' || e.key === 'Escape') {
-          e.preventDefault();
-          if (e.key === 'Enter') notePiece(i, note.value);
-          (list.querySelector<HTMLElement>(`[data-marxy-piece="${i}"]`) ?? list).focus();
-        }
-      });
-      const acts = el('div', 'marxy-piece-acts');
-      acts.append(
-        button('Up', 'up', () => movePiece(i, -1)),
-        button('Down', 'down', () => movePiece(i, 1)),
-        button('Remove', 'remove', () => dropPiece(i)),
-      );
-      row.append(note, acts);
-    } else if (p.note) {
-      row.append(el('p', 'marxy-piece-said', p.note));
-    }
-    list.append(row);
+    if (i !== at) (i < at ? before : after).append(rowFor(p, i, editable, kit, commit));
   });
+  list.prepend(before);
+  list.append(after);
 }
 
 /** Opens where a piece came from beside the page, at its lines: the file in the Side, the page kept as it is. */
@@ -126,15 +159,39 @@ function workspaceOf(kit: KitContext, pieces: readonly Piece[]): string | null {
 
 /** Draws the tray into `column` and keeps it true as the tray changes; the function returned lets go of what it listens to. */
 export function mountTray(column: HTMLElement, kit: KitContext): () => void {
+  let quiet = false;
+  // A note kept as its field is left tells the tray, which need not draw the page again: only the note changed.
+  // It goes to the piece the field was typed for, never to a row number; a piece that is gone gets nothing.
+  const commit = (field: HTMLInputElement): void => {
+    const held = fieldFor.get(field);
+    if (!held || field.value === held.note) return;
+    quiet = true;
+    try {
+      const now = noteHeld(held, field.value);
+      if (now) fieldFor.set(field, now);
+      else notify({ kind: 'refused', text: 'That piece is gone · its note was not kept' });
+    } finally {
+      quiet = false;
+    }
+  };
+  const lead = (n: number): string => `${plural(n, 'piece', 'pieces')}, in the order you took them, each with its source. j and k move between them, Alt+↑ and Alt+↓ reorder, d removes, n writes a line of note. Kept until Marxy closes.`;
   const draw = (): void => {
+    if (quiet) return;
     const pieces = trayPieces();
+    const held = column.querySelector<HTMLElement>('.marxy-pieces');
+    // A field being typed in stays: the rest of the page is drawn around it.
+    if (held && pieces.length > 0 && typingIn(held)) {
+      column.querySelector('.marxy-apppage-lead')!.textContent = lead(pieces.length);
+      rows(held, pieces, true, kit, commit);
+      return;
+    }
     const keep = Number((document.activeElement as HTMLElement | null)?.closest?.('[data-marxy-piece]')?.getAttribute('data-marxy-piece') ?? -1);
     column.replaceChildren(el('h1', 'marxy-apppage-title', 'Tray'));
     if (pieces.length === 0) {
       column.append(el('p', 'marxy-apppage-lead', 'Nothing collected yet. Put the cursor on any part of any document and press y. Each piece keeps the file and lines it came from, so what you gather can be checked. The tray lasts until Marxy closes.'));
       return;
     }
-    column.append(el('p', 'marxy-apppage-lead', `${plural(pieces.length, 'piece', 'pieces')}, in the order you took them, each with its source. j and k move between them, Alt+↑ and Alt+↓ reorder, d removes, n writes a line of note. Kept until Marxy closes.`));
+    column.append(el('p', 'marxy-apppage-lead', lead(pieces.length)));
     const bar = el('div', 'marxy-page-bar');
     bar.append(
       button('Copy all as Markdown', 'copy', () => void kit.copy(piecesAsMarkdown(trayPieces()), `Copied ${plural(trayPieces().length, 'piece', 'pieces')} as Markdown, each with its source`), true),
@@ -143,7 +200,7 @@ export function mountTray(column: HTMLElement, kit: KitContext): () => void {
     );
     const list = el('div', 'marxy-pieces');
     column.append(bar, list);
-    rows(list, pieces, true, kit);
+    rows(list, pieces, true, kit, commit);
     if (keep >= 0) (list.querySelector<HTMLElement>(`[data-marxy-piece="${Math.min(keep, pieces.length - 1)}"]`))?.focus();
   };
   const off = onTray(draw);
