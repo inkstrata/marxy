@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 22:00 PT. Week of 2026-12-04.
+Updated Dec 11, 22:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-11**
+- #923 docs(work): bug hunt 09: 103 findings, 47 rows
 - #927 refactor(scale): mark bounded layout reads and queries in typeset, book viewer, memory shell
 - #945 test(scale): the transform growth checks hold on a loaded Windows runner
 - #928 perf(core): offset table with checkpoints, no per-unit tables
@@ -113,7 +114,7 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: ok, verify failed, 40h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- windows: ok, verify failed, 41h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
