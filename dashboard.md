@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 13:30 PT. Week of 2026-12-11.
+Updated Dec 12, 14:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -29,6 +29,7 @@ none
 
 ## Changelog
 **2026-12-12**
+- #965 fix(links): a link to Forms, Location or Cookie, or in another case, lands on its heading
 - #966 fix(transforms): Leave inline maths and fenced selections alone
 - #958 fix(notes): the Notes panel's edit holds its note or piece and refinds it on Enter
 - #964 fix(parse): dollar amounts and shell variables stay text, not inline maths
@@ -127,7 +128,7 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 2d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 5h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 6h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
