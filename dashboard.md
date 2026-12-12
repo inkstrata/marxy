@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 00:51 PT. Week of 2026-12-04.
+Updated Dec 12, 01:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -27,6 +27,7 @@ none
 
 ## Changelog
 **2026-12-12**
+- #908 plan(week): 2026-12-11
 - #914 docs(work): bug hunt 08: 69 findings, 25 rows
 **2026-12-11**
 - #919 test(browser): links and undo-endings pass on hosted Windows
@@ -102,7 +103,6 @@ none
 - #874 refactor(mods): one table for the rail, its tips, the drawer's heads, commands and chords
 
 ## Waiting for you
-- Decisions to tick in the plan: #908
 - PR #938 test(browser): hosted Windows budgets and Chromium for the...: waits for the owner: CODEOWNERS paths .github/workflows/browser-windows.yml
 - PR #911 feat(shell): browsed folders, the explorer's listing and th...: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
 - PR #892 feat(auto): a now run always starts: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
@@ -113,13 +113,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 52m ago
+- main CI: in_progress, 0m ago
 - windows: ok, verify failed, 43h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 16h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 21m ago
+- last usage reading: 29m ago
 - automation this week: 3% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
