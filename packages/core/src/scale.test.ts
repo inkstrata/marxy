@@ -291,7 +291,7 @@ test('the find block index grows with the page: the join, then one locate per ma
       let sum = 0;
       for (let at = 0; at < index.text.length; at += 97) sum += index.locate(at).block;
       return sum;
-    }, { small: SMALL * 4, runs }));
+    }, { small: SMALL * 64, runs })); // 0.1 ms at 96 KB is noise on a loaded runner; 1.5 MB to 6 MB takes several ms
 });
 
 // A file that holds a stray byte (not UTF-8) has a Source text built whole for each new version of its bytes; a block
