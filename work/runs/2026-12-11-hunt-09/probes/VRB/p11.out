@@ -1,0 +1,23 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p11.mjs"
+run-ol-down [blocks: 5-14] Alt+ArrowDown
+  in : "1. a\n2. b\n3. c\n4. d\n\ntail\n"
+  out: "1. a\n2. d\n4. b\n3. c\n\ntail\n" steps=1 undo ok
+run-ol-up [blocks: 10-19] Alt+ArrowUp
+  in : "1. a\n2. b\n3. c\n4. d\n\ntail\n"
+  out: "1. a\n2. c\n4. d\n3. b\n\ntail\n" steps=1 undo ok
+ol-single-down [node:listItem ] Alt+ArrowDown
+  in : "1. a\n2. b\n3. c\n"
+  out: "1. b\n2. a\n3. c\n" steps=1 undo ok
+ol-first-rm [node:listItem ] d
+  in : "3. a\n4. b\n5. c\n"
+  out: "3. b\n5. c\n" steps=1 undo ok
+run-rm [blocks: 4-10] d
+  in : "p1\n\np2\n\np3\n\np4\n"
+  out: "p1\n\np4\n" steps=1 undo ok
+run-rm-last [blocks: 8-14] d
+  in : "p1\n\np2\n\np3\n\np4"
+  out: "p1\n\np2" steps=1 undo ok
+run-up-crlf [blocks: 12-20] Alt+ArrowUp
+  in : "p1\r\n\r\np2\r\n\r\np3\r\n\r\np4"
+  out: "p1\r\n\r\np3\r\n\r\np4\r\n\r\np2" steps=1 undo ok
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0849

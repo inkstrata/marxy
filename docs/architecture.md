@@ -45,7 +45,7 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    the file: only the bytes around the edit are decoded (widened to where a decode can stop and start again, at
    most four bytes each way, which keeps a byte that is not UTF-8 read the same), the offsets answer each side of
    the edit from the old table (`splicedOffsets` in `parse/byte-offsets.ts`, a list of pieces; past 256 pieces one
-   whole decode starts it over), and the line endings are recounted only one byte around the edit.
+   whole decode starts it over), and the line endings are recounted only one byte around the edit. The offset table of a decode keeps a checkpoint per 1,024 units and walks the rest, and `byteToUtf16` asks the same table (`unitAt`), so no table holds a word per unit or per byte (only a file that is not valid UTF-8 still does); a parse's line starts are a `Uint32Array`.
 3. **Type and kind.** `fileTypeOf` and `detectKind` (`packages/core/src/kind/`) decide the reading,
    the viewer, the mode it opens in and the kind ([file-kinds.md](file-kinds.md)).
 4. **Parse.** `parseMarkdown` (`packages/core/src/parse/parse.ts`) runs micromark with GFM, front matter
@@ -148,9 +148,11 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   thousands on a long page, so it cannot measure a block for each: it asks `places()`, which reads two boxes and
   answers every byte from the table's heights (a byte inside a block sits down it by its share of the block's bytes),
   and it is drawn again when the table tells it the page moved (`onMoved`). The crumbs and the Outline's mark read the
-  reader's place through the view's `position`, from the table. The view still keeps the whole block list
-  (`render/post.ts`, `buildBlocks`) beside the table, built again at every grid pass, for the places the table cannot
-  answer; a reading, a derived view and plain text keep their own lists, and the spine reads those.
+  reader's place through the view's `position`, from the table. A Markdown page's whole block list
+  (`render/post.ts`, `buildBlocks`) is no longer built at each grid pass, colour batch or splice: those only mark it
+  stale, and it is built when something the table cannot answer asks for it (the page not laid out, a spine with no
+  table to read), while the page is laid out. At the top of the page the place is the file's start and no list is
+  built. A reading, a derived view and plain text keep their own lists, built as before, and the spine reads those.
 
 ### Work on untrusted files
 
@@ -356,7 +358,7 @@ Folders under `apps/desktop/src/`:
 
 1. `packages/core/src/contracts/ast.ts`: the tree and its byte ranges.
 2. `packages/core/src/buffer/buffer.ts`: bytes, `splice`, folding editor text back.
-3. `apps/desktop/src/document/open.ts`: what happens when a file opens.
+3. `apps/desktop/src/document/open.ts`: what happens when a file opens. `createOpenPath` makes one state object (`open-state.ts`) and the modules beside it, each a factory over that shared context: `open-read.ts` (the read and the first page), `open-kind.ts` (what a file is), `open-finish.ts` (after first screens, the watch), `open-viewer.ts` (a file a viewer shows), `open-store.ts` (the store and warm stores), `open-save.ts` (title, fold, save), `open-parse.ts` and `open-boot.ts` (the launch).
 4. `apps/desktop/src/document/store.ts`: every change to a document.
 5. `apps/desktop/src/view/rendered-view.ts`: Read's page and mode switching.
 6. `apps/desktop/src/commands/index.ts` and `registry.ts`: the commands and their keys.

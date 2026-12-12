@@ -1,0 +1,174 @@
+// A file shown by a viewer rather than a store: opening one, its watch, a file that failed to open.
+// Part of `createOpenPath` (open.ts): its state is the one object in open-state.ts, read at call time.
+import { fileTypeFor, noteContent, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
+import { dirname } from '@marxy/core/src/index-model/paths.ts';
+import { setPaneKind } from '../pane/dom.ts';
+import { clearDismissForPath } from '../notices/blocked.ts';
+import { clearNotices, notify, paneOf } from '../notices/index.ts';
+import { type RenderEvidence } from '../startup/measure.ts';
+import type { Landing } from '../view/rendered-view.ts';
+import { bytesChosen } from '../read-as/bytes-choice.ts';
+import type { PaneViewer, ViewerMemory } from '../viewers/types.ts';
+import type { WatchEvent } from '@marxy/shell-api';
+import { effectForOpenDocument } from '@marxy/core/src/position/watch-events.ts';
+import { fileOnDiskNotice, fileRemovedNotice } from '../notices/disk.ts';
+import { documentName, isUntitled } from './untitled.ts';
+import { isAppPage } from './page-address.ts';
+import { entryLine, heldEntry, isArchiveEntry } from './entries.ts';
+import type { OpenCtx } from './open-state.ts';
+
+export function createViewers(c: OpenCtx) {
+  const { shell, view, persistence, index, doc, serially, ownsTitle, currentPath, paneHostOf, deps } = c;
+  const s = c.state;
+
+  /** An archive's entry says what it is while its tab is open: an entry, in memory, not on disk, not editable. */
+  function sayEntry(file: string): void {
+    const entry = isArchiveEntry(file) ? heldEntry(file) : null;
+    if (entry && currentPath() === file) notify({ kind: 'info', text: entryLine(entry) }, { pane: paneOf(doc) });
+  }
+
+  /**
+   * Where a page of the app's own that keeps a place (a book's) keeps it: positions.json, as for a text document, read
+   * when the page first asks, which the page does after its first paint. None for an entry or a scratch path.
+   */
+  function rememberFor(file: string): ViewerMemory | undefined {
+    if (isUntitled(file) || isArchiveEntry(file)) return undefined;
+    return {
+      stored: (length, stamp) => persistence.viewerPlace(file, length, stamp),
+      note: (place, stamp) => {
+        if (s.viewing === file) persistence.noteViewer(file, place, stamp);
+      },
+    };
+  }
+
+  /**
+   * A file that is not a text buffer: no store, no parse, never read whole. Its viewer draws Read (the image
+   * page, or the file card with the bytes beside it) and Source (the hex view); `at` is a byte the hex view lands on, in
+   * whichever mode shows it. What was open before goes first, as for any open.
+   */
+  async function showViewerFor(file: string, signals: ContentSignals | null, at: Landing | undefined): Promise<RenderEvidence> {
+    const place = s.carriedPlace;
+    s.carriedPlace = undefined;
+    const { createViewer } = await import('../viewers/index.ts');
+    const made = await createViewer({ shell, path: file, signals, paneHost: paneHostOf(), place, remember: rememberFor(file), kit: deps.kit?.() ?? undefined });
+    const byte = typeof at === 'number' ? at : at?.byteOffset;
+    const mode = byte !== undefined && made.land ? made.land(byte) : undefined;
+    if (s.closed) {
+      made.destroy();
+      throw new Error('closed while the file was read');
+    }
+    c.store.teardownDocument(false, s.keepLeaving && file !== currentPath());
+    s.detected = null;
+    s.ruleRead = undefined;
+    s.openedInSource = false;
+    s.scratchLabel = undefined;
+    s.scratchSaveIn = undefined;
+    setPaneKind(paneHostOf(), null);
+    clearDismissForPath(file);
+    clearNotices(paneOf(doc));
+    s.viewing = file;
+    await shell.mark('file_read', Date.now(), `bytes=${made.binary ? 0 : -1} viewer=${made.kind}`);
+    const evidence = await view.showViewer(made, {
+      mode,
+      onMounted: () => {
+        for (const follow of [...s.followers]) follow(null);
+      },
+    });
+    if (ownsTitle()) document.title = `${documentName(file)} — Marxy`;
+    // An entry is in memory, and nothing on disk changes it.
+    if (!isArchiveEntry(file) && !isAppPage(file)) void watchViewer(file);
+    return evidence;
+  }
+
+  /** A file that could not be opened is the pane's file now: the floor's card says so, and the tab, head and panel follow it. */
+  async function showFailed(file: string, e: unknown): Promise<void> {
+    s.scratchLabel = undefined;
+    s.scratchSaveIn = undefined;
+    clearNotices(paneOf(doc));
+    try {
+      const { createFailedViewer } = await import('../viewers/failed.ts');
+      if (s.closed) return;
+      s.viewing = file;
+      await view.showViewer(createFailedViewer({ path: file, error: e }), {
+        onMounted: () => {
+          for (const follow of [...s.followers]) follow(null);
+        },
+      });
+      if (ownsTitle()) document.title = `${file.split('/').pop()} — Marxy`;
+    } catch (shown) {
+      console.warn(`marxy: the card for ${file} could not be shown: ${String(shown)}`);
+      s.viewing = null;
+      deps.selection()?.afterRender();
+      view.showRenderedChrome();
+      // A read error names the path, and a path is not markup.
+      const message = document.createElement('p');
+      message.textContent = String(e);
+      doc.replaceChildren(message);
+    }
+  }
+
+  async function watchViewer(file: string): Promise<void> {
+    try {
+      const watch = await shell.watch(dirname(file), (events) => {
+        void serially(() => viewerFileChanged(file, events));
+      });
+      // Another file, or this one opened again, took the pane while the watch was set up.
+      if (s.closed || s.viewing !== file || s.viewerWatch) watch.close();
+      else s.viewerWatch = watch;
+    } catch (e) {
+      console.warn(`marxy: not watching ${dirname(file)}: ${String(e)}`);
+      await shell.mark('watch_failed', Date.now(), String(e));
+    }
+  }
+
+  /**
+   * The file a viewer shows changed on disk: its page is made again from what is there now, at the reader's place. Nothing
+   * says what changed (the fence). A file gone keeps its page and says so, as a text file's does; renamed, it follows.
+   */
+  async function viewerFileChanged(file: string, events: readonly WatchEvent[]): Promise<void> {
+    if (s.closed || s.viewing !== file) return;
+    const effect = effectForOpenDocument(events, file);
+    if (effect.action === 'ignore') return;
+    if (effect.action === 'gone') {
+      fileRemovedNotice({ pane: paneOf(doc) });
+      return;
+    }
+    fileOnDiskNotice({ pane: paneOf(doc) });
+    const place = view.viewer()?.place?.();
+    if (effect.action === 'follow') {
+      s.carriedPlace = place;
+      await c.open.openReplacing(effect.path);
+      s.carriedPlace = undefined;
+      return;
+    }
+    const signals = (await shell.detectFiles?.([file]).then((found) => found[0] ?? null, () => null)) ?? null;
+    if (s.closed || s.viewing !== file) return;
+    if (signals) noteContent(file, signals);
+    // Bytes that read as text now open as text, through the whole open.
+    if (fileTypeFor(file).kind !== 'binary' && !bytesChosen(file)) {
+      await c.open.openReplacing(file, undefined, undefined, true);
+      return;
+    }
+    const { createViewer } = await import('../viewers/index.ts');
+    let made: PaneViewer;
+    try {
+      made = await createViewer({ shell, path: file, signals, paneHost: paneHostOf(), place, remember: rememberFor(file) });
+    } catch (e) {
+      // Caught mid-write: the page stays as it was, and the write's last event makes it again.
+      console.warn(`marxy: ${file} could not be read again: ${String(e)}`);
+      return;
+    }
+    if (s.closed || s.viewing !== file) {
+      made.destroy();
+      return;
+    }
+    await view.showViewer(made, {
+      mode: view.mode,
+      onMounted: () => {
+        for (const follow of [...s.followers]) follow(null);
+      },
+    });
+  }
+
+  return { sayEntry, showFailed, showViewerFor };
+}

@@ -1,0 +1,9 @@
+visible paras [true,false,false,true]
+native selection "Before para.\n\nSecret\nNext\nAfte"
+shots: page.evaluate: TypeError: Cannot read properties of undefined (reading 'shell')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:28)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at Module.default (D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\CPY\fold.verify.mjs:18:29)
+    at async main (D:\Dev\marxy-wt\hunt-09\apps\desktop\scripts\shots.mjs:216:5)
+    at async file:///D:/Dev/marxy-wt/hunt-09/apps/desktop/scripts/shots.mjs:239:36

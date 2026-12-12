@@ -1,0 +1,17 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/sel2.mjs"
+plans/pg16-upgrade-plan.md               copied 2128 w=282 src 2382 w=287
+reading/tide-table.txt                   copied 657 w=102 src 502 w=77
+reading/the-case-for-ragged-lines.pdf    copied NONE src 3572 w=341
+data/p95-latency.csv                     copied 722 w=100 src 210 w=27
+data/release.json                        copied 1010 w=95 src 1093 w=85
+logs/build-2026-10-14.log                copied 645 w=78 src 645 w=78
+src/indexer.rs                           copied 1185 w=130 src 1185 w=130
+documents/harbour-survey-2026.docx       copied NONE 
+documents/tide-gauge-upgrade.pptx        copied NONE 
+sheets/tide-log-2026.xlsx                copied NONE 
+mail/low-water-notice.eml                copied NONE src 30738 w=1856
+notebooks/tide-heights.ipynb             copied 2360 w=255 src 16217 w=712
+site/harbour-notice.html                 copied NONE src 3401 w=353
+data/ci.yaml                             copied 715 w=82 src 636 w=66
+data/index-runs.jsonl                    copied 1023 w=133 src 840 w=86
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0857

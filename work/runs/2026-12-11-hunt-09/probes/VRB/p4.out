@@ -1,0 +1,26 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p4.mjs"
+rm-list-merge [node:list@5-12] d
+  in : "para\n- a\n- b\n\nlazy\n\ntail\n"
+  out: "para\nlazy\n\ntail\n" steps=1
+  undo ok=true
+rm-quote-setext [node:blockquote@5-8] d
+  in : "lazy\n> q\n\nHeading\n=======\n"
+  out: "lazy\nHeading\n=======\n" steps=1
+  undo ok=true
+task-para-up [node:paragraph@21-33] Alt+ArrowUp
+  in : "- [ ] t1\n- [x] t2\n\n  para in item\n- [ ] t3\n"
+  out: "- [ ] t1\n- para in item\n\n  [x] t2\n- [ ] t3\n" steps=1
+  undo ok=true
+item-para-down [node:listItem@4-19] Alt+ArrowDown
+  in : "- a\n- b\n  - c\n  - d\n- e\n"
+  out: "- a\n- e\n- b\n  - c\n  - d\n" steps=1
+  undo ok=true
+rm-only-item [node:list@6-17] d
+  in : "## A\n\n- only item\n\n## B\n\nx\n"
+  out: "## A\n\n## B\n\nx\n" steps=1
+  undo ok=true
+rm-item-para [node:listItem@4-7] d
+  in : "- a\n- b\n\ntail\n"
+  out: "- a\n\ntail\n" steps=1
+  undo ok=true
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0841

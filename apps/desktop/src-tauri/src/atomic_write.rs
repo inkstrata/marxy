@@ -475,8 +475,11 @@ mod sha256 {
         filled: usize,
         total: u64,
         /// The CPU's SHA instructions are there: about five times the portable rounds, which is what a save of a large
-        /// file waits on. Read only on x86_64; elsewhere it is always false.
-        #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
+        /// file waits on. Read only on x86_64 and aarch64 (Apple silicon); elsewhere it is always false.
+        #[cfg_attr(
+            not(any(target_arch = "x86_64", target_arch = "aarch64")),
+            allow(dead_code)
+        )]
         fast: bool,
     }
 
@@ -485,7 +488,9 @@ mod sha256 {
         return std::arch::is_x86_feature_detected!("sha")
             && std::arch::is_x86_feature_detected!("sse4.1")
             && std::arch::is_x86_feature_detected!("ssse3");
-        #[cfg(not(target_arch = "x86_64"))]
+        #[cfg(target_arch = "aarch64")]
+        return std::arch::is_aarch64_feature_detected!("sha2");
+        #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
         false
     }
 
@@ -557,6 +562,12 @@ mod sha256 {
             if self.fast {
                 // SAFETY: `fast` is set only when the features `blocks_x86` is compiled for were detected on this CPU.
                 unsafe { blocks_x86(&mut self.state, blocks) };
+                return;
+            }
+            #[cfg(target_arch = "aarch64")]
+            if self.fast {
+                // SAFETY: `fast` is set only when the `sha2` feature `blocks_aarch64` is compiled for was detected.
+                unsafe { blocks_aarch64(&mut self.state, blocks) };
                 return;
             }
             for block in blocks {
@@ -647,6 +658,36 @@ mod sha256 {
             state.as_mut_ptr().add(4).cast(),
             _mm_alignr_epi8(dchg, feba, 8),
         );
+    }
+
+    /// The rounds of every block on `state`, with the Arm SHA-2 extensions (every Apple silicon Mac has them).
+    #[cfg(target_arch = "aarch64")]
+    #[target_feature(enable = "sha2")]
+    unsafe fn blocks_aarch64(state: &mut [u32; 8], blocks: &[[u8; 64]]) {
+        use std::arch::aarch64::*;
+        let mut abcd = vld1q_u32(state.as_ptr());
+        let mut efgh = vld1q_u32(state.as_ptr().add(4));
+        for block in blocks {
+            let (abcd_in, efgh_in) = (abcd, efgh);
+            let mut w = [vdupq_n_u32(0); 16];
+            for (g, lane) in w.iter_mut().take(4).enumerate() {
+                // Big-endian words: each 4-byte group reversed.
+                *lane = vreinterpretq_u32_u8(vrev32q_u8(vld1q_u8(block.as_ptr().add(g * 16))));
+            }
+            for g in 4..16 {
+                w[g] = vsha256su1q_u32(vsha256su0q_u32(w[g - 4], w[g - 3]), w[g - 2], w[g - 1]);
+            }
+            for (g, lane) in w.iter().enumerate() {
+                let msg = vaddq_u32(*lane, vld1q_u32(K.as_ptr().add(g * 4)));
+                let before = abcd;
+                abcd = vsha256hq_u32(abcd, efgh, msg);
+                efgh = vsha256h2q_u32(efgh, before, msg);
+            }
+            abcd = vaddq_u32(abcd, abcd_in);
+            efgh = vaddq_u32(efgh, efgh_in);
+        }
+        vst1q_u32(state.as_mut_ptr(), abcd);
+        vst1q_u32(state.as_mut_ptr().add(4), efgh);
     }
 
     #[cfg(test)]
@@ -3251,6 +3292,30 @@ mod unless_changed_tests {
             portable.update(&bytes);
             assert_eq!(sha256::digest(&bytes), portable.finish(), "{len} bytes");
         }
+    }
+
+    /// Prints the CPU's SHA instructions against the portable rounds over 40 MB, so a CI log on each platform shows
+    /// the gain (`cargo test -p marxy-desktop sha256_speed -- --nocapture`).
+    // Run by hand with `--ignored --nocapture` to see the Arm speed-up; it adds seconds to every run.
+    #[test]
+    #[ignore]
+    fn sha256_speed_over_forty_megabytes() {
+        let bytes = vec![0x5au8; 40 * 1024 * 1024];
+        let time = |mut hasher: sha256::Hasher| {
+            let start = std::time::Instant::now();
+            hasher.update(&bytes);
+            let out = hasher.finish();
+            (start.elapsed(), out)
+        };
+        let (fast, a) = time(sha256::Hasher::new());
+        let (portable, b) = time(sha256::Hasher::portable_only());
+        assert_eq!(a, b);
+        println!(
+            "sha256 40 MB: {:?} with the CPU's instructions ({}), {:?} portable",
+            fast,
+            sha256::Hasher::new().is_fast(),
+            portable
+        );
     }
 
     #[test]

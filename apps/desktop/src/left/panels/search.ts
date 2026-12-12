@@ -46,6 +46,7 @@ import type { SearchDone, SearchJob } from '../search.worker.ts';
 import type { PanelContext, PanelDef, RowEvent, Verb } from '../types.ts';
 import { btns, ck, empty, fld, h, hint, hit, lab, row, sec, sg, stack, tool } from '../ui.ts';
 import { isAppPage } from '../../document/page-address.ts';
+import { undoDocumentEdit } from '../../commands/edits.ts';
 
 interface Group {
   readonly path: string;
@@ -742,7 +743,7 @@ const panel: PanelDef<SearchState> = {
           run: (e) => openHit(ctx, g, g.hits[0]!, e),
           verbs: (): (Verb | null)[] => [
             ['Space', on ? 'untick: leave it alone' : 'tick', flip],
-            store?.snapshot().canUndo ? ['u', 'undo its last change', () => void store!.undo()] : null,
+            store?.snapshot().canUndo ? ['u', 'undo its last change', () => void undoDocumentEdit(store!)] : null,
           ],
         }),
       );

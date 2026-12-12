@@ -686,6 +686,54 @@ test('find with a filter on searches the lines shown, never the words of a hidde
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), '0 of 0', 'no match in "N lines below Warn"');
   }));
 
+test('find open before the level changes counts the next query on the lines now shown, in every piece of a long log', () =>
+  withPage(async (page) => {
+    // Three errors, then many info lines over several pieces (a piece is 200 lines): the matches in the hidden lines are in blocks
+    // find reads no Range in, so only dropping the kept text of the blocks when the filter finishes makes the count right.
+    const errors = Array.from({ length: 3 }, (_, i) => `2026-10-12T09:00:0${i}.000Z ERROR boom     zeta ${i}\n`).join('');
+    const infos = Array.from({ length: 900 }, (_, i) => `2026-10-12T09:01:00.000Z INFO  tick     zeta ${i}\n`).join('');
+    await bootTwoPanes(page, { files: { ...files, '/r/long.log': errors + infos }, open: ['/r/long.log'] });
+    await coloured(page);
+    const key = await modifier(page);
+    // Find is open and has read the whole page at every level before the level changes.
+    await page.keyboard.press(`${key}+KeyF`);
+    await typeQuery(page, 'zeta');
+    assert.equal(await page.evaluate(() => document.querySelector('.marxy-find-count').textContent), '1 of 903');
+    await chooseLevel(page, 'warn');
+    await page.keyboard.press(`${key}+KeyA`);
+    await page.keyboard.type('zeta');
+    await page.waitForFunction(() => document.querySelector('.marxy-find-input')?.value === 'zeta');
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 3 · 900 more in hidden lines', null, { timeout: 15_000 });
+  }));
+
+test('find open while a hidden run is clicked open counts the lines it shows, in a piece far from the view', () =>
+  withPage(async (page) => {
+    const errors = Array.from({ length: 3 }, (_, i) => `2026-10-12T09:00:0${i}.000Z ERROR boom     zeta ${i}\n`).join('');
+    const infos = Array.from({ length: 900 }, (_, i) => `2026-10-12T09:01:00.000Z INFO  tick     zeta ${i}\n`).join('');
+    await bootTwoPanes(page, { files: { ...files, '/r/long.log': errors + infos }, open: ['/r/long.log'] });
+    await coloured(page);
+    const key = await modifier(page);
+    await page.keyboard.press(`${key}+KeyF`);
+    await typeQuery(page, 'zeta');
+    await chooseLevel(page, 'warn');
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 3 · 900 more in hidden lines', null, { timeout: 15_000 });
+    // The last run, in the last piece: nothing near the view reads it.
+    const run = page.locator('.marxy-log-hidden-run').last();
+    await run.scrollIntoViewIfNeeded();
+    await run.click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.focus('.marxy-find-input');
+    await page.keyboard.press(`${key}+KeyA`);
+    await page.keyboard.type('zeta');
+    // The truth is the page's own text now: what a walk of the DOM reads, which the reveal changed.
+    const shown = await page.evaluate(async () => {
+      const { collectText } = await import('/src/find/walk.ts');
+      return (collectText(document.getElementById('doc')).pieces.join('').match(/zeta/g) ?? []).length;
+    });
+    assert.equal(shown, 903, 'the one run covers the whole log, and the click shows all of it');
+    await page.waitForFunction(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 903', null, { timeout: 15_000 });
+  }));
+
 test('an entry keeps all its continuation lines, however many: the page and the notice agree on 2,500 frames', () =>
   withPage(async (page) => {
     const frames = Array.from({ length: 2500 }, (_, i) => `    at frame${i} (src/deep.ts:${i}:1)\n`).join('');
@@ -993,6 +1041,20 @@ test(`a log of ${process.env.MARXY_LOG_MB ?? 4.5} MB: first text does not wait f
 
 test('a filter chosen while the log is still being put on the page filters every piece that arrives, before it is drawn', () =>
   withPage(async (page) => {
+    // The mount waits while its article reads as hidden: hold the page part-mounted until the filter is chosen, so a
+    // fast runner cannot finish the mount first. Released right after the level is set.
+    await page.addInitScript(() => {
+      window.__holdMount = true;
+      document.addEventListener('DOMContentLoaded', () => {
+        const doc = document.getElementById('doc');
+        if (!doc) return;
+        Object.defineProperty(doc, 'hidden', {
+          configurable: true,
+          get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
+          set(v) { this.toggleAttribute('hidden', Boolean(v)); },
+        });
+      });
+    });
     await bootLarge(page, 4);
     await page.waitForFunction(() => window.__firstText !== null, null, { timeout: 60_000 });
     await page.evaluate(PAGE_HELPERS);
@@ -1004,6 +1066,7 @@ test('a filter chosen while the log is still being put on the page filters every
       const stillMounting = window.__complete === null;
       const piecesThen = document.querySelectorAll('#doc pre.language-log').length;
       filter.setLevel(levelOf('warn'));
+      window.__holdMount = false;
       // Every frame from here on: a line below Warn painted in a piece that is drawn.
       let violations = 0;
       let running = true;

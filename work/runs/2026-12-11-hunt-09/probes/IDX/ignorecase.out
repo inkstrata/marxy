@@ -1,0 +1,3 @@
+DIFF  ignorecase-file-and-dir 
+   git:  ["ok.md"]
+   mine: ["notes.md","ok.md","secretdir/x.md"]

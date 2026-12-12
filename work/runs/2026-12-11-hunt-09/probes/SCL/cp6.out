@@ -1,0 +1,12 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/cp6.mjs"
+big.csv expected zeta 5000 {"len":1734,"zetas":60,"head":"How this is shownThe first row is read as the columns’ names","tail":"te 57 zeta58name58note 58 zeta59name59note 59 zeta"}
+   find 1 of 5000
+big.log expected zeta 5000 {"len":198890,"zetas":5000,"head":"2026-01-01 10:00:00 INFO line 0 zeta\n2026-01-01 10:00:01 INF","tail":"4998 zeta\n2026-01-01 10:00:19 INFO line 4999 zeta\n"}
+   find 1 of 5000
+big.txt expected zeta 5000 {"len":117910,"zetas":5000,"head":"Plain textEvery line is shown as the file writes it, numbere","tail":"ta4999plain line 4998 zeta5000plain line 4999 zeta"}
+   find 1 of 5000
+big.jsonl expected zeta 5000 {"len":975,"zetas":63,"head":"JSON Lines · 5,000 records · 2 keysOne record per line, with","tail":"ta55zeta56zeta57zeta58zeta59zeta60zeta61zeta62zeta"}
+   find 1 of 5000
+big.tsv expected zeta 5000 {"len":1734,"zetas":60,"head":"How this is shownThe first row is read as the columns’ names","tail":"te 57 zeta58name58note 58 zeta59name59note 59 zeta"}
+   find 1 of 5000
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0909
