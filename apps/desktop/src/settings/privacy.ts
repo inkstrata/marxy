@@ -68,7 +68,7 @@ export const LEAVES_THIS_MAC: readonly LeaveRow[] = [
 export const LOCAL_ONLY_CALLS: readonly string[] = [
   'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'readHead', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
   'revealInExternalEditor', 'clipboardTypes', 'clipboardRead', 'assetUrl', 'onOpenFiles', 'platform', 'startupMarks', 'args', 'mark',
-  'quit', 'readDir', 'realPath', 'setTitle', 'setFullscreen', 'isFullscreen', 'imageSize', 'configPaths', 'allowAssetScope',
+  'quit', 'readDir', 'markBrowsed', 'browseDir', 'readRest', 'realPath', 'setTitle', 'setFullscreen', 'isFullscreen', 'imageSize', 'configPaths', 'allowAssetScope',
   'saveDialog', 'onCloseRequested', 'confirmClose', 'searchContent',
 ];
 

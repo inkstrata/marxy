@@ -712,7 +712,17 @@ async fn watch_root(
         scope::Need::Folder
     };
     on_blocking_pool(move || {
-        scope::admit(&root, need).map_err(|e| e.message)?;
+        let canonical = scope::admit(&root, need).map_err(|e| e.message)?;
+        // A folder held only because the reader browsed it is watched on this computer's own disks, never on a share:
+        // watching one polls it.
+        if !recursive_watch
+            && scope::browsed_only(scope::opened(), &canonical, need)
+            && commands::browse::on_network(&canonical)
+        {
+            return Err(format!(
+                "{root}: a folder on a network volume is not watched"
+            ));
+        }
         let emit_app = app.clone();
         start_watch(
             watch_table(),
@@ -1630,6 +1640,9 @@ fn main() {
             commands::fs::stat_file,
             commands::fs::real_path,
             read_head,
+            commands::browse::mark_browsed,
+            commands::browse::browse_dir,
+            commands::browse::read_rest,
             clipboard_write,
             pasteboard::pasteboard_types,
             pasteboard::pasteboard_read,

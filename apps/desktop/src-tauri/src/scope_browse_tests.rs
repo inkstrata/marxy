@@ -1,0 +1,258 @@
+//! A folder the reader browsed in the explorer: listed, its entries' facts given, a file directly in it read on rest, and
+//! nothing more. Each refusal the rule promises has its own case.
+
+use super::tests::{code, link_dir, Tree};
+use super::*;
+use crate::commands::browse::{browse_dir_in, list_all, read_rest_in, MAX_REST_BYTES};
+use crate::commands::fs::{read_dir_in, read_file_in, read_head_in, stat_in};
+use std::fs;
+
+fn browsed(t: &Tree, rel: &str) -> RwLock<OpenedSet> {
+    let set = RwLock::new(OpenedSet::default());
+    browse(&set, &t.s(rel)).unwrap();
+    set
+}
+
+fn names(set: &RwLock<OpenedSet>, dir: &str) -> Vec<String> {
+    browse_dir_in(set, dir)
+        .unwrap()
+        .entries
+        .into_iter()
+        .map(|e| e.name)
+        .collect()
+}
+
+#[test]
+fn a_browsed_folder_is_listed_and_a_file_directly_in_it_is_read_on_rest() {
+    let t = Tree::new("browse-flat");
+    let set = browsed(&t, "inside");
+    assert_eq!(names(&set, &t.s("inside")), [".env", "a.md", "sub"]);
+    assert!(read_dir_in(&set, t.s("inside")).is_ok());
+    assert_eq!(
+        read_rest_in(&set, &t.s("inside/a.md"), 64).unwrap(),
+        b"# a\n"
+    );
+    assert_eq!(
+        read_rest_in(&set, &t.s("inside/.env"), 64).unwrap(),
+        b"KEY=1\n"
+    );
+    assert!(
+        stat_in(&set, t.s("inside/sub")).unwrap().is_some(),
+        "a folder in it gives its facts"
+    );
+}
+
+#[test]
+fn browsing_never_opens_a_file_to_the_readers_search_or_a_tree_watch() {
+    let t = Tree::new("browse-noread");
+    let set = browsed(&t, "inside");
+    assert_eq!(code(read_file_in(&set, &t.s("inside/a.md"))), "outside");
+    assert_eq!(code(read_head_in(&set, &t.s("inside/a.md"), 4)), "outside");
+    // A tree watch and content search ask `Read` of the folder itself.
+    assert_eq!(code(check(&set, &t.s("inside"), Need::Read)), "outside");
+    assert!(!holds(&set, &t.0.join("inside/a.md"), Need::Read));
+}
+
+#[test]
+fn a_browsed_folder_is_never_written_or_made_in() {
+    let t = Tree::new("browse-nowrite");
+    let set = browsed(&t, "inside");
+    for need in [Need::Write, Need::Create] {
+        assert_eq!(
+            code(check(&set, &t.s("inside/a.md"), need)),
+            "outside",
+            "{need:?}"
+        );
+        assert_eq!(
+            code(check(&set, &t.s("inside/new.md"), need)),
+            "outside",
+            "{need:?}"
+        );
+    }
+    assert_eq!(
+        code(hold_parent(&set, &t.0.join("inside/new.md"), Need::Create)),
+        "outside"
+    );
+}
+
+#[test]
+fn a_file_one_folder_down_is_not_read_and_the_folder_below_is_not_listed() {
+    let t = Tree::new("browse-down");
+    let set = browsed(&t, "inside");
+    assert_eq!(
+        code(read_rest_in(&set, &t.s("inside/sub/b.md"), 64)),
+        "outside"
+    );
+    assert_eq!(code(browse_dir_in(&set, &t.s("inside/sub"))), "outside");
+    assert_eq!(code(read_dir_in(&set, t.s("inside/sub"))), "outside");
+    assert_eq!(code(stat_in(&set, t.s("inside/sub/b.md"))), "outside");
+    // Nor the folder above it, nor beside it.
+    assert_eq!(code(browse_dir_in(&set, &t.0.to_string_lossy())), "outside");
+    assert_eq!(
+        code(read_rest_in(&set, &t.s("outside/secret.md"), 64)),
+        "outside"
+    );
+    // Going into the folder below is a browse of its own.
+    browse(&set, &t.s("inside/sub")).unwrap();
+    assert_eq!(
+        read_rest_in(&set, &t.s("inside/sub/b.md"), 64).unwrap(),
+        b"# b\n"
+    );
+}
+
+#[test]
+fn what_a_document_names_never_lists_or_reads_through_a_browsed_folder() {
+    let t = Tree::new("browse-doc");
+    // A link followed in a document opens that file: its folder's names, never the folder below or beside.
+    let set = RwLock::new(OpenedSet::default());
+    open_file(&set, &t.s("inside/a.md"));
+    assert_eq!(code(browse_dir_in(&set, &t.s("inside/sub"))), "outside");
+    assert_eq!(
+        code(read_rest_in(&set, &t.s("inside/sub/b.md"), 64)),
+        "outside"
+    );
+    assert_eq!(code(read_rest_in(&set, &t.s("inside/.env"), 64)), "outside");
+    // What a document loads (an image, `marxy-file://`) is served by its own rule, which a browsed folder is not part of.
+    let set = browsed(&t, "inside");
+    assert_eq!(
+        served::resolve(&set, &t.0.join("inside/a.md")),
+        Err(Refusal::Outside)
+    );
+    assert!(served::open_judged(&set, &t.s("inside/a.md")).is_err());
+}
+
+#[test]
+fn a_drive_root_is_browsable_but_never_a_place() {
+    let t = Tree::new("browse-root");
+    let root =
+        t.0.ancestors()
+            .last()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+    let set = RwLock::new(OpenedSet::default());
+    browse(&set, &root).unwrap();
+    assert!(browse_dir_in(&set, &root).is_ok());
+    assert_eq!(code(open_root(&set, &root)), "outside");
+    assert_eq!(code(open_picked_folder(&set, &root)), "outside");
+    // Flat: the root's own names, never a file deep under it.
+    assert_eq!(code(read_rest_in(&set, &t.s("inside/a.md"), 64)), "outside");
+}
+
+#[test]
+fn a_relative_path_a_file_and_a_shares_name_are_not_browsed() {
+    let t = Tree::new("browse-refuse");
+    let set = RwLock::new(OpenedSet::default());
+    assert_eq!(code(browse(&set, "inside")), "invalid");
+    assert_eq!(code(browse(&set, &t.s("inside/a.md"))), "invalid");
+    assert_eq!(code(browse(&set, &t.s("nowhere"))), "not-found");
+    #[cfg(windows)]
+    {
+        assert_eq!(code(browse(&set, r"\\server\share")), "outside");
+        assert_eq!(code(browse(&set, r"\\server\share\docs")), "outside");
+        assert_eq!(code(browse(&set, r"\\?\UNC\server\share\docs")), "outside");
+    }
+}
+
+#[test]
+fn a_link_in_a_browsed_folder_is_flagged_with_where_it_leads_and_judged_there() {
+    let t = Tree::new("browse-link");
+    let gone = t.0.join("gone");
+    fs::create_dir_all(&gone).unwrap();
+    assert!(
+        link_dir(&t.0.join("outside"), &t.0.join("inside/escape")),
+        "could not make a link or a junction"
+    );
+    assert!(link_dir(&gone, &t.0.join("inside/dangling")));
+    fs::remove_dir(&gone).unwrap();
+    let set = browsed(&t, "inside");
+    let listed = browse_dir_in(&set, &t.s("inside")).unwrap();
+    let entry = |n: &str| listed.entries.iter().find(|e| e.name == n).unwrap();
+    let escape = entry("escape").link.as_ref().unwrap();
+    assert_eq!(escape.leads, "folder");
+    assert_eq!(
+        dunce::canonicalize(&escape.to).unwrap(),
+        t.0.join("outside")
+    );
+    assert!(entry("escape").is_dir);
+    assert_eq!(entry("dangling").link.as_ref().unwrap().leads, "nowhere");
+    assert!(!entry("dangling").is_dir);
+    // The link is not followed out: what lies through it is outside, read or listed.
+    assert_eq!(
+        code(read_rest_in(&set, &t.s("inside/escape/secret.md"), 64)),
+        "outside"
+    );
+    assert_eq!(code(browse_dir_in(&set, &t.s("inside/escape"))), "outside");
+    // A file link that leads out of the folder is judged where it leads (it needs a real symlink).
+    let file_link = t.0.join("inside/secret-link.md");
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(t.0.join("outside/secret.md"), &file_link).is_ok();
+    #[cfg(windows)]
+    let made =
+        std::os::windows::fs::symlink_file(t.0.join("outside/secret.md"), &file_link).is_ok();
+    if made {
+        assert_eq!(
+            code(read_rest_in(&set, &t.s("inside/secret-link.md"), 64)),
+            "outside"
+        );
+    }
+}
+
+#[test]
+fn hidden_names_and_the_folders_search_leaves_out_are_flagged() {
+    let t = Tree::new("browse-flags");
+    fs::create_dir_all(t.0.join("inside/node_modules")).unwrap();
+    fs::create_dir_all(t.0.join("inside/.cache")).unwrap();
+    let set = browsed(&t, "inside");
+    let listed = browse_dir_in(&set, &t.s("inside")).unwrap();
+    let entry = |n: &str| listed.entries.iter().find(|e| e.name == n).unwrap();
+    assert!(entry(".env").hidden);
+    assert_eq!(
+        entry(".env").left_out,
+        None,
+        "a dot file is hidden, not a folder left out"
+    );
+    assert!(entry(".cache").hidden);
+    assert_eq!(entry(".cache").left_out, Some("dot"));
+    assert_eq!(entry("node_modules").left_out, Some("denied"));
+    assert!(!entry("node_modules").hidden);
+    assert!(!entry("a.md").hidden && entry("a.md").left_out.is_none());
+    assert_eq!(listed.total, listed.entries.len());
+}
+
+#[test]
+fn a_listing_keeps_its_first_entries_and_counts_them_all() {
+    let t = Tree::new("browse-cap");
+    for i in 0..7 {
+        fs::write(t.0.join(format!("inside/n{i}.txt")), b"x").unwrap();
+    }
+    let listed = list_all(&t.s("inside"), &t.0.join("inside"), 4).unwrap();
+    assert_eq!(listed.entries.len(), 4);
+    assert_eq!(listed.total, 10);
+}
+
+#[test]
+fn a_read_on_rest_stops_at_its_cap() {
+    let t = Tree::new("browse-rest-cap");
+    let big = vec![b'x'; (MAX_REST_BYTES + 4096) as usize];
+    fs::write(t.0.join("inside/big.log"), &big).unwrap();
+    let set = browsed(&t, "inside");
+    let read = read_rest_in(&set, &t.s("inside/big.log"), u64::MAX).unwrap();
+    assert_eq!(read.len() as u64, MAX_REST_BYTES);
+    assert_eq!(
+        read_rest_in(&set, &t.s("inside/big.log"), 5).unwrap(),
+        b"xxxxx"
+    );
+    assert_eq!(code(read_rest_in(&set, &t.s("inside/sub"), 5)), "invalid");
+}
+
+#[test]
+fn only_a_folder_held_by_browsing_alone_counts_as_browsed_for_the_watch() {
+    let t = Tree::new("browse-watch");
+    let set = browsed(&t, "inside");
+    let inside = t.0.join("inside");
+    assert!(browsed_only(&set, &inside, Need::Folder));
+    open_root(&set, &t.s("inside")).unwrap();
+    assert!(!browsed_only(&set, &inside, Need::Folder));
+    assert!(!crate::commands::browse::on_network(&inside));
+}

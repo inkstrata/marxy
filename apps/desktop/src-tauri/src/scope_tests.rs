@@ -6,10 +6,10 @@ use std::fs;
 use std::path::PathBuf;
 
 /// A scratch tree: `inside/` (made a root by each test that wants one) and `outside/` beside it.
-struct Tree(PathBuf);
+pub(super) struct Tree(pub(super) PathBuf);
 
 impl Tree {
-    fn new(name: &str) -> Tree {
+    pub(super) fn new(name: &str) -> Tree {
         let base = std::env::temp_dir().join(format!("marxy-scope-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("inside/sub")).unwrap();
@@ -21,7 +21,7 @@ impl Tree {
         Tree(dunce::canonicalize(&base).unwrap())
     }
 
-    fn s(&self, rel: &str) -> String {
+    pub(super) fn s(&self, rel: &str) -> String {
         self.0.join(rel).to_string_lossy().into_owned()
     }
 }
@@ -38,7 +38,7 @@ fn rooted(t: &Tree) -> RwLock<OpenedSet> {
     set
 }
 
-fn code<T: std::fmt::Debug>(r: Result<T, ShellError>) -> String {
+pub(super) fn code<T: std::fmt::Debug>(r: Result<T, ShellError>) -> String {
     r.map(|_| ()).map_err(|e| e.code).err().unwrap_or_default()
 }
 
@@ -173,7 +173,7 @@ fn a_dot_dot_is_refused_even_when_it_lands_inside() {
 }
 
 /// A directory link: a symlink where the platform allows one, else (Windows without Developer Mode) a junction.
-fn link_dir(target: &Path, link: &Path) -> bool {
+pub(super) fn link_dir(target: &Path, link: &Path) -> bool {
     #[cfg(unix)]
     {
         std::os::unix::fs::symlink(target, link).is_ok()
