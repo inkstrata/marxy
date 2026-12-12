@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 10:00 PT. Week of 2026-12-11.
+Updated Dec 12, 10:31 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -12,7 +12,7 @@ Updated Dec 12, 10:00 PT. Week of 2026-12-11.
 none
 
 ## Next up
-- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): PR #947 open (merge state is UNKNOWN, not CLEAN)
+- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; merg...)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
@@ -29,6 +29,7 @@ none
 
 ## Changelog
 **2026-12-12**
+- #947 fix(nightly): Windows reds: proposal count, sh check, prose growth timing
 - #948 fix(copy): Copy as markdown of a whole file leaves the byte-order mark out
 - #908 plan(week): 2026-12-11
 - #914 docs(work): bug hunt 08: 69 findings, 25 rows
@@ -116,13 +117,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 2d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 12m ago
+- last usage reading: 43m ago
 - automation this week: 4% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
