@@ -222,11 +222,7 @@ const holderOf = (doc: Document, part: Block): Document | Block => {
 };
 const flat = (d: Document): string[] => JSON.stringify(treeOf(d)).match(/"[a-zA-Z]+/g)!.sort();
 
-test('fuzz: no move or remove leaves a document whose blocks outside the part changed', () => {
-  const docs = [
-    '---\ntitle: x\n---\n\n# H\n\npara one\n> q1\n\n> q2\n\n9. nine\n   - sub\n10. ten\n    - sub\n\n- [ ] task\n\n  more\n- [x] done\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\ntext\n# h2\nafter\n\n```\ncode\n```\n\nSetext\n---\n\n---\n\nlast\n',
-    '1. a\n2. b\n3. c\n\n- p\n\n  - q\n\n    r\n',
-  ];
+function fuzzOver(docs: readonly string[]): { tried: number; changed: number; refusedN: number } {
   let tried = 0;
   let changed = 0;
   let refusedN = 0;
@@ -267,6 +263,15 @@ test('fuzz: no move or remove leaves a document whose blocks outside the part ch
       }
     }
   }
+  return { tried, changed, refusedN };
+}
+
+test('fuzz: no move or remove leaves a document whose blocks outside the part changed', () => {
+  const docs = [
+    '---\ntitle: x\n---\n\n# H\n\npara one\n> q1\n\n> q2\n\n9. nine\n   - sub\n10. ten\n    - sub\n\n- [ ] task\n\n  more\n- [x] done\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\ntext\n# h2\nafter\n\n```\ncode\n```\n\nSetext\n---\n\n---\n\nlast\n',
+    '1. a\n2. b\n3. c\n\n- p\n\n  - q\n\n    r\n',
+  ];
+  const { tried, changed, refusedN } = fuzzOver(docs);
   // Not vacuous: edits were tried, some applied, and the unsafe ones were refused.
   assert.ok(tried > 40 && changed > 10 && refusedN > 3, `${tried} ${changed} ${refusedN}`);
 });
@@ -301,4 +306,29 @@ test('the guard on a move grows with the page no faster than the reparse under i
     return move(doc, bytes, part, part, 1);
   }, { small: 4000 });
   assert.ok(g.exponent < 1.5, describeGrowth('move at the end of a page', g));
+});
+
+test('fuzz over generated pages: the blocks come out as the independent tree says, or the edit is refused', () => {
+  let seed = 12345;
+  const rnd = (n: number): number => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed % n;
+  };
+  const parts = ['---', '---\ntitle: x\n---', '> q\n>\n> - x', '> q', '- a\n- b', '- a\n\n- b', '1. a\n2. b', '- [ ] t\n\n  more', '| a |\n|---|\n| 1 |', '$$\nm\n$$', '# h', '***', 'text', 'text\nmore', '```\nc\n```', '- a\n  > q\n  - b', '> - a\n>   - b', '9. n\n   - s\n     - d\n10. t\n    - u\n      - v', '- a\n  - b\n    > c\n- d', '8. a\n   > q\n   > - x\n9. b'];
+  const docs = Array.from({ length: 300 }, () => Array.from({ length: 3 + rnd(4) }, () => parts[rnd(parts.length)]!).join(rnd(3) === 0 ? '\n' : '\n\n') + '\n');
+  const { tried, changed, refusedN } = fuzzOver(docs);
+  assert.ok(tried > 500 && changed > 100 && refusedN > 50, `${tried} ${changed} ${refusedN}`);
+});
+
+test('an edit that makes the reparse take the whole file is judged on the whole page', () => {
+  // The table moved down puts `---` first: an unclosed front matter, and the list four blocks down becomes text.
+  const t = '| a |\n|---|\n| 1 |\n---\n\n$$\nm\n$$\n\n- a\n- b\n';
+  const bytes = enc(t);
+  const doc = parse(bytes);
+  refused(move(doc, bytes, doc.children[0]!, doc.children[0]!, 1));
+  // The same with a removal: without the math block the rule is the first line.
+  const r = '$$\nm\n$$\n---\n\n***\n\n1. a\n2. b\n\n# h\n';
+  const rb = enc(r);
+  const rd = parse(rb);
+  refused(remove(rd, rb, rd.children[0]!, rd.children[0]!));
 });

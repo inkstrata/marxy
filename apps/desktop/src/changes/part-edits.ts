@@ -3,7 +3,7 @@
 // one undo step. A block's bytes end before its line ending, so a trade moves only the two parts' own bytes and the gap
 // between them stays where it was: the trade and its inverse give back the file byte for byte, CRLF and all. Ordered list
 // items keep their numbers in place, so a list never starts at a different number.
-import { reparseMarkdown, type Block, type Document, type Source } from '@marxy/core';
+import { lastReparse, reparseMarkdown, type Block, type Document, type Source } from '@marxy/core';
 import { isBlock } from '../selection/selection.ts';
 
 export interface Splice {
@@ -83,6 +83,19 @@ function shapeOf(b: Block): string {
   return `(${kindOf(b)}${blocksOf(b).map(shapeOf).join(',')})`;
 }
 
+/** Every block under `node` as nested kinds, with the run `edit` names moved or taken from the blocks of `holder`. */
+function wholeShape(node: Parent, holder: Parent, edit: { i: number; j: number; how: 'remove' | -1 | 1 } | null): string {
+  let kids = blocksOf(node).map((c) => `(${kindOf(c)}${wholeShape(c, holder, edit)})`);
+  if (edit && node === holder) {
+    const { i, j, how } = edit;
+    const run = kids.slice(i, j + 1);
+    if (how === 'remove') kids = [...kids.slice(0, i), ...kids.slice(j + 1)];
+    else if (how === 1) kids = [...kids.slice(0, i), kids[j + 1]!, ...run, ...kids.slice(j + 2)];
+    else kids = [...kids.slice(0, i - 1), ...run, kids[i - 1]!, ...kids.slice(j + 1)];
+  }
+  return kids.join(',');
+}
+
 /** A block's kind and how many blocks it holds: the cheap read of a neighbour the edit should not touch. */
 const shallowOf = (b: Block): string => `(${kindOf(b)}:${blocksOf(b).length})`;
 
@@ -90,8 +103,9 @@ const shallowOf = (b: Block): string => `(${kindOf(b)}:${blocksOf(b).length})`;
  * Whether the spliced bytes parse to the blocks that were there, less the run (`remove`) or with it past its neighbour
  * (`move`): the types and the nesting, so a quote that swallows a paragraph, a list pulled out of its item, a front matter
  * that stops being one or a table that becomes text all fail. The reparse leaves everything outside the spliced range as
- * it was, so only the holder's run, the sibling it passes and one block either side are compared, and the count of blocks
- * at each level down to the holder: the work follows the edit, not the file.
+ * it was, so only the holder's run, the sibling it passes and one block either side are compared, and the kinds of the
+ * ancestors above: the work follows the edit, not the file. When the reparse had to parse the whole file that no longer
+ * holds, and the whole tree is compared.
  */
 function keepsShape(doc: Document, bytes: Uint8Array, s: Splice, at: Located, first: Block, last: Block, how: 'remove' | -1 | 1): boolean {
   const i = at.kids.indexOf(first);
@@ -101,22 +115,20 @@ function keepsShape(doc: Document, bytes: Uint8Array, s: Splice, at: Located, fi
   out.set(s.replacement, s.range.start);
   out.set(bytes.subarray(s.range.end), s.range.start + s.replacement.length);
   const made = reparseMarkdown(doc, bytes, out, { file: doc.path });
-  // The same ancestors in both trees: the block at each index on the path holds the same number of blocks, and its neighbours read alike.
+  // A reparse that parsed the whole file (a `---` first line read as unclosed front matter, say) can change blocks anywhere: read them all.
+  if (lastReparse().kind === 'whole') return wholeShape(made, made, null) === wholeShape(doc, at.holder, { i, j, how });
+  // The ancestors on the path keep their kind (a task that stops being one, a quote that stops being one): the reparse
+  // leaves the blocks outside the spliced range alone, so these and the window below are all the edit can have changed.
   let oldNode: Parent = doc;
   let newNode: Parent = made;
   for (const k of at.path) {
-    const o = blocksOf(oldNode);
-    const n = blocksOf(newNode);
-    if (o.length !== n.length || !n[k] || kindOf(o[k]!) !== kindOf(n[k]!)) return false;
-    for (let x = Math.max(0, k - 1); x <= Math.min(o.length - 1, k + 1); x++) {
-      if (shallowOf(o[x]!) !== shallowOf(n[x]!) && x !== k) return false;
-    }
-    oldNode = o[k]!;
-    newNode = n[k]!;
+    const was: Block | undefined = blocksOf(oldNode)[k];
+    const now: Block | undefined = blocksOf(newNode)[k];
+    if (!was || !now || kindOf(was) !== kindOf(now)) return false;
+    oldNode = was;
+    newNode = now;
   }
   const n = blocksOf(newNode);
-  const removed = how === 'remove' ? j - i + 1 : 0;
-  if (n.length !== at.kids.length - removed) return false;
   // The blocks the edit moves or takes are read in full, one on either side by kind and size.
   const lo = how === -1 ? i - 1 : i;
   const hi = how === 1 ? j + 1 : j;
