@@ -7,6 +7,7 @@ import { parseMarkdown } from '../parse/parse.ts';
 import { NOT_YET, runTransform } from '../transforms/registry.ts';
 import { COPY_TARGETS, copyAsFromOperation, copyAsFromText, copyTargets, type CopyAsRegistry } from './copy-as.ts';
 import { copyRich } from './copy-rich.ts';
+import { copySource } from './copy-source.ts';
 
 const enc = new TextEncoder();
 const SRC = '# Title\r\n\r\nA *word* and `code`.\r\n\r\n| a | b |\r\n| - | - |\r\n| 1 | 2 |\r\n';
@@ -93,4 +94,12 @@ test('plain and rich of a Source selection read the selected text as a document'
   assert.equal(input.title, 'Part');
   assert.equal(byId().get('plain')!.build(input).text, 'Part\n\n- one\n- two');
   assert.ok(byId().get('rich')!.build(input).html!.includes('<li>'));
+});
+
+test('Copy as markdown of a whole file with a byte-order mark leaves the mark out, and the replacement keeps it', () => {
+  const input = wholeDocument(`\uFEFF${SRC}`);
+  assert.ok(input.text.startsWith('\uFEFF'));
+  const out = copySource.run(input);
+  assert.equal(out.clipboard!.text, SRC);
+  assert.equal(out.replacement, input.text);
 });
