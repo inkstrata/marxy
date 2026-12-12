@@ -59,11 +59,18 @@ function wrap(def: TransformDef): Transform['fn'] {
     const eol = endings[0] ?? '\n';
     const lf = body.replace(/\r\n|\r/g, '\n');
     const toLf = (s: string): string => s.replace(/\r\n|\r/g, '\n');
-    const out = ctx.surround
-      ? withSurround(lf, toLf(ctx.surround.before), toLf(ctx.surround.after), (inside) =>
-          inside && def.outsideCode ? lf : withParse(lf, ctx.parsed, () => def.run(lf, ctx)),
-        )
-      : withParse(lf, ctx.parsed, () => def.run(lf, ctx));
+    // Only a transform that promises to leave code alone reads the document around the selection.
+    const out =
+      ctx.surround && def.outsideCode
+        ? withSurround(lf, toLf(ctx.surround.before), toLf(ctx.surround.after), ctx.parsed, ({ inside, head, tail }) => {
+            if (inside) return lf;
+            if (head === 0 && tail === 0) return withParse(lf, ctx.parsed, () => def.run(lf, ctx));
+            // The selection starts or ends inside a fence: that end is set aside and the rest is run alone, so the
+            // fenced lines are never read as a paragraph.
+            const core = lf.slice(head, lf.length - tail);
+            return lf.slice(0, head) + (core === '' ? '' : def.run(core, ctx)) + lf.slice(lf.length - tail);
+          })
+        : withParse(lf, ctx.parsed, () => def.run(lf, ctx));
     if (out === lf) return text;
     let restored: string;
     if (new Set(endings).size > 1 && out.split('\n').length - 1 === endings.length) {

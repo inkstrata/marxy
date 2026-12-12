@@ -60,6 +60,7 @@ export function withParse<T>(lf: string, parsed: ParsedText | undefined, fn: () 
 export function resetProseCaches(): void {
   last = undefined;
   lastIndex = undefined;
+  lastSurround = undefined;
 }
 
 // The byte-to-index map of the last text, kept for the same reason: building it is a scan of the whole text, so a
@@ -108,24 +109,46 @@ function clip(spans: readonly Span[], from: number, to: number): Span[] {
   return out;
 }
 
+// The last whole-document parse made for a selection: the transforms of one panel or sheet read the same document.
+let lastSurround: { text: string; doc: Document } | undefined;
+
+/** The parse of `full`: the caller's, when it is of exactly this text; else the last one made; else a new one. */
+function surroundParse(full: string, parsed: ParsedText | undefined): Document {
+  if (parseFits(full, parsed)) return parsed.doc;
+  if (lastSurround?.text === full) return lastSurround.doc;
+  const doc = parseMarkdown(enc.encode(full), { file: 'transform' });
+  lastSurround = { text: full, doc };
+  return doc;
+}
+
 /**
  * Runs `fn` where `lf` is a selection of a larger document: `before` and `after` are the text on either side (LF).
  * Code blocks, math and front matter are then read from the whole document and cut to the selection, so a selection
  * inside a fence is protected as the fence is, not read as prose. `fn` is told whether the selection lies wholly
- * inside protected bytes.
+ * inside protected bytes, and how many protected bytes start and end it. `parsed`, when it is the parse of exactly
+ * `before + lf + after`, is used instead of a new parse of the whole document.
  */
-export function withSurround<T>(lf: string, before: string, after: string, fn: (inside: boolean) => T): T {
+export function withSurround<T>(
+  lf: string,
+  before: string,
+  after: string,
+  parsed: ParsedText | undefined,
+  fn: (edges: { inside: boolean; head: number; tail: number }) => T,
+): T {
   const full = before + lf + after;
-  const doc = parseMarkdown(enc.encode(full), { file: 'transform' });
+  const doc = surroundParse(full, parsed);
   const from = before.length;
   const to = from + lf.length;
   const prot = clip(protectedSpans(full, doc), from, to);
   const math = clip(nodesOf(full, doc, ['mathInline']).map((n) => n.span), from, to);
   const inside = lf.length > 0 && prot.length === 1 && prot[0]!.start === 0 && prot[0]!.end === lf.length;
+  // Protected bytes that start the selection (it begins inside a fence) or end it (it ends inside one).
+  const head = !inside && prot[0]?.start === 0 ? prot[0].end : 0;
+  const tail = !inside && prot.length > 0 && prot[prot.length - 1]!.end === lf.length ? lf.length - prot[prot.length - 1]!.start : 0;
   const prev = ambient;
   ambient = { lf, protectedSpans: prot, math };
   try {
-    return fn(inside);
+    return fn({ inside, head, tail });
   } finally {
     ambient = prev;
   }

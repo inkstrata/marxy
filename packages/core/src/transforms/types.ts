@@ -27,6 +27,8 @@ export interface TransformContext {
   /**
    * Set when the text is a selection of a larger document: the text before and after it. Code blocks, maths and front
    * matter are then read from the whole document, so a selection inside a fence is left alone as the fence is.
+   * Read only by a transform that sets `outsideCode`. With `surround`, `parsed` is the parse of the whole document
+   * (`before + text + after`), not of `text`.
    */
   readonly surround?: { readonly before: string; readonly after: string };
 }

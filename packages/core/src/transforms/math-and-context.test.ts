@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runTransform } from './registry.ts';
+import { parseMarkdown } from '../parse/parse.ts';
+import { resetProseCaches } from './prose.ts';
 
 const SAFE = ['upper', 'lower', 'smart-punct', 'straight-punct', 'strip-bold', 'strip-citations', 'strip-emoji'];
 
@@ -39,4 +41,34 @@ test('a selection that reaches out of a fence keeps the fenced part as it is', (
   // The selection starts inside the fence and runs past its end.
   const sel = 'keep me\n```\nouter\n';
   assert.equal(runTransform('upper', sel, { surround: { before: '```\n', after: '' } }), 'keep me\n```\nOUTER\n');
+});
+
+test('a selection that starts inside a fence and runs past it joins only the lines outside', () => {
+  const sel = 'a\nb\n```\nouter one\nouter two\n';
+  const surround = { before: '```\n', after: '' };
+  assert.equal(runTransform('unwrap', sel, { surround }), 'a\nb\n```\nouter one outer two\n');
+  const long = 'x '.repeat(60).trim();
+  const out = runTransform('wrap-80', `${long}\n\`\`\`\n${long}\n`, { surround: { before: '', after: '' } });
+  assert.equal(out.split('\n').filter((l) => l === long).length, 1, 'the fenced line stays whole');
+  // And one that ends inside a fence.
+  assert.equal(runTransform('unwrap', 'p\nq\n```\nz\ny\n', { surround: { before: '', after: '```\n' } }), 'p q\n```\nz\ny\n');
+});
+
+test('a selection reads the document around it from a parse it is given, not a new one', () => {
+  const before = 'Intro\n\n```\n';
+  const sel = 'a "b"\n';
+  const after = '```\n' + 'filler paragraph\n\n'.repeat(50);
+  const full = before + sel + after;
+  let reads = 0;
+  const real = parseMarkdown(new TextEncoder().encode(full), { file: 'transform' });
+  const doc = new Proxy(real, {
+    get(target, key, receiver) {
+      if (key === 'children') reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  resetProseCaches();
+  const out = runTransform('smart-punct', sel, { surround: { before, after }, parsed: { text: full, doc } });
+  assert.equal(out, sel);
+  assert.ok(reads > 0, 'the given parse was not used: the document was parsed again');
 });

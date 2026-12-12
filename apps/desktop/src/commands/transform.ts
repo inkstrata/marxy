@@ -143,16 +143,19 @@ async function sourceTarget(opts: { readonly part?: boolean } = {}): Promise<She
   const text = state.doc.sliceString(from, to, state.lineBreak);
   const doc = state.doc;
   const path = editor.buffer.path;
-  // With nothing selected, the editor's whole text. The store's parse is offered (of the LF copy, for a file with CR line
+  // The store's parse of the whole document is offered (with a selection, as the parse of the text around it, so core
+  // does not parse the document again for each transform). It is offered (of the LF copy, for a file with CR line
   // ends or a mark); the steps compare the text, so one that typing has not been folded into is not taken.
-  const held = main || fence ? null : (appHandle()?.document()?.transformParse() ?? null);
+  const held = fence ? null : (appHandle()?.document()?.transformParse() ?? null);
   const part = fence ? partLabel(doc.lineAt(fence.from).number, doc.lineAt(Math.max(fence.from, fence.to - 1)).number) : undefined;
   return {
     text,
     scope: main || fence ? 'selection' : 'document',
     ...(part === undefined ? {} : { part }),
     ...(held === null ? {} : { parsed: held }),
-    ...(main || fence ? { surround: { before: state.doc.sliceString(0, from, state.lineBreak), after: state.doc.sliceString(to, undefined, state.lineBreak) } } : {}),
+    // A selection reads the document around it (and the store's parse of all of it, when it has one). The fenced part
+    // under the cursor is the text to transform as it stands, so it gets none.
+    ...(main ? { surround: { before: state.doc.sliceString(0, from, state.lineBreak), after: state.doc.sliceString(to, undefined, state.lineBreak) } } : {}),
     eol: state.lineBreak === '\r\n' || state.lineBreak === '\r' ? (state.lineBreak as Eol) : null,
     markdown: isMarkdown(path),
     // The editor's text holds a byte that is not UTF-8 as a lone surrogate and writes it back as that byte, so
