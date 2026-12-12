@@ -17,7 +17,20 @@ export interface ByteOffsets {
   readonly at: (utf16Offset: number) => number;
   /** Total bytes of the string this table was built from, plus `base`. */
   readonly byteLength: number;
+  /**
+   * The last code unit whose byte offset is at most `byte` (0 below the table, the length past it): the inverse of `at`,
+   * made without a table of its own. Absent on a table that cannot do better than a binary search over `at`.
+   */
+  readonly unitAt?: (byte: number) => number;
 }
+
+/** Code units between two checkpoints of a table: a lookup walks at most this many units, and the table holds a word per this many. */
+export const CHECKPOINT_UNITS = 1024;
+const CHECKPOINT_SHIFT = 10;
+
+/** What a table holds, in bytes, for the tables made from a decode (not for the pieces of a splice, which hold lists of pieces). */
+const heldBytes = new WeakMap<ByteOffsets, number>();
+export const tableBytes = (offsets: ByteOffsets): number => heldBytes.get(offsets) ?? 0;
 
 /**
  * Build the conversion for one document. `base` is added to every result, so a caller that stripped
@@ -27,22 +40,66 @@ export function byteOffsets(text: string, base = 0): ByteOffsets {
   builds++;
   if (isAscii(text)) {
     // One byte per code unit: the table would be the identity, so skip the allocation.
-    return { at: (offset: number) => base + offset, byteLength: base + text.length };
+    return {
+      at: (offset: number) => base + offset,
+      byteLength: base + text.length,
+      unitAt: (byte: number) => (byte <= base ? 0 : Math.min(text.length, byte - base)),
+    };
   }
-  const table = new Uint32Array(text.length + 1);
-  let bytes = 0;
-  for (let i = 0; i < text.length; i++) {
-    table[i] = bytes;
-    bytes += utf8Length(text, i);
+  // One checkpoint per CHECKPOINT_UNITS units, not one word per unit: a 5 MB file holds 20 KB here instead of 20 MB.
+  const length = text.length;
+  const checkpoints = new Uint32Array((length >> CHECKPOINT_SHIFT) + 1);
+  let total = 0;
+  // scale: one pass over the text, once per decode; it keeps a word per CHECKPOINT_UNITS units, never one per unit
+  for (let i = 0; i < length; i++) {
+    if ((i & (CHECKPOINT_UNITS - 1)) === 0) checkpoints[i >> CHECKPOINT_SHIFT] = total;
+    total += utf8Length(text, i);
   }
-  table[text.length] = bytes;
-  return {
+  if ((length & (CHECKPOINT_UNITS - 1)) === 0) checkpoints[length >> CHECKPOINT_SHIFT] = total;
+  // Lookups in a run (a parse asks in order) continue from the last answer instead of from the checkpoint.
+  let lastUnit = 0;
+  let lastByte = 0;
+  const table: ByteOffsets = {
     at: (offset: number) => {
-      const clamped = offset < 0 ? 0 : offset > text.length ? text.length : offset;
-      return base + table[clamped]!;
+      const unit = offset < 0 ? 0 : offset > length ? length : offset;
+      let i = (unit >> CHECKPOINT_SHIFT) << CHECKPOINT_SHIFT;
+      let bytes = checkpoints[unit >> CHECKPOINT_SHIFT]!;
+      if (lastUnit >= i && lastUnit <= unit) {
+        i = lastUnit;
+        bytes = lastByte;
+      }
+      // scale: at most CHECKPOINT_UNITS steps, from the checkpoint at or before the unit
+      while (i < unit) bytes += utf8Length(text, i++);
+      lastUnit = unit;
+      lastByte = bytes;
+      return base + bytes;
     },
-    byteLength: base + bytes,
+    byteLength: base + total,
+    unitAt: (byte: number) => {
+      const target = byte - base;
+      if (target < 0) return 0;
+      if (target >= total) return length;
+      let lo = 0;
+      let hi = checkpoints.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (checkpoints[mid]! <= target) lo = mid;
+        else hi = mid - 1;
+      }
+      let i = lo << CHECKPOINT_SHIFT;
+      let bytes = checkpoints[lo]!;
+      // scale: at most CHECKPOINT_UNITS steps, from the last checkpoint at or before the byte
+      while (i < length) {
+        const next = bytes + utf8Length(text, i);
+        if (next > target) break;
+        bytes = next;
+        i++;
+      }
+      return i;
+    },
   };
+  heldBytes.set(table, checkpoints.byteLength);
+  return table;
 }
 
 const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -172,8 +229,12 @@ export function decodedFrom(decoded: Decoded, from: number): { text: string; off
  * bytes gives that unit.
  */
 export function unitAtByte(offsets: ByteOffsets, length: number, byte: number): number {
-  let lo = 0;
-  let hi = length;
+  if (offsets.unitAt) return Math.min(length, offsets.unitAt(byte));
+  return searchUnit(offsets, 0, length, byte);
+}
+
+/** The last unit in `[lo, hi]` whose offset is at most `byte`, by binary search over `at`; `lo` when none is. */
+function searchUnit(offsets: ByteOffsets, lo: number, hi: number, byte: number): number {
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
     if (offsets.at(mid) <= byte) lo = mid;
@@ -264,6 +325,24 @@ export function splicedOffsets(
       return sources[i]!.at(froms[i]! + (u - starts[i]!)) + shifts[i]!;
     },
     byteLength: old.byteLength + byteDelta,
+    unitAt: (byte: number) => {
+      // The last piece that starts at or before the byte, then that piece's source answers inside it.
+      let lo = 0;
+      let hi = starts.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (sources[mid]!.at(froms[mid]!) + shifts[mid]! <= byte) lo = mid;
+        else hi = mid - 1;
+      }
+      const source = sources[lo]!;
+      const end = lo + 1 < starts.length ? starts[lo + 1]! : length;
+      const first = froms[lo]!;
+      const last = first + (end - starts[lo]!);
+      const local = source.unitAt
+        ? Math.min(last, Math.max(first, source.unitAt(byte - shifts[lo]!)))
+        : searchUnit(source, first, last, byte - shifts[lo]!);
+      return starts[lo]! + (local - first);
+    },
   };
   piecesOf.set(table, pieces);
   return table;
@@ -291,29 +370,13 @@ function isAscii(text: string): boolean {
   return true;
 }
 
-// Here rather than in buffer.ts, which source-text.ts imports: the two would otherwise import each other.
-const utf16Cache = new WeakMap<object, Uint32Array>();
-
-/** CodeMirror's UTF-16 offset for `byte`. ASCII is identity; otherwise a cached inverse table. */
+/**
+ * CodeMirror's UTF-16 offset for `byte`: the unit that holds that byte, found in the offset table (checkpoints and a short walk),
+ * with no table of its own. ASCII is identity. A byte inside a character gives the character's first unit.
+ */
 export function byteToUtf16(buffer: { readonly text: string; readonly offsets: ByteOffsets }, byte: number): number {
   const { text, offsets } = buffer;
   const clamped = byte < 0 ? 0 : byte > offsets.byteLength ? offsets.byteLength : byte;
   if (offsets.byteLength === text.length) return clamped;
-  let inverse = utf16Cache.get(buffer);
-  if (!inverse) {
-    inverse = invertOffsets(text, offsets);
-    utf16Cache.set(buffer, inverse);
-  }
-  return inverse[clamped]!;
-}
-
-function invertOffsets(text: string, offsets: ByteOffsets): Uint32Array {
-  const inverse = new Uint32Array(offsets.byteLength + 1);
-  for (let i = 0; i < text.length; i++) {
-    const from = offsets.at(i);
-    const to = offsets.at(i + 1);
-    for (let b = from; b < to; b++) inverse[b] = i;
-  }
-  inverse[offsets.byteLength] = text.length;
-  return inverse;
+  return unitAtByte(offsets, text.length, clamped);
 }
