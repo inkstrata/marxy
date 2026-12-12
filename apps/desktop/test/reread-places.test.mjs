@@ -6,6 +6,9 @@ import { assert, focusPane, test, untilSettled, withPanes } from './support/spli
 
 after(() => closeHarness());
 
+// Many short blocks, so two places are told apart by block.
+const long = `# Long\n\n${Array.from({ length: 120 }, (_, i) => `Paragraph ${i} of the long file, with a few words so it takes a line or two.`).join('\n\n')}\n`;
+
 const place = (page, slot) =>
   page.evaluate((s) => {
     const view = window.__marxyHandle.panes().panes[s].view;
@@ -26,9 +29,9 @@ async function wheel(page, slot, deltaY) {
 }
 
 test('a reread of a file open in both panes leaves each pane at its own place', async () => {
-  await withPanes(['/r/A.md', '/r/A.md'], async (page) => {
+  await withPanes(['/r/long.md', '/r/long.md'], async (page) => {
     await page.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2 && window.__marxyHandle.panes().panes[1].path() !== null);
-    await wheel(page, 0, 700);
+    await wheel(page, 0, 2500);
     await wheel(page, 1, 200);
     await focusPane(page, 0);
     await untilSettled(page);
