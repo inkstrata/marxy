@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 12, 14:30 PT. Week of 2026-12-11.
+Updated Dec 12, 14:35 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
 - day: day-20261212-0850: queue 10 unstarted (explorer chain 3-10 waits on #911, an owner merge; git-history needs a targeted hunt), ready rows ma... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-day.md))
-- now: now-20261212-0946: queue: week 12-11 rows worked (B66, B67, B85-B87, B90, B91, B93-B96, B112 slice, B113 slice, B119, B121, B122, nightly r... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-now.md))
+- now: now-20261212-2216: queue 9 unstarted (explorer pieces wait on the owner-merged explorer shell; git-history not started), ready rows several... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; merg...)
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
@@ -24,7 +24,7 @@ none
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): not started
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
-- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): PR #946 open (merge state is UNKNOWN, not CLEAN)
+- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): PR #946 open (ready to merge)
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 
 ## Changelog
@@ -127,13 +127,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: pending, 5m ago
 - windows: ok, verify failed, 2d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 6h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 13m ago
+- last usage reading: 18m ago
 - automation this week: 18% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
