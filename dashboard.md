@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 11, 16:30 PT. Week of 2026-12-04.
+Updated Dec 11, 17:00 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
@@ -121,13 +121,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 5h ago
+- main CI: failure, 6h ago
 - windows: ok, verify failed, 35h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 7h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 8h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 7h ago
+- last usage reading: 8h ago
 - automation this week: 82% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
