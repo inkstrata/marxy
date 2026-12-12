@@ -118,12 +118,12 @@ test('a 2 MB line with no space in it lays out in seconds, holds exactly the fil
 
 test('a 2 MB line of words is read as it was, the typesetter leaves it to the engine, and the main thread is not held for a minute', async () => {
   const text = words(2 * MB);
-  const { browser, page, ready, stall, marks } = await openLong('/docs/line.txt', `${text}\n`);
+  const { browser, page, ready, stall, marks } = await openLong('/docs/line.md', `${text}\n`);
   try {
     assert.ok(marks.includes('first_text'), marks.join());
     const shown = await page.evaluate(() => {
-      // The reading's account of how it shows the file is a paragraph too, ahead of the file's text.
-      const p = document.querySelector('#doc .marxy-prose > p');
+      // A .md: a .txt this long that the parse cannot cut is read as lines, with no paragraph to set.
+      const p = document.querySelector('#doc p');
       return { text: p.textContent, set: p.classList.contains('marxy-set'), lines: p.querySelectorAll('.marxy-lb').length, wbr: p.querySelectorAll('wbr').length };
     });
     assert.ok(shown.text.replaceAll(' ', ' ') === text, 'the text is the file\'s');
@@ -131,6 +131,27 @@ test('a 2 MB line of words is read as it was, the typesetter leaves it to the en
     assert.equal(shown.lines, 0, 'and has none of its breaks');
     assert.equal(shown.wbr, 0, 'a paragraph of words needs no break put in it');
     assert.ok(ready < 60_000 && stall < 25_000, `ready after ${Math.round(ready)} ms, longest stall ${Math.round(stall)} ms`);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a 2 MB line of words in a .txt opens as lines, with all the file\'s text in its one row', async () => {
+  const text = words(2 * MB);
+  const { browser, page, marks } = await openLong('/docs/line.txt', `${text}\n`);
+  try {
+    assert.ok(marks.includes('first_text'), marks.join());
+    await page.waitForFunction(() => document.querySelector('#doc .marxy-lines-row .marxy-lines-text')?.textContent.length > 0, null, { timeout: 60_000 });
+    const shown = await page.evaluate(() => ({
+      reading: document.querySelector('#doc [data-marxy-reading]')?.dataset.marxyReading,
+      rows: document.querySelectorAll('#doc .marxy-lines-row').length,
+      text: document.querySelector('#doc .marxy-lines-text').textContent,
+      paragraphs: document.querySelectorAll('#doc .marxy-prose').length,
+    }));
+    assert.equal(shown.reading, 'lines', 'a text file this long that the parse cannot cut is read as lines');
+    assert.equal(shown.paragraphs, 0);
+    assert.equal(shown.rows, 1);
+    assert.ok(shown.text.replaceAll('\u00a0', ' ') === text, 'the row holds the file\'s text, every character, in order');
   } finally {
     await browser.close();
   }
