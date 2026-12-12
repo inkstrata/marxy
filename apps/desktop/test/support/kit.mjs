@@ -59,6 +59,25 @@ export async function closeKit() {
   await closeHarness();
 }
 
+/**
+ * Holds a long page part-mounted, on screen, until `window.__holdMount` is cleared: the progressive mount waits while
+ * its article reads as hidden, so which blocks are in at a given moment stops depending on the runner's speed. Blocks
+ * asked for (a link or find landing) still come. Call before `goto`.
+ */
+export const holdMount = (page) =>
+  page.addInitScript(() => {
+    window.__holdMount = true;
+    document.addEventListener('DOMContentLoaded', () => {
+      const doc = document.getElementById('doc');
+      if (!doc) return;
+      Object.defineProperty(doc, 'hidden', {
+        configurable: true,
+        get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
+        set(v) { this.toggleAttribute('hidden', Boolean(v)); },
+      });
+    });
+  });
+
 // Closes the browser when the importing file's tests are done, so a file need not remember to.
 after(() => closeKit());
 
