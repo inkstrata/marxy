@@ -38,3 +38,36 @@ test('the text of a price paragraph is kept byte for byte', () => {
   const joined = walk(doc).filter((n) => n.type === 'text').map((n) => (n as Node & { value: string }).value).join('');
   assert.equal(joined, 'It costs $5 and $6 total.');
 });
+
+const para = (text: string): Node => {
+  const doc = parseMarkdown(new TextEncoder().encode(text), { file: 'x.md' });
+  return walk(doc).find((n) => n.type === 'paragraph')!;
+};
+const kinds = (node: Node): string[] => (node.children ?? []).map((n) => n.type);
+const valueOf = (node: Node): string => (node as Node & { value: string }).value;
+
+test('markup between two prices is parsed as Markdown', () => {
+  const emphasis = para('It costs $5 and *bold* $6 total.\n');
+  assert.deepEqual(kinds(emphasis), ['text', 'emphasis', 'text']);
+  assert.equal(valueOf(emphasis.children![0]!), 'It costs $5 and ');
+  assert.equal(valueOf(emphasis.children![2]!), ' $6 total.');
+
+  const link = para('$5 and [link](http://x) for $6.\n');
+  assert.deepEqual(kinds(link), ['text', 'link', 'text']);
+
+  const code = para('$5 and `code` for $6.\n');
+  assert.deepEqual(kinds(code), ['text', 'code', 'text']);
+  assert.equal(valueOf(code.children![1]!), 'code');
+
+  const escape = para('$5 and \\* star $6.\n');
+  assert.deepEqual(kinds(escape), ['text']);
+  assert.equal(valueOf(escape.children![0]!), '$5 and * star $6.');
+});
+
+test('a soft line break between two prices is a soft break', () => {
+  assert.deepEqual(kinds(para('$5 and\n$6\n')), ['text', 'softBreak', 'text']);
+});
+
+test('a price before real maths does not swallow it', () => {
+  assert.deepEqual(maths('Costs $5 and $x$ is maths.\n'), ['x']);
+});

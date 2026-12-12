@@ -61,7 +61,7 @@ kept across the switch: Source opens at the reading line's byte, and Read comes 
 left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
 
 In Read, fenced blocks in Markdown are read as what they hold (a JSON fence as a tree, a CSV fence as a
-table, a session, a patch, a log, a Mermaid diagram), maths is set with KaTeX (a single `$...$` is maths only when no space follows the opening `$` or precedes the closing one and no digit follows the closing one, so "$5 and $6" and `echo $HOME and $PATH` read as written; `$$...$$` is always maths), local images are shown,
+table, a session, a patch, a log, a Mermaid diagram), maths is set with KaTeX (a single `$...$` is maths only when no space follows the opening `$` or precedes the closing one and no digit follows the closing one, so "$5 and $6" and `echo $HOME and $PATH` read as written, with any emphasis, link or code between them parsed as usual, and "$5 and $x$" has maths in `$x$`; `$$...$$` is always maths), local images are shown,
 code is coloured in a worker as it comes into view, and links show where they lead. Remote images and
 raw HTML are held back until the reader allows them for that document (Trust, `trust/`). Allowing or revoking raw HTML for a file applies at once in every pane showing that file.
 
