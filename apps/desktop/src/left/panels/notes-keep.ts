@@ -8,16 +8,21 @@ const twin = (a: Note, b: Note): boolean => a.text === b.text && a.key === b.key
 
 /**
  * The note in `list` that `held` has become, `prev` being the list it was last seen in (it holds `held`); undefined when gone.
- * The very one first. Else its rank among the notes with its text and key in `prev` is taken in `list`: the follow pass keeps the
+ * The very one first. Else its rank among the twins (its text and key) that changed is taken in `list`: the follow pass keeps the
  * order and moves twins alike, so nearness to its old line would pick the wrong twin. Else, when its own line was edited in place
  * (a new key) and the list is as long as before, the note at its index with its text.
  */
 export function refindNote(list: readonly Note[], held: Note, prev: readonly Note[] = [held]): Note | undefined {
   if (list.includes(held)) return held;
-  const rank = Math.max(0, prev.filter((n) => twin(n, held) || n === held).indexOf(held));
-  const same = list.filter((n) => twin(n, held));
-  if (same[rank]) return same[rank];
-  if (same.length > 0 && rank >= same.length) return undefined; // twins were removed: which one is left cannot be told
+  // Twins still standing as they were are other notes: leave them out on both sides. The held note is among those that left
+  // or were remade; the remade ones are in the order the old ones had.
+  const was = prev.filter((n) => (twin(n, held) || n === held) && !list.includes(n));
+  const now = list.filter((n) => twin(n, held) && !prev.includes(n));
+  const rank = was.indexOf(held);
+  // Fewer remade than left means twins were removed: align from the end, and when the held one is among the removed, none is it.
+  const to = rank - Math.max(0, was.length - now.length);
+  if (rank >= 0 && to >= 0 && now[to]) return now[to];
+  if (now.length > 0 || (rank >= 0 && was.length > 1)) return undefined;
   const at = prev.indexOf(held);
   const n = at >= 0 && list.length === prev.length ? list[at] : undefined;
   return n !== undefined && n.text === held.text && n.address === held.address ? n : undefined;

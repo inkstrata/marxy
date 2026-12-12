@@ -45,3 +45,13 @@ test('refindPiece: a reordered tray finds the piece again; a dropped one is gone
   assert.equal(refindPiece([b], a, 0), -1, 'dropped');
   assert.equal(refindPiece([{ ...a, text: 'other' }], a, 0), -1, 'same lines, other text');
 });
+
+test('refindNote: a twin removed elsewhere is not mistaken for the held note; an earlier twin removed does not lose it', () => {
+  const a = note(1, '---', 'check');
+  const b = note(4, '---', 'check');
+  assert.equal(refindNote([b], a, [a, b]), undefined, 'the held note was removed: the other twin is not it');
+  const x = note(1, '---', 'check');
+  const held = note(4, '---', 'check');
+  const moved = note(7, '---', 'check'); // the follow pass made a new object for it, and the earlier twin was removed
+  assert.equal(refindNote([moved], held, [x, held]), moved, 'the earlier twin removed: the held note is found');
+});
