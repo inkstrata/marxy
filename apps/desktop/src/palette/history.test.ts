@@ -204,6 +204,11 @@ test('history.json that did not parse is copied aside before it is written over;
     order.push(path.includes('.bad-') ? 'aside' : 'fresh');
     return real(path, bytes);
   };
+  const realNew = shell.writeFileNew.bind(shell);
+  shell.writeFileNew = async (path: string, bytes: Uint8Array) => {
+    order.push('aside');
+    return realNew(path, bytes);
+  };
   await loadPaletteHistory(shell as never, '/repo');
   assert.deepEqual(order, ['aside', 'fresh']);
 
@@ -215,9 +220,13 @@ test('history.json that did not parse is copied aside before it is written over;
     if (path.includes('.bad-')) throw new Error('refused');
     return realHeld(path, bytes);
   };
+  held.writeFileNew = async (path: string) => {
+    writes.push(path);
+    throw new Error('refused');
+  };
   await loadPaletteHistory(held as never, '/repo');
   trackDocumentOpen('/repo/a.md', '/repo');
   await flushPaletteHistoryFromApp(held as never, undefined);
-  assert.ok(writes.every((p) => p.includes('.bad-')), writes.join(', '));
+  assert.ok(writes.length > 0 && writes.every((p) => p.includes('.bad-')), writes.join(', '));
   assert.equal(new TextDecoder().decode(await held.readFile('/data/history.json')), '{{ no');
 });
