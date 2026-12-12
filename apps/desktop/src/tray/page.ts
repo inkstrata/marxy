@@ -8,8 +8,8 @@ import { isUntitled } from '../document/untitled.ts';
 import type { KitContext } from '../kits/context.ts';
 import { notify } from '../notices/index.ts';
 import { notesFor, onNotes } from '../notes/store.ts';
-import { findPiece, pieceRef, piecesAsMarkdown, replyPieces, type Piece } from './markdown.ts';
-import { clearTray, dropPiece, movePiece, notePiece, onTray, trayPieces } from './tray.ts';
+import { pieceRef, piecesAsMarkdown, replyPieces, type Piece } from './markdown.ts';
+import { clearTray, dropPiece, movePiece, noteHeld, onTray, trayPieces } from './tray.ts';
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -37,10 +37,10 @@ const typingIn = (list: HTMLElement): HTMLInputElement | null => {
   return a instanceof HTMLInputElement && a.classList.contains('marxy-piece-note') && list.contains(a) ? a : null;
 };
 
-/** What a row's field was typed for, to find the piece again when the rows are drawn anew. */
+/** The piece a row's field was typed for, held as the object itself, to find it again when the rows are drawn anew. */
 const fieldFor = new WeakMap<HTMLElement, Piece>();
 
-function rowFor(p: Piece, i: number, editable: boolean, kit: KitContext, commit: (i: number, note: string) => void): HTMLElement {
+function rowFor(p: Piece, i: number, editable: boolean, kit: KitContext, commit: (field: HTMLInputElement) => void): HTMLElement {
   const row = el('div', 'marxy-piece');
   row.setAttribute('data-marxy-piece', String(i));
   row.tabIndex = -1;
@@ -58,12 +58,12 @@ function rowFor(p: Piece, i: number, editable: boolean, kit: KitContext, commit:
     note.setAttribute('aria-label', `Note on ${pieceRef(p)}`);
     fieldFor.set(note, p);
     // The note is kept as the field is left, without the rows being drawn again, so the click that left it still lands.
-    note.addEventListener('blur', () => commit(rowIndex(row), note.value));
+    note.addEventListener('blur', () => commit(note));
     note.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter' || e.key === 'Escape') {
         e.preventDefault();
-        if (e.key === 'Enter') commit(rowIndex(row), note.value);
+        if (e.key === 'Enter') commit(note);
         row.focus();
       }
     });
@@ -81,11 +81,11 @@ function rowFor(p: Piece, i: number, editable: boolean, kit: KitContext, commit:
 }
 
 /** Draws `pieces` as rows into `list`; `editable` adds the tray's reorder, remove and note. A field being typed in keeps its row, and focus, where it is. */
-function rows(list: HTMLElement, pieces: readonly Piece[], editable: boolean, kit: KitContext, commit: (i: number, note: string) => void = () => {}): void {
+function rows(list: HTMLElement, pieces: readonly Piece[], editable: boolean, kit: KitContext, commit: (field: HTMLInputElement) => void = () => {}): void {
   const field = editable ? typingIn(list) : null;
   const keptRow = field?.closest<HTMLElement>('[data-marxy-piece]') ?? null;
   const was = field ? fieldFor.get(field) : undefined;
-  const at = keptRow && was ? findPiece(pieces, was, rowIndex(keptRow)) : -1;
+  const at = keptRow && was ? pieces.indexOf(was) : -1;
   if (!keptRow || at < 0) {
     const all = document.createDocumentFragment();
     pieces.forEach((p, i) => all.append(rowFor(p, i, editable, kit, commit)));
@@ -161,10 +161,15 @@ function workspaceOf(kit: KitContext, pieces: readonly Piece[]): string | null {
 export function mountTray(column: HTMLElement, kit: KitContext): () => void {
   let quiet = false;
   // A note kept as its field is left tells the tray, which need not draw the page again: only the note changed.
-  const commit = (i: number, note: string): void => {
+  // It goes to the piece the field was typed for, never to a row number; a piece that is gone gets nothing.
+  const commit = (field: HTMLInputElement): void => {
+    const held = fieldFor.get(field);
+    if (!held || field.value === held.note) return;
     quiet = true;
     try {
-      notePiece(i, note);
+      const now = noteHeld(held, field.value);
+      if (now) fieldFor.set(field, now);
+      else notify({ kind: 'refused', text: 'That piece is gone · its note was not kept' });
     } finally {
       quiet = false;
     }

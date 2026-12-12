@@ -67,3 +67,27 @@ test('Remove, Up and Down pressed right after typing a note act on the first cli
     assert.deepEqual(await p.evaluate(async () => (await import('/src/tray/tray.ts')).trayPieces().map((q) => q.note)), ['', '']);
   });
 });
+
+test('twin pieces keep their own notes when the one being typed in is moved or the other is dropped', async () => {
+  await withFrame({ files, open: ['/docs/a.md'] }, async (p) => {
+    await p.evaluate(async () => {
+      const { collect } = await import('/src/tray/tray.ts');
+      collect({ path: '/docs/a.md', first: 3, last: 3, text: 'Same.', note: 'orig' });
+      collect({ path: '/docs/a.md', first: 3, last: 3, text: 'Same.', note: '' });
+    });
+    await p.evaluate(() => window.__marxyHandle.open('marxy:tray'));
+    await p.waitForFunction(() => document.querySelectorAll('[data-marxy-app-page="tray"] .marxy-piece').length === 2);
+    await p.click(NOTE(1));
+    await p.keyboard.type('second');
+    await p.evaluate(async () => (await import('/src/tray/tray.ts')).movePiece(0, 1));
+    await p.waitForFunction(() => document.querySelector('[data-marxy-app-page="tray"] .marxy-piece-note:focus')?.closest('.marxy-piece')?.getAttribute('data-marxy-piece') === '0');
+    await p.click(NOTE(1));
+    assert.deepEqual(await p.evaluate(async () => (await import('/src/tray/tray.ts')).trayPieces().map((q) => q.note)), ['second', 'orig']);
+    // The twin being typed in is dropped: the other keeps its note.
+    await p.click(NOTE(0));
+    await p.keyboard.type('!');
+    await p.evaluate(async () => (await import('/src/tray/tray.ts')).dropPiece(0));
+    await p.waitForFunction(() => document.querySelectorAll('[data-marxy-app-page="tray"] .marxy-piece').length === 1);
+    assert.deepEqual(await p.evaluate(async () => (await import('/src/tray/tray.ts')).trayPieces().map((q) => q.note)), ['orig']);
+  });
+});

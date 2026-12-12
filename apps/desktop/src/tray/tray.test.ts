@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearTray, collect, collectMany, onTray, trayPieces } from './tray.ts';
+import { clearTray, collect, collectMany, dropPiece, movePiece, noteHeld, onTray, trayPieces } from './tray.ts';
+import type { Piece } from './markdown.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
 const piece = (i: number) => ({ path: '/r/a.md', first: i, last: i, text: `line ${i}`, note: '' });
@@ -32,12 +33,34 @@ test('collectMany of nothing tells no one', () => {
   assert.equal(told, 0);
 });
 
-test('findPiece finds the piece a field was typed for, the nearest of two alike, or -1', async () => {
-  const { findPiece } = await import('./markdown.ts');
-  const a = piece(1);
-  const list = [piece(0), a, piece(2), { ...a, note: 'x' }];
-  assert.equal(findPiece(list, a, 1), 1);
-  assert.equal(findPiece(list, a, 3), 3);
-  assert.equal(findPiece(list, piece(9), 0), -1);
-  assert.equal(findPiece([], a, 0), -1);
+const twin = (note: string) => ({ path: '/r/a.md', first: 3, last: 3, text: 'same', note });
+
+test('a note typed for a piece lands on that piece when its twin is dropped, when twins swap, and nowhere when it is gone', () => {
+  // Dropping the focused twin: the other twin keeps its note.
+  clearTray();
+  const a = twin('orig');
+  const b = twin('');
+  collectMany([a, b]);
+  const [pa, pb] = trayPieces() as [Piece, Piece];
+  dropPiece(1);
+  assert.equal(noteHeld(pb, 'typed'), null);
+  assert.equal(trayPieces()[0]!.note, 'orig');
+  assert.equal(trayPieces()[0], pa);
+  // Twins swapped: the typing goes to the piece it was typed for.
+  clearTray();
+  collectMany([twin('orig'), twin('')]);
+  const [qa, qb] = trayPieces() as [Piece, Piece];
+  movePiece(0, 1);
+  const kept = noteHeld(qb, 'typed');
+  assert.deepEqual(trayPieces().map((p) => p.note), ['typed', 'orig']);
+  assert.equal(trayPieces()[0], kept);
+  assert.equal(trayPieces()[1], qa);
+  // A piece with no twin, removed: nothing is written on whatever now sits at its place.
+  clearTray();
+  collectMany([piece(0), piece(1), piece(2)]);
+  const gone = trayPieces()[1]!;
+  dropPiece(1);
+  assert.equal(noteHeld(gone, 'typed'), null);
+  assert.deepEqual(trayPieces().map((p) => p.note), ['', '']);
+  clearTray();
 });
