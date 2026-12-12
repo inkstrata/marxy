@@ -3,11 +3,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { decoderCount, problemsOf, check, OWNERS } from './check-text-owner.mjs';
+import { decoderCount, problemsOf, check, OWNERS, SCANNED } from './check-text-owner.mjs';
 
 test('decoders are counted, comments aside', () => {
   assert.equal(decoderCount('const a = new TextDecoder();\nconst b = new TextDecoder("utf-8", { fatal: true });'), 2);
   assert.equal(decoderCount('// new TextDecoder()\n/* new TextDecoder() */'), 0);
+});
+
+test('every way of reaching TextDecoder is counted', () => {
+  assert.equal(decoderCount('const d = new globalThis.TextDecoder();'), 1, 'globalThis');
+  assert.equal(decoderCount('const D = TextDecoder;\nconst d = new D();'), 1, 'an alias');
+  assert.equal(decoderCount('const d = new TextDecoder;'), 1, 'no parentheses');
+  assert.equal(decoderCount('const d = new  TextDecoder ();'), 1, 'two spaces');
+  assert.equal(decoderCount('const d = new window.TextDecoder("utf-8");'), 1, 'a window');
+  assert.equal(decoderCount('const encoder = new TextEncoder();'), 0, 'an encoder is not a decoder');
+});
+
+test('the check scans the core as well as the app, and a core file the list does not name fails', () => {
+  assert.ok(SCANNED.includes('packages/core/src') && SCANNED.includes('apps/desktop/src'));
+  assert.equal(problemsOf({ 'packages/core/src/new.ts': 1 }, {}).length, 1);
+  const list = JSON.parse(readFileSync('scripts/allowlists/text-decoders.json', 'utf8')).counts;
+  assert.ok(Object.keys(list).some((f) => f.startsWith('packages/core/src/')), 'the core\'s counts are seeded');
 });
 
 test('a decoder in a file the list does not name fails; the owner may decode', () => {

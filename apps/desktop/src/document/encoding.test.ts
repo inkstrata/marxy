@@ -348,13 +348,20 @@ test('a closed file that is not UTF-8 is read as text as the shell detects it, a
   assert.equal(heldEncoding('/r/l.md'), null, 'reading it holds nothing');
 });
 
-test('an open file is its store text; its bytes on disk are the file as last read, whatever its encoding', async () => {
+test('an open file is its store text; its bytes on disk are the file as last read, whatever its encoding, even after an edit', async () => {
   const shell = createMemoryShell({ '/r/l.txt': LATIN1 });
+  chooseEncoding('/r/l.txt', 'windows-1252');
   const store = await opened(shell, '/r/l.txt');
+  assert.equal(heldEncoding('/r/l.txt')?.found.label, 'windows-1252', 'the open holds the encoding the reader chose');
+  await store.apply({ range: { file: '/r/l.txt', start: 0, end: 3 }, replacement: 'Tea', label: 'edit' });
   const snap = store.snapshot();
-  assert.deepEqual([...(await textOfPath(shell, '/r/l.txt', snap.buffer.bytes))], [...snap.buffer.bytes]);
-  assert.deepEqual([...bytesOnDisk('/r/l.txt', snap.disk ?? snap.buffer.bytes)], [...LATIN1], 'the file\'s bytes, not its text');
+  const text = new TextDecoder().decode(await textOfPath(shell, '/r/l.txt', snap.buffer.bytes));
+  assert.equal(text, new TextDecoder().decode(snap.buffer.bytes), 'an open file is its store text');
+  assert.ok(text.startsWith('Teaé ñ'), 'edited, and read as the reader chose');
+  const fallback = new TextEncoder().encode('not the file');
+  assert.deepEqual([...bytesOnDisk('/r/l.txt', fallback)], [...LATIN1], 'the file\'s bytes as last read, not the text or the fallback');
   assert.deepEqual([...bytesOnDisk('/r/none.txt', LATIN1)], [...LATIN1], 'a UTF-8 file: what was given');
   store.close();
   forgetEncoding('/r/l.txt');
+  clearEncodingChoices();
 });

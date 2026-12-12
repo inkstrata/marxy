@@ -393,7 +393,7 @@ export function bytesOnDisk(path: string, fallback: Uint8Array): Uint8Array {
   return heldEncoding(path)?.raw ?? fallback;
 }
 
-/** Text the store holds (UTF-8 by construction) as a string; `keepMark` keeps a leading byte-order mark, as a diff shows it. Never for a file's bytes: those go through `textOfPath`. */
+/** Text the store holds (UTF-8 by construction) as a string; `keepMark` keeps a leading byte-order mark, as a diff shows it. Only what `textOfPath`, `textOfClosedBytes` or a store gave may reach it; a file's own bytes decoded here are read as UTF-8 whatever their encoding. */
 export function pageText(text: Uint8Array, keepMark = false): string {
   return new TextDecoder('utf-8', { fatal: false, ignoreBOM: keepMark }).decode(text);
 }

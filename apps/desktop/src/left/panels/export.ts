@@ -13,11 +13,11 @@ import { appHandle } from '../../commands/app-handle.ts';
 import { writeCopy } from '../../commands/copy-write.ts';
 import { partRange } from '../../commands/cursor.ts';
 import type { Command } from '../../commands/registry.ts';
-import type { DocumentStore } from '../../document/store.ts';
+import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
 import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
 import { lookColours, partHtml, partText, printPane, type Folds } from '../../export/page.ts';
-import { bytesOnDisk, fileBytesOfText, pageText, strictUtf8, textOfClosedBytes } from '../../document/encoding.ts';
+import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
 import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
@@ -196,23 +196,31 @@ const storeOf = (handle: AppHandle, path: string): DocumentStore | null => {
   return null;
 };
 
-/** What is on disk for `path`, byte for byte: an open store's disk copy (the file's bytes, whatever its encoding), else the file read now. */
-async function diskOf(handle: AppHandle, path: string): Promise<Uint8Array> {
-  const store = storeOf(handle, path);
-  const snap = store?.snapshot();
-  if (snap) return bytesOnDisk(path, snap.disk ?? snap.buffer.bytes);
-  return (handle.shell.peekFile ?? handle.shell.readFile).call(handle.shell, path);
+type ReadShell = EncodingShell & { readFile(path: string): Promise<Uint8Array>; peekFile?(path: string): Promise<Uint8Array> };
+
+/** What is on disk for `path`, byte for byte: an open store's disk copy (`open`, its snapshot; the file's bytes, whatever its encoding), else the file read now. */
+export async function diskBytes(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<Uint8Array> {
+  if (open) return bytesOnDisk(path, open.disk ?? open.buffer.bytes);
+  return (shell.peekFile ?? shell.readFile).call(shell, path);
 }
 
-/** `path`'s text as the reader sees it: an open store's, else the closed file decoded as the shell detects it. */
-async function textAt(handle: AppHandle, path: string): Promise<string> {
-  const open = storeOf(handle, path)?.snapshot().buffer.bytes;
-  return pageText(open ?? (await textOfClosedBytes(handle.shell, path, await diskOf(handle, path))));
+/** `path`'s text as the reader sees it: an open store's (unsaved edits included), else the closed file decoded as the shell detects it. */
+export async function textOfFile(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<string> {
+  return pageText(open ? open.buffer.bytes : await textOfClosedBytes(shell, path, await diskBytes(shell, path, null)));
 }
+
+/** "As written" for `path`: an open file as it stands (unsaved edits included) in the file's own encoding, else the file's bytes. Rejects, saying why, when that encoding cannot hold the text. */
+export async function asWrittenBytes(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<Uint8Array> {
+  return open ? fileBytesFor(shell, path, open.buffer.bytes) : diskBytes(shell, path, null);
+}
+
+const diskOf = (handle: AppHandle, path: string): Promise<Uint8Array> => diskBytes(handle.shell, path, storeOf(handle, path)?.snapshot() ?? null);
+
+const textAt = (handle: AppHandle, path: string): Promise<string> => textOfFile(handle.shell, path, storeOf(handle, path)?.snapshot() ?? null);
 
 const sizeOf = (handle: AppHandle, path: string): number => {
   const s = storeOf(handle, path)?.snapshot();
-  if (s) return (s.disk ?? s.buffer.bytes).length;
+  if (s) return bytesOnDisk(path, s.disk ?? s.buffer.bytes).length;
   return handle.index.entries().find((e) => e.path === path)?.size ?? 0;
 };
 
@@ -343,9 +351,15 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   } else if (J.as === 'raw') {
     if (!snap) {
       if (!J.path) return null;
-      bytes = await (handle.shell.peekFile ?? handle.shell.readFile).call(handle.shell, J.path);
+      bytes = await diskBytes(handle.shell, J.path, null);
     } else if (J.part && J.what === 'selection') bytes = linesBytes(snap.buffer.bytes, J.part.first, J.part.last).slice();
-    else bytes = (J.path ? fileBytesOfText(J.path, snap.buffer.bytes) : null) ?? snap.buffer.bytes;
+    else if (J.path) {
+      try {
+        bytes = await asWrittenBytes(handle.shell, J.path, snap);
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    } else bytes = snap.buffer.bytes;
   } else if (J.as === 'text') {
     if (!article) return null;
     await handle.contentComplete();

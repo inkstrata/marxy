@@ -11,7 +11,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { unifiedDiff, type UnifiedDiff } from '@marxy/core';
 import { yieldToMain } from '../scheduler/index.ts';
-import { bytesOnDisk, pageText, textOfClosedBytes, textOfFileBytes } from '../document/encoding.ts';
+import { bytesOnDisk, pageText, textOfClosedBytes, textOfFileBytes, textOfPath } from '../document/encoding.ts';
 import { openScratch } from '../document/scratch.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
 import type { DocumentSnapshot } from '../document/store.ts';
@@ -139,17 +139,31 @@ async function openComparison(text: string, name: string, comparison: Comparison
   await openScratch(text, { label: `Compare · ${name}`, beside, onPath: (path) => comparisons.set(path, comparison) });
 }
 
-/** `path` as the diff reads it (`text`: a pane's, unsaved edits included, else the closed file decoded as the reader would see it) and its bytes on disk (`raw`, for its size). */
-async function bytesOf(path: string): Promise<{ readonly text: Uint8Array; readonly raw: Uint8Array }> {
+/** One side of a comparison: `text` as the diff reads it, `raw` the file's bytes on disk (for its size). */
+export interface Side {
+  readonly text: Uint8Array;
+  readonly raw: Uint8Array;
+}
+
+type ReadShell = Parameters<typeof textOfPath>[0];
+
+/** `path` as the diff reads it: a pane's text (unsaved edits included; `open` is its snapshot), else the closed file decoded as the reader would see it. */
+export async function sideOf(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<Side> {
+  if (open) return { text: open.buffer.bytes, raw: bytesOnDisk(path, open.disk ?? open.buffer.bytes) };
+  const raw = await (shell.peekFile ?? shell.readFile).call(shell, path);
+  return { text: await textOfClosedBytes(shell, path, raw), raw };
+}
+
+/** What two files that diff to nothing hold in common: the same bytes, or only the same text (their encodings differ). */
+export function sameness(a: Side, b: Side): 'bytes' | 'text' {
+  return a.raw.length === b.raw.length && a.raw.every((x, i) => x === b.raw[i]) ? 'bytes' : 'text';
+}
+
+async function bytesOf(path: string): Promise<Side> {
   const handle = appHandle();
   if (!handle) throw new Error('the app is not ready');
   const open = handle.panes().panes.find((p) => p.path() === path)?.content.store();
-  if (open) {
-    const snap = open.snapshot();
-    return { text: snap.buffer.bytes, raw: bytesOnDisk(path, snap.disk ?? snap.buffer.bytes) };
-  }
-  const raw = await (handle.shell.peekFile ?? handle.shell.readFile).call(handle.shell, path);
-  return { text: await textOfClosedBytes(handle.shell, path, raw), raw };
+  return sideOf(handle.shell, path, open ? open.snapshot() : null);
 }
 
 /**
@@ -159,8 +173,8 @@ async function bytesOf(path: string): Promise<{ readonly text: Uint8Array; reado
 export async function compareTwoFiles(from: string, to: string, say: Say = sayByNotice): Promise<void> {
   const handle = appHandle();
   if (!handle) return;
-  let before: { readonly text: Uint8Array; readonly raw: Uint8Array };
-  let after: { readonly text: Uint8Array; readonly raw: Uint8Array };
+  let before: Side;
+  let after: Side;
   try {
     // The other file is one the reader chose to read beside this one.
     await handle.shell.markOpened?.(from).catch(() => undefined);
@@ -173,7 +187,7 @@ export async function compareTwoFiles(from: string, to: string, say: Say = sayBy
   await yieldToUi();
   const result = changesDocument(b, before.text, after.text, `${a} (the − lines) against ${b} (the + lines), each as it is now`, { a: from, b: to });
   if (result.kind === 'too-large') return say(TOO_LARGE, { kind: 'refused' });
-  if (result.kind === 'none') return say(`${a} and ${b} hold the same bytes`, { kind: 'done' });
+  if (result.kind === 'none') return say(`${a} and ${b} hold the same ${sameness(before, after)}`, { kind: 'done' });
   const panes = handle.panes();
   if (panes.panes.length === 1) {
     const refusal = splitRefusal(panes);

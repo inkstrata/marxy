@@ -8,12 +8,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ROOT, walk, fail, fix, stripComments } from './lib/repo.mjs';
 
 export const OWNERS = ['apps/desktop/src/document/encoding.ts'];
+export const SCANNED = ['apps/desktop/src', 'packages/core/src'];
 const SOURCE = /\.[mc]?tsx?$/;
 const TEST = /\.(test|spec)\.[mc]?[jt]sx?$/;
 
-/** How many `new TextDecoder(` a source text holds, comments aside. */
+/** How many references to `TextDecoder` a source text holds, comments aside: `new TextDecoder(`, `new TextDecoder;`, `new globalThis.TextDecoder()`, `const D = TextDecoder` each count. */
 export function decoderCount(text) {
-  return (stripComments(text).match(/new TextDecoder\(/g) ?? []).length;
+  return (stripComments(text).match(/\bTextDecoder\b/g) ?? []).length;
 }
 
 /** The problems of `counts` (file → decoders now) against `allowed` (file → decoders the list permits). */
@@ -22,7 +23,7 @@ export function problemsOf(counts, allowed) {
   for (const [file, n] of Object.entries(counts)) {
     if (OWNERS.includes(file) || n === 0) continue;
     const may = allowed[file] ?? 0;
-    if (n > may) out.push(`${file}: ${n} \`new TextDecoder\` (the list allows ${may}); a file's text is read through document/encoding.ts${fix('use textOfPath / textOfClosedBytes for a file, pageText for the store\'s text; only a count that goes down is written to scripts/allowlists/text-decoders.json')}`);
+    if (n > may) out.push(`${file}: ${n} \`TextDecoder\` (the list allows ${may}); a file's text is read through document/encoding.ts${fix('use textOfPath / textOfClosedBytes for a file, pageText for the store\'s text; only a count that goes down is written to scripts/allowlists/text-decoders.json')}`);
   }
   for (const [file, may] of Object.entries(allowed)) {
     if ((counts[file] ?? 0) < may) out.push(`${file}: now ${counts[file] ?? 0} decoders, the list says ${may}${fix('lower it in scripts/allowlists/text-decoders.json (or remove the file)')}`);
@@ -33,8 +34,9 @@ export function problemsOf(counts, allowed) {
 export function check(root = ROOT) {
   const allowed = JSON.parse(readFileSync(join(root, 'scripts/allowlists/text-decoders.json'), 'utf8')).counts;
   const counts = {};
-  const dir = join(root, 'apps/desktop/src');
-  if (existsSync(dir)) {
+  for (const sub of SCANNED) {
+    const dir = join(root, sub);
+    if (!existsSync(dir)) continue;
     for (const file of walk(dir, f => SOURCE.test(f) && !TEST.test(f))) {
       counts[relative(root, file).split('\\').join('/')] = decoderCount(readFileSync(file, 'utf8'));
     }

@@ -43,7 +43,7 @@ What each guards is in [docs/testing.md](../docs/testing.md#repository-checks-pn
 | `check-boundaries.mjs` | every import in the packages and the app |
 | `check-registry.mjs` | names in source against `registry.json` |
 | `check-deps.mjs` | every manifest against `allowlists/dependencies.json` |
-| `check-text-owner.mjs` | desktop sources for a `new TextDecoder` outside the files and counts `allowlists/text-decoders.json` records (a file's text goes through `apps/desktop/src/document/encoding.ts`) |
+| `check-text-owner.mjs` | desktop and core sources for a reference to `TextDecoder` (any spelling) outside the files and counts `allowlists/text-decoders.json` records (a file's text goes through `apps/desktop/src/document/encoding.ts`) |
 | `check-one-parse.mjs` | manifests, the lockfile and sources, for a second Markdown parser or sanitiser, and for a whole-file `parseMarkdown(` in the app outside the store |
 | `check-tokens.mjs` | `packages/theme/src/tokens.css` against `tokens.contract.json` |
 | `check-csp.mjs` | the release CSP and every runtime stylesheet |
