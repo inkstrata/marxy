@@ -367,6 +367,46 @@ export async function textOfFileBytes(shell: EncodingShell, path: string, file: 
   return (await shell.decodeText(file, h.found.label)).text;
 }
 
+// ---- a path's text, a path's bytes -----------------------------------------------------------------------------------
+// Every reader of a file that is not the open itself (the Line's index and preview, Compare, Export, the plain-reading
+// choice) asks these two, so a file that is not UTF-8 is read as the reader sees it and written as it is on disk.
+
+/** Bytes of a closed file as text: decoded as the shell detects them (or as the reader chose); UTF-8 bytes come back as they are. Nothing is held. */
+export async function textOfClosedBytes(shell: EncodingShell, path: string, raw: Uint8Array, signals: ContentSignals | null = null): Promise<Uint8Array> {
+  if (!shell.decodeText || !needsDecoding(path, raw, signals)) return raw;
+  const decoded = await shell.decodeText(raw, encodingChoiceOf(path));
+  return decoded.map.kind === 'identity' && decoded.found.how !== 'chosen' ? raw : decoded.text;
+}
+
+/** `path`'s text as the reader sees it: the open store's text (`open`, null when it is not open), else the closed file read now and decoded. */
+export async function textOfPath(
+  shell: EncodingShell & { readFile(path: string): Promise<Uint8Array>; peekFile?(path: string): Promise<Uint8Array> },
+  path: string,
+  open: Uint8Array | null,
+): Promise<Uint8Array> {
+  if (open) return open;
+  return textOfClosedBytes(shell, path, await (shell.peekFile ?? shell.readFile).call(shell, path));
+}
+
+/** `path`'s bytes on disk as an open store last read or wrote them (`heldEncoding(path).raw`), else `fallback` (what the store or the disk gave). */
+export function bytesOnDisk(path: string, fallback: Uint8Array): Uint8Array {
+  return heldEncoding(path)?.raw ?? fallback;
+}
+
+/** Text the store holds (UTF-8 by construction) as a string; `keepMark` keeps a leading byte-order mark, as a diff shows it. Never for a file's bytes: those go through `textOfPath`. */
+export function pageText(text: Uint8Array, keepMark = false): string {
+  return new TextDecoder('utf-8', { fatal: false, ignoreBOM: keepMark }).decode(text);
+}
+
+/** `bytes` as text only when they are valid UTF-8 (to show or copy as text), else null: the owner of that question, so no caller decodes a file's bytes itself. */
+export function strictUtf8(bytes: Uint8Array): string | null {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
 // ---- places ---------------------------------------------------------------------------------------------------------
 
 /** The file's byte for the page's `b` in `path` (the page's bytes are `text`); `b` itself for a UTF-8 file. */

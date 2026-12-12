@@ -11,7 +11,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { unifiedDiff, type UnifiedDiff } from '@marxy/core';
 import { yieldToMain } from '../scheduler/index.ts';
-import { textOfFileBytes } from '../document/encoding.ts';
+import { bytesOnDisk, pageText, textOfClosedBytes, textOfFileBytes } from '../document/encoding.ts';
 import { openScratch } from '../document/scratch.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
 import type { DocumentSnapshot } from '../document/store.ts';
@@ -27,8 +27,6 @@ import type { AppContext, Command } from './registry.ts';
 export const NO_DIFFERENCE = 'No difference';
 export const TOO_LARGE = 'Too large to compare here';
 
-// Decoded as the diff is for reading: a stray byte becomes U+FFFD, a BOM stays so that adding one shows.
-const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
 
 type Eol = 'CRLF' | 'LF' | 'CR' | 'mixed' | 'none';
 
@@ -81,8 +79,8 @@ export function changesDocument(
   against: string,
   labels: { readonly a?: string; readonly b?: string } = {},
 ): { readonly kind: 'document'; readonly text: string } | { readonly kind: 'none' } | { readonly kind: 'too-large' } {
-  const a = decoder.decode(before);
-  const b = decoder.decode(after);
+  const a = pageText(before, true);
+  const b = pageText(after, true);
   const d = unifiedDiff(a, b, { aLabel: labels.a ?? 'before', bLabel: labels.b ?? 'after' });
   if (d === null) return { kind: 'too-large' };
   if (d.text === '') return { kind: 'none' };
@@ -141,12 +139,17 @@ async function openComparison(text: string, name: string, comparison: Comparison
   await openScratch(text, { label: `Compare · ${name}`, beside, onPath: (path) => comparisons.set(path, comparison) });
 }
 
-/** The bytes Marxy holds for `path` when a pane has it open (unsaved edits included), else the file's. */
-async function bytesOf(path: string): Promise<Uint8Array> {
+/** `path` as the diff reads it (`text`: a pane's, unsaved edits included, else the closed file decoded as the reader would see it) and its bytes on disk (`raw`, for its size). */
+async function bytesOf(path: string): Promise<{ readonly text: Uint8Array; readonly raw: Uint8Array }> {
   const handle = appHandle();
   if (!handle) throw new Error('the app is not ready');
   const open = handle.panes().panes.find((p) => p.path() === path)?.content.store();
-  return open ? open.snapshot().buffer.bytes : (handle.shell.peekFile ?? handle.shell.readFile).call(handle.shell, path);
+  if (open) {
+    const snap = open.snapshot();
+    return { text: snap.buffer.bytes, raw: bytesOnDisk(path, snap.disk ?? snap.buffer.bytes) };
+  }
+  const raw = await (handle.shell.peekFile ?? handle.shell.readFile).call(handle.shell, path);
+  return { text: await textOfClosedBytes(handle.shell, path, raw), raw };
 }
 
 /**
@@ -156,8 +159,8 @@ async function bytesOf(path: string): Promise<Uint8Array> {
 export async function compareTwoFiles(from: string, to: string, say: Say = sayByNotice): Promise<void> {
   const handle = appHandle();
   if (!handle) return;
-  let before: Uint8Array;
-  let after: Uint8Array;
+  let before: { readonly text: Uint8Array; readonly raw: Uint8Array };
+  let after: { readonly text: Uint8Array; readonly raw: Uint8Array };
   try {
     // The other file is one the reader chose to read beside this one.
     await handle.shell.markOpened?.(from).catch(() => undefined);
@@ -168,7 +171,7 @@ export async function compareTwoFiles(from: string, to: string, say: Say = sayBy
   const a = basename(from);
   const b = basename(to);
   await yieldToUi();
-  const result = changesDocument(b, before, after, `${a} (the − lines) against ${b} (the + lines), each as it is now`, { a: from, b: to });
+  const result = changesDocument(b, before.text, after.text, `${a} (the − lines) against ${b} (the + lines), each as it is now`, { a: from, b: to });
   if (result.kind === 'too-large') return say(TOO_LARGE, { kind: 'refused' });
   if (result.kind === 'none') return say(`${a} and ${b} hold the same bytes`, { kind: 'done' });
   const panes = handle.panes();
@@ -177,8 +180,8 @@ export async function compareTwoFiles(from: string, to: string, say: Say = sayBy
     if (refusal !== null) return say(refusal, { kind: 'refused' });
   }
   await openComparison(result.text, b, {
-    before: side(a, 'as it is now', before),
-    after: side(b, 'as it is now', after),
+    before: side(a, 'as it is now', before.raw),
+    after: side(b, 'as it is now', after.raw),
     actions: [{ title: `Open ${a}`, run: () => void handle.open(from) }],
   }, true);
 }

@@ -37,7 +37,7 @@ const noLinks = (() => {
 
 test('pnpm check runs exactly these checks, each an existing script', () => {
   assert.deepEqual(CHECKS.map(c => c.name), [
-    'check-boundaries', 'check-registry', 'check-deps', 'check-one-parse', 'check-tokens',
+    'check-boundaries', 'check-registry', 'check-deps', 'check-one-parse', 'check-text-owner', 'check-tokens',
     'gate-font-attrs', 'gate-contrast', 'check-csp', 'check-commonplace',
     'check-listeners', 'check-scale',
   ]);
