@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 15:00 PT. Week of 2026-12-11.
+Updated Dec 12, 15:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -29,6 +29,7 @@ none
 
 ## Changelog
 **2026-12-12**
+- #953 fix(document): undo and redo put back exact bytes after stray bytes joined into a character
 - #957 fix(read-as): a reread keeps each pane's own place
 - #963 fix(changes): Part moves and removes refuse an edit that would change the page's blocks
 - #965 fix(links): a link to Forms, Location or Cookie, or in another case, lands on its heading
@@ -135,6 +136,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 43m ago
+- last usage reading: 1h ago
 - automation this week: 18% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
