@@ -34,7 +34,6 @@ async function wheel(page, slot, deltaY) {
  * under it, so positions.json then holds pane 0's place and pane 1's own place differs from it. */
 async function rereadKeepsPlaces(page, mode) {
   await page.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2 && window.__marxyHandle.panes().panes[1].path() !== null);
-  if (mode === 'source') await page.evaluate(() => Promise.all(window.__marxyHandle.panes().panes.map((p) => p.view.showSource(0))));
   await page.waitForFunction((m) => window.__marxyHandle.panes().panes.every((p) => p.view.mode === m), mode);
   await wheel(page, 1, 200);
   await wheel(page, 0, 2500);
@@ -60,6 +59,6 @@ test('a reread of a file open in both panes leaves each pane at its own place', 
   await withPanes(['/r/long.md', '/r/long.md'], (page) => rereadKeepsPlaces(page, 'rendered'), { extra: { '/r/long.md': long } });
 });
 
-test('a reread of a file open in both panes kept in Source leaves each pane at its own place', async () => {
-  await withPanes(['/r/long.md', '/r/long.md'], (page) => rereadKeepsPlaces(page, 'source'), { extra: { '/r/long.md': long } });
+test('a reread of a file open in both panes in Source (text no reading knows) leaves each pane at its own place', async () => {
+  await withPanes(['/r/long.qqq', '/r/long.qqq'], (page) => rereadKeepsPlaces(page, 'source'), { extra: { '/r/long.qqq': long } });
 });
