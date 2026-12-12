@@ -49,6 +49,14 @@ export function notePiece(i: number, note: string): void {
   tell();
 }
 
+/** Keeps `note` on `held`, the piece a field was typed for, found by identity: only `notePiece` replaces a piece object, so twins are never mixed up. The piece as it is now, or null, writing nothing, when it is gone. */
+export function noteHeld(held: Piece, note: string): Piece | null {
+  const i = pieces.indexOf(held);
+  if (i < 0) return null;
+  notePiece(i, note);
+  return pieces[i]!;
+}
+
 export function clearTray(): void {
   pieces = [];
   tell();
