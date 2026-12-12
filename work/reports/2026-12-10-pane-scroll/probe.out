@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/scroll-pane/work/reports/2026-12-10-pane-scroll/probe.mjs"
+panel 1 (?), panel can scroll 100px: from its top, page 0->0 panel 0->100; from its end, page 0->300 panel 100->100
+panel 2 (?), panel can scroll 0px: from its top, page 0->300 panel 0->0; from its end, page 300->600 panel 0->0
+panel 3 (?), panel can scroll 5940px: from its top, page 0->0 panel 0->300; from its end, page 0->300 panel 5940->5940
+panel 4 (?), panel can scroll 0px: from its top, page 0->300 panel 0->0; from its end, page 300->600 panel 0->0
+panel 5 (?), panel can scroll 0px: from its top, page 0->300 panel 0->0; from its end, page 300->600 panel 0->0
+panel 6 (?), panel can scroll 0px: from its top, page 0->300 panel 0->0; from its end, page 300->600 panel 0->0
+panel 7 (?), panel can scroll 0px: from its top, page 0->300 panel 0->0; from its end, page 300->600 panel 0->0
+panel 8 (?), panel can scroll 0px: from its top, page 0->300 panel 0->0; from its end, page 300->600 panel 0->0
+panel 9 (?), panel can scroll 0px: from its top, page 0->300 panel 0->0; from its end, page 300->600 panel 0->0

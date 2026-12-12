@@ -1,0 +1,3 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/scroll-pane/work/reports/2026-12-10-pane-scroll/others.mjs"
+rail: page 0->300
+app page (tray) over the document: not shown
