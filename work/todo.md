@@ -139,6 +139,7 @@ L31; L4 and L6 by #806; L12 by #797; L13 by #805; L14 by #798. Since `docs/resea
 | R20 | Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, data), with the long tail of formats as basic previews? Options: name it; keep every format to one standard; decide per format as each is touched | Asked in the plan's Decisions; the default is to keep one standard until the release is decided |
 | R22 | Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back (recommended); or the places copied elsewhere, as the kits design drew it; or not yet | `reports/2026-12-08-mods-next/README.md`, section 8 |
 | R25 | Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree), what is kept on disk and for how long, what it costs, what counts (links, files kept online, other volumes), what it is for when Marxy deletes nothing, and whether it is an optional kit. Its places and when it weighs are ruled | `reports/2026-12-10-explorer-plan/README.md`, section 6 |
+| R26 | Look as a kit, the Studio's dialog retired: the looks in the Drawer and the dials in the Side (recommended) or the other way round; Before held on `b` in place of the Compare seam; Narrow, Column and Wide retired; Day and Night a view of the window; the name Look; a look saved from a page a rule gives keeps the rule on it; when (recommended: after this week's explorer queue, in the plan of 18 December) | `reports/2026-12-12-look-kit/README.md`, section 8 |
 
 ## Parked
 
