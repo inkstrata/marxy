@@ -97,6 +97,12 @@ test('a caret placed between a CR and its LF moves before the CR', () => {
   assert.equal(s.head(), 3);
 });
 
+test('an insertion between a CR and its LF goes before the CR and takes nothing', () => {
+  const s = open(MIXED, 0);
+  s.view.dispatch({ changes: { from: 4, insert: 'X' }, userEvent: 'input.type' });
+  assert.equal(s.bytes(), 'oneX\r\ntwo\nthree\r\n');
+});
+
 test('a CRLF-only file is unchanged by the guard', () => {
   const s = open('a\r\nb\r\n', 1);
   lineEnd(s.view, false);
