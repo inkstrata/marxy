@@ -1,0 +1,38 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/tables.mjs"
+csv "a,b": How this is shown a b 
+csv "a,b\n": How this is shown a b 
+csv "a,b\r": How this is shown a b 
+csv "a\n\n\n": How this is shown a 
+csv ",": How this is shown  
+csv "\n\n":   
+csv "﻿a,b": How this is shown a b 
+csv "\"": "  
+csv "\"a": "a  
+csv "a,b\n1": How this is shown a b 1 
+csv "a\tb": How this is shown a b 
+csv "x\r\n": How this is shown x 
+tsv "a,b": How this is shown a,b 
+tsv "a,b\n": How this is shown a,b 
+tsv "a,b\r": How this is shown a,b 
+tsv "a\n\n\n": How this is shown a 
+tsv ",": How this is shown , 
+tsv "\n\n":   
+tsv "﻿a,b": How this is shown a,b 
+tsv "\"": How this is shown " 
+tsv "\"a": How this is shown "a 
+tsv "a,b\n1": How this is shown a,b 1 
+tsv "a\tb": How this is shown a b 
+tsv "x\r\n": How this is shown x 
+jsonl "a,b": JSON Lines with fewer than two records · shown line by line, as written 1 a,b 
+jsonl "a,b\n": JSON Lines with fewer than two records · shown line by line, as written 1 a,b 
+jsonl "a,b\r": JSON Lines with fewer than two records · shown line by line, as written 1 a,b 
+jsonl "a\n\n\n": JSON Lines with fewer than two records · shown line by line, as written 1 a 2 3 
+jsonl ",": JSON Lines with fewer than two records · shown line by line, as written 1 , 
+jsonl "\n\n": JSON Lines with fewer than two records · shown line by line, as written 1 2 
+jsonl "﻿a,b": JSON Lines with fewer than two records · shown line by line, as written 1 a,b 
+jsonl "\"": JSON Lines with fewer than two records · shown line by line, as written 1 " 
+jsonl "\"a": JSON Lines with fewer than two records · shown line by line, as written 1 "a 
+jsonl "a,b\n1": JSON Lines with fewer than two records · shown line by line, as written 1 a,b 2 1 
+jsonl "a\tb": JSON Lines with fewer than two records · shown line by line, as written 1 a b 
+jsonl "x\r\n": JSON Lines with fewer than two records · shown line by line, as written 1 x 
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0620

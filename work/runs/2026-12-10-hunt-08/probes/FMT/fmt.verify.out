@@ -1,0 +1,17 @@
+01 "\"$\"#,##0.00" {"k":"real","v":-5} => "$-5.00" applied=true
+01 "\"€\"0.00" {"k":"real","v":-1234.5} => "€-1234.50" applied=true
+01 "(0)" {"k":"real","v":-5} => "(-5)" applied=true
+01 "0 \"kg\"" {"k":"real","v":-5} => "-5 kg" applied=true
+02 "hh:mm:ss.00" {"k":"real","v":43831.123456} => "02:57:46.00" applied=true
+02 "yyyy-mm-dd hh:mm:ss" {"k":"real","v":43831.9999999} => "2020-01-01 23:59:59" applied=true
+02 "hh:mm:ss" {"k":"real","v":0.000005787037037037037} => "00:00:00" applied=true
+02 "hh:mm:ss" {"k":"real","v":43831.00000694444} => "00:00:00" applied=true
+03 "[h]:mm" {"k":"date","v":1.5,"iso":"1900-01-01T12:00:00"} => "1900-01-01 12:00" applied=false
+03 "[h]:mm" {"k":"real","v":1.5} => "1.5" applied=false
+04 "\"ID-\"@" {"k":"text","v":"abc"} => "abc" applied=true
+04 "@\" kg\"" {"k":"text","v":"abc"} => "abc" applied=true
+05 "0.000000000000000000" {"k":"real","v":0.30000000000000004} => "0.300000000000000044" applied=true
+05 "0" {"k":"real","v":1234567890123456800} => "1234567890123456768" applied=true
+05 "0.0E-0" {"k":"real","v":1234} => "1.2E+3" applied=true
+05 "##0.0E+0" {"k":"real","v":12345} => "1.2E+4" applied=true
+05 "0" {"k":"real","v":1e+21} => "1e+21" applied=true

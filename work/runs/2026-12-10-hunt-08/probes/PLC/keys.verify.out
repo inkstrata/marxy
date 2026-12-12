@@ -1,0 +1,18 @@
+[
+  'POSITIONS_FILE_VERSION',
+  'POSITIONS_LRU_CAP',
+  'canRestoreStored',
+  'emptyPositionsEnvelope',
+  'isNotFound',
+  'parsePositionsFile',
+  'quarantinePathFor',
+  'readingPositionFromStored',
+  'serializePositionsFile',
+  'upsertStoredPosition'
+]
+[ 'D:/Dev/x.md', 'd:/dev/x.md' ]
+"D:/Dev/x.md" fileKey D:/DEV/X.MD in store true
+"d:/dev/x.md" fileKey D:/DEV/X.MD in store true
+"D:/Dev/../Dev/x.md" fileKey D:/DEV/X.MD in store false
+"//?/D:/Dev/x.md" fileKey /?/D:/Dev/x.md in store false
+"D:\\Dev\\x.md" fileKey D:/DEV/X.MD in store false

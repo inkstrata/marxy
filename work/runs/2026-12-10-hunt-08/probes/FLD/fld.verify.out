@@ -1,0 +1,26 @@
+typed-then-click {"store":"TYPED # Title\n\n- [ ] one\n- [ ] two\n\nlast\n","cm":"TYPED # Title- [ ] one- [ ] twolast","unfolded":false,"held":false,"notices":[]}
+✔ FLD-01 typed-then-click (5719.3864ms)
+typed-click-body-first-then-box {"store":"TYPED # Title\n\n- [ ] one\n- [x] two\n\nlast\n","cm":"TYPED # Title- [ ] one- [x] twolast","unfolded":false,"held":false,"notices":[]}
+✔ FLD-01 typed-click-body-first-then-box (3060.5542ms)
+FLD02 {"store":"# One\n\nalpha\n\n# Two\n\nbeta\n","cm":"ONE # OneTWOALPHA# Twobeta","unfolded":true,"held":true,"notices":["Source in the other pane changed this file; your text here w"]}
+FLD02 after Ctrl+S {"save":"cancelled","disk":"# One\n\nalpha\n\n# Two\n\nbeta\n"} {"store":"# One\n\nalpha\n\n# Two\n\nbeta\n","cm":"ONE # OneTWOALPHA# Twobeta","unfolded":true,"held":true,"notices":["Source in the other pane changed this file; your text here w"]}
+✔ FLD-02 transforms undo, typing in two chunks, save by Mod+S key (3576.8093ms)
+FLD03 focused 1
+FLD03 {"store":"# A\n\nthe color red\n","cm":"TYPED # Athe colour red","unfolded":true,"held":true,"notices":["Source in the other pane changed this file; your text here w","Staged 2 places in 2 files, each file its own undo. Nothing "]}
+FLD03 save {"save":"cancelled","disk":"# A\n\nthe colour red\n"}
+✔ FLD-03 search stage, control(focus typed pane)=false (3034.6873ms)
+FLD03 focused 0
+FLD03 {"store":"TYPED # A\n\nthe color red\n","cm":"TYPED # Athe color red","unfolded":false,"held":false,"notices":["Staged 2 places in 2 files, each file its own undo. Nothing "]}
+FLD03 save {"save":"saved","disk":"TYPED # A\n\nthe color red\n"}
+✔ FLD-03 search stage, control(focus typed pane)=true (3097.4279ms)
+FLD04 {"store":"# A\n\nthe colour red\n\nsecond\n","cm":"ZZ # Athe colCOLOURdsecond","unfolded":true,"held":true,"notices":["Source in the other pane changed this file; your text here w"]}
+FLD04 save {"save":"cancelled","disk":"# A\n\nthe colour red\n\nsecond\n"}
+✔ FLD-04 changes page undo, then Save from the page bar (2897.3106ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22002.6834

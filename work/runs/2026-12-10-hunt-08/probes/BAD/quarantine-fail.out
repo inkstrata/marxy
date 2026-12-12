@@ -1,0 +1,14 @@
+positions failBad -> REJECTED disk full | files: /data/positions.json | original intact: true
+positions failMain -> REJECTED refused: read-only | files: /data/positions.json, /data/positions.json.bad-1796972358845 | original intact: true
+layout failBad -> REJECTED disk full | files: /data/layout.json | original intact: true
+layout failMain -> REJECTED refused: read-only | files: /data/layout.json, /data/layout.json.bad-1796972358845 | original intact: true
+frame failBad -> REJECTED disk full | files: /data/frame.json | original intact: true
+frame failMain -> REJECTED refused: read-only | files: /data/frame.json, /data/frame.json.bad-1796972358845 | original intact: true
+readings failBad -> REJECTED disk full | files: /data/readings.json | original intact: true
+readings failMain -> REJECTED refused: read-only | files: /data/readings.json, /data/readings.json.bad-1796972358846 | original intact: true
+trust failBad -> REJECTED disk full | files: /data/trust.json | original intact: true
+trust failMain -> REJECTED refused: read-only | files: /data/trust.json, /data/trust.json.bad-1796972358847 | original intact: true
+history failBad REJECTED disk full
+history after flush: files /data/history.json | main now: { "version": 1, "opens": [ { "path": "/r/a.md"
+history failMain REJECTED refused: read-only
+history after flush: files /data/history.json, /data/history.json.bad-1796972358848 | main now: { "version": 1, "opens": [ { "path": "/r/a.md"

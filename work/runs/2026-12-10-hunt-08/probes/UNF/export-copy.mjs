@@ -1,0 +1,23 @@
+export default async ({ boot, open, plantText }) => {
+  const page = await boot('plans/pg16-upgrade-plan.md');
+  await plantText(page, '/demo/x.txt', 'x line\nsecond\n');
+  await open(page, '/demo/x.txt');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { window.__copied = []; const w = (t) => { window.__copied.push(t); return Promise.resolve(); }; try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: w, write: async (i) => { for (const x of i) { const b = await x.getType('text/plain'); window.__copied.push(await b.text()); } } }, configurable: true }); } catch (e) { window.__copied.push('ERR ' + e); } });
+  await page.evaluate(async () => { await window.marxy.handle.toggleMode(); window.marxy.handle.focusSource(); });
+  await page.waitForSelector('.cm-content', { timeout: 10000 });
+  await page.click('.cm-content');
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.type('TYPED ', { delay: 40 });
+  await page.waitForTimeout(400);
+  await page.click('button[aria-label="Export"]');
+  await page.waitForTimeout(600);
+  await page.getByText('Plain text', { exact: false }).first().click();
+  await page.waitForTimeout(300);
+  const copy = page.getByText('Copy instead', { exact: false }).first();
+  console.log('copy btn', await copy.count());
+  await copy.click(); await page.waitForTimeout(800);
+  console.log('COPIED', JSON.stringify(await page.evaluate(() => window.__copied)));
+  console.log('NOTICES', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.marxy-notice-text')].map(n => n.textContent))));
+  console.log('unfolded still', await page.evaluate(() => window.marxy.handle.hasUnfoldedSource()));
+};
