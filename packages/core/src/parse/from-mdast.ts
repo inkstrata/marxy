@@ -719,7 +719,7 @@ function inline(node: md.PhrasingContent, ctx: Ctx, depth: number): Inline[] {
     case 'inlineCode':
       return [{ type: 'code', src, value: node.value }];
     case 'inlineMath':
-      return [{ type: 'mathInline', src, value: node.value }];
+      return isPriceLike(node, ctx) ? [rawText(node, ctx)] : [{ type: 'mathInline', src, value: node.value }];
     case 'link':
       return [{ type: 'link', src, url: node.url, ...(node.title ? { title: node.title } : {}), children: inlines(node.children, ctx, depth) }];
     case 'image':
@@ -753,6 +753,18 @@ function inline(node: md.PhrasingContent, ctx: Ctx, depth: number): Inline[] {
 }
 
 /** A construct the AST has no node for, kept as the source text it was written as. */
+/**
+ * Single-dollar maths follows pandoc: no space just inside either `$`, and no digit right after the closing
+ * one. Anything else is prices or shell variables ("$5 and $6", "echo $HOME and $PATH") and stays text.
+ */
+function isPriceLike(node: md.PhrasingContent, ctx: Ctx): boolean {
+  const [start, end] = utf16Range(node, ctx);
+  const raw = ctx.text.slice(start, end);
+  if (!raw.startsWith('$') || raw.startsWith('$$') || !raw.endsWith('$') || raw.length < 2) return false;
+  const inner = raw.slice(1, -1);
+  return /^\s/.test(inner) || /\s$/.test(inner) || /[0-9]/.test(ctx.text.charAt(end));
+}
+
 function rawText(node: md.PhrasingContent, ctx: Ctx): Inline {
   const [start, end] = utf16Range(node, ctx);
   return { type: 'text', src: span(start, end, ctx), value: ctx.text.slice(start, end) };
