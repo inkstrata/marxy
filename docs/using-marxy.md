@@ -350,6 +350,8 @@ the disk's version; "Take the version on disk" discards the edits.
   emptied it is removed); `d` removes it; `y` collects its part in the tray; `/` filters notes and pieces
   by their words or path. On a tray piece `e` writes its line of note and `d` takes it out. Switched off,
   the button, its Alt+9 and its command are gone; the notes stay where they are.
+  The field holds the note or the piece itself: if the file's lines move or the tray is reordered while it is open, its label
+  follows and Enter keeps it on the right one; if it is gone by then, the panel says so.
 - **Notes about a file** (Source only): an unclosed fence, a heading that skips a level, a backticked
   path that does not exist, marked on the editor's edge.
 

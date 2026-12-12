@@ -11,11 +11,15 @@ import { proposalOn } from '../../proposals/state.ts';
 import { byteOfLine } from '../../line/refs.ts';
 import { pieceOf, pieceRef, type Piece } from '../../tray/markdown.ts';
 import { collect, dropPiece, notePiece, onTray, trayPieces } from '../../tray/tray.ts';
+import { refindNote, refindPiece } from './notes-keep.ts';
 import type { KitPanelContext, KitPanelDef, RailBadge, RowEvent } from '../types.ts';
 import { empty, fld, gh, hint, row, sec } from '../ui.ts';
 
-/** What `e` is editing: a note (by its file and place) or a tray piece (by its place in the tray). */
-type Editing = { readonly kind: 'note'; readonly path: string; readonly note: Note } | { readonly kind: 'piece'; readonly i: number };
+/**
+ * What `e` is editing: a note (in its file) or a tray piece, held as the note or the piece itself and refound when the notes
+ * or the tray change (notes-keep.ts), never by a line number or a place in the tray, which move while the field is open.
+ */
+type Editing = { kind: 'note'; readonly path: string; note: Note } | { kind: 'piece'; piece: Piece; i: number };
 
 export interface NotesState {
   /** The filter `/` writes. */
@@ -36,7 +40,24 @@ const noteKey = (path: string, n: Note): string => `n|${path}|${n.address ?? n.l
 
 /** The notes and the tray tell the panel when they change: it draws again, or its badge does when it is not shown. */
 function follow(ctx: Ctx): void {
-  ctx.st.offs ??= [onNotes(() => ctx.redraw()), onTray(() => ctx.redraw())];
+  const changed = (): void => {
+    track(ctx.st);
+    ctx.redraw();
+  };
+  ctx.st.offs ??= [onNotes(changed), onTray(changed)];
+}
+
+/** The edit's note or piece after a change: held where it went; when it is gone the edit stays as it was, and Enter says so. */
+function track(st: NotesState): void {
+  const e = st.editing;
+  if (e?.kind === 'note') e.note = refindNote(notesFor(e.path), e.note) ?? e.note;
+  else if (e?.kind === 'piece') {
+    const at = refindPiece(trayPieces(), e.piece, e.i);
+    if (at >= 0) {
+      e.i = at;
+      e.piece = trayPieces()[at]!;
+    }
+  }
 }
 
 /** The Places folder `path` is in (the longest that holds it), or null. */
@@ -100,13 +121,20 @@ function edit(ctx: Ctx, editing: Editing, text: string): void {
 function keepEdit(ctx: Ctx, text: string): void {
   const e = ctx.st.editing;
   ctx.st.editing = null;
-  if (e?.kind === 'piece') notePiece(e.i, text.trim());
-  else if (e?.kind === 'note') {
+  if (e?.kind === 'piece') {
+    const at = refindPiece(trayPieces(), e.piece, e.i);
+    if (at < 0) ctx.say('That piece has left the tray, so its note was not kept');
+    else notePiece(at, text.trim());
+  } else if (e?.kind === 'note') {
     const list = notesFor(e.path);
+    const held = refindNote(list, e.note);
     const kept = text.trim();
-    // A note emptied is taken off, as the margin's is.
-    setNotes(e.path, kept === '' ? list.filter((n) => n !== e.note) : list.map((n) => (n === e.note ? { ...n, text: kept } : n)));
-    ctx.say(kept === '' ? 'Removed the note' : 'Kept the note');
+    if (held === undefined) ctx.say('That note is gone, so the change was not kept');
+    else {
+      // A note emptied is taken off, as the margin's is.
+      setNotes(e.path, kept === '' ? list.filter((n) => n !== held) : list.map((n) => (n === held ? { ...n, text: kept } : n)));
+      ctx.say(kept === '' ? 'Removed the note' : 'Kept the note');
+    }
   }
   ctx.redraw();
 }
@@ -172,7 +200,7 @@ function trayRows(ctx: Ctx, body: HTMLElement, q: string): number {
         run: go,
         enter: () => go(),
         verbs: () => [
-          ['e', 'note', () => edit(ctx, { kind: 'piece', i }, p.note)],
+          ['e', 'note', () => edit(ctx, { kind: 'piece', piece: p, i }, p.note)],
           ['d', 'remove', () => dropPiece(i)],
         ],
       }),
@@ -196,6 +224,7 @@ function drawTop(ctx: Ctx, top: HTMLElement): void {
   );
   const e = st.editing;
   if (!e) return;
+  track(st);
   const what = e.kind === 'note' ? `Note on ${nameOf(e.path)}:${linesOf(e.note)}` : `Note on piece ${e.i + 1}`;
   const field = fld({
     name: 'edit',
