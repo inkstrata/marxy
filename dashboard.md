@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 12, 00:00 PT. Week of 2026-12-04.
+Updated Dec 12, 00:30 PT. Week of 2026-12-04.
 
 ## Last runs
 - night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
-- day: day-20261211-0849: queue 0 unstarted, ready rows 8, hunt yield 0 (none run), stopped: carry-over done, owner at the machine (light-only boo... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-day.md))
+- day: (empty summary) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-day.md))
 - now: now-20261211-0256: boost now run (owner at the machine, light only), stopped: owner's 10:00 end, all builders reported (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
@@ -114,8 +114,8 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
-- windows: ok, verify failed, 42h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- main CI: in_progress, 30m ago
+- windows: ok, verify failed, 43h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 15h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
