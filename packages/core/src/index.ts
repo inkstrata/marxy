@@ -5,6 +5,8 @@ export * from './contracts/position.ts';
 export { readingLine } from './position/blocks.ts';
 export { firstPastFrom, recordIndexAtByte, recordIndexAtY, recordWindow, settleUnits } from './position/geometry.ts';
 export type { GeometryBox, SettleResult } from './position/geometry.ts';
+export { buildBlockTextIndex } from './position/block-text.ts';
+export type { BlockOffset, BlockTextIndex } from './position/block-text.ts';
 export { byteModelOf, createByteModel, estimateUnits, inputsOfBlocks } from './position/byte-model.ts';
 export type { Anchor, BlockInput, BlockRecord, ByteModel, EstimateOptions } from './position/byte-model.ts';
 export { parseCount, parseMarkdown } from './parse/parse.ts';

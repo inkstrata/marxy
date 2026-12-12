@@ -1,0 +1,5 @@
+LF, bad byte on line 3, col 1 => {"offset":4,"line":3,"column":1,"byte":233}
+CRLF line 3 => {"offset":6,"line":3,"column":1,"byte":233}
+CR-only line 3 => {"offset":4,"line":1,"column":5,"byte":233}
+astral+accents before on line 1: chars=4, bytes=9 => {"offset":8,"line":1,"column":9,"byte":233}
+BOM + bad on line 1 after "ab" => {"offset":5,"line":1,"column":6,"byte":233}

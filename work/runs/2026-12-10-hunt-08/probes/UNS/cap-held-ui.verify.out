@@ -1,0 +1,14 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/UNS/cap-held-ui.verify.mjs"
+staged dirty true row ["/demo/plans/pg16-upgrade-plan.md","/demo/f0.txt","/demo/f1.txt"]
+after drag ["/demo/f1.txt","/demo/plans/pg16-upgrade-plan.md","/demo/f0.txt"]
+tabs 48 held tab still there: false
+notices ["Closed f3.txt · the window holds 48 tabs"]
+still held in store: /demo/f1.txt
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0627
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/UNS/cap-held-ui.verify.mjs"
+staged dirty true row ["/demo/plans/pg16-upgrade-plan.md","/demo/f0.txt","/demo/f1.txt"]
+after drag ["/demo/f1.txt","/demo/plans/pg16-upgrade-plan.md","/demo/f0.txt"]
+tabs 48 held tab still there: false
+notices ["Closed f3.txt · the window holds 48 tabs"]
+still held in store: /demo/f1.txt
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0627

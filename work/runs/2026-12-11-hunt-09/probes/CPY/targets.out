@@ -1,0 +1,18 @@
+=== markdown
+"First line.\r\n\r\n| a | b |\r\n| - | - |\r\n| =1+1 | x\\|y |\r\n\r\nNote[^1] here.\r\n\r\n[^1]: The footnote.\r\n\r\nLast."
+=== plain
+"First line.\n\na\tb\n=1+1\tx|y\n\nNote[1] here.\n\n[1] The footnote.\n\nLast."
+=== rich
+"First line.\n\na\tb\n=1+1\tx|y\n\nNote[1] here.\n\n[1] The footnote.\n\nLast."
+HTML "<p>First line.</p>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>=1+1</td>\n<td>x|y</td>\n</tr>\n</tbody>\n</table>\n<p>Note<sup class=\"marxy-footnote-ref\" id=\"marxy-fnref-1\"><a href=\"#marxy-fn-1\">1</a></sup> here.</p>\n<p>Last.</p>\n<hr />\n<ol class=\"marxy-footnotes\">\n<li id=\"marxy-fn-1\"><p>The footnote.</p><a href=\"#marxy-fnref-1\" class=\"marxy-footnote-back\">↩</a></li>\n</ol>"
+=== html
+"<p>First line.</p>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>=1+1</td>\n<td>x|y</td>\n</tr>\n</tbody>\n</table>\n<p>Note<sup class=\"marxy-footnote-ref\" id=\"marxy-fnref-1\"><a href=\"#marxy-fn-1\">1</a></sup> here.</p>\n<p>Last.</p>\n<hr />\n<ol class=\"marxy-footnotes\">\n<li id=\"marxy-fn-1\"><p>The footnote.</p><a href=\"#marxy-fnref-1\" class=\"marxy-footnote-back\">↩</a></li>\n</ol>"
+=== slack
+"First line.\r\n\r\n```\r\na     b\r\n=1+1  x|y\r\n```\r\n\r\nNote[1] here.\r\n\r\n[1] The footnote.\r\n\r\nLast.\r\n"
+=== jira
+"First line.\r\n\r\n||a||b||\r\n|=1+1|x\\|y|\r\n\r\nNote\\[1\\] here.\r\n\r\n\\[1\\] The footnote.\r\n\r\nLast.\r\n"
+=== json-string
+"\"First line.\\r\\n\\r\\n| a | b |\\r\\n| - | - |\\r\\n| =1+1 | x\\\\|y |\\r\\n\\r\\nNote[^1] here.\\r\\n\\r\\n[^1]: The footnote.\\r\\n\\r\\nLast.\""
+=== quote
+"> First line.\r\n>\r\n> | a | b |\r\n> | - | - |\r\n> | =1+1 | x\\|y |\r\n>\r\n> Note[^1] here.\r\n>\r\n> [^1]: The footnote.\r\n>\r\n> Last.\r\n\r\n— [x.md](/d/x.md)\r\n"
+=== footnote-only plain "[1] The footnote." "<hr />\n<ol class=\"marxy-footnotes\">\n<li id=\"marxy-fn-1\"><p>The footnote.</p><a href=\"#marxy-fnref-1\" class=\"marxy-footnote-back\">↩</a></li>\n</ol>"

@@ -1,0 +1,45 @@
+== TXT-01
+"\u001b[38;5;Error here" [["\u001b[38;5;E","control"],["rror here",null]]
+"\u001b[31" [["\u001b[31",null]]
+"\u001b[31 text" [["\u001b[31 t","control"],["ext",null]]
+== TXT-02
+latin1 small null
+latin1 big xml
+json c small null
+json c big json
+== TXT-03
+utf8 sets false reading null
+u16 sets true reading null
+== TXT-04
+command       "PS C:\\Users\\i> cd C:\\"
+continuation  "PS C:\\> dir C:\\Windows\\"
+continuation  ""
+output        "    Directory: C:\\Windows"
+command       "PS C:\\> echo done"
+output        "done"
+== TXT-05
+transcript
+ turn
+  derivedText text "\"q\""
+ turn
+  tool
+   derivedText tool-output "\"out\""
+  derivedText text "\"done\""
+
+== TXT-06
+null "\u001b[2m2024-01-15T10:23:45.123456Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mapp\u001b[0m: boom"
+null "\u001b[32m2024-01-15 10:23:45\u001b[0m ERROR boom"
+null "2024-01-15 10:23:45 \u001b[31mERROR\u001b[0m boom"
+head "2024-01-15 10:23:45 ERROR boom"
+== TXT-07
+{"date":null,"clock":"22:14:15","iso":null,"ms":80055000} {"date":null,"clock":"10:23:45","iso":null,"ms":37425000}
+{"rank":2,"time":[1,9],"level":[10,13]} {"rank":1,"time":[0,15],"level":null}
+== TXT-08
+null ::1 - - [10/Oct/2024
+null ::ffff:10.0.0.1 - - 
+head 127.0.0.1 - - [10/Oc
+== TXT-09
+written JSON {"line":5,"why":"expected a string"}
+tree JSON with comments null
+== TXT-10
+[["1","\"x"],["y\""],["2","z"]]

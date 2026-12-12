@@ -1,0 +1,17 @@
+
+=== l.jsonl
+#0 key=k where="l.jsonl:4" what="record"
+   c="{\"c\":[1,2]}\r"
+   Ctail="> {\"c\":[1,2]}\n> \n\n— `/demo/l.jsonl:4`\n"
+#1 key=k where="l.jsonl:3" what="record"
+   c="{\"b\":\"x\\ty\"}\r"
+   Ctail="> {\"b\":\"x\\ty\"}\n> \n\n— `/demo/l.jsonl:3`\n"
+#2 key=k where="l.jsonl:1" what="record"
+   c="{\"a\":1}\r"
+   Ctail="> {\"a\":1}\n> \n\n— `/demo/l.jsonl:1`\n"
+#10 key=j where="l.jsonl:3" what="record"
+   c="{\"b\":\"x\\ty\"}\r"
+   Ctail="> {\"b\":\"x\\ty\"}\n> \n\n— `/demo/l.jsonl:3`\n"
+#11 key=j where="l.jsonl:4" what="record"
+   c="{\"c\":[1,2]}\r"
+   Ctail="> {\"c\":[1,2]}\n> \n\n— `/demo/l.jsonl:4`\n"

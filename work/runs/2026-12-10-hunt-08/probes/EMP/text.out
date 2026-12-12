@@ -1,0 +1,37 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/text.mjs"
+md/zero: demo › t-zero.md Read Source
+md/lf: demo › t-lf.md Read Source
+txt/zero: demo › t-zero.txt Read Source
+csv/zero: demo › t-zero.csv Read Source
+csv/lf: demo › t-lf.csv Read Source
+tsv/zero: demo › t-zero.tsv Read Source
+json/zero: demo › t-zero.json Read Source
+jsonl/lf: demo › t-lf.jsonl Read Source JSON Lines with fewer than two records · shown line by line, as written 1
+log/zero: demo › t-zero.log Read Source
+log/lf: demo › t-lf.log Read Source
+diff/zero: demo › t-zero.diff Read Source
+ipynb/zero: demo › t-zero.ipynb Read Source
+eml/zero: demo › t-zero.eml Read Source A mail message · text/plain · 1 part (no subject) From sent as text only All 0 headers 
+eml/lf: demo › t-lf.eml Read Source A mail message · text/plain · 1 part (no subject) From sent as text only All 0 headers 
+mbox/zero: demo › t-zero.mbox Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+ics/zero: demo › t-zero.ics Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+sqlite/zero: demo › t-zero.sqlite Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+zip/zero: demo › t-zero.zip Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+tar/zero: demo › t-zero.tar Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+gz/zero: demo › t-zero.gz Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+pdf/zero: demo › t-zero.pdf Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+png/zero: demo › t-zero.png Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+svg/zero: demo › t-zero.svg Read Source AN IMAGE THIS SYSTEM CANNOT DRAW t-zero.svg /demo/ size 0 bytes kind an image, SVG why Its first bytes, (“”), match no format the app knows. This system could not draw it. encoding empty first bytes “
+mp3/zero: demo › t-zero.mp3 Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+mp4/zero: demo › t-zero.mp4 Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+ttf/zero: demo › t-zero.ttf Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+xlsx/zero: demo › t-zero.xlsx Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+docx/zero: demo › t-zero.docx Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+pptx/zero: demo › t-zero.pptx Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+epub/zero: demo › t-zero.epub Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+pem/zero: demo › t-zero.pem Read Source NO READING FOR THIS FILE t-zero.pem /demo/ size 0 bytes kind binary data the app has no reading for why Its first bytes, (“”), match no format the app knows. 0 % of the first 0 bytes are outside print
+html/zero: demo › t-zero.html Read Source A web page, in a sandbox. Its code, in Source
+srt/zero: demo › t-zero.srt Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+yaml/zero: demo › t-zero.yaml Read Source
+env/zero: demo › t-zero.env Read Source UTF-8 0 bytes 0 lines 10 20 30 40 50 60 70 80 90 100 110 1 Ln 1, Col 1 · byte 0 End of file
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0613

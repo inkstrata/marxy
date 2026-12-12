@@ -1,0 +1,6 @@
+positions: set aside=false | file now: { "version": 1, "positions": { "0": { "byteOffset": 5, "fraction": 0.5, "mode": "rendered", "at": 1 }, "1": { 
+layout: set aside=false | file now: { "version": 1, "columns": [], "ratio": 0.5, "focused": 0, "tabs": [] } 
+frame: set aside=false | file now: { "version": 1, "frame": { "folded": true, "leftPanel": "places", "leftMode": "open", "sets": [], "placeOrder"
+readings: set aside=true | file now: { "version": 1, "parts": {} } 
+trust: set aside=false | file now: { "version": 1, "documents": { "0": { "html": true, "at": 1 }, "/r/a.html": { "html": true, "at": 179697239047
+history: set aside=false | file now: { "version": 1, "opens": [ { "path": "/r/c.md", "at": 1796972390474 } ], "pins": [], "recentRoots": [ "/r" ] }

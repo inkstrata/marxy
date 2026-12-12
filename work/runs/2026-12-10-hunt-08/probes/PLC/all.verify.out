@@ -1,0 +1,12 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/PLC/all.verify.mjs"
+/demo/v.txt run 0 scrolled 3000 back 3000 reopen 3000
+/demo/v.txt run 1 scrolled 3000 back 3000 reopen 3000
+/demo/p.txt run 0 scrolled 3000 back 3010 reopen 3010
+/demo/p.txt run 1 scrolled 3000 back 3010 reopen 3010
+/demo/h.html run 0 scrolled 3000 back 0 reopen 0
+/demo/h.html run 1 scrolled 3000 back 0 reopen 0
+/demo/m.eml run 0 scrolled 3000 back 0 reopen 0
+/demo/m.eml run 1 scrolled 3000 back 0 reopen 0
+PLC-02 apart [9000,3000]
+PLC-02 after reopen [3000,3000]
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0717

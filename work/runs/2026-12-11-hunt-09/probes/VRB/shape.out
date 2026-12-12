@@ -1,0 +1,18 @@
+ol-width 
+  before: list(listItem(paragraph(text),list(listItem(paragraph(text)))),listItem(paragraph(text),list(listItem(paragraph(text))))) | paragraph(text) 
+  after : list(listItem(paragraph(text),list(listItem(paragraph(text)))),listItem(paragraph(text))) | list(listItem(paragraph(text))) | paragraph(text)
+fm 
+  before: frontmatter | paragraph(text) 
+  after : paragraph(text) | thematicBreak | heading(text)
+quote 
+  before: paragraph(text) | blockquote(paragraph(text)) | paragraph(text) 
+  after : blockquote(paragraph(text,softBreak,text)) | paragraph(text)
+cell-rm 
+  before: table(tableRow(tableCell(text),tableCell(text)),tableRow(tableCell(text),tableCell(text))) 
+  after : paragraph(text,softBreak,text,softBreak,text)
+cell-swap 
+  before: table(tableRow(tableCell(text),tableCell(text)),tableRow(tableCell(text),tableCell(text))) 
+  after : paragraph(text,softBreak,text,softBreak,text)
+body-cell-rm 
+  before: table(tableRow(tableCell(text),tableCell(text)),tableRow(tableCell(text),tableCell(text))) 
+  after : table(tableRow(tableCell(text),tableCell(text)),tableRow(tableCell(text)))

@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/cp4.mjs"
+p click {"len":2877,"head":"\n\n\n\nAa\n\nPlaces\n\nby name ▾\n26 prose · 5 code · 18 d","active":"BODY"} marxy writes 0
+mouse 720,450 {"len":2904,"head":"\n\n\n\nAa\n\nPlaces\n\nby name ▾\n26 prose · 5 code · 18 d","active":"BODY"} marxy writes 0
+no click {"len":2904,"head":"\n\n\n\nAa\n\nPlaces\n\nby name ▾\n26 prose · 5 code · 18 d","active":"BODY"} marxy writes 0
+heading click {"len":2904,"head":"\n\n\n\nAa\n\nPlaces\n\nby name ▾\n26 prose · 5 code · 18 d","active":"BODY"} marxy writes 0
+{"x":586.5,"y":121,"width":609,"height":2520,"top":121,"right":1195.5,"bottom":2641,"left":586.5}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0908

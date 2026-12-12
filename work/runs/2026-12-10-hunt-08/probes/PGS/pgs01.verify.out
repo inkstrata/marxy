@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/PGS/pgs01.verify.mjs"
+typed; field = on two EDITED
+after outside change: notes [ '6-7:Two.:on two' ] | field INPUT:on two EDITED | label undefined
+after Enter: notes [ '6-7:Two.:on two' ]
+status NoteKept the noteDismiss
+control (no change): notes [ '6-7:Two.:ctl OK' ]
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0902

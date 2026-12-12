@@ -1,0 +1,35 @@
+json bad line3 LF | a.json | 3 | 3
+json bad line3 astral LF | a.json | 3 | 3
+toml bad line3 LF | a.toml | 3 | 3
+yaml bad line3 LF | a.yaml | 3 | 3
+xml bad line3 LF | a.xml | 3 | 3
+json bad line3 CRLF | a.json | 3 | 3
+json bad line3 astral CRLF | a.json | 3 | 3
+toml bad line3 CRLF | a.toml | 3 | 3
+yaml bad line3 CRLF | a.yaml | 3 | 3
+xml bad line3 CRLF | a.xml | 3 | 3
+json bad line3 CR | a.json | 3 | 3
+json bad line3 astral CR | a.json | 3 | 3
+toml bad line3 CR | a.toml | 1 | 3
+yaml bad line3 CR | a.yaml | 1 | 3
+xml bad line3 CR | a.xml | 3 | 3
+json bad line3 LS | a.json | 1 | 3
+json bad line3 astral LS | a.json | 1 | 3
+toml bad line3 LS | a.toml | 1 | 3
+yaml bad line3 LS | a.yaml | 1 | 3
+xml bad line3 LS | a.xml | 1 | 3
+json bad line3 NEL | a.json | 1 | 3
+json bad line3 astral NEL | a.json | 1 | 3
+toml bad line3 NEL | a.toml | 1 | 3
+yaml bad line3 NEL | a.yaml | ok: | 3
+xml bad line3 NEL | a.xml | 1 | 3
+json BOM bad line2 | a.json | 2 | 2
+json BOM CRLF bad line2 | a.json | 2 | 2
+json trailing: junk after | a.json | 3 | 3
+json truncated at final nl | a.json | 2 | 1
+json truncated no nl | a.json | 1 | 1
+json empty-ish ws | a.json | 3 | ?
+toml dup | a.toml | ok: | 2
+csv ragged | a.csv | ok: | ?
+ipynb bad | a.ipynb | 1 | ?
+ipynb bad CRLF | a.ipynb | 1 | ?

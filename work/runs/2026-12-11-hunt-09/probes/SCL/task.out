@@ -1,0 +1,17 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/task.mjs"
+0 "top one\n\n nested a" changed [0] ok
+1 "nested a\n\n deep a1" changed [1] ok
+2 "deep a1" changed [2] ok
+3 "deep a2" changed [3] ok
+4 "nested b" changed [4] ok
+5 "top two" changed [5] ok
+6 "numbered\n\n numbere" changed [6] ok
+7 "numbered nested" changed [7] ok
+8 "in quote\n\n in quot" changed [8] ok
+9 "in quote nested" changed [9] ok
+10 "under plain" changed [10] ok
+11 "in details" changed [11] ok
+12 "loose one\nmore tex" changed [12] ok
+13 "loose two\n\n loose " changed [] WRONG
+14 "loose nested" changed [] WRONG
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0904

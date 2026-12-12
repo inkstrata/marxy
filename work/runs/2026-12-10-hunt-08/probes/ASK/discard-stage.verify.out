@@ -1,0 +1,6 @@
+ASK05 discardBtn=1
+ASK06 q=1 scopes=["z.md"]
+ASK06 dom=BODY:open,BUTTON:places,BUTTON:metadata,BUTTON:outline,BUTTON:links,BUTTON:search,BUTTON:transforms,BUTTON:export,BUTTON:versions,BUTTON:look,BUTTON:settings,ASIDE:search,DIV:search | /,/,/marxy-palette-query
+ASK06 body=undefined
+ASK06 stageBtn=1 Stage 3 places in 2 files
+ASK06 {"cm":"dXog twosecond dog","store":"dog two\nsecond dog\n","unfolded":true,"save":"saved","disk":"dXog two\nsecond dog\n","cmAfter":"dXog twosecond dog","notices":["Staged 3 places in 2 files, each file its own undo. Nothing is written until Ctrl+S."]} ERR []

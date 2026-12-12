@@ -1,0 +1,32 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/katex.mjs"
+marxy-math | 12-17 |  | a<b
+katex | null-null |  | a<b
+marxy-math | 22-29 |  | a & b
+katex-error | null-null | ParseError: KaTeX parse error: Expected 'EOF', got '&' at position 3: a &̲ b | a & b
+marxy-math | 34-50 |  | \text{50% off}
+katex-error | null-null | ParseError: KaTeX parse error: Unexpected end of input in a macro argument, expected '}' at end of input: \text{50% off} | \text{50% off}
+marxy-math | 55-66 |  | x12​
+katex | null-null |  | x12​
+marxy-math | 71-84 |  | 21​
+katex | null-null |  | 21​
+marxy-math | 89-100 |  | \badmacro
+katex | null-null |  | \badmacro
+marxy-math | 105-117 |  | R
+katex | null-null |  | R
+marxy-math | 122-126 |  | 
+katex | null-null |  | 
+marxy-math-block | 133-185 |  | ac​=b=d​
+katex | null-null |  | ac​=b=d​
+marxy-math | 187-209 |  | ∑i=1n​i
+katex | null-null |  | ∑i=1n​i
+marxy-math-block | 211-230 |  | \unknownfnx
+katex | null-null |  | \unknownfnx
+marxy-math-block | 234-249 |  | q=1
+katex | null-null |  | q=1
+marxy-math | 258-261 |  | y
+katex | null-null |  | y
+marxy-math-block | 264-275 |  | z
+katex | null-null |  | z
+marxy-math | 290-295 |  | t2
+katex | null-null |  | t2
+T Inline a<b and a & b and \text{50% off} and x 1 2 ​ and 2 1 ​ and \badmacro and R and end. a c ​ =b =d ​ ∑ i=1 n ​ i \unknownfnx q=1 item y z m t 2

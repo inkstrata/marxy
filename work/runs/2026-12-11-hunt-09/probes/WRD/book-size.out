@@ -1,0 +1,2 @@
+chapter 16 MiB + 1 byte: {"book":{"markdown":"<em>OEBPS/ch1\\.xhtml is 16 MB unpacked, over the 16 MB a chapter is read up to\\.</em>\n","cut":[],"asides":[],"slides":[],"anchors":[{"id":"c0","at":0}],"spans":[],"meta":{"title":"T","creators":[],"language":null,"publisher":null,"date":null,"identifier":null,"description":null,"version":"3.0"},"opf":"OEBPS/content.opf","chapters":[{"path":"OEBPS/ch1.xhtml","title":null,"wo
+chapter 128 MiB + 1 byte: {"fallback":"Its chapters unpack to 128 MB, more than the 128 MB a book is read from."}

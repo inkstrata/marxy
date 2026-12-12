@@ -1,0 +1,3 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/pdf2.mjs"
+{"per":[{"spans":17,"joined":4,"glued":4,"len":371,"inView":1471},{"spans":13,"joined":5,"glued":5,"len":253,"inView":1471}],"marks":9,"count":"1 of 15"}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0913

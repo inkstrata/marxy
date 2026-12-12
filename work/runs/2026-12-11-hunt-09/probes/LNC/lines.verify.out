@@ -1,0 +1,11 @@
+LNC-01 LF [[3,5]]
+LNC-01 CR [[1,1]]
+LNC-01 mixed [[2,3]]
+LNC-02 cr.md 1 "one two see target here four"
+LNC-02 lf.md 3 "see target here"
+LNC-02 mix.md 3 "see target here"
+LNC-03 LF [0,2,0,1]
+LNC-03 CR [0,1,0,0]
+LNC-03 CRLF [0,2,0,1]
+LNC-04 "a\nb\nc\nd\ne\n" compare lines 5 facts total 5
+LNC-04 "a\rb\rc\rd\re\r" compare lines 1 facts total 1

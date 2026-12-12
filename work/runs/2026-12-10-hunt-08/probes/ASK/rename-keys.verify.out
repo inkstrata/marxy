@@ -1,0 +1,15 @@
+RUN 1
+START {"path":"/demo/x.txt","hasEmit":"function"}
+CM TYPED x line
+MID /demo/x.txt
+END {"path":"/demo/y.txt","sameStore":false,"text":"x line\nsecond\n","dirty":false,"notices":[],"dialog":["GoescOpenx.txt/demo/x.txtRecenty.txtdemo/y.txt3yPostgres 14 → 16 upgrade plandem"]}
+RUN 2
+START {"path":"/demo/x.txt","hasEmit":"function"}
+CM TYPED x line
+MID /demo/x.txt
+END {"path":"/demo/y.txt","sameStore":false,"text":"x line\nsecond\n","dirty":false,"notices":[],"dialog":["GoescOpenx.txt/demo/x.txtRecenty.txtdemo/y.txt3yPostgres 14 → 16 upgrade plandem"]}
+RUN 3
+START {"path":"/demo/x.txt","hasEmit":"function"}
+CM TYPED x line
+MID /demo/x.txt
+END {"path":"/demo/y.txt","sameStore":false,"text":"x line\nsecond\n","dirty":false,"notices":[],"dialog":["GoescOpenx.txt/demo/x.txtRecenty.txtdemo/y.txt3yPostgres 14 → 16 upgrade plandem"]}

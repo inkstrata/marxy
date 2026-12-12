@@ -1,0 +1,32 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/fresh.mjs" "--out" "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/shots"
+md: pg16-upgrade-plan.md t-zero.md Aa Places by name ▾ 27 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ demo 
+shot f-md
+json: pg16-upgrade-plan.md t-zero.json Aa Places by name ▾ 26 prose · 5 code · 19 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ dem
+shot f-json
+csv: pg16-upgrade-plan.md t-zero.csv Aa Places by name ▾ 26 prose · 5 code · 19 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ demo
+shot f-csv
+log: pg16-upgrade-plan.md t-zero.log Aa Places by name ▾ 26 prose · 5 code · 18 data · 2 logs · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ dem
+shot f-log
+pdf: pg16-upgrade-plan.md t-zero.pdf Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ demo
+shot f-pdf
+png: pg16-upgrade-plan.md t-zero.png Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ demo
+shot f-png
+zip: pg16-upgrade-plan.md t-zero.zip Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ demo
+shot f-zip
+sqlite: pg16-upgrade-plan.md t-zero.sqlite Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ d
+shot f-sqlite
+mp3: pg16-upgrade-plan.md t-zero.mp3 Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ demo
+shot f-mp3
+ttf: pg16-upgrade-plan.md t-zero.ttf Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ demo
+shot f-ttf
+docx: pg16-upgrade-plan.md t-zero.docx Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ dem
+shot f-docx
+xlsx: pg16-upgrade-plan.md t-zero.xlsx Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ dem
+shot f-xlsx
+ipynb: pg16-upgrade-plan.md t-zero.ipynb Aa Places by name ▾ 26 prose · 5 code · 19 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ de
+shot f-ipynb
+mbox: pg16-upgrade-plan.md t-zero.mbox Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 9 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ dem
+shot f-mbox
+yaml: pg16-upgrade-plan.md t-zero.yaml Aa Places by name ▾ 26 prose · 5 code · 19 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 5 files of bytes ▾ dem
+shot f-yaml
+15 pictures in D:\Dev\marxy-wt\hunt-08\work\runs\2026-12-10-hunt-08\probes\EMP\shots

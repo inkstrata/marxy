@@ -576,6 +576,7 @@ export function createMemoryShell(
       let out: string[] = [];
       let todo = path.split('/').filter((s) => s !== '' && s !== '.');
       for (let hops = 0; todo.length > 0; ) {
+        // scale: the segments of one path, shifted off a short list
         const seg = todo.shift()!;
         if (seg === '..') { out.pop(); continue; }
         out.push(seg);

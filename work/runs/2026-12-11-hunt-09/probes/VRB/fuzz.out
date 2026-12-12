@@ -1,0 +1,140 @@
+BAD a down paragraph@18
+  in : "# T\n\nintro\n\n- a\n- b\n  - c\n  - d\n- e\n\n1. x\n2. y\n3. z\n\n> q"
+  out: "# T\n\nintro\n\n- a\n- - c\n  - d\n  b\n- e\n\n1. x\n2. y\n3. z\n\n> q"
+  want 476 got 476
+BAD a up list@22
+  in : "# T\n\nintro\n\n- a\n- b\n  - c\n  - d\n- e\n\n1. x\n2. y\n3. z\n\n> q"
+  out: "# T\n\nintro\n\n- a\n- - c\n  - d\n  b\n- e\n\n1. x\n2. y\n3. z\n\n> q"
+  want 476 got 476
+BAD a rm paragraph@24
+  in : "# T\n\nintro\n\n- a\n- b\n  - c\n  - d\n- e\n\n1. x\n2. y\n3. "
+  out: "# T\n\nintro\n\n- a\n- b\n  - \n  - d\n- e\n\n1. x\n2. y\n3. "
+  want 461 got 451
+BAD a down paragraph@119
+  in : "--|---|\n| 1 | 2 |\n\n## S\n\ntext\n- l1\n- l2\n\nend"
+  out: "--|---|\n| 1 | 2 |\n\n## S\n\n- l1\n- l2\ntext\n\nend"
+  want 476 got 476
+BAD a rm list@124
+  in : "-|\n| 1 | 2 |\n\n## S\n\ntext\n- l1\n- l2\n\nend"
+  out: "-|\n| 1 | 2 |\n\n## S\n\ntext\nend"
+  want 423 got 423
+BAD a up list@124
+  in : "--|---|\n| 1 | 2 |\n\n## S\n\ntext\n- l1\n- l2\n\nend"
+  out: "--|---|\n| 1 | 2 |\n\n## S\n\n- l1\n- l2\ntext\n\nend"
+  want 476 got 476
+BAD a down list@124
+  in : "-|\n| 1 | 2 |\n\n## S\n\ntext\n- l1\n- l2\n\nend"
+  out: "-|\n| 1 | 2 |\n\n## S\n\ntext\nend\n\n- l1\n- l2"
+  want 476 got 476
+BAD a rm paragraph@126
+  in : "\n| 1 | 2 |\n\n## S\n\ntext\n- l1\n- l2\n\nend"
+  out: "\n| 1 | 2 |\n\n## S\n\ntext\n- \n- l2\n\nend"
+  want 461 got 451
+BAD a up paragraph@135
+  in : "-|\n| 1 | 2 |\n\n## S\n\ntext\n- l1\n- l2\n\nend"
+  out: "-|\n| 1 | 2 |\n\n## S\n\ntext\nend\n\n- l1\n- l2"
+  want 476 got 476
+BAD b up paragraph@21
+  in : "- [ ] t1\n- [x] t2\n\n  para in item\n- [ ] t3\n\n10. a\n11. b\n\n-"
+  out: "- [ ] t1\n- para in item\n\n  [x] t2\n- [ ] t3\n\n10. a\n11. b\n\n-"
+  want 289 got 278
+BAD d rm list@5
+  in : "para\n- a\n- b\n\nlazy\n> q\n\nHeading\n======="
+  out: "para\nlazy\n> q\n\nHeading\n======="
+  want 147 got 147
+BAD d down list@5
+  in : "para\n- a\n- b\n\nlazy\n> q\n\nHeading\n=======\n\nfo"
+  out: "para\nlazy\n\n- a\n- b\n> q\n\nHeading\n=======\n\nfo"
+  want 200 got 200
+BAD d rm blockquote@19
+  in : "para\n- a\n- b\n\nlazy\n> q\n\nHeading\n=======\n\nfoo\n***\n"
+  out: "para\n- a\n- b\n\nlazy\nHeading\n=======\n\nfoo\n***\n"
+  want 174 got 174
+BAD d up blockquote@19
+  in : "para\n- a\n- b\n\nlazy\n> q\n\nHeading\n=======\n\nfoo\n**"
+  out: "para\n- a\n- b\n\n> q\nlazy\n\nHeading\n=======\n\nfoo\n**"
+  want 200 got 200
+BAD d down blockquote@19
+  in : "para\n- a\n- b\n\nlazy\n> q\n\nHeading\n=======\n\nfoo\n***\nbar\n\n    code\n\n"
+  out: "para\n- a\n- b\n\nlazy\nHeading\n=======\n\n> q\n\nfoo\n***\nbar\n\n    code\n\n"
+  want 200 got 200
+BAD d up heading@24
+  in : "para\n- a\n- b\n\nlazy\n> q\n\nHeading\n=======\n\nfoo\n***\nbar\n\n    code\n\n"
+  out: "para\n- a\n- b\n\nlazy\nHeading\n=======\n\n> q\n\nfoo\n***\nbar\n\n    code\n\n"
+  want 200 got 200
+BAD d rm thematicBreak@45
+  in : " q\n\nHeading\n=======\n\nfoo\n***\nbar\n\n    code\n\n[ref]: htt"
+  out: " q\n\nHeading\n=======\n\nfoo\nbar\n\n    code\n\n[ref]: htt"
+  want 186 got 186
+BAD d up thematicBreak@45
+  in : "zy\n> q\n\nHeading\n=======\n\nfoo\n***\nbar\n\n    code\n\n[ref]: ht"
+  out: "zy\n> q\n\nHeading\n=======\n\n***\nfoo\nbar\n\n    code\n\n[ref]: ht"
+  want 200 got 200
+BAD d down thematicBreak@45
+  in : " q\n\nHeading\n=======\n\nfoo\n***\nbar\n\n    code\n\n[ref]: http:/"
+  out: " q\n\nHeading\n=======\n\nfoo\nbar\n***\n\n    code\n\n[ref]: http:/"
+  want 200 got 200
+BAD demo/reading-in-3a.md down frontmatter@0
+  in : "---\ntitle: Reading in 3a\nsample: constructed for prototype 3a\n---\n\n# Reading in 3a\n\nThis page was written f"
+  out: "# Reading in 3a\n\n---\ntitle: Reading in 3a\nsample: constructed for prototype 3a\n---\n\nThis page was written f"
+  want 643 got 674
+BAD demo/reading-in-3a.md up heading@67
+  in : "---\ntitle: Reading in 3a\nsample: constructed for prototype 3a\n---\n\n# Reading in 3a\n\nThis page was written f"
+  out: "# Reading in 3a\n\n---\ntitle: Reading in 3a\nsample: constructed for prototype 3a\n---\n\nThis page was written f"
+  want 643 got 674
+BAD demo/reading-in-3a.md rm footnoteDefinition@2338
+  in : "ich offers it as written.\n\n[^numbers]: The numbers are the spec's, from its benchmarks in [Incremental indexing](tidemark/docs/specs/incremental-indexing.md).\n"
+  out: "ich offers it as written.\n"
+  want 594 got 571
+BAD demo/notes\2026-10-15.md down frontmatter@0
+  in : "---\ntitle: Wednesday 15 October\ndate: 2026-10-15\ntags: [daily]\nsample: constructed for the reader prototype\n---\n\n# Wednesday 15 October\n\n- [x] Read the [[increm"
+  out: "# Wednesday 15 October\n\n---\ntitle: Wednesday 15 October\ndate: 2026-10-15\ntags: [daily]\nsample: constructed for the reader prototype\n---\n\n- [x] Read the [[increm"
+  want 606 got 667
+BAD demo/plans\2026-10-01-quarterly-database-migration-readiness-review.md rm heading@384
+  in : "s from the base backup.\n\n## Not verified\n\n- Whether the analytics e"
+  out: "s from the base backup.\n\n- Whether the analytics e"
+  want 304 got 299
+BAD demo/plans\2026-10-01-quarterly-database-migration-readiness-review.md down heading@384
+  in : "s from the base backup.\n\n## Not verified\n\n- Whether the analytics export can move off the cutover night.\n\n## Next steps\n\n1. Switc"
+  out: "s from the base backup.\n\n- Whether the analytics export can move off the cutover night.\n\n## Not verified\n\n## Next steps\n\n1. Switc"
+  want 318 got 313
+BAD demo/plans\2026-10-01-quarterly-database-migration-readiness-review.md rm listItem@401
+  in : "ackup.\n\n## Not verified\n\n- Whether the analytics export can move off the cutover night.\n\n## Next steps\n\n1. Switc"
+  out: "ackup.\n\n## Not verified\n\n\n\n## Next steps\n\n1. Switc"
+  want 294 got 289
+BAD demo/plans\2026-10-01-quarterly-database-migration-readiness-review.md rm listItem@623
+  in : "ade.\n\n## Open questions\n\n- Do we keep the 14 cluster for a week after, or snapshot it and drop it?\n"
+  out: "ade.\n\n## Open questions\n\n\n"
+  want 294 got 289
+BAD demo/plans\pg16-upgrade-plan.md rm footnoteDefinition@2301
+  in : "and need a restart.\n\n[^1]: The PostgreSQL versioning policy gives each major release five years of support.\n"
+  out: "and need a restart.\n"
+  want 1118 got 1095
+BAD demo/tidemark\CHANGELOG.md rm heading@114
+  in : "p trailing `#` marks.\n\n## 0.3.2 — 2026-09-30\n\n- Fix a crash on a file that "
+  out: "p trailing `#` marks.\n\n- Fix a crash on a file tha"
+  want 191 got 186
+BAD demo/tidemark\CHANGELOG.md down heading@114
+  in : "p trailing `#` marks.\n\n## 0.3.2 — 2026-09-30\n\n- Fix a crash on a file that is one very long line.\n\n## 0.3.0 — 2026-09-21\n\n- Fi"
+  out: "p trailing `#` marks.\n\n- Fix a crash on a file that is one very long line.\n\n## 0.3.2 — 2026-09-30\n\n## 0.3.0 — 2026-09-21\n\n- Fi"
+  want 205 got 200
+[
+  [ 'down paragraph', 10 ],
+  [ 'up list', 10 ],
+  [ 'rm paragraph', 6 ],
+  [ 'rm list', 2 ],
+  [ 'down list', 6 ],
+  [ 'up paragraph', 5 ],
+  [ 'rm blockquote', 1 ],
+  [ 'up blockquote', 1 ],
+  [ 'down blockquote', 1 ],
+  [ 'up heading', 15 ],
+  [ 'rm thematicBreak', 1 ],
+  [ 'up thematicBreak', 1 ],
+  [ 'down thematicBreak', 1 ],
+  [ 'down frontmatter', 11 ],
+  [ 'rm footnoteDefinition', 14 ],
+  [ 'rm heading', 3 ],
+  [ 'down heading', 3 ],
+  [ 'rm listItem', 5 ]
+]

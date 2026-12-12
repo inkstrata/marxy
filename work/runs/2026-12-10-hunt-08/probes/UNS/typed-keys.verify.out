@@ -1,0 +1,3 @@
+CM TYPED x line
+END {"path":"/demo/b.txt","notices":[],"tabs":["/demo/plans/pg16-upgrade-plan.md","/demo/x.txt","/demo/b.txt"],"dialog":["GoescOpenx.txt/demo/x.txtRecentPostgres 14 → 16 upgrade plandemo/plans/pg16-upgr"]}
+REOPEN_X {"path":"/demo/x.txt","text":"x line\nsecond\n"}
