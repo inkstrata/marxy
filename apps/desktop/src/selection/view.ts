@@ -393,7 +393,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (ids.length === 0 || !record.target.store()) return true;
     let target: Element | null = null;
     for (const id of ids) {
-      target = article.querySelector(`#${CSS.escape(id)}`);
+      target = article.querySelector(`#${CSS.escape(id)}`); // scale: at most four candidate ids for one fragment
       if (target) break;
     }
     if (!(target instanceof HTMLElement)) return false;
