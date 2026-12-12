@@ -330,9 +330,8 @@ request (`decode_text`).
   editor's rename-into-place while the save stages is caught. A mismatch is the error code `changed`, with the
   old bytes and no staging file left. A file that is gone has nothing to overwrite and is written, by an
   exclusive rename, so one that another program made at the name meanwhile is refused (`changed`) rather
-  than replaced. The hash is plain `std` (the x86 SHA
-  instructions or the Arm SHA-2 ones, which every Apple silicon Mac has, where the CPU has them, about 11 ms for 20 MB on x86) so the module still compiles alone for the
-  fidelity gate.
+  than replaced. The hash is plain `std` so the module still compiles alone for the
+  fidelity gate; it uses the CPU's SHA instructions on x86 and Arm when present (about 11 ms for 20 MB on x86), portable rounds otherwise.
 - `write_new` refuses any existing entry at the name and publishes with an exclusive rename.
 - After the first successful save or new file in a folder each run, that folder is swept of staging files an
   earlier Marxy left when it was stopped between staging and rename: only a name of exactly the form

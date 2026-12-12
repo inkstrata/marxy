@@ -675,11 +675,7 @@ mod sha256 {
                 *lane = vreinterpretq_u32_u8(vrev32q_u8(vld1q_u8(block.as_ptr().add(g * 16))));
             }
             for g in 4..16 {
-                w[g] = vsha256su1q_u32(
-                    vsha256su0q_u32(w[g - 4], w[g - 3]),
-                    w[g - 2],
-                    w[g - 1],
-                );
+                w[g] = vsha256su1q_u32(vsha256su0q_u32(w[g - 4], w[g - 3]), w[g - 2], w[g - 1]);
             }
             for (g, lane) in w.iter().enumerate() {
                 let msg = vaddq_u32(*lane, vld1q_u32(K.as_ptr().add(g * 4)));
@@ -3300,7 +3296,9 @@ mod unless_changed_tests {
 
     /// Prints the CPU's SHA instructions against the portable rounds over 40 MB, so a CI log on each platform shows
     /// the gain (`cargo test -p marxy-desktop sha256_speed -- --nocapture`).
+    // Run by hand with `--ignored --nocapture` to see the Arm speed-up; it adds seconds to every run.
     #[test]
+    #[ignore]
     fn sha256_speed_over_forty_megabytes() {
         let bytes = vec![0x5au8; 40 * 1024 * 1024];
         let time = |mut hasher: sha256::Hasher| {
