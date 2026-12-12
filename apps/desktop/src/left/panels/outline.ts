@@ -26,13 +26,15 @@ import { SCANNED_HEADINGS_MAX } from '@marxy/core/src/reading/heading-scan.ts';
 import { OUTLINE_MAX } from '@marxy/core/src/outline/outline.ts';
 import type { ReadingLines } from '@marxy/core/src/reading/lines.ts';
 import type { PartTree, PartUnit, ViewerOutline } from '../../viewers/types.ts';
-import { byteSplice, foldedLevel, lastAtOrBefore, logShapeFor, sectionRows, siblingsOf, timeStrip, type LogShape, type SectionRow } from '../doc-model.ts';
+import { foldedLevel, lastAtOrBefore, logShapeFor, sectionRows, siblingsOf, timeStrip, type LogShape, type SectionRow } from '../doc-model.ts';
 import { cardContext, copyText, depthTarget, emptyFor, followSignals, goByte, hostCard, hostedFor, subjectOf, type HostedCards } from '../doc-shared.ts';
 import { mayRead } from '../painted.ts';
 import { clearRowFilter, filterRows, readingTable, rowFilterOf, rowsHolding } from '../../view/reading-filter.ts';
 import type { PanelContext, PanelDef, PaneView, RowEvent } from '../types.ts';
 import { empty, fld, h, hint, lab, mark, row, scrollWithin, sec, sg, tool } from '../ui.ts';
 import { describeRow } from '../aria.ts';
+import { inOneStep } from '../one-step.ts';
+import { undoDocumentEdit } from '../../commands/edits.ts';
 import { WINDOW_FROM, windowOf, windowRows, type RowWindow } from '../row-window.ts';
 import { appendAll, maxOf, minOf } from '@marxy/core/src/util/spread.ts';
 
@@ -128,22 +130,9 @@ async function moveTo(ctx: Ctx, pane: PaneView, row: SectionRow, to: number, sib
     start = r.start;
   }
   if (done === 0) return;
-  if (done > 1) {
-    const after = store.snapshot().buffer.bytes;
-    const s = byteSplice(before, after);
-    for (let k = 0; k < done; k++) await store.undo();
-    let ok = false;
-    try {
-      ok = s !== null && (await store.apply({ range: { file: store.snapshot().path, start: s.start, end: s.end }, replacement: s.replacement, label: 'Move section', baseVersion: store.snapshot().version }));
-    } catch {
-      // Put back below.
-    }
-    if (!ok) {
-      // The one splice was refused: the moves are taken forward again, each its own undo step, so nothing is lost.
-      for (let k = 0; k < done; k++) await store.redo();
-      notify({ kind: 'info', fades: true, text: `Moved “${row.text}” in ${done} steps: U puts it back one step at a time.` });
-      return;
-    }
+  if (done > 1 && !(await inOneStep(store, before, done, 'Move section'))) {
+    notify({ kind: 'info', fades: true, text: `Moved “${row.text}” in ${done} steps: U puts it back one step at a time.` });
+    return;
   }
   const other = to > i ? sibs[Math.min(to, sibs.length) - 1]! : sibs[to]!;
   notify({ kind: 'done', fades: true, text: `Moved “${row.text}” ${to > i ? 'below' : 'above'} “${other.text}”, with what is under it. Staged, not written; U puts it back.` });
@@ -310,7 +299,7 @@ function renderMarkdown(ctx: Ctx, pane: PaneView, body: HTMLElement, top: HTMLEl
           const bytes = pane.content.store()?.snapshot().buffer.bytes;
           if (bytes) copyText(handle, new TextDecoder().decode(bytes.subarray(r.start, r.end)), `Copied “${r.text}” as written`);
         }],
-        ['u', 'undo', () => void pane.content.store()?.undo()],
+        ['u', 'undo', () => void undoDocumentEdit(pane.content.store())],
       ],
     });
   };

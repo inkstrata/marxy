@@ -278,8 +278,8 @@ attaches it (`startTypeset`) to the rendered article.
   it set) whenever it set any; a later pass only when a set paragraph changed height; a caller
   that is throwing the page away calls `destroy({ discard: true })`, which reverts nothing (the view does, when a
   document is replaced or closed). The view answers a later pass that set paragraphs with the grid pass over the
-  blocks holding them, and patches its block list from the first of them: those entries are read again and the
-  ones below are moved by what they moved, so the cost follows what changed, not the length of the page.
+  blocks holding them; no block list is patched or built for it, since the reader's place is read from the page's
+  geometry table (`docs/architecture.md`), so the cost follows what changed, not the length of the page.
   Blocks that changed height apart from one another (a highlight batch over hundreds of code blocks) are one grid
   pass, not one per block: every padding is undone, then every height and top read, then every padding written, so it
   lays the page out a handful of times however many blocks changed (31 ms for 400 such blocks at 250 KB, where a pass

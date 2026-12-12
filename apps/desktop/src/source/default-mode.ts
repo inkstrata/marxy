@@ -1,17 +1,9 @@
 // Per-file-type default view mode on open.
 
 import { fileTypeFor, fileTypeOf } from '@marxy/core/src/kind/registry.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dotExtensionOf } from '@marxy/core/src/index-model/paths.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { LARGE_OPEN_BYTES } from '../render/working.ts';
-
-/** Lowercase extension including the dot, or '' when there is none. */
-export function extensionOf(path: string): string {
-  const base = basename(path);
-  const dot = base.lastIndexOf('.');
-  if (dot <= 0) return '';
-  return base.slice(dot).toLowerCase();
-}
 
 /**
  * An extension-less `README`, `CHANGES`, `NOTICE` and the like, or a name the table holds whole (`LICENSE.mit`,
@@ -21,7 +13,7 @@ export function extensionOf(path: string): string {
 export function isNamedTextFamily(path: string): boolean {
   const type = fileTypeOf(path);
   if (type?.kind !== 'text') return false;
-  return extensionOf(path) === '' || (type.match.name?.includes(basename(path).toLowerCase()) ?? false);
+  return dotExtensionOf(path) === '' || (type.match.name?.includes(basename(path).toLowerCase()) ?? false);
 }
 
 /**

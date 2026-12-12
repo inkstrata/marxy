@@ -25,7 +25,6 @@ import { currentPosition as positionOf, restoreScrollToPosition, type HeldPositi
 import type { ScrollerGeometry } from '../position/position.ts';
 import { renderRecord, spliceRendered, type RenderRecord } from '../render/incremental.ts';
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
-import { blockListStats, builtList, topLevelOf, updateBlocks } from './block-list.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
@@ -33,7 +32,6 @@ import { markBlockDirections } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
 import { onPartChoice, readParts, type PartsPage } from '../render/parts.ts';
-import { colourReportsWaiting } from '../render/colour-reports.ts';
 import { onColourChoice } from '../render/colour-tier.ts';
 import { yieldToEventLoop } from '../startup/yield.ts';
 import type { RenderedSelection } from '../selection/view.ts';
@@ -95,7 +93,10 @@ export interface OpenDocument {
   readonly html: string;
   /** Rendered element → AST node, through its byte range. */
   readonly nodeMap: NodeMap;
-  /** Refreshed whenever layout moves them; built once here for now. */
+  /**
+   * Every block's place. A reading's or a derived view's is refreshed whenever layout moves them; a Markdown page's is
+   * built only when the geometry table cannot answer (the view's `blockList`), and may be stale or empty otherwise.
+   */
   blocks: BlockList;
   /** What the page was rendered from, for the next reload to replace only what it changed; null when none. */
   readonly render: RenderRecord | null;
@@ -225,6 +226,12 @@ export interface RenderedView {
    * code line's elided tail), so find can count it again. Returns the unsubscribe.
    */
   onTextChange(cb: () => void): () => void;
+  /**
+   * Tells the listeners of `onTextChange` that the text the article shows changed in place, in an element that stays: a
+   * log's level filter hiding or showing lines inside its blocks, a block put under the editor. A change that replaces
+   * elements (a reload, an edit) needs no word: the elements are new.
+   */
+  textChanged(): void;
   readonly mode: 'rendered' | 'source';
   /** Rendered to Source or back, on the view's queue: each call is a request against the mode the calls before it end in. */
   toggleMode(): Promise<void>;
@@ -297,6 +304,20 @@ export interface RenderedView {
 }
 
 const READER_INPUT = ['wheel', 'touchstart', 'mousedown', 'keydown'] as const;
+
+/** How often a Markdown page's whole block list was built, for what its geometry table could not answer. Read by tests. */
+export const listStats: { built: number; onBuild?: () => void } = { built: 0 };
+
+/** The children of `article` holding `elements`, once each, in no particular order; none that left the page. */
+function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLElement[] {
+  const found = new Set<HTMLElement>();
+  for (const el of elements) {
+    let block: Element | null = el;
+    while (block !== null && block.parentElement !== article) block = block.parentElement;
+    if (block instanceof HTMLElement && block.isConnected) found.add(block);
+  }
+  return [...found];
+}
 
 /**
  * The grid pass and the block list each read the whole article, so running them after every idle
@@ -422,16 +443,20 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   // `destroy` leaves none of it holding the view (and the document it shows) however it was left.
   const life = new AbortController();
   const { signal } = life;
+  /** The Markdown page shown, the one the geometry table maps; null for a reading, a derived view, plain text or nothing. */
+  const markdownPage = (): OpenDocument | null =>
+    shown && mount !== null && !reading && !derived && !plainText && !rowsView && !linesView ? shown : null;
   /**
    * The geometry table of a Markdown page and the only way its blocks are mounted (`view/mounted-set.ts`): the reader's
-   * place (`position`, `blockPosition`) is read from it and `restore` puts one back through it, from the few blocks
-   * around the place rather than a list of every block on the page. A reading, a derived view and plain text keep their
-   * own lists, and so, for now, do the holds, the anchor and Source's return.
+   * place (`position`, `blockPosition`) is read from it and `restore` and the holds put one back through it, from the few
+   * blocks around the place rather than a list of every block on the page; a hold reads the place it keeps from what the
+   * table last saw (`seen`); the spine maps the page from it (`places`). A reading, a derived view and plain text keep
+   * their own lists; a Markdown page's whole list is built only for what the table cannot answer (`blockList`).
    */
   const mounted = createMountedSet(doc, {
     // Only a page that was made: a document that opened in Source makes its parse when `ast` is read. A page gone
     // stale under Source is still the page as last shown, until whatever shows it again sets it.
-    page: () => (shown && mount !== null && !reading && !derived && !plainText && !rowsView && !linesView ? shown : null),
+    page: () => markdownPage(),
     unit: () => parseFloat(getComputedStyle(doc).lineHeight) / 2,
   });
   /**
@@ -465,6 +490,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const noteScroll = (): void => {
     seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight };
     seenOffset = contentOffset();
+    // The table keeps the blocks around the reading line as the reader sees them now: a hold made after the page moves
+    // (a resize, a pane opening, a new face) reads the place from them.
+    mounted.look(seen.scrollTop > 0 ? seen.scrollTop - seenOffset + readingLine(seen.clientHeight) : null);
   };
   /** The reading position on `geometry` (the scroller, or what it last was), over `blocks`; the offset puts the list's tops in the scroller's content. */
   const currentPosition = (
@@ -477,13 +505,25 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /**
    * The reader's place on the page as it stands now: read from the blocks the geometry table finds around the reading
    * line, or from the block list when it has none to give (a reading, a hidden page). Not for a hold: a hold reads the
-   * place the reader saw before a relayout, which the block list still holds and the page no longer does.
+   * place the reader saw before a relayout (`placeSeen`), which the page no longer shows.
    */
   const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
     const offset = contentOffset();
     const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
-    return positionOf(scroller, near ?? shown?.blocks ?? [], path, mode, offset);
+    // At the top the place is the file's start, whatever the list says: it is not built for that.
+    return positionOf(scroller, near ?? (scroller.scrollTop > 0 ? blockList() : []), path, mode, offset);
   };
+  /**
+   * The reader's place as last seen, at the scroller's offset and height as last seen: from the blocks the geometry
+   * table kept around the reading line then (`look`), or the block list when it kept none (a reading, a derived view).
+   * What a hold keeps when the layout has already changed under it: a width, a face, a pane opened or closed.
+   */
+  const placeSeen = (path: string): HeldPosition => currentPosition(seen, mounted.seen() ?? (seen.scrollTop > 0 ? blockList() : []), path, 'rendered');
+  /**
+   * Puts `p` back on the page as it stands now, from the blocks the geometry table finds around its byte (the block list
+   * where it has none: a reading, a derived view).
+   */
+  const putBack = (p: HeldPosition, offset?: number): void => restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p, offset);
   const onScrollerScroll = (): void => {
     // A scroll nobody here made (every restore notes its own, and the event finds nothing moved) is the
     // reader's or a script's, and releases whatever this view is holding the place with, as the reader's
@@ -694,6 +734,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   let anchorFraction = 0;
   let anchorListening = false;
+  /** Landings asked for (`landOn`): an open's own landing, made at its end, gives way to one asked while it ran. */
+  let landings = 0;
   /**
    * A reading position a re-render restored (a reload, an edit), held the same way until the
    * typesetter has set the new page: its passes reflow paragraphs above the reading line, and
@@ -809,7 +851,38 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return sanitisedPage(snap.ast, trust.policyFor(snap.path));
   };
   const blocksOf = (article: HTMLElement): BlockList =>
-    derived ? derived.blocks() : reading ? buildBlocksByRange(article) : builtList(article, buildBlocks(article, shown?.nodeMap ?? new Map()));
+    derived ? derived.blocks() : reading ? buildBlocksByRange(article) : buildBlocks(article, shown?.nodeMap ?? new Map());
+  /** The page moved since the whole block list was last built: it is built again only when a reader asks (`blockList`). */
+  let listStale = false;
+  /**
+   * The whole block list, for what the geometry table cannot answer: a page with no table (a reading, a derived view), or
+   * a Markdown page the table cannot read (not laid out). On a Markdown page it is built here, when asked after the page
+   * moved, and only while the page is laid out; hidden, the list as last built stands.
+   */
+  function blockList(): BlockList {
+    if (!shown) return [];
+    if ((listStale || shown.blocks.length === 0) && markdownPage() !== null && !pageHidden()) {
+      listStats.built += 1;
+      listStats.onBuild?.();
+      shown.blocks = blocksOf(doc);
+      listStale = false;
+    }
+    return shown.blocks;
+  }
+  /**
+   * The page moved or changed. A page with no geometry table (a reading, a derived view) has its block list built again
+   * now, as its readers need it. A Markdown page's readers ask the table, and only what the table cannot answer reads the
+   * list (`blockList`): it is marked stale and built when that asks, not on every grid pass, colour batch or splice.
+   */
+  const refreshList = (article: HTMLElement): void => {
+    if (!shown) return;
+    if (markdownPage() !== null) {
+      listStale = true;
+      return;
+    }
+    shown.blocks = blocksOf(article);
+    listStale = false;
+  };
   const refreshTitle = (): Promise<void> => deps.refreshTitle?.() ?? Promise.resolve();
   const offReadingSort = installReadingSort(doc);
   /** A table or records reading's rows, every one of them drawn as the table scrolls (reading-rows.ts). */
@@ -831,7 +904,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         table,
         scroller: () => scroller,
         onDrawn: () => {
-          if (shown && !pageHidden()) shown.blocks = blocksOf(doc);
+          if (!pageHidden()) refreshList(doc);
         },
         scrollTo: (top) => {
           releaseAnchor();
@@ -864,7 +937,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         level,
         scroller: () => scroller,
         onDrawn: () => {
-          if (shown && !pageHidden()) shown.blocks = blocksOf(doc);
+          if (!pageHidden()) refreshList(doc);
         },
         scrollTo: (top) => {
           releaseAnchor();
@@ -887,11 +960,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const partsPage = (path: string, ast: Document, buffer: Buffer): PartsPage | null => (reading ? null : { path, ast, bytes: buffer.bytes });
   // A part read another way is set again where the reader is, in every view of its file.
   const offPartChoice = onPartChoice((path) => {
-    if (store?.snapshot().path === path && !reading && shown?.render) rerenderFromBuffer(currentPosition(scroller, shown.blocks, path, viewMode));
+    if (store?.snapshot().path === path && !reading && shown?.render) rerenderFromBuffer(placeNow(path, viewMode));
   });
   // Colour anyway, or plain text again (the plain-text tier): the page is set again where the reader is.
   const offColourChoice = onColourChoice((path) => {
-    if (store?.snapshot().path === path && !reading && shown?.render) rerenderFromBuffer(currentPosition(scroller, shown.blocks, path, viewMode));
+    if (store?.snapshot().path === path && !reading && shown?.render) rerenderFromBuffer(placeNow(path, viewMode));
   });
   // A data tree drawn in part: Draw from here sets it again from that point, at its top; Go on in Source lands on the line.
   const offTreeWays = installTreeWays(doc, {
@@ -1102,7 +1175,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       mountThrough(byteOffset);
       // Block positions must be measured with the article laid out, not from whatever a hidden pass saw.
       snap(doc);
-      restoreTo(shown.blocks, {
+      putBack({
         path,
         byteOffset,
         fraction,
@@ -1115,7 +1188,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const path = openPathNow();
     if (!shown || !path) return;
     if (derived && !pageHidden()) shown.blocks = derived.blocks();
-    const pos = currentPosition(scroller, shown.blocks, path, 'rendered');
+    const pos = placeNow(path, 'rendered');
     const exact = exactPlaceOf(pos, path);
     caretKept = exact !== null;
     // A byte the open landed on, the page not moved since: Source puts the caret on that byte's line, whatever line the
@@ -1281,7 +1354,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     await showRendered(byteOffset, fraction);
     const now = open.snapshot();
     swapPlace = shown && store === open && viewMode === 'rendered'
-      ? { path: now.path, version: now.version, exact: byteOffset, landed: currentPosition(scroller, shown.blocks, now.path, 'rendered') }
+      ? { path: now.path, version: now.version, exact: byteOffset, landed: placeNow(now.path, 'rendered') }
       : null;
   }
 
@@ -1373,7 +1446,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const { path, buffer } = store.snapshot();
     const byteOffset =
       viewMode === 'rendered' && shown
-        ? currentPosition(scroller, shown.blocks, path, 'rendered').byteOffset
+        ? placeNow(path, 'rendered').byteOffset
         : lastReadingByteOffset;
     return { mode: viewMode, bufferHash: contentHash(buffer.bytes), byteOffset };
   }
@@ -1451,7 +1524,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       endResizeHold(from);
       return;
     }
-    const pos = from?.path === path ? from : currentPosition(scroller, shown.blocks, path, 'rendered');
+    const pos = from?.path === path ? from : placeSeen(path);
     if (typeset) {
       typeset.relayout(reason);
       await typeset.ready;
@@ -1464,15 +1537,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // A landing asked for during the burst (an open at a place, a jump) is newer than the place read before it: it stands.
     if (anchor !== null) holdAnchor();
     else if (reason === 'resize') await holdPosition({ ...pos, path, mode: 'rendered' });
-    else restoreTo(shown.blocks, { ...pos, path, mode: 'rendered' });
+    else putBack({ ...pos, path, mode: 'rendered' });
   }
 
   /** A user theme was applied (theme/user-theme.ts): the typesetter sets every paragraph again. */
   async function relayoutForTheme(): Promise<void> {
     const set = typeset;
     const openPath = openPathNow();
-    const blocks = shown?.blocks ?? null;
-    if (!set || !openPath || !blocks) return;
+    if (!set || !openPath || !shown) return;
     // Source is showing: the hidden page is not set again for a theme, it is set whole when Rendered next shows.
     if (viewMode === 'source') {
       markStale();
@@ -1480,14 +1552,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     // The offset is read with the place and put back with it: what sits above the article (a notice that
     // comes or goes while the page is set) is not the reader's place, and the page leaves it where it was.
+    // The place is read from the blocks as last seen: the new face's rules are in, and the page read now would be set in it.
     const offset = contentOffset();
-    const pos = positionOf(scroller, blocks, openPath, 'rendered', offset);
+    const pos = positionOf(scroller, mounted.seen() ?? blockList(), openPath, 'rendered', offset);
     set.relayout('theme');
     await set.ready;
     if (!shown || openPathNow() !== openPath || viewMode !== 'rendered') return;
-    // Put back on the page as the new face set it: the list read before the relayout has the old heights.
-    shown.blocks = blocksOf(doc);
-    restoreTo(shown.blocks, { ...pos, path: openPath, mode: 'rendered' }, offset);
+    // Put back on the page as the new face set it.
+    refreshList(doc);
+    putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
   /**
@@ -1521,46 +1594,19 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     lastSnapAt = performance.now();
     snapToGrid(article, parseFloat(getComputedStyle(article).lineHeight), from ? { from } : undefined);
-    if (shown) shown.blocks = blocksOf(article);
+    refreshList(article);
     holdAnchor();
   }
 
   /**
-   * The grid pass for blocks that changed height by themselves, a highlight batch's: the blocks alone, and the
-   * block list rebuilt, not the layout of every block of the article.
+   * The grid pass for blocks that changed height by themselves, a highlight batch's: the blocks alone, not the layout
+   * of every block of the article.
    */
   function snapChanged(article: HTMLElement, changed: readonly HTMLElement[]): void {
     if (pageHidden()) return;
     holdingScroll(() => snapBlocks(article, parseFloat(getComputedStyle(article).lineHeight), changed));
-    if (shown) shown.blocks = updatedBlocks(article, shown.blocks, changed);
+    refreshList(article);
     holdAnchor();
-  }
-
-  /**
-   * A height change still on its way to this view (a grid pass asked for, an island's resize, a colour report waiting for
-   * its frame) is not in a patched list, nor is a chunk a mount is still adding: build whole then.
-   */
-  function changesPending(): boolean {
-    return (mount !== null && !mount.isComplete()) || snapTimer !== 0 || snapFrame !== 0 || (changedBlocks !== null && changedBlocks.size > 0) || colourReportsWaiting();
-  }
-
-  /**
-   * The block list after `changed` blocks changed height: read again only where they are, the rest moved by what they
-   * moved. A reading, a derived view, or a list that does not fit is built whole.
-   */
-  function updatedBlocks(article: HTMLElement, before: BlockList, changed: readonly HTMLElement[]): BlockList {
-    const whole = (): BlockList => {
-      blockListStats.whole += 1;
-      return blocksOf(article);
-    };
-    if (derived || reading || before.length === 0 || changesPending()) return whole();
-    const tops = topLevelOf(article, changed);
-    if (tops.length === 0) return whole();
-    const patched = updateBlocks(article, before, tops, shown?.nodeMap ?? new Map());
-    if (patched === null) return whole();
-    blockListStats.patched += 1;
-    blockListStats.verify?.(patched, article, shown?.nodeMap ?? new Map());
-    return patched;
   }
 
   /**
@@ -1587,7 +1633,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       aborted: () => generation !== wholeGeneration || mount !== current || pageHidden(),
     });
     if (generation !== wholeGeneration || mount !== current || pageHidden()) return;
-    if (shown) shown.blocks = blocksOf(article);
+    refreshList(article);
     holdAnchor();
   }
 
@@ -1638,11 +1684,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     for (const type of READER_INPUT) window.removeEventListener(type, onReaderInput, { capture: true });
   }
 
-  /** The innermost block whose node's byte range contains `at`, else the last one starting before it. */
+  /**
+   * The innermost block whose node's byte range contains `at`, else the last one starting before it: among the blocks the
+   * geometry table finds around `at` (the whole list where it has none to give).
+   */
   function blockContaining(open: OpenDocument, at: number): BlockList[number] | undefined {
     let before: BlockList[number] | undefined;
     let containing: BlockList[number] | undefined;
-    for (const block of open.blocks) {
+    for (const block of mounted.nearByte(at) ?? (open === shown ? blockList() : open.blocks)) {
       if (block.start > at) break;
       before = block;
       const node = nodeFor(open.nodeMap, block.el);
@@ -1655,14 +1704,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const openPath = openPathNow();
     if (!shown || !openPath || viewMode !== 'rendered') return;
     if (heldPosition !== null && heldPosition.path === openPath) {
-      restoreTo(shown.blocks, heldPosition);
+      putBack(heldPosition);
       return;
     }
     if (anchor === null) return;
     // A stored place names the block its fraction was read in, by the lookup `restoreTo` makes: not the innermost
     // block containing it, which can be another block starting at the same byte (a list and its first item).
     if (anchorFraction > 0) {
-      restoreTo(shown.blocks, { path: openPath, byteOffset: anchor, fraction: anchorFraction, mode: 'rendered' });
+      putBack({ path: openPath, byteOffset: anchor, fraction: anchorFraction, mode: 'rendered' });
       return;
     }
     const block = blockContaining(shown, anchor);
@@ -1672,7 +1721,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const code = anchor > block.start ? codeBlock(block.start) : null;
     let line = -1;
     if (code) while (line + 1 < code.starts.length && code.starts[line + 1]! <= anchor) line++;
-    restoreTo(shown.blocks, {
+    putBack({
       path: openPath,
       byteOffset: block.start,
       fraction: code && line > 0 ? codeLineFraction(code.code, line, code.starts.length) : 0,
@@ -1688,7 +1737,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function holdPosition(position: HeldPosition): Promise<void> {
     mountThrough(position.byteOffset);
     if (!shown) return Promise.resolve();
-    restoreTo(shown.blocks, position);
+    putBack(position);
     listenForReaderScroll();
     anchor = null;
     heldPosition = position;
@@ -1711,13 +1760,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /** `from`: hold the first block that starts at or after `at`, not the block `at` is in (a spanning edit). */
   function landOn(at: Landing | undefined, opts?: { from?: boolean }): void {
     if (at === undefined) return;
+    landings += 1;
     const byte = byteOfLanding(at);
     mountThrough(byte);
     listenForReaderScroll();
     // A landing is the newest place asked for: a place held from before it (the launch's, a resize's) gives way.
     releaseResizeHold();
     heldPosition = null;
-    anchor = (opts?.from ? shown?.blocks.find((block) => block.start >= byte)?.start : undefined) ?? byte;
+    anchor = (opts?.from ? (mounted.nearByte(byte) ?? blockList()).find((block) => block.start >= byte)?.start : undefined) ?? byte;
     const path = openPathNow();
     landedAt = typeof at === 'number' && path ? { path, byte, top: scroller.scrollTop } : null;
     anchorFraction = typeof at === 'number' || anchor !== byte ? 0 : at.fraction;
@@ -1874,7 +1924,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         // A place a repaint or a relayout holds is the reader's: the page under it is still being set, and a place read
         // off it now (a chunk mounted above, a pass not yet put back) would be held in its stead.
         const held = heldPosition !== null && heldPosition !== resizeHold && heldPosition.path === path ? heldPosition : null;
-        before = held ?? exactly(currentPosition(scroller, shown.blocks, path, 'rendered'));
+        // Read as the table last saw the page: the new width is laid out already, and the reader saw the old one.
+        before = held ?? exactly(placeSeen(path));
         if (scroller !== document.documentElement) holdThroughResize(before);
       }
       clearTimeout(pending);
@@ -1926,7 +1977,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       // A landing or a hold in force was put back by the pass (`holdAnchor`): the place read at the burst's start is older.
       if (anchor !== null || heldPosition !== null) return;
       if (position && shown && position.path === openPathNow() && viewMode === 'rendered') {
-        restoreTo(shown.blocks, position);
+        putBack(position);
       }
     }
     resizeObserver.observe(article);
@@ -2194,7 +2245,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     typeset?.adopt(added);
     afterRender();
     trust.showNotices(removed, blockedImagesFrom(removed), { path: file, buffer: snapshot.buffer, pane: paneOf(doc) });
-    shown.blocks = builtList(doc, buildBlocks(doc, nodeMap));
+    refreshList(doc);
     if (from !== null) {
       // Under the change the grid is what it was, off by what the change added or removed. Near the end of the
       // page that is a few blocks, set now; in the middle of a long one it is every block below, set at idle.
@@ -2357,7 +2408,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // A block open in place: the reader's place is read with it on the page, as the reader sees it, and
     // it closes just before the page is set again, putting back any text the store does not have.
     const editing = blockEdit !== null && setsPage(before, snapshot, change) ? blockEdit : null;
-    if (editing && shown) shown.blocks = blocksOf(doc);
+    if (editing) refreshList(doc);
     switch (change.kind) {
       case 'open':
       case 'close':
@@ -2410,7 +2461,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const read =
       change.kind === 'reload' && reloadAt !== null
         ? reloadAt
-        : sourcePosition(before.path) ?? currentPosition(scroller, shown.blocks, before.path, 'rendered');
+        : sourcePosition(before.path) ?? placeNow(before.path, 'rendered');
     // The place was read in the bytes before the change; the page is set in the bytes after it.
     const position = { ...read, byteOffset: mapThroughTransition(change, read.byteOffset) };
     // A held anchor is mapped through a splice. A reload is not a splice: its place is the watcher's,
@@ -2550,7 +2601,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (resizeObserver === null) keepOnGrid(doc);
     if (at !== undefined && typeof at !== 'number') {
       mountThrough(at.byteOffset);
-      restoreTo(shown.blocks, {
+      putBack({
         path: file,
         byteOffset: at.byteOffset,
         fraction: at.fraction,
@@ -2634,7 +2685,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (resizeObserver === null) keepOnGrid(doc);
     if (at !== undefined && typeof at !== 'number' && shown && store) {
       mountThrough(at.byteOffset);
-      restoreTo(shown.blocks, { path: store.snapshot().path, byteOffset: at.byteOffset, fraction: at.fraction, mode: 'rendered' });
+      restoreTo(blockList(), { path: store.snapshot().path, byteOffset: at.byteOffset, fraction: at.fraction, mode: 'rendered' });
     }
   }
 
@@ -2723,7 +2774,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /**
    * Appends, now, every block up to the one holding `byte` and the screens below it, then puts what
-   * was appended on the grid and in the block list, so a position can be restored there at once.
+   * was appended on the grid (and in a reading's block list), so a position can be restored there at once.
    */
   function mountThrough(byte: number): void {
     if (derived) {
@@ -2734,11 +2785,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (mounted.mountThrough(byte)) snapPending(doc);
     if (rowsView?.windowed()) {
       rowsView.ensureThrough(byte);
-      if (shown && !pageHidden()) shown.blocks = blocksOf(doc);
+      if (!pageHidden()) refreshList(doc);
     }
     if (linesView) {
       linesView.ensureThrough(byte);
-      if (shown && !pageHidden()) shown.blocks = blocksOf(doc);
+      if (!pageHidden()) refreshList(doc);
     }
   }
 
@@ -2873,6 +2924,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     pageStale = false;
     store = next;
     follow(next);
+    const asked = landings;
     const landing = opts?.at === undefined ? undefined : byteOfLanding(opts.at);
     // An open with no place to land on (a file never read before) starts at its top, not at the offset the last document was left at.
     if (landing === undefined) scroller.scrollTop = 0;
@@ -2957,7 +3009,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // The grid pass also builds the block list the reading position is read from.
     if (opts?.sliced) await yieldToEventLoop();
     keepOnGrid(doc);
-    landOn(opts?.at);
+    // A link followed on the page while it was made (its first screens are in before the awaits above) is newer than the
+    // place the open was asked to land on, a stored one or its own: the open's landing gives way to it.
+    if (landings === asked) landOn(opts?.at);
     const evidence = deps.measure.renderEvidence(doc);
     await shell.mark('render', Date.now(), `blocks=${evidence.blocks} chars=${evidence.chars} heading=${evidence.heading}`);
     return evidence;
@@ -2974,7 +3028,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function rebindScroller(next: HTMLElement, given?: ReadingPosition): void {
     const path = openPathNow();
     const before =
-      given ?? (shown && path && viewMode === 'rendered' ? currentPosition(seen, shown.blocks, path, 'rendered') : null);
+      given ?? (shown && path && viewMode === 'rendered' ? placeSeen(path) : null);
     if (next !== scroller) {
       scrollTarget(scroller).removeEventListener('scroll', onScrollerScroll);
       scroller = next;
@@ -3013,7 +3067,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     repaint() {
       const snapshot = store?.snapshot();
       if (!snapshot || !shown) return;
-      repaint(snapshot, sourcePosition(snapshot.path) ?? currentPosition(scroller, shown.blocks, snapshot.path, 'rendered'), null, false, 'the bytes are unchanged');
+      repaint(snapshot, sourcePosition(snapshot.path) ?? placeNow(snapshot.path, 'rendered'), null, false, 'the bytes are unchanged');
     },
     settled: () => settledPage,
     expectReloadAt(p) {
@@ -3037,10 +3091,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       lastReadingFraction = p.fraction;
       mountThrough(p.byteOffset);
       // From the blocks the geometry table finds around the byte, just mounted if they were not.
-      if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? shown.blocks, p);
+      if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p);
     },
     landOn,
     mountThrough,
+    textChanged() {
+      for (const cb of [...textListeners]) cb();
+    },
     onTextChange(cb) {
       textListeners.add(cb);
       return () => void textListeners.delete(cb);
@@ -3081,12 +3138,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     holdPlace(change) {
       const path = openPathNow();
       if (!shown || !path || viewMode !== 'rendered' || doc.hidden) return change();
-      // The block list as the page is now, not as the last grid pass left it: what the reader sees is what they hold.
-      shown.blocks = blocksOf(doc);
-      const place = currentPosition(scroller, shown.blocks, path, 'rendered');
+      // The page as it is now, not as the last grid pass left it: what the reader sees is what they hold.
+      const place = placeNow(path, 'rendered');
       change();
-      shown.blocks = blocksOf(doc);
-      restoreTo(shown.blocks, place);
+      refreshList(doc);
+      putBack(place);
     },
     followGrowth(el, by) {
       if (by === 0 || viewMode !== 'rendered' || doc.hidden || !el.isConnected) return;
@@ -3131,7 +3187,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       startTypeset(doc);
     },
     document: () => shown,
-    blocks: () => shown?.blocks ?? [],
+    blocks: blockList,
     mountedSet: () => mounted,
     sourceHarness,
     debugCounts: () => ({ typesetters: liveTypesetters.size, resizeObservers: liveResizeObservers }),

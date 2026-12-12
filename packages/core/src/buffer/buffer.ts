@@ -97,16 +97,9 @@ export function foldText(like: Buffer, text: string): { range: Source; replaceme
   const { text: old, offsets } = sourceTextOf(like);
   const oldLength = old.length - skip;
   const limit = Math.min(oldLength, text.length);
-  let prefix = 0;
-  while (prefix < limit && old.charCodeAt(skip + prefix) === text.charCodeAt(prefix)) prefix++;
+  let prefix = commonPrefix(old, skip, text, limit);
   if (prefix === oldLength && prefix === text.length) return null;
-  let suffix = 0;
-  while (
-    suffix < limit - prefix &&
-    old.charCodeAt(old.length - 1 - suffix) === text.charCodeAt(text.length - 1 - suffix)
-  ) {
-    suffix++;
-  }
+  let suffix = commonSuffix(old, text, limit - prefix);
   // Never cut a surrogate pair or a CRLF, in the editor's text or the file's: the edit widens to take the whole.
   const cuts = (s: string, at: number): boolean =>
     at > 0 &&
@@ -123,6 +116,37 @@ export function foldText(like: Buffer, text: string): { range: Source; replaceme
   if (sameBytes(like.bytes, start, end, replacement)) return null;
   return { range: { file: like.path, start, end }, replacement };
 }
+
+/** How many units at `a[aFrom..]` and `b[0..]` agree, up to `limit`: native compares of a chunk, then unit by unit in the chunk that differs. */
+function commonPrefix(a: string, aFrom: number, b: string, limit: number): number {
+  let n = 0;
+  while (n < limit) {
+    const step = Math.min(CHUNK, limit - n);
+    if (!a.startsWith(b.slice(n, n + step), aFrom + n)) {
+      while (n < limit && a.charCodeAt(aFrom + n) === b.charCodeAt(n)) n++;
+      return n;
+    }
+    n += step;
+  }
+  return n;
+}
+
+/** How many units at the ends of `a` and `b` agree, up to `limit`, the same way. */
+function commonSuffix(a: string, b: string, limit: number): number {
+  let n = 0;
+  while (n < limit) {
+    const step = Math.min(CHUNK, limit - n);
+    if (!a.endsWith(b.slice(b.length - n - step, b.length - n), a.length - n)) {
+      while (n < limit && a.charCodeAt(a.length - 1 - n) === b.charCodeAt(b.length - 1 - n)) n++;
+      return n;
+    }
+    n += step;
+  }
+  return n;
+}
+
+/** Units compared by one native call; a differing chunk is then walked, so a miss costs the chunk. */
+const CHUNK = 2048;
 
 function sameBytes(bytes: Uint8Array, start: number, end: number, replacement: Uint8Array): boolean {
   if (end - start !== replacement.length) return false;
