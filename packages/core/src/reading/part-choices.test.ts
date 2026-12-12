@@ -203,3 +203,28 @@ test('paths kept with backslashes by an earlier build read as slashed paths: par
   assert.deepEqual(loaded.colour, ['C:/n/a.md']);
   assert.deepEqual(loaded.encodings, { 'C:/n/b.txt': 'macintosh' });
 });
+
+test('a damaged file whose copy is refused is left as it is, and is not called a newer one', async () => {
+  const { io, written } = memoryIo({ '/data/readings.json': '{"version":1,"parts":{' });
+  const refusing = { ...io, writeFileAtomic: async () => Promise.reject(new Error('refused')) };
+  const file = await PartChoicesFile.open(refusing);
+  assert.equal(file.readOnly, true);
+  assert.equal(file.unreadable, true);
+  await file.write({ '/a.md': { 'k\u00000': 'table' } });
+  assert.equal(written.size, 0);
+});
+
+test('a file that could not be read is unreadable, a newer one is not', async () => {
+  const err = Object.assign(new Error('denied'), { code: 'io' });
+  const unreadable = await PartChoicesFile.open(memoryIo({ '/data/readings.json': err }).io);
+  assert.equal(unreadable.unreadable, true);
+  const newer = await PartChoicesFile.open(memoryIo({ '/data/readings.json': JSON.stringify({ version: PART_CHOICES_FILE_VERSION + 1, parts: {} }) }).io);
+  assert.equal(newer.readOnly, true);
+  assert.equal(newer.unreadable, false);
+});
+
+test('a refused write of readings.json does not throw', async () => {
+  const { io } = memoryIo();
+  const file = await PartChoicesFile.open({ ...io, writeFileAtomic: async () => Promise.reject(new Error('refused')) });
+  await file.write({ '/a.md': { 'k\u00000': 'table' } });
+});

@@ -1,5 +1,6 @@
 // positions.json lifecycle: debounced atomic writes and restore on open.
 
+import { setAsideAndRestart, writeStateFile } from './state-file.ts';
 import type { ReadingPosition } from '../contracts/position.ts';
 import {
   POSITIONS_FILE_VERSION,
@@ -7,7 +8,6 @@ import {
   emptyPositionsEnvelope,
   isNotFound,
   parsePositionsFile,
-  quarantinePathFor,
   readingPositionFromStored,
   serializePositionsFile,
   upsertStoredPosition,
@@ -49,10 +49,8 @@ export class PositionPersistence {
     }
     const loaded = parsePositionsFile(bytes);
     if (loaded.kind === 'quarantined') {
-      const bad = quarantinePathFor(filePath);
-      await io.writeFileAtomic(bad, loaded.quarantineBytes);
-      await io.writeFileAtomic(filePath, serializePositionsFile(loaded.envelope));
-      return new PositionPersistence(io, { envelope: loaded.envelope, readOnly: false });
+      const kept = await setAsideAndRestart(io, filePath, loaded.quarantineBytes, serializePositionsFile(loaded.envelope), 'positions.json');
+      return new PositionPersistence(io, { envelope: loaded.envelope, readOnly: !kept });
     }
     const newerVersion = loaded.envelope.version > POSITIONS_FILE_VERSION;
     return new PositionPersistence(io, { envelope: loaded.envelope, readOnly: newerVersion });
@@ -82,8 +80,8 @@ export class PositionPersistence {
     if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = undefined;
-      // No caller to tell: a write refused (the file changed under it) or failed is said, not thrown into the page.
-      this.flush().catch((e: unknown) => console.warn(`marxy: positions.json was not written: ${e instanceof Error ? e.message : String(e)}`));
+      // No caller to tell: a write refused is said once by the shared writer and tried again at the next change and on close.
+      void this.flush();
     }, POSITIONS_DEBOUNCE_MS);
   }
 
@@ -94,7 +92,7 @@ export class PositionPersistence {
       this.timer = undefined;
     }
     const filePath = await this.path;
-    await this.io.writeFileAtomic(filePath, serializePositionsFile(this.envelope));
+    await writeStateFile(this.io, filePath, serializePositionsFile(this.envelope), 'positions.json');
   }
 
   async close(): Promise<void> {
