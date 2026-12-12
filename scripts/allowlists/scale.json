@@ -198,9 +198,6 @@
     "apps/desktop/src/settings/settings.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/shell/memory.ts": {
-      "queue-in-loop": 1
-    },
     "apps/desktop/src/source/editorconfig.ts": {
       "dynamic-regexp": 1,
       "line-split": 1
@@ -280,9 +277,6 @@
     },
     "apps/desktop/src/viewers/archive-rows.ts": {
       "spread-call": 1
-    },
-    "apps/desktop/src/viewers/book.ts": {
-      "layout-in-loop": 1
     },
     "apps/desktop/src/viewers/card.ts": {
       "spread-call": 1
@@ -478,24 +472,10 @@
     "packages/theme/src/look-state.ts": {
       "line-split": 1
     },
-    "packages/typeset/src/apply.ts": {
-      "layout-in-loop": 1,
-      "queue-in-loop": 1
-    },
-    "packages/typeset/src/grid.ts": {
-      "query-in-loop": 1
-    },
-    "packages/typeset/src/hang.ts": {
-      "query-in-loop": 1
-    },
     "packages/typeset/src/index.ts": {
-      "layout-in-loop": 2,
-      "query-in-loop": 3,
+      "query-in-loop": 1,
       "queue-in-loop": 1,
       "spread-call": 1
-    },
-    "packages/typeset/src/measure.ts": {
-      "layout-in-loop": 1
     }
   }
 }

@@ -152,6 +152,7 @@ export function measureTokens(tokens: readonly Token[], fonts: FontSizes): Measu
     for (const segment of t.segments) {
       range.setStart(segment.node, segment.start);
       range.setEnd(segment.node, segment.end);
+      // scale: reads only, no write between them; the text nodes of one unbreakable piece
       for (const rect of range.getClientRects()) width += rect.width;
     }
     return { kind: 'piece', width };
