@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 11, 23:30 PT. Week of 2026-12-04.
+Updated Dec 12, 00:00 PT. Week of 2026-12-04.
 
 ## Last runs
-- night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
-- day: day-20261211-0849: queue 0 unstarted, ready rows 8, hunt yield 0 (none run), stopped: carry-over done, owner at the machine (light-only boo... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-day.md))
-- now: now-20261211-0256: boost now run (owner at the machine, light only), stopped: owner's 10:00 end, all builders reported (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-now.md))
-- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
-- plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
+- night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
+- day: day-20261211-0849: queue 0 unstarted, ready rows 8, hunt yield 0 (none run), stopped: carry-over done, owner at the machine (light-only boo... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-day.md))
+- now: now-20261211-0256: boost now run (owner at the machine, light only), stopped: owner's 10:00 end, all builders reported (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-now.md))
+- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
+- plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
 ## Asks
 none
@@ -26,6 +26,8 @@ none
 - 12 Spike: git on a repository Marxy did not make, without running anythi... (S): merged #895
 
 ## Changelog
+**2026-12-12**
+- #914 docs(work): bug hunt 08: 69 findings, 25 rows
 **2026-12-11**
 - #919 test(browser): links and undo-endings pass on hosted Windows
 - #921 test(browser): three hosted-Windows reds, log, long-line and block-cache
@@ -114,11 +116,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 42h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 15h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 3h ago
+- last usage reading: 4h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
