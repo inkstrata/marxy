@@ -25,7 +25,7 @@ import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { isArchiveEntry } from './entries.ts';
-import { createOpenState, gate, type OpenCtx } from './open-state.ts';
+import { createOpenState, gate, TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { createKind } from './open-kind.ts';
 import { createStores } from './open-store.ts';
 import { createSaving } from './open-save.ts';
@@ -207,10 +207,13 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   c.open = { openReplacing: (...args) => openReplacing(...args) };
   c.boot = createBoot(c);
 
-  async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true): Promise<void> {
+  async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true, answered = false): Promise<void> {
     if (s.closed) return;
     s.gaveUp = false;
     s.keepLeaving = keep;
+    // What the document on screen holds now: the entry's ask (or its Discard) covered exactly this; typing after it is new.
+    s.answered = answered;
+    s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, unfolded: c.save.hasUnfoldedSource() } : null;
     const openPath = currentPath();
     // A scratch document asked for again, with no bytes to open it from: it is already here, and nothing
     // else could say what it was (there is no file to read back).
@@ -252,6 +255,19 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       chunks.release();
       // The pane was closed under the open: nothing is shown, written or torn down for a page that is gone.
       if (s.closed) return;
+      // Typed in while this was read: nothing was replaced, and the typing is kept. The reader is asked as an open over
+      // unsaved edits asks; the answer opens `file` again, without asking twice.
+      if (e instanceof TypedDuringOpen) {
+        if (s.claimedOpen && s.claimedOpen !== s.current) c.store.release(s.claimedOpen);
+        s.claimedOpen = null;
+        const goOn = (): Promise<void> => serially(() => openReplacing(file, at, scratch, again, keep, true));
+        // Nothing would be lost (the document shows in another pane too): it goes on.
+        if (!confirmLeaveDocument(view, () => void goOn())) {
+          return openReplacing(file, at, scratch, again, keep, true);
+        }
+        s.gaveUp = true;
+        return;
+      }
       // Nothing of the last document may outlive the page that showed it.
       if (s.claimedOpen && s.claimedOpen !== s.current) c.store.release(s.claimedOpen);
       s.claimedOpen = null;
