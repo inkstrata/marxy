@@ -12,7 +12,8 @@ import {
   type Inline,
   type Node,
 } from '@marxy/core';
-import { fragmentId, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import { fragmentIdCandidates, fragmentLanding, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { readingPage } from '../parts/reading-parts.ts';
@@ -386,11 +387,16 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     appHandle()?.panes().panes.find((pane) => pane.article === record.target.article)?.view.scroller ?? record.target.scroller;
 
   /** Scroll the heading with `id` to the reading line of `record`'s pane; false when it is not on the page (yet). */
-  const scrollToFragment = (record: PaneRecord, id: string): boolean => {
+  const scrollToFragment = (record: PaneRecord, fragment: string): boolean => {
     const { article } = record.target;
     const scroller = scrollerOf(record);
-    if (!id || !record.target.store()) return true;
-    const target = article.querySelector(`#${CSS.escape(id)}`);
+    const ids = fragmentIdCandidates(fragment);
+    if (ids.length === 0 || !record.target.store()) return true;
+    let target: Element | null = null;
+    for (const id of ids) {
+      target = article.querySelector(`#${CSS.escape(id)}`); // scale: at most four candidate ids for one fragment
+      if (target) break;
+    }
     if (!(target instanceof HTMLElement)) return false;
     exposeAt(target);
     const top = target.getBoundingClientRect().top + scroller.scrollTop - readingLine(scroller.clientHeight);
@@ -398,11 +404,13 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return true;
   };
 
-  /** The byte where the heading with `id` starts, from the parsed document, mounted or not. */
-  const headingByte = (record: PaneRecord, id: string): number | undefined => {
+  /** Where the fragment lands in the parsed document, mounted or not: a cited line (`L12`) or a heading. */
+  const fragmentTarget = (record: PaneRecord, fragment: string): ReturnType<typeof fragmentLanding> => {
     const snap = record.target.store()?.snapshot();
-    if (!id || !snap) return undefined;
-    return headingStartsById(snap.ast).get(id);
+    if (!snap) return undefined;
+    const bytes = snap.buffer.bytes;
+    const lineByte = (line: number): number => byteOfLine(bytes, Math.min(line, lineCount(bytes))) ?? 0;
+    return fragmentLanding(headingStartsById(snap.ast), fragment, lineByte);
   };
 
   /**
@@ -411,17 +419,18 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
    * moves. Another id is scrolled to if it is on the page; an id with nothing to land on does nothing.
    */
   const landFragment = (record: PaneRecord, fragment: string): void => {
-    const id = fragmentId(fragment);
     // A heading is landed on by the view, as an open lands on a place: held while the page is set around it, and newer
     // than a place the view was still putting back (an open landing on its stored place when the link was followed).
-    const byte = headingByte(record, id);
-    if (byte !== undefined) {
-      const el = record.target.article.querySelector(`#${CSS.escape(id)}`);
-      if (el instanceof HTMLElement) exposeAt(el);
-      record.target.landOn(byte);
+    const hit = fragmentTarget(record, fragment);
+    if (hit !== undefined) {
+      if (hit.kind === 'heading') {
+        const el = record.target.article.querySelector(`#${CSS.escape(hit.id)}`);
+        if (el instanceof HTMLElement) exposeAt(el);
+      }
+      record.target.landOn(hit.start);
       return;
     }
-    scrollToFragment(record, id);
+    scrollToFragment(record, fragment);
   };
 
   /** Nothing the reader clicked in the last document names anything in the next one (or in none). */

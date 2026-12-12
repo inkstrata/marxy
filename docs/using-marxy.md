@@ -101,7 +101,7 @@ tables, links, noted parts, unsaved changes, odd characters, or a find. Esc ends
 
 **The pointer**: a click selects the block under it, Shift+click grows a run, a drag selects text with
 its byte range. A link click follows it: an anchor lands on its heading (named as GitHub names it, accents,
-digits and all, percent-encoded or not), `http`, `https` and `mailto` open
+digits and all, percent-encoded or not, in the case written or lowercased, with or without GitHub's `user-content-` prefix; `#L12`, `#L12-20` and `#L12-L20` land on that line), `http`, `https` and `mailto` open
 in the system browser, a relative link to a Markdown or text file opens in Marxy (Mod+click in the other
 pane); other schemes are refused.
 
