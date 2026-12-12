@@ -1232,3 +1232,26 @@ test('scale: the snapshot carries the record of its bytes, made once per version
   await store.rename('/repo/m.md');
   assert.equal(store.snapshot().scale.bytes, after.bytes);
 });
+
+test('undo and redo put back the exact bytes after a delete that joined two stray bytes into one character', async () => {
+  const original = new Uint8Array([0x61, 0xc3, 0x78, 0xa9, 0x62, 0x0a]);
+  const store = openDocumentStore(recordingIo(), '/repo/odd.txt', original);
+  const at = (start: number, end: number) => ({ file: '/repo/odd.txt', start, end });
+  await store.apply({ range: at(6, 6), replacement: 'Q', label: 'older' });
+  const afterOlder = Uint8Array.from(store.snapshot().buffer.bytes);
+  // Deleting the x leaves C3 A9: one character, so the delete's own range now ends inside it when undone.
+  await store.apply({ range: at(2, 3), replacement: '', label: 'delete x' });
+  const fused = Uint8Array.from(store.snapshot().buffer.bytes);
+  assert.deepEqual([...fused], [0x61, 0xc3, 0xa9, 0x62, 0x0a, 0x51]);
+  assert.equal(await store.undo(), true);
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...afterOlder]);
+  assert.equal(await store.redo(), true);
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...fused]);
+  assert.equal(await store.undo(), true);
+  assert.equal(await store.undo(), true, 'the older edit is not stuck behind it');
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...original]);
+  assert.equal(await store.redo(), true);
+  assert.equal(await store.redo(), true);
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...fused]);
+  assert.equal(store.snapshot().buffer.text, dec.decode(fused));
+});
