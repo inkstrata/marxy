@@ -46,5 +46,5 @@ test('a reread of a file open in both panes leaves each pane at its own place', 
     await untilSettled(page);
     assert.equal(await place(page, 0), left, 'the focused pane stays where it was');
     assert.equal(await place(page, 1), right, 'the other pane stays where it was');
-  });
+  }, { extra: { '/r/long.md': long } });
 });
