@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseMarkdown } from '../parse/parse.ts';
-import { authoredHeadingId, fragmentId, HeadingIdSlugger, headingIdsForDocument, headingStartsById } from './heading-ids.ts';
+import { authoredHeadingId, fragmentId, HeadingIdSlugger, headingIdsForDocument, headingForFragment, headingStartsById, lineFragment } from './heading-ids.ts';
 import { renderSafeHtml } from './pipeline.ts';
 
 test('github-slugger duplicate suffixes are -1 then -2', () => {
@@ -82,4 +82,29 @@ test('a fragment names its heading by the id the page gives it, percent-decoded 
   assert.equal(at('caf%C3%A9'), '## Café', 'a heading inside a quote, by a percent-encoded fragment without its #');
   assert.equal(at('#nowhere'), undefined);
   assert.equal(fragmentId('#100%'), '100%', 'a fragment that does not decode is read as written');
+});
+
+test('a fragment finds a heading whose id the page prefixes, or whose case differs', () => {
+  const md = '# Forms\n\n## Location\n\n## Cookie\n\n# Setup\n\n## Custom {#MyId}\n';
+  const doc = parseMarkdown(md, { file: 't.md' });
+  const starts = headingStartsById(doc);
+  const at = (fragment: string): string | undefined => {
+    const hit = headingForFragment(starts, fragment);
+    return hit === undefined ? undefined : md.slice(hit.start, md.indexOf('\n', hit.start));
+  };
+  assert.equal(at('#forms'), '# Forms');
+  assert.equal(at('#Location'), '## Location');
+  assert.equal(at('#cookie'), '## Cookie');
+  assert.equal(at('#Setup'), '# Setup');
+  assert.equal(at('#MyId'), '## Custom {#MyId}');
+  assert.equal(headingForFragment(starts, '#forms')?.id, 'user-content-forms', 'the id the page gives, for the click to find in the DOM');
+  assert.equal(at('#nowhere'), undefined);
+});
+
+test('a line fragment is L12, L12-L20 or L12-20, and L2-cache is a heading id', () => {
+  assert.equal(lineFragment('#L12'), 12);
+  assert.equal(lineFragment('L12-L20'), 12);
+  assert.equal(lineFragment('L12-20'), 12);
+  assert.equal(lineFragment('L2-cache'), undefined);
+  assert.equal(lineFragment('Later'), undefined);
 });

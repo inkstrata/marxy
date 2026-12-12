@@ -122,3 +122,28 @@ export function headingStartsById(document: Document): Map<string, number> {
   }
   return starts;
 }
+
+/**
+ * The ids a link's fragment may name, best first: as written, the form the page writes a name that would clobber a DOM
+ * name (`user-content-`), and the same two lowercased (`#Setup` for `# Setup`, whose id is `setup`).
+ */
+export function fragmentIdCandidates(fragment: string): string[] {
+  const id = fragmentId(fragment);
+  const lower = id.toLowerCase();
+  return [...new Set([id, `user-content-${id}`, lower, `user-content-${lower}`])].filter((c) => c !== '' && c !== 'user-content-');
+}
+
+/** The heading a fragment names, with the id the page gives it: the first of `fragmentIdCandidates` that `starts` has. */
+export function headingForFragment(starts: ReadonlyMap<string, number>, fragment: string): { readonly id: string; readonly start: number } | undefined {
+  for (const id of fragmentIdCandidates(fragment)) {
+    const start = starts.get(id);
+    if (start !== undefined) return { id, start };
+  }
+  return undefined;
+}
+
+/** The line a fragment cites (`L12`, `L12-L20`, `L12-20`), or undefined: `L2-cache` is a heading id, not a line. */
+export function lineFragment(fragment: string): number | undefined {
+  const m = /^L(\d+)(?:-L?\d+)?$/.exec(fragment.startsWith('#') ? fragment.slice(1) : fragment);
+  return m ? Number(m[1]) : undefined;
+}
