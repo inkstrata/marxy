@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 01:00 PT. Week of 2026-12-04.
+Updated Dec 12, 01:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -12,18 +12,20 @@ Updated Dec 12, 01:00 PT. Week of 2026-12-04.
 none
 
 ## Next up
-- 1 The tick and nightly tasks run their command: `osiris.ps1` registers... (S): merged #866
-- 2 The node budget constant and the parse's node prediction wired into t... (S): merged #878
-- 3 The rest of one parse per version: `commands/transform.ts` and `comma... (S): merged #879
-- 4 A newer open cancels the older open's parse, node map and sliced rend... (M): merged #884
-- 5 The parse worker starts in the browser build (worker bundle resolved... (S): merged #872
-- 6 One history for Back and Forward that the keys and the head's buttons... (S): merged #864
-- 7 The open path keeps to the file at hand: a repeat open of a clean, cu... (M): merged #884
-- 8 Forward and a reopened tab land at the file's kept place: every open... (M): merged #893
-- 9 Pages: a `marxy:` address opens a page of the app's own, the hue test... (M): merged #896
-- 10 Retire `[strip]`: the key, its Settings row and its notices go; *stri... (S): merged #894
-- 11 A kit's context: a kit's panel is given what it needs, not the app ha... (S): merged #899
-- 12 Spike: git on a repository Marxy did not make, without running anythi... (S): merged #895
+- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): not started
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json)
+- 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
+- 4 Files kept online are flagged and never read on rest; after 3 (S): not started
+- 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
+- 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): not started
+- 7 A file's first lines at the top of the facts column after a rest; aft... (S): not started
+- 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): not started
+- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
+- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
+- 11 History, read-only: a file's commits in Versions through the three gi... (M): not started
+- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): not started
+- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): not started
+- 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): not started
 
 ## Changelog
 **2026-12-12**
@@ -113,13 +115,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
-- windows: ok, verify failed, 43h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- main CI: in_progress, 30m ago
+- windows: ok, verify failed, 44h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 16h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 29m ago
+- last usage reading: 59m ago
 - automation this week: 3% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
