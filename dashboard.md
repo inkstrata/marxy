@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 06:30 PT. Week of 2026-12-11.
+Updated Dec 12, 07:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -117,7 +117,7 @@ none
 ## Health
 - main CI: success, 6h ago
 - windows: ok, verify failed, 2d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 55m ago, inconclusive: slept
+- macos: inconclusive (slept), 1h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
