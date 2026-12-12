@@ -165,6 +165,7 @@ test('a notes.json that is not notes and cannot be copied is not written over', 
   await mod.notesLoaded();
   mod.setNotes('/r/a.md', [note(0, 'a')]);
   await mod.flushNotes();
+  assert.ok(writes.length > 0, 'the copy was tried');
   assert.ok(writes.every((p) => p.includes('.bad-')), 'only the copy was tried');
   off();
   offWatch();

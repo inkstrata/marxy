@@ -2,8 +2,12 @@
 // `<file>.bad-<ms>` before anything is written over it, and a write the folder refuses is said once (until a write
 // lands again) and tried again the next time the module writes, never silently dropped.
 
+import { quarantinePathFor } from './storage.ts';
+
 export interface StateWriteIo {
   writeFileAtomic(path: string, bytes: Uint8Array): Promise<void>;
+  /** Create-only: the set-aside copy goes through it when the shell has it, so it never lands on something that is there. */
+  writeFileNew?(path: string, bytes: Uint8Array): Promise<void>;
 }
 
 export type StateReporter = (text: string) => void;
@@ -23,7 +27,7 @@ export function resetStateReports(): void {
   said.clear();
 }
 
-/** Says `text` once per `key` until `clearStateProblem(key)`. */
+/** Says `text` once per `key` until `clearStateProblem(key)` (which also forgets every key that starts with it). */
 export function reportStateProblem(key: string, text: string): void {
   if (said.has(key)) return;
   said.add(key);
@@ -31,19 +35,19 @@ export function reportStateProblem(key: string, text: string): void {
 }
 
 export function clearStateProblem(key: string): void {
-  said.delete(key);
+  for (const k of [...said]) if (k === key || k.startsWith(`${key}:`)) said.delete(k);
 }
 
 const reason = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-export const asidePathFor = (path: string, nowMs = Date.now()): string => `${path}.bad-${nowMs}`;
+export const asidePathFor = quarantinePathFor;
 
 /** Writes `bytes` to `path`; false (said once) when the folder refuses, true when it landed. The next call is the retry. */
 export async function writeStateFile(io: StateWriteIo, path: string, bytes: Uint8Array, name: string): Promise<boolean> {
   try {
     await io.writeFileAtomic(path, bytes);
   } catch (e) {
-    reportStateProblem(`write:${name}`, `${name} could not be saved, and the next change tries again: ${reason(e)}`);
+    reportStateProblem(`write:${name}:${reason(e)}`, `${name} could not be saved, and the next change tries again: ${reason(e)}`);
     return false;
   }
   clearStateProblem(`write:${name}`);
@@ -57,12 +61,14 @@ export async function writeStateFile(io: StateWriteIo, path: string, bytes: Uint
  */
 export async function setAsideAndRestart(io: StateWriteIo, path: string, bytes: Uint8Array, fresh: Uint8Array | null, name: string): Promise<boolean> {
   try {
-    await io.writeFileAtomic(asidePathFor(path), bytes);
+    const copy = asidePathFor(path);
+    if (io.writeFileNew) await io.writeFileNew(copy, bytes);
+    else await io.writeFileAtomic(copy, bytes);
   } catch (e) {
-    reportStateProblem(`aside:${name}`, `${name} could not be read and a copy of it could not be kept, so it is left as it is: ${reason(e)}`);
+    reportStateProblem(`aside:${name}:${reason(e)}`, `${name} could not be read and a copy of it could not be kept, so it is left as it is: ${reason(e)}`);
     return false;
   }
-  reportStateProblem(`damaged:${name}`, `${name} could not be read: the old file was kept beside it as ${name}.bad-<time>`);
+  reporter(`${name} could not be read: the old file was kept beside it as ${name}.bad-<time>`);
   if (fresh !== null) await writeStateFile(io, path, fresh, name);
   return true;
 }

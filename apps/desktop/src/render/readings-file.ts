@@ -127,8 +127,10 @@ export function keepPartChoices(shell: KeeperShell | null): ReadingsKeeper {
     dirty = false;
     const opened = await file;
     try {
-      await opened?.write(partChoicesNow(), { colour: colourChoicesNow(), alone: aloneChoicesNow(), encodings: encodingChoicesNow(), bytes: bytesChoicesNow(), source: sourceChoicesNow() });
+      const landed = await opened?.write(partChoicesNow(), { colour: colourChoicesNow(), alone: aloneChoicesNow(), encodings: encodingChoicesNow(), bytes: bytesChoicesNow(), source: sourceChoicesNow() });
+      if (landed === false) dirty = true; // refused: the close flush and the next choice try again
     } catch (error) {
+      dirty = true;
       console.warn(`marxy: readings.json could not be written: ${String(error)}`);
     }
   }

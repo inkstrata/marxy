@@ -171,7 +171,7 @@ export class PartChoicesFile {
     const loaded = parsePartChoicesFile(bytes);
     if (loaded.kind === 'quarantined') {
       const kept = await setAsideAndRestart(io, path, loaded.quarantineBytes, serializePartChoicesFile({}), PART_CHOICES_FILE_NAME);
-      return new PartChoicesFile(io, path, {}, !kept, true, NO_LISTS, !kept);
+      return new PartChoicesFile(io, path, {}, !kept, kept, NO_LISTS, !kept);
     }
     return new PartChoicesFile(io, path, loaded.parts, loaded.version > PART_CHOICES_FILE_VERSION, false, cleanLists(loaded));
   }
@@ -210,11 +210,11 @@ export class PartChoicesFile {
     return this.lists.source;
   }
 
-  /** A list not given keeps what it held. */
-  async write(parts: PartChoices, lists: Partial<ChoiceLists> = {}): Promise<void> {
-    if (this.readOnly) return;
+  /** A list not given keeps what it held. False when the folder refused the write: the caller keeps the choices to try again. */
+  async write(parts: PartChoices, lists: Partial<ChoiceLists> = {}): Promise<boolean> {
+    if (this.readOnly) return true;
     this.current = cleanPartChoices(parts);
     this.lists = cleanLists({ ...this.lists, ...lists });
-    await writeStateFile(this.io, this.path, serializePartChoicesFile(this.current, this.lists), PART_CHOICES_FILE_NAME);
+    return writeStateFile(this.io, this.path, serializePartChoicesFile(this.current, this.lists), PART_CHOICES_FILE_NAME);
   }
 }

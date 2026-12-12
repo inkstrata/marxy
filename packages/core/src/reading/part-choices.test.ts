@@ -210,6 +210,7 @@ test('a damaged file whose copy is refused is left as it is, and is not called a
   const file = await PartChoicesFile.open(refusing);
   assert.equal(file.readOnly, true);
   assert.equal(file.unreadable, true);
+  assert.equal(file.quarantined, false, 'no copy was kept, so the reader is not told one was');
   await file.write({ '/a.md': { 'k\u00000': 'table' } });
   assert.equal(written.size, 0);
 });
@@ -226,5 +227,5 @@ test('a file that could not be read is unreadable, a newer one is not', async ()
 test('a refused write of readings.json does not throw', async () => {
   const { io } = memoryIo();
   const file = await PartChoicesFile.open({ ...io, writeFileAtomic: async () => Promise.reject(new Error('refused')) });
-  await file.write({ '/a.md': { 'k\u00000': 'table' } });
+  assert.equal(await file.write({ '/a.md': { 'k\u00000': 'table' } }), false, 'a refusal is reported to the caller, which keeps the choices to try again');
 });

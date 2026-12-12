@@ -84,3 +84,28 @@ test('positions: a damaged file whose copy is refused is not written over, and a
   await p.flush();
   assert.equal(said.length, 1);
 });
+
+test('a second refusal for a different reason is said too', async () => {
+  let why = 'disk full';
+  const io = { writeFileAtomic: async () => Promise.reject(new Error(why)) };
+  await writeStateFile(io, '/data/a.json', enc('1'), 'a.json');
+  why = 'locked';
+  await writeStateFile(io, '/data/a.json', enc('2'), 'a.json');
+  assert.equal(said.length, 2);
+});
+
+test('a second damaged file in one session is said too', async () => {
+  const { io } = folder({});
+  await setAsideAndRestart(io, '/data/a.json', enc('{{'), null, 'a.json');
+  await setAsideAndRestart(io, '/data/a.json', enc('[['), null, 'a.json');
+  assert.equal(said.length, 2);
+});
+
+test('the set-aside copy uses the create-only write when the shell has one', async () => {
+  const { io } = folder({});
+  const made: string[] = [];
+  const withNew = { ...io, writeFileNew: async (p: string) => void made.push(p) };
+  await setAsideAndRestart(withNew, '/data/a.json', enc('{{'), null, 'a.json');
+  assert.equal(made.length, 1);
+  assert.ok(made[0]!.includes('.bad-'));
+});
