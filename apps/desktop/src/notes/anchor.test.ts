@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { followLines, linesOf, putNote, reanchor, type Note } from './anchor.ts';
+import { followLines, linesOf, putNote, reanchor, sameSpot, type Note } from './anchor.ts';
 import { pieceOf, piecesAsMarkdown, replyPieces } from '../tray/markdown.ts';
 
 const note = (l0: number, l1: number, key: string, text = 'n'): Note => ({ l0, l1, key, text });
@@ -42,7 +42,7 @@ test('followLines: a note follows edits by the lines added or removed, and takes
   const inside = followLines([note(1, 4, 'b')], ['a', 'b', 'c', 'd', 'e'], ['a', 'b', 'x', 'y', 'c', 'd', 'e']);
   assert.deepEqual([inside[0]!.l0, inside[0]!.l1], [1, 6], 'lines added inside a part: its end follows');
   const gone = followLines([note(2, 3, 'c')], ['a', 'b', 'c', 'd'], ['a', 'b', 'd']);
-  assert.deepEqual(gone[0], note(1, 2, 'b'), 'its line removed: on the nearest line left, with that line’s text');
+  assert.deepEqual(gone[0], note(1, 2, 'c'), 'its line removed: on the line above, keeping its own key');
   const split = followLines([note(1, 2, 'one two')], ['a', 'one two', 'z'], ['a', 'one', 'two', 'z']);
   assert.deepEqual(split[0], note(1, 3, 'one'), 'its line split: from the first half, over both');
   const fresh = followLines([note(0, 1, 'b')], null, ['a', 'b']);
@@ -80,4 +80,83 @@ test('a tray piece is the exact bytes of the part and its lines', () => {
   const bytes = new TextEncoder().encode('# A\r\n\r\npara\r\nmore\r\n');
   const p = pieceOf('/r/a.md', bytes, 7, 17);
   assert.deepEqual(p, { path: '/r/a.md', first: 3, last: 4, text: 'para\r\nmore', note: '' });
+});
+
+test('followLines: deleting two noted lines keeps both notes, each with its own key, and an undo takes them back', () => {
+  const t0 = ['# A', '', '- a', '- b', '- c', '- d', '- e'];
+  const t1 = ['# A', '', '- a', '- b', '- e'];
+  const notes = [note(3, 4, '- b', 'on b'), note(4, 5, '- c', 'on c'), note(5, 6, '- d', 'on d')];
+  const gone = followLines(notes, t0, t1);
+  assert.deepEqual(gone.map((n) => [n.l0, n.key, n.text]), [[3, '- b', 'on b'], [3, '- c', 'on c'], [3, '- d', 'on d']]);
+  assert.equal(gone.filter((n) => sameSpot(n, gone[1]!)).length, 1, 'stacked notes are not one spot');
+  assert.deepEqual(followLines(gone, t1, t0).map((n) => [n.l0, n.l1, n.key]), [[3, 4, '- b'], [4, 5, '- c'], [5, 6, '- d']], 'undo: back on their lines');
+  assert.deepEqual(followLines(gone, null, t0).map((n) => [n.l0, n.key]), [[3, '- b'], [4, '- c'], [5, '- d']], 'a reload finds them by key');
+});
+
+test('followLines: a same-length reorder moves a note with its line instead of rekeying it onto other text', () => {
+  const swapped = followLines([note(2, 3, 'b'), note(3, 4, 'c')], ['a', 'x', 'b', 'c', 'z'], ['a', 'x', 'c', 'b', 'z']);
+  assert.deepEqual(swapped.map((n) => [n.l0, n.key]), [[3, 'b'], [2, 'c']]);
+  const edited = followLines([note(1, 2, 'x')], ['a', 'x', 'b'], ['a', 'y', 'b']);
+  assert.deepEqual(edited[0], note(1, 2, 'y'), 'a line edited in place still takes its new text');
+});
+
+test('putNote: writing one of several notes stacked on a line leaves the others', () => {
+  const a = note(3, 4, 'b', 'one');
+  const b = note(3, 4, 'c', 'two');
+  const c = note(3, 4, 'd', 'three');
+  assert.deepEqual(putNote([a, b, c], { ...b, text: 'two, changed' }).map((n) => n.text).sort(), ['one', 'three', 'two, changed']);
+  assert.deepEqual(putNote([a, b, c], { ...b, text: '' }).map((n) => n.text).sort(), ['one', 'three']);
+});
+
+test('followLines fuzz: over delete, undo and reorder no note is lost, merged or rekeyed onto other text', () => {
+  let seed = 12345;
+  const rnd = (n: number): number => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed % n;
+  };
+  const runs = 3000;
+  let steps = 0;
+  let orphaned = 0;
+  for (let run = 0; run < runs; run++) {
+    const size = 4 + rnd(10);
+    const start = Array.from({ length: size }, (_, i) => `line ${i}`);
+    let text = start.slice();
+    let notes: readonly Note[] = start.flatMap((k, i) => (rnd(2) === 0 ? [note(i, i + 1, k, `n${i}`)] : []));
+    const total = notes.length;
+    const history: string[][] = [];
+    for (let step = 0; step < 6; step++) {
+      const prev = text.slice();
+      let kind = rnd(3);
+      if (kind === 1 && history.length === 0) kind = 2;
+      if (kind === 0 && text.length > 2) {
+        const at = rnd(text.length - 1);
+        text.splice(at, 1 + rnd(Math.min(3, text.length - at - 1)));
+      } else if (kind === 1) {
+        text = history.pop()!;
+      } else {
+        const i = rnd(text.length);
+        const j = rnd(text.length);
+        [text[i], text[j]] = [text[j]!, text[i]!];
+      }
+      if (kind !== 1) history.push(prev);
+      notes = followLines(notes, prev, text);
+      steps++;
+      assert.equal(notes.length, total, 'no note is lost');
+      for (const n of notes) {
+        assert.ok(n.l0 >= 0 && n.l1 > n.l0 && n.l1 <= text.length, 'in range');
+        assert.ok(/^n\d+$/.test(n.text) && n.key === `line ${n.text.slice(1)}`, 'key is its own original line, never another line');
+        if (text[n.l0] !== n.key) orphaned++;
+        else assert.equal(text[n.l0], n.key);
+      }
+      assert.equal(new Set(notes.map((n) => n.text)).size, total, 'none merged');
+    }
+    // Everything undone: each note is on its first line again.
+    while (history.length > 0) {
+      const prev = text;
+      text = history.pop()!;
+      notes = followLines(notes, prev, text);
+    }
+    for (const n of notes) assert.equal(n.l0, Number(n.text.slice(1)), 'all undone: each note back where it began');
+  }
+  assert.ok(steps === runs * 6 && orphaned > 0, 'the fuzz grew: it ran every step and met deleted lines');
 });
