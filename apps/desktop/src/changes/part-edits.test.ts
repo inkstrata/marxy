@@ -314,8 +314,8 @@ test('fuzz over generated pages: the blocks come out as the independent tree say
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     return seed % n;
   };
-  const parts = ['---', '---\ntitle: x\n---', '> q\n>\n> - x', '> q', '- a\n- b', '- a\n\n- b', '1. a\n2. b', '- [ ] t\n\n  more', '| a |\n|---|\n| 1 |', '$$\nm\n$$', '# h', '***', 'text', 'text\nmore', '```\nc\n```', '- a\n  > q\n  - b', '> - a\n>   - b', '9. n\n   - s\n     - d\n10. t\n    - u\n      - v', '- a\n  - b\n    > c\n- d', '8. a\n   > q\n   > - x\n9. b'];
-  const docs = Array.from({ length: 300 }, () => Array.from({ length: 3 + rnd(4) }, () => parts[rnd(parts.length)]!).join(rnd(3) === 0 ? '\n' : '\n\n') + '\n');
+  const parts = ['---', '---\ntitle: x\n---', '> q\n>\n> - x', '> q', '- a\n- b', '- a\n\n- b', '1. a\n2. b', '- [ ] t\n\n  more', '| a |\n|---|\n| 1 |', '$$\nm\n$$', '# h', '***', 'text', 'text\nmore', '```\nc\n```', '- a\n  > q\n  - b', '> - a\n>   - b', '9. n\n   - s\n     - d\n10. t\n    - u\n      - v', '- a\n  - b\n    > c\n- d', '8. a\n   > q\n   > - x\n9. b', '> a\n> # h\n> b\n>\n> c', '- a\n  # h\n  b', 'b\n===', '> a\n> # h\n> b', '- a\n  b\n  ===', '- a\n\n  # h\n\n  b', '> a\n>\n> b', '> - a\n>\n>   b', '> x\n===', '- a\n- # h\n- b'];
+  const docs = Array.from({ length: 500 }, () => Array.from({ length: 3 + rnd(4) }, () => parts[rnd(parts.length)]!).join(rnd(3) === 0 ? '\n' : '\n\n') + '\n');
   const { tried, changed, refusedN } = fuzzOver(docs);
   assert.ok(tried > 500 && changed > 100 && refusedN > 50, `${tried} ${changed} ${refusedN}`);
 });
@@ -331,4 +331,20 @@ test('an edit that makes the reparse take the whole file is judged on the whole 
   const rb = enc(r);
   const rd = parse(rb);
   refused(remove(rd, rb, rd.children[0]!, rd.children[0]!));
+});
+
+test('a block between two lines of a quote or an item is not taken or moved when they would join', () => {
+  const q = '> a\n> # h\n> b\n>\n> c\n';
+  const qb = enc(q);
+  const qd = parse(qb);
+  const h = (qd.children[0] as Block).children![1] as Block;
+  assert.equal(h.type, 'heading');
+  refused(remove(qd, qb, h, h));
+  const l = '- a\n  # h\n  b\nb\n===\n';
+  const lb = enc(l);
+  const ld = parse(lb);
+  const item = (ld.children[0] as Block).children![0] as Block;
+  const hh = item.children!.find((c) => c.type === 'heading') as Block | undefined;
+  assert.ok(hh, 'the item holds a heading');
+  refused(remove(ld, lb, hh!, hh!));
 });

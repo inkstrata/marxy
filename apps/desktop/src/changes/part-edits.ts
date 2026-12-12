@@ -117,18 +117,20 @@ function keepsShape(doc: Document, bytes: Uint8Array, s: Splice, at: Located, fi
   const made = reparseMarkdown(doc, bytes, out, { file: doc.path });
   // A reparse that parsed the whole file (a `---` first line read as unclosed front matter, say) can change blocks anywhere: read them all.
   if (lastReparse().kind === 'whole') return wholeShape(made, made, null) === wholeShape(doc, at.holder, { i, j, how });
-  // The ancestors on the path keep their kind (a task that stops being one, a quote that stops being one): the reparse
-  // leaves the blocks outside the spliced range alone, so these and the window below are all the edit can have changed.
+  // The ancestors on the path keep their kind and their number of blocks (a task that stops being one, a quote split in
+  // two): the reparse leaves the blocks outside the spliced range alone, so these, the holder's count and the window
+  // below are all the edit can have changed. The counts catch neighbours that join when another block follows them.
   let oldNode: Parent = doc;
   let newNode: Parent = made;
   for (const k of at.path) {
-    const was: Block | undefined = blocksOf(oldNode)[k];
-    const now: Block | undefined = blocksOf(newNode)[k];
-    if (!was || !now || kindOf(was) !== kindOf(now)) return false;
-    oldNode = was;
-    newNode = now;
+    const was = blocksOf(oldNode);
+    const now = blocksOf(newNode);
+    if (was.length !== now.length || !was[k] || !now[k] || kindOf(was[k]!) !== kindOf(now[k]!)) return false;
+    oldNode = was[k]!;
+    newNode = now[k]!;
   }
   const n = blocksOf(newNode);
+  if (n.length !== at.kids.length - (how === 'remove' ? j - i + 1 : 0)) return false;
   // The blocks the edit moves or takes are read in full, one on either side by kind and size.
   const lo = how === -1 ? i - 1 : i;
   const hi = how === 1 ? j + 1 : j;
