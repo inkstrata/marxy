@@ -76,6 +76,8 @@ export interface DocumentSnapshot {
   readonly dirty: boolean;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  /** True when the oldest changes were let go to keep history under its byte cap, so undo ends before the file's first change. */
+  readonly historyTrimmed: boolean;
   /**
    * The bytes the last `reload` replaced: what Marxy had loaded when another program rewrote the file under a
    * clean buffer. View state, held in memory only: never written, never persisted, null until a reload
@@ -242,6 +244,13 @@ export interface DocumentStore {
  */
 export const HISTORY_DEPTH = 100;
 
+/**
+ * Undo size: the bytes the history entries hold (`before` plus `after` of each) stay under this, so a few
+ * replace-alls on a big file cannot keep copies of it without limit. The oldest entries go first; the newest
+ * is always kept, however large, so the change just made can always be undone.
+ */
+export const HISTORY_BYTES = 16 * 1024 * 1024;
+
 interface State {
   readonly path: string;
   /** Never null yet: the `null` branches below are for a future `openUntitled`. */
@@ -262,6 +271,8 @@ interface State {
   /** Oldest first. Plain arrays rather than `History`: it moves its stacks before the splice succeeds. */
   readonly past: readonly Edit[];
   readonly future: readonly Edit[];
+  /** See `DocumentSnapshot.historyTrimmed`. Cleared with the history on a reload. */
+  readonly trimmed: boolean;
   readonly version: number;
   /** See `DocumentSnapshot.previousDisk`. */
   readonly previousDisk: Uint8Array | null;
@@ -405,9 +416,22 @@ function renamed(buffer: Buffer, path: string): Buffer {
   return buffer.path === path ? buffer : { ...buffer, path };
 }
 
-function pushed(past: readonly Edit[], edit: Edit): readonly Edit[] {
+const sizeOf = (edit: Edit): number => edit.before.length + edit.after.length;
+
+/** `past` with `edit` on the end, the oldest entries let go past the depth and byte caps; the newest is never let go. */
+export function pushedHistory(past: readonly Edit[], edit: Edit, maxBytes: number = HISTORY_BYTES): { readonly past: readonly Edit[]; readonly trimmed: boolean } {
   const next = [...past, edit];
-  return next.length > HISTORY_DEPTH ? next.slice(next.length - HISTORY_DEPTH) : next;
+  let from = Math.max(0, next.length - HISTORY_DEPTH);
+  let bytes = 0;
+  for (let i = from; i < next.length; i++) bytes += sizeOf(next[i] as Edit);
+  while (bytes > maxBytes && from < next.length - 1) bytes -= sizeOf(next[from++] as Edit);
+  return { past: from > 0 ? next.slice(from) : next, trimmed: from > 0 };
+}
+
+/** The state's history after `edit`, remembering whether anything was let go. */
+function withEdit(state: State, edit: Edit): Pick<State, 'past' | 'future' | 'trimmed'> {
+  const { past, trimmed } = pushedHistory(state.past, edit);
+  return { past, future: [], trimmed: state.trimmed || trimmed };
 }
 
 /**
@@ -460,6 +484,7 @@ function freezeSnapshot(state: State, scaleOf: (state: State) => ScaleRecord): D
     dirty: state.disk === null || !sameBytes(state.disk, state.buffer.bytes),
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
+    historyTrimmed: state.trimmed,
     previousDisk: state.previousDisk,
   });
 }
@@ -514,6 +539,7 @@ export function openDocumentStore(
     ...(lazy ? parse(path, buffer) : parsed(path, buffer, preparsed, undefined, chosen)),
     past: [],
     future: [],
+    trimmed: false,
     version: 0,
     bytesVersion: 0,
     previousDisk: null,
@@ -619,7 +645,7 @@ export function openDocumentStore(
         const before = state.buffer.bytes.slice(range.start, range.end);
         if (sameBytes(before, after)) return false;
         const edit: Edit = { range, before, after, label: input.label };
-        commit({ ...state, ...reparse(next), past: pushed(state.past, edit), future: [] }, { kind: 'apply', edit });
+        commit({ ...state, ...reparse(next), ...withEdit(state, edit) }, { kind: 'apply', edit });
         return true;
       });
     },
@@ -631,7 +657,7 @@ export function openDocumentStore(
         if (!left.changed || !left.edit) return false;
         const edit = left.edit;
         commit(
-          { ...state, ...reparse(left.buffer), past: pushed(state.past, edit), future: [] },
+          { ...state, ...reparse(left.buffer), ...withEdit(state, edit) },
           { kind: 'commitSource', edit },
         );
         return true;
@@ -858,7 +884,7 @@ export function openDocumentStore(
       : parse(state.path, buffer).tree;
     io.recordRead?.(state.path, buffer.bytes);
     commit(
-      { ...state, disk: buffer.bytes, buffer, tree, past: [], future: [], previousDisk: replaced },
+      { ...state, disk: buffer.bytes, buffer, tree, past: [], future: [], trimmed: false, previousDisk: replaced },
       made ? { kind: 'reload', appended: made.appended } : { kind: 'reload' },
     );
   }

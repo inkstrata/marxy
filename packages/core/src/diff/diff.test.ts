@@ -330,6 +330,25 @@ test('a tiny budget degrades to a coarse diff that still applies', () => {
   assert.equal(unifiedDiff(a, b)?.exact, true);
 });
 
+test('past the clock cap the rest of the diff is a coarse replace that still applies', () => {
+  const r = rng(5);
+  const a = randomText(r, 'lf', 400);
+  const b = randomText(r, 'lf', 400);
+  let t = 0;
+  // Every look at the clock is a second later, so the 2 s default runs out at once.
+  const u = unifiedDiff(a, b, { now: () => (t += 1000) });
+  assert.ok(u);
+  assert.equal(u.exact, false);
+  assert.equal(applyUnified(a, u.text), b);
+  assert.equal(unifiedDiff(a, b, { now: () => 0 })?.exact, true);
+});
+
+test('a text over the character cap is not split at all', () => {
+  assert.equal(unifiedDiff('a\n'.repeat(10), 'b\n', { maxChars: 10 }), null);
+  assert.equal(diffLines('a\n', 'b\n'.repeat(10), { maxChars: 10 }), null);
+  assert.ok(diffLines('a\n', 'b\n', { maxChars: 10 }));
+});
+
 // ---------------------------------------------------------------- git agrees
 
 test('git apply --check accepts the output for ten cases', { skip: spawnSync('git', ['--version']).status !== 0 }, () => {

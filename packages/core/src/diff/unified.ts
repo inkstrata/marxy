@@ -18,13 +18,13 @@ export interface UnifiedDiff {
   readonly removed: number;
   /** Some line has the same text on both sides and a different line ending (CRLF <-> LF, newline added or dropped). */
   readonly eolChanged: boolean;
-  /** False when the work budget ran out and part of the diff is a coarse replace (still correct, not minimal). */
+  /** False when the work budget or the clock (`maxMs`) ran out and part of the diff is a coarse replace (still correct, not minimal). */
   readonly exact: boolean;
 }
 
 const NO_NEWLINE = '\\ No newline at end of file\n';
 
-/** null when either side has more lines than `maxLines`. Identical inputs give `text === ''`. */
+/** null when either side has more lines than `maxLines` or more characters than `maxChars` (nothing is split then). Identical inputs give `text === ''`. */
 export function unifiedDiff(a: string, b: string, opts: UnifiedOptions = {}): UnifiedDiff | null {
   const diff = diffLinesDetailed(a, b, 'lf', opts);
   if (!diff) return null;

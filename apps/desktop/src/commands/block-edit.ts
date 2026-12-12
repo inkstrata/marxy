@@ -293,6 +293,7 @@ async function openResolved(ctx: AppContext): Promise<void> {
     const take = (): void => {
       host.remove();
       for (const el of hidden) el.hidden = false;
+      view.textChanged();
     };
     if (keepPlace && host.isConnected) view.holdPlace(take);
     else take();
@@ -408,6 +409,7 @@ async function openResolved(ctx: AppContext): Promise<void> {
   view.holdPlace(() => {
     first.parentNode?.insertBefore(host, first);
     for (const el of hidden) el.hidden = true;
+    view.textChanged();
   });
   // The editor gains or loses a line as the reader types; above the reading line, the page follows it (WebKit
   // has no scroll anchoring), so the block being read stays where it is and leaving keeps the reader on it.

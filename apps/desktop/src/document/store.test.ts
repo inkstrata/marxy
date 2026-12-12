@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Node } from '@marxy/core';
 import { cmDocText } from '../source/buffer-commit.ts';
-import { HISTORY_DEPTH, astOf as parsedAs, conflictCopyPath, openDocumentStore, type DocumentSnapshot, type StoreIo, type Transition } from './store.ts';
+import { HISTORY_BYTES, HISTORY_DEPTH, pushedHistory, astOf as parsedAs, conflictCopyPath, openDocumentStore, type DocumentSnapshot, type StoreIo, type Transition } from './store.ts';
 import { importSpecs } from '../../../../scripts/lib/imports.mjs';
 
 const enc = new TextEncoder();
@@ -677,6 +677,30 @@ test('history is bounded and a push after undo drops the redo branch', async () 
   await store.redo();
   await store.apply({ range: range(0, 1), replacement: 'z', label: 'branch' });
   assert.equal(store.snapshot().canRedo, false);
+});
+
+test('history under the byte cap lets the oldest entries go and says so; the newest always stays', () => {
+  const edit = (n: number, label: string) => ({ range: range(0, 0), before: new Uint8Array(n), after: new Uint8Array(0), label });
+  let h = pushedHistory([], edit(60, 'a'), 100);
+  assert.deepEqual([h.past.length, h.trimmed], [1, false]);
+  h = pushedHistory(h.past, edit(30, 'b'), 100);
+  assert.deepEqual([h.past.length, h.trimmed], [2, false]);
+  h = pushedHistory(h.past, edit(30, 'c'), 100);
+  assert.deepEqual([h.past.map((e) => e.label), h.trimmed], [['b', 'c'], true], 'a (60) went: 120 > 100');
+  h = pushedHistory(h.past, edit(500, 'big'), 100);
+  assert.deepEqual(h.past.map((e) => e.label), ['big'], 'one entry over the cap is still kept');
+});
+
+test('undoing back to the oldest kept change of a trimmed history ends with historyTrimmed set', async () => {
+  const store = openDocumentStore(recordingIo(), PATH, enc.encode('0\n'));
+  const big = 'x'.repeat(HISTORY_BYTES / 4);
+  for (let i = 0; i < 4; i++) await store.apply({ range: range(0, store.snapshot().buffer.bytes.length - 1), replacement: big + i, label: 'n' });
+  assert.equal(store.snapshot().historyTrimmed, true);
+  let undone = 0;
+  while (await store.undo()) undone++;
+  assert.ok(undone >= 1 && undone < 4, `undone ${undone}`);
+  assert.equal(store.snapshot().canUndo, false);
+  assert.equal(store.snapshot().historyTrimmed, true);
 });
 
 test('commitSource text must use the file line separators: LF text on a mixed-ending file rewrites endings', async () => {
