@@ -177,7 +177,7 @@ export interface OpenCtx {
   viewer: ReturnType<typeof createViewers>;
   finish: ReturnType<typeof createFinish>;
   boot: ReturnType<typeof createBoot>;
-  open: { openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again?: boolean, keep?: boolean): Promise<void> };
+  open: { openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again?: boolean, keep?: boolean): Promise<boolean> };
 }
 
 export type { PaneViewer, OpenDocumentState };
