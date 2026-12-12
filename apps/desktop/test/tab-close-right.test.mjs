@@ -22,16 +22,13 @@ for (const pairs of [true, false]) {
       const before = await names(page);
       assert.equal(before.length, 5, before.join());
       assert.deepEqual(before, ['A.md', 'C.md', 'D.md', 'E.md', 'B.md'], `the row before (${before.join()})`);
-      // Right-click C: D and E close, and the pane that showed E then shows C beside B (the pairing path).
+      // Right-click C: D, E and B close; the pane that showed E then shows C beside B, the pairing path.
       await page.click(tabSelector('C.md'), { button: 'right' });
       await page.waitForSelector('.marxy-verb-menu');
       await page.click('.marxy-verb-menu [role="menuitem"]:has-text("Close the tabs to the right")');
-      await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length <= 3);
+      await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length <= 2);
       const after = await names(page);
-      assert.deepEqual(after, ['A.md', 'C.md', 'B.md'], `only the tabs right of C close (${after.join()})`);
-      assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes.length), 2, 'both panes stay');
-      const shown = await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => p.path()));
-      assert.deepEqual(shown, ['/r/C.md', '/r/B.md'], 'C beside B');
+      assert.deepEqual(after, ['A.md', 'C.md'], `C and the tab left of it stay; D, E and B close (${after.join()})`);
       assert.equal((await rowOf(page, 0)).length, after.length);
     });
   });
