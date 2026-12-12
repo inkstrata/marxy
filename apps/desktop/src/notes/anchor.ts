@@ -84,8 +84,9 @@ function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number;
   if (n.address !== undefined) return n;
   const span = n.l1 - n.l0;
   const orphan = before[n.l0] !== n.key;
+  // A blank key matches any blank line, however far: such an orphan waits where it is.
   if (orphan) {
-    const at = nearestKey(after, n.key, c.head, c.newEnd, n.l0);
+    const at = n.key === '' ? -1 : nearestKey(after, n.key, c.head, c.newEnd, n.l0);
     if (at >= 0) return { ...n, l0: at, l1: Math.min(at + span, after.length) };
   } else if (n.l1 <= c.head) return n;
   const delta = c.newEnd - c.oldEnd;
@@ -109,9 +110,12 @@ function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number;
   return l0 === n.l0 && l1 === n.l1 && key === n.key ? n : { ...n, l0, l1, key };
 }
 
-/** The notes in line order, one per first line (a later write on the same line replaces the earlier). */
-export function putNote(notes: readonly Note[], note: Note): Note[] {
-  const rest = notes.filter((n) => !sameSpot(n, note));
+/**
+ * The notes in line order, one per first line (a later write on the same line replaces the earlier). Given `replacing`, the
+ * note an edit opened (kept by identity), only that one is replaced, so two notes that came to share a spot stay two.
+ */
+export function putNote(notes: readonly Note[], note: Note, replacing?: Note): Note[] {
+  const rest = notes.filter((n) => (replacing ? n !== replacing : !sameSpot(n, note)));
   if (note.text.trim() !== '') rest.push(note);
   return rest.sort((a, b) => a.l0 - b.l0 || (a.address ?? '').localeCompare(b.address ?? ''));
 }

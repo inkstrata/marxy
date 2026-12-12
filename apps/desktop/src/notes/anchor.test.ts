@@ -108,6 +108,32 @@ test('putNote: writing one of several notes stacked on a line leaves the others'
   assert.deepEqual(putNote([a, b, c], { ...b, text: '' }).map((n) => n.text).sort(), ['one', 'three']);
 });
 
+/** What the margin does for a click on `n` and a keep: that note, and only it, takes the new text. */
+const editOne = (notes: readonly Note[], n: Note, text: string): Note[] => putNote(notes, { ...n, text }, n);
+
+test('putNote: editing one of two notes that share a first line and key keeps the other', () => {
+  // Two noted lines with the same text deleted: both wait on the line above with one key.
+  const p1 = followLines([note(1, 2, '}', 'first'), note(2, 3, '}', 'second')], ['a', '}', '}', 'z'], ['a', 'z']);
+  assert.deepEqual(p1.map((n) => [n.l0, n.key]), [[0, '}'], [0, '}']], 'both stand on one spot');
+  assert.deepEqual(editOne(p1, p1[1]!, 'second, changed').map((n) => n.text), ['first', 'second, changed'], 'deleted twin lines');
+  assert.deepEqual(editOne(p1, p1[0]!, '').map((n) => n.text), ['second'], 'emptying one takes off only it');
+  // Two noted lines selected and one line typed over them.
+  const p2 = followLines([note(1, 2, 'b', 'on b'), note(2, 3, 'c', 'on c')], ['a', 'b', 'c', 'd'], ['a', 'z', 'd']);
+  assert.equal(p2.length, 2);
+  assert.deepEqual(editOne(p2, p2[1]!, 'on c, changed').map((n) => n.text).sort(), ['on b', 'on c, changed'], 'typed over');
+  // One of two adjacent identical noted lines deleted.
+  const p3 = followLines([note(1, 2, 'b', 'one'), note(2, 3, 'b', 'two')], ['a', 'b', 'b'], ['a', 'b']);
+  assert.deepEqual(editOne(p3, p3[0]!, 'one, changed').map((n) => n.text).sort(), ['one, changed', 'two'], 'adjacent twins');
+  assert.deepEqual(editOne(p3, p3[1]!, 'two, changed').map((n) => n.text).sort(), ['one', 'two, changed']);
+});
+
+test('followLines: a note on a deleted blank line does not jump to a blank line typed far below', () => {
+  const gone = followLines([note(2, 3, '', 'on blank')], ['a', 'b', '', 'c'], ['a', 'b', 'c']);
+  assert.equal(gone[0]!.l0, 1);
+  const later = followLines(gone, ['a', 'b', 'c', 'd', 'e'], ['a', 'b', 'c', '', 'd', 'e']);
+  assert.equal(later[0]!.l0, 1, 'it stays where it waits');
+});
+
 test('followLines fuzz: over delete, undo and reorder no note is lost, merged or rekeyed onto other text', () => {
   let seed = 12345;
   const rnd = (n: number): number => {
@@ -119,9 +145,11 @@ test('followLines fuzz: over delete, undo and reorder no note is lost, merged or
   let orphaned = 0;
   for (let run = 0; run < runs; run++) {
     const size = 4 + rnd(10);
-    const start = Array.from({ length: size }, (_, i) => `line ${i}`);
+    // Every third run repeats line texts, so twins occur; a note may span two lines.
+    const twins = run % 3 === 0;
+    const start = Array.from({ length: size }, (_, i) => (twins ? `line ${i % 3}` : `line ${i}`));
     let text = start.slice();
-    let notes: readonly Note[] = start.flatMap((k, i) => (rnd(2) === 0 ? [note(i, i + 1, k, `n${i}`)] : []));
+    let notes: readonly Note[] = start.flatMap((k, i) => (rnd(2) === 0 ? [note(i, i + 1 + (i + 1 < size && rnd(4) === 0 ? 1 : 0), k, `n${i}`)] : []));
     const total = notes.length;
     const history: string[][] = [];
     for (let step = 0; step < 6; step++) {
@@ -144,11 +172,17 @@ test('followLines fuzz: over delete, undo and reorder no note is lost, merged or
       assert.equal(notes.length, total, 'no note is lost');
       for (const n of notes) {
         assert.ok(n.l0 >= 0 && n.l1 > n.l0 && n.l1 <= text.length, 'in range');
-        assert.ok(/^n\d+$/.test(n.text) && n.key === `line ${n.text.slice(1)}`, 'key is its own original line, never another line');
+        const own = twins ? `line ${Number(n.text.slice(1)) % 3}` : `line ${n.text.slice(1)}`;
+        assert.ok(/^n\d+$/.test(n.text) && n.key === own, 'key is its own original line, never another line');
         if (text[n.l0] !== n.key) orphaned++;
         else assert.equal(text[n.l0], n.key);
       }
       assert.equal(new Set(notes.map((n) => n.text)).size, total, 'none merged');
+      if (notes.length > 1 && twins) {
+        // The margin edits one note by identity: editing any leaves the rest.
+        const pick = notes[rnd(notes.length)]!;
+        assert.equal(editOne(notes, pick, 'edited').length, total, 'an edit of one keeps the others');
+      }
     }
     // Everything undone: each note is on its first line again.
     while (history.length > 0) {
@@ -156,7 +190,8 @@ test('followLines fuzz: over delete, undo and reorder no note is lost, merged or
       text = history.pop()!;
       notes = followLines(notes, prev, text);
     }
-    for (const n of notes) assert.equal(n.l0, Number(n.text.slice(1)), 'all undone: each note back where it began');
+    // With repeated texts a key can mean several lines, so only distinct lines promise the exact way back.
+    if (!twins) for (const n of notes) assert.equal(n.l0, Number(n.text.slice(1)), 'all undone: each note back where it began');
   }
   assert.ok(steps === runs * 6 && orphaned > 0, 'the fuzz grew: it ran every step and met deleted lines');
 });
