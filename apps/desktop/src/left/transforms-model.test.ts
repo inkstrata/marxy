@@ -211,3 +211,29 @@ test('a file with a byte-order mark and LF line ends: a core row parses it in sl
   assert.ok(marked.pieces > 5, `${marked.pieces} pieces`);
   assert.equal(marked.text, String.fromCharCode(0xfeff) + run(lf).text);
 });
+
+test('a selection on a CRLF or BOM file takes the one LF parse of the whole text for every row, and parses nothing of its own', () => {
+  let md = '# Doc\n\n';
+  for (let i = 1; md.length < 200_000; i++) md += `Paragraph ${i} first\nsecond line\n\n\`\`\`\nkept ${i}\nlines\n\`\`\`\n\n`;
+  for (const lead of ['', '\uFEFF']) {
+    const text = lead + md.replace(/\n/g, '\r\n') + (lead === '' ? 'a' : 'b');
+    const sel = { a: 40, b: 60 };
+    let pieces = 0;
+    const run = (id: string): { text: string; c: number } => {
+      const steps = txItem(id)!.steps(text, sel, null);
+      let r = steps.next();
+      while (!r.done) {
+        pieces++;
+        r = steps.next();
+      }
+      return r.value;
+    };
+    const before = parseCount();
+    run('unwrap');
+    // The first row makes the whole text's LF parse here, in pieces of the panel's budget; core then parses nothing.
+    assert.ok(pieces > 5, `${JSON.stringify(lead)}: the whole-document parse was made in ${pieces} pieces, not in one core step`);
+    for (const id of ['wrap-80', 'promote', 'demote']) run(id);
+    assert.ok(parseCount() - before <= 1, `${parseCount() - before} whole-document parses for one selection's rows`);
+    assert.ok(!/kept \d+ lines/.test(run('unwrap').text), 'the fenced lines stay as they are');
+  }
+});

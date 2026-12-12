@@ -122,7 +122,7 @@ function* onRegion(text: string, sel: LineSel | null, run: (part: string, surrou
   const { from, to } = region(text, sel);
   let out: string;
   try {
-    out = run(text.slice(from, to), sel === null ? undefined : { before: text.slice(0, from), after: text.slice(to) });
+    out = run(text.slice(from, to), sel === null ? undefined : { before: from === 0 ? '' : text.startsWith('\uFEFF') ? text.slice(1, from) : text.slice(0, from), after: text.slice(to) });
   } catch {
     return { text, c: 0, d: 0 };
   }
@@ -144,13 +144,13 @@ function* eachLine(text: string, sel: LineSel | null, run: (line: string, i: num
   return measure(text, joinLines(lines, sp.eols));
 }
 
-// Core takes the parse only when it is of exactly the text it reads (`withParse`): the whole file as LF text, not a
-// selection's lines. Core's transform is one call; the parse it would otherwise make is the costly part, so it is handed
+// Core takes the parse only when it is of exactly the text it reads (`withParse`): the whole file as LF text, or, for a
+// selection, the text around it too (`surround`), never the selection's lines alone. Core's transform is one call; the parse it would otherwise make is the costly part, so it is handed
 // one (a row that reads no structure parses nothing): the store's for LF text, or, for text with CRLF or CR line ends or a byte-order mark (core reads the LF copy), an LF parse made here in
 // slices, a piece per turn of the panel's budget and shared by every row.
 const core = (id: string) =>
   function* (text: string, sel: LineSel | null, parsed?: ParsedText | null): Steps {
-    const given = sel === null && (text.includes('\r') || text.startsWith('\uFEFF')) && transformById(id)?.outsideCode ? yield* lfParsed(text) : parsed;
+    const given = (text.includes('\r') || text.startsWith('\uFEFF')) && transformById(id)?.outsideCode ? yield* lfParsed(text) : parsed;
     return yield* onRegion(text, sel, (part, surround) => runTransform(id, part, { ...(given ? { parsed: given } : {}), ...(surround ? { surround } : {}) }));
   };
 
