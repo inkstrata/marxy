@@ -1,7 +1,9 @@
 // Every transform's cost grows with the text, not with its square. The result sheet runs a transform on the
 // whole document at once, so a step that rescans the text per list, table or heading freezes the window on a large file.
-// The check is a ratio, not a time budget, so a slow machine does not fail it: ten times the text may take
-// at most thirty times as long. A quadratic step takes about a hundred times as long.
+// The check is a ratio, not a time budget, so a slow machine does not fail it: four times the text may take
+// at most ten times as long. A quadratic step takes about sixteen times as long. The sizes are large enough that even the
+// cheapest transform takes a millisecond or more on the small one: at 20 KB it took 0.3 ms, where a shared runner's cache
+// and memory made the 200 KB run 3 times slower than linear, and ratios of 31 to 38 failed a bound of 30 on Linux and Windows.
 // Time is this thread's CPU time (testing/growth.ts, which also handles the Windows clock tick), and each size keeps its
 // fastest run, taken in rounds that alternate the sizes: a busy runner only ever makes a run slower, while a quadratic
 // step is slow in every round, so the minimum still shows it.
@@ -54,15 +56,17 @@ const BLOCK = [
 ].join('\n');
 
 const textOf = (bytes: number): string => `---\ntitle: scaling\n---\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.length))}`;
-const SMALL = textOf(20_000);
-const LARGE = textOf(200_000);
+const SMALL = textOf(100_000);
+const LARGE = textOf(400_000);
+const BOUND = 10;
+const FLOOR_MS = 5;
 const ROUNDS = 4;
 
-/** Ratios over thirty, where the large run took long enough (over `floor` ms) for the ratio to mean something. */
+/** Ratios over `BOUND`, where the large run took long enough (over `floor` ms) for the ratio to mean something. */
 const superlinear = (rows: { id: string; small: number; large: number }[], floor: number): string[] =>
   rows
-    .filter(({ small, large }) => large > floor && large > 30 * small)
-    .map(({ id, small, large }) => `${id}: ${small.toFixed(2)} ms at 20 KB, ${large.toFixed(0)} ms at 200 KB`);
+    .filter(({ small, large }) => large > floor && large > BOUND * small)
+    .map(({ id, small, large }) => `${id}: ${small.toFixed(2)} ms at 100 KB, ${large.toFixed(1)} ms at 400 KB`);
 
 test('ten times as many list items take at most fourteen times as long to parse', () => {
   // mdast-util-from-markdown before 2.1.0 spliced into its whole event list once per list item: 39 times as long here,
@@ -77,7 +81,7 @@ test('ten times as many list items take at most fourteen times as long to parse'
   assert.ok(g.largeMs < 14 * g.smallMs, `parse: ${g.smallMs.toFixed(0)} ms at 20 KB, ${g.largeMs.toFixed(0)} ms at 200 KB`);
 });
 
-test('ten times the text takes at most thirty times as long, for every transform', () => {
+test('four times the text takes at most ten times as long, for every transform', () => {
   // The parse is checked above. Here each run is handed the text's own parse, so a step that rescans the text once per node
   // is not hidden behind it, and no run pays for the parse a transform before it left in the cache (strip-frontmatter and
   // strip-citations replace it with the parse of their own result). The parse is made once per size, outside every clock.
@@ -92,7 +96,7 @@ test('ten times the text takes at most thirty times as long, for every transform
   // A round takes both sizes of a transform. One round settles every transform that looks linear; one that looks
   // too steep gets more rounds, so a busy moment can spoil a round of it but not all of them, while a quadratic step is
   // steep in every round and its minimum stays steep.
-  const flagged = (id: string): boolean => large.get(id)! > 10 && large.get(id)! > 30 * small.get(id)!;
+  const flagged = (id: string): boolean => large.get(id)! > FLOOR_MS && large.get(id)! > BOUND * small.get(id)!;
   let suspects = TRANSFORMS.map(({ id }) => id);
   for (let round = 0; round < ROUNDS && suspects.length > 0; round++) {
     for (const id of suspects) {
@@ -102,6 +106,6 @@ test('ten times the text takes at most thirty times as long, for every transform
     suspects = suspects.filter(flagged);
   }
   const rows = TRANSFORMS.map(({ id }) => ({ id, small: small.get(id)!, large: large.get(id)! }));
-  // Under 10 ms the ratio is mostly noise, and nothing that fast freezes a window.
-  assert.deepEqual(superlinear(rows, 10), [], 'superlinear transforms');
+  // Under 5 ms the ratio is mostly noise, and nothing that fast freezes a window.
+  assert.deepEqual(superlinear(rows, FLOOR_MS), [], 'superlinear transforms');
 });
