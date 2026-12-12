@@ -7,8 +7,11 @@
 // takes a whole document, or a new shape of input that a reader meets, gets a case here (docs/big-files.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildBlockTextIndex } from './position/block-text.ts';
 import { byteModelOf, createByteModel } from './position/byte-model.ts';
-import { createBuffer, splice } from './buffer/buffer.ts';
+import { byteToUtf16, createBuffer, foldText, splice } from './buffer/buffer.ts';
+import { foldSlice } from './buffer/fold-slice.ts';
+import { sourceTextOfRange } from './buffer/source-text.ts';
 import { diffLines } from './diff/lines.ts';
 import { lfParseOf } from './parse/lf-copy.ts';
 import { parseMarkdown } from './parse/parse.ts';
@@ -17,6 +20,7 @@ import { BLOCKS } from './parse/testing/structured.ts';
 import { indexJson, jsonExpand } from './reading/json-index.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
+import { lineStartAt } from './sourcemap/line-starts.ts';
 import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
@@ -140,6 +144,45 @@ test('a one-byte splice costs about a copy of the bytes, whatever the file holds
     const said = `${shape}: a splice of ${Math.round(bytes.length / 1024)} KB took ${m.edit.toFixed(2)} ms, a copy ${m.copy.toFixed(2)} ms`;
     assert.ok(m.edit < COPIES * m.copy, `${said}; the bound is ${COPIES} copies`);
   }
+});
+
+// The first decode of a file with any non-ASCII character keeps a checkpoint per 1 KB of units, not a word per unit, and
+// answers a byte's unit from them: the decode grows with the file, a lookup costs a short walk whatever the file's size.
+test('the first decode of a non-ASCII file grows with the file', () => {
+  const make = (n: number) => enc(fill(n, (i) => `${words(i, 13)} é€😀\n`));
+  holds('createBuffer non-ASCII', (runs) => growth(make, (bytes) => createBuffer('/big.md', bytes), { small: SMALL * 4, runs }));
+});
+
+test('a unit asked of a byte, and a byte of a unit, cost a short walk whatever the size of a non-ASCII buffer', () => {
+  const make = (n: number) => {
+    let buffer = createBuffer('/big.md', enc(fill(n, (i) => `${words(i, 13)} é€😀\n`)));
+    for (let i = 1; i <= 8; i++) {
+      let at = (buffer.bytes.length >> 3) * i;
+      while ((buffer.bytes[at]! & 0xc0) === 0x80) at--;
+      buffer = splice(buffer, { file: '/big.md', start: at, end: at }, 'x');
+    }
+    return buffer;
+  };
+  const asks = 400;
+  holds('byteToUtf16 and utf16ToByte', (runs) =>
+    growth(make, (buffer) => {
+      let sum = 0;
+      for (let i = 0; i < asks; i++) {
+        const unit = byteToUtf16(buffer, Math.floor((buffer.bytes.length * i) / asks));
+        sum += buffer.offsets.at(unit);
+      }
+      return sum;
+    }, { small: SMALL * 4, runs }),
+  );
+});
+
+test('the line starts of a big non-ASCII page are made once and found by search', () => {
+  const make = (n: number) => parseMarkdown(enc(MARKDOWN.prose!(n).replaceAll('reader', 'lecteur égaré')), { file: 'big.md' });
+  holds('lineStartAt', (runs) => growth(make, (ast) => {
+    let sum = 0;
+    for (let at = 0; at < ast.src.end; at += 997) sum += lineStartAt(ast, at) ?? 0;
+    return sum;
+  }, { small: SMALL * 4, runs }));
 });
 
 test('the line index of a big text file grows with the file', () => {
@@ -279,3 +322,52 @@ test('sanitising a big HTML page grows with the page', () => {
   const make = (n: number) => fill(n, (i) => `<h2>Part ${i}</h2>\n<p>${words(i, 30)} <a href="#p${i}">link</a></p>\n<ul><li>${words(i, 4)}</li></ul>\n`);
   holds('sanitizeHtml', (runs) => growth(make, (html) => sanitizeHtml(html), { small: SMALL, runs }));
 });
+
+test('the find block index grows with the page: the join, then one locate per match', () => {
+  const make = (n: number) => fill(n, (i) => `${words(i, 13)}\n`).split('\n'); // scale: a test input of known size
+  holds('buildBlockTextIndex and a locate per block', (runs) =>
+    growth(make, (texts) => {
+      const index = buildBlockTextIndex(texts);
+      let sum = 0;
+      for (let at = 0; at < index.text.length; at += 97) sum += index.locate(at).block;
+      return sum;
+    }, { small: SMALL * 64, runs })); // 0.1 ms at 96 KB is noise on a loaded runner; 1.5 MB to 6 MB takes several ms
+});
+
+// A file that holds a stray byte (not UTF-8) has a Source text built whole for each new version of its bytes; a block
+// edit and a block's text name only the block's bytes and must not need it. `fresh` makes a version the caches have not met.
+const strayDoc = (n: number) => {
+  const bytes = enc(MARKDOWN.prose!(n));
+  bytes[n >> 1] = 0xff;
+  return { buffer: createBuffer('big.md', bytes), n };
+};
+const fresh = <T extends object>(b: T): T => ({ ...b });
+
+/** A per-range function may not grow with the file at all: held well under linear (1.0), with the same retries. */
+function holdsFlat(what: string, measure: (runs: number) => Growth): void {
+  const flat = 0.5;
+  let g = measure(1);
+  if (g.exponent >= flat) g = measure(3);
+  if (g.exponent >= flat) g = measure(7);
+  assert.ok(g.exponent < flat, `${describeGrowth(what, g)}; the bound is ${flat}`);
+}
+
+test("a block's Source text in a file with a stray byte does not grow with the file", () => {
+  holdsFlat('sourceTextOfRange', (runs) => growth(strayDoc, ({ buffer, n }) => sourceTextOfRange(fresh(buffer), { file: 'big.md', start: 100, end: 400 + (n & 1) }), { small: SMALL * 4, runs }));
+});
+
+test("folding a block's edit in a file with a stray byte does not grow with the file", () => {
+  holdsFlat('foldSlice', (runs) => growth(strayDoc, ({ buffer }) => foldSlice(fresh(buffer), { file: 'big.md', start: 100, end: 400 }, 'edited'), { small: SMALL * 4, runs }));
+});
+
+for (const stray of [false, true]) {
+  test(`folding the whole text back (${stray ? 'a stray byte' : 'valid UTF-8'}) grows with the file, not faster`, () => {
+    const make = (n: number) => {
+      const bytes = enc(MARKDOWN.prose!(n));
+      if (stray) bytes[n >> 1] = 0xff;
+      const buffer = createBuffer('big.md', bytes);
+      return { buffer, text: `${buffer.text.slice(0, n >> 2)}edit${buffer.text.slice(n >> 2)}` };
+    };
+    holds('foldText', (runs) => growth(make, ({ buffer, text }) => foldText(fresh(buffer), stray ? text.replace('\uFFFD', '\uDCFF') : text), { small: SMALL * 4, runs }));
+  });
+}

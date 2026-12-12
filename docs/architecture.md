@@ -45,7 +45,7 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    the file: only the bytes around the edit are decoded (widened to where a decode can stop and start again, at
    most four bytes each way, which keeps a byte that is not UTF-8 read the same), the offsets answer each side of
    the edit from the old table (`splicedOffsets` in `parse/byte-offsets.ts`, a list of pieces; past 256 pieces one
-   whole decode starts it over), and the line endings are recounted only one byte around the edit.
+   whole decode starts it over), and the line endings are recounted only one byte around the edit. The offset table of a decode keeps a checkpoint per 1,024 units and walks the rest, and `byteToUtf16` asks the same table (`unitAt`), so no table holds a word per unit or per byte (only a file that is not valid UTF-8 still does); a parse's line starts are a `Uint32Array`.
 3. **Type and kind.** `fileTypeOf` and `detectKind` (`packages/core/src/kind/`) decide the reading,
    the viewer, the mode it opens in and the kind ([file-kinds.md](file-kinds.md)).
 4. **Parse.** `parseMarkdown` (`packages/core/src/parse/parse.ts`) runs micromark with GFM, front matter
@@ -142,9 +142,17 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   the view has the table `look` at the reading line: the blocks around it are read then and kept, tops and all, and
   `seen()` answers from them with no layout read. What a hold puts back, the landing anchor and the leave from Source
   are put back through `nearByte` on the page as it is set now; the place read before a re-render (a reload, a repaint)
-  or on entering Source is the page as it stands, through `near`. The spine, crumbs and the outline mark still read the
-  whole block list (`render/post.ts`, `buildBlocks`), which the view keeps beside the table and builds again at every
-  grid pass, and a reading, a derived view and plain text keep their own lists.
+  or on entering Source is the page as it stands, through `near`. At the top of the page nothing is kept, and while
+  the page is hidden what was seen is kept only while the reading line is among its blocks.
+- **The spine maps the whole page from it.** The spine places a tick or mark for every heading, find hit and change,
+  thousands on a long page, so it cannot measure a block for each: it asks `places()`, which reads two boxes and
+  answers every byte from the table's heights (a byte inside a block sits down it by its share of the block's bytes),
+  and it is drawn again when the table tells it the page moved (`onMoved`). The crumbs and the Outline's mark read the
+  reader's place through the view's `position`, from the table. A Markdown page's whole block list
+  (`render/post.ts`, `buildBlocks`) is no longer built at each grid pass, colour batch or splice: those only mark it
+  stale, and it is built when something the table cannot answer asks for it (the page not laid out, a spine with no
+  table to read), while the page is laid out. At the top of the page the place is the file's start and no list is
+  built. A reading, a derived view and plain text keep their own lists, built as before, and the spine reads those.
 
 ### Work on untrusted files
 
@@ -326,7 +334,7 @@ Folders under `apps/desktop/src/`:
 | `kits/` | the kit table (`registry.ts`). A kit is a named part of the app that may have a button in the rail and brings a panel, a drawer branch or a dialog: the eight panels, Notes, Look, Settings and Clip. A row may name the proposal that switches it (`proposal`): off, it has no button, no `Alt+N` and its command does not run (`kitOn`); `badgeFirst` reads its panel when its button is drawn, so its badge is there before it is first shown. Each row gives its name, the rail tip's second line, its glyph and place in the rail (a rule above it starts a group), its command, any chord of its own or kept from a retired branch, and lazy loaders, so each panel and branch stays its own chunk. The rail, its tips, the drawer's heads, the commands that show each kit and their chords are read from it; `kits/rail.ts` holds the rail's order, the table's own or config.toml's `rail` (set by `applyAppConfig`); the rail draws again when it changes, and `Alt+1` to `Alt+9` are its buttons in order, read by the commands' keys, the tips and the pane chords. Core's `LEFT_PANELS` stays the list of panels a `frame.json` may name, and a compile-time check holds the rows that have a panel equal to it. The kit context (`context.ts`) is what a kit is given, and all it is given: open a path here or beside (at a line, when asked), say a notice, run a command by id, the focused document, the places, copy to the pasteboard, a file's text as a pane holds it (else from disk), and write a new file that is never over another (its folder must be in a place, and its stem is one file name), with no app handle in it or reachable from it. The composition root (`app.ts`) builds it once and hands the one context to the open path, for pages, and to the left frame, for panels. A page of the app's own is given it; a kit's panel (`kit: true`, `KitPanelDef`) is given it with its own part (`KitPanelContext`: the pane, its state, redraw, light, rev, the cursor), frozen. The eight panels built in are given that and the app handle too (`PanelContext`), since each reads more than a kit may (the shell, the index, the selection, other panels' state). Notes (`left/panels/notes.ts`) is the first kit's panel: it reads the notes' store and the tray through their owners, and goes to a note through the context. A test holds the kit modules and the kits' panels to importing no app handle |
 | `left/` | the rail and drawer, and the eight panels and Notes in `left/panels/`; a list of hundreds of rows drawn a window at a time (`row-window.ts`) |
 | `viewers/` | the pages of the app's own picked by a `marxy:` address (`app-pages.ts`), the file card, hex, image, PDF, media, sheet, SQLite, font, mail, HTML page, archive, office (Word documents and decks, Word 97-2003 ones read by the shell) and book (EPUB) viewers |
-| `kinds/` | kind-specific views: table lens, log view, transcript view, kind profiles |
+| `kinds/` | kind-specific views: table lens (`kinds/table-lens/`), log view, transcript view, kind profiles |
 | `read-as/` | the Read-as ladder and the bytes choice |
 | `changes/`, `tray/`, `notes/`, `versions/` | staged changes and the changes page; the tray and reply page; margin notes; earlier copies |
 | `export/`, `transform/` | export forms and writing; the transform sheet and chains |
@@ -350,7 +358,7 @@ Folders under `apps/desktop/src/`:
 
 1. `packages/core/src/contracts/ast.ts`: the tree and its byte ranges.
 2. `packages/core/src/buffer/buffer.ts`: bytes, `splice`, folding editor text back.
-3. `apps/desktop/src/document/open.ts`: what happens when a file opens.
+3. `apps/desktop/src/document/open.ts`: what happens when a file opens. `createOpenPath` makes one state object (`open-state.ts`) and the modules beside it, each a factory over that shared context: `open-read.ts` (the read and the first page), `open-kind.ts` (what a file is), `open-finish.ts` (after first screens, the watch), `open-viewer.ts` (a file a viewer shows), `open-store.ts` (the store and warm stores), `open-save.ts` (title, fold, save), `open-parse.ts` and `open-boot.ts` (the launch).
 4. `apps/desktop/src/document/store.ts`: every change to a document.
 5. `apps/desktop/src/view/rendered-view.ts`: Read's page and mode switching.
 6. `apps/desktop/src/commands/index.ts` and `registry.ts`: the commands and their keys.

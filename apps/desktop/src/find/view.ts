@@ -4,11 +4,12 @@
 // counts them (`3 of 41`) and puts the current one on the pane's reading line. `Enter` and `Shift+Enter`
 // step; `Esc` closes, takes every highlight away and gives focus back to the pane find opened from.
 //
-// A match runs one frame after the last keystroke; on a long page, whose walk costs tens of milliseconds,
-// it waits for a pause in the typing instead, so a key costs nothing and only the query the reader stops
-// at is matched. A long document still mounting is matched whole: its blocks not yet appended are read
-// with the article (`walkPage`), so the count is the file's, and a match among them is mounted through
-// before it is shown.
+// A match runs one frame after the last keystroke; on a long page whose text is not kept yet (the first walk costs
+// tens of milliseconds), it waits for a pause in the typing instead, so a key costs nothing and only the query the
+// reader stops at is matched. What is matched is the block cache (text-cache.ts): the text each top-level block shows,
+// made once while the page's text holds still, in slices from the moment find opens. A long document still mounting is
+// matched whole: the blocks not yet appended are in the cache too, so the count is the file's, and a match among them
+// is mounted through before it is shown. Only a match in a mounted block gets a Range.
 //
 // Highlights are `CSS.highlights` (`marxy-find`, `marxy-find-current`): nothing in the article changes.
 // Where the engine has none, the matches near the view are drawn as rectangles in an overlay layer that is
@@ -24,7 +25,7 @@
 // document, so a few thousand of them made the typesetter's background pass, which splits and inserts
 // at every line break, four times slower on a 1 MB document (and worse still with highlights). The text
 // the spans index is never changed by a typesetter pass, only where its nodes split, so a window of
-// Ranges is made again from a fresh walk (some 15 ms on 1 MB) when the view has moved a screen from where
+// Ranges is made again, reading only the blocks the matches are in, when the view has moved a screen from where
 // it was made. A short list of matches holds a Range each and highlights them all, as before.
 //
 // One find is open in the window at a time: opening it in one pane closes it in the other. Each pane
@@ -40,7 +41,8 @@ import { rowsViewIn } from '../view/reading-rows.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
 import { compileQuery } from './query.ts';
 import { buildTextIndex, findAll, type Span } from './text-index.ts';
-import { byteAt, hiddenText, inPage, placeRange, walkPage, type Walked } from './walk.ts';
+import { createBlockCache } from './text-cache.ts';
+import { byteAt, hiddenText, inPage, placeRange, type Walked } from './walk.ts';
 
 export const FIND_HIGHLIGHT = 'marxy-find';
 export const FIND_CURRENT_HIGHLIGHT = 'marxy-find-current';
@@ -203,6 +205,8 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   let offDocument: (() => void) | null = null;
   let offText: (() => void) | null = null;
   let textTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The text each block shows, kept while the page's text holds still: a query matches this, not the DOM. */
+  const blocks = createBlockCache(pane.article, { onStale: () => recountSoon() });
   /** The Line's `/` pattern (a regular expression, or exact case) for `query`, until the field is typed in. */
   let custom: RegExp | null = null;
   const pattern = (): RegExp | null => custom ?? compileQuery(query);
@@ -311,7 +315,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   function walkArticle(): Walked {
     if (taskWalk) return taskWalk;
     const t0 = performance.now();
-    const walked = walkPage(pane.article);
+    const walked = blocks.walk();
     lastWalkMs = performance.now() - t0;
     lastWalk = walked;
     taskWalk = walked;
@@ -766,6 +770,22 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
     countEl = null;
   }
 
+  /** The page's text changed: the kept text is dropped, and made again in slices while find is open. */
+  function stale(): void {
+    blocks.invalidate();
+    if (field) void blocks.warm();
+  }
+
+  /** After the page's text changed: matches it again once it has held still, holding the current match. */
+  function recountSoon(): void {
+    if (textTimer !== null) clearTimeout(textTimer);
+    // A page that is slow to walk waits longer, so recounting is a tenth of its time at most.
+    textTimer = setTimeout(() => {
+      textTimer = null;
+      if (field && query.length > 0 && !runPending() && (!inViewer || inViewer !== viewerFind())) run({ keep: true });
+    }, Math.min(TEXT_SETTLE_MS_MAX, Math.max(TEXT_SETTLE_MS, lastWalkMs * 10)));
+  }
+
   const controller: FindController = {
     pane,
     isOpen: () => field !== null,
@@ -781,7 +801,9 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
         // repainted by a live reload, an undo, a transform or the other pane's edit. The new page is matched when it is up.
         const changes = (pane.content as { onDocumentChange?: (cb: () => void) => () => void }).onDocumentChange;
         offDocument = changes?.call(pane.content, () => {
+          stale();
           void pane.view.settled().then(() => {
+            stale();
             if (!field || query.length === 0) return;
             if (!inViewer || inViewer !== viewerFind()) run({ keep: true });
           });
@@ -790,13 +812,12 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
         // matches counted in the text that was there are counted again, holding the current one. Batches of them come
         // one after another as the code comes into view, so a burst is one run.
         offText = pane.view.onTextChange(() => {
-          if (textTimer !== null) clearTimeout(textTimer);
-          // A page that is slow to walk waits longer, so recounting is a tenth of its time at most.
-          textTimer = setTimeout(() => {
-            textTimer = null;
-            if (field && query.length > 0 && !runPending() && (!inViewer || inViewer !== viewerFind())) run({ keep: true });
-          }, Math.min(TEXT_SETTLE_MS_MAX, Math.max(TEXT_SETTLE_MS, lastWalkMs * 10)));
+          stale();
+          recountSoon();
         });
+        // The text of every block is read in slices now, so the first query finds it kept.
+        blocks.watch();
+        void blocks.warm();
         if (query.length > 0) run({ keep: false });
         // A long document mounts its last blocks at idle: once it is all in, match again, holding the
         // current one.
@@ -821,6 +842,8 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       textTimer = null;
       clearMatches();
       dropRanges();
+      blocks.unwatch();
+      blocks.invalidate();
       watchView(false);
       inViewer?.clear();
       inViewer = null;
@@ -861,6 +884,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       land();
     },
     refresh() {
+      stale();
       if (field && query.length > 0) run({ keep: true });
     },
     state: () => ({ open: field !== null, query, pattern: pattern(), count: inViewer ? viewerCount : spans.length, current, settled: !runPending(), via }),
@@ -871,7 +895,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       let lastBlock: Element | null = null;
       for (const span of spans) {
         if (out.length >= max) break;
-        const node = walked.nodes[walked.index.locate(span.start).piece];
+        const node = walked.at(span.start, false)?.node;
         const block = node?.parentElement?.closest('[data-marxy-s]') ?? null;
         if (!block || block === lastBlock) continue;
         lastBlock = block;

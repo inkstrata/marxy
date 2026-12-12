@@ -39,7 +39,7 @@
 // edits, and for random edits over the corpus.
 
 import type { Block, CodeBlock, Document, Node } from '../contracts/ast.ts';
-import { registerLineStarts } from '../sourcemap/line-starts.ts';
+import { lineStartsCollector, registerLineStarts } from '../sourcemap/line-starts.ts';
 import {
   type DefinitionEntry, type DefinitionIndex, definitionIndex, holdsDefinitions, NO_DEFINITIONS, setDefinitionIndex,
 } from './from-mdast.ts';
@@ -244,10 +244,11 @@ export function documentOf(file: string, bytes: Uint8Array, children: readonly B
 }
 
 /** Byte offset of the start of every line: after any leading byte-order marks, then after each CRLF, CR or LF. */
-export function lineStarts(bytes: Uint8Array): number[] {
+export function lineStarts(bytes: Uint8Array): Uint32Array {
   let first = 0;
   while (bytes[first] === 0xef && bytes[first + 1] === 0xbb && bytes[first + 2] === 0xbf) first += 3;
-  const starts = [first];
+  const starts = lineStartsCollector();
+  starts.push(first);
   for (let i = first; i < bytes.length; i++) {
     const b = bytes[i];
     if (b === 0x0a) starts.push(i + 1);
@@ -256,7 +257,7 @@ export function lineStarts(bytes: Uint8Array): number[] {
       starts.push(i + 1);
     }
   }
-  return starts;
+  return starts.done();
 }
 
 /** The index of the first block for which `test` holds (blocks are in order and `test` is monotone), or the length. */

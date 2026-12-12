@@ -1,0 +1,20 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p8.mjs"
+dd-none offered=false picked=false
+  in : "one\ntwo\nthree\n\ntail\n"
+  out: "one\ntwo\nthree\n\ntail\n" steps=0 undo ok
+dd-dup offered=false picked=false
+  in : "one\none\ntwo\n\ntail\n"
+  out: "one\none\ntwo\n\ntail\n" steps=0 undo ok
+dd-list offered=false picked=false
+  in : "- a\n- a\n- b\n\ntail\n"
+  out: "- a\n- a\n- b\n\ntail\n" steps=0 undo ok
+dd-crlf offered=false picked=false
+  in : "x\r\nx\r\ny\r\n\r\ntail"
+  out: "x\r\nx\r\ny\r\n\r\ntail" steps=0 undo ok
+dd-quote offered=false picked=false
+  in : "> x\n> x\n> y\n\ntail\n"
+  out: "> x\n> x\n> y\n\ntail\n" steps=0 undo ok
+dd-last-nonl offered=false picked=false
+  in : "a\na\nb"
+  out: "a\na\nb" steps=0 undo ok
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0847

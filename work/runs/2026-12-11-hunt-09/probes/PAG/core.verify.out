@@ -1,0 +1,38 @@
+## PAG-01
+math "Total: $3 and $4.\n" 
+    <p>Total: <code class="marxy-math">3 and </code>4.</p>
+math "costs $100 or $200\n" 
+    <p>costs <code class="marxy-math">100 or </code>200</p>
+math "ok $x$ fine\n" 
+    <p>ok <code class="marxy-math">x</code> fine</p>
+## PAG-02
+foot "x[^a] y[^a]\n\n[^a]: note\n\n[^z]: orphan\n" 
+    <p>x<sup class="marxy-footnote-ref" id="marxy-fnref-1"><a href="#marxy-fn-1">1</a></sup> y<sup class="marxy-footnote-ref" id="marxy-fnref-1"><a href="#marxy-fn-1">1</a></sup></p>\n<hr />\n<ol class="marxy-footnotes">\n<li id="marxy-fn-1"><p>note</p><a href="#marxy-fnref-1" class="marxy-footnote-back">↩</a></li>\n<li id="marxy-fn-2"><p>orphan</p><a href="#marxy-fnref-2" class="marxy-footnote-back">↩</a></li>\n</ol>
+## PAG-03/10
+"```sh\n$ ls\n```\n" session The fence says `sh`, and line 2 begin with a prompt.
+"```\n$ ls\nout\n```\n" session Line 2 begin with a prompt, and output follows. / The fence names no language, so its text decided.
+"```\n$ a\n$ b\nout\n```\n" session Lines 2 and 3 begin with a prompt, and output follows. / The fence names no language, so its text decided.
+"```\n@@ at\n```\n" patch It holds diff headers. / The fence names no language, so its text decided.
+"```\ntext\n--- t\n+++ u\n```\n" patch It holds diff headers. / The fence names no language, so its text decided.
+"```\n{\"a\":1,}\n```\n" data It reads as JSON. / The fence names no language, so its text decided.
+"```\n{\"a\":1}\n```\n" data It reads as JSON. / The fence names no language, so its text decided.
+## PAG-05
+html "<details><summary>raw</summary>hidden</details>\n" 
+    rawhidden
+html "<div>a</div><div>b</div>\n" 
+    ab
+html "<center>Hello</center>\n" 
+    Hello
+## PAG-06
+"---\ndate: null\npublished: 2026-03-03\n---\n# T\n" 
+    <h1 id="t">T</h1>\n<dl data-marxy-fm-part="head">\n<dt data-marxy-fm-key="date" data-marxy-fm-part="byline">date</dt>\n<dd data-marxy-fm-key="date" data-marxy-fm-part="byline">null</dd>\n<dt data-marxy-fm-key="published">published</dt>\n<dd data-marxy-fm-key="published">2026-03-03</dd>\n</dl>
+"---\ndate: 2026-09-14 # when\n---\n# T\n" 
+    <h1 id="t">T</h1>\n<dl data-marxy-fm-part="head">\n<dt data-marxy-fm-key="date" data-marxy-fm-part="byline">date</dt>\n<dd data-marxy-fm-key="date" data-marxy-fm-part="byline">2026-09-14 # when</dd>\n</dl>
+## PAG-08
+q "He said \"'nested' quote\" and —\"y\" and '90s and 3\"x5\"\n" 
+    <p>He said “’nested’ quote” and —”y” and ‘90s and 3”x5”</p>
+## PAG-09
+"Math $x^2$ end.\n" []
+"Note[^1] x.\n\n[^1]: The note.\n" []
+"> [!NOTE]\n> Heads up\n" ["> "]
+"a  \nb\\\nc\n" []

@@ -72,8 +72,11 @@
     "apps/desktop/src/kinds/quiet-dates.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/kinds/table-lens.ts": {
-      "spread-call": 3
+    "apps/desktop/src/kinds/table-lens/draw.ts": {
+      "spread-call": 2
+    },
+    "apps/desktop/src/kinds/table-lens/info.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/kinds/transcript-view.ts": {
       "line-split": 1
@@ -195,9 +198,6 @@
     "apps/desktop/src/settings/settings.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/shell/memory.ts": {
-      "queue-in-loop": 1
-    },
     "apps/desktop/src/source/editorconfig.ts": {
       "dynamic-regexp": 1,
       "line-split": 1
@@ -269,14 +269,14 @@
       "layout-in-loop": 1,
       "line-split": 1
     },
+    "apps/desktop/src/viewers/archive-page.ts": {
+      "spread-call": 1
+    },
     "apps/desktop/src/viewers/archive-reveal.ts": {
       "spread-call": 1
     },
-    "apps/desktop/src/viewers/archive.ts": {
-      "spread-call": 2
-    },
-    "apps/desktop/src/viewers/book.ts": {
-      "layout-in-loop": 1
+    "apps/desktop/src/viewers/archive-rows.ts": {
+      "spread-call": 1
     },
     "apps/desktop/src/viewers/card.ts": {
       "spread-call": 1
@@ -368,7 +368,7 @@
     "packages/core/src/office/markdown.ts": {
       "line-split": 2
     },
-    "packages/core/src/office/rtf.ts": {
+    "packages/core/src/office/rtf-scan.ts": {
       "spread-call": 3
     },
     "packages/core/src/office/slides.ts": {
@@ -472,24 +472,10 @@
     "packages/theme/src/look-state.ts": {
       "line-split": 1
     },
-    "packages/typeset/src/apply.ts": {
-      "layout-in-loop": 1,
-      "queue-in-loop": 1
-    },
-    "packages/typeset/src/grid.ts": {
-      "query-in-loop": 1
-    },
-    "packages/typeset/src/hang.ts": {
-      "query-in-loop": 1
-    },
     "packages/typeset/src/index.ts": {
-      "layout-in-loop": 2,
-      "query-in-loop": 3,
+      "query-in-loop": 1,
       "queue-in-loop": 1,
       "spread-call": 1
-    },
-    "packages/typeset/src/measure.ts": {
-      "layout-in-loop": 1
     }
   }
 }

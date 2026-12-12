@@ -1,0 +1,87 @@
+// The window title, folding Source into the store, unsaved changes and what a save needs around it.
+// Part of `createOpenPath` (open.ts): its state is the one object in open-state.ts, read at call time.
+import { dirname } from '@marxy/core/src/index-model/paths.ts';
+import type { AppShell } from '../app.ts';
+import { paneOf } from '../notices/index.ts';
+import { type SaveDeps } from '../save.ts';
+import { updateTitle } from '../title.ts';
+import { type DocumentStore } from './store.ts';
+import { guardSaveAsDialog } from './save-as-guard.ts';
+import { documentName, isUntitled } from './untitled.ts';
+import type { OpenCtx } from './open-state.ts';
+
+export function createSaving(c: OpenCtx) {
+  const { shell, persistence, index, doc, watches, ownsTitle, viewsOf, deps } = c;
+  const s = c.state;
+
+  /** Source text typed, in any pane that shows the open document, and not yet folded into its store. */
+  const unfoldedAnywhere = (store: DocumentStore): boolean => viewsOf(store).some((v) => v.sourceHasUnfoldedEdits());
+
+  async function refreshTitle(): Promise<void> {
+    if (!shell.setTitle || !ownsTitle()) return;
+    const snap = s.current?.snapshot();
+    // The document is unsaved when its store is, or when any pane that shows it holds Source text the
+    // store does not: the focused pane is not the only one that can.
+    await updateTitle(shell, snap?.path ?? s.viewing, (snap?.dirty ?? false) || (s.current !== null && unfoldedAnywhere(s.current)), s.scratchLabel);
+  }
+
+  /** Source text typed in any pane that shows the open document goes into its store. */
+  async function foldSource(): Promise<void> {
+    const open = s.current;
+    if (!open) return;
+    let folded = false;
+    for (const v of viewsOf(open)) if (await v.foldSource()) folded = true;
+    if (folded) await refreshTitle();
+  }
+
+  function hasUnsavedChanges(): boolean {
+    if (!s.current) return false;
+    return s.current.snapshot().dirty || unfoldedAnywhere(s.current);
+  }
+
+  /** The store's save, with what only the app can do around it (save.ts). */
+  function saveDeps(open: DocumentStore): SaveDeps {
+    return {
+      store: open,
+      shell: Object.assign(Object.create(shell), {
+        saveDialog: guardSaveAsDialog({
+          shell,
+          open,
+          stores: deps.stores,
+          hasUnfoldedEdits: (other) => deps.viewsOver(other).some((v) => v.sourceHasUnfoldedEdits()),
+          pane: paneOf(doc),
+        }),
+      }) as AppShell,
+      foldSource: async () => {
+        if (s.current === open) await foldSource();
+      },
+      // Held apart only: a key typed after the fold, while the title refreshed, is this pane's own and stays
+      // in its editor for the next save, which is no reason to refuse this one.
+      holdsUnfoldedSource: () => s.current === open && viewsOf(open).some((v) => v.sourceHeldApart()),
+      pane: paneOf(doc),
+      saveIn: () => s.scratchSaveIn,
+      onSaveAs: async (path, from) => {
+        if (s.current !== open) return;
+        await shell.allowAssetScope(dirname(path));
+        // The watch moved with the store when it took the new path (document/live-reload.ts). The save
+        // resolves once the new folder's watch is registered, so a write right after it is seen. A scratch
+        // document had no watch: it is now a file, so it gets one, and its place in the folder's index.
+        if (isUntitled(from)) {
+          s.scratchLabel = undefined;
+          s.scratchSaveIn = undefined;
+          await (await watches.watch(open)).moved();
+          if (ownsTitle()) document.title = `${documentName(path)} — Marxy`;
+          persistence.trackOpen(path, () => index.rootFor(path));
+          void index.ensureFor(path, open.snapshot().buffer.bytes);
+        } else {
+          await (await watches.of(open))?.moved();
+        }
+        // Another pane showing the path through its own (clean) store now shows this one.
+        await deps.rejoin?.(open);
+        deps.selection()?.afterRender();
+      },
+    };
+  }
+
+  return { foldSource, hasUnsavedChanges, refreshTitle, saveDeps };
+}

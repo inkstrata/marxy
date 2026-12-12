@@ -1,0 +1,15 @@
+{
+ "saved": "{\"result\":\"saved\"}",
+ "listed": true,
+ "dirty": false,
+ "doc": "# a.md\n\nThe comparison you asked for: the file before it last changed on disk (the − lines) against the file on disk now (the + lines). 2 lines added, 1 removed. It is made now and not kept.\n\n```diff\n--- before\n+++ after\n@@ -1,7 +1,8 @@\n+MY OWN EDIT\n # Title\n \n line one\n \n-line two\n+line TWO\n \n line three\n```\n"
+}
+✔ prev disk after own save (3603.5106ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4192.6326

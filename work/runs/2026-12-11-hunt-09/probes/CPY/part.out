@@ -1,0 +1,57 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/CPY/part.mjs"
+{
+ "tops": [
+  "h1:0-3",
+  "p:5-16",
+  "table:18-57",
+  "ol:59-83",
+  "p:85-114",
+  "li:116-133"
+ ],
+ "all": "h1:0-3 p:5-16 table:18-57 tr:18-27 th:18-22 th:22-27 tr:38-47 td:38-42 td:42-47 tr:48-57 td:48-52 td:52-57 ol:59-83 li:59-67 li:68-75 li:76-83 p:85-114 em:100-104 li:116-133 p:122-133",
+ "row2": {
+  "range": {
+   "start": 48,
+   "end": 58
+  },
+  "html": "<tr>\n<td>3</td>\n<td>4</td>\n</tr>",
+  "text": "\n3\n4\n"
+ },
+ "rows": {
+  "range": {
+   "start": 38,
+   "end": 58
+  },
+  "html": "<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n<tr>\n<td>3</td>\n<td>4</td>\n</tr>",
+  "text": "\n1\n2\n\n\n3\n4\n"
+ },
+ "li4": {
+  "range": {
+   "start": 68,
+   "end": 76
+  },
+  "html": "<li>four</li>",
+  "text": "four\n"
+ },
+ "lastFirst": {
+  "range": {
+   "start": 5,
+   "end": 85
+  },
+  "html": "<p>Intro para.</p>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n<tr>\n<td>3</td>\n<td>4</td>\n</tr>\n</tbody>\n</table>\n<ol start=\"3\">\n<li>three</li>\n<li>four</li>\n<li>five</li>\n</ol>",
+  "text": "Intro para.\n\n\n\na\nb\n\n\n\n\n1\n2\n\n\n3\n4\n\n\n\n\nthree\nfour\nfive\n"
+ },
+ "midPara": {
+  "range": {
+   "start": 90,
+   "end": 100
+  },
+  "html": "",
+  "text": "Last para with em and more.\n"
+ },
+ "whole": {
+  "html": 345,
+  "text": "T\nIntro para.\n\n\n\na\nb\n\n\n\n\n1\n2\n\n\n3\n4\n\n\n\n\nthree\nfour\nfive\n\nLast para with em and more.\n\n\nA footnote.↩\n"
+ }
+}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0838

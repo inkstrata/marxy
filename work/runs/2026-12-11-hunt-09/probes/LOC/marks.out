@@ -1,0 +1,3 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LOC/marks.mjs"
+marks ["U+200B ZERO WIDTH SPACE at 1:7","U+200B ZERO WIDTH SPACE at 2:3"]
+Ln 1, Col 5 · byte 10 | U+200B ZERO WIDTH SPACE

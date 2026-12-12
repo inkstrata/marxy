@@ -1,0 +1,15 @@
+csv quote unclosed line3 LF | table a table
+tsv ragged LF | table a table
+jsonl bad line3 LF | records records
+ipynb bad LF | notebook a notebook
+ipynb notjson line4 LF | FAILED line 4: expected a string
+csv quote unclosed line3 CRLF | table a table
+tsv ragged CRLF | table a table
+jsonl bad line3 CRLF | records records
+ipynb bad CRLF | notebook a notebook
+ipynb notjson line4 CRLF | FAILED line 4: expected a string
+csv quote unclosed line3 CR | table a table
+tsv ragged CR | table a table
+jsonl bad line3 CR | written written
+ipynb bad CR | notebook a notebook
+ipynb notjson line4 CR | FAILED line 4: expected a string

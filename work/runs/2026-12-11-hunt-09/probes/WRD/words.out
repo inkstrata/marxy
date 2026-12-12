@@ -1,0 +1,13 @@
+mediaLine fps 1 avg false => MP4 · h264, 320 × 240, 1 frames a second · 10.0 s
+mediaLine fps 1 avg true => MP4 · h264, 320 × 240, about 1 frames a second · 10.0 s
+mediaLine fps 0.4 avg true => MP4 · h264, 320 × 240, about 0 frames a second · 10.0 s
+mediaLine fps 0.5 avg true => MP4 · h264, 320 × 240, about 1 frames a second · 10.0 s
+mediaLine fps 24 avg true => MP4 · h264, 320 × 240, about 24 frames a second · 10.0 s
+mediaLine 1 frame, rate 1 => MP4 · h264, 320 × 240, 1 frames a second · 10.0 s
+bytes 1048550 | core: 1024.0 KB · 1,048,550 bytes | left: 1024 KB | frame: 1024 KB | archive: 1024.0 KB
+bytes 1048575 | core: 1024.0 KB · 1,048,575 bytes | left: 1024 KB | frame: 1024 KB | archive: 1024.0 KB
+bytes 1048524 | core: 1023.9 KB · 1,048,524 bytes | left: 1024 KB | frame: 1024 KB | archive: 1023.9 KB
+bytes 1023 | core: 1,023 bytes | left: 1023 bytes | frame: 1023 bytes | archive: 1,023 bytes
+bytes 1024 | core: 1.0 KB · 1,024 bytes | left: 1.0 KB | frame: 1.0 KB | archive: 1.0 KB
+bytes 1 | core: 1 byte | left: 1 byte | frame: 1 byte | archive: 1 byte
+durationWords sanity 60.0 s 59 min 60 s

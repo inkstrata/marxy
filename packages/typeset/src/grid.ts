@@ -136,6 +136,7 @@ function pass(article: HTMLElement, unit: number, spans: readonly Span[], height
   // Step 1: read every island's height, then write every padding — one layout.
   const islands = whole
     ? [...article.querySelectorAll<HTMLElement>(ISLANDS)]
+    // scale: each query walks only its own tail element, so together they walk the changed span once
     : spans.flatMap((span) => span.tail!.flatMap((el) => [...(el.matches(ISLANDS) ? [el] : []), ...el.querySelectorAll<HTMLElement>(ISLANDS)]));
   for (const el of islands) {
     if (!isBlock(el)) continue;
