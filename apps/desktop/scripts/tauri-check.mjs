@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PROPOSALS } from '../../../packages/theme/src/proposals.ts';
 import { chromium } from 'playwright';
 import { newDataFolder, removeDataFolder, webviewsGone } from './data-folder.mjs';
 import { frameColour, writeLargeMp4 } from './large-video.mjs';
@@ -306,7 +307,9 @@ try {
 
   await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]');
   await wait(600);
-  check('Settings: the eleven proposals', (await ev(() => document.querySelectorAll('[data-marxy-setting^="proposals."]').length)) === 11);
+  // One row per proposal the settings schema lists, so a new proposal does not make this count stale.
+  const proposalRows = await ev(() => document.querySelectorAll('[data-marxy-setting^="proposals."]').length);
+  check('Settings: a row for every proposal', proposalRows === PROPOSALS.length, `${proposalRows} rows, ${PROPOSALS.length} proposals`);
   await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]');
   await wait(600);
 

@@ -11,7 +11,7 @@ import { CLEAN } from './clean.ts';
 import { CONVERT } from './convert.ts';
 import { EXTRACT } from './extract.ts';
 import { LINES } from './lines.ts';
-import { withParse } from './prose.ts';
+import { withParse, withSurround } from './prose.ts';
 import type { TransformContext, TransformDef, TransformKind } from './types.ts';
 
 export type { ParsedText, TransformContext, TransformKind } from './types.ts';
@@ -58,7 +58,19 @@ function wrap(def: TransformDef): Transform['fn'] {
     const endings = body.match(/\r\n|\r|\n/g) ?? [];
     const eol = endings[0] ?? '\n';
     const lf = body.replace(/\r\n|\r/g, '\n');
-    const out = withParse(lf, ctx.parsed, () => def.run(lf, ctx));
+    const toLf = (s: string): string => s.replace(/\r\n|\r/g, '\n');
+    // Only a transform that promises to leave code alone reads the document around the selection.
+    const out =
+      ctx.surround && def.outsideCode
+        ? withSurround(lf, toLf(ctx.surround.before), toLf(ctx.surround.after), ctx.parsed, ({ inside, head, tail }) => {
+            if (inside) return lf;
+            if (head === 0 && tail === 0) return withParse(lf, ctx.parsed, () => def.run(lf, ctx));
+            // The selection starts or ends inside a fence: that end is set aside and the rest is run alone, so the
+            // fenced lines are never read as a paragraph.
+            const core = lf.slice(head, lf.length - tail);
+            return lf.slice(0, head) + (core === '' ? '' : def.run(core, ctx)) + lf.slice(lf.length - tail);
+          })
+        : withParse(lf, ctx.parsed, () => def.run(lf, ctx));
     if (out === lf) return text;
     let restored: string;
     if (new Set(endings).size > 1 && out.split('\n').length - 1 === endings.length) {
