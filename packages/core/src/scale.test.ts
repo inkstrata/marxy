@@ -220,12 +220,14 @@ for (const shape of ['prose']) {
   test(`the scale record's parse facts (${shape}) grow with the page`, () => {
     const small = parseMarkdown(enc(MARKDOWN[shape]!(1024 * 1024)), { file: 'big.md' });
     const large = parseMarkdown(enc(MARKDOWN[shape]!(4 * 1024 * 1024)), { file: 'big.md' });
+    // Each timed run is a batch of passes, so the step the clock has to resolve is milliseconds, not a tenth of one.
+    const BATCH = 16;
     const perWalk = (doc: typeof small): number => {
       let count = Number.POSITIVE_INFINITY;
       let walk = Number.POSITIVE_INFINITY;
-      for (let i = 0; i < 5; i++) {
-        count = Math.min(count, cpuMsPerRun(() => parseScale(doc)));
-        walk = Math.min(walk, cpuMsPerRun(() => walkOnly(doc)));
+      for (let i = 0; i < 7; i++) {
+        count = Math.min(count, cpuMsPerRun(() => { for (let k = 0; k < BATCH; k++) parseScale(doc); }));
+        walk = Math.min(walk, cpuMsPerRun(() => { for (let k = 0; k < BATCH; k++) walkOnly(doc); }));
       }
       return count / Math.max(walk, 0.01);
     };
