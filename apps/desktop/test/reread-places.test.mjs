@@ -20,9 +20,6 @@ const place = (page, slot) =>
     return block;
   }, slot);
 
-// A data file: it opens in Source.
-const data = JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ id: i, text: `Row ${i} of the data file` })), null, 2) + '\n';
-
 async function wheel(page, slot, deltaY) {
   const box = await page.evaluate((s) => {
     const r = window.__marxyHandle.panes().panes[s].host.getBoundingClientRect();
@@ -37,6 +34,7 @@ async function wheel(page, slot, deltaY) {
  * under it, so positions.json then holds pane 0's place and pane 1's own place differs from it. */
 async function rereadKeepsPlaces(page, mode) {
   await page.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2 && window.__marxyHandle.panes().panes[1].path() !== null);
+  if (mode === 'source') await page.evaluate(() => Promise.all(window.__marxyHandle.panes().panes.map((p) => p.view.showSource(0))));
   await page.waitForFunction((m) => window.__marxyHandle.panes().panes.every((p) => p.view.mode === m), mode);
   await wheel(page, 1, 200);
   await wheel(page, 0, 2500);
@@ -52,12 +50,13 @@ async function rereadKeepsPlaces(page, mode) {
   await untilSettled(page);
   assert.equal(await place(page, 0), left, 'the focused pane stays where it was');
   assert.equal(await place(page, 1), right, 'the other pane stays where it was');
+  assert.deepEqual(await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => p.view.mode)), [mode, mode], 'both panes stay in their mode');
 }
 
 test('a reread of a file open in both panes leaves each pane at its own place', async () => {
   await withPanes(['/r/long.md', '/r/long.md'], (page) => rereadKeepsPlaces(page, 'rendered'), { extra: { '/r/long.md': long } });
 });
 
-test('a reread of a file open in both panes in Source leaves each pane at its own place', async () => {
-  await withPanes(['/r/data.json', '/r/data.json'], (page) => rereadKeepsPlaces(page, 'source'), { extra: { '/r/data.json': data } });
+test('a reread of a file open in both panes kept in Source leaves each pane at its own place', async () => {
+  await withPanes(['/r/long.md', '/r/long.md'], (page) => rereadKeepsPlaces(page, 'source'), { extra: { '/r/long.md': long } });
 });
