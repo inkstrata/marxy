@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 12, 00:30 PT. Week of 2026-12-04.
+Updated Dec 12, 00:34 PT. Week of 2026-12-04.
 
 ## Last runs
-- night: night-20261211-0829: queue 0 unstarted, ready rows 11, hunt yield 0 confirmed, stopped: nothing safe to start under lightOnly (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-night.md))
-- day: (empty summary) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-day.md))
+- night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
+- day: day-20261211-0849: queue 0 unstarted, ready rows 8, hunt yield 0 (none run), stopped: carry-over done, owner at the machine (light-only boo... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-day.md))
 - now: now-20261211-0256: boost now run (owner at the machine, light only), stopped: owner's 10:00 end, all builders reported (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
@@ -105,7 +105,6 @@ none
 - Decisions to tick in the plan: #908
 - PR #938 test(browser): hosted Windows budgets and Chromium for the...: waits for the owner: CODEOWNERS paths .github/workflows/browser-windows.yml
 - PR #911 feat(shell): browsed folders, the explorer's listing and th...: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
-- PR #908 plan(week): 2026-12-11: plan has no intake
 - PR #892 feat(auto): a now run always starts: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
@@ -114,13 +113,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 30m ago
+- main CI: in_progress, 34m ago
 - windows: ok, verify failed, 43h ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 15h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 16h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 4h ago
+- last usage reading: 4m ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
