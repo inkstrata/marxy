@@ -75,11 +75,11 @@ test('the parse path loads math syntax without the package root that pulls katex
   const syntax = production.find((file) => file.path === 'parse/math-syntax.ts');
   assert.ok(syntax, 'parse/math-syntax.ts must exist');
   const syntaxSpecifiers = imports(syntax.text);
-  assert.equal(syntaxSpecifiers.length, 1, 'math-syntax.ts should re-export one module');
+  assert.equal(syntaxSpecifiers.length, 1, 'math-syntax.ts should import one module');
   assert.match(
     syntaxSpecifiers[0] ?? '',
-    /micromark-extension-math\/lib\/syntax\.js$/,
-    'math-syntax.ts must import the syntax half, not the package root',
+    /micromark-extension-math\/lib\/math-flow\.js$/,
+    'math-syntax.ts must import from the library lib/, not the package root',
   );
 });
 
