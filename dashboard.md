@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 07:30 PT. Week of 2026-12-11.
+Updated Dec 12, 08:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
