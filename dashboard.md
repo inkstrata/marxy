@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 12, 09:30 PT. Week of 2026-12-11.
+Updated Dec 12, 09:36 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
-- day: day-20261211-0849: queue 0 unstarted, ready rows 8, hunt yield 0 (none run), stopped: carry-over done, owner at the machine (light-only boo... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-11-day.md))
+- day: day-20261212-0850: queue 10 unstarted (explorer chain 3-10 waits on #911, an owner merge; git-history needs a targeted hunt), ready rows ma... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-day.md))
 - now: now-20261211-1942: queue 0 unstarted (week 12-04 done; week 12-11 plan #908 awaits intake), ready rows 7, hunt yield 0 confirmed (targeted... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
@@ -23,8 +23,8 @@ none
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): not started
-- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): not started
-- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): PR #946 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
+- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): PR #946 open (ready to merge)
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): PR #948 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 
 ## Changelog
@@ -122,6 +122,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 9m ago
+- last usage reading: 0m ago
 - automation this week: 3% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
