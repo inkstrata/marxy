@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseMarkdown } from '../parse/parse.ts';
-import { authoredHeadingId, fragmentId, HeadingIdSlugger, headingIdsForDocument, headingForFragment, headingStartsById, lineFragment } from './heading-ids.ts';
+import { authoredHeadingId, fragmentId, HeadingIdSlugger, headingIdsForDocument, headingForFragment, fragmentLanding, headingStartsById, lineFragment } from './heading-ids.ts';
 import { renderSafeHtml } from './pipeline.ts';
 
 test('github-slugger duplicate suffixes are -1 then -2', () => {
@@ -107,4 +107,36 @@ test('a line fragment is L12, L12-L20 or L12-20, and L2-cache is a heading id', 
   assert.equal(lineFragment('L12-20'), 12);
   assert.equal(lineFragment('L2-cache'), undefined);
   assert.equal(lineFragment('Later'), undefined);
+});
+
+test('an exact id wins over the same name in another case', () => {
+  const md = '# setup\n\n## Other {#Setup}\n';
+  const starts = headingStartsById(parseMarkdown(md, { file: 't.md' }));
+  const at = (fragment: string): string | undefined => {
+    const hit = headingForFragment(starts, fragment);
+    return hit === undefined ? undefined : md.slice(hit.start, md.indexOf('\n', hit.start));
+  };
+  assert.equal(at('#Setup'), '## Other {#Setup}');
+  assert.equal(at('#setup'), '# setup');
+  assert.equal(at('#SETUP'), '# setup');
+});
+
+test('a fragment copied from a GitHub page, with its user-content- prefix, finds the heading', () => {
+  const md = '# Setup\n\n# Forms\n';
+  const starts = headingStartsById(parseMarkdown(md, { file: 't.md' }));
+  assert.equal(headingForFragment(starts, '#user-content-setup')?.start, 0);
+  assert.equal(headingForFragment(starts, '#user-content-Forms')?.id, 'user-content-forms');
+  assert.equal(headingForFragment(starts, '#user-content-'), undefined);
+});
+
+test('a click on a line fragment lands on the line, as the Links panel goes; a heading id lands on its heading', () => {
+  const md = '# Top\n\ntext\n\n## L2-cache\n';
+  const starts = headingStartsById(parseMarkdown(md, { file: 't.md' }));
+  const lineByte = (line: number): number => line * 100;
+  assert.deepEqual(fragmentLanding(starts, '#L3', lineByte), { kind: 'line', start: 300 });
+  assert.deepEqual(fragmentLanding(starts, 'L3-L5', lineByte), { kind: 'line', start: 300 });
+  const cache = fragmentLanding(starts, '#L2-cache', lineByte);
+  assert.equal(cache?.kind, 'heading');
+  assert.equal(cache?.start, md.indexOf('## L2-cache'));
+  assert.equal(fragmentLanding(starts, '#nowhere', lineByte), undefined);
 });

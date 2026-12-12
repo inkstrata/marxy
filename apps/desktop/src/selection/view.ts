@@ -12,7 +12,8 @@ import {
   type Inline,
   type Node,
 } from '@marxy/core';
-import { fragmentIdCandidates, headingForFragment, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import { fragmentIdCandidates, fragmentLanding, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { readingPage } from '../parts/reading-parts.ts';
@@ -403,11 +404,13 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return true;
   };
 
-  /** The byte where the heading with `id` starts, from the parsed document, mounted or not. */
-  const headingByte = (record: PaneRecord, fragment: string): { readonly id: string; readonly start: number } | undefined => {
+  /** Where the fragment lands in the parsed document, mounted or not: a cited line (`L12`) or a heading. */
+  const fragmentTarget = (record: PaneRecord, fragment: string): ReturnType<typeof fragmentLanding> => {
     const snap = record.target.store()?.snapshot();
     if (!snap) return undefined;
-    return headingForFragment(headingStartsById(snap.ast), fragment);
+    const bytes = snap.buffer.bytes;
+    const lineByte = (line: number): number => byteOfLine(bytes, Math.min(line, lineCount(bytes))) ?? 0;
+    return fragmentLanding(headingStartsById(snap.ast), fragment, lineByte);
   };
 
   /**
@@ -418,10 +421,12 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const landFragment = (record: PaneRecord, fragment: string): void => {
     // A heading is landed on by the view, as an open lands on a place: held while the page is set around it, and newer
     // than a place the view was still putting back (an open landing on its stored place when the link was followed).
-    const hit = headingByte(record, fragment);
+    const hit = fragmentTarget(record, fragment);
     if (hit !== undefined) {
-      const el = record.target.article.querySelector(`#${CSS.escape(hit.id)}`);
-      if (el instanceof HTMLElement) exposeAt(el);
+      if (hit.kind === 'heading') {
+        const el = record.target.article.querySelector(`#${CSS.escape(hit.id)}`);
+        if (el instanceof HTMLElement) exposeAt(el);
+      }
       record.target.landOn(hit.start);
       return;
     }
