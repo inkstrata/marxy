@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marxy Git kit: prototype</title>
+<style>
+/* A drawing of Marxy's window with the Git kit in it. Not Marxy's code: the numbers (44 px rail, 316 px drawer, 44 px
+   head) and the Ink theme's colours are Marxy's; the repository is made up, the fonts are the system's, no git is run
+   and nothing is loaded. */
+:root {
+  --ui: system-ui, "Segoe UI", sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: Consolas, "SF Mono", Menlo, monospace;
+  --a: #8fb4dd;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #0c0b0a; color: #d9d4ca; font: 12.5px/1.4 var(--ui); display: grid; grid-template-columns: 316px 1fr; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 1px solid var(--a); outline-offset: -1px; }
+
+/* The bench: the prototype's own controls, outside the window. */
+.bench { height: 100vh; overflow: auto; border-right: 1px solid #262422; padding: 12px 0 28px; }
+.bench h1 { font: 600 13px var(--ui); margin: 0 14px 10px; color: #f2eee6; }
+.bench h1 span { color: #8a8479; font-weight: 400; }
+.bench h2 { font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: #8a8479; margin: 16px 14px 4px; }
+.bench p { margin: 2px 14px 6px; color: #a59f94; }
+.brow { display: flex; align-items: baseline; gap: 8px; min-height: 22px; padding: 2px 10px 2px 14px; }
+.brow .k { width: 86px; flex: none; font: 11px var(--mono); color: #d9d4ca; }
+.brow .nm { flex: 1; min-width: 0; color: #a59f94; }
+.sw { display: flex; flex-wrap: wrap; margin: 3px 14px 6px; border: 1px solid #34312d; border-radius: 6px; overflow: hidden; width: max-content; max-width: 288px; }
+.sw button { padding: 3px 9px; color: #8a8479; }
+.sw button.on { background: #24221f; color: #f2eee6; font-weight: 600; }
+.dq { margin: 8px 14px 0; color: #c9c3b8; }
+.dq b { color: #f2eee6; font-weight: 600; }
+.ask { margin: 0 14px; padding: 0; list-style: none; }
+.ask li { display: grid; grid-template-columns: 16px 1fr; gap: 6px; padding: 2px 0; font: 11px/1.35 var(--mono); color: #c9c3b8; word-break: break-word; }
+.ask li i { font: 700 10px var(--ui); color: #10100f; background: #8a8479; border-radius: 3px; text-align: center; height: 14px; line-height: 14px; margin-top: 1px; }
+.ask li i.A { background: #8fb4dd; } .ask li i.B { background: #d9b36c; } .ask li i.C { background: #b79be0; }
+.ask li.none { display: block; font: 12px var(--ui); color: #8a8479; }
+.led { margin: 0 14px 4px; display: grid; grid-template-columns: 96px 1fr; gap: 2px 8px; }
+.led dt { color: #8a8479; } .led dd { margin: 0; color: #d9d4ca; }
+.led dd.nil { color: #8a8479; }
+.reset { margin: 14px; padding: 3px 10px; border: 1px solid #34312d; border-radius: 6px; color: #c9c3b8; }
+
+/* The window. */
+.fit { padding: 20px; overflow: hidden; }
+.win {
+  --bg: #151412; --surface: #24221f; --text: #e0dbd1; --second: #b1ab9f; --faint: #8a8479; --accent: #8fb4dd; --rule: #2c2a27;
+  width: 1200px; height: 720px; transform-origin: 0 0; transform: scale(var(--k, 1));
+  background: var(--bg); color: var(--text); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+  display: grid; grid-template-rows: 36px 1fr; font: 13px/1.35 var(--ui); position: relative; outline: 0;
+}
+.win:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.win svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); padding: 0 8px 0 6px; min-width: 0; }
+.tab { padding: 0 13px; color: var(--second); position: relative; white-space: nowrap; display: flex; align-items: center; }
+.tab.on { color: var(--text); font-weight: 600; }
+.tab.on::after, .tab.on2::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent); }
+.tab.on2 { color: var(--text); } .tab.on2::after { opacity: .45; }
+.body { display: flex; min-height: 0; position: relative; }
+.rail { flex: none; width: 44px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; }
+.rb { width: 34px; height: 34px; border-radius: 7px; border: 1px solid transparent; color: var(--faint); display: grid; place-items: center; position: relative; }
+.rb svg { width: 18px; height: 18px; }
+.rb.on { color: var(--text); background: var(--surface); border-color: var(--rule); }
+.rb.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 2px; background: var(--accent); }
+.rail .sp { flex: 1; }
+.bdg { position: absolute; right: -3px; top: -3px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: #10100f; font: 700 9.5px/15px var(--ui); text-align: center; }
+.bdg.dot { min-width: 7px; width: 7px; height: 7px; padding: 0; right: 2px; top: 2px; background: var(--second); }
+.drawer { flex: none; width: 316px; border-right: 1px solid var(--rule); display: grid; grid-template-rows: 44px auto 1fr 32px; min-height: 0; }
+.phead { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; white-space: nowrap; overflow: hidden; }
+.phead b { font-size: 14.5px; }
+.phead span { color: var(--faint); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.hb { min-width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--second); }
+.hb svg { width: 15px; height: 15px; }
+.hb:hover { background: var(--surface); color: var(--text); }
+.ptop { padding: 0 12px 6px; }
+.fld { width: 100%; height: 27px; background: var(--bg); color: var(--text); border: 1px solid var(--rule); border-radius: 5px; padding: 0 8px; outline: 0; }
+.fld:focus { border-color: var(--accent); }
+.fld::placeholder { color: var(--faint); }
+.fld:disabled { opacity: .45; }
+.uline { display: flex; justify-content: space-between; gap: 8px; color: var(--faint); font-size: 11.5px; padding: 5px 1px 0; white-space: nowrap; }
+.sayl { color: var(--second); font-size: 12px; padding: 5px 1px 0; }
+.pbody { overflow: auto; min-height: 0; padding-bottom: 10px; }
+.cap { font: 700 10px var(--ui); letter-spacing: .11em; text-transform: uppercase; color: var(--faint); padding: 9px 12px 4px; margin-top: 4px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; }
+.cap span { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.drow { display: flex; width: 100%; align-items: center; gap: 8px; padding: 2px 12px; min-height: 24px; cursor: default; }
+.drow:hover { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.drow.cur { background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.drow .t { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drow .dir { flex: 1 1 0; min-width: 0; color: var(--faint); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drow .rt { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+.drow .id { font: 11.5px var(--mono); color: var(--second); }
+.tk { flex: none; width: 13px; height: 13px; border: 1.4px solid var(--second); border-radius: 3px; display: grid; place-items: center; cursor: pointer; }
+.tk svg { width: 9px; height: 9px; stroke: #10100f; stroke-width: 2; display: none; }
+.tk.in, .tk.part { background: var(--accent); border-color: var(--accent); }
+.tk.in svg.ck, .tk.part svg.ds { display: block; }
+.tk.no { border-style: dotted; opacity: .5; cursor: default; }
+.tk.off { visibility: hidden; }
+.udot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+.hero { padding: 26px 16px; }
+.hero div:first-child { font-size: 15px; }
+.hero div + div { color: var(--second); font-size: 12px; margin-top: 6px; }
+.pfoot { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 11px; color: var(--second); white-space: nowrap; overflow: hidden; background: #1a1917; }
+kbd { font: 10.5px var(--mono); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--second); background: var(--bg); margin-right: 3px; }
+.centre { flex: 1; display: grid; min-width: 0; min-height: 0; }
+.centre.two { grid-template-columns: 1fr 1fr; }
+.pane { display: grid; grid-template-rows: 44px 1fr; min-width: 0; min-height: 0; position: relative; }
+.pane.side { border-left: 1px solid var(--rule); }
+.head { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; min-width: 0; color: var(--second); }
+.head b { color: var(--text); font-weight: 600; }
+.head .chip { margin-left: auto; font-size: 11.5px; color: var(--second); display: flex; align-items: center; gap: 6px; }
+.page { overflow: auto; min-height: 0; position: relative; }
+.col { max-width: 620px; margin: 0 auto; padding: 26px 34px 60px; font: 17px/27px var(--serif); }
+.col h1 { font: 600 26px/34px var(--serif); margin: 4px 0 14px; }
+.col h2 { font: 600 19px/27px var(--serif); margin: 20px 0 8px; }
+.col p, .col li { margin: 0 0 12px; }
+.col ul { margin: 0 0 12px; padding-left: 22px; }
+.col .mono { font: 13px/21px var(--mono); margin: 0; }
+.col .dim { color: var(--second); font: 13px var(--ui); }
+.spine { position: absolute; top: 44px; bottom: 0; right: 0; width: 11px; border-left: 1px solid var(--rule); }
+.spine i { position: absolute; left: 3px; width: 5px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* The Compare page and the commit page: lines of a patch, drawn as the patch reading draws them. */
+.cmp { padding: 14px 0 50px; }
+.cmp .what { padding: 0 18px 4px; font-size: 14px; }
+.cmp .what b { font-weight: 600; }
+.cmp .counts { padding: 0 18px 12px; color: var(--second); font-size: 12px; }
+.fh { padding: 12px 18px 4px; display: flex; gap: 10px; align-items: baseline; border-top: 1px solid var(--rule); margin-top: 10px; }
+.fh b { font-weight: 600; } .fh span { color: var(--faint); font-size: 12px; }
+.dl { display: grid; grid-template-columns: 26px 1fr; font: 15px/23px var(--serif); padding: 1px 18px 1px 0; }
+.dl i { font: 12px/23px var(--mono); color: var(--faint); text-align: center; font-style: normal; }
+.dl.add { background: #1b2f28; } .dl.del { background: #2d140b; }
+.dl.add mark { background: #2f5a48; color: inherit; border-radius: 2px; } .dl.del mark { background: #6b2a17; color: inherit; border-radius: 2px; }
+.dl.mono span { font: 12.5px/21px var(--mono); }
+.dl.more span { color: var(--faint); font: 12px/21px var(--ui); }
+.cbar { display: flex; align-items: center; gap: 8px; padding: 12px 18px 10px; }
+.btn { border: 1px solid var(--rule); border-radius: 6px; padding: 3px 11px; color: var(--text); }
+.btn.pri { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.cbar .who { margin-left: auto; color: var(--second); font-size: 12px; }
+.notdone { padding: 0 18px; color: var(--second); font-size: 12.5px; }
+.notdone div { padding: 2px 0; }
+.msg { margin: 12px 18px 4px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 6px; background: #1a1917; }
+.msg .s1 { font: 600 16px/24px var(--serif); } .msg .s1.nil, .msg .s2 { color: var(--faint); font: 13px/22px var(--ui); }
+.note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 12px; font-size: 12.5px; box-shadow: 0 6px 18px #0008; z-index: 5; max-width: 92%; display: flex; gap: 10px; align-items: center; }
+.note.needs { border-color: var(--accent); }
+.note .btn { white-space: nowrap; }
+</style>
+</head>
+<body>
+<aside class="bench" id="bench"></aside>
+<main class="fit"><div class="win" id="win" tabindex="0" aria-label="A drawing of Marxy's window"></div></main>
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const words = (s) => esc(s).replace(/\{([^}]*)\}/g, '<mark>$1</mark>');
+const plain = (s) => s.replace(/[{}]/g, '');
+const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+
+// ---- the made-up repository ------------------------------------------------------------------------------------------
+const REPO = { name: 'almanac', branch: 'main', ahead: 3, who: 'Ada Reed', mail: 'ada@almanac.example', hooks: ['pre-commit', 'commit-msg'] };
+const BASE = { id: '7c1d2e9', subject: 'Add the chapter on winds', when: 'yesterday' };
+const NEW_ID = '3f9c2ab';
+const FILES = [
+  { path: 'chapters/03-tides.md', diff: [
+    [' ', '# Tides'],
+    [' ', 'The harbour fills twice a day, and the almanac gives both high waters for every port on the coast.'],
+    ['-', 'Read the table from the left: the date, then the {morning} tide, then the {evening} one.'],
+    ['+', 'Read the table from the left: the date, then the {first} high water, then the {second}.'],
+    [' ', 'Heights are in metres above the chart datum.'],
+    ['+', 'A height in italics was predicted, not measured.'],
+    [' ', '## Springs and neaps'],
+    ['-', 'Spring tides come {a day} after the new and the full moon.'],
+    ['+', 'Spring tides come {a day or two} after the new and the full moon; neaps follow the quarters.'],
+    [' ', 'The range between them is widest at the equinoxes.'] ] },
+  { path: 'chapters/04-winds.md', unsaved: true, diff: [
+    [' ', '# Winds'],
+    ['-', 'The prevailing wind is {westerly}.'],
+    ['+', 'The prevailing wind is {south-westerly} from October to March.'],
+    [' ', 'Gales are marked with a filled pennant.'] ] },
+  { path: 'drafts/old-intro.md', word: 'gone', gone: 12 },
+  { path: 'figures/harbour.psd', word: 'filter' },
+  { path: 'figures/tide-table.csv', word: 'new', fresh: ['date,first,second', '1 March,4.1,4.3', '2 March,4.4,4.6'], more: 28 },
+  { path: 'notes/sources.md', part: [
+    [' ', '# Sources'],
+    ['+', '- Admiralty tide tables, 1962 edition.'],
+    [' ', '- Harbour master’s log, 1958 to 1961.'] ], diff: [
+    [' ', '# Sources'],
+    ['+', '- Admiralty tide tables, 1962 edition.'],
+    [' ', '- Harbour master’s log, 1958 to 1961.'],
+    ['+', '- Letters from the lightship crew.'] ] },
+  { path: 'vendor/charts', word: 'submodule' },
+];
+const byPath = (p) => FILES.find((f) => f.path === p);
+const nameOf = (p) => p.slice(p.lastIndexOf('/') + 1);
+const dirOf = (p) => p.slice(0, Math.max(0, p.lastIndexOf('/')));
+const counts = (d) => ({ add: d.filter((l) => l[0] === '+').length, del: d.filter((l) => l[0] === '-').length });
+
+// ---- state ---------------------------------------------------------------------------------------------------------------
+const OPENED = [
+  ['B', 'rev-parse --absolute-git-dir --show-toplevel --show-object-format HEAD'],
+  ['B', 'config --list --show-scope -z'],
+  ['A', 'status --porcelain=v2 -z --untracked-files=normal --ignore-submodules=dirty'],
+  ['A', 'check-attr -z --stdin filter'],
+  ['A', 'log -1 --format=%H%x00%at%x00%s'],
+];
+const fresh = () => ({
+  scene: 'ok', drawer: true, cur: 0, focus: 'rows', msg: '',
+  ticks: { 'notes/sources.md': 'part' }, left: [], partDone: {}, restored: {}, saved: {},
+  page: { kind: 'doc', path: 'chapters/03-tides.md' }, side: null, made: null, note: null,
+  dec: { ticks: 'own', sign: 'own', hooks: 'say', badge: 'ticked' },
+  asked: OPENED.slice(), wrote: { files: [], repo: [] },
+});
+let S = fresh();
+
+const hasRepo = () => S.scene === 'ok' || S.scene === 'merge' || S.scene === 'detached';
+const files = () => {
+  const f = FILES.filter((x) => !S.left.includes(x.path));
+  if (S.scene !== 'merge') return f;
+  const c = f.find((x) => x.path === 'chapters/04-winds.md');
+  return c ? [c, ...f.filter((x) => x !== c)] : f;
+};
+const list = () => (hasRepo() ? [...files(), { commit: true }] : []);
+const canTick = (f) => S.scene !== 'merge' && f.word !== 'filter' && f.word !== 'submodule';
+const ticked = () => files().filter((f) => S.ticks[f.path]).map((f) => ({ f, how: S.ticks[f.path] }));
+const isUnsaved = (f) => (f.unsaved && !S.saved[f.path]) || !!S.restored[f.path];
+const diffOf = (f) => (S.partDone[f.path] ? f.diff.filter((l, i) => !(l[0] === '+' && i === 1)) : f.diff);
+const last = () => (S.made ? { id: S.made.id, subject: S.made.subject, when: 'just now' } : BASE);
+const signed = () => S.dec.sign === 'own';
+
+function say(kind, text, actions) { S.note = { kind, text, actions: actions || null }; }
+function ask(...cmds) { S.asked = cmds; }
+
+// ---- what the keys do -------------------------------------------------------------------------------------------------
+function tick(f) {
+  if (S.scene === 'merge') return say('not', 'A merge is under way. Finish it in git.');
+  if (f.word === 'filter') return say('not', `${nameOf(f.path)} is kept by a filter. Marxy does not run it, so it cannot commit the file.`);
+  if (f.word === 'submodule') return say('not', 'A submodule at another commit: shown, not committed from here.');
+  const now = S.ticks[f.path]; const hasPart = f.part && !S.partDone[f.path];
+  const next = !now ? 'in' : now === 'in' && hasPart ? 'part' : null;
+  if (next) S.ticks[f.path] = next; else delete S.ticks[f.path];
+  S.note = null;
+  if (S.dec.ticks === 'index') {
+    ask(['A', next ? 'update-index --add --remove -z --stdin' : `update-index --cacheinfo <mode>,<as committed>,${f.path}`]);
+    S.wrote.repo.push(next ? `the index: ${f.path}, and an object for its contents` : `the index: ${f.path}, back as committed`);
+  } else ask();
+}
+function compare(f) {
+  if (f.word === 'new') { S.page = { kind: 'doc', path: f.path }; return say('done', 'A new file has no committed version: opened instead.'); }
+  if (f.word === 'filter') return say('not', 'Kept by a filter Marxy does not run, so there is nothing true to compare.');
+  if (f.word === 'submodule') return say('not', 'A submodule: its own repository holds its changes.');
+  S.side = { path: f.path }; S.note = null;
+  ask(['A', `cat-file --filters ${BASE.id}:${f.path}`]);
+}
+function restore(f) {
+  if (S.scene === 'merge') return say('not', 'A merge is under way. Finish it in git.');
+  if (f.word === 'new') return say('not', 'A new file has no committed version, and Marxy deletes nothing.');
+  if (f.word === 'filter' || f.word === 'submodule') return say('not', 'Not restored: the committed bytes cannot be made exactly without running its filter.');
+  S.restored[f.path] = true; delete S.ticks[f.path]; S.page = { kind: 'doc', path: f.path };
+  ask(['A', `cat-file --filters ${BASE.id}:${f.path}`], ['A', `hash-object --stdin --path=${f.path}`]);
+  say('done', 'Restored as committed: one unsaved change. Save writes it; undo takes it back.');
+}
+function commit(how) {
+  const t = ticked();
+  if (S.scene === 'merge') return say('not', 'A merge is under way. Finish it in git.');
+  if (S.scene === 'detached') return say('not', 'On no branch. Nothing was committed: start a branch here first.');
+  if (!t.length) return say('not', 'Tick a file first.');
+  if (!S.msg.trim()) return say('not', 'Write a message first.');
+  if (S.dec.hooks === 'refuse') return say('not', 'This repository has a pre-commit hook, which Marxy does not run. Nothing was committed: commit in git.');
+  if (S.dec.sign === 'refuse') return say('not', 'Your git signs every commit and Marxy would not. Nothing was committed.');
+  const dirty = t.filter(({ f }) => isUnsaved(f));
+  if (dirty.length && !how) {
+    return say('needs', `${nameOf(dirty[0].f.path)} has unsaved changes.`, [['save', 'Save and commit'], ['saved', 'Commit what is saved'], ['leave', 'Leave it']]);
+  }
+  if (how === 'save') for (const { f } of dirty) { S.saved[f.path] = true; delete S.restored[f.path]; S.wrote.files.push(`${f.path}, by Save`); }
+  const subject = S.msg.trim();
+  S.made = { id: NEW_ID, subject, before: { ticks: { ...S.ticks }, left: S.left.slice(), partDone: { ...S.partDone }, msg: S.msg } };
+  for (const { f, how: h } of t) { if (h === 'part') S.partDone[f.path] = true; else S.left.push(f.path); }
+  const tree = signed() ? ['C', `-c gpg.format=ssh -c user.signingKey=<yours> commit-tree -S <tree> -p ${BASE.id}`] : ['A', `commit-tree <tree> -p ${BASE.id}`];
+  const ref = ['B', `update-ref -m "commit: ${subject}" HEAD ${NEW_ID} ${BASE.id}`];
+  if (S.dec.ticks === 'index') ask(['A', 'write-tree'], tree, ref);
+  else ask(['A', `read-tree ${BASE.id}   (a scratch index)`], ['A', 'update-index --add --remove -z --stdin   (the ticked paths, scratch index)'], ['A', 'write-tree'], tree,
+    ['A', 'update-index --add --remove -z --stdin   (the repository’s index)'], ref);
+  S.wrote.repo.push(`objects: ${n(t.length, 'file', 'files')}, the folders above, 1 commit`);
+  if (S.dec.ticks === 'own') S.wrote.repo.push(`the index: ${n(t.length, 'entry', 'entries')}`);
+  S.wrote.repo.push(`${REPO.branch}: ${BASE.id} → ${NEW_ID}`);
+  S.ticks = {}; S.msg = ''; S.focus = 'rows'; S.cur = 0; S.side = null;
+  if (S.page.kind === 'commit') S.page = { kind: 'doc', path: 'chapters/03-tides.md' };
+  say('done', `Committed ${n(t.length, 'file', 'files')} to ${REPO.branch} · ${NEW_ID}${signed() ? '' : ' · unsigned'}`);
+}
+function takeBack() {
+  if (!S.made) return say('not', 'Only a commit made in this window is taken back here.');
+  const b = S.made.before;
+  S.ticks = b.ticks; S.left = b.left; S.partDone = b.partDone; S.msg = b.msg; S.made = null;
+  S.cur = files().length;   // the cursor stays on the last commit, which is the older one again
+  ask(['B', `update-ref -m "reset: take back ${NEW_ID}" HEAD ${BASE.id} ${NEW_ID}`]);
+  S.wrote.repo.push(`${REPO.branch}: ${NEW_ID} → ${BASE.id}`);
+  say('done', 'Taken back. The files are ticked again and the message is in the field.');
+}
+function scene(id) {
+  const dec = S.dec; S = fresh(); S.dec = dec; S.scene = id;
+  if (id === 'merge') { S.ticks = {}; S.asked = OPENED.slice(0, 3); }
+  if (id === 'none') S.asked = [];
+  if (id === 'other') S.asked = [['B', 'rev-parse …   (git: detected dubious ownership)']];
+  if (id === 'include') S.asked = [];
+}
+
+// ---- drawing -------------------------------------------------------------------------------------------------------------
+const RAIL = {
+  places: '<path d="M2.5 5h4.2l1.5 1.6h7.3v7.9h-13z"/>',
+  metadata: '<circle cx="9" cy="9" r="6.3"/><path d="M9 8.3v4.2M9 5.6v.3"/>',
+  outline: '<path d="M3 4h12M6 7.3h9M6 10.7h9M3 14h12"/>',
+  links: '<path d="M7.6 10.4a3 3 0 0 0 4.3 0l2.2-2.2a3 3 0 0 0-4.3-4.3l-.9.9M10.4 7.6a3 3 0 0 0-4.3 0L3.9 9.8a3 3 0 0 0 4.3 4.3l.9-.9"/>',
+  search: '<circle cx="8" cy="8" r="4.6"/><path d="M11.5 11.5l4 4"/>',
+  transforms: '<path d="M3 6.3h11l-2.4-2.4M15 11.7H4l2.4 2.4"/>',
+  export: '<path d="M9 11.2V3M6 5.9l3-3 3 3M3.5 9.6v5h11v-5"/>',
+  versions: '<path d="M3.3 9.2a5.8 5.8 0 1 0 1.8-4.4M3.2 3.2v2.7h2.7M9 6.2v3.1l2.2 1.4"/>',
+  notes: '<path d="M4 3h10v8.5L10.5 15H4z"/><path d="M10.5 15v-3.5H14M6.5 6.5h5M6.5 9.3h3"/>',
+  git: '<circle cx="5" cy="4.2" r="1.7"/><circle cx="5" cy="13.8" r="1.7"/><circle cx="13" cy="6.6" r="1.7"/><path d="M5 5.9v6.2M13 8.3c0 3.3-8 1.4-8 3.8"/>',
+  look: '<text x="9" y="13.2" text-anchor="middle" font-size="11" font-weight="700" stroke="none" fill="currentColor" font-family="Georgia,serif">Aa</text>',
+  settings: '<circle cx="9" cy="9" r="2.4"/><path d="M9 2.2v2M9 13.8v2M2.2 9h2M13.8 9h2M4.2 4.2l1.4 1.4M12.4 12.4l1.4 1.4M4.2 13.8l1.4-1.4M12.4 5.6l1.4-1.4"/>',
+};
+const svg18 = (id) => `<svg viewBox="0 0 18 18" aria-hidden="true">${RAIL[id]}</svg>`;
+const TICK = '<svg class="ck" viewBox="0 0 10 10"><path d="M2 5.2 4.2 7.4 8.2 2.8"/></svg><svg class="ds" viewBox="0 0 10 10"><path d="M2.2 5h5.6"/></svg>';
+
+function badge() {
+  if (!hasRepo()) return '';
+  const k = ticked().length;
+  if (S.dec.badge === 'changed') return `<span class="bdg" id="badge">${files().length}</span>`;
+  if (k) return `<span class="bdg" id="badge">${k}</span>`;
+  return S.dec.badge === 'dot' && files().length ? '<span class="bdg dot" id="badge"></span>' : '';
+}
+function rail() {
+  const names = ['places', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions', 'notes'];
+  return `<div class="rail">${names.map((id) => `<span class="rb" title="${id}">${svg18(id)}</span>`).join('')}
+    <button class="rb${S.drawer ? ' on' : ''}" data-act="drawer" id="railgit" title="Git · Alt+0">${svg18('git')}${badge()}</button>
+    <span class="sp"></span><span class="rb">${svg18('look')}</span><span class="rb">${svg18('settings')}</span></div>`;
+}
+function under() {
+  const who = S.dec.sign === 'own' ? 'signed' : S.dec.sign === 'never' ? 'unsigned' : 'your git signs: not here';
+  return `<span id="count">${ticked().length} of ${files().length} in the commit</span><span id="who">as ${esc(REPO.who)} · ${who}</span>`;
+}
+function row(f, i) {
+  const st = S.ticks[f.path]; const part = st === 'part';
+  const box = S.scene === 'merge' ? '<span class="tk off"></span>'
+    : `<span class="tk${st ? ` ${st}` : ''}${canTick(f) ? '' : ' no'}" data-act="tick" data-i="${i}" role="checkbox" aria-checked="${part ? 'mixed' : st ? 'true' : 'false'}">${TICK}</span>`;
+  const word = S.scene === 'merge' && i === 0 ? 'conflict' : S.restored[f.path] ? 'restored' : part ? 'part' : f.word || '';
+  return `<div class="drow${S.cur === i && S.focus === 'rows' ? ' cur' : ''}" data-act="row" data-i="${i}" data-path="${esc(f.path)}">${box}
+    <span class="t">${esc(nameOf(f.path))}</span><span class="dir">${esc(dirOf(f.path))}</span>
+    ${word ? `<span class="rt">${word}</span>` : ''}${isUnsaved(f) ? '<span class="udot" title="unsaved"></span>' : ''}</div>`;
+}
+function drawer() {
+  if (!S.drawer) return '';
+  const subject = !hasRepo() ? '' : `${REPO.name} · ${S.scene === 'detached' ? 'no branch' : REPO.branch}${S.scene === 'ok' ? `, ${REPO.ahead} ahead` : ''}`;
+  const head = `<div class="phead"><b>Git</b><span id="subject">${esc(subject)}</span>
+    ${hasRepo() ? `<button class="hb" data-act="page" id="commitpage" title="Commit…"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6"/><path d="M1.8 8h3.6M10.6 8h3.6"/></svg></button>
+    <button class="hb" data-act="more" title="More"><svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".9"/><circle cx="8" cy="8" r=".9"/><circle cx="12.5" cy="8" r=".9"/></svg></button>` : ''}</div>`;
+  const refusal = { none: ['No repository here.', 'The file in front is in no git repository.'],
+    other: ['This repository belongs to another account.', 'Git will not open it, and Marxy does not override that.'],
+    include: ['Its settings include another file.', 'Not opened with git.'] }[S.scene];
+  if (refusal) return `<div class="drawer">${head}<div class="ptop"></div><div class="pbody"><div class="hero" id="refusal"><div>${refusal[0]}</div><div>${refusal[1]}</div></div></div><div class="pfoot"></div></div>`;
+  const fs = files(); const l = last();
+  const line = S.scene === 'merge' ? 'A merge is under way. Finish it in git.' : S.scene === 'detached' ? `On no branch, at ${BASE.id}.`
+    : `Hooks here are not run: ${REPO.hooks.join(', ')}.`;
+  const top = `<div class="ptop"><input class="fld" id="field" placeholder="Message" value="${esc(S.msg)}" ${S.scene === 'merge' ? 'disabled' : ''} autocomplete="off" spellcheck="false">
+    ${S.scene === 'merge' ? '' : `<div class="uline" id="uline">${under()}</div>`}<div class="sayl" id="line">${line}</div></div>`;
+  let rows = '';
+  if (S.scene === 'merge') rows += `<div class="cap">Conflicts <span>1</span></div>${row(fs[0], 0)}<div class="cap">Changed <span>${fs.length - 1}</span></div>${fs.slice(1).map((f, i) => row(f, i + 1)).join('')}`;
+  else rows += `<div class="cap">Changed <span>${fs.length}</span></div>${fs.length ? fs.map(row).join('') : '<div class="drow"><span class="dir">Nothing differs from the last commit.</span></div>'}`;
+  const ci = fs.length;
+  rows += `<div class="cap">Last commit</div><div class="drow${S.cur === ci && S.focus === 'rows' ? ' cur' : ''}" data-act="row" data-i="${ci}" id="lastcommit">
+    <span class="id">${l.id}</span><span class="t">${esc(l.subject)}</span><span class="dir"></span><span class="rt">${l.when}</span></div>`;
+  const onCommit = S.cur === ci;
+  const foot = onCommit ? `<span><kbd>o</kbd>read</span>${S.made ? '<span><kbd>u</kbd>take it back</span>' : ''}<span><kbd>c</kbd>copy its id</span>`
+    : S.scene === 'merge' ? '<span><kbd>o</kbd>open</span><span><kbd>~</kbd>compare</span>'
+    : '<span><kbd>Space</kbd>tick</span><span><kbd>o</kbd>open</span><span><kbd>~</kbd>compare</span><span><kbd>x</kbd>restore</span>';
+  return `<div class="drawer">${head}${top}<div class="pbody" id="rows">${rows}</div><div class="pfoot" id="foot">${foot}</div></div>`;
+}
+function lines(d, mono) {
+  return d.map(([s, t]) => `<div class="dl${s === '+' ? ' add' : s === '-' ? ' del' : ''}${mono ? ' mono' : ''}"><i>${s === ' ' ? '' : s === '-' ? '−' : '+'}</i><span>${words(t)}</span></div>`).join('');
+}
+function docPage(f) {
+  if (f.word === 'filter') return '<div class="col"><p class="dim">A picture, 2.4 MB, kept by a filter (LFS). Marxy shows what is on disk.</p></div>';
+  if (f.word === 'submodule') return '<div class="col"><p class="dim">A folder with a repository of its own.</p></div>';
+  if (f.word === 'gone') return '<div class="col"><p class="dim">As it was committed: the file is gone from the folder.</p><h1>An introduction</h1><p>This almanac is for the small harbours of the coast.</p></div>';
+  if (f.fresh) return `<div class="col">${f.fresh.map((l) => `<p class="mono">${esc(l)}</p>`).join('')}<p class="dim">and ${f.more} more lines</p></div>`;
+  const old = !!S.restored[f.path];
+  const keep = diffOf(f).filter(([s]) => s === ' ' || s === (old ? '-' : '+'));
+  let html = ''; let ul = false;
+  for (const [, raw] of keep) {
+    const t = plain(raw); const li = t.startsWith('- ');
+    if (li && !ul) { html += '<ul>'; ul = true; } if (!li && ul) { html += '</ul>'; ul = false; }
+    html += t.startsWith('## ') ? `<h2>${esc(t.slice(3))}</h2>` : t.startsWith('# ') ? `<h1>${esc(t.slice(2))}</h1>` : li ? `<li>${esc(t.slice(2))}</li>` : `<p>${esc(t)}</p>`;
+  }
+  return `<div class="col">${html}${ul ? '</ul>' : ''}</div>`;
+}
+function spine(f) {
+  if (!f.diff || S.restored[f.path]) return '';
+  const keep = diffOf(f).filter(([s]) => s !== '-'); let out = '';
+  keep.forEach(([s], i) => { if (s === '+') out += `<i style="top:${Math.round(8 + (i / keep.length) * 46)}%;height:${Math.round(34 / keep.length) + 6}px"></i>`; });
+  return `<div class="spine" id="spine">${out}</div>`;
+}
+function commitPage() {
+  const t = ticked(); const sub = S.msg.trim();
+  const who = `to ${REPO.branch} · as ${esc(REPO.who)} &lt;${REPO.mail}&gt; · ${S.dec.sign === 'own' ? 'signed with your key' : 'unsigned'}`;
+  const dirty = t.filter(({ f }) => isUnsaved(f));
+  const not = [`This repository has hooks (${REPO.hooks.join(', ')}). Marxy runs none of them.`,
+    ...dirty.map(({ f }) => `${nameOf(f.path)} has unsaved changes: Commit asks.`)];
+  const patch = t.map(({ f, how }) => {
+    if (f.word === 'gone') return `<div class="fh"><b>${esc(f.path)}</b><span>gone · −${f.gone}</span></div>`;
+    if (f.fresh) return `<div class="fh"><b>${esc(f.path)}</b><span>new · +${f.fresh.length + f.more}</span></div>${lines(f.fresh.map((l) => ['+', l]), true)}<div class="dl more"><i></i><span>and ${f.more} more lines</span></div>`;
+    const d = how === 'part' ? f.part : diffOf(f); const c = counts(d);
+    return `<div class="fh"><b>${esc(f.path)}</b><span>${how === 'part' ? 'the part staged with git · ' : ''}+${c.add} −${c.del}</span></div>${lines(d)}`;
+  }).join('');
+  return `<div class="cmp" id="commitp"><div class="cbar"><button class="btn pri" data-act="commit" id="docommit">Commit ${n(t.length, 'file', 'files')}</button>
+    <button class="btn" data-act="copypatch">Copy the patch</button><span class="who" id="pagewho">${who}</span></div>
+    <div class="notdone" id="notrun">${not.map((x) => `<div>${esc(x)}</div>`).join('')}</div>
+    <div class="msg"><div class="s1${sub ? '' : ' nil'}" id="pagemsg">${sub ? esc(sub) : 'No message yet: write its first line in the panel’s field.'}</div><div class="s2">e edits the message; the rest goes under a blank line.</div></div>
+    ${patch || '<div class="notdone"><div>Nothing is ticked.</div></div>'}</div>`;
+}
+function comparePage(f) {
+  if (f.word === 'gone') return `<div class="cmp" id="cmp"><div class="what"><b>${esc(f.path)}</b></div><div class="counts">the last commit ↔ the folder · gone · −${f.gone}</div></div>`;
+  const d = diffOf(f); const c = counts(d);
+  return `<div class="cmp" id="cmp"><div class="what"><b>${esc(nameOf(f.path))}</b></div>
+    <div class="counts" id="cmpcounts">the last commit (${BASE.id}) ↔ the page as it stands · +${c.add} −${c.del}${isUnsaved(f) ? ' · unsaved changes included' : ''}</div>${lines(d)}</div>`;
+}
+function centre() {
+  const f = S.page.kind === 'doc' ? byPath(S.page.path) : null;
+  const sideF = S.side ? byPath(S.side.path) : null;
+  const main = S.page.kind === 'commit'
+    ? `<div class="pane"><div class="head"><b>Commit to ${REPO.branch}</b><span>${REPO.name}</span></div><div class="page">${commitPage()}</div></div>`
+    : `<div class="pane"><div class="head"><span>${esc(dirOf(f.path))}</span><b>${esc(nameOf(f.path))}</b>${isUnsaved(f) ? '<span class="chip" id="unsavedchip"><span class="udot"></span>Unsaved</span>' : ''}</div>
+       <div class="page" id="doc">${docPage(f)}</div>${hasRepo() ? spine(f) : ''}</div>`;
+  const side = sideF ? `<div class="pane side" id="side"><div class="head"><b>Compare</b><span>${esc(sideF.path)}</span></div><div class="page">${comparePage(sideF)}</div></div>` : '';
+  return `<div class="centre${sideF ? ' two' : ''}">${main}${side}</div>`;
+}
+function tabs() {
+  const f = S.page.kind === 'doc' ? nameOf(S.page.path) : `Commit to ${REPO.branch}`;
+  return `<div class="tabs"><span class="tab on">${esc(f)}</span>${S.side ? `<span class="tab on2">Compare · ${esc(nameOf(S.side.path))}</span>` : ''}</div>`;
+}
+function note() {
+  if (!S.note) return '';
+  const a = (S.note.actions || []).map(([id, label]) => `<button class="btn${id === 'save' ? ' pri' : ''}" data-act="answer" data-how="${id}">${label}</button>`).join('');
+  return `<div class="note ${S.note.kind}" id="note" role="status"><span>${esc(S.note.text)}</span>${a}</div>`;
+}
+function bench() {
+  const sw = (key, opts) => `<div class="sw" data-dec="${key}">${opts.map(([id, label]) => `<button data-act="dec" data-key="${key}" data-val="${id}" class="${S.dec[key] === id ? 'on' : ''}">${label}</button>`).join('')}</div>`;
+  const scenes = [['ok', 'As it is'], ['merge', 'A merge'], ['none', 'No repository'], ['other', 'Another account’s'], ['include', 'An include'], ['detached', 'No branch']];
+  const keys = [['j k', 'move'], ['Space', 'tick: in, part, out'], ['~', 'compare with the last commit'], ['o', 'open'], ['x', 'restore as committed'], ['/', 'the message; Enter commits'],
+    ['u', 'on the last commit: take it back'], ['Alt+0', 'the panel'], ['Esc', 'close the Side or the page']];
+  const asked = S.asked.length ? S.asked.map(([w, c]) => `<li><i class="${w}">${w}</i><span>${esc(c)}</span></li>`).join('')
+    : `<li class="none">${hasRepo() ? 'Nothing: a tick is Marxy’s own.' : S.scene === 'include' ? 'Nothing: the settings file was read as a file, and no git was started.' : 'Nothing.'}</li>`;
+  const led = (a) => (a.length ? a.map((x) => `<dd>${esc(x)}</dd>`).join('<dt></dt>') : '<dd class="nil">nothing</dd>');
+  $('#bench').innerHTML = `<h1>Git kit <span>prototype</span></h1>
+    <p>Click the window, then use the keys. No git runs here: the two lists at the foot say what Marxy would ask of git, and what would be written.</p>
+    <h2>Keys</h2>${keys.map(([k, v]) => `<div class="brow"><span class="k">${k}</span><span class="nm">${v}</span></div>`).join('')}
+    <h2>States</h2><div class="sw" id="scenes">${scenes.map(([id, label]) => `<button data-act="scene" data-val="${id}" class="${S.scene === id ? 'on' : ''}">${label}</button>`).join('')}</div>
+    <h2>Decisions</h2>
+    <div class="dq"><b>1</b> Ticks are</div>${sw('ticks', [['own', 'Marxy’s own'], ['index', 'git’s index']])}
+    <div class="dq"><b>2</b> Signing</div>${sw('sign', [['own', 'as your git does'], ['never', 'never'], ['refuse', 'no commit']])}
+    <div class="dq"><b>3</b> Hooks</div>${sw('hooks', [['say', 'not run, and said'], ['refuse', 'no commit']])}
+    <div class="dq"><b>4</b> The badge</div>${sw('badge', [['ticked', 'ticked'], ['dot', 'and a dot'], ['changed', 'changed']])}
+    <h2>What git was asked</h2><ul class="ask" id="asked">${asked}</ul>
+    <p>A: through the shadow. B: the repository, guarded. C: signing.</p>
+    <h2>What was written</h2><dl class="led" id="ledger"><dt>your files</dt>${led(S.wrote.files)}<dt>the repository</dt>${led(S.wrote.repo)}</dl>
+    <button class="reset" data-act="reset">Start again</button>`;
+}
+function render() {
+  const win = $('#win');
+  win.innerHTML = `${tabs()}<div class="body">${rail()}${drawer()}${centre()}${note()}</div>`;
+  bench();
+  if (S.focus === 'field' && $('#field')) { const f = $('#field'); f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); }
+}
+
+// ---- input ---------------------------------------------------------------------------------------------------------------
+function key(e) {
+  if (e.altKey && e.key === '0') { e.preventDefault(); S.drawer = !S.drawer; return render(); }
+  const inField = e.target && e.target.id === 'field';
+  if (inField) {
+    if (e.key === 'Enter') { e.preventDefault(); if (e.ctrlKey || e.metaKey) { S.page = { kind: 'commit' }; S.focus = 'rows'; } else commit(); $('#win').focus({ preventScroll: true }); return render(); }
+    if (e.key === 'Escape') { e.preventDefault(); S.focus = 'rows'; $('#win').focus({ preventScroll: true }); return render(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const l = list(); const it = l[S.cur]; const k = e.key;
+  if (k === 'Escape') { if (S.note && S.note.kind === 'needs') S.note = null; else if (S.side) S.side = null; else if (S.page.kind === 'commit') S.page = { kind: 'doc', path: 'chapters/03-tides.md' }; else S.note = null; }
+  else if (!l.length) return;
+  else if (k === 'j' || k === 'ArrowDown') S.cur = Math.min(l.length - 1, S.cur + 1);
+  else if (k === 'k' || k === 'ArrowUp') S.cur = Math.max(0, S.cur - 1);
+  else if (k === '/') { if (S.scene === 'merge') return; S.focus = 'field'; }
+  else if (!it) return;
+  else if (it.commit) {
+    if (k === 'u') takeBack(); else if (k === 'c') say('done', `Copied ${last().id}`); else if (k === 'o' || k === 'l') say('done', 'Reading a commit comes with a later piece.'); else return;
+  } else if (k === ' ') tick(it);
+  else if (k === '~') compare(it);
+  else if (k === 'o' || k === 'l') { S.page = { kind: 'doc', path: it.path }; S.note = null; }
+  else if (k === 'x') restore(it);
+  else if (k === 'c') say('done', `Copied ${it.path}`);
+  else return;
+  e.preventDefault(); render();
+}
+function click(e) {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act; const i = Number(t.dataset.i);
+  if (a === 'row') { S.cur = i; S.focus = 'rows'; }
+  else if (a === 'tick') { S.cur = i; S.focus = 'rows'; tick(list()[i]); }
+  else if (a === 'drawer') S.drawer = !S.drawer;
+  else if (a === 'page') { S.page = { kind: 'commit' }; S.side = null; S.note = null; }
+  else if (a === 'more') say('done', 'Start a branch here, this branch since main, other worktrees: later pieces.');
+  else if (a === 'commit') commit();
+  else if (a === 'copypatch') say('done', 'Copied the patch.');
+  else if (a === 'answer') { if (t.dataset.how === 'leave') S.note = null; else commit(t.dataset.how); }
+  else if (a === 'scene') scene(t.dataset.val);
+  else if (a === 'dec') { S.dec[t.dataset.key] = t.dataset.val; S.note = null; }
+  else if (a === 'reset') S = fresh();
+  render();
+  if (a !== 'scene' && a !== 'dec' && a !== 'reset' && S.focus !== 'field') $('#win').focus({ preventScroll: true });
+}
+$('#win').addEventListener('keydown', key);
+$('#win').addEventListener('click', click);
+$('#bench').addEventListener('click', click);
+$('#win').addEventListener('input', (e) => {
+  if (e.target.id !== 'field') return;
+  S.msg = e.target.value; S.focus = 'field';
+  const m = $('#pagemsg'); if (m && S.msg.trim()) { m.textContent = S.msg.trim(); m.classList.remove('nil'); }
+});
+$('#win').addEventListener('focusin', (e) => { if (e.target.id === 'field' && S.focus !== 'field') { S.focus = 'field'; render(); } });
+function fit() {
+  const k = Math.min(1, (innerWidth - 316 - 40) / 1200, (innerHeight - 40) / 720);
+  $('#win').style.setProperty('--k', String(Math.max(0.4, k)));
+}
+addEventListener('resize', fit);
+fit(); render();
+</script>
+</body>
+</html>

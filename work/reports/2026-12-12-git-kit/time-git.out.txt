@@ -1,0 +1,19 @@
+git version 2.52.0.windows.1 on win32; node v24.14.0
+repository: 5309 tracked files; a linked worktree: yes; object format sha1
+settings copied into the shadow as data: autocrlf=true, ignorecase=true, filemode=false, symlinks=false
+
+reading (nothing is written: --no-optional-locks):
+  a process that does nothing (git --version)                median    38 ms   least    34 ms   (9 runs)
+  git: status                                                median    69 ms   least    61 ms   (9 runs)
+  shadow: status                                             median    54 ms   least    53 ms   (9 runs)
+  status through the shadow says what git says: yes (5 entries)
+  git: where am I (rev-parse, four facts and HEAD)           median    48 ms   least    42 ms   (9 runs)
+  shadow: one file as committed (cat-file --filters)         median    39 ms   least    36 ms   (9 runs)
+  shadow: which rows a filter keeps (check-attr, 200 paths)  median    49 ms   least    44 ms   (9 runs)
+  shadow: 40 commits of the branch (log, plain placeholders) median    59 ms   least    54 ms   (9 runs)
+
+a commit of three files, on a clone in the temp folder (the six steps of the kit):
+  (the clone took 13785 ms)
+  status 91 ms, read-tree 42 ms, update-index (its own index) 46 ms, write-tree 45 ms, commit-tree 36 ms, update-index (the repository's index) 88 ms, update-ref 45 ms
+  the commit alone (six steps after status): 302 ms
+  git's own view afterwards: 5ba882c "probe: three files", Probe; left over: nothing
