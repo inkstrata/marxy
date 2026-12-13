@@ -630,6 +630,12 @@ test('the tab row never closes the tab of a file with staged changes when it pas
   const many = Object.fromEntries(Array.from({ length: 52 }, (_, i) => [`/r/n/f${i}.md`, `# F${i}\n`]));
   await withFrame({ files: { ...FILES, ...many }, open: [PG] }, async (page) => {
     await stageHeld(page, PLAN, `${PLAN_TEXT}Staged and not shown.\n`);
+    // The reader drags the staged file's tab to the front of the row, where the cap looks first.
+    await page.evaluate((p) => {
+      const tabs = window.__marxyHandle.frame().tabs;
+      tabs.model.move(tabs.model.byPath(p).id, 0);
+      tabs.render();
+    }, PLAN);
     await page.evaluate(async () => {
       for (let i = 0; i < 52; i++) await window.__marxyHandle.open(`/r/n/f${i}.md`);
     });
