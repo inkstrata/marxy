@@ -497,7 +497,8 @@ function parseSyntax(raw: unknown, warnings: string[]): SyntaxConfig {
 /**
  * `rail = ["places", "-", "outline", "search"]`. A value that is not a list of strings warns and is ignored; an unknown id
  * and a second mention warn and are dropped; a gap at either end or after another gap is dropped without a word, since it
- * draws nothing. An empty list is kept: the reader chose no buttons above Look and Settings.
+ * draws nothing. An empty list is kept: the reader chose no buttons above Look and Settings. A list of names of which none is a panel
+ * warns and is ignored, so one typo cannot empty the rail.
  */
 export function parseRail(raw: unknown, warnings: string[]): readonly string[] | null {
   if (raw === undefined) return null;
@@ -518,6 +519,11 @@ export function parseRail(raw: unknown, warnings: string[]): readonly string[] |
     }
   }
   if (out[out.length - 1] === RAIL_GAP) out.pop();
+  // Names were given and none was a panel: that is a mistake, not the deliberate empty list, so the app's own rail stays.
+  if (out.length === 0 && (raw as string[]).some((id) => id !== RAIL_GAP)) {
+    warnings.push('rail: none of the names is a panel; the usual rail is kept');
+    return null;
+  }
   return out;
 }
 

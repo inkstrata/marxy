@@ -226,7 +226,8 @@ orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outl
 starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
 has no button and no Alt+N; its command stays in the Line, and a panel that kept a chord from an earlier
 Marxy (Mod+Shift+E, Mod+Shift+F, Mod+Alt+R, Mod+Alt+V) keeps it. Look and Settings are not named in `rail`
-and stay at the foot. An unknown name or a second mention is dropped with a warning; with no `rail`, the
+and stay at the foot. An unknown name or a second mention is dropped with a warning; if no name is a panel, the whole setting is
+ignored with a warning (only `rail = []` empties the rail). Holding Alt and a number acts once, not on every key repeat. With no `rail`, the
 rail is the one above. Every panel has a head (name, subject, at most two buttons), a field, rows and
 a foot whose verbs are buttons that act on the row under the cursor (Enter opens them all as a menu).
 
