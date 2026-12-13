@@ -90,7 +90,7 @@ export interface Where {
 
 /** What one find pass reads: the page's text, and the way back from an offset in it to a node. */
 export interface Walked {
-  readonly index: { readonly text: string };
+  readonly index: { readonly text: string; readonly separators?: readonly number[] };
   /**
    * The node holding `offset`. An offset on a boundary belongs to the later node (a match start), or with `end` to the
    * end of the earlier non-empty one, so a match never reaches into the next node (which may be in the next block).

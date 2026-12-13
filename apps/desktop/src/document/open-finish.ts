@@ -27,6 +27,8 @@ export function createFinish(c: OpenCtx) {
       return;
     }
     if (!stored) return;
+    // A landing asked since the page was shown (a link followed at once) is newer than the stored place: it stays.
+    if (view.landedSinceOpen()) return;
     s.landing = stored.byteOffset;
     // A file that opens in Source is already in Source; its stored place is a byte in it, not a block of a page.
     if (s.openedInSource) {

@@ -25,7 +25,7 @@ import type { Document, Inline, Node } from '../contracts/ast.ts';
 import type { Operation } from '../contracts/operation.ts';
 import { createBuffer, textOf } from '../buffer/buffer.ts';
 import { parseMarkdown } from '../parse/parse.ts';
-import { corpusDocuments } from './testing/corpus.ts';
+import { sweepDocuments } from './testing/corpus.ts';
 import { canFail } from './testing/test-kit.ts';
 import { MUTATING_OPERATIONS } from './index.ts';
 
@@ -55,7 +55,7 @@ function everyNode(root: Node, out: Node[] = []): Node[] {
 /** A mutating operation may not leave fewer inline markup nodes (emphasis, strong, strike, code, link, image, footnote ref, math) in the document than it found. */
 function assertNoMarkdownStripped(ops: readonly Operation[]): number {
   let checked = 0;
-  for (const { file, bytes, document } of corpusDocuments()) {
+  for (const { file, bytes, document } of sweepDocuments()) {
     const buffer = createBuffer(file, bytes);
     const before = markupCount(document);
     const perOp = new Map<string, number>();

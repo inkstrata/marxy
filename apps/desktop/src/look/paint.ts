@@ -3,72 +3,28 @@
 // as "files in reading/ use Book" or "in a narrow pane, tighten the page" holds pane by pane. Repainted when the look
 // changes, a pane opens, closes or changes width, the system turns dark, or more contrast is asked for. First text never
 // waits on it: the default theme's values are inlined in index.html as before, and the looks are read after the launch.
-import { resolve, resolveWindow, type Resolved } from '@marxy/theme';
+import type { Scheme } from '@marxy/theme';
 import type { AppShell } from '../app-types.ts';
 import type { AppPanes } from '../pane/index.ts';
 import { paneKind } from '../pane/dom.ts';
-import { applyVariant } from '@marxy/theme';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { paintLangColour, setLookVars } from '../theme/lang-colour.ts';
 import { onReaderConfigApplied, reapplyReaderConfig } from '../theme/reader-config.ts';
 import { loadLooks, lookState, looksOn, onLookChange } from './store.ts';
 import css from './look.css?inline';
-import { lookContext, notePainted } from './painted.ts';
-
-const LOOK_ATTR = 'data-marxy-look';
-const PARA_ATTR = 'data-marxy-look-para';
-const SCHEME_ATTR = 'data-marxy-scheme';
-const ALIGN_ATTR = 'data-marxy-look-align';
-
-/** Every property and attribute painted on an element, so the theme comes back whole when the looks go off. */
-const painted = new WeakMap<HTMLElement, { readonly props: string[]; readonly type: string }>();
-/** The type part of a resolve: when it changes, the typesetter measures the page again. */
-const typeKey = (r: Resolved): string =>
-  Object.entries(r.tokens)
-    .filter(([k]) => !/^--marxy-(color|tok|pl)-/.test(k))
-    .map(([k, v]) => `${k}:${v}`)
-    .join(';');
-
-function paintEl(el: HTMLElement, r: Resolved): boolean {
-  const before = painted.get(el);
-  // A type token found changed under the same look was written over (a config.toml write): measured again too.
-  let retyped = false;
-  for (const [k, v] of Object.entries(r.tokens)) {
-    if (el.style.getPropertyValue(k) === v) continue;
-    el.style.setProperty(k, v);
-    if (!/^--marxy-(color|tok|pl)-/.test(k)) retyped = true;
-  }
-  el.setAttribute(LOOK_ATTR, r.look.id);
-  el.setAttribute(SCHEME_ATTR, r.scheme);
-  // Only a pane is indented or justified: on the root they would reach every article under it (a pane a rule paints in
-  // another look, the Studio's before).
-  const pane = el !== document.documentElement;
-  if (pane && r.look.para === 'indent' && r.subject === 'prose') el.setAttribute(PARA_ATTR, 'indent');
-  else el.removeAttribute(PARA_ATTR);
-  // Justified prose (Book): base.css justifies it, and the ragged line breaker stands aside for it.
-  if (pane && r.tokens['--marxy-justify'] === '1') el.setAttribute(ALIGN_ATTR, 'justify');
-  else el.removeAttribute(ALIGN_ATTR);
-  const type = typeKey(r);
-  painted.set(el, { props: Object.keys(r.tokens), type });
-  notePainted(el === document.documentElement ? null : el, r);
-  return before !== undefined && (before.type !== type || retyped);
-}
-
-function clearEl(el: HTMLElement): void {
-  const was = painted.get(el);
-  if (!was) return;
-  for (const k of was.props) el.style.removeProperty(k);
-  el.removeAttribute(LOOK_ATTR);
-  el.removeAttribute(PARA_ATTR);
-  el.removeAttribute(ALIGN_ATTR);
-  el.removeAttribute(SCHEME_ATTR);
-  painted.delete(el);
-  notePainted(el === document.documentElement ? null : el, null);
-}
+import { lookContext } from './painted.ts';
+import { clearEl, paintFrame, type PanePreview } from './apply.ts';
 
 export interface LookPainter {
   /** Paints now (a test, or the Studio after a change it holds back). */
   paint(): void;
+  /**
+   * Shows `p` on the pane `host` in place of the look it wears, or ends the preview with null. Nothing is written
+   * anywhere: not the store, not config.toml, no file; ending it paints the pane as the store says.
+   */
+  preview(host: HTMLElement, p: PanePreview | null): void;
+  /** Views the whole window (chrome, variant, every pane) in `scheme`, or ends the view with null. Writes nothing. */
+  view(scheme: Scheme | null): void;
   stop(): void;
 }
 
@@ -83,6 +39,8 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'onChange'>, 
   let queued = false;
   let relayoutTimer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  const previews = new Map<HTMLElement, PanePreview>();
+  let viewed: Scheme | null = null;
 
   function relayout(): void {
     clearTimeout(relayoutTimer);
@@ -95,7 +53,9 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'onChange'>, 
     queued = false;
     if (stopped) return;
     const hosts = panes.panes.map((p) => p.host);
-    if (!looksOn()) {
+    // A preview or a view paints the looks over a page the theme paints, and goes back to it when it ends.
+    for (const h of [...previews.keys()]) if (!hosts.includes(h)) previews.delete(h);
+    if (!looksOn() && previews.size === 0 && viewed === null) {
       if (!wasOn) return;
       wasOn = false;
       clearEl(root);
@@ -110,14 +70,8 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'onChange'>, 
     wasOn = true;
     const state = lookState();
     const env = lookContext(doc);
-    const win = resolveWindow(state, { ...env, width: doc.documentElement.clientWidth });
-    let moved = paintEl(root, win);
-    const variant = win.scheme === 'night' ? 'dark' : 'light';
-    if (root.getAttribute('data-marxy-variant') !== variant) applyVariant(variant, doc);
-    for (const pane of panes.panes) {
-      const r = resolve(state, { ...env, scheme: win.scheme, kind: paneKind(pane.host), path: pane.path(), width: pane.host.clientWidth || doc.documentElement.clientWidth });
-      moved = paintEl(pane.host, r) || moved;
-    }
+    const inputs = panes.panes.map((p) => ({ host: p.host, kind: paneKind(p.host), path: p.path(), width: p.host.clientWidth || doc.documentElement.clientWidth }));
+    const moved = paintFrame(doc, state, env, inputs.map((i) => ({ ...i, path: i.path ?? '' })), { previews, view: viewed });
     setLookVars(true, doc);
     paintLangColour(doc);
     if (moved || firstTime) relayout();
@@ -158,6 +112,15 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'onChange'>, 
 
   const painter: LookPainter = {
     paint,
+    preview(host, p) {
+      if (p) previews.set(host, p);
+      else previews.delete(host);
+      paint();
+    },
+    view(scheme) {
+      viewed = scheme;
+      paint();
+    },
     stop() {
       stopped = true;
       offStore();

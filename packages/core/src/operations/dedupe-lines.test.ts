@@ -6,7 +6,7 @@ import type { Document, Node, Source } from '../contracts/ast.ts';
 import { createBuffer, splice, textOf } from '../buffer/buffer.ts';
 import { parseMarkdown } from '../parse/parse.ts';
 import { dedupeLines } from './dedupe-lines.ts';
-import { corpusDocuments } from './testing/corpus.ts';
+import { sweepDocuments } from './testing/corpus.ts';
 import {
   assertBytesOutsideRangeUnchanged,
   assertLineSeparatorsPreserved,
@@ -140,7 +140,7 @@ test('the lines of a fence are content: a run is refused and a fence in its rang
 test('over the corpus: every run of sibling prose blocks, in every line-ending form, removes only duplicate lines', () => {
   let applied = 0;
   let changed = 0;
-  for (const { file, bytes: original } of corpusDocuments()) {
+  for (const { file, bytes: original } of sweepDocuments()) {
     const text0 = dec.decode(original);
     const forms: [string, string][] = [
       ['as is', text0],

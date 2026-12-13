@@ -219,6 +219,16 @@ busy with other processes does not fail it while a slower implementation still d
 about 16 ms, so use it for budgets of 100 ms or more and give a ratio between two timings a floor. Tests that time async
 work, a timer, or the page keep the wall clock, since CPU time would miss that work. A reader that counts its work on a budget (`util/budget.ts`) is better proved by the count than by a clock: feed it hostile input and check its `refused`, what it kept, and the line that says it stopped.
 
+### Sweeps over the corpus
+
+The core suite's longest tests sweep the corpus: an operation or transform at every block, range or node of every file,
+each checked against the whole file (bytes outside the range, line separators, a minimal diff, a reparse). That grows
+with the square of the file, and the corpus's two files over 64 KB took most of the suite's time. A sweep takes its
+files from `sweepDocuments()` (`packages/core/src/operations/testing/corpus.ts`, also behind `corpusProperties`):
+with `MARXY_TEST_DEPTH=full` every corpus file, otherwise (quick, the default) the files of at most 64 KB. A test that
+needs a named file, or reads each file once, takes `corpusDocuments()`, which is always the whole corpus. A new sweep
+with a check per range takes `sweepDocuments()`.
+
 ### Mutation check
 
 `pnpm --filter @marxy/desktop test:mutations` loads a module with one change patched in at import

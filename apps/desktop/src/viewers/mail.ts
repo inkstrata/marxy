@@ -26,7 +26,8 @@ import { createSandboxFrame, type SandboxFrame } from './sandbox.ts';
 import { nextViewerId, viewerChanged } from './signal.ts';
 import { createRemoteImages } from './remote-images.ts';
 import { tabState } from './tab-state.ts';
-import type { PaneViewer, PartTree, PartUnit, ViewerExport, ViewMode } from './types.ts';
+import { createPagePlace } from './page-place.ts';
+import type { PaneViewer, PartTree, PartUnit, ViewerExport, ViewerMemory, ViewMode } from './types.ts';
 import { appendAll } from '@marxy/core/src/util/spread.ts';
 
 const enc = new TextEncoder();
@@ -50,6 +51,8 @@ export interface MailOptions {
    * names a byte of the file for Source to land on.
    */
   readonly outlook?: OutlookFacts;
+  /** Where the reader's place in the message is kept across launches (positions.json). */
+  readonly remember?: ViewerMemory;
 }
 
 const two = (n: number): string => String(n).padStart(2, '0');
@@ -188,6 +191,9 @@ export function createMailViewer(o: MailOptions): PaneViewer {
   let failed: string | null = null;
   let cleaned: CleanedPage | null = null;
   let gone = false;
+  const place = createPagePlace(o.remember, () => o.text().length);
+  /** The page was just shown in a host: its kept place is put back, which a redraw of the same page does not do. */
+  let fresh = false;
   /** The text part's blocks as drawn, in order: the cursor's elements for them. */
   let blockEls: HTMLElement[] = [];
   const pane =(): HTMLElement | undefined => host?.closest<HTMLElement>('section.marxy-pane') ?? paneHost;
@@ -438,6 +444,8 @@ export function createMailViewer(o: MailOptions): PaneViewer {
     if (att) col.append(att);
     host.replaceChildren(pageEl);
     pageEl.scrollTop = top;
+    place.watch(pageEl, fresh);
+    fresh = false;
   }
 
   // ---- the panel ---------------------------------------------------------------------------------------------------
@@ -746,6 +754,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
     show(_m, into) {
       host = into;
       into.setAttribute('data-marxy-viewer', 'mail');
+      fresh = true;
       draw();
     },
     hide() {
@@ -765,6 +774,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
     exports: (m) => (m === 'rendered' ? exports() : []),
     destroy() {
       gone = true;
+      place.destroy();
       frame?.destroy();
       frame = null;
       host = null;

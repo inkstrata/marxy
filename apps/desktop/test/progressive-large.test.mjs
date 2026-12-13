@@ -121,7 +121,10 @@ function readingBlock(page) {
   return page.evaluate(() => {
     const h = window.__h;
     const at = h.sourceHarness().byteOffset;
-    const blocks = h.state.document.blocks;
+    // Built as a reader's request builds it: the kept list of a Markdown page is built only on demand, and an empty one
+    // would put every place at index -1 and make every comparison below equal.
+    const blocks = h.panes().panes[0].view.blocks();
+    if (blocks.length === 0) throw new Error('no block list to read the place against');
     let i = -1;
     for (let j = 0; j < blocks.length && blocks[j].start <= at; j++) i = j;
     return { at, index: i, count: blocks.length };

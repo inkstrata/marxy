@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { fileTypeFor } from '../kind/registry.ts';
 import { readingOf, type Reading } from './index.ts';
 import { cleanOutputHtml, leftOutWords } from './notebook-html.ts';
-import { NOTEBOOK_MAX_CELLS, OUTPUT_MAX_LINES } from './notebook.ts';
+import { NOTEBOOK_MAX_CELLS, OUTPUT_MAX_LINES, notebookCellRanges } from './notebook.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -328,4 +328,23 @@ test('a Markdown cell’s code text keeps its quotes and attribute-shaped words'
   const shown = r.html.replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"');
   assert.match(shown, /<div id="main">/);
   assert.match(shown, /x data-marxy-s="5"/);
+});
+
+test('a cell\'s own object: the list the page reads (nbformat 4 root cells, 3 first worksheet), the first of a repeated key', () => {
+  const dec = (b: Uint8Array, r: { start: number; end: number }): unknown => JSON.parse(new TextDecoder().decode(b.subarray(r.start, r.end)));
+  const a = md(['# A "}" brace\n', '- one']);
+  const b = code('x = 1');
+  const c = md('other');
+  const bytesOf = (s: string): Uint8Array => enc(s);
+  const four = bytesOf(JSON.stringify({ cells: [a, b], metadata: {}, nbformat: 4, nbformat_minor: 5 }, null, 1));
+  assert.deepEqual(notebookCellRanges(four).map((r) => dec(four, r)), [a, b]);
+  const both = bytesOf(JSON.stringify({ worksheets: [{ cells: [c] }], cells: [a, b], nbformat: 4 }));
+  assert.deepEqual(notebookCellRanges(both).map((r) => dec(both, r)), [a, b], 'nbformat 4 ignores worksheets');
+  const dup = bytesOf('{"nbformat":4,"cells":[' + JSON.stringify(a) + '],"cells":[' + JSON.stringify(b) + ',' + JSON.stringify(c) + ']}');
+  assert.deepEqual(notebookCellRanges(dup).map((r) => dec(dup, r)), [a], 'the first `cells`, as the page places its cells');
+  const v3 = bytesOf(JSON.stringify({ nbformat: 3, cells: [c], worksheets: [{ cells: [a] }, { cells: [b] }] }));
+  assert.deepEqual(notebookCellRanges(v3).map((r) => dec(v3, r)), [a], 'nbformat 3 reads the first worksheet only');
+  const bom = new Uint8Array([0xef, 0xbb, 0xbf, ...four]);
+  assert.deepEqual(notebookCellRanges(bom).map((r) => dec(bom, r)), [a, b]);
+  assert.deepEqual(notebookCellRanges(bytesOf('not json')), []);
 });

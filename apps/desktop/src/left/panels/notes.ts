@@ -9,7 +9,7 @@ import type { Note } from '../../notes/anchor.ts';
 import { allNotes, notesFor, onNotes, setNotes } from '../../notes/store.ts';
 import { proposalOn } from '../../proposals/state.ts';
 import { byteOfLine } from '../../line/refs.ts';
-import { pieceOf, pieceRef, type Piece } from '../../tray/markdown.ts';
+import { partPiece, pieceOf, pieceRef, type Piece } from '../../tray/markdown.ts';
 import { collect, dropPiece, notePiece, onTray, trayPieces } from '../../tray/tray.ts';
 import { refindNote, refindPiece } from './notes-keep.ts';
 import type { KitPanelContext, KitPanelDef, RailBadge, RowEvent } from '../types.ts';
@@ -103,14 +103,24 @@ export function groupFiles(paths: readonly string[], focused: string | null, pla
 const matches = (q: string, ...words: string[]): boolean => q === '' || words.some((w) => w.toLowerCase().includes(q));
 
 /** Opens a note's file at its lines: in place when it is the focused file, beside otherwise or when asked. */
-async function goTo(ctx: Ctx, path: string, line: number, e?: RowEvent): Promise<void> {
+async function goTo(ctx: Ctx, path: string, line: number, e?: RowEvent, address?: string): Promise<void> {
   const beside = e?.beside === true || ctx.doc()?.path !== path;
-  await ctx.open(path, { line, beside });
+  if (address === undefined) return ctx.open(path, { line, beside });
+  // A note by address stands on a part, not on a line: the file opens, then the cursor goes to the part once it is drawn.
+  await ctx.open(path, { beside });
+  const { partsSeek } = await import('../../parts/cursor.ts');
+  for (let i = 0; i < 30 && !partsSeek(address); i++) await new Promise((r) => requestAnimationFrame(r));
+}
+
+/** A note by address as a tray piece: the part's address as written, with no lines of the text to quote. */
+export function pieceOfAddress(path: string, address: string): Piece {
+  return partPiece(path, '', address);
 }
 
 /** The part a note is on, as a tray piece: its whole lines when its file is the one shown, else its first line. */
-function pieceOfNote(ctx: Ctx, path: string, n: Note): Piece {
-  const bytes = ctx.doc()?.path === path && n.address === undefined ? ctx.doc()!.store.snapshot().buffer.bytes : null;
+export function pieceOfNote(ctx: Ctx, path: string, n: Note): Piece {
+  if (n.address !== undefined) return pieceOfAddress(path, n.address);
+  const bytes = ctx.doc()?.path === path ? ctx.doc()!.store.snapshot().buffer.bytes : null;
   if (bytes) {
     const start = byteOfLine(bytes, n.l0 + 1);
     if (start !== null) return pieceOf(path, bytes, start, byteOfLine(bytes, n.l1 + 1) ?? bytes.length);
@@ -154,11 +164,11 @@ function noteRows(ctx: Ctx, body: HTMLElement, path: string, q: string): number 
     gh('', nameOf(path), isUntitled(path) ? 'not saved yet' : dirname(path), list.length, {
       k: `f|${path}`,
       go: shown ? 'go to the first' : 'open beside',
-      run: (e) => void goTo(ctx, path, (list[0]?.l0 ?? 0) + 1, e),
+      run: (e) => void goTo(ctx, path, (list[0]?.l0 ?? 0) + 1, e, list[0]?.address),
     }),
   );
   for (const n of list) {
-    const go = (e?: RowEvent): void => void goTo(ctx, path, n.l0 + 1, e);
+    const go = (e?: RowEvent): void => void goTo(ctx, path, n.l0 + 1, e, n.address);
     body.append(
       row({
         k: noteKey(path, n),
@@ -194,7 +204,7 @@ function trayRows(ctx: Ctx, body: HTMLElement, q: string): number {
   pieces.forEach((p, i) => {
     if (!matches(q, p.text, p.note, p.path)) return;
     shown++;
-    const go = (e?: RowEvent): void => void goTo(ctx, p.path, p.first, e);
+    const go = (e?: RowEvent): void => void goTo(ctx, p.path, p.first, e, p.address);
     body.append(
       row({
         k: `t|${i}`,
