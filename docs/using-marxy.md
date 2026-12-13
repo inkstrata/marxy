@@ -339,7 +339,9 @@ the disk's version; "Take the version on disk" discards the edits.
   (Back returns to the document), to reorder, annotate, copy everything as Markdown or write it to a new file.
   A piece's source button opens its file beside, at its lines. A note is kept when its field is left, and a change to the tray while one is typed draws the other rows around the field, which keeps its focus and text. It lasts for the session.
 - **Margin notes**: `n` writes a note on the part; notes are kept in `notes.json` in the data folder,
-  never in the file, and follow their lines through edits. In Read they sit in the margin when there is
+  never in the file, and follow their lines through edits, a reorder of lines or sections included. A note whose
+  line is deleted waits on the line above, keeping its own text as its key, and goes back to its line when that
+  text returns (an undo, an outside change and back, a reload); two such notes are two notes. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or
   write out as `<name>.reply.md`. It is a tab too, one for each file, and follows the file's notes as they change.
 - **Notes in the rail** (the proposal `notes`, off by default): a ninth button, Notes (Alt+9 in the
