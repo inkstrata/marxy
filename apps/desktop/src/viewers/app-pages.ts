@@ -2,7 +2,7 @@
 // has a tab, Back, a place beside and the pane's keys as any file has. A page has no bytes: nothing is read or saved,
 // and what it shows is gone when its tab closes. The pages are the hue test, the tray and a file's reply.
 // A page is given its column and the kit context (kits/context.ts), and nothing else: it reaches the app only through
-// what that context offers, never through the app handle.
+// what that context offers, never through the app handle. The column page fills its pane (`FILLS`); the others sit in a centred column.
 import { appPageName, appPageSubject } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
 import type { KitContext } from '../kits/context.ts';
@@ -20,8 +20,13 @@ const PAGES: Readonly<Record<string, AppPage>> = {
   'hue-test': async (column) => (await import('../frame/hue-test.ts')).mountHueTest(column),
   // The tray and a file's reply read the tray and the notes, and hand the reader on only through the kit context.
   tray: async (column, kit) => (await import('../tray/page.ts')).mountTray(column, kit),
+  // The column page: This computer and the folders on a path, as columns (explorer/page.ts).
+  files: async (column, kit, subject) => (await import('../explorer/page.ts')).mountColumns(column, kit, subject),
   reply: async (column, kit, subject) => (subject ? (await import('../tray/page.ts')).mountReply(column, kit, subject) : undefined),
 };
+
+/** The pages that fill the pane instead of sitting in a centred column. */
+const FILLS: ReadonlySet<string> = new Set(['files']);
 
 export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
   const { path, kit } = o;
@@ -43,9 +48,10 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
       host.setAttribute('data-marxy-viewer', 'app');
       // A page shown again (a mode switch, a return to the tab) is the one already made: its results stand.
       if (!page) {
-        page = el('div', 'marxy-apppage-page');
+        const fills = FILLS.has(appPageName(path));
+        page = el('div', fills ? 'marxy-apppage-page marxy-apppage-fill' : 'marxy-apppage-page');
         page.setAttribute('data-marxy-app-page', appPageName(path));
-        const column = el('div', 'marxy-apppage-column marxy-apppage-wide');
+        const column = el('div', fills ? 'marxy-apppage-column marxy-apppage-fill' : 'marxy-apppage-column marxy-apppage-wide');
         page.append(column);
         void made(column, kit, appPageSubject(path))
           .then((off) => {
