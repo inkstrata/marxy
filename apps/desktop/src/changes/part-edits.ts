@@ -2,7 +2,9 @@
 // trade it with the sibling before or after. Each is one range and its replacement bytes, so it lands as one `apply` and
 // one undo step. A block's bytes end before its line ending, so a trade moves only the two parts' own bytes and the gap
 // between them stays where it was: the trade and its inverse give back the file byte for byte, CRLF and all. Ordered list
-// items keep their numbers in place, so a list never starts at a different number.
+// items keep their numbers in place, so a list never starts at a different number, and an item that lands on a number of
+// another width takes its continuation lines with it (`9.` and `10.`). When an edit would join neighbours into one block,
+// a blank line is kept between them instead.
 import { lastReparse, reparseMarkdown, type Block, type Document, type Source } from '@marxy/core';
 import { isBlock } from '../selection/selection.ts';
 
@@ -35,13 +37,13 @@ export interface Refusal {
 }
 
 export const SHAPE_REFUSAL = 'Not changed · the file is unchanged · this would change what the neighbouring parts are (joined, split or unmade)';
+export const FOOTNOTE_REFUSAL = 'Not changed · the footnote is still cited · remove the definition itself, or its references first';
 export const CELL_REFUSAL = 'Not changed · a table cell cannot be moved or removed on its own';
 
 /**
  * One block's kind, as the page tells it apart: its type, a heading's level, a task's state, a list's order, a row's header.
  * A list's tightness and start number and all inline content are left out on purpose: loosening a list by taking its first
- * item out, or taking the lone paragraph of a footnote (which leaves its `[^1]` reference as plain text), are
- * allowed edits, not a change of what the blocks are.
+ * item out is an allowed edit, not a change of what the blocks are.
  */
 function kindOf(b: Block): string {
   const x = b as unknown as { level?: number; task?: string; ordered?: boolean; header?: boolean };
@@ -174,22 +176,51 @@ export function removePart(doc: Document, bytes: Uint8Array, first: Block, last:
   let at = locate(doc, first);
   // Alone in a quote, item or footnote, the part takes its holder with it: the holder is not left empty.
   while (at && at.kids.length === 1 && at.holder !== doc && isBlock(at.holder) && at.holder.type !== 'tableRow' && at.holder.type !== 'table') {
+    // The definition would go and leave its `[^1]` references as plain text: say so rather than do it.
+    if (at.holder.type === 'footnoteDefinition') return { refused: FOOTNOTE_REFUSAL };
     first = last = at.holder;
     at = locate(doc, first);
   }
   if (!at) return null;
-  const s = removeRaw(bytes, at.kids, first, last);
+  const s = removeRaw(bytes, at.kids, first, last, false);
   if (!s) return null;
-  return keepsShape(doc, bytes, s, at, first, last, 'remove') ? s : { refused: SHAPE_REFUSAL };
+  if (keepsShape(doc, bytes, s, at, first, last, 'remove')) return s;
+  // Neighbours that would join: keep a blank line between them.
+  const parted = removeRaw(bytes, at.kids, first, last, true);
+  return parted && keepsShape(doc, bytes, parted, at, first, last, 'remove') ? parted : { refused: SHAPE_REFUSAL };
 }
 
-function removeRaw(bytes: Uint8Array, kids: readonly Block[], first: Block, last: Block): Splice | null {
+/**
+ * `gap` (the bytes between two sibling blocks) with a blank line in it: a line ending, then the holder's line prefix
+ * with its trailing blanks cut (`>` in a quote), so the blank line stays inside the holder. A gap that already holds one is as it was.
+ */
+function blankGap(gap: Uint8Array): Uint8Array {
+  let nl = -1;
+  for (let k = 0; k < gap.length; k++) {
+    if (gap[k] !== 0x0a) continue;
+    if (nl >= 0) return gap;
+    nl = k;
+  }
+  if (nl < 0) return gap;
+  const eol = nl > 0 && gap[nl - 1] === 0x0d ? [0x0d, 0x0a] : [0x0a];
+  const prefix = gap.subarray(nl + 1);
+  let cut = prefix.length;
+  while (cut > 0 && (prefix[cut - 1] === 0x20 || prefix[cut - 1] === 0x09)) cut--;
+  return Uint8Array.from([...gap.subarray(0, nl + 1), ...prefix.subarray(0, cut), ...eol, ...prefix]);
+}
+
+function removeRaw(bytes: Uint8Array, kids: readonly Block[], first: Block, last: Block, parted: boolean): Splice | null {
   const n = around(kids, first, last);
   if (!n) return null;
   // The first item of an ordered list sets its start number: the next item takes over that number, not its own.
   const keep = !n.before && n.after ? markerDigits(bytes, first) : 0;
   const next = keep ? markerDigits(bytes, n.after!) : 0;
   if (keep && next) return { range: { start: first.src.start + keep, end: n.after!.src.start + next }, replacement: new Uint8Array(0), landed: first.src.start };
+  // Parted: the gap before the run and the one after it become one blank-line gap.
+  if (parted && n.before && n.after) {
+    const range = { start: n.before.src.end, end: n.after.src.start };
+    return { range, replacement: blankGap(bytes.subarray(n.before.src.end, first.src.start)), landed: range.start };
+  }
   const range = n.after ? { start: first.src.start, end: n.after.src.start } : n.before ? { start: n.before.src.end, end: last.src.end } : { start: first.src.start, end: last.src.end };
   return { range, replacement: new Uint8Array(0), landed: range.start };
 }
@@ -199,24 +230,30 @@ export function removeRange(range: Source): Splice {
   return { range: { start: range.start, end: range.end }, replacement: new Uint8Array(0), landed: range.start };
 }
 
-/**
- * Trades `a` and `b` (a before b), each its own bytes, the gap between them kept. `digits` keeps the first `da` and `db`
- * bytes of each where they are: the numbers of two ordered list items, so the list starts at the number it did.
- */
-export function trade(bytes: Uint8Array, a: { start: number; end: number }, b: { start: number; end: number }, moved: 'a' | 'b', digits: readonly [number, number] = [0, 0]): Splice {
-  const [da, db] = digits;
-  const left = bytes.subarray(a.start + da, a.end);
-  const gap = bytes.subarray(a.end, b.start);
-  const right = bytes.subarray(b.start + db, b.end);
-  const out = new Uint8Array(b.end - a.start);
-  out.set(bytes.subarray(a.start, a.start + da), 0);
-  out.set(right, da);
-  out.set(gap, da + right.length);
-  out.set(bytes.subarray(b.start, b.start + db), da + right.length + gap.length);
-  out.set(left, da + right.length + gap.length + db);
-  // `a` moves down past `b`: it now starts after b's bytes and the gap. `b` moving up starts where `a` did.
-  const landed = moved === 'b' ? a.start : a.start + da + right.length + gap.length;
-  return { range: { start: a.start, end: b.end }, replacement: out, landed };
+/** The bytes of the item `b` with its number replaced by `digits` and its continuation lines moved to the new marker width. */
+function renumbered(bytes: Uint8Array, b: Block, digits: Uint8Array): Uint8Array {
+  const old = markerDigits(bytes, b);
+  const delta = digits.length - old;
+  const body = bytes.subarray(b.src.start + old, b.src.end);
+  const out: number[] = [...digits];
+  let lineStart = true;
+  let first = true;
+  for (let k = 0; k < body.length; k++) {
+    const c = body[k]!;
+    if (lineStart && !first && delta !== 0 && c !== 0x0a && c !== 0x0d) {
+      // A continuation line: its indent follows the marker. Blank lines stay as they are.
+      let m = k;
+      while (m < body.length && body[m] === 0x20) m++;
+      const blank = m >= body.length || body[m] === 0x0a || body[m] === 0x0d;
+      if (!blank && delta > 0) for (let x = 0; x < delta; x++) out.push(0x20);
+      if (!blank && delta < 0) k += Math.min(-delta, m - k);
+      if (k >= body.length) break;
+    }
+    if (k < body.length) out.push(body[k]!);
+    lineStart = body[k] === 0x0a;
+    if (lineStart) first = false;
+  }
+  return Uint8Array.from(out);
 }
 
 /** Moves the run `first`..`last` past the sibling before it (`-1`) or after it (`1`). Null at the edge. */
@@ -224,20 +261,66 @@ export function movePart(doc: Document, bytes: Uint8Array, first: Block, last: B
   if (first.type === 'tableCell') return { refused: CELL_REFUSAL };
   const at = locate(doc, first);
   if (!at) return null;
-  const s = moveRaw(bytes, at.kids, first, last, dir);
+  const s = moveRaw(bytes, at.kids, first, last, dir, false);
   if (!s) return null;
-  return keepsShape(doc, bytes, s, at, first, last, dir) ? s : { refused: SHAPE_REFUSAL };
+  if (keepsShape(doc, bytes, s, at, first, last, dir)) return s;
+  // Neighbours that would join: keep a blank line between them.
+  const parted = moveRaw(bytes, at.kids, first, last, dir, true);
+  return parted && keepsShape(doc, bytes, parted, at, first, last, dir) ? parted : { refused: SHAPE_REFUSAL };
 }
 
-function moveRaw(bytes: Uint8Array, kids: readonly Block[], first: Block, last: Block, dir: -1 | 1): Splice | null {
+/**
+ * Trades the run with its neighbour, each as its own bytes and the gap between them kept. Ordered items keep their numbers
+ * where they are, every one of them, and take their continuation lines to a marker of another width. `parted` also puts a
+ * blank line in the gaps on either side and between.
+ */
+function moveRaw(bytes: Uint8Array, kids: readonly Block[], first: Block, last: Block, dir: -1 | 1, parted: boolean): Splice | null {
   const n = around(kids, first, last);
   if (!n) return null;
-  const run = { start: first.src.start, end: last.src.end };
-  const numbers = (x: Block, y: Block): [number, number] => {
-    const dx = markerDigits(bytes, x);
-    const dy = markerDigits(bytes, y);
-    return dx && dy ? [dx, dy] : [0, 0];
+  const i = kids.indexOf(first);
+  const j = kids.indexOf(last);
+  if (!(dir === 1 ? n.after : n.before)) return null;
+  // `a` is the unit that comes first in the file, `b` the one after it.
+  const aFrom = dir === 1 ? i : i - 1;
+  const aTo = dir === 1 ? j : i - 1;
+  const bFrom = dir === 1 ? j + 1 : i;
+  const bTo = dir === 1 ? j + 1 : j;
+  const a = kids.slice(aFrom, aTo + 1);
+  const b = kids.slice(bFrom, bTo + 1);
+  const before = kids[aFrom - 1] ?? null;
+  const next = kids[bTo + 1] ?? null;
+  const gapOf = (x: number, y: number): Uint8Array => {
+    const g = bytes.subarray(x, y);
+    return parted ? blankGap(g) : g;
   };
-  if (dir === 1) return n.after ? trade(bytes, run, n.after.src, 'a', numbers(first, n.after)) : null;
-  return n.before ? trade(bytes, n.before.src, run, 'b', numbers(n.before, first)) : null;
+  const old = [...a, ...b];
+  const digits = old.map((x) => markerDigits(bytes, x));
+  const numbered = digits.every((d) => d > 0);
+  // The new order's k-th place takes the number the old k-th place had.
+  const unit = (blocks: readonly Block[], slot: number): Uint8Array => {
+    const out: number[] = [];
+    blocks.forEach((x, k) => {
+      const piece = numbered ? renumbered(bytes, x, bytes.subarray(old[slot + k]!.src.start, old[slot + k]!.src.start + digits[slot + k]!)) : bytes.subarray(x.src.start, x.src.end);
+      for (const c of piece) out.push(c);
+      const y = blocks[k + 1];
+      if (y) for (const c of bytes.subarray(x.src.end, y.src.start)) out.push(c);
+    });
+    return Uint8Array.from(out);
+  };
+  const lead = parted && before ? gapOf(before.src.end, a[0]!.src.start) : new Uint8Array(0);
+  const mid = gapOf(a.at(-1)!.src.end, b[0]!.src.start);
+  const tail = parted && next ? gapOf(b.at(-1)!.src.end, next.src.start) : new Uint8Array(0);
+  const start = parted && before ? before.src.end : a[0]!.src.start;
+  const end = parted && next ? next.src.start : b.at(-1)!.src.end;
+  const front = unit(b, 0);
+  const back = unit(a, b.length);
+  const out = new Uint8Array(lead.length + front.length + mid.length + back.length + tail.length);
+  out.set(lead, 0);
+  out.set(front, lead.length);
+  out.set(mid, lead.length + front.length);
+  out.set(back, lead.length + front.length + mid.length);
+  out.set(tail, lead.length + front.length + mid.length + back.length);
+  // The run moves down: it now starts after the neighbour and the gap. Moving up, it starts first.
+  const landed = start + lead.length + (dir === 1 ? front.length + mid.length : 0);
+  return { range: { start, end }, replacement: out, landed };
 }
