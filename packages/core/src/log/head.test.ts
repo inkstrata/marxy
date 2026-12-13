@@ -74,12 +74,15 @@ test('a level token ranks by its word, a syslog priority by its severity, a stat
 });
 
 test('a time reads as a day, a time of day and an instant, whatever the writer', () => {
-  assert.deepEqual(logStamp('2015-10-07\t09:25:05:497'), { date: '2015-10-07', clock: '09:25:05:497', iso: '2015-10-07T09:25:05.497', ms: Date.parse('2015-10-07T09:25:05.497') });
+  assert.deepEqual(logStamp('2015-10-07\t09:25:05:497'), { date: '2015-10-07', clock: '09:25:05:497', iso: '2015-10-07T09:25:05.497', ms: Date.parse('2015-10-07T09:25:05.497'), timed: true });
   assert.equal(logStamp('10/Oct/2024:13:55:36 +0000').iso, '2024-10-10T13:55:36+00:00');
   assert.equal(logStamp('10/Oct/2024:13:55:36 +0000').ms, Date.UTC(2024, 9, 10, 13, 55, 36));
   assert.equal(logStamp('2024-01-15 10:23:45.123 +01:00').clock, '10:23:45.123');
   assert.equal(logStamp('2017/09/07 15:04:47.7929823').ms, Date.parse('2017-09-07T15:04:47.792'));
-  assert.deepEqual(logStamp('Oct 11 22:14:15'), { date: null, clock: '22:14:15', iso: null, ms: (22 * 3600 + 14 * 60 + 15) * 1000 });
+  assert.deepEqual(logStamp('Oct 11 22:14:15'), { date: null, clock: '22:14:15', iso: null, ms: Date.UTC(2000, 9, 11) + (22 * 3600 + 14 * 60 + 15) * 1000, timed: true });
+  assert.deepEqual(logStamp('10:23:45'), { date: null, clock: '10:23:45', iso: null, ms: (10 * 3600 + 23 * 60 + 45) * 1000, timed: true });
+  assert.equal(logStamp('\u001b[2m10:23:45\u001b[0m').clock, '10:23:45');
+  assert.equal(logStamp('Oct 11 23:59:59').ms < logStamp('Oct 12 00:00:01').ms, true);
 });
 
 test('each writer\'s file is detected as a log by its shape, under a .txt name', () => {
@@ -126,7 +129,7 @@ test('Apache error log: the time in brackets, the level after its module, 2.2 wi
   assert.deepEqual(read('[Fri Mar 01 12:00:01.000001 2024] [mpm_event:notice] [pid 1:tid 2] AH00489: Apache configured'), { time: 'Fri Mar 01 12:00:01.000001 2024', level: 'notice', rank: 1 });
   assert.deepEqual(read('[Wed Oct 11 14:32:52 2000] [warn] [client 127.0.0.1] client denied'), { time: 'Wed Oct 11 14:32:52 2000', level: 'warn', rank: 2 });
   assert.equal(read('[Fri Mar 01 12:00:00 2024] [ssl:trace3] handshake')?.rank, 0);
-  assert.deepEqual(logStamp('Fri Mar 01 12:00:00.123456 2024'), { date: '2024-03-01', clock: '12:00:00.123456', iso: '2024-03-01T12:00:00.123456', ms: Date.parse('2024-03-01T12:00:00.123') });
+  assert.deepEqual(logStamp('Fri Mar 01 12:00:00.123456 2024'), { date: '2024-03-01', clock: '12:00:00.123456', iso: '2024-03-01T12:00:00.123456', ms: Date.parse('2024-03-01T12:00:00.123'), timed: true });
 });
 
 test('a 200 KB line of fields with no level after them is no head, at once', () => {
@@ -175,4 +178,21 @@ test('every shape gives up on crafted 200 KB lines within a bound: each line cos
   for (const line of lines) logHead(line);
   const ms = cpuNow() - t0;
   assert.ok(ms < 200, `${Math.round(ms)} ms for ${lines.length} crafted lines of 200 KB`);
+});
+
+test('a line coloured with SGR codes ranks as its plain line does, its offsets in the raw line', () => {
+  const plain = '2024-01-15 10:23:45 ERROR gauge 0417 timed out';
+  const coloured = '\u001b[2m2024-01-15 10:23:45\u001b[0m \u001b[1;31mERROR\u001b[0m gauge 0417 timed out';
+  assert.equal(read(coloured)?.rank, read(plain)?.rank);
+  assert.deepEqual(read(coloured), { time: '2024-01-15 10:23:45', level: 'ERROR', rank: 3 });
+  const bracketed = '\u001b[90m[10:23:45]\u001b[0m \u001b[33mWARN\u001b[0m slow';
+  assert.deepEqual(read(bracketed), { time: '10:23:45', level: 'WARN', rank: 2 });
+  assert.equal(logHead('\u001b[31mjust a coloured note\u001b[0m'), null);
+});
+
+test('an access line from an IPv6 client is a log line, its 5xx an error', () => {
+  const head = read('::1 - - [10/Oct/2024:13:55:36 +0000] "GET /v2/tides HTTP/1.1" 503 157 "-" "curl/8.4.0"');
+  assert.deepEqual(head, { time: '10/Oct/2024:13:55:36 +0000', level: '503', rank: 3 });
+  assert.equal(read('::ffff:203.0.113.7 - - [10/Oct/2024:13:55:36 +0000] "GET / HTTP/1.1" 200 5')?.rank, 1);
+  assert.equal(logHead(': a stray colon'), null);
 });
