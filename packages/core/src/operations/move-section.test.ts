@@ -10,7 +10,7 @@ import { parseMarkdown } from '../parse/parse.ts';
 import { blockKeys, keysAfterSwap, moveSectionDown, moveSectionUp, sectionSwapOf, swapSections, type MoveDirection } from './move-section.ts';
 import { OPERATIONS } from './index.ts';
 import { generate, reference, sectionIndexAfterDown, sectionIndexAfterUp } from './testing/sections.ts';
-import { corpusDocuments } from './testing/corpus.ts';
+import { sweepDocuments } from './testing/corpus.ts';
 import {
   assertBytesOutsideRangeUnchanged,
   assertLineSeparatorsPreserved,
@@ -358,7 +358,7 @@ function variants(text: string): [string, string][] {
 
 test('corpus: every section of every fixture moves up and down as a splice inside its two sections, keeps its bytes, and moves back', () => {
   let applied = 0;
-  for (const { file, bytes: original } of corpusDocuments()) {
+  for (const { file, bytes: original } of sweepDocuments()) {
     for (const [label, text] of variants(dec.decode(original))) {
       const bytes = enc.encode(text);
       const buffer = createBuffer(file, bytes);

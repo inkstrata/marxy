@@ -4,7 +4,7 @@
 //
 // A block's text is `collectText` over its own element, the same function and the same skip rule (`NON_CONTENT`) the
 // page walk uses, so there is one rule and the cache equals the walk by construction (test/find-text-cache.test.mjs
-// holds it on the fixtures). The blocks are the article's children and, while a long document is still mounting, the
+// holds it on the fixtures), apart from `BLOCK_SEPARATOR` after each block that has text, which keeps a match inside one block. The blocks are the article's children and, while a long document is still mounting, the
 // children of the inert container of those not yet appended (`pendingBlocks`): appending a block only moves it, so its
 // entry stays right and the page's text is the whole file's from the first key.
 //
@@ -60,6 +60,42 @@ export interface BlockCacheOptions {
   readonly onStale?: () => void;
 }
 
+/**
+ * Put after every block that has text, so a query cannot match across two blocks (a heading into the next paragraph): no
+ * query the reader types compiles to it. It is in the page's one string and nowhere in the DOM, so a Range never meets it.
+ */
+export const BLOCK_SEPARATOR = '\u0000';
+
+/** The page's index: block texts, each followed by the separator when it has text. Block `i` is part `2 * i`. */
+export function buildPageIndex(texts: readonly string[]): BlockTextIndex & { readonly separators: readonly number[] } {
+  /** Where each separator is in the joined text: `findAll` trims a match at these, not at the character, so a file's own NUL still matches. */
+  const separators: number[] = [];
+  let total = 0;
+  const parts = new Array<string>(texts.length * 2);
+  for (let i = 0; i < texts.length; i += 1) {
+    const text = texts[i]!;
+    parts[2 * i] = text;
+    parts[2 * i + 1] = text.length > 0 ? BLOCK_SEPARATOR : '';
+    if (text.length > 0) {
+      total += text.length;
+      separators.push(total);
+      total += 1;
+    }
+  }
+  const inner = buildBlockTextIndex(parts);
+  return {
+    text: inner.text,
+    count: texts.length,
+    separators,
+    locate(offset, end) {
+      const at = inner.locate(offset, end);
+      const block = at.block >> 1;
+      // An offset on a separator (the end of the page lands on the last) is the end of the block's text, never past it.
+      return { block, offset: (at.block & 1) === 1 ? texts[block]!.length : at.offset };
+    },
+  };
+}
+
 /** The text a block shows: the walk's own function over its element. */
 export function blockText(block: Block): string {
   if (block.nodeType === Node.TEXT_NODE) return (block as Text).data;
@@ -88,7 +124,7 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
   let entries = new WeakMap<Block, string>();
   /** Bumped whenever an entry is made or dropped, so a joined text is reused only while nothing changed. */
   let version = 0;
-  let memo: { readonly version: number; readonly blocks: readonly Block[]; readonly index: BlockTextIndex } | null = null;
+  let memo: { readonly version: number; readonly blocks: readonly Block[]; readonly index: ReturnType<typeof buildPageIndex> } | null = null;
   let warming = 0;
   /** Blocks whose DOM changed since their entry was made: read again at the next walk. */
   const dirty = new Set<Block>();
@@ -129,7 +165,7 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
     const texts = blocks.map(entry);
     // The joined text is kept while nothing changed; the nodes below are read again for every walk, because the
     // typesetter splits text nodes between walks and a node kept across them may be half of what it was.
-    const index = memo && memo.version === version && sameBlocks(memo.blocks, blocks) ? memo.index : buildBlockTextIndex(texts);
+    const index = memo && memo.version === version && sameBlocks(memo.blocks, blocks) ? memo.index : buildPageIndex(texts);
     /** The live nodes of the blocks a Range was asked for, read once per walk. */
     const read = new Map<number, { nodes: Text[]; pieces: string[]; index: TextIndex } | null>();
     const nodesOf = (i: number): { nodes: Text[]; pieces: string[]; index: TextIndex } | null => {

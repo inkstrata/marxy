@@ -1,6 +1,6 @@
 // Rendered find's block cache: the text each top-level block shows, kept once per version of the page's text, and what
 // find matches against. It must equal the DOM walk (`collectText` over the article) on every fixture, with the blocks
-// still to be appended read too, so the count is the file's; a Range is put only on a mounted match, by reading the
+// still to be appended read too (less the separator the index puts after each block with text, so a phrase never spans two blocks), so the count is the file's; a Range is put only on a mounted match, by reading the
 // block the match is in; a query typed over the same page walks no more of the DOM than the matches' own blocks; and
 // the cache is made in slices that stop when the page's text changes. Booted on the shipped skeleton over the memory
 // shell (test/support/two-pane.mjs), WebKit.
@@ -80,18 +80,20 @@ test('the cache equals the DOM walk on every fixture, and a Range put through it
           const { collectText, placeRange } = await import('/src/find/walk.ts');
           const walked = createBlockCache(article).walk();
           const dom = collectText(article).pieces.join('');
+          const text = walked.index.text;
           // Ranges over spans spread through the text: what the Range reads is what the cache says is there (a match that
           // touches an invisible-character marker is widened to the whole marker, so only the unwidened are compared).
           const bad = [];
           for (let k = 0; k < 40 && dom.length > 0; k++) {
-            const start = Math.floor((dom.length - 1) * (k / 40));
-            const end = Math.min(dom.length, start + 9);
+            const start = Math.floor((text.length - 1) * (k / 40));
+            const end = Math.min(text.length, start + 9);
+            if (text.slice(start, end).includes('\u0000')) continue;
             const range = document.createRange();
             if (!placeRange(range, walked, { start, end })) { bad.push({ start, why: 'not placed' }); continue; }
             const read = range.toString();
             if (!read.includes(walked.index.text.slice(start, end)) && read.length === end - start) bad.push({ start, read });
           }
-          return { name, equal: walked.index.text === dom, length: dom.length, bad: bad.slice(0, 3) };
+          return { name, equal: text.replaceAll('\u0000', '') === dom, length: dom.length, bad: bad.slice(0, 3) };
         }, name),
       );
     }
@@ -118,7 +120,7 @@ test('on a page still mounting the cache holds the whole file, and the text is t
       const last = walked.index.text.length - 3;
       const range = document.createRange();
       return {
-        whole: walked.index.text === mountedText + rest,
+        whole: walked.index.text.replaceAll('\u0000', '') === mountedText + rest,
         more: rest.length > 0,
         blocks: blocksOf(article).length,
         lastInPage: inPage(walked, last),
@@ -139,7 +141,7 @@ test('on a page still mounting the cache holds the whole file, and the text is t
       const { collectText } = await import('/src/find/walk.ts');
       return collectText(document.getElementById('doc')).pieces.join('');
     });
-    assert.equal(after, mounting.text, 'appending the blocks moves them and changes no text');
+    assert.equal(after, mounting.text.replaceAll('\u0000', ''), 'appending the blocks moves them and changes no text');
   });
 });
 

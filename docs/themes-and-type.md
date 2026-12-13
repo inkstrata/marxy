@@ -82,6 +82,9 @@ characters in a pane that is not tight, and is done by the browser (`base.css`,
 `apps/desktop/src/look/paint.ts` repaints on a look change, a pane opening, closing or resizing, the
 system turning dark, and More contrast. It sets `data-marxy-look`, `data-marxy-scheme`,
 `data-marxy-look-para` and `data-marxy-look-align` beside the tokens.
+The painter can also show a preview on one pane (another look, or the store as it was found) and a view of the whole
+window in Day or Night (`look/apply.ts` does the painting). Both paint styles and attributes only: they write no look
+store, no `config.toml` and no file, and ending one paints the page as the store says.
 
 ## Contrast floors
 

@@ -13,7 +13,7 @@ import type { Operation } from '../../contracts/operation.ts';
 import { createBuffer, splice, textOf } from '../../buffer/buffer.ts';
 import { parseMarkdown } from '../../parse/parse.ts';
 import type { ParsedText } from '../../transforms/types.ts';
-import { corpusDocuments } from './corpus.ts';
+import { sweepDocuments } from './corpus.ts';
 
 /** The most target spans one `assertMinimalDiff` call accepts: the decomposition search is bounded, loudly. */
 export const MAX_TARGETS = 10_000;
@@ -296,7 +296,7 @@ function applyAt(op: Operation, doc: Document, bytes: Uint8Array, node: Node): {
 }
 
 /**
- * Over every `fixtures/corpus/*.md` file (as is, CRLF, lone CR, behind a BOM, and seeded mixed-separator copies (LF+CRLF, and LF+CRLF+CR)) and
+ * Over every `fixtures/corpus/*.md` file of the sweep (`sweepDocuments`: the big ones only at full depth) (as is, CRLF, lone CR, behind a BOM, and seeded mixed-separator copies (LF+CRLF, and LF+CRLF+CR)) and
  * every node `op.canApply` accepts: bytes outside the range are unchanged, line separators are preserved,
  * the result is a minimal diff against `targets`, and, when asked, `op` is idempotent or `inverse` undoes it.
  */
@@ -308,7 +308,7 @@ export function corpusProperties(op: Operation, opts: CorpusOptions): CorpusStat
   const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const pick = seededRandom(seed ^ 0x9e3779b9);
   const sample = opts.sample ?? 5;
-  for (const { file, bytes: original } of corpusDocuments()) {
+  for (const { file, bytes: original } of sweepDocuments()) {
     files.push(file);
     const text0 = decoder.decode(original);
     const forms: [string, string][] = [
