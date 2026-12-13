@@ -69,6 +69,12 @@ export function sayPendingStateProblems(say: Say = notify): void {
     if (Array.isArray(was)) list = was.filter((t): t is string => typeof t === 'string');
     s.removeItem(PENDING_KEY);
   } catch {
+    // Not a list we wrote: it would be read again every launch, so it goes.
+    try {
+      s.removeItem(PENDING_KEY);
+    } catch {
+      // Nothing more to do.
+    }
     return;
   }
   for (const text of list) say({ kind: 'error', text: `When the window last closed: ${text}` });

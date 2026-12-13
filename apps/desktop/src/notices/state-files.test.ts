@@ -37,7 +37,7 @@ test('a set-aside file is said in the app', async () => {
   await setAsideAndRestart(io, '/data/notes.json', enc('{{'), null, 'notes.json');
   assert.equal(shown.length, 1);
   assert.equal(shown[0]!.kind, 'error');
-  assert.match(shown[0]!.text, /notes\.json could not be read: the old file was kept beside it/);
+  assert.match(shown[0]!.text, /^notes\.json could not be read: the old file was kept beside it as notes\.json\.bad-\d+$/);
 });
 
 test('a refused write is said once, not on every retry, and again after one lands', async () => {
@@ -67,4 +67,12 @@ test('a problem before close is not kept for the next launch', async () => {
   const next: string[] = [];
   sayPendingStateProblems((n) => void next.push(n.text));
   assert.deepEqual(next, []);
+});
+
+test('a stored value that is not a list is cleared, not read again', () => {
+  store.set('marxy:state-problems-at-close', '{not json');
+  const next: string[] = [];
+  sayPendingStateProblems((n) => void next.push(n.text));
+  assert.deepEqual(next, []);
+  assert.equal(store.has('marxy:state-problems-at-close'), false);
 });
