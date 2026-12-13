@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 13:30 PT. Week of 2026-12-11.
+Updated Dec 13, 14:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -17,7 +17,7 @@ none
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
 - 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (merge state is UNKNOWN, not CLEAN)
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
-- 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): not started
+- 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): PR #1005 open (no approval of the current head; ci has not passed)
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): not started
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): not started
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
@@ -38,9 +38,9 @@ none
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): PR #991 open (merge state is UNKNOWN, not CLEAN)
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): not started
-- 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): PR #1004 open (ci has not passed; merge state is UNKNOWN, not CLEAN)
+- 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): PR #1003 open (merge state is UNKNOWN, not CLEAN)
-- 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): PR #1002 open (no approval of the current head; ci has not passed)
+- 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): PR #1002 open (merge state is UNKNOWN, not CLEAN)
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): PR #992 open (merge state is UNKNOWN, not CLEAN)
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): not started
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): not started
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #1004 fix(transforms): tabs to spaces ignores a byte-order mark on the first line
 - #1000 fix(log): heads for coloured, IPv6 access, syslog and time-only logs
 - #999 feat(explorer): the column page at marxy:files, with This computer, columns, crumbs, keys and facts
 - #994 fix(viewers): Select all on a viewer's page selects that page, not the rail
@@ -70,7 +71,6 @@ none
 - #961 fix(encoding): Compare and Export read a path's text and bytes through one owner
 - #938 test(browser): hosted Windows budgets and Chromium for the full-suite run
 - #911 feat(shell): browsed folders, the explorer's listing and the read on rest
-- #892 feat(auto): a now run always starts
 - #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
@@ -172,11 +172,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 7h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 8h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 55m ago
+- last usage reading: 1h ago
 - automation this week: 62% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
