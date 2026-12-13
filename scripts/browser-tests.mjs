@@ -86,7 +86,11 @@ try {
         chunks.push(d);
         process.stderr.write(d);
       });
-      child.on('exit', (c) => done({ code: c ?? 1, text: Buffer.concat(chunks).toString('utf8') }));
+      const result = (c) => ({ code: c ?? 1, text: Buffer.concat(chunks).toString('utf8') });
+      // 'close' comes once the pipes have drained, so the red files are all in the text; a process the tests left
+      // holding a pipe must not hang the run, so 'exit' settles it a little later if 'close' has not.
+      child.on('close', (c) => done(result(c)));
+      child.on('exit', (c) => setTimeout(() => done(result(c)), 5000).unref());
     });
   let { code, text } = await run(files, jobs);
   const red = code === 0 ? [] : failingFiles(text);
