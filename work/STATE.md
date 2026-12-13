@@ -24,8 +24,8 @@ Next is the explorer: the whole disk in columns, designed and ruled on 8 to 10 D
 
 ## The automation
 
-Nights (00:20), days (08:45), the Friday final sweep (14:05), the boost's evenings (14:05 and 19:05 until
-15 December) and this weekly plan (Friday 08:15) are Claude desktop app tasks on Osiris; the merge tick (every 30
+Nights (00:20), days (08:45), the Friday final sweep (14:05), the boost's evenings (14:05 and 19:05, not Friday, until the 18 December reset)
+and this weekly plan (Friday 08:15) are Claude desktop app tasks on Osiris; the merge tick (every 30
 minutes) and the nightly verify are Task Scheduler jobs started through `scripts/auto/run.cmd`
 (`scripts/auto/osiris.ps1`). The week's plan is `weeks/<Friday>.md`; summaries are on the `auto-state` branch; the
 pinned "Marxy dashboard" issue shows where things stand. The owner can tell a session to merge (the override, #887).
