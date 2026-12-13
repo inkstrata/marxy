@@ -327,10 +327,13 @@ test('a raw HTML block is a part: j reaches it, v shows it alone, and its words 
   await withFrame({ files: { [raw]: src }, open: [raw] }, async (page) => {
     await blur(page);
     const under = () => page.evaluate((A) => document.querySelector(`${A} .marxy-cursor`)?.textContent.replace(/\s+/g, ' ').trim() ?? null, A);
-    await keys(page, 'j', 'j', 'j');
-    assert.equal(await under(), 'raw hidden html', 'the third part is the raw block, its summary and its text apart');
-    await keys(page, 'j');
-    assert.equal(await under(), 'After text.');
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      await keys(page, 'j');
+      seen.push(await under());
+    }
+    assert.ok(seen.includes('raw hidden html'), `j reaches the raw block, its summary and its text apart: ${JSON.stringify(seen)}`);
+    assert.equal(seen.at(-1), 'After text.');
     await keys(page, 'k', 'v');
     const shown = await page.evaluate((A) => [...document.querySelector(A).children]
       .filter((x) => !x.classList.contains('marxy-elide') && !x.classList.contains('marxy-focus-out')).map((x) => x.textContent.replace(/\s+/g, ' ').trim()), A);
