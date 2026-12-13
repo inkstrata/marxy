@@ -25,7 +25,8 @@ What happens on open (`document/open.ts`):
 3. The file's type and kind are decided ([file-kinds.md](file-kinds.md)), and with them whether it opens
    in Read or Source. Code under 1 MB and HTML land in Read (its coloured code, the sandboxed page), with Source one key away;
    a code file the reader switched to Source opens there again.
-4. The page is shown at the place it was last read (`positions.json`). Large files are parsed and drawn
+4. The page is shown at the place it was last read (`positions.json`): for a page with no blocks to name (a text file shown
+   as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
    if it was renamed, the page follows it; if it was removed, the page stays with a notice. A log that
