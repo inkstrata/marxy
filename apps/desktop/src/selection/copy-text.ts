@@ -5,6 +5,14 @@
 // A diagram copies as its source: its drawing and its note are the page's own (render/diagram.ts).
 const SKIP = new Set(['marxy-elided', 'marxy-invisible-glyph', 'marxy-link-dest', 'marxy-link-host-label', 'marxy-log-hidden-run', 'marxy-diagram', 'marxy-diagram-note', 'marxy-note-margin', 'marxy-note-here']);
 
+// What the page does not show: a folded or set-aside block, the log filter's hidden lines, the explanation card a page
+// opens with and the gutter's numbers. `textFromRange` leaves them out; the code mapping below needs them in.
+const HIDDEN_ON_PAGE = new Set(['marxy-fold-out', 'marxy-focus-out', 'marxy-log-hidden-text', 'marxy-log-hidden-piece', 'marxy-account', 'marxy-reading-head', 'marxy-verse-no', 'marxy-written-no', 'marxy-lines-no', 'marxy-table-lens-spacer']);
+const FOLD_CLASSES = new Set(['marxy-fold-out', 'marxy-focus-out']);
+/** An element that is one line of the page: the text after it starts a new line. */
+const LINE_CLASSES = ['marxy-verse-line', 'marxy-written-line', 'marxy-lines-row'];
+const TABLE_PARTS = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr']);
+
 import { pendingBlocks } from '../render/progressive.ts';
 
 let inertDoc: Document | null = null;
@@ -117,9 +125,18 @@ function appendRest(range: Range, root: Node, out: DocumentFragment, target: Doc
   for (const child of pending.childNodes) into.appendChild(target.importNode(child, true));
 }
 
-/** Text for the clipboard from a range; invisible marker labels are omitted. */
-export function textFromRange(range: Range, exact = false): string {
-  return textFromFragment(cloneRangeInert(range, exact));
+/**
+ * The text of a range as the page shows it: what is folded, filtered out or only drawn beside the words (the page's
+ * note, the line numbers) is left out, a line of a lines page and a row of a table each end in a newline and a cell
+ * is set off from the next by a tab. `folds: 'open'` keeps folded sections, for an export that opens them.
+ */
+export function textFromRange(range: Range, exact = false, folds: 'shown' | 'open' = 'shown'): string {
+  return textFromFragment(cloneRangeInert(range, exact), folds);
+}
+
+/** The page's own text of a range, hidden parts and all: the text the code mapping counts offsets in. */
+function pageText(range: Range): string {
+  return textFromFragment(cloneRangeInert(range), null);
 }
 
 /**
@@ -138,14 +155,33 @@ export function textFromDomSelection(sel: Selection): string {
   return textFromRange(sel.getRangeAt(0));
 }
 
-function textFromFragment(root: DocumentFragment | Node): string {
+/** `shown` null: the page's text as it is in the DOM; else as shown, with folded sections kept or not. */
+function textFromFragment(root: DocumentFragment | Node, shown: 'shown' | 'open' | null): string {
   const parts: string[] = [];
   let afterLabel = false;
+  let last = '';
+  const push = (text: string): void => {
+    if (text === '') return;
+    parts.push(text);
+    last = text;
+  };
+  const lineBreak = (): void => {
+    if (parts.length > 0 && !last.endsWith('\n')) push('\n');
+  };
   const walk = (node: Node): void => {
     const skipNewline = afterLabel;
     afterLabel = false;
     if (node.nodeType === Node.ELEMENT_NODE) {
-      for (const cls of (node as Element).classList) if (SKIP.has(cls)) return;
+      const el = node as Element;
+      for (const cls of el.classList) {
+        if (SKIP.has(cls)) return;
+        if (shown !== null && HIDDEN_ON_PAGE.has(cls) && !(shown === 'open' && FOLD_CLASSES.has(cls))) return;
+      }
+      if (shown !== null) {
+        if (el.localName === 'button') return;
+        if (LINE_CLASSES.some((c) => el.classList.contains(c)) || el.localName === 'tr') lineBreak();
+        else if ((el.localName === 'td' || el.localName === 'th') && el.previousElementSibling !== null) push('\t');
+      }
       if (hiddenInHead(node as Element)) {
         afterLabel = (node as Element).localName !== 'span';
         return;
@@ -153,7 +189,9 @@ function textFromFragment(root: DocumentFragment | Node): string {
     }
     if (node.nodeType === Node.TEXT_NODE) {
       if (skipNewline && (node.textContent ?? '').trim() === '') return;
-      parts.push(node.textContent ?? '');
+      // The markup's own whitespace between a table's rows and cells is not the table's text.
+      if (shown !== null && node.parentElement && TABLE_PARTS.has(node.parentElement.localName) && (node.textContent ?? '').trim() === '') return;
+      push(node.textContent ?? '');
       return;
     }
     for (const child of node.childNodes) walk(child);
@@ -182,13 +220,13 @@ function fenceCode(range: Range, article: HTMLElement, bytes: Uint8Array): HTMLE
   if (range.compareBoundaryPoints(Range.START_TO_START, whole) < 0) inside.setStart(code, 0);
   if (range.compareBoundaryPoints(Range.END_TO_END, whole) > 0) inside.setEnd(code, code.childNodes.length);
   // Anything the selection holds besides this fence's text (prose, a second fence) makes the two differ.
-  if (textFromRange(inside) !== textFromRange(range)) return [];
+  if (pageText(inside) !== pageText(range)) return [];
   const start = Number(code.dataset.marxyS);
   const end = Number(code.dataset.marxyE);
   if (!Number.isInteger(start) || !Number.isInteger(end) || end > bytes.length || start > end) return [];
   const source = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true }).decode(bytes.subarray(start, end));
   const asPage = (text: string): string => text.replace(/\r\n?/g, '\n').replaceAll('\0', '\uFFFD').replace(/\n$/, '');
-  return asPage(source) === textFromRange(whole).replace(/\n$/, '') ? [code] : [];
+  return asPage(source) === pageText(whole).replace(/\n$/, '') ? [code] : [];
 }
 
 /**
@@ -229,7 +267,7 @@ export function codeRunSourceText(range: Range, article: HTMLElement, bytes: Uin
       part.setStart(code, 0);
       if (boundary === 'start') part.setEnd(range.startContainer, range.startOffset);
       else part.setEnd(range.endContainer, range.endOffset);
-      return textFromRange(part).length;
+      return pageText(part).length;
     };
     const from = range.compareBoundaryPoints(Range.START_TO_START, whole) <= 0 ? 0 : upTo('start');
     // The piece's last line ending is the break to the next piece and is not always on the page, so a selection that
@@ -237,7 +275,7 @@ export function codeRunSourceText(range: Range, article: HTMLElement, bytes: Uin
     const after = document.createRange();
     after.setStart(range.endContainer, range.endOffset);
     after.setEnd(code, code.childNodes.length);
-    const reachesEnd = range.compareBoundaryPoints(Range.END_TO_END, whole) >= 0 || (!exactEnd && /^\n?$/.test(textFromRange(after)));
+    const reachesEnd = range.compareBoundaryPoints(Range.END_TO_END, whole) >= 0 || (!exactEnd && /^\n?$/.test(pageText(after)));
     const to = reachesEnd ? Number.POSITIVE_INFINITY : upTo('end');
     // The first source index at or after each page index; past the end of the source is the end of it.
     // A page index just past a newline is just past the whole CRLF in the source, not between its CR and its LF.

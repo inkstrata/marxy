@@ -153,6 +153,15 @@ test('the first decode of a non-ASCII file grows with the file', () => {
   holds('createBuffer non-ASCII', (runs) => growth(make, (bytes) => createBuffer('/big.md', bytes), { small: SMALL * 4, runs }));
 });
 
+test('the first decode of a file that is not valid UTF-8 grows with the file', () => {
+  const make = (n: number) => {
+    const bytes = enc(fill(n, (i) => `${words(i, 13)} é€\n`));
+    for (let i = 17; i < bytes.length; i += 31) bytes[i] = 0xe9;
+    return bytes;
+  };
+  holds('createBuffer invalid UTF-8', (runs) => growth(make, (bytes) => createBuffer('/big.txt', bytes), { small: SMALL * 4, runs }));
+});
+
 test('a unit asked of a byte, and a byte of a unit, cost a short walk whatever the size of a non-ASCII buffer', () => {
   const make = (n: number) => {
     let buffer = createBuffer('/big.md', enc(fill(n, (i) => `${words(i, 13)} é€😀\n`)));

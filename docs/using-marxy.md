@@ -25,7 +25,8 @@ What happens on open (`document/open.ts`):
 3. The file's type and kind are decided ([file-kinds.md](file-kinds.md)), and with them whether it opens
    in Read or Source. Code under 1 MB and HTML land in Read (its coloured code, the sandboxed page), with Source one key away;
    a code file the reader switched to Source opens there again.
-4. The page is shown at the place it was last read (`positions.json`). Large files are parsed and drawn
+4. The page is shown at the place it was last read (`positions.json`): for a page with no blocks to name (a text file shown
+   as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
    if it was renamed, the page follows it; if it was removed, the page stays with a notice. A log that
@@ -225,7 +226,8 @@ orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outl
 starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
 has no button and no Alt+N; its command stays in the Line, and a panel that kept a chord from an earlier
 Marxy (Mod+Shift+E, Mod+Shift+F, Mod+Alt+R, Mod+Alt+V) keeps it. Look and Settings are not named in `rail`
-and stay at the foot. An unknown name or a second mention is dropped with a warning; with no `rail`, the
+and stay at the foot. An unknown name or a second mention is dropped with a warning; if no name is a panel, the whole setting is
+ignored with a warning (only `rail = []` empties the rail). Holding Alt and a number acts once, not on every key repeat. With no `rail`, the
 rail is the one above. Every panel has a head (name, subject, at most two buttons), a field, rows and
 a foot whose verbs are buttons that act on the row under the cursor (Enter opens them all as a menu).
 
@@ -374,7 +376,7 @@ earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Noth
 ## Find and replace
 
 - **Find in Read** (Mod+F): literal and case-insensitive, with typographic folding (straight quotes match
-  curly ones, `--` matches a dash; a space matches a line break, so a phrase wrapped across lines in the source is found); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
+  curly ones, `--` matches a dash; a space matches a line break inside one block, so a phrase wrapped across lines in the source is found, but never the break between two blocks, so a heading's last word and the next paragraph's first are not a phrase; on a page read as lines (a file from 1 MiB up, in the Line's `/` and in Search) lines are matched one at a time, so a space matches within one line and a phrase wrapped across two lines is not found there); skips hidden text, maths glyphs, notes and the page's caption key; "N of M"; the current match
   opens folds. A long Markdown page still being drawn is found whole: the count is the file's from the first key, and a match not yet drawn is drawn when you step to it. The count follows the text the page ends up with: once KaTeX has drawn a formula its TeX source is no longer counted, nor is the elided tail of a code line over 1,000 characters. On a long page the query is matched when you pause in typing, not on every key. In a PDF it searches the text layer, page by page. Where find reads in passes (a PDF's pages, a big file's lines, a long table's rows), while a new query is still reading the count is that query's matches so far with "still counting" after it (or "counting…" before any), never the last query's. When the page is matched again (it changed, or was remade from disk) the match you were on is kept, and until the count reaches it the line reads "M so far · still counting", never a place past the total. While a count is still running, stepping does not guess at matches not yet counted: Next from the last match counted (or from a kept match past it) stays where you are rather than wrap to the first, and Previous from a kept match past the count goes to the last match counted. The field belongs to the document it was opened on:
   another document in its pane puts it away, and it comes back, with its words, when that document is shown
   again, in either pane.

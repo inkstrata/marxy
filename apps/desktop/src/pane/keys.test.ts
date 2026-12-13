@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { railNth } from '../kits/rail.ts';
 import { chordCommand, isAltGraphText, isMacOptionText, paneChordFor, type PaneChord } from './keys.ts';
 
 const press = (init: { key: string; code: string; altGraph?: boolean; shiftKey?: boolean }) => ({
@@ -50,4 +51,80 @@ test('Option+digit that types no ASCII (US Option+1 is the inverted bang) is sti
   assert.equal(paneChordFor(option('∑', 'KeyW'), true)?.command, 'tab.close');
   assert.equal(chordCommand(paneChordFor(option('5', 'Digit5'), false) as PaneChord), 'left.search');
   assert.equal(isMacOptionText(option('[', 'Digit5'), false), false);
+});
+
+/** A held pane chord: the listener `installPaneKeys` puts on a stubbed window, fed key events by hand. */
+function heldChord(repeats: boolean, id?: string, code = 'Digit2', ctrl = false) {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const saved = { window: g.window, document: g.document };
+  let onKey: ((e: unknown) => void) | undefined;
+  g.window = {
+    addEventListener: (_t: string, fn: (e: unknown) => void) => (onKey = fn),
+    removeEventListener: () => {},
+  };
+  g.document = { querySelector: () => null, activeElement: null };
+  return import('./keys.ts').then(({ installPaneKeys }) => {
+    let runs = 0;
+    const command = {
+      id: id ?? railNth(2)!.command,
+      when: () => true,
+      ...(repeats ? { repeats: true as const } : {}),
+    } as never;
+    const off = installPaneKeys({ commands: () => [command], context: () => ({}) as never, mac: () => false, run: () => void runs++ });
+    const fire = (repeat: boolean) => {
+      let stopped = false;
+      onKey!({
+        key: '2', code, ctrlKey: ctrl, altKey: true, metaKey: false, shiftKey: false, repeat, target: null,
+        getModifierState: () => false,
+        preventDefault: () => {},
+        stopPropagation: () => void (stopped = true),
+      });
+      return stopped;
+    };
+    return { fire, runs: () => runs, done: () => { off(); g.window = saved.window; g.document = saved.document; } };
+  });
+}
+
+test('a held rail chord (Alt+2) runs once: the key repeats are swallowed', async () => {
+  const held = await heldChord(false);
+  held.fire(false);
+  assert.equal(held.fire(true), true);
+  held.fire(true);
+  assert.equal(held.runs(), 1);
+  held.done();
+});
+
+test('a pane chord whose command asks for repeats runs on every repeat', async () => {
+  const held = await heldChord(true);
+  held.fire(false);
+  held.fire(true);
+  held.fire(true);
+  assert.equal(held.runs(), 3);
+  held.done();
+});
+
+test('holding Mod+Alt+] or [ steps through the folder on every repeat: both beside commands ask for repeats', async () => {
+  (globalThis as unknown as Record<string, unknown>).HTMLElement ??= class {};
+  const { besideCommands } = await import('../commands/beside.ts');
+  const beside = besideCommands();
+  assert.deepEqual(beside.map((c) => c.id), ['nav.beside-next', 'nav.beside-previous']);
+  for (const [i, code] of ['BracketRight', 'BracketLeft'].entries()) {
+    const command = beside[i]!;
+    assert.equal(command.repeats, true, command.id);
+    const g = globalThis as unknown as Record<string, unknown>;
+    const saved = { window: g.window, document: g.document };
+    let onKey: ((e: unknown) => void) | undefined;
+    g.window = { addEventListener: (_t: string, fn: (e: unknown) => void) => (onKey = fn), removeEventListener: () => {} };
+    g.document = { querySelector: () => null, activeElement: null };
+    const { installPaneKeys } = await import('./keys.ts');
+    let runs = 0;
+    const off = installPaneKeys({ commands: () => [{ ...command, when: () => true }], context: () => ({}) as never, mac: () => false, run: () => void runs++ });
+    for (const repeat of [false, true, true]) {
+      onKey!({ key: '', code, ctrlKey: true, altKey: true, metaKey: false, shiftKey: false, repeat, target: null, getModifierState: () => false, preventDefault() {}, stopPropagation() {} });
+    }
+    off();
+    g.window = saved.window;
+    g.document = saved.document;
+    assert.equal(runs, 3, command.id);
+  }
 });

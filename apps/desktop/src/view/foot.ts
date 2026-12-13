@@ -240,11 +240,18 @@ export function createFoot(mount: HTMLElement): Foot {
       node.remove();
       drawn.delete(i);
     }
-    for (const i of want) {
-      if (drawn.has(i)) continue;
-      const node = make(i);
-      drawn.set(i, node);
-      track.append(node);
+    // New cells go in list order, before the next one already drawn, so the DOM order is the list's order.
+    // scale: the cells within the view and a margin either side, bounded by the strip's width on screen
+    const order = [...want].sort((a, b) => b - a);
+    let after: HTMLElement | null = null;
+    for (const i of order) {
+      let node = drawn.get(i);
+      if (!node) {
+        node = make(i);
+        drawn.set(i, node);
+        track.insertBefore(node, after);
+      }
+      after = node;
     }
   }
 
@@ -286,10 +293,13 @@ export function createFoot(mount: HTMLElement): Foot {
       // Only the two items whose mark changes are drawn again.
       for (const [i, node] of drawn) {
         const id = node.getAttribute('data-marxy-foot-item');
-        if (id === before || id === current) {
-          node.remove();
-          drawn.delete(i);
-        }
+        if (id !== before && id !== current) continue;
+        // Drawn again where it stands, and the keyboard stays on the item it was on.
+        const held = node === document.activeElement || node.contains(document.activeElement);
+        const fresh = make(i);
+        node.replaceWith(fresh);
+        drawn.set(i, fresh);
+        if (held) fresh.focus();
       }
       bring();
     }
@@ -301,7 +311,10 @@ export function createFoot(mount: HTMLElement): Foot {
     (e) => {
       const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-marxy-foot-item]') : null;
       const id = b?.getAttribute('data-marxy-foot-item');
-      if (strip && id != null) strip.pick(id);
+      if (strip && id != null) {
+        b?.focus();
+        strip.pick(id);
+      }
     },
     { signal: life.signal },
   );
