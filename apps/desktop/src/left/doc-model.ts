@@ -238,7 +238,7 @@ export function logShapeOf(buffer: { readonly text: string }): { readonly summar
     if (head?.time) {
       const time = line.slice(head.time[0], head.time[1]);
       const stamp = logStamp(time);
-      if (stamp.iso !== null) timed.push({ ms: stamp.ms, error: head.rank === 3, at, time });
+      if (stamp.timed) timed.push({ ms: stamp.ms, error: head.rank === 3, at, time });
     }
     at += line.length + 1;
   }
