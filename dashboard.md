@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 13, 14:52 PT. Week of 2026-12-11.
+Updated Dec 13, 14:56 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
 - day: day-20261213-0849: queue 8 unstarted, ready rows several, hunt yield n/a, stopped: queue pieces blocked on open pull requests (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-day.md))
-- now: now-20261213-2216: queue 5 unstarted (explorer chain waits on #1005 and #998; git-history not started), ready rows 0, hunt yield 0 (no hunt... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-now.md))
+- now: now-20261213-1058: queue 3 explorer pieces unstarted (wait on #1005 and #998) plus F32 (blocked locally), stopped: work in flight approved,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (9d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
@@ -32,7 +32,7 @@ none
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): not started
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (ci has not passed; waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hosti...)
+- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): not started
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
@@ -170,13 +170,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 22m ago
+- main CI: in_progress, 27m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 9h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 0m ago
-- automation this week: 62% of the weekly limit
+- last usage reading: 4m ago
+- automation this week: 68% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
