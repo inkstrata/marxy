@@ -273,16 +273,17 @@ async function askNext(host: CloseGuardHost, current: Walk): Promise<void> {
  * Opening another document in the pane whose view is `view`, while that pane's document has unsaved
  * changes. Returns true when it has taken over — a notice in that pane, naming its document, offers save,
  * discard or dismiss, and `proceed` runs only on save or discard — and false when nothing would be lost
- * (nothing unsaved, or another pane still shows the document) and the caller opens straight away.
+ * (nothing unsaved, or another pane still shows the document) and the caller opens straight away. `stop`, when given,
+ * runs if the reader dismisses the question, the save fails, or the notice goes unanswered; never after `proceed`.
  */
-export function confirmLeaveDocument(view: object, proceed: () => void | Promise<void>): boolean {
+export function confirmLeaveDocument(view: object, proceed: () => void | Promise<void>, stop?: () => void): boolean {
   const host = installed;
   if (!host) return false;
   const panes = host.panes();
   const pane = panes.find((p) => p.view === view);
   const doc = pane ? lostByLeaving(pane, panes) : null;
   if (!doc) return false;
-  showPrompt({ kind: 'open', doc, saveLabel: 'Save and open', discardLabel: 'Open without saving', proceed });
+  showPrompt({ kind: 'open', doc, saveLabel: 'Save and open', discardLabel: 'Open without saving', proceed, stop });
   return true;
 }
 
