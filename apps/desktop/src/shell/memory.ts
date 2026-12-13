@@ -403,6 +403,7 @@ export function createMemoryShell(
   const hiddenPaths = new Set<string>();
   const denied = new Set<string>();
   const keptOnline = new Set<string>();
+  const onlineKey = (path: string): string => fold(normalizePath(path).replace(/(.)\/$/, '$1'));
   let beforeNew: ((path: string) => void) | null = null;
   // APFS by default is case-insensitive and case-preserving: `Notes.md` and `notes.md` are one name.
   const fold = (path: string): string => (options.caseInsensitive ? path.toLowerCase() : path);
@@ -699,6 +700,7 @@ export function createMemoryShell(
         throw err;
       }
       store.set(path, bytes.slice());
+      keptOnline.delete(onlineKey(path));
     },
     async writeFileNew(path, bytes) {
       record('writeFileNew', [path, bytes]);
@@ -720,12 +722,14 @@ export function createMemoryShell(
         throw err;
       }
       store.set(path, bytes.slice());
+      keptOnline.delete(onlineKey(path));
     },
     rejectNextWrite(code, path) {
       writeReject = { code, path };
     },
     plant(path, bytes) {
       store.set(path, bytes.slice());
+      keptOnline.delete(onlineKey(path));
     },
     symlink(path, target) {
       fileLinks.set(path, target);
@@ -780,6 +784,7 @@ export function createMemoryShell(
     remove(path) {
       record('remove', [path]);
       store.delete(path);
+      keptOnline.delete(onlineKey(path));
     },
     queueSaveDialog(path) {
       queuedSave = path;
@@ -909,7 +914,7 @@ export function createMemoryShell(
       denied.add(normalizePath(path));
     },
     keepOnline(path) {
-      keptOnline.add(normalizePath(path));
+      keptOnline.add(onlineKey(path));
     },
     async markBrowsed(dir) {
       if (!dir.startsWith('/')) throw refusal('invalid', `${dir}: not a path on disk (every path the app reads is absolute)`, dir);
@@ -938,7 +943,7 @@ export function createMemoryShell(
         }
         const hidden = dot || hiddenPaths.has(path);
         const leftOut = !isDir ? undefined : isDeniedName(name) ? 'denied' as const : dot ? 'dot' as const : undefined;
-        const onlineOnly = !isDir && keptOnline.has(path);
+        const onlineOnly = !isDir && keptOnline.has(onlineKey(path));
         kids.set(name, { path, name, isDir, size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}), ...(onlineOnly ? { onlineOnly } : {}) });
       };
       for (const path of store.keys()) {
@@ -958,7 +963,7 @@ export function createMemoryShell(
         const at = leads(to);
         const size = at === 'file' ? sizeOf(to, store.get(to)) : 0;
         const hidden = name.startsWith('.') || hiddenPaths.has(from);
-        const onlineOnly = at === 'file' && keptOnline.has(to);
+        const onlineOnly = at === 'file' && keptOnline.has(onlineKey(to));
         kids.set(name, { path: from, name, isDir: at === 'folder', size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(onlineOnly ? { onlineOnly } : {}), link: { to, leads: at } });
       }
       const all = [...kids.values()];
@@ -984,7 +989,7 @@ export function createMemoryShell(
         if (await shell.exists(at)) throw refusal('invalid', `${path}: not a regular file`, path);
         throw notFound(path);
       }
-      if (keptOnline.has(at)) throw refusal('online-only', `${path}: kept online, not read until it is opened`, path);
+      if (keptOnline.has(onlineKey(at))) throw refusal('online-only', `${path}: kept online, not read until it is opened`, path);
       return rangeOf(at, 0, Math.max(0, Math.min(max, REST_CAP_BYTES)));
     },
     async markOpened(path, as) {

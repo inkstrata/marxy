@@ -4,8 +4,8 @@
 use super::tests::{code, link_dir, Tree};
 use super::*;
 use crate::commands::browse::{
-    browse_dir_in, kept_online, list_all, macos_dataless, read_rest_in, windows_kept_online,
-    MAX_REST_BYTES,
+    browse_dir_in, browse_dir_with, kept_online, list_all, macos_dataless, read_rest_in,
+    read_rest_with, windows_kept_online, MAX_REST_BYTES,
 };
 use crate::commands::fs::{read_dir_in, read_file_in, read_head_in, stat_in};
 use std::fs;
@@ -287,4 +287,66 @@ fn an_ordinary_file_and_a_folder_are_not_kept_online() {
     ));
     assert!(!kept_online(&fs::metadata(t.0.join("inside/sub")).unwrap()));
     assert_eq!(read_rest_in(&set, &t.s("inside/a.md"), 3).unwrap().len(), 3);
+}
+
+/// A test's own decision: a file of exactly seven bytes is kept online.
+fn seven_is_online(meta: &fs::Metadata) -> bool {
+    meta.is_file() && meta.len() == 7
+}
+
+#[test]
+fn a_file_the_decision_calls_online_is_flagged_and_refused_on_rest_but_never_read() {
+    let t = Tree::new("browse-online-wired");
+    fs::write(t.0.join("inside/cloud.md"), b"1234567").unwrap();
+    fs::write(t.0.join("inside/near.md"), b"123456").unwrap();
+    let set = browsed(&t, "inside");
+    let listed = browse_dir_with(&set, &t.s("inside"), seven_is_online).unwrap();
+    let flag = |n: &str| {
+        listed
+            .entries
+            .iter()
+            .find(|e| e.name == n)
+            .unwrap()
+            .online_only
+    };
+    assert!(flag("cloud.md"));
+    assert!(!flag("near.md") && !flag("a.md") && !flag("sub"));
+    let refused = read_rest_with(&set, &t.s("inside/cloud.md"), 3, seven_is_online);
+    assert_eq!(code(refused), "online-only");
+    assert_eq!(
+        read_rest_with(&set, &t.s("inside/near.md"), 3, seven_is_online).unwrap(),
+        b"123"
+    );
+}
+
+#[test]
+fn a_link_to_a_file_the_decision_calls_online_is_flagged_and_refused_where_it_leads() {
+    let t = Tree::new("browse-online-link");
+    fs::write(t.0.join("inside/cloud.md"), b"1234567").unwrap();
+    let Some(()) = link_file(&t.0.join("inside/cloud.md"), &t.0.join("inside/via.md")) else {
+        return; // no permission to make a link on this machine
+    };
+    let set = browsed(&t, "inside");
+    let listed = browse_dir_with(&set, &t.s("inside"), seven_is_online).unwrap();
+    assert!(
+        listed
+            .entries
+            .iter()
+            .find(|e| e.name == "via.md")
+            .unwrap()
+            .online_only
+    );
+    let refused = read_rest_with(&set, &t.s("inside/via.md"), 3, seven_is_online);
+    assert_eq!(code(refused), "online-only");
+}
+
+fn link_file(to: &std::path::Path, at: &std::path::Path) -> Option<()> {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(to, at).ok()
+    }
+    #[cfg(windows)]
+    {
+        std::os::windows::fs::symlink_file(to, at).ok()
+    }
 }

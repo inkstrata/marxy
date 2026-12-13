@@ -401,8 +401,11 @@ export interface ClipboardMeta {
 }
 
 export type ShellError = {
-  /** `outside`: a path that is no file the reader opened, no folder they chose and none of Marxy's own (the shell's scope). */
-  /** `online-only`: a read on rest of a file kept online, which would download it; opening it the ordinary way still fetches. */
+  /**
+   * `outside`: a path that is no file the reader opened, no folder they chose and none of Marxy's own (the shell's scope).
+   * `online-only`: a read on rest of a file kept online, which would download it (callers go by the listing's `onlineOnly`);
+   * opening it the ordinary way still fetches.
+   */
   readonly code: 'not-found' | 'permission' | 'io' | 'invalid' | 'unsupported' | 'refused' | 'exists' | 'changed' | 'outside' | 'online-only';
   readonly message: string;
   readonly path?: string;

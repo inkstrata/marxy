@@ -134,3 +134,13 @@ test('a file kept online is flagged in the listing and refused on rest, but the 
   await shell.markOpened('/r/cloud.md');
   assert.deepEqual(await shell.readFile('/r/cloud.md'), enc('# cloud\n'), 'opening it still fetches it');
 });
+
+test('a file kept online stays so by any spelling on a case-insensitive disk, and a write or a removal ends it', async () => {
+  const shell = createMemoryShell({ '/r/Cloud.md': enc('# c\n') }, { scoped: true, caseInsensitive: true });
+  shell.keepOnline('/r/cloud.md');
+  await shell.markBrowsed('/r');
+  assert.equal((await shell.browseDir('/r')).entries[0]!.onlineOnly, true);
+  await shell.markOpened('/r/Cloud.md');
+  await shell.writeFileAtomic('/r/Cloud.md', enc('# d\n'));
+  assert.equal((await shell.browseDir('/r')).entries[0]!.onlineOnly, undefined, 'a rewritten file is whole on disk');
+});

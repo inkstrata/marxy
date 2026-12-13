@@ -164,7 +164,7 @@ All commands are registered in `generate_handler!` in `src/main.rs` and called o
 `apps/desktop/src/shell/tauri.ts` (the pasteboard ones from `shell/clipboard.ts`). Byte payloads
 travel as raw IPC bodies, never JSON arrays; write paths ride percent-encoded in an `x-marxy-path`
 header. Errors serialise as `{code, message, path?}` with codes `not-found`, `invalid`, `io`,
-`exists`, `changed`, `permission`, `refused`, `unsupported`, `outside` (a path not in scope, below) (`src/error.rs`).
+`exists`, `changed`, `permission`, `refused`, `unsupported`, `outside` (a path not in scope, below), `online-only` (`read_rest` of a file kept online; callers go by the listing's `onlineOnly`) (`src/error.rs`).
 
 | Command | What it does | Module |
 | --- | --- | --- |
@@ -344,7 +344,7 @@ refuses a file that grew during the read rather than cutting it. `read_head` ref
 devices and folders. `read_rest` reads at most 2 MB from the start of a regular file, following a link only to a file
 the scope holds for `Rest`, and judges the handle it opened. A file kept online (Windows' offline and recall attributes,
 macOS's dataless flag; Linux has none) is flagged `onlineOnly` by `browse_dir` and refused by `read_rest` with `online-only`
-before it is opened, so resting on one never downloads it; `read_file`, the ordinary open, still fetches it. None of them adds the file to the scope. Nothing is decoded on read; text decoding is a separate
+without recalling it (on Windows the open carries `FILE_FLAG_OPEN_NO_RECALL`), so resting on one never downloads it; callers go by the listing's flag; `read_file`, the ordinary open, still fetches it. None of them adds the file to the scope. Nothing is decoded on read; text decoding is a separate
 request (`decode_text`).
 
 ### Writing (`src/atomic_write.rs`)
