@@ -195,3 +195,38 @@ test('paths kept with backslashes by an earlier build read as slashed paths: one
   assert.deepEqual(envelope.recentRoots, ['C:/n']);
   assert.deepEqual(sessionFromHistory(envelope, '/').mru, ['C:/n/a.md']);
 });
+
+test('history.json that did not parse is copied aside before it is written over; a refused copy leaves it alone', async () => {
+  const order: string[] = [];
+  const shell = createMemoryShell({ '/data/history.json': new TextEncoder().encode('{{ no') });
+  const real = shell.writeFileAtomic.bind(shell);
+  shell.writeFileAtomic = async (path: string, bytes: Uint8Array) => {
+    order.push(path.includes('.bad-') ? 'aside' : 'fresh');
+    return real(path, bytes);
+  };
+  const realNew = shell.writeFileNew.bind(shell);
+  shell.writeFileNew = async (path: string, bytes: Uint8Array) => {
+    order.push('aside');
+    return realNew(path, bytes);
+  };
+  await loadPaletteHistory(shell as never, '/repo');
+  assert.deepEqual(order, ['aside', 'fresh']);
+
+  const held = createMemoryShell({ '/data/history.json': new TextEncoder().encode('{{ no') });
+  const realHeld = held.writeFileAtomic.bind(held);
+  const writes: string[] = [];
+  held.writeFileAtomic = async (path: string, bytes: Uint8Array) => {
+    writes.push(path);
+    if (path.includes('.bad-')) throw new Error('refused');
+    return realHeld(path, bytes);
+  };
+  held.writeFileNew = async (path: string) => {
+    writes.push(path);
+    throw new Error('refused');
+  };
+  await loadPaletteHistory(held as never, '/repo');
+  trackDocumentOpen('/repo/a.md', '/repo');
+  await flushPaletteHistoryFromApp(held as never, undefined);
+  assert.ok(writes.length > 0 && writes.every((p) => p.includes('.bad-')), writes.join(', '));
+  assert.equal(new TextDecoder().decode(await held.readFile('/data/history.json')), '{{ no');
+});

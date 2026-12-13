@@ -43,8 +43,8 @@ act. A held key runs its command once, so `d` held removes one part. Only what i
 | `x` / `X` | x-ray: the part as stored / reveal the markup the reading left out |
 | `z` / `Z` | fold the section / fold every section to its second level |
 | `v` | only this part on the page (again or Esc to show everything) |
-| `d` | remove the part (staged); a part alone in its quote, item or footnote takes the holder with it; refused ("Not changed") when the removal would join or split the neighbouring blocks, and never on a table cell |
-| Alt+↑ / Alt+↓ | move the part past its neighbour (a section moves with its heading); refused when the result would not parse to the same blocks, and never on a table cell |
+| `d` | remove the part (staged); a part alone in its quote or item takes the holder with it; neighbours that would join keep a blank line between them; refused ("Not changed") when the result would still not parse to the same blocks, on a footnote's lone paragraph (its references would be left as text) and on a table cell |
+| Alt+↑ / Alt+↓ | move the part past its neighbour (a section moves with its heading); neighbours that would join keep a blank line between them, numbered items keep their numbers in place and carry their continuation lines to a marker of another width; refused when the result would still not parse to the same blocks, and never on a table cell |
 | `<` / `>` | promote / demote a heading with its section |
 | `u` / `U` | undo / redo |
 | `y` / `T` | collect into the tray / open the tray |

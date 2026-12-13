@@ -46,7 +46,7 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `notes.json` | margin notes by path | `notes/store.ts` | first use |
 | `index-<sha1 of root>.json` | titles, headings and paths of a folder, for the Line | `index/service.ts` | when a folder is indexed; removed by the shell when its folder is gone |
 | `versions-<key>.json`, `versions-<key>-NN` | a file's earlier copies and their manifest (20 per file by default, 30 days, 200 MB in all) | `versions/store.ts`, `versions/recorder.ts` | the Versions panel |
-| `<file>.bad-<ms>` | a state file that did not parse, set aside | the modules above | never |
+| `<file>.bad-<ms>` | a state file that did not parse, set aside: the copy is made first, and only when it is made is a fresh file written (if it cannot be made, the file is left as it is and not written this session) | `notes/store.ts`, `palette/history.ts`, `position/persistence.ts`, `reading/part-choices.ts`, through `position/state-file.ts` | never |
 | `window.json` | window position, size and maximised state | Rust `window_state.rs` | before the window shows |
 | `decoded/<hash>.png` | decoded images (RAW previews, TIFF, EXR, HDR, QOI, JPEG XL, TGA), trimmed to 512 MB | Rust `file_scheme.rs` | when such an image is shown |
 
@@ -61,7 +61,7 @@ not taken for it.
 `frame.json`, `notes.json`, `readings.json` and the looks are written 400 ms after a change;
 `positions.json` and `layout.json` after 500 ms; `history.json` after 1 s. Everything is flushed when
 the window closes or the app quits (the close waits at most 1.5 s). Writes go through the shell's
-atomic write.
+atomic write. A write the folder refuses is said once and tried again at the next change and when the window closes.
 
 ## Not kept
 
