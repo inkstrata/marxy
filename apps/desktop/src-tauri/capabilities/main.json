@@ -36,6 +36,7 @@
     "allow-read-head",
     "allow-mark-browsed",
     "allow-browse-dir",
+    "allow-computer",
     "allow-read-rest",
     "allow-clipboard-write",
     "allow-pasteboard-types",

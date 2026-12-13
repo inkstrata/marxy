@@ -41,6 +41,7 @@ export type AppShell = Pick<
   | 'readDir'
   | 'markBrowsed'
   | 'browseDir'
+  | 'computer'
   | 'readRest'
   | 'realPath'
   | 'setTitle'
