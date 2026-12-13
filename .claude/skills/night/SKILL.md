@@ -183,7 +183,7 @@ Structure, Big files) as in section 6. Never pull from next week's plan before t
   quick-tier because the owner was at the machine. Start no local browser tests, no `--tier changed` or full
   verify, and no builds.
 
-**The boost (10-15 Dec 2026).** While the gate says `boost: true`, every mode works as in final mode above:
+**The boost (10 Dec 2026 to the 18 Dec 20:00 reset).** While the gate says `boost: true`, every mode works as in final mode above:
 any hour, the 6a order of work with as many `work/todo.md` rows as the budget allows (not one top-up), the
 owner-session rule off, `lightOnly` when the owner is at the machine, 80% soft and 90% hard, stop by `stopAt`
 (5 hours a run). The owner asked for the week to be spent on Marxy; the 90% line protects them. A run with no
