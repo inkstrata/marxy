@@ -18,6 +18,16 @@ async function reportFailedChange(what: string, e: unknown): Promise<void> {
 }
 
 /**
+ * Source text typed in any pane that shows `store` goes into it first. Every writer of a whole store (an undo or redo,
+ * a restore, a discard, a staged replace, an outline move) calls this before it reads the store's bytes, so no caller
+ * decides which pane to fold and none leaves a pane's typed text held apart from the result. `check-whole-store` holds
+ * every `store.apply`, `store.undo` and `store.redo` to it.
+ */
+export async function foldWholeStore(store: DocumentStore | null): Promise<void> {
+  if (store) await appHandle()?.foldSourceOf(store);
+}
+
+/**
  * An operation's splice, as the store's `apply` transition. Resolves false when the change was refused
  * (no document, a range the buffer no longer has, a store closed by another open): the store is
  * untouched and the reader is told so, so a caller shows no success. `baseVersion` is the store version
@@ -35,6 +45,7 @@ export async function applyDocumentMutation(
 ): Promise<boolean> {
   try {
     if (!store) throw new Error('no open document');
+    // folded: an operation resolved against the page at baseVersion: a fold since refuses it
     return await store.apply({
       range: input.range,
       replacement: input.replacement,
@@ -67,7 +78,8 @@ async function stepHistory(store: DocumentStore | null, direction: 'undo' | 'red
   try {
     // Text typed in Source is part of the document's history: fold it in first, so undo takes it out
     // and the next fold cannot write it back over the result.
-    if (appHandle()?.document() === store) await appHandle()?.foldSource();
+    await foldWholeStore(store);
+    // folded: foldWholeStore above
     const stepped = await (direction === 'undo' ? store.undo() : store.redo());
     // Undo has run out short of the file's first change: say why, so the reader does not think it broke.
     if (stepped && direction === 'undo') {

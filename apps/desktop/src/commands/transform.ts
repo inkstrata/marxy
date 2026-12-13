@@ -15,6 +15,7 @@ import { isUntitled } from '../document/untitled.ts';
 import { focusOrigin } from '../pane/focus.ts';
 import { addStep, applyToStore, canApply, createChain, eolOf, openedOf, output, replacesExactly, withoutBom, type Eol } from '../transform/chain.ts';
 import { fenceAt } from './fence-at.ts';
+import { foldWholeStore } from './edits.ts';
 import type { SheetTarget } from '../transform/sheet.ts';
 import { appHandle, palette } from './app-handle.ts';
 import type { AppContext, Command } from './registry.ts';
@@ -53,7 +54,7 @@ async function renderedTarget(ctx: AppContext, opts: { readonly part?: boolean }
   const store = ctx.document ?? handle?.document() ?? null;
   if (!handle || !store) return 'No document is open.';
   // Source text typed and not yet in the store goes in first, so the bytes read below are the bytes the reader has (edits.ts).
-  if (handle.hasUnfoldedSource()) await handle.foldSource();
+  await foldWholeStore(store);
   const snap = store.snapshot();
   const bytes = snap.buffer.bytes;
   const sel = ctx.selection;

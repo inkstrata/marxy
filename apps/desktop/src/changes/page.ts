@@ -6,7 +6,7 @@ import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
 import { fenceFor } from '../commands/compare.ts';
 import { writeCopy } from '../commands/copy-write.ts';
-import { undoDocumentEdit } from '../commands/edits.ts';
+import { foldWholeStore, undoDocumentEdit } from '../commands/edits.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
 import { notify } from '../notices/index.ts';
@@ -112,6 +112,7 @@ function drawBar(handle: AppHandle): void {
 
 /** The document back to its bytes on disk, as one change: `u` undoes it like any other. */
 export async function discardAll(store: DocumentStore): Promise<boolean> {
+  await foldWholeStore(store);
   const snap = store.snapshot();
   if (!snap.dirty || snap.disk === null) return false;
   // A store held only for a staged replace (left/held.ts) closes once clean, and its history with it: no u to promise.
@@ -119,6 +120,7 @@ export async function discardAll(store: DocumentStore): Promise<boolean> {
   const off = store.subscribe((_s, change) => {
     if (change.kind === 'close') closed = true;
   });
+  // folded: foldWholeStore above
   const applied = await store.apply({
     range: { file: snap.path, start: 0, end: snap.buffer.bytes.length },
     replacement: snap.disk,

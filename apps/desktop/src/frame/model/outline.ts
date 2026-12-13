@@ -19,6 +19,7 @@ import type { Operation } from '@marxy/core';
 import { walk } from '@marxy/core/src/transforms/prose.ts';
 import type { AppHandle } from '../../app.ts';
 import type { DocumentStore } from '../../document/store.ts';
+import { foldWholeStore } from '../../commands/edits.ts';
 import { notify } from '../../notices/index.ts';
 import { headingAt } from './outline-move.ts';
 import { countsAsMarkdown, createWordCounter } from './facts.ts';
@@ -280,6 +281,7 @@ export async function applyOutlineAction(
   landing?.(landed);
   let applied: boolean;
   try {
+    // folded: runOutlineAction folds first
     applied = await store.apply({ range: plan.range, replacement: result.replacement, label: plan.op.title, baseVersion: snap.version });
   } catch (error) {
     return refuse(`Not changed: ${error instanceof Error ? error.message : String(error)}`);
@@ -290,7 +292,7 @@ export async function applyOutlineAction(
 /** Runs `action` for the open document the way every route does: Source text typed and not yet folded goes in first, a refusal is said. */
 export async function runOutlineAction(handle: AppHandle, store: DocumentStore, start: number, action: OutlineAction, landing?: (start: number) => void): Promise<ActionResult> {
   // Source text typed and not folded is part of the document (as for undo, `edits.ts`): it goes into the store first, for the pane that shows this one.
-  if (handle.document() === store) await handle.foldSource();
+  await foldWholeStore(store);
   const result = await applyOutlineAction(store, start, action, landing);
   if (!result.applied) notify({ kind: 'refused', text: result.why.includes(' · ') ? result.why : `${result.why}. The document is unchanged.` });
   return result;

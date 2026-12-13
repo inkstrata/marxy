@@ -21,7 +21,7 @@ import { verbsOn } from '../selection/verbs-on.ts';
 import { openAppPageOnce } from './app-page-open.ts';
 import { appHandle } from './app-handle.ts';
 import { partRange } from './cursor.ts';
-import { historyCanRedo, historyCanUndo, redoDocumentEdit, undoDocumentEdit } from './edits.ts';
+import { foldWholeStore, historyCanRedo, historyCanUndo, redoDocumentEdit, undoDocumentEdit } from './edits.ts';
 import type { AppContext, Command } from './registry.ts';
 import { isAppPage, replyPageOf, TRAY_PAGE } from '../document/page-address.ts';
 
@@ -66,10 +66,11 @@ async function stage(ctx: AppContext, splice: Splice | Refusal | null, label: st
     notify({ kind: 'refused', text: splice ? splice.refused : refusal });
     return;
   }
-  if (handle.document() === store) await handle.foldSource();
+  await foldWholeStore(store);
   const snap = store.snapshot();
   let applied = false;
   try {
+    // folded: foldWholeStore above
     applied = await store.apply({ range: { file: snap.path, ...splice.range }, replacement: splice.replacement, label, baseVersion: handle.selection.runtime()?.version ?? snap.version });
   } catch (e) {
     notify({ kind: 'error', text: `Could not ${label.toLowerCase()}: ${e instanceof Error ? e.message : String(e)}. The document is unchanged.` });

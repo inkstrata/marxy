@@ -386,6 +386,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       if (change === null) {
         view.repaint();
       } else {
+        // folded: refused above while Source holds unfolded text
         await open.apply({
           range: { file: snap.path, start: change.start, end: change.end },
           replacement: new TextDecoder().decode(change.replacement),

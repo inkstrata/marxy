@@ -46,7 +46,7 @@ import type { SearchDone, SearchJob } from '../search.worker.ts';
 import type { PanelContext, PanelDef, RowEvent, Verb } from '../types.ts';
 import { btns, ck, empty, fld, h, hint, hit, lab, row, sec, sg, stack, tool } from '../ui.ts';
 import { isAppPage } from '../../document/page-address.ts';
-import { undoDocumentEdit } from '../../commands/edits.ts';
+import { foldWholeStore, undoDocumentEdit } from '../../commands/edits.ts';
 
 interface Group {
   readonly path: string;
@@ -384,16 +384,13 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
 
 const saveChord = (): string => chordText('Mod+S');
 
-async function foldFirst(handle: AppHandle): Promise<void> {
-  if (handle.hasUnfoldedSource()) await handle.foldSource();
-}
-
 /** One staged splice into `store`: true when the store took it. */
 async function stageInto(store: DocumentStore, before: string, after: string, label: string, version: number): Promise<boolean> {
   const s = minimalSplice(before, after);
   if (!s) return false;
   const path = store.snapshot().path;
   try {
+    // folded: the callers fold before reading the store
     return await store.apply({ range: { file: path, start: s.start, end: s.end }, replacement: s.replacement, label, baseVersion: version });
   } catch {
     return false;
@@ -404,12 +401,12 @@ async function replaceHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit):
   const { handle, st } = ctx;
   const res = current(st);
   if (!res) return;
-  await foldFirst(handle);
   const store = await storeToStage(handle, g.path);
   if (typeof store === 'string') {
     notify({ kind: 'refused', text: store });
     return;
   }
+  await foldWholeStore(store);
   const snap = store.snapshot();
   const text = decoder.decode(snap.buffer.bytes);
   const next = replaceOne(text, x.l, res.re, st.r, res.regex === true);
@@ -433,7 +430,6 @@ async function stageAll(ctx: PanelContext<SearchState>): Promise<void> {
     notify({ kind: 'refused', text: 'No file is ticked. Space on a file ticks it.' });
     return;
   }
-  await foldFirst(handle);
   let places = 0;
   let files = 0;
   const refused: string[] = [];
@@ -443,6 +439,7 @@ async function stageAll(ctx: PanelContext<SearchState>): Promise<void> {
       refused.push(basename(g.path));
       continue;
     }
+    await foldWholeStore(store);
     const snap = store.snapshot();
     const text = decoder.decode(snap.buffer.bytes);
     const r = replaceAll(text, res.re, st.r, res.regex === true);

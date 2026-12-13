@@ -17,15 +17,18 @@ export async function inOneStep(store: DocumentStore, before: Uint8Array, done: 
   const s = byteSplice(before, after);
   if (s === null) return false;
   let undone = 0;
+  // folded: the caller folds before its first change
   while (undone < done && (await store.undo())) undone++;
   let ok = false;
   if (undone === done && same(store.snapshot().buffer.bytes, before)) {
     try {
+      // folded: the caller folds before its first change
       ok = await store.apply({ range: { file: store.snapshot().path, start: s.start, end: s.end }, replacement: s.replacement, label, baseVersion: store.snapshot().version });
     } catch {
       // The changes are put forward again below.
     }
   }
+  // folded: the caller folds before its first change
   if (!ok) for (let k = 0; k < undone; k++) await store.redo();
   return ok;
 }

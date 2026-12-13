@@ -236,6 +236,8 @@ export type AppHandle = {
   commitEdit(buffer: Buffer): Promise<void>;
   /** Source text typed and not yet in the document goes into it, as one history entry (undo and redo call this first). */
   foldSource(): Promise<void>;
+  /** Source text typed in any pane that shows `store` goes into it; whichever pane is focused (use `foldWholeStore`). */
+  foldSourceOf(store: DocumentStore): Promise<void>;
   /** True while Source holds typed text the document does not have yet (it would become an undo step). */
   hasUnfoldedSource(): boolean;
   /** Pin or unpin a document for palette history (same as Mod+. on a document row). */

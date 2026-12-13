@@ -173,6 +173,7 @@ export async function applyToStore(
 ): Promise<ApplyOutcome> {
   const snap = store.snapshot();
   if (snap.buffer.bytes !== opened.bytes) return 'stale';
+  // folded: the command folds before it reads the store
   const done = await store.apply({
     range: { file: snap.path, start: range.start, end: range.end },
     replacement,
