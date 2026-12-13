@@ -50,7 +50,7 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 CI (`.github/workflows/ci.yml`) runs this tool and nothing of its own, in three jobs (macOS, Windows, Linux), and a fourth, `ci` (the check branch
 protection requires), which passes when all three do (`linux` joined after two green runs in a row). A pull request runs `--tier changed`, so it pays only for the suites its diff
 touches; a push to `main` runs `--tier full`. Both leave out `browser` and `tauri` with `--skip` (the browser suite takes
-two hours on a hosted runner and 14 of its files fail there). A pull request also runs the browser smoke set, a job of its own (see "Tests that wait for conditions"), with `--reruns 1`. macOS also skips
+two hours on a hosted runner and 14 of its files fail there). A pull request also runs the browser smoke set, a job of its own on Windows (see "Tests that wait for conditions"), with `--reruns 1`. macOS also skips
 `unit-desktop-browser`, whose first WebKit boot misses its budget on a hosted macOS runner (Windows runs it), and
 `aesthetics`, which runs on Windows only (hosted macOS runners are scarce: a job waits minutes for one, and one not
 found within 15 minutes fails `ci`), and runs the release build on `main` only; Windows skips the build. macOS and
@@ -191,7 +191,7 @@ Rules for a test that uses it:
 - A debounce or a timer the app itself runs (a save after 500 ms, a polling interval) is the thing under test: such a
   file keeps its clock and stays out of the smoke set.
 
-`scripts/browser-smoke.json` lists the files a pull request runs on a hosted macOS runner (the `browser-smoke` job in
+`scripts/browser-smoke.json` lists the files a pull request runs on a hosted Windows runner (the `browser-smoke` job in
 `ci.yml`, `--jobs 2`, `MARXY_BROWSER_TESTS_REQUIRED=1`; its timings are uploaded as an artifact).
 `scripts/browser-smoke.test.mjs` fails when a listed file is gone, is in no map entry, sleeps, or launches its own
 browser. A file joins the list once it has passed on the hosted runner three runs in a row; the rest of the suite

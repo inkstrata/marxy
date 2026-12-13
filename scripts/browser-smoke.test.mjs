@@ -1,4 +1,4 @@
-// The browser files a hosted runner is held to (browser-smoke.json, the pull-request set on macOS, and
+// The browser files a hosted runner is held to (browser-smoke.json, the pull-request set on Windows, and
 // browser-windows.json, the files proved on a hosted Windows runner) stay honest: every file in them exists, is in the
 // change map, and is written the way docs/testing.md asks of a test a hosted runner must pass: no fixed sleep, and no
 // browser of its own launched outside the kit.

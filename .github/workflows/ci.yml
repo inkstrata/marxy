@@ -7,12 +7,12 @@ name: ci
 #   without losing that change mapping (`--only` would run its steps whatever changed).
 # - Left out on both: `browser` (two hours on a hosted runner, and 14 files fail there) and
 #   `tauri` (the real-window check). A run's integrator runs those on a desktop. The one thing CI runs of its own is
-#   `browser-smoke`: on a pull request, the browser test files of scripts/browser-smoke.json (macOS).
+#   `browser-smoke`: on a pull request, the browser test files of scripts/browser-smoke.json (Windows).
 # - macOS also leaves out `unit-desktop-browser`: its first WebKit boot misses the 90 s budget on a hosted macOS runner
 #   about half the time (8 s on a laptop), and it passes on Windows, which runs it. `build` (the release build and its
 #   smoke launch) runs on macOS on a push to main only; release.yml builds every tag.
-# - `aesthetics` (about 15 minutes) runs on Windows only. Hosted macOS runners are the scarce ones: a job waits 5 to 15
-#   minutes for one, and after 15 GitHub gives up on it, which fails `ci` with nothing wrong in the code.
+# - `aesthetics` (about 15 minutes) and the browser smoke run on Windows only. Hosted macOS runners are the scarce ones: a
+#   job waits 5 to 15 minutes for one, and after 15 GitHub gives up on it, which fails `ci` with nothing wrong in the code.
 # - The long corpus sweeps run at `--depth quick` (the big corpus files left out) everywhere but Linux on a push to main,
 #   which runs them whole; Linux is the fastest runner and finishes first even so.
 # - verify reruns a unit file that went red, once and alone; one that passes then is `flaky` (a warning on the run's
@@ -144,12 +144,17 @@ jobs:
           if-no-files-found: ignore
 
 
-  # The core reading paths in WebKit on a hosted macOS runner: the files of scripts/browser-smoke.json, which wait for
-  # conditions and not for time. A pull request only; a push to main has the full suite by hand (see the header).
+  # The core reading paths in WebKit on a hosted Windows runner: the files of scripts/browser-smoke.json, which wait for
+  # conditions and not for time. A pull request only; a push to main has the full suite by hand (see the header). On
+  # Windows, not macOS: a Windows runner starts at once, while a macOS one is waited for or not found at all, and the
+  # same files pass there every night in browser-nightly (`--jobs 2`, as there).
   browser-smoke:
     if: github.event_name == 'pull_request'
-    runs-on: macos-latest
+    runs-on: windows-latest
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
@@ -162,7 +167,7 @@ jobs:
         env:
           MARXY_BROWSER_TESTS_REQUIRED: "1"
           MARXY_TIMINGS: ${{ runner.temp }}/browser-timings.jsonl
-        run: node scripts/browser-tests.mjs --jobs 3 --reruns 1 $(node -e "console.log(require('./scripts/browser-smoke.json').files.map(f => 'test/' + f).join(' '))")
+        run: node scripts/browser-tests.mjs --jobs 2 --reruns 1 $(node -e "console.log(require('./scripts/browser-smoke.json').files.map(f => 'test/' + f).join(' '))")
       - uses: actions/upload-artifact@v4
         if: always()
         with:
