@@ -28,7 +28,7 @@ jobs:
           cache: true
       - run: pnpm install --frozen-lockfile
       - name: WebKit for the browser tests
-        run: pnpm exec playwright install webkit
+        run: pnpm exec playwright install webkit chromium-headless-shell
       - name: Browser tests
         env:
           MARXY_BROWSER_TESTS_REQUIRED: "1"

@@ -7,16 +7,16 @@
 // style, so every paragraph they read was styled from nothing; and the editor's style sheet restyled every paragraph of the
 // article still showing. WebKit styles a long run of sibling paragraphs in time that grows with the square of their number
 // (base.css's `p:has(+ pre.language-…)`), so 27 thousand of them is seconds in one task. The margin: the fix leaves a worst
-// hold under 100 ms on the machine this was written on and the fault held it for 4,000 to 12,000, so the bound of 500 ms is
-// a slow runner's allowance and not room for a regression.
+// hold under 100 ms on the machine this was written on and the fault held it for 4,000 to 12,000. A hosted Windows runner
+// holds the page 1,000 to 1,400 ms once the first line is up, so that hold is bounded at 2,500 ms (anything held longer is a regression); a typed character stays under 500 ms.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { elapsed, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, holdBudget, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
-/** The longest the main thread may be held at once after the first line, in milliseconds. */
+/** The longest a typed character may take to show, in milliseconds. */
 const HELD_MS = 500;
 
 test('a 2 MB Markdown file opened in Source never holds the page for long once its first line is up', async () => {
@@ -58,7 +58,8 @@ test('a 2 MB Markdown file opened in Source never holds the page for long once i
     });
     console.log(`2 MB file in Source: first line ${Math.round(seen.text)} ms, the page was held at most ${Math.round(seen.longest)} ms at a time after it (at ${Math.round(seen.at)} ms)`);
     assert.ok(seen.text !== null, 'Source shows its first line');
-    assert.ok(seen.longest < HELD_MS, `the page was held ${Math.round(seen.longest)} ms at ${Math.round(seen.at)} ms, after the first line at ${Math.round(seen.text)} ms`);
+    // The fault held the page for seconds; a hosted runner holds it about 1.4 s, so this limit is wider than the typing one.
+    holdBudget(assert, `Source page held after the first line (at ${Math.round(seen.at)} ms)`, seen.longest, 2500);
     // Typing is live: a character typed now is in the text at once.
     const typed = await page.evaluate(async () => {
       const { activeSourceEditor } = await import('/src/source/editor.ts');
