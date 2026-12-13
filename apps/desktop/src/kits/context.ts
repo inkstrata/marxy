@@ -12,7 +12,7 @@ import { writeCopy } from '../commands/copy-write.ts';
 import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
 import { notify } from '../notices/index.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
 
 /** The focused pane's open document: its path and its store. */
@@ -85,11 +85,20 @@ function byteAt(path: string, line: number): number | null {
   return bytes ? (byteOfLine(bytes, Math.max(1, line)) ?? 0) : null;
 }
 
-/** Whether `folder` is one of `places` or inside one: a folder that only starts with a place's name is not. */
+/** A path as places are compared: slashes forward, no trailing slash, a drive letter in upper case. */
+const placeKey = (path: string): string => normalizePath(path).replace(/^[a-z]:/, (d) => d.toUpperCase());
+
+/**
+ * Whether `folder` is one of `places` or inside one: a folder that only starts with a place's name is not, and a path with
+ * a `.` or `..` part is never in one (the shell would resolve it to some other folder). Both sides are compared as
+ * `placeKey` spells them, so a backslash or a lower-case drive letter does not matter.
+ */
 export function inPlace(folder: string, places: readonly string[]): boolean {
+  const at = placeKey(folder);
+  if (at.split('/').some((part) => part === '.' || part === '..')) return false;
   return places.some((r) => {
-    const root = r.replace(/[\\/]+$/, '');
-    return folder === root || folder.startsWith(`${root}/`);
+    const root = placeKey(r);
+    return at === root || at.startsWith(root.endsWith('/') ? root : `${root}/`);
   });
 }
 
@@ -124,7 +133,7 @@ function filesOf(handle: AppHandle): KitFiles {
     rest: (path: string, max: number, signal?: AbortSignal) => until(() => handle.shell.readRest(path, max), signal),
     async allowPictures(dir: string) {
       // Only a folder in a place: the shell is never told of any other, whatever the page asks.
-      if (!inPlace(dir.replace(/[\\/]+$/, ''), handle.index.roots())) throw new Error(`${dir} is not in a place`);
+      if (!inPlace(dir, handle.index.roots())) throw new Error(`${dir} is not in a place`);
       await handle.shell.allowAssetScope(dir);
     },
     imageFacts: (path: string) => handle.shell.imageFacts(path),

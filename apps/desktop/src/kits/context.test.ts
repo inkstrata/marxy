@@ -236,3 +236,29 @@ test('allowPictures tells the shell of a folder in a place, and refuses any othe
   await assert.rejects(kit.files.allowPictures('/rx/shots'), /not in a place/, 'a folder that only starts with a place’s name is not in it');
   assert.equal(scoped.length, 2, 'the refused folders were never given to the shell');
 });
+
+test('a path with a . or .. part, or on another folder, is in no place; backslashes and a lower-case drive letter do not matter', async () => {
+  for (const dir of ['/r/../etc', '/r/shots/../../home/ada/secret', 'C:/Users/ada/r/../../bob', '/r/./shots']) {
+    assert.equal(inPlace(dir, ['/r', 'C:/Users/ada/r']), false, dir);
+  }
+  assert.equal(inPlace('C:\\Users\\ada\\r\\shots', ['C:/Users/ada/r']), true);
+  assert.equal(inPlace('c:/Users/ada/r/shots', ['C:/Users/ada/r']), true);
+  assert.equal(inPlace('C:/Users/ada/r/shots', ['c:\\Users\\ada\\r\\']), true);
+  // Both callers: allowPictures never reaches the shell for them, and writeNew writes nothing.
+  const scoped: string[] = [];
+  const wrote: string[] = [];
+  const { handle } = fakeHandle({ roots: ['/r'], scoped });
+  (handle as unknown as { shell: { writeFileNew: unknown; stat: unknown } }).shell = {
+    allowAssetScope: async (dir: string) => void scoped.push(dir),
+    stat: async () => null,
+    writeFileNew: async (path: string) => void wrote.push(path),
+  } as never;
+  const kit = kitContextOf(handle);
+  for (const dir of ['/r/../etc', '/r/shots/../../home/ada/secret']) {
+    await assert.rejects(kit.files.allowPictures(dir), /not in a place/);
+    await kit.writeNew(dir, 'x', 'x').catch(() => undefined);
+  }
+  assert.deepEqual([scoped, wrote], [[], []]);
+  await kit.files.allowPictures('/r/shots');
+  assert.deepEqual(scoped, ['/r/shots']);
+});
