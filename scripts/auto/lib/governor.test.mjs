@@ -216,8 +216,8 @@ test('a get_usage plan object (with its own plan: "Max" field) is read, not mist
   assert.equal(JSON.parse(out).blind, false);
 });
 
-// The owner's boost, 10-15 Dec 2026 (standard time, UTC-8): the final sweep's rules at any hour, 80/90, 5 hours a run.
-test('boost: any hour, a flat 2% reserve, 80 soft and 90 hard, until the end of 15 Dec', () => {
+// The owner's boost, 10-18 Dec 2026, to the weekly reset (standard time, UTC-8): the final sweep's rules at any hour, 80/90, 5 hours a run.
+test('boost: any hour, a flat 2% reserve, 80 soft and 90 hard, until the 18 Dec 20:00 reset', () => {
   const at = (s, u, profile) => decide({ now: la(s), usage: u, profile });
   const d = at('2026-12-10T16:00:00', usage({ weekly: 60 }));
   assert.deepEqual([d.allowed, d.boost, d.reservePct, d.allowancePct, d.stopAt, d.reason],
@@ -226,8 +226,8 @@ test('boost: any hour, a flat 2% reserve, 80 soft and 90 hard, until the end of 
   assert.equal(at('2026-12-12T03:00:00', usage({ five: 79 })).noNewAgents, false);
   assert.equal(at('2026-12-12T03:00:00', usage({ five: 90 })).reason, '5-hour hard stop');
   assert.equal(at('2026-12-12T03:00:00', null).allowed, false);
-  assert.equal(at('2026-12-15T22:00:00', usage()).stopAt, iso('2026-12-16T00:00:00'));
-  assert.deepEqual([at('2026-12-16T00:00:00', usage()).boost, at('2026-12-16T15:00:00', usage()).reason], [undefined, 'owner window']);
+  assert.equal(at('2026-12-18T18:00:00', usage()).stopAt, iso('2026-12-18T20:00:00'));
+  assert.deepEqual([at('2026-12-18T20:00:00', usage()).boost, at('2026-12-19T15:00:00', usage()).reason], [undefined, 'owner window']);
   assert.equal(at('2026-12-09T23:59:00', usage()).boost, undefined);
   assert.equal(at('2026-12-10T16:00:00', usage(), 'research-now').boost, undefined);
 });
@@ -241,5 +241,5 @@ test('boost: a now run takes the boost lines and is never refused', () => {
   assert.deepEqual([hard.allowed, hard.noNewAgents], [true, true]);
   assert.deepEqual([at('2026-12-12T03:00:00', null).allowed, at('2026-12-12T03:00:00', usage({ weekly: 99 })).allowed], [true, true]);
   // Outside the boost a now run still always starts.
-  assert.equal(decide({ now: la('2026-12-17T15:00:00'), usage: usage({ five: 95 }), profile: 'now' }).allowed, true);
+  assert.equal(decide({ now: la('2026-12-19T15:00:00'), usage: usage({ five: 95 }), profile: 'now' }).allowed, true);
 });

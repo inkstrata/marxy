@@ -1642,6 +1642,7 @@ fn main() {
             read_head,
             commands::browse::mark_browsed,
             commands::browse::browse_dir,
+            commands::computer::computer,
             commands::browse::read_rest,
             clipboard_write,
             pasteboard::pasteboard_types,
