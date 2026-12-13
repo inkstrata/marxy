@@ -570,6 +570,14 @@ test('rail: gaps at the ends or doubled collapse without a word; an empty list i
   assert.deepEqual(empty.warnings, []);
 });
 
+test('rail: names given and none a panel keeps the app\'s own rail with a warning; a deliberate empty list stays empty', () => {
+  const bad = parseText('rail = ["Places", "outline "]\n');
+  assert.equal(bad.config.rail, null);
+  assert.equal(bad.warnings.filter((w) => /is not a panel/.test(w)).length, 2);
+  assert.ok(bad.warnings.some((w) => /none of the names is a panel/.test(w)));
+  assert.deepEqual(parseText('rail = []\n').config.rail, []);
+});
+
 test('rail: an unknown id and a repeat warn and are dropped; a gap they leave doubled collapses; not a list is ignored', () => {
   const { config, warnings } = parseText('rail = ["places", "-", "clip", "settings", "-", "places", "links"]\n');
   assert.deepEqual(config.rail, ['places', '-', 'links']);

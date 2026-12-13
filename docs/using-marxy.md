@@ -25,7 +25,8 @@ What happens on open (`document/open.ts`):
 3. The file's type and kind are decided ([file-kinds.md](file-kinds.md)), and with them whether it opens
    in Read or Source. Code under 1 MB and HTML land in Read (its coloured code, the sandboxed page), with Source one key away;
    a code file the reader switched to Source opens there again.
-4. The page is shown at the place it was last read (`positions.json`). Large files are parsed and drawn
+4. The page is shown at the place it was last read (`positions.json`): for a page with no blocks to name (a text file shown
+   as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
    if it was renamed, the page follows it; if it was removed, the page stays with a notice. A log that
@@ -225,7 +226,8 @@ orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outl
 starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
 has no button and no Alt+N; its command stays in the Line, and a panel that kept a chord from an earlier
 Marxy (Mod+Shift+E, Mod+Shift+F, Mod+Alt+R, Mod+Alt+V) keeps it. Look and Settings are not named in `rail`
-and stay at the foot. An unknown name or a second mention is dropped with a warning; with no `rail`, the
+and stay at the foot. An unknown name or a second mention is dropped with a warning; if no name is a panel, the whole setting is
+ignored with a warning (only `rail = []` empties the rail). Holding Alt and a number acts once, not on every key repeat. With no `rail`, the
 rail is the one above. Every panel has a head (name, subject, at most two buttons), a field, rows and
 a foot whose verbs are buttons that act on the row under the cursor (Enter opens them all as a menu).
 
