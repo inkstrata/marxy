@@ -142,6 +142,7 @@ test('JSON: a ragged row adds "column N" keys; a header-only table is an empty a
 
 test('JSON: a header named __proto__ stays a key', () => {
   assert.equal(jsonOf([['__proto__'], ['x']]).includes('"__proto__": "x"'), true);
+  assert.deepEqual(JSON.parse(jsonOf([['a'], ['1', '2', '3']])), [{ a: '1', 'column 2': '2', 'column 3': '3' }]);
 });
 
 // A 20-line RFC 4180 reader, enough to read back what csvOf writes.
