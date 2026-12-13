@@ -247,11 +247,13 @@ const ticks = (checked: boolean) => (n: Node) => {
 };
 
 /** Each tab to spaces, to the next stop of four columns. */
-function untab(line: string): string {
+function untab(line: string, i: number): string {
   if (!line.includes('\t')) return line;
+  // The file's byte-order mark is not a column: set it aside on the first line, as removingInvisible does.
+  const mark = i === 0 && line.startsWith('\uFEFF') ? '\uFEFF' : '';
   let out = '';
-  for (const ch of line) out += ch === '\t' ? ' '.repeat(4 - (out.length % 4)) : ch;
-  return out;
+  for (const ch of line.slice(mark.length)) out += ch === '\t' ? ' '.repeat(4 - (out.length % 4)) : ch;
+  return mark + out;
 }
 
 /** Printed as JSON.stringify(v, null, 2) prints, keys sorted: an object built in order would put integer keys first. */
@@ -357,7 +359,7 @@ type Row = Omit<TxItem, 'fx'>;
 
 const ROWS: readonly Row[] = [
   { id: 'trim-trailing', label: 'Trim trailing spaces', group: 'Space', steps: (t, s) => eachLine(t, s, (l) => l.replace(/[ \t]+$/, '')) },
-  { id: 'tabs-to-spaces', label: 'Tabs to spaces', group: 'Space', steps: (t, s) => eachLine(t, s, untab) },
+  { id: 'tabs-to-spaces', label: 'Tabs to spaces', group: 'Space', steps: (t, s) => eachLine(t, s, (l, i) => untab(l, i)) },
   { id: 'unwrap', label: 'Unwrap paragraphs', group: 'Lines', steps: core('unwrap') },
   { id: 'wrap-80', label: 'Wrap at 80 columns', group: 'Lines', steps: core('wrap-80') },
   { id: 'sort-lines', label: 'Sort lines', group: 'Lines', steps: core('sort') },
