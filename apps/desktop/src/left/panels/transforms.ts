@@ -365,11 +365,6 @@ const panel: PanelDef<TransformsState> = {
     st.drawn = selKey(ctx);
     if (st.commands === null) void loadCommands(ctx);
     const pane = ctx.pane();
-    // The counts are of the store's text: Source text typed and not folded goes in first, and the panel draws again.
-    const typed = ctx.doc()?.store ?? null;
-    if (typed && handle.hasUnfoldedSource()) {
-      void foldWholeStore(typed).then(() => ctx.redraw());
-    }
     const doc = docOf(ctx);
     if (!pane) {
       body.append(empty('Open a file, and what can change its text is listed here.'));
@@ -411,6 +406,10 @@ const panel: PanelDef<TransformsState> = {
       }),
     );
     if (sel) top.append(hint(sel.b - sel.a > 1 ? `On lines ${sel.a + 1} to ${sel.b}` : `On line ${sel.a + 1}`));
+
+    if (handle.panes().panes.some((p) => p.content.store() === doc.store && p.view.sourceHasUnfoldedEdits())) {
+      top.append(hint('Text typed in Source is not counted until it is in the file; a row folds it in first'));
+    }
 
     const fxKey = `${doc.path}|${doc.version}|${sel ? `${sel.a}-${sel.b}` : 'all'}`;
     if (st.fx.key !== fxKey) st.fx = { key: fxKey, map: new Map() };
