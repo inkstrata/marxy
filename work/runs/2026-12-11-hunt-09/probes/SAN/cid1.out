@@ -1,0 +1,3 @@
+inline keys [ 'evil' ] types [ '"text/plain"' ]
+css: [".k{background:none}"]
+html: <body><p class="k">hello</p><div style="background:none">x</div><img /><table><tr><td>t</td></tr></table>

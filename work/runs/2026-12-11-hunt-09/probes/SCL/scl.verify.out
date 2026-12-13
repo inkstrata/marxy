@@ -1,0 +1,16 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/scl.verify.mjs"
+S1 documents/harbour-survey-2026.docx 2326 chrome false "\n\n\n\nAa\n\nPlaces\n\nby name ▾\n26 prose · 5 code · 18 d"
+S1 mail/low-water-notice.eml 1339 chrome false "\n\n\n\nAa\n\nPlaces\n\nby name ▾\n26 prose · 5 code · 18 d"
+S1 plans/pg16-upgrade-plan.md 2877 chrome false "\n\n\n\nAa\n\nPlaces\n\nby name ▾\n26 prose · 5 code · 18 d"
+S2 sheets/tide-log-2026.xlsx October onPage true 0 of 0
+S2 site/harbour-notice.html notice onPage true 0 of 0
+S2 documents/harbour-survey-2026.docx harbour onPage true 1 of 3
+S3 ragged row -1 {"words":"3 more columns →","sw":1026,"cw":782,"max":14}
+S3 ragged row 2 {"words":"19 more columns →","sw":2149,"cw":782,"max":30}
+S3 ragged row 20 {"words":"3 more columns →","sw":2321,"cw":782,"max":30}
+S3 ragged row 35 {"words":"3 more columns →","sw":2321,"cw":782,"max":30}
+S456 a.csv {"len":1734,"zeta":60,"head":"How this is shownThe first row is read as the columns’ names. Each cel","tail":"58name58note 58 zeta59name59note 59 zeta"}
+S456 b.csv {"len":560,"zeta":0,"head":"How this is shownThe first row is read as the columns’ names. Each cel","tail":"nge only the view, never the file.ab1234"}
+S456 c.txt {"len":156,"zeta":0,"head":"Plain textEvery line is shown as the file writes it, numbered, with no","tail":"creen only.1line one2line two3line three"}
+S456 plans/pg16-upgrade-plan.md {"len":2128,"zeta":0,"head":"Postgres 14 → 16 upgrade plan\n\n2026-10-08T09:14:00Z\n\nA step-by-step pl","tail":"h major release five years of support.↩\n"}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0914

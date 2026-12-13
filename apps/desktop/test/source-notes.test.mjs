@@ -3,17 +3,11 @@
 // are a view: no class or decoration lands on the reader's text (commitment 3), a path Marxy cannot check is never called
 // missing, and a big file's first text does not wait for them (commitment 5). The running app over the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { elapsed, frames, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 // Line 3 skips from h1 to h3; line 5 names a file that is not there; `docs/real.md` is; `ghost/dir/x.md` is under a folder
 // that was never listed and `~/n/m.md` has no home to look in, so neither is called missing; the fence on line 9 is never closed.
@@ -33,12 +27,12 @@ const NOTED = [
 const files = { '/r/noted.md': NOTED, '/r/docs/real.md': '# real\n', '/r/clean.md': '# A\n\n## B\n\n```\nx\n```\n' };
 
 async function withApp(open, fn, fileSet = files, { source = true } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     await bootTwoPanes(page, { files: fileSet, open: [open], guard: true });
     await page.waitForFunction(() => window.__marxyHandle !== undefined);
-    await page.waitForTimeout(300);
+    await frames(page, 18);
     if (source) {
       if ((await page.evaluate(() => document.body.dataset.marxyMode)) !== 'source') await runCommand(page, 'view.mode-source');
       await page.waitForFunction(() => document.body.dataset.marxyMode === 'source' && document.querySelector('#marxy-source .cm-line'));
@@ -144,14 +138,14 @@ test('nothing lands on the reader\'s text: no class or decoration in the editor,
 
 test('a clean file has no marks and no count, and a path Marxy cannot check is not called missing', async () => {
   await withApp('/r/clean.md', async (page) => {
-    await page.waitForTimeout(1200);
+    await elapsed(page, 1200);
     assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-source-mark-note').length), 0);
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-source-notes').hidden), true);
     assert.equal(await runCommand(page, 'source.next-note'), true, 'the command is offered in Source and says so when there is nothing to visit');
   });
   // Only the unlisted folder and the home path: neither is a note.
   await withApp('/r/unsure.md', async (page) => {
-    await page.waitForTimeout(1200);
+    await elapsed(page, 1200);
     assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-source-mark-note').length), 0);
   }, { ...files, '/r/unsure.md': 'See `ghost/dir/x.md` and `~/n/m.md` and `docs/real.md`.\n' });
 });

@@ -9,17 +9,11 @@
 // relaunch restore is tested in layout-restore.test.mjs.) Booted on the shipped skeleton, palette included, over the
 // memory shell with the real app, as open-beside.test.mjs does.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const para = (word, i) =>
   `${word} paragraph ${i} runs long enough to wrap across several lines of the column, so that the typesetter has ` +
@@ -78,7 +72,7 @@ const paths = (page) => page.evaluate(() => window.__marxyHandle.panes().panes.m
 const modes = (page) => page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => p.view.mode));
 const focused = (page) => page.evaluate(() => window.__marxyHandle.panes().focused.slot);
 const scrollTops = (page) => page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => Math.round(p.host.scrollTop)));
-const settle = (page, ms = 300) => page.waitForTimeout(ms);
+const settle = (page, ms = 300) => elapsed(page, ms);
 const link = (page, slot, href) => page.locator(`article#${slot === 0 ? 'doc' : 'doc-2'} a[href="${href}"]`);
 const reveal = async (page, slot, href) => {
   await link(page, slot, href).evaluate((a) => a.scrollIntoView({ block: 'center' }));
@@ -98,7 +92,7 @@ const wheel = async (page, slot, dy) => {
 };
 
 test('README beside the plan, the result and the source: open beside, follow a link, scroll apart, Source beside, find, close, split the same, narrow', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
     await boot(page, { open: ['/r/result.md', '/r/README.md', '/r/plan.md'] });

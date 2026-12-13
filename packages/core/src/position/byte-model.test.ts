@@ -45,6 +45,11 @@ test('estimates are whole units by kind, and a measurement replaces one', () => 
   assert.equal(m.record(0).measured, true);
   assert.equal(m.topUnits(1), 7, 'the block below moves with no work of its own');
   assert.equal(m.totalUnits, 9);
+  // A block measured as drawing nothing (a link definition) takes no room, and a place in it is its start.
+  m.measure(1, 0);
+  assert.equal(m.record(1).units, 0);
+  assert.equal(m.totalUnits, 7);
+  assert.equal(m.anchorAtUnits(7).byte, m.startByte(1));
 });
 
 test('the block under a height is the first whose bottom is below it', () => {

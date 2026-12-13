@@ -75,6 +75,7 @@ function view(path: string, text: string, opts?: { wire?: boolean }): {
     open: async () => {},
     currentPath: () => rendered?.store()?.snapshot().path ?? null,
     mountThrough: (byte) => rendered?.mountThrough(byte),
+    landOn: (byte) => rendered?.landOn(byte),
     imageRoot: (p) => p.slice(0, p.lastIndexOf('/')) || '/',
   });
   rendered = createRenderedView(

@@ -1,0 +1,2 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+for (const s of ['Item 1 # 2 * 3 0-9 #tag\n', '→ ✓ ★ ☑ ✔ ✗ ▶ ◀ ♥ ☺ ✉ ⚠ ℹ ☎ © ® ™ ‼ ⁉ ← ↑ ↔ ⌘ ⌥ ⇧ ⏎\n', 'عربي ‏ और हिन्दी ‍ ZWJ 日本語 한국어 ‌x\n', '☑ done ✅ done ❌ no\n', '- [x] a ✅\n', 'Café naïve — “q” …\n', '🇺🇸 🇬🇧 flags\n', '\u{1F600}\u{FE0F} ©\u{FE0F}\n', 'a‍b\n']) console.log(JSON.stringify(s), '->', JSON.stringify(runTransform('strip-emoji', s)));

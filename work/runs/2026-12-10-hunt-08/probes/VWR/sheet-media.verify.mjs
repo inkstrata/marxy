@@ -1,0 +1,16 @@
+import * as t from '../../../../../packages/core/src/viewer/tables.ts';
+import { durationWords } from '../../../../../packages/core/src/viewer/media.ts';
+import { parseMessage } from '../../../../../packages/core/src/mail/mime.ts';
+const show = (v, code, k='real') => { const r = t.sheetValue({ v: { k, v }, x: 0 }, [code]); console.log(JSON.stringify(code).padEnd(22), String(v).padEnd(8), '->', JSON.stringify(r.text)); };
+console.log('-- VWR-01 (Excel: 1=1900-01-01, 59=1900-02-28, 61=1900-03-01)');
+for (const v of [0,1,2,59,60,61,45000]) show(v, 'yyyy-mm-dd');
+console.log('-- VWR-03 date codes with ;@');
+for (const c of ['yyyy\\-mm\\-dd;@','m/d/yy;@','dd/mm/yyyy;@','mm-dd-yy;@']) show(45000, c);
+show(0.5,'h:mm:ss;@');
+console.log('-- VWR-04');
+for (const v of [1.005,2.675,0.615,1.255,0.285,1.115,10.235]) show(v,'0.00');
+console.log('-- VWR-05');
+for (const s of [59.96,59.99,119.6,3599.6,7199,5,125]) console.log(s, '->', durationWords(s));
+console.log('-- VWR-02');
+const m = parseMessage(new TextEncoder().encode('From: a@x.test\r\nSubject: W\r\nContent-Type: message/rfc822\r\n\r\nFrom: c@x.test\r\nSubject: Inner\r\n\r\nInner body\r\n'));
+console.log(JSON.stringify({text:m.text?.type??null, att:m.attachments.map(a=>[a.type,a.children.length])}));

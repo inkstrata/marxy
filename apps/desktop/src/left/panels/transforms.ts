@@ -28,6 +28,7 @@ import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { empty, fld, h, hint, hit, mono, row, sec, sg } from '../ui.ts';
 import { isAppPage } from '../../document/page-address.ts';
 import { yieldToMain } from '../../scheduler/index.ts';
+import { undoDocumentEdit } from '../../commands/edits.ts';
 
 export interface TransformsState {
   q: string;
@@ -314,7 +315,7 @@ async function loadCommands(ctx: PanelContext<TransformsState>): Promise<void> {
 
 function undo(ctx: PanelContext<TransformsState>): void {
   const store = ctx.doc()?.store;
-  if (store?.snapshot().canUndo) void store.undo();
+  if (store?.snapshot().canUndo) void undoDocumentEdit(store);
   else notify({ kind: 'info', text: 'Nothing to undo in this file.', fades: true });
 }
 

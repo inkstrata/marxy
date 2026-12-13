@@ -8,7 +8,8 @@
 // in the region (histogram) and recurse either side; when every common line occurs more than 64
 // times, run a Myers shortest-edit search on the region instead. One work budget covers the whole
 // call: a region that would exceed it is reported as a coarse delete-then-insert, so no input can
-// make the call run long. The result is always a valid edit script; `exact` says whether it is
+// make the call run long, and so does the clock (`maxMs`): past it every region left is reported the same
+// coarse way. Texts over `maxChars` are not split at all (null). The result is always a valid edit script; `exact` says whether it is
 // also minimal-ish (false once any region was given up on).
 
 import { utf8Length } from '../util/count.ts';
@@ -32,10 +33,18 @@ export interface DiffLinesOptions {
   readonly maxLines?: number;
   /** Total work units (line comparisons) before a region degrades to a coarse diff. Default 3,000,000. */
   readonly budget?: number;
+  /** Give up (return null) before splitting when either text is longer than this in UTF-16 units. Default 20,000,000. */
+  readonly maxChars?: number;
+  /** Milliseconds of wall clock before every region left degrades to a coarse diff. Default 2,000. */
+  readonly maxMs?: number;
+  /** The clock, in milliseconds; a test's to move time. Default `Date.now`. */
+  readonly now?: () => number;
 }
 
 export const DEFAULT_MAX_LINES = 50_000;
 export const DEFAULT_BUDGET = 3_000_000;
+export const DEFAULT_MAX_CHARS = 20_000_000;
+export const DEFAULT_MAX_MS = 2_000;
 /** A common line occurring more often than this in a region is no anchor; Myers takes over. */
 const HISTOGRAM_LIMIT = 64;
 
@@ -88,6 +97,9 @@ interface Ctx {
   b: Int32Array;
   work: number;
   budget: number;
+  /** Clock reading after which no region is worked on. */
+  deadline: number;
+  now: () => number;
   exact: boolean;
   /** Matched blocks [aStart, bStart, length], in discovery order. */
   matches: Array<[number, number, number]>;
@@ -100,6 +112,9 @@ export function diffLines(a: string, b: string, opts: DiffLinesOptions = {}): Di
 
 export function diffLinesDetailed(a: string, b: string, split: LineSplit, opts: DiffLinesOptions = {}): LineDiff | null {
   const maxLines = opts.maxLines ?? DEFAULT_MAX_LINES;
+  if (a.length > (opts.maxChars ?? DEFAULT_MAX_CHARS) || b.length > (opts.maxChars ?? DEFAULT_MAX_CHARS)) return null;
+  const now = opts.now ?? Date.now;
+  const deadline = now() + (opts.maxMs ?? DEFAULT_MAX_MS);
   const aLines = splitLines(a, split);
   const bLines = splitLines(b, split);
   if (aLines.length > maxLines || bLines.length > maxLines) return null;
@@ -118,7 +133,7 @@ export function diffLinesDetailed(a: string, b: string, split: LineSplit, opts: 
     }
     return out;
   };
-  const ctx: Ctx = { a: ids(aLines), b: ids(bLines), work: 0, budget: opts.budget ?? DEFAULT_BUDGET, exact: true, matches: [] };
+  const ctx: Ctx = { a: ids(aLines), b: ids(bLines), work: 0, budget: opts.budget ?? DEFAULT_BUDGET, deadline, now, exact: true, matches: [] };
   region(ctx, 0, aLines.length, 0, bLines.length);
 
   const aOff = byteOffsets(aLines);
@@ -149,7 +164,7 @@ function region(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): void 
     if (ra0 >= ra1 || rb0 >= rb1) continue;
 
     ctx.work += ra1 - ra0 + (rb1 - rb0);
-    if (ctx.work > ctx.budget) {
+    if (ctx.work > ctx.budget || ctx.now() > ctx.deadline) {
       ctx.exact = false;
       continue;
     }
@@ -215,7 +230,7 @@ function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): boolea
   let found = -1;
   for (let d = 0; d <= max && found < 0; d++) {
     ctx.work += d + 1;
-    if (ctx.work > ctx.budget) return false;
+    if (ctx.work > ctx.budget || ctx.now() > ctx.deadline) return false;
     for (let k = -d; k <= d; k += 2) {
       let x: number;
       if (k === -d || (k !== d && (v[off + k - 1] as number) < (v[off + k + 1] as number))) x = v[off + k + 1] as number;

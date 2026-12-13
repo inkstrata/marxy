@@ -5,11 +5,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 const require = createRequire(import.meta.url);
 const { clampTab, parseEditorConfig, resolveTabWidth, tabSizeFromSection } = require('../src/source/editorconfig.ts');
 
@@ -29,9 +28,6 @@ nodeTest('editorconfig tab_width, indent_size, bounds, and default', async () =>
   assert.equal(await resolveTabWidth('/repo/pkg/main.rs', root, async () => { throw new Error('x'); }), 4);
 });
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -57,7 +53,7 @@ before(async () => {
 after(() => server?.close());
 
 test('Source editor tab-size follows .editorconfig under the indexed root', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     const file = '/repo/pkg/main.rs';
@@ -110,7 +106,7 @@ async function openV16(page, opened) {
 }
 
 test('a tab-indented .go has one tab width in Rendered and Source, and its wrapped row hangs at that column', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     await openV16(page, '/repo/cmd/main.go');
@@ -166,7 +162,7 @@ test('a tab-indented .go has one tab width in Rendered and Source, and its wrapp
 });
 
 test('a fence inside Markdown keeps tab width 4', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     await openV16(page, '/repo/notes.md');

@@ -1,0 +1,16 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/img.mjs"
+a: src=blob:http://127.0.0.1:5173/4e57ca66-4856 ok=true w=1
+b: src=blob:http://127.0.0.1:5173/7b104c4b-5b05 ok=true w=1
+c: src=blob:http://127.0.0.1:5173/ce51d8d0-30db ok=true w=1
+d: src=blob:http://127.0.0.1:5173/c7515aad-2376 ok=true w=1
+e: src= ok=false w=null
+f: src=blob:http://127.0.0.1:5173/809a2247-bf85 ok=true w=1
+g: src=blob:http://127.0.0.1:5173/8a2820bd-5311 ok=true w=1
+h: src=blob:http://127.0.0.1:5173/34b60ba9-6753 ok=true w=1
+i: src=blob:http://127.0.0.1:5173/f9ee4393-3a63 ok=true w=1
+j: src= ok=false w=null
+k: src= ok=false w=null
+l: src=blob:http://127.0.0.1:5173/a33af19e-e62e ok=true w=1
+badge: src=blob:http://127.0.0.1:5173/6c778c84-8463 ok=true w=1
+ref: src=blob:http://127.0.0.1:5173/5d26ba72-9e3d ok=true w=1
+T 

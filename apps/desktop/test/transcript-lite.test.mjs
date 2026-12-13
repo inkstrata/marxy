@@ -5,17 +5,12 @@
 // switching modes write nothing. transcript-jsonl.test.mjs holds the rest. WebKit, over the shipped skeleton and
 // the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
-after(() => closeHarness());
 
 const SESSION = readFileSync(new URL('../../../fixtures/corpus/40-session.jsonl', import.meta.url), 'utf8');
 const RULE = '[[kind]]\nglob = "/s/**"\nis = "transcript"\nread = true\n';
@@ -41,7 +36,7 @@ const state = (page) => page.evaluate(async () => {
 const appWrites = (page) => page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method) && String(c.args[0]).startsWith('/s/')).length);
 
 async function withPage(files, open, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await bootTwoPanes(page, { files: { ...files, '/config': RULE }, open: [open] });
@@ -134,7 +129,7 @@ const LARGE_SOURCE = `
 
 test(`a session of ${process.env.MARXY_SESSION_MB ?? 20} MB: its first turn is painted before the deriver reaches the end, and an append draws only its own rows`, () =>
   (async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const mb = Number(process.env.MARXY_SESSION_MB ?? 20);

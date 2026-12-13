@@ -1,0 +1,6 @@
+words=60 chars=415 {"del":1,"add":1,"chars":60}
+words=150 chars=1095 {"del":0,"add":0,"chars":150}
+words=210 chars=1575 {"del":0,"add":0,"chars":210}
+words=300 chars=2295 {"del":0,"add":0,"chars":300}
+ℹ pass 1
+ℹ fail 0

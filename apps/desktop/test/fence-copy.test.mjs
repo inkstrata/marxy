@@ -10,13 +10,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -42,7 +38,7 @@ before(async () => {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -108,7 +104,7 @@ async function select(page, [fromEl, from], [toEl, to]) {
     sel.addRange(range);
     document.dispatchEvent(new Event('selectionchange'));
   }, { fromEl, from, toEl, to });
-  await page.waitForTimeout(50);
+  await elapsed(page, 50);
 }
 const pageText = (source) => source.replaceAll('\r\n', '\n');
 /** What the last Mod+C put on the clipboard: the shell's pasteboard write, else the page's own copy event. */

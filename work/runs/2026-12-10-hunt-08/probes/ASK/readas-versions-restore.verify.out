@@ -1,0 +1,8 @@
+ASK02 {"dirty":false,"kind0":"article","kind1":"log","storeDirty":false,"notices":[],"kindsFile":"{\n  \"version\": 1,\n  \"kinds\": {\n    \"/r/x.md\": \"log\"\n  }\n}\n"}
+ASK02 {"dirty":true,"kind0":"article","kind1":"article","storeDirty":true,"notices":["This file is shown as log"],"kindsFile":"{\n  \"version\": 1,\n  \"kinds\": {\n    \"/r/x.md\": \"log\"\n  }\n}\n"}
+ASK03 save=saved rows=["marxy-l-row marxy-l-two marxy-l-prow|Today, 22:52 · 21 bytesbefore your save","marxy-l-row marxy-l-prow marxy-l-cur|Copies kept for each file520100","marxy-l-row marxy-l-prow|Keptin Marxy’s data folder","marxy-l-kv marxy-l-prow|In all1 copy of 1 file · 21 bytes"]
+ASK03 unfolded before click=true
+ASK03 idx=0
+ASK03 cur=Today, 22:52 · 21 bytesbefore your save
+ASK03 menu=["Compare~","RestoreEnter","KeepM","OpenO","DeleteD"]
+ASK03 {"cm":"TYPED EDIT # Titlesecond line","store":"# Title\n\nsecond line\n","unfolded":true,"save":"cancelled","notices":["The copy of 22.52 is staged over the file · Ctrl+S writes it; u undoes it","Source in the other pane changed this file; your text here was not folded in. Undo your typing here "]} ERR ["marxy: Source held unfolded text at a repaint; the editor keeps it, held apart"]

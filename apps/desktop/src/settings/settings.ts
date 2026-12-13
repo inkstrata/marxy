@@ -632,8 +632,8 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     if (parts === 0) button.title = 'Every part is read as guessed';
     button.addEventListener('click', () => void (async () => {
       const how = await forgetPartReadings();
-      say(how === 'newer'
-        ? { kind: 'refused', text: 'Every part is read as guessed in this window · readings.json was written by a newer Marxy and is unchanged' }
+      say(how === 'newer' || how === 'unreadable'
+        ? { kind: 'refused', text: `Every part is read as guessed in this window · ${how === 'newer' ? 'readings.json was written by a newer Marxy' : 'readings.json could not be read'} and is unchanged` }
         : { kind: 'done', text: `Every part is read as guessed again · ${plural(parts, 'choice', 'choices')} forgotten` });
       await refreshStored();
     })());

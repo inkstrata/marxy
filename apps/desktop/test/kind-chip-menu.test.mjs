@@ -3,17 +3,11 @@
 // Booted on the shipped skeleton over the memory shell; the menu is the verb menu's, so the right-click menu
 // is checked to lay out as before.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PATH = '/Users/reader/Work/plans/pg16-upgrade-plan-with-a-rather-long-file-name.md';
 const BODY = [
@@ -44,7 +38,7 @@ const measure = (page) =>
 
 for (const width of [800, 1400]) {
   test(`the kind chip's menu shows each reason in whole words at ${width} px`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await bootTwoPanes(page, { files: { [PATH]: BODY }, open: [PATH] });
@@ -73,7 +67,7 @@ for (const width of [800, 1400]) {
 }
 
 test('the right-click menu keeps its one-line rows and its chords', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await bootTwoPanes(page, { files: { [PATH]: BODY }, open: [PATH] });

@@ -1,0 +1,4 @@
+found shift_jis table fileBytes 21
+start of line 3: page 20 -> file 14 (expect 14)
+after typing, start of line 4: page 29 -> file 20 (expect 23)
+after typing, end of file: page 39 -> file 21 (expect 30)

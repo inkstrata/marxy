@@ -1,0 +1,5 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/CPY/run.mjs"
+/demo/t.csv {"n":1,"last":{"path":"/demo/t.csv","first":4,"last":4,"text":"Cairo,35,22","note":""},"md":"> Cairo,35,22\n\n— `/demo/t.csv:4`\n"}
+/demo/a.log {"n":2,"last":{"path":"/demo/a.log","first":3,"last":3,"text":"2024-05-01 10:00:02 INFO three","note":""},"md":"> 2024-05-01 10:00:02 INFO three\n\n— `/demo/a.log:3`\n"}
+/demo/o.md {"n":3,"last":{"path":"/demo/o.md","first":7,"last":7,"text":"Para three.","note":""},"md":"> Para three.\n\n— `/demo/o.md:7`\n"}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0842

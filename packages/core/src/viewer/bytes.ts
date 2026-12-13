@@ -113,10 +113,3 @@ export function headWords(head: Uint8Array, count = 8): string {
   const { hex, text } = firstBytes(head, count);
   return `${hex} (“${text}”)`;
 }
-
-/** A file's extension, lower case without its dot, or '' when its name has none. */
-export function extensionOf(path: string): string {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  const at = name.lastIndexOf('.');
-  return at <= 0 ? '' : name.slice(at + 1).toLowerCase();
-}

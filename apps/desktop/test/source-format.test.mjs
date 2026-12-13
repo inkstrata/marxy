@@ -2,17 +2,11 @@
 // memory shell, WebKit. Commitment 3: a formatting command changes only the bytes it is asked to, as one undo step;
 // show whitespace and the guide are a view and change no byte, no copy and no buffer.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
-import { openBrowser } from './support/kit.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const LONG = `${'x'.repeat(120)}\n`;
 const files = {

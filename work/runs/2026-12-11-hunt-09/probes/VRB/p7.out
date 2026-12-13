@@ -1,0 +1,12 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p7.mjs"
+click [node:heading] d: "# A\n\na text\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" notice=""
+click [node:heading] Alt+ArrowDown: "# A\n\na text\n\nx\n\n## A1\n\n## A2\n\ny\n\n# B\n\nb text\n" notice=""
+click [node:heading] Shift+Period: "# A\n\na text\n\n### A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" notice=""
+g g j [node:paragraph] d: "# A\n\na text\n\n## A1\n\n## A2\n\ny\n\n# B\n\nb text\n" notice=""
+g g j [node:paragraph] Alt+ArrowDown: "# A\n\na text\n\n## A1\n\n## A2\n\nx\n\ny\n\n# B\n\nb text\n" notice=""
+g g j [node:paragraph] Shift+Period: "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" notice=""
+g g ] [section:heading] d: "# A\n\na text\n\n## A1\n\nx\n\n# B\n\nb text\n" notice=""
+g g ] [section:heading] Alt+ArrowDown: "# A\n\na text\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nb text\n" notice="Not doneNot moved: this is the last section at its level, and a section does not move out of the one that holds it. The document is unchanged.Dismiss|Not doneNot moved: this is the last section at its level, and a section does not move out of the one that holds it. The document is unchanged.Dismiss"
+g g ] [section:heading] Shift+Period: "# A\n\na text\n\n## A1\n\nx\n\n### A2\n\ny\n\n# B\n\nb text\n" notice=""
+setext > "Title\n=====\n\ntext\n\nSub\n---\n\nmore\n" "notebooks/"
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0845

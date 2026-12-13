@@ -5,16 +5,12 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { build } from './support/shared-vite.mjs';
 import { contentHash } from '../../../packages/core/src/buffer/buffer.ts';
 import { forbiddenStaticImportsFromEntry } from '../src/startup/static-import-graph.test.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -74,7 +70,7 @@ nodeTest('main.ts static import walk still excludes CodeMirror after app wiring'
 });
 
 test('04-source.rs lands in Read as its code, no editor made; Mod+E shows Source: #marxy-source visible, #doc hidden', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const rsPath = '/corpus/04-source.rs';
@@ -104,7 +100,7 @@ test('04-source.rs lands in Read as its code, no editor made; Mod+E shows Source
 });
 
 test('01-long-technical.md opens in Rendered: #doc visible, #marxy-source hidden', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const mdPath = '/corpus/01-long-technical.md';
@@ -123,7 +119,7 @@ test('01-long-technical.md opens in Rendered: #doc visible, #marxy-source hidden
 });
 
 test('Mod+E twice without edits keeps buffer hash and reading byte offset', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const mdPath = '/doc/01-long-technical.md';
@@ -168,7 +164,7 @@ test('Mod+E twice without edits keeps buffer hash and reading byte offset', asyn
 });
 
 test('an edit in Source re-renders Rendered from the new buffer', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const mdPath = '/doc/edit.md';
@@ -201,7 +197,7 @@ test('an edit in Source re-renders Rendered from the new buffer', async () => {
 });
 
 test('opening a second document tears down the first one\'s editor and typesetter', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const first = '/doc/first.rs';

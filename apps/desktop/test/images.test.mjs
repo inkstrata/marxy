@@ -7,16 +7,13 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
 import { parseMarkdown } from '../../../packages/core/src/parse/parse.ts';
 import { renderDocumentSafeHtml } from '../../../packages/core/src/render/pipeline.ts';
 import { resolveImageSrc } from '../../../packages/core/src/render/images.ts';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -61,7 +58,7 @@ test('post-pass 3: allowAssetScope once per image root for two images under one 
     [docPath]: b64(join(corpusDir, '09-gfm-everything.md')),
     '/corpus/image.png': b64(join(corpusDir, 'image.png')),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const handle = await boot(page, files, [docPath]);
@@ -75,7 +72,7 @@ test('post-pass 3: allowAssetScope once per image root for two images under one 
 test('post-pass 3: a refused path keeps alt text, drops src, and never calls assetUrl', async () => {
   const source = '![outside](../secret.png)\n';
   const files = { '/docs/readme.md': Buffer.from(source).toString('base64') };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const handle = await boot(page, files, ['/docs/readme.md']);
@@ -117,7 +114,7 @@ const nestedFiles = (withGit) => ({
 });
 
 async function nestedImages(files) {
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const handle = await boot(page, files, ['/repo/docs/readme.md']);
@@ -168,7 +165,7 @@ test('post-pass 3: width and height are set before src', async () => {
     [docPath]: b64(join(corpusDir, '09-gfm-everything.md')),
     '/corpus/image.png': b64(join(corpusDir, 'image.png')),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -189,7 +186,7 @@ test('09-gfm-everything.md: summed layout shift is 0 until decode and naturalWid
     [docPath]: b64(join(corpusDir, '09-gfm-everything.md')),
     '/corpus/image.png': b64(join(corpusDir, 'image.png')),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await page.goto(`${base}app.html`);
@@ -222,7 +219,7 @@ test('09-gfm-everything.md: summed layout shift is 0 until decode and naturalWid
 test('10-hostile.md: exactly one notice naming example.invalid once; no host in the article', async () => {
   const docPath = '/corpus/10-hostile.md';
   const files = { [docPath]: b64(join(corpusDir, '10-hostile.md')) };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -244,7 +241,7 @@ test('10-hostile.md: exactly one notice naming example.invalid once; no host in 
 test('01-long-technical.md: notices region empty with zero height; first line matches without the region', async () => {
   const docPath = '/doc/01-long-technical.md';
   const files = { [docPath]: b64(join(corpusDir, '01-long-technical.md')) };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -321,7 +318,7 @@ async function bootBounded(page, files, argv, boundMs = 15000) {
 }
 
 test('a document of one image and no text loads the image', async () => {
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const r = await bootBounded(page, imageOnlyFiles(1), ['/docs/only.md']);
@@ -338,7 +335,7 @@ test('a document of one image and no text loads the image', async () => {
 });
 
 test('a document of two image blocks and no text starts and registers its watch', async () => {
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const r = await bootBounded(page, imageOnlyFiles(2), ['/docs/only.md']);
@@ -350,7 +347,7 @@ test('a document of two image blocks and no text starts and registers its watch'
 });
 
 test('an empty document still reports no text and is not watched', async () => {
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const r = await bootBounded(page, { '/docs/empty.md': '' }, ['/docs/empty.md']);
@@ -373,7 +370,7 @@ const TEXTLESS = {
 };
 for (const [name, source] of Object.entries(TEXTLESS)) {
   test(`${name} opens and registers its watch`, async () => {
-    const browser = await webkit.launch();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
       const r = await bootBounded(page, { '/docs/t.md': Buffer.from(source).toString('base64') }, ['/docs/t.md']);
@@ -386,7 +383,7 @@ for (const [name, source] of Object.entries(TEXTLESS)) {
 }
 
 test('front matter alone reaches first_text and registers its watch', async () => {
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const source = '---\ntitle: Only metadata\n---\n';
@@ -402,7 +399,7 @@ test('front matter alone reaches first_text and registers its watch', async () =
 });
 
 test('a file of only white space is empty: no_text and no watch', async () => {
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const r = await bootBounded(page, { '/docs/ws.md': Buffer.from(' \n\n\t\n').toString('base64') }, ['/docs/ws.md']);
@@ -432,7 +429,7 @@ test('local SVGs are drawn by <img> at their size and no script in them runs', a
     '/docs/img/boxed.svg': Buffer.from(SVG_VIEWBOX).toString('base64'),
     '/docs/img/bare.svg': Buffer.from(SVG_NO_SIZE).toString('base64'),
   };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, ['/docs/readme.md']);

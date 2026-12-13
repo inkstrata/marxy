@@ -1,0 +1,8 @@
+{"subject":"Café crème","from":[{"name":"Élè","address":"a@x.test"},{"name":"Doe, Jo","address":"jo@x.test"}],"to":[],"keys":["id","type","params","charset","encoding","disposition","filename","cid","headers","children","depth","size","bytes","text"]}
+undefined
+Fri, 30 Feb 2026 10:00:00 +0000 -> {"year":2026,"month":2,"day":30,"weekday":1,"hour":10,"minute":0,"second":0,"zone":"+0000"}
+Mon, 1 Dec 126 10:00 +0000 -> {"year":126,"month":12,"day":1,"weekday":0,"hour":10,"minute":0,"second":null,"zone":"+0000"}
+1 Dec 2026 10:00:00 (UTC) -> {"year":2026,"month":12,"day":1,"weekday":2,"hour":10,"minute":0,"second":0,"zone":"-0000"}
+Tue, 1 Dec 2026 10:00:00 +0100 (CET) -> {"year":2026,"month":12,"day":1,"weekday":2,"hour":10,"minute":0,"second":0,"zone":"+0100"}
+Tue, 1 Dec 2026 10:00:00 Z -> {"year":2026,"month":12,"day":1,"weekday":2,"hour":10,"minute":0,"second":0,"zone":"+0000"}
+Tue, 1 Dec 2026 10:00:00 +0530 -> {"year":2026,"month":12,"day":1,"weekday":2,"hour":10,"minute":0,"second":0,"zone":"+0530"}

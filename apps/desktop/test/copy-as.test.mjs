@@ -7,16 +7,12 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { COPY_TARGETS, copyAsFromOperation, copyAsFromText, copyTargets, createBuffer, parseMarkdown, sectionRange, textOf } from '../../../packages/core/src/index.ts';
 import { copyRich } from '../../../packages/core/src/operations/copy-rich.ts';
 import { COPY_FORMATS } from '../../../packages/theme/src/config.ts';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -44,7 +40,7 @@ before(async () => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -316,7 +312,7 @@ test('in Source, the selected text is copied and not the line; with no selection
 
 const noMenuAfter = async (page, press) => {
   await press();
-  await page.waitForTimeout(400);
+  await elapsed(page, 400);
   assert.equal(await page.locator(MENU).count(), 0, 'no Copy as menu');
 };
 

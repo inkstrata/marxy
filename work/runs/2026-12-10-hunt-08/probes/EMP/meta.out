@@ -1,0 +1,18 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/meta.mjs"
+json[]: Metadata m-0.json Data It does not read as JSON: at line 1, expected a value. Set as written. Shown at Read X-ray Source HOW THIS IS SHOWN the app’s words, not the file’s Nothing in the file was changed. The line named above is where reading stopped; Source shows it with the rest. READ AS Bytes is always last As found: Data shown now ▸ Read it another way 13 Bytes always there Coloured in full: 0 bytes, within the 2 MB a full page is made for. THE FILE as stored Size Empty: 0 bytes Bytes UTF-8, no byte order mark Line ends None: it is empty Indent None Modified 14 Nov 2023, 14:13 In /demo Odd Nothing invisible or ambiguous IT HOLDS Lines 0 Links and written paths in Links 0 As found: Data o shown now demo › m-0.json Read Source
+
+csv[]: e
+
+csv[10]: Metadata m-1.csv Data Read so because its name ends .csv. Shown at Read X-ray Source READ AS Bytes is always last As found: Data shown now ▸ Read it another way 13 Bytes always there THE FILE as stored Size 1 bytes · 1 line · 0 words Bytes UTF-8, no byte order mark Line ends LF, and a final newline Indent None Modified 14 Nov 2023, 14:13 In /demo Odd Nothing invisible or ambiguous IT HOLDS Lines 1 Links and written paths in Links 0 As found: Data o shown now demo › m-1.csv Read Source
+
+jsonl[]: e
+
+log[]: Metadata m-0.log A log Read so because its name ends .log. Shown at Read X-ray Source READ AS Bytes is always last As found: A log shown now ▸ Read it another way 13 Bytes always there THE FILE as stored Size Empty: 0 bytes Bytes UTF-8, no byte order mark Line ends None: it is empty Indent None Modified 14 Nov 2023, 14:13 In /demo Odd Nothing invisible or ambiguous IT HOLDS Entries 0 Links and written paths in Links 0 As found: A log o shown now demo › m-0.log Read Source
+
+txt[]: e
+
+yaml[]: Metadata m-0.yaml A data tree Read so because its name ends .yaml. Shown at Read X-ray Source HOW THIS IS SHOWN the app’s words, not the file’s Keys are in the order the file writes them. Folding changes only the view; Source has the file as written. READ AS Bytes is always last As found: Data shown now ▸ Read it another way 13 Bytes always there Drawn whole: 1 value, within the 5,000 a tree is drawn to. THE FILE as stored Size Empty: 0 bytes Bytes UTF-8, no byte order mark Line ends None: it is empty Indent None Modified 14 Nov 2023, 14:13 In /demo Odd Nothing invisible or ambiguous IT HOLDS Keys 0 Links and written paths in Links 0 As found: Data o shown now demo › m-0.yaml Read Source
+
+md[]: e
+
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0619

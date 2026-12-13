@@ -1,0 +1,13 @@
+line 1fps   : MP4 · h264, 320 × 240, 1 frames a second · 10.0 s
+line 0.4avg : MP4 · h264, 320 × 240, about 0 frames a second · 10.0 s
+cannotPlay 1: The facts here are read from the file's own boxes: h264 at 320 × 240, 1 frames a second, 10.0 s long. The app does not ship decoders of its own.
+size 1047551 1023 KB | 1023 KB
+size 1047552 1023 KB | 1023 KB
+size 1048575 1024 KB | 1024 KB
+size 1048576 1.0 MB | 1.0 MB
+HEIC_WINDOWS_WHY,ICC_MAX_BYTES,iccDescription,imageFactsFromBytes,imageFormatOf,readExif,svgFacts,svgScripts
+3/5 {"orientation":1,"exif":{"exposure":"1/2 s"},"location":null}
+2/3 {"orientation":1,"exif":{"exposure":"1/2 s"},"location":null}
+4/5 {"orientation":1,"exif":{"exposure":"1/1 s"},"location":null}
+1/125 {"orientation":1,"exif":{"exposure":"1/125 s"},"location":null}
+1/2 {"orientation":1,"exif":{"exposure":"1/2 s"},"location":null}

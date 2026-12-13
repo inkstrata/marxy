@@ -3,17 +3,11 @@
 // are what `startApp` puts back from /data/layout.json, and positions.json is written by the pane the
 // writer rule names.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has ` +
@@ -31,7 +25,7 @@ const WIDE = { width: 1470, height: 700 };
 const NARROW = { width: 900, height: 700 };
 
 async function withBrowser(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     await fn(browser);
   } finally {
@@ -117,7 +111,7 @@ const dataOf = (page) =>
 const rowNow = (page) => page.evaluate(() => window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path));
 
 const quit = (page) => page.evaluate(() => window.__marxyHandle.shell.quit(0));
-const wait = (page, ms) => page.waitForTimeout(ms);
+const wait = (page, ms) => elapsed(page, ms);
 
 test('two documents, modes, ratio and focus come back, and first text came before the second pane', async () => {
   await withBrowser(async (browser) => {

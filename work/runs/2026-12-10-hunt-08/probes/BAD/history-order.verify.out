@@ -1,0 +1,4 @@
+load rejected: locked once
+files: /data/history.json
+original bytes still present anywhere: false
+history.json now: { "version": 1, "opens": [ { "path": "/r/a.md", "at": 1796972495078 } ], "pins": [], "recentRoots": [ "/r" ] } 

@@ -1,0 +1,16 @@
+import { sheetValue } from '../../../../../packages/core/src/viewer/tables.ts';
+const show = (cell, code) => { const s = sheetValue(cell, [code]); console.log(JSON.stringify(code), JSON.stringify(cell.v), '=>', JSON.stringify(s.text), s.applied); };
+const real = (n, code) => show({ v: { k: 'real', v: n }, x: 0 }, code);
+real(-5, '"$"#,##0.00'); real(-5, '$#,##0.00'); real(-5, '(0)'); real(-1234.5, '"€"0.00'); real(-5, '0 "kg"'); real(-5,'[$€-407] 0.00'); real(-0.5,'0.0%');
+real(-5, '"$"#,##0.00_);[Red]("$"#,##0.00)');
+for (const code of ['"ID-"@', '@" kg"', '0;0;0;"Text: "@']) show({ v: { k: 'text', v: 'abc' }, x: 0 }, code);
+real(1234567890123456789, '0'); real(123456789012345678, '#,##0'); real(0.1+0.2, '0.000000000000000000'); real(1/3,'0.00000000000000000000');
+real(43831.123456, 'hh:mm:ss.0'); real(43831.5+0.6/86400, 'hh:mm:ss'); real(43831+0.5/86400, 'hh:mm:ss'); real(43831.99999, 'yyyy-mm-dd hh:mm'); real(43831.99999, 'hh:mm');
+real(43831.9999999,'yyyy-mm-dd hh:mm:ss'); real(0.9999999,'h:mm AM/PM');
+show({ v: { k: 'date', v: 43831.5, iso: '2020-01-01T12:00:00' }, x: 0 }, 'hh:mm:ss.000');
+show({ v: { k: 'date', v: 1.5, iso: '1900-01-01T12:00:00' }, x: 0 }, '[h]:mm');
+show({ v: { k: 'date', v: 0.75, iso: '1899-12-31T18:00:00' }, x: 0 }, '[h]:mm:ss');
+show({ v: { k: 'date', v: 0.75, iso: '1900-01-00T18:00:00' }, x: 0 }, '0.00');
+show({ v: { k: 'date', v: 43831.5, iso: '2020-01-01T12:00:00' }, x: 0 }, '0.00');
+real(43831,'dddd'); real(43831,'dd-mmm-yyyy hh:mm AM/PM'); real(43831.5,'h:mm:ss.0 AM/PM');
+real(5,'0.0,'); real(12345.678,'#,##0.00,'); real(0.000012345,'0.00E+00');real(1234,'#,##0 "m"'); real(1,'0 "a/p"'); real(43831.5,'yyyy "a/p" h');

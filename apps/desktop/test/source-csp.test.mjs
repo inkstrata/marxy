@@ -9,16 +9,12 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
 import { injectStyleNonces, loadConfiguredCsp, releaseStyleCsp } from '../../../scripts/check-csp.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { shippedSkeleton } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -98,7 +94,7 @@ async function openSource(page) {
   await page.waitForSelector('.marxy-source-mount .cm-content .cm-line');
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await page.waitForTimeout(500);
+  await idle(page);
 }
 
 /** Boxes of the Source editor, in CSS px. */
@@ -153,7 +149,7 @@ function assertAligned(m, lineCount, label) {
 }
 
 test('Source with line numbers on a Markdown file: gutter and text are one aligned editor, zero CSP refusals', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, refusals } = await boot(browser, { '/config': 'line_numbers = true\n', '/w/doc.md': DOC }, ['/w/doc.md']);
     await openSource(page);
@@ -165,7 +161,7 @@ test('Source with line numbers on a Markdown file: gutter and text are one align
 });
 
 test('Source with line numbers on a code file (numbers on by default): aligned, zero CSP refusals', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const rs = LINES.map((l, i) => (l === '' ? '' : i === 0 ? 'fn main() {' : `    let x${i} = ${i};`)).join('\n');
     const { page, refusals } = await boot(browser, { '/w/doc.rs': rs }, ['/w/doc.rs']);
@@ -178,13 +174,13 @@ test('Source with line numbers on a code file (numbers on by default): aligned, 
 });
 
 test('an Untitled document in Source with line numbers (the author\'s case) is aligned in a narrow and a wide window', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     for (const width of [800, 1400]) {
       // The author has line numbers on (config.toml): an Untitled document has no gutter by default (source/line-numbers.ts).
       const { page, refusals } = await boot(browser, { '/config': 'line_numbers = true\n', '/w/other.md': '# Other\n' }, ['/w/other.md'], { width, height: 800 });
       await page.evaluate((t) => window.__marxyHandle.openScratch(t), DOC);
-      await page.waitForTimeout(300);
+      await idle(page);
       await openSource(page);
       assertAligned(await measure(page), 20, `untitled ${width}`);
       assert.deepEqual(await refusals(), []);
@@ -196,7 +192,7 @@ test('an Untitled document in Source with line numbers (the author\'s case) is a
 });
 
 test('the find panel and the block editor in Rendered are styled under the release policy', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, refusals } = await boot(browser, { '/w/doc.md': `# Title\n\n${LINES.slice(0, 3).join(' ')}\n\nAfter.\n` }, ['/w/doc.md']);
     // The block editor: select a block, Cmd+Enter.
@@ -205,7 +201,7 @@ test('the find panel and the block editor in Rendered are styled under the relea
     await page.evaluate((b) => window.__marxyHandle.selection.selectBlockAtByte(b), start);
     await page.keyboard.press('ControlOrMeta+Enter');
     await page.waitForSelector('.marxy-block-editor .cm-content');
-    await page.waitForTimeout(300);
+    await idle(page);
     const block = await page.evaluate(() => {
       const scroller = document.querySelector('.marxy-block-editor .cm-scroller');
       const content = document.querySelector('.marxy-block-editor .cm-content');
@@ -232,14 +228,14 @@ test('the find panel and the block editor in Rendered are styled under the relea
 });
 
 test('walking Rendered, Source, Split and the find and replace sheets logs no CSP refusal (the audit of every runtime style)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, refusals } = await boot(browser, { '/config': 'line_numbers = true\n', '/w/doc.md': `# Title\n\n${DOC}\n\n\`\`\`rs\nfn main() {}\n\`\`\`\n` }, ['/w/doc.md'], { width: 1500, height: 800 });
     await page.waitForFunction(() => document.querySelector('#doc [data-marxy-s]') !== null);
     assert.deepEqual(await refusals(), [], 'Rendered');
     await page.keyboard.press('ControlOrMeta+Digit2');
     await page.waitForSelector('.cm-content .cm-line');
-    await page.waitForTimeout(500);
+    await idle(page);
     assert.deepEqual(await refusals(), [], 'Split');
     const split = await page.evaluate(() => getComputedStyle(document.querySelector('.cm-scroller')).display);
     assert.equal(split, 'flex', 'the Source half of Split is styled');
@@ -249,7 +245,7 @@ test('walking Rendered, Source, Split and the find and replace sheets logs no CS
     await page.waitForSelector('.cm-panels .cm-search');
     await page.keyboard.press('Escape');
     await page.keyboard.press('ControlOrMeta+Digit1');
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.deepEqual(await refusals(), [], 'Source, find, back to Rendered');
   } finally {
     await browser.close();
@@ -269,7 +265,7 @@ test('the shipped page keeps a <style> for Tauri to nonce, and the config leaves
 });
 
 test('the gutter keeps its column for 3, 120 and 1,200 lines (the text does not move) and the numbers stay on their rows', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const lefts = [];
     for (const count of [3, 120, 1200]) {

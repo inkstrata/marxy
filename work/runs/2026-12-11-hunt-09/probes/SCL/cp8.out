@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/cp8.mjs"
+== data/p95-latency.csv 722
+"How this is shownThe first row is read as the columns’ names. Each cell is the field as the file writes it, quotes removed.Every row is in the table. A long file’s rows are read from its bytes as the table scrolls to them, so the first rows show at once and the last are as near as the scrollbar’s end.Click a column’s name to sort the rows; the row filter (=) and find look through every row. In a long file they work i"
+== data/ci.yaml 715
+"YAML · 4 keys at the top · folded past two levelsKeys are in the order the file writes them. Folding changes only the view; Source has the file as written.name “ci”on { } 2 keyspush { } 1 keybranches [ ] 1 item0 “main”pull_request { } 0 keysenv { } 2 keysCARGO_TERM_COLOR “always”RUST_BACKTRACE 1jobs { } 1 keytest { } 3 keysruns-on “${{ matrix.os }}”strategy { } 2 keysfail-fast falsematrix { } 1 keyos [ ] 3 items0 “ub"
+== data/index-runs.jsonl 1023
+"JSON Lines · 8 records · 8 keysOne record per line, with its keys as columns in the order they first appear in the file. An empty cell means that record has no such key.Every row is in the table. A long file’s rows are read from its bytes as the table scrolls to them, so the first rows show at once and the last are as near as the scrollbar’s end.Click a column’s name to sort the rows; the row filter (=) and find look"
+== notebooks/tide-heights.ipynb 2360
+"Jupyter notebook · Python 3 (ipykernel) · 9 cells: 3 Markdown, 6 codeThe outputs are the ones saved in the file, from the last time someone ran it. Marxy has no kernel and runs nothing.HTML outputs are cleaned before they are shown. JavaScript outputs and widgets are never run; Show it as written shows one as text.Source has the notebook’s JSON as written.Tide heights at the harbour\nReadings from the gauge for 12 Oct"
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0911

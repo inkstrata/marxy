@@ -1,0 +1,9 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/p11.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/out11"
+shot links
+["d:3:0"]
+click TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('.marxy
+shot links-peek
+no peek
+2 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\LEG\out11

@@ -1,0 +1,2 @@
+RESULT {"first":["--- /d/a.md","+++ /d/a.md"],"second":["--- /d/a.md","+++ /d/a.md"],"path":"/d/renamed.md","err":null}
+ℹ fail 0

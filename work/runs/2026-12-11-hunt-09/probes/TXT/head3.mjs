@@ -1,0 +1,2 @@
+import { logHead } from '../../../../../packages/core/src/log/head.ts';
+for (const l of ['::1 - - [10/Oct/2024:13:55:36 +0000] "GET / HTTP/1.1" 304 -','2001:db8::1 - - [10/Oct/2024:13:55:36 +0000] "GET / HTTP/1.1" 304 -','::ffff:10.0.0.1 - - [10/Oct/2024:13:55:36 +0000] "GET / HTTP/1.1" 500 5','127.0.0.1 - - [10/Oct/2024:13:55:36 +0000] "GET / HTTP/1.1" 304 -']) console.log(JSON.stringify(l.slice(0,24)), logHead(l) ? 'head rank ' + logHead(l).rank : 'null');

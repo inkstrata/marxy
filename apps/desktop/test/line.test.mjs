@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { drawerShows, skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -86,7 +87,7 @@ async function summon(page, mod, text) {
   await page.keyboard.press(`${mod}+KeyK`);
   await page.waitForSelector('#marxy-palette[open]');
   if (text) await page.keyboard.type(text);
-  await page.waitForTimeout(250);
+  await idle(page);
 }
 
 test('25a Ctrl+K: rollb shows a Headings result in the plan; Enter lands on it', async () => {
@@ -101,7 +102,7 @@ test('25a Ctrl+K: rollb shows a Headings result in the plan; Enter lands on it',
     assert.ok(s.rows[0].on);
     assert.match(s.rows[0].d, /Release plan/, 'it names its document');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(400);
+    await idle(page);
     assert.equal(await lineOpen(page), false, 'Line closed');
     assert.equal(await path(page), PLAN);
     const at = await page.evaluate(() => {
@@ -119,7 +120,7 @@ test('25b Ctrl+K: watcher shows src/watcher.ts under Files; a written path:line 
     assert.ok(s.rows.some((r) => r.g === 'Files' && /watcher\.ts/.test(r.t)), JSON.stringify(s.rows.slice(0, 6)));
     await page.keyboard.press(`${mod}+KeyA`);
     await page.keyboard.type('plans/release-plan.md:12');
-    await page.waitForTimeout(250);
+    await idle(page);
     s = await lineRows(page);
     assert.deepEqual([s.rows[0].g, s.rows[0].t, s.rows[0].d], ['Reference', 'plans/release-plan.md:12', 'line 12'], 'the reference leads');
     await page.keyboard.press('Enter');
@@ -135,7 +136,7 @@ test('26a Line: > lists commands, with their keys; Mod+Shift+P opens it there', 
     await blur(page);
     await page.keyboard.press(`${mod}+Shift+KeyP`);
     await page.waitForSelector('#marxy-palette[open]');
-    await page.waitForTimeout(200);
+    await idle(page);
     const s = await lineRows(page);
     assert.equal(s.scope, 'Commands', 'scope label');
     assert.ok(s.rows.length >= 40, `command rows: ${s.rows.length}`);
@@ -152,7 +153,7 @@ test("26b Line: @ lists this document's headings; Enter puts the cursor on one",
     assert.deepEqual(s.rows.map((r) => r.t), ['Release plan', 'Scope', 'Rollback', 'Last'], 'one row per heading, in order');
     assert.equal(s.rows[2].d, 'line 10');
     await page.keyboard.type('last');
-    await page.waitForTimeout(150);
+    await idle(page);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"] .marxy-article .marxy-cursor'));
     assert.equal((await cursorAt(page)).text, 'Last');
@@ -169,7 +170,7 @@ test('26b2 Line: @ draws the first 200 of a document with thousands of headings,
     assert.equal(s.rows[0].t, 'Heading 0');
     assert.match(s.notice, /The first 200 of 6,000 headings: keep typing to narrow them/);
     await page.keyboard.type('heading 5999');
-    await page.waitForTimeout(250);
+    await idle(page);
     s = await lineRows(page);
     assert.equal(s.rows[0].t, 'Heading 5999', 'the field reaches a heading past the window');
     assert.ok(s.rows.length < 200);
@@ -193,7 +194,7 @@ test('26b3 Line: @ on a Markdown file read as lines (over 5 MiB) lists its headi
     await page.waitForFunction(() => document.querySelector('#marxy-palette .marxy-palette-title')?.textContent.trim() === 'Heading 19999', null, { timeout: 30_000 });
     await page.keyboard.press(`${mod}+KeyA`);
     await page.keyboard.type('@heading 29999');
-    await page.waitForTimeout(500);
+    await idle(page);
     assert.match((await lineRows(page)).notice, /stops at the first 20,000 headings/, 'past the scan the note says the list stopped');
   });
 });
@@ -207,7 +208,7 @@ test('26c Line: :120 then Enter puts the cursor on the part holding line 120; a 
     assert.match(s.notice, /A line from 1 to \d+, or a range such as 40-52/);
     await page.keyboard.press(`${mod}+KeyA`);
     await page.keyboard.type(':120');
-    await page.waitForTimeout(150);
+    await idle(page);
     s = await lineRows(page);
     assert.equal(s.rows[0].t, 'Go to line 120');
     await page.keyboard.press('Enter');
@@ -245,7 +246,7 @@ test('27 / find: rows for each matching line; Enter goes there and opens in-page
     await page.waitForSelector('#marxy-palette[open]');
     assert.equal(await page.inputValue('#marxy-palette .marxy-palette-query'), '/');
     await page.keyboard.type('debounce');
-    await page.waitForTimeout(200);
+    await idle(page);
     let s = await lineRows(page);
     assert.equal(s.scope, 'Find');
     assert.equal(s.count, '2 matches');
@@ -253,13 +254,13 @@ test('27 / find: rows for each matching line; Enter goes there and opens in-page
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await page.waitForSelector('.marxy-find-input');
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await lineOpen(page), false, 'Line closed on Enter');
     assert.equal(await page.inputValue('.marxy-find-input'), 'debounce', 'in-page find holds the query');
     assert.match(await page.textContent('.marxy-find-count'), /of 2/);
     assert.ok((await cursorAt(page)).text.startsWith('How to go back'), 'the cursor is on the part holding the line');
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(100);
+    await idle(page);
     assert.equal(await page.locator('.marxy-find-input').count(), 0, 'Escape closes find');
     // A capital makes it exact case; /re/ is a regular expression.
     await page.evaluate(() => window.__marxyHandle.panes().focused.host.focus());
@@ -267,12 +268,12 @@ test('27 / find: rows for each matching line; Enter goes there and opens in-page
     await page.keyboard.press('Slash');
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('Debounce');
-    await page.waitForTimeout(150);
+    await idle(page);
     s = await lineRows(page);
     assert.equal(s.rows.length, 0, 'no line holds Debounce with a capital');
     await page.keyboard.press(`ControlOrMeta+KeyA`);
     await page.keyboard.type('//de(b|c)ounce/');
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal((await lineRows(page)).count, '2 matches');
   });
 });
@@ -283,9 +284,9 @@ test('27b / Alt+Enter keeps only the parts that match (a lens); a press on a das
     await page.keyboard.press('Slash');
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('debounce');
-    await page.waitForTimeout(150);
+    await idle(page);
     await page.keyboard.press('Alt+Enter');
-    await page.waitForTimeout(200);
+    await idle(page);
     const s = await page.evaluate(() => {
       const a = document.querySelector('[data-marxy-pane="0"] .marxy-article');
       const shown = [...a.children].filter((el) => el.getClientRects().length > 0 && !el.classList.contains('marxy-elide')).map((el) => el.textContent.trim().slice(0, 24));
@@ -323,7 +324,7 @@ test('28b # Enter opens a hit at its line with the part holding it selected', as
     assert.equal(s.rows[0].d, ':15');
     await page.keyboard.press('Enter');
     await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, PLAN);
-    await page.waitForTimeout(400);
+    await idle(page);
     const sel = await page.evaluate(() => window.__marxyHandle.selection.state().selection.kind);
     assert.equal(sel, 'node', 'the block holding the match is selected');
   });
@@ -339,7 +340,7 @@ test('Tab in the Line keeps the scope in its panel', async () => {
     await drawerShows(page, 'search');
     assert.equal(await lineOpen(page), false, 'Search is open and the Line has closed');
     // The panel takes the keys once it has drawn; give them back to the page.
-    await page.waitForTimeout(400);
+    await idle(page);
     await blur(page);
     await page.keyboard.press('Shift+Digit2');
     await page.waitForSelector('#marxy-palette[open]');
@@ -360,7 +361,7 @@ test('= on a log keeps the lines at a level; on a table it asks for the words it
     assert.equal(s.scope, 'Filter rows');
     assert.deepEqual(s.rows.map((r) => r.t), ['All levels', 'Info and above', 'Warn and above', 'Error only']);
     await page.keyboard.type('error');
-    await page.waitForTimeout(150);
+    await idle(page);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => /below Error/.test(document.querySelector('[data-marxy-pane="0"] .marxy-article').textContent));
     assert.equal(await lineOpen(page), false, 'Line closed');
@@ -380,7 +381,7 @@ test('! lists the transforms with the patch each would stage; Enter stages it as
     await page.keyboard.press('Shift+Digit1');
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('sort lines');
-    await page.waitForTimeout(500);
+    await idle(page);
     const s = await lineRows(page);
     assert.equal(s.scope, 'Change the text');
     assert.equal(s.rows[0].g, 'On the whole file');
@@ -401,7 +402,7 @@ test('! keeps a byte-order mark out of the patch it previews: the first line is 
     await page.keyboard.press('Shift+Digit1');
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('sort lines');
-    await page.waitForTimeout(500);
+    await idle(page);
     const prev = await page.evaluate(() => [...document.querySelectorAll('#marxy-palette .marxy-line-prev-row')].map((r) => r.textContent));
     assert.ok(prev.includes('-c') && prev.includes('+c'), `the patch is previewed: ${JSON.stringify(prev)}`);
     assert.ok(!prev.some((r) => /^[-+]﻿?a$/.test(r)), `line 1 is unchanged: ${JSON.stringify(prev)}`);
@@ -416,9 +417,9 @@ test('% lists the lenses with what the page holds; choosing one shows only those
     const open = s.rows.find((r) => r.t === 'Open tasks');
     assert.equal(open?.d, '1 open of 2');
     await page.keyboard.type('code');
-    await page.waitForTimeout(150);
+    await idle(page);
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(200);
+    await idle(page);
     const shown = await page.evaluate(() => [...document.querySelector('[data-marxy-pane="0"] .marxy-article').children].filter((el) => el.getClientRects().length > 0 && !el.classList.contains('marxy-elide')).map((el) => el.localName));
     assert.deepEqual(shown, ['h1', 'h2', 'pre'], 'the code and the headings above it');
     await summon(page, mod, '%');
@@ -462,11 +463,11 @@ test('the empty Line: open tabs not already in Recent, then Recent, then what ea
     const foot = () => page.evaluate(() => document.querySelector('#marxy-palette .marxy-palette-foot').textContent);
     assert.match(await foot(), /keep it in Places/);
     await page.keyboard.type('#');
-    await page.waitForTimeout(100);
+    await idle(page);
     assert.match(await foot(), /keep it in Search/);
     await page.keyboard.press('Backspace');
     await page.keyboard.type('>');
-    await page.waitForTimeout(100);
+    await idle(page);
     assert.doesNotMatch(await foot(), /keep it in/);
   });
 });

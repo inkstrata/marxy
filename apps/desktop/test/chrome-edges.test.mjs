@@ -6,14 +6,10 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const desktopRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 const outDir = mkdtempSync(join(tmpdir(), 'marxy-chrome-edges-'));
 let server;
@@ -64,7 +60,7 @@ const read = (page) => page.evaluate(() => {
 });
 
 test('a theme that sets the v2 roles repaints the palette edges', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     const before_ = await read(page);
@@ -83,7 +79,7 @@ test('a theme that sets the v2 roles repaints the palette edges', async () => {
 // The default theme was made to set the v2 roles itself (Night's rule-strong, edge and accent-wash are
 // values of their own), so the edges now resolve to those, not through tokens.css's v1 fallbacks.
 test('with no theme override the edges resolve to the v2 roles the default theme declares', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await boot(browser);
     const got = await read(page);

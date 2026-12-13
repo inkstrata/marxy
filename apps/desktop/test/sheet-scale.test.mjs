@@ -1,20 +1,14 @@
 // The sheet viewer at size, in WebKit over a stub shell: a worksheet page of 2,000 rows by 100 columns
 // draws the rows near the screen, not 200,000 cells, and a click on a cell deep in the page finds its part.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { frames, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
-after(() => closeHarness());
 
 async function withSheet(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.on('pageerror', (e) => console.log(`# pageerror: ${e.message}`));
@@ -68,7 +62,7 @@ test('a page of 2,000 rows by 100 columns draws the rows near the screen, and Fo
         return document.querySelector('.marxy-tbl-sheet tbody tr:last-child th')?.textContent === '2000';
       });
       if (done) break;
-      await page.waitForTimeout(30);
+      await frames(page, 2);
     }
     assert.equal(await page.$eval('.marxy-tbl-sheet tbody tr:last-child th', (th) => th.textContent), '2000');
   }));

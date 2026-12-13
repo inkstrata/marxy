@@ -6,7 +6,7 @@ import { isTerminalLang } from '../highlight/terminal-lines.ts';
 import { PROMPT } from '../kind/detect.ts';
 import { logHead } from '../log/head.ts';
 import { readingOf, type Reading } from './index.ts';
-import { own as ownEntry } from '../util/text.ts';
+import { linesOf, own as ownEntry } from '../util/text.ts';
 
 /** How a part can be read. `written` is the fence as the page sets any code fence: its text, coloured by its language. */
 export type PartReading = 'data' | 'table' | 'session' | 'patch' | 'log' | 'diagram' | 'written';
@@ -94,7 +94,7 @@ function ownText(block: CodeBlock, bytes: Uint8Array): string | null {
   return text === v || text === `${v}\n` || text === `${v}\r\n` || text === `${v}\r` ? v : null;
 }
 
-const lines = (text: string): string[] => text.split(/\r\n|\r|\n/);
+const lines = (text: string): string[] => linesOf(text);
 const lineList = (ns: readonly number[]): string =>
   ns.length === 1 ? `Line ${ns[0]}` : ns.length === 2 ? `Lines ${ns[0]} and ${ns[1]}` : `Lines ${ns[0]}, ${ns[1]} and ${ns.length - 2} more`;
 

@@ -7,10 +7,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { register } from 'node:module';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
 register('./support/tauri-stub-hooks.mjs', import.meta.url);
 globalThis.navigator ??= { platform: 'MacIntel' };
@@ -24,9 +23,6 @@ const grantableBlockedImages = (...args) => trustCopy.grantableBlockedImages(...
 const enc = (s) => new TextEncoder().encode(s);
 const dec = (b) => new TextDecoder().decode(b);
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -67,7 +63,7 @@ async function open(browser, files, argv) {
     window.__h = handle;
     window.__sh = handle.shell;
   }, { files, argv });
-  await page.waitForTimeout(300);
+  await idle(page);
   return page;
 }
 
@@ -101,7 +97,7 @@ const clickAction = (page, re) =>
 // ---- an edit made while a save is in flight ------------------------------------------------
 
 test('an edit made while a save is in flight is kept, and the document stays dirty', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openForSave(browser, { '/d/a.md': b64('# T\n\n- [ ] one\n- [ ] two\n') }, ['/d/a.md']);
     await clickCheckbox(page, 0);
@@ -111,7 +107,7 @@ test('an edit made while a save is in flight is kept, and the document stays dir
       __sh.writeFileAtomic = async (p, b, e) => { await new Promise((r) => setTimeout(r, 600)); return write(p, b, e); };
     });
     const saving = page.evaluate(() => marxyHarnessSave());
-    await page.waitForTimeout(150);
+    await elapsed(page, 150);
     await clickCheckbox(page, 1); // while the write is pending
     assert.equal(await saving, 'saved');
     assert.equal(await buffer(page), '# T\n\n- [x] one\n- [x] two\n', 'the newer buffer survives the save');
@@ -129,7 +125,7 @@ test('an edit made while a save is in flight is kept, and the document stays dir
 // ---- save failure wording, and saving a file that was deleted ------------------------------
 
 test('the notice gives the shell message; a string rejection is shown as it is', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openForSave(browser, { '/d/a.md': b64('# T\n\n- [ ] one\n') }, ['/d/a.md']);
     await clickCheckbox(page, 0);
@@ -189,7 +185,7 @@ test('any other failure to look at the file is an Error with the message, not a 
 // ---- "Show source" lands on the byte, not the UTF-16 index --------------------------------
 
 test('the truncation notice opens Source at the byte offset of its line (CJK, BOM)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const cjk = `# T\n\n${'日本語のテキスト。\n'.repeat(6)}<script>\nalert(1)\nmore\n${'tail\n'.repeat(30)}`;
     const bom = '﻿# T\r\n\r\nline\r\n<script>\r\nalert(1)\r\nmore\r\n';
@@ -213,7 +209,7 @@ const ONE_IMAGE = '![x](https://img.shields.io/badge/x-y.svg)\n';
 const BOTH = `# B\n\n${WIDE}![x](https://img.shields.io/badge/x-y.svg) ![y](https://аpple.com/a.png)\n`;
 
 test('switching documents while a grant is being written announces nothing on the new document', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await open(browser, { '/d/B.md': b64(BOTH), '/d/C.md': b64('# C\n') }, ['/d/B.md']);
     await page.evaluate(() => {
@@ -224,9 +220,9 @@ test('switching documents while a grant is being written announces nothing on th
       };
     });
     await clickAction(page, /Show this document's HTML/);
-    await page.waitForTimeout(100);
+    await elapsed(page, 100);
     await page.evaluate(() => __h.open('/d/C.md'));
-    await page.waitForTimeout(1800);
+    await elapsed(page, 1800);
     assert.equal(await page.evaluate(() => __h.currentPath()), '/d/C.md');
     const text = (await notices(page)).join('\n');
     assert.doesNotMatch(text, /Showing|C\.md/);
@@ -237,7 +233,7 @@ test('switching documents while a grant is being written announces nothing on th
 });
 
 test('a trust.json from a newer Marxy says so and does not claim the grant', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const trust = JSON.stringify({ version: 2, documents: {} });
     const page = await open(browser, { '/d/B.md': b64(`# B\n\n${WIDE}`), '/data/trust.json': b64(trust) }, ['/d/B.md']);
@@ -251,7 +247,7 @@ test('a trust.json from a newer Marxy says so and does not claim the grant', asy
 });
 
 test('a failed trust write says so, shows no success and leaves the document as it was', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const trust = JSON.stringify({ version: 1, documents: {} });
     const page = await open(browser, { '/d/B.md': b64(`# B\n\n${WIDE}`), '/data/trust.json': b64(trust) }, ['/d/B.md']);
@@ -268,11 +264,11 @@ test('a failed trust write says so, shows no success and leaves the document as 
     await page.waitForFunction(() => /disk full/.test(document.getElementById('marxy-notices')?.textContent ?? ''));
     assert.doesNotMatch((await notices(page)).join('\n'), /Showing HTML/);
     assert.equal(await page.evaluate(() => !!document.querySelector('#doc details')), false);
-    await page.waitForTimeout(200);
+    await elapsed(page, 200);
     assert.deepEqual(errors, [], 'no unhandled rejection');
     // The in-memory grant was rolled back: reopening does not show HTML that was never saved.
     await page.evaluate(() => __h.open('/d/B.md'));
-    await page.waitForTimeout(400);
+    await elapsed(page, 400);
     assert.equal(await page.evaluate(() => !!document.querySelector('#doc details')), false);
   } finally {
     await browser.close();
@@ -280,7 +276,7 @@ test('a failed trust write says so, shows no success and leaves the document as 
 });
 
 test('the HTML grant announces one summary; the notice offers no host list', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await open(browser, { '/d/B.md': b64(BOTH) }, ['/d/B.md']);
     assert.equal(await page.locator('.marxy-notice-details').count(), 0);
@@ -293,7 +289,7 @@ test('the HTML grant announces one summary; the notice offers no host list', asy
 });
 
 test('a protocol-relative image is not counted or offered as a blocked host', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const src = `# B\n\n${ONE_IMAGE}![p](//proto.example/y.png)\n`;
     const page = await open(browser, { '/d/B.md': b64(src) }, ['/d/B.md']);

@@ -5,13 +5,12 @@
 // the archive page with the sentence why. Every request is watched: none leaves for the network. WebKit, over the
 // memory shell.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { epub3Parts, epubZip, SAMPLE_CHAPTERS } from '../../../packages/core/src/book/testing/samples.ts';
-import { closeHarness } from './support/two-pane.mjs';
 import { panelRows, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const BOOK = '/r/books/the-measure.epub';
 const LOCKED = '/r/books/locked.epub';
@@ -170,7 +169,7 @@ test('a link inside the book goes to its place; the place is kept when the book 
       root.dispatchEvent(new WheelEvent('wheel'));
       root.scrollTop += h.getBoundingClientRect().top - root.getBoundingClientRect().top + 300;
     });
-    await page.waitForTimeout(800);
+    await elapsed(page, 800);
     await blur(page);
     await open(page, '/r/README.md');
     await page.waitForFunction(() => !document.querySelector('.marxy-book'));
@@ -198,7 +197,7 @@ test('a link inside the book goes to its place; the place is kept when the book 
     }, Buffer.from(epubZip(changed)).toString('base64'));
     await open(page, BOOK);
     await page.waitForFunction(() => /A longer column/.test(document.querySelector('.marxy-book')?.textContent ?? ''));
-    await page.waitForTimeout(600);
+    await elapsed(page, 600);
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-book').scrollTop), 0, 'the changed book opens at its start');
   });
 });

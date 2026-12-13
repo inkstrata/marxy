@@ -1,0 +1,8 @@
+"\n" toml tree | yaml tree | jsonl records
+"\n" toml broken line 4 FAILED line 4 expected a value
+"\r\n" toml tree | yaml tree | jsonl records
+"\r\n" toml broken line 4 FAILED line 4 expected a value
+"\r" toml FAILED line 1 the end of the line after the value | yaml FAILED line 1 a key and a colon | jsonl written
+"\r" toml broken line 4 FAILED line 1 the end of the line after the value
+LOC-07 CR-only {"offset":4,"line":1,"column":5,"byte":233}
+LOC-07 accents {"offset":7,"line":1,"column":8,"byte":233}

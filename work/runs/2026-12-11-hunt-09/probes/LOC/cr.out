@@ -1,0 +1,9 @@
+a.toml "\n" ok
+a.toml "\r\n" ok
+a.toml "\r" FAILED line 1 the end of the line after the value
+a.yaml "\n" ok
+a.yaml "\r\n" ok
+a.yaml "\r" FAILED line 1 a key and a colon
+a.xml "\n" ok
+a.xml "\r\n" ok
+a.xml "\r" ok

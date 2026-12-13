@@ -1,17 +1,13 @@
 // a display formula wider than the column scrolls (base.css `.katex-display`), so it takes a tab stop
 // and a name like a scrolling table; one that fits takes neither. Real WebKit at 320 px, the default theme.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { createRequire } from 'node:module';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { openPage } from '../../../packages/theme/test/page.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const require = createRequire(import.meta.url);
@@ -27,7 +23,7 @@ const html =
 
 let browser;
 before(async () => {
-  if (!skip) browser = await launchWebkit();
+  if (!skip) browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();

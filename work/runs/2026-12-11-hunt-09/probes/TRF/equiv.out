@@ -1,0 +1,17 @@
+tsv-to-tablebom 
+ IN  "wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n" 
+ EXP "wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n" 
+ GOT "﻿wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n"
+table-to-csvbom 
+ IN  "wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n" 
+ EXP "wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n" 
+ GOT "﻿wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n"
+table-to-jsonbom 
+ IN  "wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n" 
+ EXP "wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n" 
+ GOT "﻿wrapped line one\nwrapped line two\nwrapped line one\nwrapped line two\n\n"
+to-slackbom 
+ IN  "> quote  \"q\"\n> more\n> quote  \"q\"\n> more\n" 
+ EXP "> quote  \"q\"\n> more\n> quote  \"q\"\n> more\n" 
+ GOT "﻿> quote  \"q\"\n> more\n> quote  \"q\"\n> more\n"
+done 4

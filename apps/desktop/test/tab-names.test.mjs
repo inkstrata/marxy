@@ -2,23 +2,17 @@
 // frame/tabs.ts, `data-marxy-cut`), so names that differ at their end stay apart; the name is still one run of text, and
 // the tab's title is its path. In the unfolded window (the real app, shipped CSS, WebKit).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const dated = Array.from({ length: 12 }, (_, i) => `/q/2026-10-01-quarterly-planning-review-draft-${i + 1}.md`);
 const files = (list) => Object.fromEntries(list.map((p, i) => [p, `# T${i}\n\nbody\n`]));
 
 async function withRow(list, fn, width = 1400) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     await bootTwoPanes(page, { files: files(list), open: [list[0]] });
@@ -100,7 +94,7 @@ const tabBoxes = (page) =>
 // pane beside it (an inactive one). Leaving a dirty document asks first, which is why the test does not click between tabs.
 test('a tab is as wide, and its neighbours as far along, dirty as clean, active or not', async () => {
   for (const list of [['/s/Alpha.md', '/s/Bravo Tango.md'], dated.slice(0, 2)]) {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
       await bootTwoPanes(page, { files: files(list), open: list });

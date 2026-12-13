@@ -7,18 +7,13 @@
 // are read by a person. Booted on the shipped skeleton over the memory shell
 // (test/support/two-pane.mjs); the large files are generated here from corpus text and not committed.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
 import { generateLarge } from '../../../scripts/perf-harness.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 600_000 }, fn);
-after(() => closeHarness());
 
 const corpus = (name) => readFileSync(new URL(`../../../fixtures/corpus/${name}`, import.meta.url), 'utf8');
 const SMALL = corpus('01-long-technical.md'); // 20,378 bytes
@@ -36,7 +31,7 @@ const FRAME_MS = 1000 / 60;
 const RUNS = Math.max(1, Number.parseInt(process.env.MARXY_COST_RUNS ?? '', 10) || 5);
 
 async function withPage(fn, viewport = { width: 1470, height: 900 }) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport });
     await fn(page);
@@ -47,7 +42,7 @@ async function withPage(fn, viewport = { width: 1470, height: 900 }) {
 
 const marks = (page, name) =>
   page.evaluate((n) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'mark' && c.args[0] === n).map((c) => c.args[2] ?? ''), name);
-const settle = (page, ms = 400) => page.waitForTimeout(ms);
+const settle = (page, ms = 400) => elapsed(page, ms);
 
 test('twenty open-split-close cycles leave one typesetter and one observer per pane, never a leaked one', async () => {
   await withPage(async (page) => {

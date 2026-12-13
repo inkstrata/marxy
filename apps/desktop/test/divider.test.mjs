@@ -2,17 +2,11 @@
 // double-clicked or keyed to a ratio held at the 45-character floor, with its focus fade and its palette
 // commands. Booted on the shipped skeleton and CSS (test/support/two-pane.mjs), over the memory shell.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has real paragraphs to break. `;
@@ -23,7 +17,7 @@ const files = {
 const VIEW = { width: 1800, height: 900 };
 
 async function withPage(fn, opts = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEW, ...opts });
     await fn(page);
@@ -308,7 +302,7 @@ test('hover, drag and keyboard focus draw the line at 3:1 or better against the 
     await withPage(async (page) => {
       await bootTwoPanes(page, { files, open: ['/r/A.md', '/r/B.md'] });
       await page.evaluate((v) => document.documentElement.setAttribute('data-marxy-variant', v), variant);
-      await page.waitForTimeout(300);
+      await idle(page);
       const rest = await lineVsPage(page);
       assert.ok(rest.ratio < 3, `${variant}: at rest the line is ${rest.ratio}:1, expected the quiet rule colour`);
       const box = await dividerBox(page);
@@ -349,7 +343,7 @@ test('focus moving fades the focused side in over 150 ms, and not under reduced 
     assert.equal(leftSide.name, 'marxy-divider-fade-0');
     assert.notEqual(leftSide.left, right.left);
     // After the fade the line is the divider colour, which is the rule colour by default.
-    await page.waitForTimeout(300);
+    await idle(page);
     const colours = await page.evaluate(() => {
       const probe = document.createElement('i');
       probe.style.color = 'var(--marxy-color-divider)';

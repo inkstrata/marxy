@@ -16,7 +16,6 @@
 // Ranges are resolved from a fresh walk every time: the typesetter splits text nodes in the
 // background (packages/typeset/src/apply.ts), so a stored node reference may point at half a node.
 
-import { pendingBlocks } from '../render/progressive.ts';
 import { buildTextIndex, type PieceOffset, type Span, type TextIndex } from './text-index.ts';
 
 /** Elements whose text is not the document's visible reading text: their whole subtree is skipped. */
@@ -81,31 +80,52 @@ export function collectText(article: HTMLElement, into?: CollectedText): Collect
   return { pieces, nodes };
 }
 
-/** The walk and its index together: what one find pass reads. */
-export interface Walked extends CollectedText {
-  readonly index: TextIndex;
-  /**
-   * How many of `nodes` are in the page: the rest are in the blocks a long document has not appended yet
-   * (`walkPage`), which have no place on screen and no Range there until they are.
-   */
-  readonly mounted: number;
+/** Where an offset of a walk's text is: the text node and the offset in it, and whether that node is in the page. */
+export interface Where {
+  readonly node: Text;
+  readonly offset: number;
+  /** False in a block a long document has not appended yet (an inert node: no place on screen, no Range there). */
+  readonly inPage: boolean;
 }
 
-export function walkText(article: HTMLElement): Walked {
-  const collected = collectText(article);
-  return { ...collected, index: buildTextIndex(collected.pieces), mounted: collected.nodes.length };
+/** What one find pass reads: the page's text, and the way back from an offset in it to a node. */
+export interface Walked {
+  readonly index: { readonly text: string };
+  /**
+   * The node holding `offset`. An offset on a boundary belongs to the later node (a match start), or with `end` to the
+   * end of the earlier non-empty one, so a match never reaches into the next node (which may be in the next block).
+   * Null when the walk has no text there.
+   */
+  at(offset: number, end: boolean): Where | null;
+}
+
+/** The end bias, kept here rather than in the pure index: a boundary offset ends in the earlier non-empty piece. */
+function locateEnd(pieces: readonly string[], index: TextIndex, offset: number): PieceOffset {
+  const at = index.locate(offset);
+  if (at.offset !== 0 || offset <= 0) return at;
+  for (let piece = at.piece - 1; piece >= 0; piece -= 1) {
+    const length = pieces[piece]!.length;
+    if (length > 0) return { piece, offset: length };
+  }
+  return at;
 }
 
 /**
- * The article's text and then the text of the blocks its document has not appended yet: the whole page's text
- * while a long one is still mounting. Appending a block only moves it, so the text is the same once all is in.
+ * Places an offset of a run of text nodes: `pieces` are the nodes' strings, `index` is built over them. `inPage` says
+ * whether the nodes are in the page.
  */
-export function walkPage(article: HTMLElement): Walked {
-  const collected = collectText(article);
-  const mounted = collected.nodes.length;
-  const pending = pendingBlocks(article);
-  if (pending) collectText(pending, collected);
-  return { ...collected, index: buildTextIndex(collected.pieces), mounted };
+export function whereIn(nodes: readonly Text[], pieces: readonly string[], index: TextIndex, offset: number, end: boolean, inPage: boolean): Where | null {
+  if (nodes.length === 0) return null;
+  const at = end ? locateEnd(pieces, index, offset) : index.locate(offset);
+  const node = nodes[at.piece];
+  return node ? { node, offset: at.offset, inPage } : null;
+}
+
+/** The text of the article's own nodes only: what a viewer's page (a PDF's text layer, a reading) finds in. */
+export function walkText(article: HTMLElement): Walked {
+  const { nodes, pieces } = collectText(article);
+  const index = buildTextIndex(pieces);
+  return { index, at: (offset, end) => whereIn(nodes, pieces, index, offset, end, true) };
 }
 
 /**
@@ -113,33 +133,13 @@ export function walkPage(article: HTMLElement): Walked {
  * before more was appended still answers: an appended node is adopted into the page's document.
  */
 export function inPage(walked: Walked, offset: number): boolean {
-  const piece = walked.index.locate(offset).piece;
-  if (piece < walked.mounted) return true;
-  const page = walked.nodes[0]?.ownerDocument;
-  return walked.mounted > 0 && walked.nodes[piece]?.ownerDocument === page;
+  return walked.at(offset, false)?.inPage ?? false;
 }
 
 /** The byte where the block holding `offset` of the walk starts: what to mount through to bring it in. */
 export function byteAt(walked: Walked, offset: number): number | null {
-  const node = walked.nodes[walked.index.locate(offset).piece];
-  const start = node?.parentElement?.closest('[data-marxy-s]')?.getAttribute('data-marxy-s');
+  const start = walked.at(offset, false)?.node.parentElement?.closest('[data-marxy-s]')?.getAttribute('data-marxy-s');
   return start == null ? null : Number(start);
-}
-
-/**
- * Where a match ends. `locate` puts an offset on a piece boundary in the later piece (right for a start);
- * an end there is moved to the end of the previous non-empty piece, so a match never reaches into the
- * next node (which may be in the next block). The end bias, kept here rather than in the
- * pure index.
- */
-export function locateEnd(walked: Walked, offset: number): PieceOffset {
-  const at = walked.index.locate(offset);
-  if (at.offset !== 0 || offset <= 0) return at;
-  for (let piece = at.piece - 1; piece >= 0; piece -= 1) {
-    const length = walked.pieces[piece]!.length;
-    if (length > 0) return { piece, offset: length };
-  }
-  return at;
 }
 
 function widenOverInvisibles(range: Range): void {
@@ -155,28 +155,23 @@ function widenOverInvisibles(range: Range): void {
  * re-pointed without making (and leaving for the collector) a new Range each time.
  */
 export function placeRange(range: Range, walked: Walked, span: Span): boolean {
-  if (span.end <= span.start || walked.nodes.length === 0) return false;
-  const start = walked.index.locate(span.start);
-  const end = locateEnd(walked, span.end);
+  if (span.end <= span.start) return false;
+  const start = walked.at(span.start, false);
+  const end = walked.at(span.end, true);
   // A match in a block not yet appended has no place in the page.
-  if (start.piece >= walked.mounted || end.piece >= walked.mounted) return false;
-  const startNode = walked.nodes[start.piece];
-  const endNode = walked.nodes[end.piece];
-  if (!startNode || !endNode) return false;
-  range.setStart(startNode, start.offset);
-  range.setEnd(endNode, end.offset);
+  if (!start || !end || !start.inPage || !end.inPage) return false;
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, end.offset);
   widenOverInvisibles(range);
   return true;
 }
 
-function rangeIn(walked: Walked, span: Span): Range | null {
-  const first = walked.nodes[0];
-  if (!first) return null;
-  const range = first.ownerDocument.createRange();
+function rangeIn(article: HTMLElement, walked: Walked, span: Span): Range | null {
+  const range = article.ownerDocument.createRange();
   return placeRange(range, walked, span) ? range : null;
 }
 
 /** The Range for `[start, end)` of the article's index text, from a fresh walk; null when empty. */
 export function rangeFor(article: HTMLElement, start: number, end: number): Range | null {
-  return rangeIn(walkText(article), { start, end });
+  return rangeIn(article, walkText(article), { start, end });
 }

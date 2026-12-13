@@ -2,18 +2,14 @@
 // the Source round trip, deferred post-pass failures, notices under Source, notice de-duplication,
 // click jitter, and the grid after images and invisible-character markers.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -119,7 +115,7 @@ const settle = (page, ms = 800) =>
   }, ms);
 
 test('Rendered to Source to Rendered after 500 ms restores position and typesetting', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     const path = '/repo/15-prose-volume.md';
@@ -128,7 +124,7 @@ test('Rendered to Source to Rendered after 500 ms restores position and typesett
     await page.evaluate(() => {
       document.documentElement.scrollTop = 8000;
     });
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     const before = await page.evaluate(() => ({
       top: document.documentElement.scrollTop,
       set: document.querySelectorAll('#doc .marxy-set').length,
@@ -136,10 +132,10 @@ test('Rendered to Source to Rendered after 500 ms restores position and typesett
     assert.ok(before.top > 5000 && before.set > 20, JSON.stringify(before));
     await page.keyboard.press(`${await modOf(page)}+KeyE`);
     await page.waitForFunction(() => document.body.dataset.marxyMode === 'source');
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     await page.keyboard.press(`${await modOf(page)}+KeyE`);
     await page.waitForFunction(() => document.body.dataset.marxyMode === 'rendered');
-    await page.waitForTimeout(1500);
+    await elapsed(page, 1500);
     const after = await page.evaluate(() => ({
       top: document.documentElement.scrollTop,
       set: document.querySelectorAll('#doc .marxy-set').length,
@@ -152,7 +148,7 @@ test('Rendered to Source to Rendered after 500 ms restores position and typesett
 });
 
 test('an allowAssetScope rejection leaves the rendered page and open document', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const path = '/repo/d/i.md';
@@ -160,7 +156,7 @@ test('an allowAssetScope rejection leaves the rendered page and open document', 
     const errors = await boot(page, files, [path], {
       patch: "shell.allowAssetScope = async () => { throw new Error('scope refused'); };",
     });
-    await page.waitForTimeout(1000);
+    await elapsed(page, 1000);
     const state = await page.evaluate(() => ({
       text: document.getElementById('doc').textContent,
       path: window.__handle.currentPath(),
@@ -179,13 +175,13 @@ for (const [name, doc, pattern] of [
   ['the highlight chunk', '# Code\n\n```js\nconst a = 1;\n```\n\nAfter.\n', /render\/highlight/],
 ]) {
   test(`a failed load of ${name} leaves the rendered page and open document`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
       await page.route((url) => pattern.test(url.pathname) && !/\.css/.test(url.pathname), (route) => route.abort());
       const path = '/repo/d/x.md';
       await boot(page, { [path]: doc }, [path]);
-      await page.waitForTimeout(1000);
+      await elapsed(page, 1000);
       const state = await page.evaluate(() => ({
         text: document.getElementById('doc').textContent,
         path: window.__handle.currentPath(),
@@ -199,7 +195,7 @@ for (const [name, doc, pattern] of [
 }
 
 test('a notice is on top of the Source overlay', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const path = '/repo/a.md';
@@ -221,7 +217,7 @@ test('a notice is on top of the Source overlay', async () => {
 });
 
 test('the same notice is not stacked, and blocked content keeps the other notices', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const path = '/repo/a.md';
@@ -251,7 +247,7 @@ test('the same notice is not stacked, and blocked content keeps the other notice
 });
 
 test('a click with a pixel of pointer jitter still selects; a real drag does not', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const path = '/repo/a.md';
@@ -294,7 +290,7 @@ const offGrid = (page) =>
   });
 
 test('blocks stay on the baseline grid after local images get their boxes', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const path = '/repo/d/i.md';
@@ -309,7 +305,7 @@ test('blocks stay on the baseline grid after local images get their boxes', asyn
 });
 
 test('blocks stay on the baseline grid after invisible-character markers are inserted', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     // Bundled faces withheld: the fallback face's metrics make the markers' boxes taller than a line.

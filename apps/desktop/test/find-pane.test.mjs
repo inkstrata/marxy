@@ -5,17 +5,12 @@
 // In a Source pane, `Mod+F` is CodeMirror's panel in that pane. Booted on the shipped skeleton
 // and CSS (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
-import { holdBudget, openBrowser, recordTiming } from './support/kit.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { holdBudget, openBrowser, recordTiming, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const para = (word, i) =>
   `${word} paragraph ${i} runs long enough to wrap across several lines of the column, so that the ` +

@@ -8,13 +8,9 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { elapsed, frames, openBrowser, scrollSettled, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -116,7 +112,7 @@ async function positionsWhen(page, ok) {
   for (;;) {
     const json = await storedPositions(page);
     if ((json && ok(json)) || Date.now() > deadline) return json;
-    await page.waitForTimeout(100);
+    await frames(page, 6);
   }
 }
 
@@ -131,7 +127,7 @@ const storedPositions = (page) => page.evaluate(async () => {
 async function enterSource(page) {
   await page.keyboard.press(`${modKey}+e`);
   await page.waitForFunction(() => document.body.dataset.marxyMode === 'source' && document.querySelector('#marxy-source .cm-editor'));
-  await page.waitForTimeout(300);
+  await elapsed(page, 300);
 }
 
 async function leaveSource(page) {
@@ -141,7 +137,7 @@ async function leaveSource(page) {
 }
 
 test('after an edit, leaving Source keeps the paragraph on the reading line', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     await boot(page, { '/d/wrapped.md': b64(wrappedMd) }, ['/d/wrapped.md']);
@@ -152,7 +148,7 @@ test('after an edit, leaving Source keeps the paragraph on the reading line', as
     // Three source lines further: the reading line is now on a line inside a paragraph, not its first.
     const lineHeight = await page.evaluate(() => document.querySelector('#marxy-source .cm-line').getBoundingClientRect().height);
     await scrollSourceBy(page, Math.round(3 * lineHeight));
-    await page.waitForTimeout(300);
+    await scrollSettled(page, '#marxy-source .cm-scroller', 18);
     const inSource = await sourceAtReadingLine(page);
     assert.match(inSource.text ?? '', /^P\d{3} line [1-5] /, `an interior line on the reading line: ${JSON.stringify(inSource)}`);
     assert.ok(inSource.cmScrollTop > 1000, "the editor's own scroller is what scrolls in Source");
@@ -176,7 +172,7 @@ test('after an edit, leaving Source keeps the paragraph on the reading line', as
 
 for (const { label, eol } of [{ label: '', eol: '\n' }, { label: ' in a CRLF file', eol: '\r\n' }]) {
 test(`scrolled in Source with no edit, leaving it lands where Source was read, not where it was entered${label}`, async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     await boot(page, { '/d/wrapped.md': b64(wrappedMd.replaceAll('\n', eol)) }, ['/d/wrapped.md']);
@@ -187,7 +183,7 @@ test(`scrolled in Source with no edit, leaving it lands where Source was read, n
     await enterSource(page);
     const lineHeight = await page.evaluate(() => document.querySelector('#marxy-source .cm-line').getBoundingClientRect().height);
     await scrollSourceBy(page, Math.round(60 * lineHeight));
-    await page.waitForTimeout(300);
+    await scrollSettled(page, '#marxy-source .cm-scroller', 18);
     const inSource = await sourceAtReadingLine(page);
     const paragraph = inSource.text.slice(0, 4);
     assert.ok(!entered.text.startsWith(paragraph), 'scrolled to another paragraph');
@@ -202,7 +198,7 @@ test(`scrolled in Source with no edit, leaving it lands where Source was read, n
 
 for (const where of ['near the top', 'at the bottom']) {
   test(`Mod+E twice with no edit and no scroll, ${where}, lands where it started`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: VIEWPORT });
       await boot(page, { '/d/wrapped.md': b64(wrappedMd) }, ['/d/wrapped.md']);
@@ -222,7 +218,7 @@ for (const where of ['near the top', 'at the bottom']) {
 }
 
 test('quit from Source stores the line on the reading line, and a source file reopens on it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     const path = '/r/big.ts';
@@ -230,7 +226,7 @@ test('quit from Source stores the line on the reading line, and a source file re
     // Code lands in Read; the reader puts it in Source.
     await enterSource(page);
     await scrollSourceTo(page, 24000);
-    await page.waitForTimeout(400);
+    await scrollSettled(page, '#marxy-source .cm-scroller', 24);
     const inSource = await sourceAtReadingLine(page);
     assert.match(inSource.text ?? '', /^export const value\d{5}/);
     await page.evaluate(() => window.__marxyHandle.shell.quit(0));
@@ -247,7 +243,7 @@ test('quit from Source stores the line on the reading line, and a source file re
     const again = await browser.newPage({ viewport: VIEWPORT });
     await boot(again, { [path]: b64(codeTs), '/data/positions.json': Buffer.from(positions).toString('base64'), '/data/readings.json': Buffer.from(readings).toString('base64') }, [path]);
     await again.waitForFunction(() => document.body.dataset.marxyMode === 'source');
-    await again.waitForTimeout(400);
+    await scrollSettled(again, '#marxy-source .cm-scroller', 24);
     const reopened = await sourceAtReadingLine(again);
     assert.equal(reopened.text, inSource.text, `reopened on ${JSON.stringify(reopened)}`);
   } finally {
@@ -256,7 +252,7 @@ test('quit from Source stores the line on the reading line, and a source file re
 });
 
 test('a markdown file left in Source reopens in Rendered at that paragraph', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     const path = '/d/wrapped.md';
@@ -264,13 +260,13 @@ test('a markdown file left in Source reopens in Rendered at that paragraph', asy
     await settle(page);
     await enterSource(page);
     await scrollSourceTo(page, 9000);
-    await page.waitForTimeout(400);
+    await scrollSettled(page, '#marxy-source .cm-scroller', 24);
     let inSource = await sourceAtReadingLine(page);
     // The paragraphs are separated by blank lines, and where the reading line falls depends on the frame's inset: step a row
     // down until it is on text.
     for (let step = 0; step < 3 && !/^P\d{3} line /.test(inSource.text ?? ''); step++) {
       await scrollSourceBy(page, 21);
-      await page.waitForTimeout(300);
+      await scrollSettled(page, '#marxy-source .cm-scroller', 18);
       inSource = await sourceAtReadingLine(page);
     }
     assert.match(inSource.text ?? '', /^P\d{3} line /);
@@ -294,7 +290,7 @@ test('a markdown file left in Source reopens in Rendered at that paragraph', asy
 });
 
 test('scrolling in Source records the line on the reading line, mode source, with no quit', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     const path = '/r/big.ts';
@@ -303,7 +299,7 @@ test('scrolling in Source records the line on the reading line, mode source, wit
     await enterSource(page);
     await page.mouse.move(480, 400);
     await page.mouse.wheel(0, 15000);
-    await page.waitForTimeout(400);
+    await scrollSettled(page, '#marxy-source .cm-scroller', 24);
     const inSource = await sourceAtReadingLine(page);
     const lineStart = Buffer.from(codeTs).indexOf(inSource.text);
     const stored = (await positionsWhen(page, (json) => json.positions[path]?.byteOffset === lineStart))?.positions?.[path];
@@ -314,7 +310,7 @@ test('scrolling in Source records the line on the reading line, mode source, wit
 });
 
 test('a file changed on disk while Source shows keeps the line on the reading line', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     const path = '/r/big.ts';
@@ -322,7 +318,7 @@ test('a file changed on disk while Source shows keeps the line on the reading li
     // Code lands in Read; the reader puts it in Source.
     await enterSource(page);
     await scrollSourceTo(page, 24000);
-    await page.waitForTimeout(400);
+    await scrollSettled(page, '#marxy-source .cm-scroller', 24);
     const before = await sourceAtReadingLine(page);
     await page.evaluate(async ({ text }) => {
       const h = window.__marxyHandle;
@@ -331,7 +327,7 @@ test('a file changed on disk while Source shows keeps the line on the reading li
     }, { text: `${codeTs}// appended on disk\n` });
     await page.waitForFunction(() => document.querySelector('#marxy-source .cm-content')?.textContent.includes('appended on disk') ||
       window.__marxyHandle.shell.calls.some((c) => c.method === 'mark' && c.args[0] === 'live_reload'), undefined, { timeout: 5000 });
-    await page.waitForTimeout(600);
+    await elapsed(page, 600);
     assert.equal(await page.evaluate(() => document.body.dataset.marxyMode), 'source');
     const after = await sourceAtReadingLine(page);
     assert.equal(after.text, before.text, `before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`);
@@ -344,7 +340,7 @@ for (const width of [560, 720]) {
   // 560 narrows the article itself (every paragraph re-broken); 720 leaves it at its full measure and
   // reflows only what is wider than the measure.
   test(`a resize to ${width} px keeps the block on the reading line`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: VIEWPORT });
       const long = readFileSync(join(repoRoot, 'fixtures', 'corpus', '01-long-technical.md'), 'utf8');
@@ -355,7 +351,7 @@ for (const width of [560, 720]) {
       await settle(page);
       const before = await renderedAtReadingLine(page);
       await page.setViewportSize({ width, height: VIEWPORT.height });
-      await page.waitForTimeout(300);
+      await elapsed(page, 300);
       await settle(page);
       const after = await renderedAtReadingLine(page);
       assert.equal(after.s, before.s, `before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`);
@@ -366,7 +362,7 @@ for (const width of [560, 720]) {
 }
 
 test('no anchor listener is left on the window once a hold ends: open, reload, open deep', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: VIEWPORT });
     // The anchor's listeners: one function on both `wheel` and `mousedown`, capturing, on the window.
@@ -412,7 +408,7 @@ test('no anchor listener is left on the window once a hold ends: open, reload, o
     await settle(page);
     assert.equal(await count(), 1, 'opened deep: the anchor holds the place');
     await page.mouse.click(5, 5);
-    await page.waitForTimeout(100);
+    await elapsed(page, 100);
     assert.equal(await count(), 0, 'released by the reader');
   } finally {
     await browser.close();

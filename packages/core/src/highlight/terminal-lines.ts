@@ -3,6 +3,7 @@
 // (`PROMPT`, kind/detect.ts) says whether a text is a session; this says what each line of one is.
 
 import { PROMPT } from '../kind/detect.ts';
+import { linesOf } from '../util/text.ts';
 
 export const TERM_PROMPT_CLASS = 'marxy-term-prompt';
 export const TERM_COMMAND_CLASS = 'marxy-term-command';
@@ -115,7 +116,7 @@ export function terminalGroups(lines: readonly string[]): { readonly preamble: r
 
 /** A text as lines, split as the reader splits a file: `\r\n`, `\r` and `\n`, a closing newline not a line. */
 export function textLines(text: string): string[] {
-  const lines = text.split(/\r\n|\r|\n/);
+  const lines = linesOf(text);
   if (lines.at(-1) === '') lines.pop();
   return lines;
 }

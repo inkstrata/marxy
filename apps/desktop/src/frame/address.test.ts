@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { folderSteps, headingChain, headingIndexAt, siblingHeadings, type HeadingMark } from './address.ts';
-import { estimatedHeight, scrollTopAt, spineFraction, thumbOf, yOfByte, type SpineGeometry } from './spine-map.ts';
+import { estimatedHeight, placesOfBlocks, scrollTopAt, spineFraction, thumbOf, yOfByte, type SpineGeometry } from './spine-map.ts';
 
 const H: HeadingMark[] = [
   { level: 1, text: 'Plan', start: 0 },
@@ -61,11 +61,11 @@ test('the drive crumb opens the drive\'s root, and a UNC share keeps its two sla
 });
 
 const whole: SpineGeometry = {
-  blocks: [
+  places: placesOfBlocks([
     { start: 0, top: 0, height: 100 },
     { start: 50, top: 100, height: 100 },
     { start: 120, top: 200, height: 800 },
-  ],
+  ]),
   offset: 56,
   scrollHeight: 1100,
   totalBytes: 200,
@@ -81,9 +81,16 @@ test('a byte sits where its block is, from the block list', () => {
 });
 
 test('past the mounted end, a byte is placed by its share of what is still to come', () => {
-  const half: SpineGeometry = { blocks: [{ start: 0, top: 0, height: 500 }], offset: 0, scrollHeight: 500, totalBytes: 1000, mountedBytes: 500 };
+  const half: SpineGeometry = { places: placesOfBlocks([{ start: 0, top: 0, height: 500 }]), offset: 0, scrollHeight: 500, totalBytes: 1000, mountedBytes: 500 };
   assert.equal(estimatedHeight(half), 1000);
   assert.equal(yOfByte(half, 750), 750);
   assert.equal(spineFraction(half, 1000), 1);
-  assert.equal(spineFraction({ ...half, blocks: [] }, 250), 0.25);
+  assert.equal(spineFraction({ ...half, places: placesOfBlocks([]) }, 250), 0.25);
+});
+
+test('a byte sits where the places say: a geometry table puts one inside a block down it by its share', () => {
+  // A table of one 400 px block over bytes 0-100 places byte 50 halfway down it, where a block list put it at the top.
+  const table: SpineGeometry = { places: { yOf: (b) => b * 4, mountedEnd: 400 }, offset: 10, scrollHeight: 410, totalBytes: 100, mountedBytes: 100 };
+  assert.equal(yOfByte(table, 50), 210);
+  assert.equal(spineFraction(table, 100), 1);
 });

@@ -1,0 +1,21 @@
+SAME  star-slash-negate-dir 
+SAME  dir-star-negate 
+SAME  dstar-end 
+SAME  dstar-mid 
+SAME  nested-negate-parent 
+SAME  nested-anchored 
+DIFF  dotignore-over-gitignore 
+   git:  []
+   mine: ["a.md"]
+SAME  trailing-space-escape 
+SAME  dir-pattern-vs-file 
+SAME  slash-middle 
+SAME  bracket 
+SAME  star-no-slash 
+SAME  dstar-lead 
+SAME  negate-then-dir 
+SAME  comment-hash 
+SAME  crlf 
+SAME  ignored-dir-nested-gitignore-negate 
+SAME  question 
+SAME  leading-dstar-only-dir 

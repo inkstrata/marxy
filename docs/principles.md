@@ -35,7 +35,8 @@ look for its owner. If there is none, make one, and do not add a second.
 | Which chord runs what | the command registry (`commands/registry.ts`: a command's `key` and `keys`); palette and keyboard share one list | about ten `document` and `window` keydown dispatchers, ordered by capture phase and `stopPropagation` |
 | Whether a modal owns the keyboard | `pageModalOpen` (`pane/keys.ts`) | other places test their own selectors; `inEditable` is defined twice |
 | A work limit on untrusted input | `budget()` (`packages/core/src/util/budget.ts`) | some readers carry their own (`XmlBudget` in `office/xml.ts`) |
-| Text helpers in core | `packages/core/src/util/text.ts` (line starts, offsets, trimming); `utf8Length` in `util/count.ts` (a string's length in UTF-8 bytes, exported from `@marxy/core`) | several readers split lines themselves |
+| Text helpers in core | `packages/core/src/util/text.ts` (line starts, offsets, trimming, and `linesOf` / `lfLinesOf` for a text's lines); `utf8Length` in `util/count.ts` (a string's length in UTF-8 bytes, exported from `@marxy/core`) | several readers split lines themselves |
+| A file's extension | `extensionOf` and `dotExtensionOf` in `packages/core/src/index-model/paths.ts` (the app imports it by that path, as it does the other index-model helpers) | none in core or the app |
 | Counted words the reader sees | `plural` in `frame/dom.ts` in the app; `plural` in `packages/core/src/util/count.ts` for the text core writes, since core cannot import the app (both group the digits: 1,234 files) | 18 other definitions print the bare number (1234 files); 5 more group the digits (`book/index.ts`, `reading/index.ts`, `reading/rows.ts`, `left/panels/metadata.ts`, `line/scopes-rows.ts`) |
 | Errors from Rust commands | `ShellError` (`src-tauri/src/error.rs`) | `commands/os.rs` defines a second one; many commands return `Result<_, String>` |
 | Limits and failures of a binary reader | `Limits` and `Fault`, as in `archive/`, `tables/`, `outlook/` and `legacy_office/` | none |
@@ -62,7 +63,7 @@ look for its owner. If there is none, make one, and do not add a second.
 
 ## Functions short enough to read
 
-- `createRenderedView`, typeset's `attach()`, the archive viewer and the table lens are closures over hundreds of
+- `createRenderedView`, typeset's `attach()`, and the archive viewer are closures over hundreds of
   `let`s and nested functions. New behaviour goes in its own module with explicit inputs, called from the factory,
   not as one more nested function and one more `let`.
 - A listener, observer, timer or subscription is removed in the same change that adds it, on the owner's

@@ -1,0 +1,47 @@
+== meta
+  L1-3 lang="json" guess=data from=fence ways=data,written | The fence says `json`. / It reads as JSON: a data tree. | "```json title=\"a.json\"\n{\"a\":1}\n``
+  L5-7 lang="json" guess=data from=fence ways=data,written | The fence says `json`. / It reads as JSON: a data tree. | "```JSON\n{\"a\":1}\n```"
+  L9-11 lang="json5" guess=written from=fence ways=written | The fence says `json5`: code, as written. | "```json5\n{a:1}\n```"
+  L13-15 lang="json" guess=data from=fence ways=data,written | The fence says `json`. / It reads as JSON: a data tree. | "```{.json}\n{\"a\":1}\n```"
+  L17-20 lang="jsonc" guess=written from=fence ways=written | The fence says `jsonc`: code, as written. | "```jsonc\n// c\n{\"a\":1}\n```"
+== tilde
+  L1-4 lang="csv" guess=table from=fence ways=table,written | The fence says `csv`. / It reads as CSV: a table. | "~~~csv\na,b\n1,2\n~~~"
+  L6-9 lang="tsv" guess=table from=fence ways=table,written | The fence says `tsv`. / It reads as TSV: a table. | "~~~~tsv\na\tb\n1\t2\n~~~~"
+== crlf
+  L1-3 lang="json" guess=data from=fence ways=data,written | The fence says `json`. / It reads as JSON: a data tree. | "```json\r\n{\"a\":1}\r\n```"
+  L5-8 lang="csv" guess=table from=fence ways=table,written | The fence says `csv`. / It reads as CSV: a table. | "```csv\r\na,b\r\n1,2\r\n```"
+  L10-16 lang="diff" guess=patch from=fence ways=patch,written | The fence says `diff`. | "```diff\r\n--- a\r\n+++ b\r\n@@ -1 +1 @
+== plainjson
+  L1-3 lang="" guess=data from=text ways=data,written | It reads as JSON. / The fence names no language, so its text decided. | "```\n{\"a\":1}\n```"
+  L5-7 lang="text" guess=data from=text ways=data,written | It reads as JSON. / The fence says `text`, which names no language, so its text decided. | "```text\n[1,2,3]\n```"
+  L9-11 lang="" guess=written from=text ways=written | Nothing in it reads as a session, a patch, a log or JSON. / The fence names no language, so its text decided. | "```\n[x]\n```"
+  L13-15 lang="" guess=data from=text ways=data,written | It reads as JSON. / The fence names no language, so its text decided. | "```\n{\"a\":1,}\n```"
+== prompts
+  L1-4 lang="" guess=session from=text ways=session,written | Line 2 begin with a prompt, and output follows. / The fence names no language, so its text decided. | "```\n$ ls\nfile\n```"
+  L6-9 lang="sh" guess=session from=fence ways=session,written | The fence says `sh`, and line 7 begin with a prompt. | "```sh\n$ ls\nfile\n```"
+  L11-14 lang="bash" guess=written from=fence ways=written | The fence says `bash` and no line begins with a prompt: a script, as written. | "```bash\n# comment\nls\n```"
+  L16-19 lang="" guess=written from=text ways=written | Nothing in it reads as a session, a patch, a log or JSON. / The fence names no language, so its text decided. | "```\n# heading-ish\n$ x\n```"
+  L21-23 lang="" guess=written from=text ways=written | Nothing in it reads as a session, a patch, a log or JSON. / The fence names no language, so its text decided. | "```\n> quoted text\n```"
+  L25-27 lang="" guess=written from=text ways=written | Nothing in it reads as a session, a patch, a log or JSON. / The fence names no language, so its text decided. | "```\n$5 off\n```"
+== log
+  L1-5 lang="" guess=log from=text ways=log,written | Lines 2 and 3 open as a log's lines do. / The fence names no language, so its text decided. | "```\n2026-01-01 10:00:00 INFO a\n2026-0
+  L7-9 lang="log" guess=log from=fence ways=log,written | The fence says `log`. | "```log\nnothing\n```"
+== list
+  L3-5 lang="json" guess=written from=fence ways=written | The fence says `json`. / It sits in a list or a quote: its lines are not the file’s lines as they stand, so it is set as written. | "```json\n  {\"a\":1}\n  ```"
+  L7-10 lang="csv" guess=written from=fence ways=written | The fence says `csv`. / It sits in a list or a quote: its lines are not the file’s lines as they stand, so it is set as written. | "```csv\n> a,b\n> 1,2\n> ```"
+== indented
+  L3-5 lang="" guess=written from=text ways=written | Nothing in it reads as a session, a patch, a log or JSON. / The fence names no language, so its text decided. | "    {\"a\":1}\n\n    $ ls"
+== empty
+  L1-2 lang="json" guess=written from=fence ways=written | The fence says `json`. / JSON that does not read at line 2, expected a value: set as written. | "```json\n```"
+  L4-5 lang="csv" guess=written from=fence ways=written | The fence says `csv`. / CSV with too little in it to read: set as written. | "```csv\n```"
+  L7-9 lang="json" guess=written from=fence ways=written | The fence says `json`. / JSON that does not read at line 9, expected a value: set as written. | "```json\n\n```"
+== unclosed
+  L1-2 lang="json" guess=data from=fence ways=data,written | The fence says `json`. / It reads as JSON: a data tree. | "```json\n{\"a\":1}\n"
+== mermaid
+  L1-4 lang="mermaid" guess=diagram from=fence ways=diagram,written | The fence says `mermaid`. / It is drawn as a diagram, its source a click away. | "```mermaid\ngraph TD\nA-->B\n```"
+  L6-8 lang="mermaid" guess=diagram from=fence ways=diagram,written | The fence says `mermaid`. / It is drawn as a diagram, its source a click away. | "````mermaid\ngraph LR\n````"
+  L10-12 lang="mermaid" guess=diagram from=fence ways=diagram,written | The fence says `mermaid`. / It is drawn as a diagram, its source a click away. | "``` Mermaid\ngraph\n```"
+== patch
+  L1-5 lang="" guess=patch from=text ways=patch,written | It holds diff headers. / The fence names no language, so its text decided. | "```\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n```
+  L7-11 lang="" guess=patch from=text ways=patch,written | It holds diff headers. / The fence names no language, so its text decided. | "```\nsome text\n--- title\n+++ not diff
+  L13-15 lang="" guess=patch from=text ways=patch,written | It holds diff headers. / The fence names no language, so its text decided. | "```\n@@ is at-at here\n```"

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { showPanel, skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -72,7 +73,7 @@ async function diskUntil(page, path, want) {
       }
     }, path);
     if (text !== null && want(text)) return text;
-    await page.waitForTimeout(50);
+    await idle(page);
   }
   throw new Error(`${path} never became what was wanted`);
 }
@@ -310,7 +311,7 @@ test('z folds a tree\'s branch and Z folds it to the second level: one state wit
     // A summary pressed by hand is the same state, and a redraw keeps it.
     await page.click('details.marxy-tree-branch:has(> summary .marxy-tree-key:text-is("a")) > summary');
     await page.evaluate(() => window.__marxyHandle.relayout());
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.deepEqual(await open(), { ...all(false), sites: true, deep: true, a: true });
     // The depth commands fold the same tree: depth 1 closes the top level's branches.
     await run(page, 'source.fold-depth-1');
@@ -340,7 +341,7 @@ test('Outline\'s depth switch on a data tree is the same fold state: Z then open
     await depth('1');
     assert.deepEqual(await open(), { ...all(false), sites: true, deep: true }, 'the top level open, the rest closed');
     await page.evaluate(() => window.__marxyHandle.relayout());
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.deepEqual(await open(), { ...all(false), sites: true, deep: true }, 'a redraw keeps it');
     await blur(page);
     await keys(page, 'Shift+Z');
@@ -408,7 +409,7 @@ test('Reveal on a notebook fences each code cell\'s source with its language', a
 test('a PDF page\'s text blocks are its parts: l goes in, c copies a block\'s words, y keeps its address, a click on a page puts the cursor there', async () => {
   await withFrame({ files: MORE, open: [PDF] }, async (page) => {
     await page.waitForFunction(() => document.querySelector('.marxy-pdf-page[data-marxy-page="0"] .marxy-pdf-text span'), null, { timeout: 30000 });
-    await page.waitForTimeout(300);
+    await idle(page);
     await blur(page);
     await keys(page, 'g', 'g', 'l');
     await waitWhere(page, 'the-case-for-ragged-lines.pdf#page=1/block=1');

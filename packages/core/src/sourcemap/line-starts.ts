@@ -4,7 +4,7 @@
 
 import type { Document } from '../contracts/ast.ts';
 
-type LineStarts = () => readonly number[];
+type LineStarts = () => ArrayLike<number>;
 
 const tables = new WeakMap<Document, LineStarts>();
 
@@ -12,8 +12,8 @@ const tables = new WeakMap<Document, LineStarts>();
  * Remember how to find the line starts of `document`. `compute` runs at most once, on the first
  * lookup, so a document nobody asks about pays nothing.
  */
-export function registerLineStarts(document: Document, compute: () => readonly number[]): void {
-  let cached: readonly number[] | undefined;
+export function registerLineStarts(document: Document, compute: () => ArrayLike<number>): void {
+  let cached: ArrayLike<number> | undefined;
   tables.set(document, () => (cached ??= compute()));
 }
 
@@ -29,4 +29,24 @@ export function lineStartAt(document: Document, byte: number): number | undefine
     else high = mid - 1;
   }
   return starts[low];
+}
+
+/**
+ * Line starts gathered into a `Uint32Array` that doubles as it fills: a word per line, not the 8 or more bytes an array of numbers
+ * holds for each. `push` takes ascending byte offsets; `done` gives them trimmed.
+ */
+export function lineStartsCollector(guess = 1024): { push(start: number): void; done(): Uint32Array } {
+  let buffer = new Uint32Array(Math.max(16, guess));
+  let count = 0;
+  return {
+    push(start: number): void {
+      if (count === buffer.length) {
+        const bigger = new Uint32Array(buffer.length * 2);
+        bigger.set(buffer);
+        buffer = bigger;
+      }
+      buffer[count++] = start;
+    },
+    done: () => buffer.slice(0, count),
+  };
 }

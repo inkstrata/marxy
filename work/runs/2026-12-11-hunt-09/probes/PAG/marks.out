@@ -1,0 +1,17 @@
+"Math $x^2$ and $$y$$ end.\n"
+"Note[^1] x.\n\n[^1]: The note.\n"
+"> [!NOTE]\n> Heads up\n"
+    paragraph open "> " 2-20
+"a  \nb\\\nc\n"
+"<http://a.b> and \\*lit\\* and &amp; and [r][ref] and [c]\n\n[ref]: http://x.y\n[c]: http://z\n"
+    link before "<" 0-12
+    link after ">" 0-12
+    link before "[" 39-47
+    link after "][ref]" 39-47
+    link before "[" 52-55
+    link after "]" 52-55
+"~~~py\ncode\n~~~\n\n    indented\n\n***\n\nSetext\n===\n"
+    codeBlock line-before "~~~py" 0-14
+    codeBlock line-after "~~~" 0-14
+    thematicBreak line-before "***" 30-33
+    heading line-after "===" 35-45

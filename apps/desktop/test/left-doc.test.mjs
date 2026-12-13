@@ -6,6 +6,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { fileText, showPanel, skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -198,7 +199,7 @@ test('the outline marks the section the page is in, exactly one row, as it scrol
     const wrong = [];
     for (let i = 0; i <= 12; i++) {
       await page.evaluate((y) => window.scrollTo(0, y), Math.round((H * i) / 12));
-      await page.waitForTimeout(80);
+      await idle(page);
       const s = await page.evaluate(() => {
         const at = [...document.querySelectorAll('.marxy-drawer .marxy-l-row.marxy-l-at')].map((r) => r.dataset.marxyLeftRow);
         const byte = window.__marxyHandle.panes().focused.view.position().byteOffset;
@@ -364,7 +365,7 @@ test('a log: a level row filters the page; the strip of time goes to an entry', 
     await row(page, 'lv:error').click();
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((e) => /Error/.test(e.textContent)));
     await page.click('.marxy-drawer .marxy-l-hist u.marxy-l-e >> nth=0');
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().focused.path()), LOG, 'a bar goes to its entry in the log');
   });
 });
@@ -492,7 +493,7 @@ test('Links: peeking again takes the last peek\'s Escape listener off; one is le
       await page.keyboard.press('p');
       await page.waitForSelector('.marxy-drawer .marxy-l-peek');
     }
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await page.evaluate(() => window.__peekKeys.size), 1, 'one listener for the one peek shown');
     assert.equal(await page.locator('.marxy-drawer .marxy-l-peek').count(), 1);
     await page.keyboard.press('Escape');

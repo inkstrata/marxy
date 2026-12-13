@@ -1,0 +1,23 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/viewers.mjs"
+== reading/the-case-for-ragged-lines.pdf clip 1509 marxy writes 0 chrome? true
+"\r\n\r\n\r\n\r\nAa\r\n\r\nPlaces\r\n\r\nFilter files and folders\r\nby name ▾\r\n26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film ·"
+== documents/harbour-survey-2026.docx clip 2592 marxy writes 0 chrome? true
+"\r\n\r\n\r\n\r\nAa\r\n\r\nPlaces\r\n\r\nFilter files and folders\r\nby name ▾\r\n26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film ·"
+== documents/tide-gauge-upgrade.pptx clip 1603 marxy writes 0 chrome? true
+"\r\n\r\n\r\n\r\nAa\r\n\r\nPlaces\r\n\r\nFilter files and folders\r\nby name ▾\r\n26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film ·"
+== sheets/tide-log-2026.xlsx clip 1787 marxy writes 0 chrome? true
+"\r\n\r\n\r\n\r\nAa\r\n\r\nPlaces\r\n\r\nFilter files and folders\r\nby name ▾\r\n26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film ·"
+== mail/low-water-notice.eml clip 1492 marxy writes 0 chrome? true
+"\r\n\r\n\r\n\r\nAa\r\n\r\nPlaces\r\n\r\nFilter files and folders\r\nby name ▾\r\n26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film ·"
+== site/harbour-notice.html clip 827 marxy writes 0 chrome? false
+"Harbour Notice 41/2026 · issued by the Harbour Office\r\nEntrance channel restrictions, 12 to 16 October\r\nDredging in the approach channel will narrow the navigab"
+shots: page.evaluate: NotAllowedError: Failed to execute 'writeText' on 'Clipboard': Document is not focused.
+    at eval (eval at evaluate (:311:30), <anonymous>:1:27)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at Module.default (D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\SCL\viewers.mjs:7:16)
+    at async main (D:\Dev\marxy-wt\hunt-09\apps\desktop\scripts\shots.mjs:216:5)
+    at async file:///D:/Dev/marxy-wt/hunt-09/apps/desktop/scripts/shots.mjs:239:36
+D:\Dev\marxy-wt\hunt-09\apps\desktop:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @marxy/desktop@0.2.0 shots: `node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/viewers.mjs"`
+Exit status 1

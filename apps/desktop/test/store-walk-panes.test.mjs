@@ -20,15 +20,15 @@
 //   MARXY_WALK_PANES_SEEDS=<n>  seeds 1..n (default 6; it does not read MARXY_WALK_SEEDS: a WebKit seed is slow)
 //   MARXY_WALK_SEED=<n>         the one seed, as in the node layer
 import { after, before } from 'node:test';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 import { drawers, prng } from './support/prng.mjs';
 import { assert, focusPane, skip, test, tickTask, toSource, typeAtLineEnd } from './support/split-same.mjs';
+import { openBrowser } from './support/kit.mjs';
 
 let browser = null;
 // One browser for every seed (a WebKit launch is a good part of a seed's second); a page of its own for each.
 before(async () => {
-  if (!skip) browser = await launchWebkit();
+  if (!skip) browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();

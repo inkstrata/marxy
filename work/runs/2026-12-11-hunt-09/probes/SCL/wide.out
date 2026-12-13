@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/wide.mjs"
+a.csv [{"cut":true,"more":"end","words":"7 more columns →","room":813,"sw":1524,"headCells":14,"maxCells":14}]
+b.csv [{"cut":true,"more":"end","words":"7 more columns →","room":813,"sw":2793,"headCells":14,"maxCells":26}]
+c.md [{"cut":true,"more":"end","words":"9 more columns →","room":780,"sw":2200,"headCells":14,"maxCells":14}]
+d.csv [{"cut":true,"more":"end","words":"23 more columns →","room":813,"sw":3388,"headCells":30,"maxCells":30}]
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0904

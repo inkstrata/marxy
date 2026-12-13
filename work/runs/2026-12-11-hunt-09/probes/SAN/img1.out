@@ -1,0 +1,59 @@
+"a.png"                                  {"kind":"local","path":"C:/docs/sub/a.png"}
+"../a.png"                               {"kind":"local","path":"C:/docs/a.png"}
+"../../a.png"                            {"kind":"outside"}
+"%2e%2e/%2e%2e/a.png"                    {"kind":"outside"}
+"..%5c..%5ca.png"                        {"kind":"outside"}
+"%5C%5Chost%5Cshare%5Ca.png"             {"kind":"local","path":"C:/docs/host/share/a.png"}
+"\\\\host\\share\\a.png"                 {"kind":"remote","host":"host","url":"https://host/share/a.png"}
+"\\host\\share\\a.png"                   {"kind":"local","path":"C:/docs/host/share/a.png"}
+"/a.png"                                 {"kind":"local","path":"C:/docs/a.png"}
+"//host/a.png"                           {"kind":"remote","host":"host","url":"https://host/a.png"}
+"/\\host/a.png"                          {"kind":"remote","host":"host","url":"https://host/a.png"}
+"%2F%2Fhost/a.png"                       {"kind":"local","path":"C:/docs/host/a.png"}
+"C:/Windows/a.png"                       {"kind":"invalid"}
+"%43:/Windows/a.png"                     {"kind":"outside"}
+"C%3A/Windows/a.png"                     {"kind":"outside"}
+"a.png:stream"                           {"kind":"invalid"}
+"a.png::$DATA"                           {"kind":"invalid"}
+"a/..\\..\\..\\a.png"                    {"kind":"outside"}
+".\\..\\..\\a.png"                       {"kind":"outside"}
+"sub/%2e%2e%2f..%2fa.png"                {"kind":"local","path":"C:/docs/a.png"}
+"a.png%00.txt"                           {"kind":"invalid"}
+"a.png\u0000"                            {"kind":"invalid"}
+"..0%afa.png"                         
+"file:///C:/a.png"                       {"kind":"invalid"}
+"a.png?x=../../.."                       {"kind":"local","path":"C:/docs/sub/a.png"}
+"a.png#../.."                            {"kind":"local","path":"C:/docs/sub/a.png"}
+"%2e%2e%2f%2e%2e%2fa.png"                {"kind":"outside"}
+"….//a.png"                              {"kind":"local","path":"C:/docs/sub/…./a.png"}
+"..;/a.png"                              {"kind":"local","path":"C:/docs/sub/..;/a.png"}
+"‥/a.png"                                {"kind":"local","path":"C:/docs/sub/‥/a.png"}
+"／／host／a.png"                           {"kind":"local","path":"C:/docs/sub/／／host／a.png"}
+"．．/．．/a.png"                            {"kind":"local","path":"C:/docs/sub/．．/．．/a.png"}
+"%EF%BC%8E%EF%BC%8E/a.png"               {"kind":"local","path":"C:/docs/sub/．．/a.png"}
+"CON"                                    {"kind":"local","path":"C:/docs/sub/CON"}
+"a.png."                                 {"kind":"local","path":"C:/docs/sub/a.png."}
+"..../a.png"                             {"kind":"local","path":"C:/docs/sub/..../a.png"}
+".. /a.png"                              {"kind":"local","path":"C:/docs/sub/.. /a.png"}
+"... /a.png"                             {"kind":"local","path":"C:/docs/sub/... /a.png"}
+--- links
+"x.md"                           {"target":"C:/docs/sub/x.md"}
+"../x.md"                        {"target":"C:/docs/x.md"}
+"../../x.md"                     {"refused":"That link points outside this repository and was not opened."}
+"..%5Cx.md"                      {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"%5C%5Chost%5Cs%5Cx.md"          {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"..\\..\\x.md"                   {"refused":"That link points outside this repository and was not opened."}
+"x.md:ads"                       {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"//host/s/x.md"                  {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"C:/x.md"                        {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"%2e%2e/%2e%2e/x.md"             {"refused":"That link points outside this repository and was not opened."}
+"a/..//host/s/x.md"              {"target":"C:/docs/sub/host/s/x.md"}
+"a/..//..//host/s/x.md"          {"target":"C:/docs/sub/host/s/x.md"}
+"\\\\host\\s\\x.md"              {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"..%2f..%2fx.md"                 {"refused":"That link points outside this repository and was not opened."}
+"x.md%00"                        {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"..%252f..%252fx.md"             {"target":"C:/docs/sub/..%2f..%2fx.md"}
+"/x.md"                          {"refused":"That link points outside this repository and was not opened."}
+"/%5C%5Chost%5Cs%5Cx.md"         {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+"a%5C..%5C..%5Cx.md"             {"refused":"That link names another machine, a drive or a scheme · nothing was opened."}
+".. /x.md"                       {"target":"C:/docs/sub/.. /x.md"}

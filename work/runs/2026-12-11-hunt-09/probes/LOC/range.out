@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LOC/range.mjs"
+Control+3 row: undefined
+Control+3 after Ln 2, Col 1 · byte 3 | sel=- | 
+Control+1 row: undefined
+Control+1 after Ln 2, Col 1 · byte 3 | sel=- | demo›r.txt¶ReadSource
+      Plain textEvery line is shown as the file writes it, numbered, with nothing joined or left out. Long lines wrap on screen only.1l12l23l34l45l56l6
+      demo›r.txtUTF-8LF18 bytes6 linesl1l2l3l4l5l6Ln 2, Col 1 · byte 3U+006C l
+      
+      
+    

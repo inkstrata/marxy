@@ -1,0 +1,18 @@
+"In the '90s, rock 'n' roll; 'tis, don't, \"Hello,\" she said, (\"quoted\"), [\"x\"], —\"y\", 'single', \"'nested' quote\"\n" 
+   <p>In the ‘90s, rock ‘n’ roll; ‘tis, don’t, “Hello,” she said, (“quoted”), [“x”], —”y”, ‘single’, “’nested’ quote”</p>
+"Line one  \n\"after break\"\n\"after\nsoft\" break\n" 
+   <p>Line one<br /> “after break” “after soft” break</p>
+"![it's \"x\"](a.png \"t's \\\"q\\\"\") and [l](http://a.b \"it's\") and <http://a.b/it's>\n" 
+   <p><img src="a.png" alt="it's &quot;x&quot;" title="t's &quot;q&quot;" /> and <a href="http://a.b/" class="marxy-external" title="it's">l</a> and <a href="http://a.b/it's" class="marxy-external">http://a.b/it's</a></p>
+"# It's \"H\" -- 1\n\n| it's | \"q\" |\n|--|--|\n| \"a\" | 'b' |\n" 
+   <h1 id="its-h----1">It’s “H” – 1</h1> <table> <thead> <tr> <th>it’s</th> <th>“q”</th> </tr> </thead> <tbody> <tr> <td>“a”</td> <td>‘b’</td> </tr> </tbody> </table>
+"Use --help and -- and --- and <-- and --> and a---b and 1--2 and ... and .... and ?... and (c)\n" 
+   <p>Use –help and – and — and &lt;– and –&gt; and a—b and 1–2 and … and …. and ?… and (c)</p>
+"```\n\"keep\" -- 'this' ...\n```\n\n    \"indented\" -- code\n\n`\"inline\" -- 'x'` and <code>\"raw\" -- y</code> and <kbd>\"k\"</kbd>\n" 
+   <pre><code>&quot;keep&quot; -- 'this' ... </code></pre> <pre><code>&quot;indented&quot; -- code </code></pre> <p><code>&quot;inline&quot; -- 'x'</code> and <code>&quot;raw&quot; -- y</code> and <kbd>&quot;k&quot;</kbd></p>
+"\"**a**\" '*b*' \"[c](http://x.y)\" \"`d`\" and `e`'s and \"f\"`g` and `h`\"i\"\n" 
+   <p>“<strong>a</strong>” ‘<em>b</em>’ “<a href="http://x.y/" class="marxy-external">c</a>” “<code>d</code>” and <code>e</code>’s and “f”<code>g</code> and <code>h</code>”i”</p>
+"He said, \"I'm 5'10\" tall.\" And \"she said 'hi'.\" 3\"x5\" card; 12\" pizza.\n" 
+   <p>He said, “I’m 5’10” tall.” And “she said ‘hi’.” 3”x5” card; 12” pizza.</p>
+"\"a\n\n\"b\" c\" d\"\n" 
+   <p>“a</p> <p>“b” c” d”</p>

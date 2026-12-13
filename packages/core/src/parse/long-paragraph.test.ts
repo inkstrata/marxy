@@ -12,18 +12,22 @@ import { boundedGfm } from './bounded-gfm.ts';
 import { parseMarkdown } from './parse.ts';
 import type { Block, Inline } from '../contracts/ast.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
+import { describeGrowth, growth } from '../testing/growth.ts';
 
-const ms = (text: string): number => {
+const once = (text: string): number => {
   const t0 = cpuNow();
   parseMarkdown(text, { file: '/long.md' });
   return cpuNow() - t0;
 };
 
+/** The fastest of three runs, after the caller's warm-up: a pause on a shared runner lands on one run, not all of them. */
+const ms = (text: string): number => Math.min(once(text), once(text), once(text));
+
 /** The same lines as one paragraph and as one paragraph each: the first may cost a few times the second, not n times. */
 function proportionate(name: string, lines: string[]): void {
   const apart = lines.join('\n\n');
   const together = lines.join('\n');
-  ms(apart);
+  once(apart);
   const separate = ms(apart);
   const one = ms(together);
   assert.ok(one < Math.max(separate * 4, 300), `${name}: one paragraph ${one.toFixed(0)} ms, ${lines.length} paragraphs ${separate.toFixed(0)} ms`);
@@ -44,8 +48,14 @@ test('a paragraph of 40,000 struck words', () => proportionate('strikethrough', 
 test('a paragraph of 20,000 closers with no opener', () => proportionate('closers', many(20_000, () => 'a* ')));
 
 test('32,000 `_a` in one run of text', () => {
-  const t = ms('_a'.repeat(32_000));
-  assert.ok(t < Math.max(ms('xa'.repeat(32_000)) * 4, 300), `_a run: ${t.toFixed(0)} ms`);
+  // The shape, not a time: four times the run may take about four times as long (exponent 1; quadratic is 2), measured in
+  // CPU time as the fastest of several runs of each size, and measured again with more runs before it fails, so a pause on a
+  // loaded runner does not fail it while a walk back per `_` does, on every run.
+  const measure = (runs: number) => growth((n) => '_a'.repeat(n), (text) => parseMarkdown(text, { file: '/long.md' }), { small: 8_000, runs });
+  let g = measure(1);
+  if (g.exponent >= 1.5) g = measure(3);
+  if (g.exponent >= 1.5) g = measure(7);
+  assert.ok(g.exponent < 1.5, `${describeGrowth('_a run', g)}; the bound is 1.5`);
 });
 
 const inlineTypes = (blocks: readonly Block[]): string[] => {

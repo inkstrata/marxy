@@ -17,12 +17,18 @@ const N = TREE_MAX_VALUES.toLocaleString('en-GB');
 const headOf = (html: string): string => /<span class="marxy-reading-head">(.*?)<\/span>/.exec(html)![1]!;
 const stopsOf = (html: string): string[] => [...html.matchAll(/<div class="marxy-tree-stop"[^>]*><p><b>(.*?)<\/b>/g)].map((m) => m[1]!);
 
+/** Runs `fn` and holds its CPU time under `ms`; one run over the bound is run again, as a pause on a shared runner (a collection of a big heap) lands on one run, while work that is too slow is over the bound each time. */
 function within<T>(ms: number, what: string, fn: () => T): T {
-  const t = cpuNow();
-  const out = fn();
-  const took = cpuNow() - t;
+  let out: T | undefined;
+  let took = 0;
+  for (let attempt = 0; attempt < 3 && (attempt === 0 || took >= ms); attempt++) {
+    const t = cpuNow();
+    const result = fn();
+    took = cpuNow() - t;
+    if (attempt === 0 || took < ms) out = result;
+  }
   assert.ok(took < ms, `${what}: ${Math.round(took)} ms, the bound is ${ms}`);
-  return out;
+  return out as T;
 }
 
 test('a tree past its budget draws the first values in file order, stops between items and says how many more', () => {

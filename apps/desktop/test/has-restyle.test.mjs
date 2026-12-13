@@ -7,13 +7,13 @@
 // (the Windows WebView), run here on the system Edge when there is one; WebKit never showed it and is held to the same bound.
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { chromium, webkit } from 'playwright';
-import { launchOptions, launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { launchOptions, } from '../../../scripts/playwright-webkit.mjs';
+import { b64, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { openBrowser, } from './support/kit.mjs';
 
 const noWebkit = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1';
-after(() => closeHarness());
 
 /** The slowest median style recalculation one insertion may cost, in ms. 2 MB of prose took 33-50 ms before, 0.1-4 after. */
 const INSERT_MS = 15;
@@ -181,7 +181,7 @@ nodeTest('one span inserted into a paragraph of a long technical Markdown page r
 });
 
 nodeTest('one element inserted beside a 2 MB prose reading restyles in bounded time (WebKit)', { skip: noWebkit && 'Playwright WebKit is not installed here', timeout: 240_000 }, async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     check('WebKit', await insertionCosts(await browser.newPage({ viewport: { width: 1280, height: 900 } })));
   } finally {

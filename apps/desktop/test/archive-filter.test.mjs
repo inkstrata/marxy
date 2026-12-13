@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -44,7 +45,7 @@ async function line(page, mod, text) {
   await page.keyboard.press(`${mod}+KeyK`);
   await page.waitForSelector('#marxy-palette[open]');
   await page.keyboard.type(text);
-  await page.waitForTimeout(250);
+  await idle(page);
 }
 
 /** The survey open, its list drawn with every row and every reading from bytes. */
@@ -52,7 +53,7 @@ async function ready(page) {
   await page.waitForSelector(`${PAGE} .marxy-arow`);
   await page.waitForFunction((s) => document.querySelectorAll(`${s} .marxy-arow`).length > 30, PAGE);
   await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'readArchiveHeads'));
-  await page.waitForTimeout(300);
+  await idle(page);
 }
 
 /** What the plan dims: the titles of its cells that the filter does not keep. */
@@ -79,7 +80,7 @@ test('1. = name:.rs leaves only that entry and its folder, said in the lede and 
     await page.waitForFunction((sel) => document.querySelector(`${sel} .marxy-arow.marxy-cursor .marxy-arch-name`)?.textContent === 'indexer.rs', PAGE);
     // j finds no other entry to walk to.
     await page.keyboard.press('j');
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal(await headOf(page), 'harbour-survey-2026/src/indexer.rs');
     // The Line, asked again, offers every entry back.
     await line(page, mod, '=');
@@ -131,7 +132,7 @@ test('3. = size>100kb leaves the large ones, in the list and in the sheet; the c
     await page.waitForFunction((sel) => document.querySelectorAll(`${sel} .marxy-arow`).length === 5, PAGE);
     assert.deepEqual(await rowNames(page), ['data/', 'gauges.sqlite', 'recordings/', 'bell-buoy.wav', 'ferry-leaving.mp4']);
     assert.equal(await showing(page), `Showing 3 of ${ALL} files, matching “size>100kb”.`);
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.match((await where(page)) ?? '', /bell-buoy\.wav$/, 'the cursor stays where it matched');
     // As a sheet: the same files, under headings that keep their counts.
     await page.click(`${PAGE} .marxy-arch-under .marxy-arch-opt:text-is("a sheet")`);
@@ -155,15 +156,15 @@ test('4. an unreadable term says so in the Line and filters nothing; a filter is
     assert.equal(s.rows.length, 0);
     assert.match(s.notice, /“size>huge” is not a size: write size>100kb, with b, kb, mb or gb\./);
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(200);
+    await idle(page);
     assert.equal(await rowCount(page), before, 'nothing filtered');
     await page.keyboard.press(`${mod}+KeyA`);
     await page.keyboard.type('= colour:red');
-    await page.waitForTimeout(250);
+    await idle(page);
     assert.match((await lineRows(page)).notice, /“colour:” is not a filter/);
     await page.keyboard.press(`${mod}+KeyA`);
     await page.keyboard.type('= tide');
-    await page.waitForTimeout(250);
+    await idle(page);
     assert.equal((await lineRows(page)).rows[0]?.d, `7 of ${ALL} files`);
     await page.keyboard.press('Enter');
     await page.waitForFunction((sel) => document.querySelector(`${sel} .marxy-arch-showing`) !== null, PAGE);

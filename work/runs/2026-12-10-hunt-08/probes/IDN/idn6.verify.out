@@ -1,0 +1,6 @@
+pairs true row before [ 'pg16-upgrade-plan.md', 'a.md', 'b.md', 'c.md', 'd.md', 'e.md' ] shown [ '/r/e.md', '/r/b.md' ]
+menu [
+row after [ 'c.md' ] shown [ '/r/c.md' ]
+pairs false row before [ 'pg16-upgrade-plan.md', 'a.md', 'b.md', 'c.md', 'd.md', 'e.md' ] shown [ '/r/e.md', '/r/b.md' ]
+menu [
+row after [ 'pg16-upgrade-plan.md', 'a.md', 'b.md', 'c.md' ] shown [ '/r/c.md', '/r/b.md' ]

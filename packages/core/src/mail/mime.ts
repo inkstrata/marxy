@@ -3,6 +3,7 @@
 // size are capped, and a cap that cuts says so. Nothing is fetched, run or written. Pure: no DOM, no I/O.
 import { type Budget, budget, figure } from '../util/budget.ts';
 import { pushAll } from '../util/spread.ts';
+import { lfLinesOf } from '../util/text.ts';
 
 /** What one message may cost. Past `messageBytes` the message is not read as one: Source has its text. */
 export const MAIL_LIMITS = {
@@ -201,7 +202,7 @@ function splitHead(bytes: Uint8Array, from: number, to: number): { headEnd: numb
 
 function parseHeaders(text: string, capped: string[]): MailHeader[] {
   const out: MailHeader[] = [];
-  const lines = text.split(/\r?\n/);
+  const lines = lfLinesOf(text);
   let current: string | null = null;
   // Set by a header past the limit, not by reaching it: a part of exactly the limit lost nothing.
   let over = false;

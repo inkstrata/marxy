@@ -2,20 +2,13 @@
 // byte for byte, for every edit, from a freshly drawn page and down a chain of splices, whole or half set in the
 // pending holder; and the splice is taken for most edits that leave the footnote numbers alone.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { makeChain } from '../../../packages/core/src/parse/testing/footnote-chains.ts';
-import { closeHarness, harnessBase } from './support/two-pane.mjs';
-import { after } from 'node:test';
+import { harnessBase } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 300_000 }, fn);
-after(() => closeHarness());
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
 // Run in the page. `mode`: 'fresh' splices each state into the whole render of the state before; 'chain' keeps
@@ -92,7 +85,7 @@ async function run({ chains, core, mode, seed0 }) {
 for (const mode of ['fresh', 'chain']) {
   test(`random footnoted documents and edits (${mode}): the spliced page is the whole render`, async () => {
     const chains = Array.from({ length: Number(process.env.FN_SEEDS ?? 120) }, (_, i) => ({ ...makeChain(i + 1, 8), seed: i + 1 }));
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage();
       await page.goto(`${await harnessBase()}app.html`);
@@ -114,7 +107,7 @@ test('a note kept in the cut takes the id its heading has now', async () => {
   const note = '[^a]: The note.\n\n    # Foo\n\n    More of the note.\n';
   const without = `${filler}\n\nRef[^a].\n\n${note}\nAfter.\n\n${filler}\n`;
   const withHeading = `${filler}\n\nRef[^a].\n\n# Foo\n\n${note}\nAfter.\n\n${filler}\n`;
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     await page.goto(`${await harnessBase()}app.html`);

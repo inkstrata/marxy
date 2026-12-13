@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/leg14.verify.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/outv14"
+LEG-01 [{"p":"/demo/v/ctl.md","title":"Ostrich ledger","h":["Ostrich ledger","Quokka section"]},{"p":"/demo/v/be16.md","title":"be16.md","h":[]},{"p":"/demo/v/lat1.md","title":"Caf� r�sum� vellum","h":["Caf� r�sum� vellum","D�j� heading"]}]
+LEG-05 raw head decode [118,254,255,"��\u0000#\u0000 \u0000O\u0000s\u0000t\u0000r\u0000i\u0000c\u0000h\u0000 \u0000l"]
+LEG-04 be16 "no palette"
+LEG-04 lat1 "no palette"
+LEG-02 orig 60 35,32,67,97,102,233,32,114,233,115,117,109 exported 65 35,32,67,97,102,195,169,32,114,195,169,115
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\LEG\outv14

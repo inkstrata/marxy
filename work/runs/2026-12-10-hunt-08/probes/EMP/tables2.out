@@ -1,0 +1,14 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/tables.mjs"
+csv "\n": (none) | h=195 empty=false 
+csv "\r\n": (none) | h=195 empty=false 
+csv "\r": (none) | h=195 empty=false 
+csv " ": How this is shown | h=203.609375 empty=false 
+csv "\n\n":   | h=255 empty=false 
+csv "﻿\n": (none) | h=195 empty=false 
+tsv "\n": (none) | h=195 empty=false 
+tsv "\r\n": (none) | h=195 empty=false 
+tsv "\r": (none) | h=195 empty=false 
+tsv " ": How this is shown | h=203.609375 empty=false 
+tsv "\n\n":   | h=255 empty=false 
+tsv "﻿\n": (none) | h=195 empty=false 
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0621

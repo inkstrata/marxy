@@ -4,12 +4,11 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const demo = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo');
 const MAIL = '/r/mail/low-water-notice.eml';
@@ -28,7 +27,7 @@ for (const [name, path, viewer] of [['a mail message', MAIL, 'mail'], ['an HTML 
       await page.evaluate((p) => window.__marxyHandle.open(p), path);
       await page.waitForSelector(`[data-marxy-viewer="${viewer}"] iframe.marxy-sandbox`);
       await page.waitForFunction(() => (document.querySelector('iframe.marxy-sandbox')?.contentDocument?.body?.children.length ?? 0) > 0);
-      await page.waitForTimeout(500);
+      await elapsed(page, 500);
       // A press on a link (heard by the app's own box over it) and a chord are quiet too. A press on the frame's bare body is
       // the engine's own and is logged whatever the app does, so it is not asserted.
       const link = page.frameLocator('iframe.marxy-sandbox').locator('a').first();
@@ -38,7 +37,7 @@ for (const [name, path, viewer] of [['a mail message', MAIL, 'mail'], ['an HTML 
         if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       }
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(300);
+      await elapsed(page, 300);
       const refused = logged.filter((l) => /blocked script|sandboxed/i.test(l));
       assert.deepEqual(refused, [], `console said: ${logged.join(' | ')}`);
     });

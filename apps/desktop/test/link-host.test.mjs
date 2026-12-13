@@ -5,14 +5,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -53,7 +49,7 @@ async function boot(page, files, argv) {
 test('link destination label appears on focus only', async () => {
   const docPath = '/corpus/29-hidden-characters.md';
   const files = { [docPath]: b64(join(corpusDir, '29-hidden-characters.md')) };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, files, [docPath]);
@@ -78,7 +74,7 @@ test('link destination label appears on focus only', async () => {
 test('gate aesthetics chrome-at-rest: destination labels are not visible without focus', async () => {
   const docPath = '/corpus/29-hidden-characters.md';
   const files = { [docPath]: b64(join(corpusDir, '29-hidden-characters.md')) };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, files, [docPath]);

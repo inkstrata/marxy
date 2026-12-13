@@ -1,0 +1,11 @@
+import { jsonLines } from '../../../../../apps/desktop/src/export/model.ts';
+import { csvOf as viewCsv } from '../../../../../packages/core/src/viewer/tables.ts';
+import { csvOf as copyCsv } from '../../../../../packages/core/src/operations/copy-table.ts';
+console.log('dup header:', JSON.stringify(jsonLines([['a','a','b'],['1','2','3']])));
+console.log('empty header:', JSON.stringify(jsonLines([['','','x'],['1','2','3']])));
+console.log('long row:', JSON.stringify(jsonLines([['a','b'],['1','2','3','4']])));
+console.log('proto:', JSON.stringify(jsonLines([['__proto__','b'],['1','2']])));
+console.log('copy csv lead space:', JSON.stringify(copyCsv([[' a','b '],['x','y']])));
+console.log('view csv lead space:', JSON.stringify(viewCsv(null,[[' a','b ']])));
+console.log('empty one-col row:', JSON.stringify(copyCsv([[''],['x']])), JSON.stringify(viewCsv(null,[[''],['x']])));
+console.log('lone cr/lf cell', JSON.stringify(copyCsv([['a\rb','c\nd']])));

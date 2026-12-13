@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/ANC/anc01.verify.mjs"
+start [ '6-7:beta one:on beta', '10-11:gamma:on gamma' ]
+move result {"applied":true,"start":0}
+text # B||beta one|beta two||# A||alpha one||# C||gamma|
+after move [ '6-7::on beta', '10-11:gamma:on gamma' ]
+after undo [ '6-7:beta one:on beta', '10-11:gamma:on gamma' ]
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0652

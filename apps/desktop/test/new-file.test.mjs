@@ -3,17 +3,11 @@
 // one new file, never over one that is there, and never to the original. The real app, its palette and the shipped skeleton and
 // CSS, as test/sidebar.test.mjs boots them (the sidebar's rows come from the palette).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) => `${word} runs long enough to wrap across several lines of the column, so the page has real paragraphs. `;
 const A_TEXT = `# Alpha\n\n${para('Alpha').repeat(3)}\n\n- [ ] a task\n`;
@@ -25,7 +19,7 @@ const files = {
 const entries = Object.keys(files).map((path) => ({ path, root: '/r', title: files[path].match(/^# (.*)$/m)[1], headings: [], mtimeMs: 1, size: files[path].length, kind: 'markdown' }));
 
 async function withPage(fn, { width = 1470, height = 900, open = ['/r/a.md'], data = {}, links = {}, symlinks = {} } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height } });
     const base = await harnessBase();

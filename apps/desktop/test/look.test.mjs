@@ -6,6 +6,7 @@ import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { fileText, skip, withFrame } from './support/frame.mjs';
 import { LOOKS } from '../../../packages/theme/src/looks.ts';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -35,7 +36,7 @@ const blur = (page) => page.evaluate(() => document.activeElement instanceof HTM
 
 test('no look.toml: the theme paints the page as it always has, and nothing is painted on the panes', async () => {
   await withFrame({ files: FILES, open: ['/r/plans/plan.md'] }, async (page) => {
-    await page.waitForTimeout(400);
+    await idle(page);
     const w = await worn(page);
     assert.equal(w.look, null);
     assert.equal(w.root, null);
@@ -137,7 +138,7 @@ test('on one page each fenced part wears its own language, and it is the pane\'s
 
 test('a opens the look at hand; a look chosen there paints the page; + makes the text larger and is written; Use the theme gives the page back', async () => {
   await withFrame({ files: FILES, open: ['/r/plans/plan.md'] }, async (page) => {
-    await page.waitForTimeout(300);
+    await idle(page);
     await blur(page);
     await page.keyboard.press('a');
     await page.waitForSelector('dialog.marxy-look-pop[open]');
@@ -174,7 +175,7 @@ test('looks off gives config.toml back as it is now: its size and measure, and t
     await page.waitForFunction(() => document.documentElement.getAttribute('data-marxy-variant') === 'dark', null, { timeout: 2000 });
     await page.evaluate(async () => (await import('/src/look/store.ts')).turnLooksOff());
     await page.waitForFunction(() => !document.querySelector('[data-marxy-pane="0"]').hasAttribute('data-marxy-look'));
-    await page.waitForTimeout(100);
+    await idle(page);
     assert.equal(await rootTok('--marxy-size-body'), '26px');
     assert.equal(await rootTok('--marxy-measure-chars'), '70');
     assert.equal((await worn(page)).variant, 'light', 'the variant config.toml says now, not the one worn when the look came on');
@@ -226,7 +227,7 @@ test('the look at hand says why the pane looks as it does for the look just chos
     await page.waitForSelector('dialog.marxy-look-pop[open]');
     await page.locator('.marxy-look-pop-look', { hasText: 'Slate' }).click();
     await lookIs(page, 'slate');
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.match(await page.locator('.marxy-look-pop-why li').first().innerText(), /^Slate/);
   });
 });

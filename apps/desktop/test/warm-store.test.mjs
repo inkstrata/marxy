@@ -1,12 +1,7 @@
-// Coming back to a tab. A store the reader leaves clean stays open, warm, with its watch and its history: returning
-// reads and parses nothing; a file that changed or went while no pane showed it is checked on return; a fourth other
-// document evicts the oldest; a closed tab's store goes. Booted on the shipped skeleton over the memory shell with the
-// stale-write guard emulated (test/support/split-same.mjs).
-import { after } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
-import { assert, files, liveWatches, outside, readsOf, test, withPanes } from './support/split-same.mjs';
 
-after(() => closeHarness());
+import { assert, files, liveWatches, outside, readsOf, test, withPanes } from './support/split-same.mjs';
+import { elapsed } from './support/kit.mjs';
+
 
 const extra = { '/r/D.md': '# Delta\n\nDelta text.\n', '/r/E.md': '# Echo\n\nEcho text.\n' };
 const go = async (page, path) => {
@@ -95,7 +90,7 @@ test('a document with unsaved edits is not kept: leaving it asks, and it stays',
       await store.apply({ range: { file: '/r/A.md', start: 0, end: 7 }, replacement: '# Zulu\n', label: 'edit' });
       void window.__marxyHandle.panes().panes[0].content.open('/r/B.md');
     });
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[0].path()), '/r/A.md');
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().stores.warm().length), 0);
   }, { extra });

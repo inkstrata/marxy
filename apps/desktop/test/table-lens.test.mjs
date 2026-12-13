@@ -6,17 +6,12 @@
 // exactly the raw field, and a copy of the whole table guards each formula. The stats follow an external change. The last
 // test opens a CSV of 50 MB and records when its first rows are drawn and how long a sort and the stats hold the window.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
-after(() => closeHarness());
 
 const fixture = (name) => readFileSync(new URL(`../../../fixtures/corpus/${name}`, import.meta.url), 'utf8');
 const RESULTS = fixture('37-results.csv');
@@ -43,7 +38,7 @@ const files = {
 };
 
 async function withPage(fn, { width = 1280, height = 800 } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height } });
     page.on('pageerror', (e) => console.log(`# pageerror: ${e.message}`));
@@ -157,7 +152,7 @@ test('the header row stays put while the rows scroll under it, and Esc returns t
     const headTop = () => page.$eval('.marxy-table-lens-grid thead th[data-col="0"]', (th) => th.getBoundingClientRect().top);
     const top0 = await headTop();
     await page.$eval('.marxy-table-lens-scroll', (s) => { s.scrollTop = 4000; });
-    await page.waitForTimeout(120);
+    await idle(page);
     assert.equal(await headTop(), top0, 'the header did not move');
     const firstShown = await page.$eval('.marxy-table-lens-grid tbody tr[data-record]', (tr) => Number(tr.dataset.record));
     assert.ok(firstShown > 100, `rows from ${firstShown} are drawn after the scroll: the grid draws what is on screen`);
@@ -552,14 +547,14 @@ test("past the scroller's height limit, a change in the pane's height keeps the 
       return Number(tr.dataset.record);
     });
     await page.$eval('.marxy-table-lens-scroll', (s) => { s.scrollTop = 8_000_000; });
-    await page.waitForTimeout(150);
+    await idle(page);
     const before = await topRow();
     assert.ok(before > 300_000, `scrolled into the middle (row ${before})`);
     await page.setViewportSize({ width: 1280, height: 1200 });
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.equal(await topRow(), before, 'taller: the same row is at the top');
     await page.setViewportSize({ width: 1280, height: 600 });
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.equal(await topRow(), before, 'shorter: the same row is at the top');
   }));
 
@@ -582,7 +577,7 @@ test(`a CSV of ${process.env.MARXY_CSV_MB ?? 50} MB: its first rows are drawn be
     }, mb);
     await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('source'));
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.mode === 'source', null, { timeout: 120_000 });
-    await page.waitForTimeout(500);
+    await idle(page);
     /** Runs `fn` in the page with a 4 ms heartbeat: how often the main thread came back, and the longest it was held. */
     const timing = await page.evaluate(async () => {
       const { buildAppContext } = await import('/src/selection/bind.ts');

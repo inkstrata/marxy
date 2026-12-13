@@ -6,15 +6,11 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
 import { chordMatches } from '../src/palette/commands.ts';
 import { navigationCommands } from '../src/commands/navigation.ts';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -75,7 +71,7 @@ const settle = (page, path) => page.waitForFunction((p) => window.__h.currentPat
 async function toSource(page, mod) {
   await page.keyboard.press(`${mod}+KeyE`);
   await page.waitForFunction(() => document.body.dataset.marxyMode === 'source' && document.querySelector('#marxy-source .cm-content'), null, { timeout: 8000 });
-  await page.waitForTimeout(400);
+  await idle(page);
 }
 
 async function openViaPalette(page, mod, query) {
@@ -85,11 +81,11 @@ async function openViaPalette(page, mod, query) {
 }
 
 test('Mod+E opens Source at the reading position and Mod+E in the editor returns to Rendered', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/repo/long.md');
     await page.evaluate(() => window.scrollTo(0, 3000));
-    await page.waitForTimeout(300);
+    await idle(page);
     const before = await page.evaluate(() => window.__h.sourceHarness().byteOffset);
     assert.ok(before > 0);
     await toSource(page, mod);
@@ -106,13 +102,13 @@ test('Mod+E opens Source at the reading position and Mod+E in the editor returns
 });
 
 test('after following a relative link, Mod+[ and Alt+ArrowLeft return to the first document', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/repo/a.md');
     for (const chord of [`${mod}+[`, 'Alt+ArrowLeft']) {
       await page.locator('#doc a[href="./b.md"]').click();
       await settle(page, '/repo/b.md');
-      await page.waitForTimeout(300);
+      await idle(page);
       await page.keyboard.press(chord);
       await settle(page, '/repo/a.md');
       assert.equal(await current(page), '/repo/a.md', chord);
@@ -123,23 +119,23 @@ test('after following a relative link, Mod+[ and Alt+ArrowLeft return to the fir
 });
 
 test('Alt+ArrowLeft with the caret in Source mode does not navigate', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/repo/a.md');
     await page.locator('#doc a[href="./b.md"]').click();
     await settle(page, '/repo/b.md');
-    await page.waitForTimeout(300);
+    await idle(page);
     await toSource(page, mod);
     await page.locator('#marxy-source .cm-content').click();
     await page.keyboard.press('Alt+ArrowLeft');
     await page.keyboard.press(`${mod}+[`);
-    await page.waitForTimeout(500);
+    await idle(page);
     assert.equal(await current(page), '/repo/b.md');
     assert.equal(await mode(page), 'source');
     // Source still showing but focus off the editor: still the editor's keys, not history.
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press('Alt+ArrowLeft');
-    await page.waitForTimeout(1200);
+    await idle(page);
     assert.equal(await current(page), '/repo/b.md');
     assert.equal(await mode(page), 'source');
   } finally {
@@ -148,14 +144,14 @@ test('Alt+ArrowLeft with the caret in Source mode does not navigate', async () =
 });
 
 test('Mod+[ and Mod+] move through the session history after two palette opens', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/repo/a.md');
     await openViaPalette(page, mod, 'bravo');
     await settle(page, '/repo/b.md');
     await openViaPalette(page, mod, 'charlie');
     await settle(page, '/repo/c.md');
-    await page.waitForTimeout(300);
+    await idle(page);
     await page.keyboard.press(`${mod}+[`);
     await settle(page, '/repo/b.md');
     await page.keyboard.press(`${mod}+]`);
@@ -171,7 +167,7 @@ test('Mod+[ and Mod+] move through the session history after two palette opens',
 });
 
 test('> in the palette lists Switch between Read and Source, Back and Forward with their keys', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/repo/a.md');
     await page.keyboard.press(`${mod}+KeyP`);
@@ -189,7 +185,7 @@ test('> in the palette lists Switch between Read and Source, Back and Forward wi
 });
 
 test('reopening the palette with > prefilled still lists Back and Forward with their keys', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/repo/a.md');
     const titles = () => page.$$eval('#marxy-palette .marxy-palette-row', (els) =>
@@ -211,12 +207,12 @@ test('reopening the palette with > prefilled still lists Back and Forward with t
 });
 
 test('Alt+ArrowLeft typed in the palette input neither navigates nor is preventDefaulted', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, '/repo/a.md');
     await openViaPalette(page, mod, 'bravo');
     await settle(page, '/repo/b.md');
-    await page.waitForTimeout(300);
+    await idle(page);
     await page.keyboard.press(`${mod}+KeyP`);
     await page.evaluate(() => {
       window.__prevented = [];
@@ -224,7 +220,7 @@ test('Alt+ArrowLeft typed in the palette input neither navigates nor is preventD
     });
     await page.keyboard.type('xy');
     await page.keyboard.press('Alt+ArrowLeft');
-    await page.waitForTimeout(500);
+    await idle(page);
     assert.equal(await current(page), '/repo/b.md');
     const seen = await page.evaluate(() => window.__prevented.find((k) => k[0] === 'ArrowLeft'));
     assert.deepEqual(seen, ['ArrowLeft', false]);

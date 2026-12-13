@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Node } from '@marxy/core';
 import { cmDocText } from '../source/buffer-commit.ts';
-import { HISTORY_DEPTH, astOf as parsedAs, conflictCopyPath, openDocumentStore, type DocumentSnapshot, type StoreIo, type Transition } from './store.ts';
+import { HISTORY_BYTES, HISTORY_DEPTH, pushedHistory, astOf as parsedAs, conflictCopyPath, openDocumentStore, type DocumentSnapshot, type StoreIo, type Transition } from './store.ts';
 import { importSpecs } from '../../../../scripts/lib/imports.mjs';
 
 const enc = new TextEncoder();
@@ -679,6 +679,30 @@ test('history is bounded and a push after undo drops the redo branch', async () 
   assert.equal(store.snapshot().canRedo, false);
 });
 
+test('history under the byte cap lets the oldest entries go and says so; the newest always stays', () => {
+  const edit = (n: number, label: string) => ({ range: range(0, 0), before: new Uint8Array(n), after: new Uint8Array(0), label });
+  let h = pushedHistory([], edit(60, 'a'), 100);
+  assert.deepEqual([h.past.length, h.trimmed], [1, false]);
+  h = pushedHistory(h.past, edit(30, 'b'), 100);
+  assert.deepEqual([h.past.length, h.trimmed], [2, false]);
+  h = pushedHistory(h.past, edit(30, 'c'), 100);
+  assert.deepEqual([h.past.map((e) => e.label), h.trimmed], [['b', 'c'], true], 'a (60) went: 120 > 100');
+  h = pushedHistory(h.past, edit(500, 'big'), 100);
+  assert.deepEqual(h.past.map((e) => e.label), ['big'], 'one entry over the cap is still kept');
+});
+
+test('undoing back to the oldest kept change of a trimmed history ends with historyTrimmed set', async () => {
+  const store = openDocumentStore(recordingIo(), PATH, enc.encode('0\n'));
+  const big = 'x'.repeat(HISTORY_BYTES / 4);
+  for (let i = 0; i < 4; i++) await store.apply({ range: range(0, store.snapshot().buffer.bytes.length - 1), replacement: big + i, label: 'n' });
+  assert.equal(store.snapshot().historyTrimmed, true);
+  let undone = 0;
+  while (await store.undo()) undone++;
+  assert.ok(undone >= 1 && undone < 4, `undone ${undone}`);
+  assert.equal(store.snapshot().canUndo, false);
+  assert.equal(store.snapshot().historyTrimmed, true);
+});
+
 test('commitSource text must use the file line separators: LF text on a mixed-ending file rewrites endings', async () => {
   // Pinned: the editor sets lineSeparator from buffer.eol, so cmDocText's separators come back.
   const original = enc.encode('a\r\nb\nc\r\nd\n');
@@ -1207,4 +1231,27 @@ test('scale: the snapshot carries the record of its bytes, made once per version
   assert.equal(before.bytes, 4, 'a held snapshot keeps the record of its own version');
   await store.rename('/repo/m.md');
   assert.equal(store.snapshot().scale.bytes, after.bytes);
+});
+
+test('undo and redo put back the exact bytes after a delete that joined two stray bytes into one character', async () => {
+  const original = new Uint8Array([0x61, 0xc3, 0x78, 0xa9, 0x62, 0x0a]);
+  const store = openDocumentStore(recordingIo(), '/repo/odd.txt', original);
+  const at = (start: number, end: number) => ({ file: '/repo/odd.txt', start, end });
+  await store.apply({ range: at(6, 6), replacement: 'Q', label: 'older' });
+  const afterOlder = Uint8Array.from(store.snapshot().buffer.bytes);
+  // Deleting the x leaves C3 A9: one character, so the delete's own range now ends inside it when undone.
+  await store.apply({ range: at(2, 3), replacement: '', label: 'delete x' });
+  const fused = Uint8Array.from(store.snapshot().buffer.bytes);
+  assert.deepEqual([...fused], [0x61, 0xc3, 0xa9, 0x62, 0x0a, 0x51]);
+  assert.equal(await store.undo(), true);
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...afterOlder]);
+  assert.equal(await store.redo(), true);
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...fused]);
+  assert.equal(await store.undo(), true);
+  assert.equal(await store.undo(), true, 'the older edit is not stuck behind it');
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...original]);
+  assert.equal(await store.redo(), true);
+  assert.equal(await store.redo(), true);
+  assert.deepEqual([...store.snapshot().buffer.bytes], [...fused]);
+  assert.equal(store.snapshot().buffer.text, dec.decode(fused));
 });

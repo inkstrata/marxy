@@ -4,12 +4,11 @@
 // not modal, so the page's own chords stay the page's. The memory shell's save dialog answers with what the test queued.
 // Playwright WebKit.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { fileText, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PLAN = '/r/plan.md';
 const TEXT = '# The plan\n\nFirst we *read* the file, then we write it out.\n\n## Steps\n\n- One\n- Two\n';
@@ -166,7 +165,7 @@ test('Print to a PDF keeps its print rules until the system says the print is ov
     await page.waitForFunction(() => window.__printCalls === 1);
     const worn = (p) => p.evaluate(() => ({ attr: 'marxyPrint' in document.documentElement.dataset, sheets: document.adoptedStyleSheets.length - window.__sheets, pane: !!document.querySelector('[data-marxy-print-pane]') }));
     assert.deepEqual(await worn(page), { attr: true, sheets: 1, pane: true });
-    await page.waitForTimeout(2000);
+    await elapsed(page, 2000);
     assert.deepEqual(await worn(page), { attr: true, sheets: 1, pane: true }, 'still worn 2 s after print() returned');
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     assert.deepEqual(await worn(page), { attr: false, sheets: 0, pane: false });

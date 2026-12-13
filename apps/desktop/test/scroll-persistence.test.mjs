@@ -1,17 +1,13 @@
 // Scrolling in Rendered records the reading position without a flush: WebKit fires the
 // viewport scroll at the Document, so the listener has to be there.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -58,12 +54,12 @@ const stored = (page) =>
   });
 
 test('scrolling records the position and writes it after the debounce, with no quit or document switch', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page);
     await page.evaluate(() => window.scrollTo(0, 4000));
-    await page.waitForTimeout(1200);
+    await elapsed(page, 1200);
     const offset = await page.evaluate(() => window.__h.sourceHarness().byteOffset);
     assert.ok(offset > 0);
     const text = await stored(page);
@@ -74,7 +70,7 @@ test('scrolling records the position and writes it after the debounce, with no q
 });
 
 test('a burst of scroll events in one frame is sampled once', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page);
@@ -98,14 +94,14 @@ test('a burst of scroll events in one frame is sampled once', async () => {
 });
 
 test('pagehide flushes the pending position at once', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page);
     await page.evaluate(() => window.scrollTo(0, 5000));
-    await page.waitForTimeout(100);
+    await idle(page);
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
-    await page.waitForTimeout(100);
+    await idle(page);
     const offset = await page.evaluate(() => window.__h.sourceHarness().byteOffset);
     const text = await stored(page);
     assert.ok(offset > 0 && text?.match(new RegExp(`"byteOffset":\\s*${offset}\\b`)), `positions.json: ${text?.slice(0, 300)}`);
@@ -115,7 +111,7 @@ test('pagehide flushes the pending position at once', async () => {
 });
 
 test('quitting right after a scroll, before the debounce has written, keeps the place', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page);
@@ -154,7 +150,7 @@ async function appPage(browser) {
 }
 
 test('a second startApp in one page leaves none of the first instance\'s persistence, store or watches running', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await appPage(browser);
     const seen = await page.evaluate(async ({ b64, theme }) => {
@@ -237,7 +233,7 @@ test('a second startApp in one page leaves none of the first instance\'s persist
 });
 
 test('an open after the first lands on its `at`, not on the stored place: only the launch restores (firstOpen)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await appPage(browser);
     const text = longMd.toString('utf8');

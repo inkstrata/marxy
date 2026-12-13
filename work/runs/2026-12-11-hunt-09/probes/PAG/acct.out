@@ -1,0 +1,22 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/acct.mjs"
+== plain {
+ "a": [],
+ "n": []
+}
+== rich {
+ "a": [
+  "JSON · 1 key at the topKeys are in the order the file writes them. Folding changes only the view; Source has the file as written."
+ ],
+ "n": []
+}
+== html {
+ "a": [],
+ "n": [
+  "Note 2 images from e.test were not loaded. Dismiss",
+  "",
+  "Note",
+  "2 images from e.test were not loaded.",
+  "Dismiss",
+  "Dismiss"
+ ]
+}

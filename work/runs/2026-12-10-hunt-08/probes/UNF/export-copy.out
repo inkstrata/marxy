@@ -1,0 +1,2 @@
+typed: Copied x: 15 bytes (NOTYPE=0 -> expected 21 with 6 typed chars)
+not typed: Copied x: 15 bytes

@@ -153,7 +153,7 @@ test('the sliced jobs give the loop back through the scheduler, not a zero timer
   const files = [
     'commands/compare.ts',
     'commands/log.ts',
-    'kinds/table-lens.ts',
+    'kinds/table-lens/model.ts',
     'kinds/transcript-view.ts',
     'left/doc-model.ts',
     'left/panels/transforms.ts',

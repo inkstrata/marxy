@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/zero.mjs"
+sheets/tide-log-2026.xlsx {"iframes":0,"len":1000,"sample":["formulas","merged","ranges","October"]} find formulas -> 0 of 0
+mail/low-water-notice.eml {"iframes":1,"len":750,"sample":["Office","office","harbour","example"]} find Office -> 0 of 0
+site/harbour-notice.html {"iframes":1,"len":232,"sample":["harbour","example"]} find harbour -> 0 of 0
+data/gauges.sqlite {"iframes":0,"len":917,"sample":["columns","CREATE","statement","INTEGER"]} find columns -> 0 of 0
+archives/vendor-drop.zip {"iframes":0,"len":2435,"sample":["scale","thing","unpacks","largest"]} find scale -> 0 of 0
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0903

@@ -195,6 +195,7 @@ foot of the rail.
 
 | Part | File | Does |
 | --- | --- | --- |
+| Session | `look/session.ts` | the state under the Studio: the looks as found (Compare's before), the dials' live changes and their commit 250 ms after the last move, the first change that turns the looks on from the theme's own look, the look the dials change by the page's rules, and Revert; it draws nothing |
 | Shelf | `shelf.ts` | every look as a row drawn in itself, dark then light, the reader's own first; hover or arrows preview, click or Enter chooses |
 | Tone | `tab-tone.ts` | tone pad (warmth by lightness), ink contrast dial, accent hue strip; the pad refuses tones where no ink reaches 7:1 |
 | Colours | `tab-colours.ts` | each pinned role as swatch, hex field and measured contrast; setting a colour pins it |
@@ -278,8 +279,8 @@ attaches it (`startTypeset`) to the rendered article.
   it set) whenever it set any; a later pass only when a set paragraph changed height; a caller
   that is throwing the page away calls `destroy({ discard: true })`, which reverts nothing (the view does, when a
   document is replaced or closed). The view answers a later pass that set paragraphs with the grid pass over the
-  blocks holding them, and patches its block list from the first of them: those entries are read again and the
-  ones below are moved by what they moved, so the cost follows what changed, not the length of the page.
+  blocks holding them; no block list is patched or built for it, since the reader's place is read from the page's
+  geometry table (`docs/architecture.md`), so the cost follows what changed, not the length of the page.
   Blocks that changed height apart from one another (a highlight batch over hundreds of code blocks) are one grid
   pass, not one per block: every padding is undone, then every height and top read, then every padding written, so it
   lays the page out a handful of times however many blocks changed (31 ms for 400 such blocks at 250 KB, where a pass

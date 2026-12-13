@@ -2,23 +2,18 @@
 // opens where the block was, over exactly its bytes; leaving folds the text back as one undo step. Booted on the
 // shipped skeleton over the memory shell (test/support/two-pane.mjs), so a second pane is the real one.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { DISK_CHANGED_EDITS_KEPT } from '../src/notices/disk.ts';
 import { BLOCK_EDIT_CAP, PUT_BACK_PASSES, putTextBack, rebaseRange } from '../src/commands/block-edit.ts';
 import { openDocumentStore } from '../src/document/store.ts';
 import { blockEditRange, createBuffer, parseMarkdown, textOf } from '../../../packages/core/src/index.ts';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 90_000 }, fn);
-after(() => closeHarness());
 
 const corpus = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'corpus');
 const read = (name) => readFileSync(join(corpus, name), 'utf8');
@@ -49,7 +44,7 @@ function assertOnlyInside(before, after, range) {
 }
 
 async function withPage(files, open, fn, viewport = { width: 1100, height: 900 }) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport });
     await bootTwoPanes(page, { files, open });
@@ -226,7 +221,7 @@ for (const where of ['below', 'above']) {
         return false;
       });
       assert.ok(found, 'a place with paragraphs above and below the reading line');
-      await page.waitForTimeout(400);
+      await idle(page);
       const held = await reading(page);
       assert.ok(held.scrollTop > 500, 'scrolled well into the document');
       const at = await paragraphOnScreen(page, where);
@@ -252,7 +247,7 @@ for (const where of ['below', 'above']) {
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => document.querySelector('.marxy-block-editor') === null);
       await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.settled());
-      await page.waitForTimeout(300);
+      await idle(page);
       const now = await reading(page);
       // Below the edit the reading line's block is the same block; above it the same block, moved by the bytes typed.
       const moved = where === 'above' ? Buffer.byteLength(typed) : 0;
@@ -312,7 +307,7 @@ test('leaving the editor keeps the reader put when the reading line sits in the 
       return null;
     });
     assert.ok(margin, 'a heading and a paragraph with a margin between them, and a paragraph above');
-    await page.waitForTimeout(400);
+    await idle(page);
     const held = await reading(page);
     assert.equal(held.byteOffset, margin.byte, 'the paragraph after the margin is the reading block');
     assert.ok(held.top - margin.line >= 3, `the reading line is in the margin (${held.top - margin.line}px above the block)`);
@@ -329,7 +324,7 @@ test('leaving the editor keeps the reader put when the reading line sits in the 
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('.marxy-block-editor') === null);
     await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.settled());
-    await page.waitForTimeout(300);
+    await idle(page);
     const now = await reading(page);
     assert.equal(now.byteOffset, held.byteOffset + typed.length, 'the same block is on the reading line');
     assert.ok(Math.abs(now.top - held.top) <= 1, `the block moved ${now.top - held.top}px over the whole edit`);

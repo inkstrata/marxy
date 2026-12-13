@@ -351,7 +351,15 @@ export async function watchDocument(
         return;
       }
       const places = views().map((view) => [view, view.position()] as const);
-      for (const [view, place] of places) await deps.open(effect.path, followPath(place, effect.path).byteOffset, view);
+      for (const [view, place] of places) {
+        await deps.open(effect.path, followPath(place, effect.path).byteOffset, view);
+        // Typing arrived while the new path was read, so the open stopped before replacing anything (open.ts): this view still shows
+        // the store, now unsaved. It follows the rename under the new name with the typing, as it does when the typing came first.
+        if (!closed && views().includes(view) && hasUnsavedChanges()) {
+          await retarget(effect.path);
+          return;
+        }
+      }
       return;
     }
     if (await followAppend(path, events, start)) return;

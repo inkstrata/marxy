@@ -395,6 +395,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       if (i < 0 || i >= node.length) continue;
       range.setStart(node, i);
       range.setEnd(node, i + 1);
+      // scale: two candidate offsets
       const rect = range.getClientRects()[0];
       if (rect !== undefined) return rect.top;
     }
@@ -451,6 +452,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       // A head held at the scroller's top (the pane head, sticky and opaque) hides the page under the first
       // probes: they go on below it, or every probe can land on it and nothing is held.
       if (hit !== null && !article.contains(hit) && !hit.contains(article)) {
+        // scale: READING_PROBES: four fixed probes
         const below = hit.getBoundingClientRect().bottom;
         if (below > y) {
           cover = Math.max(cover, below - viewTop(root));
@@ -490,6 +492,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     const top = root.scrollTop;
     if (top <= 0) return null;
     let most = 0;
+    // scale: the batch's rewritten paragraphs, reads only, so one layout
     for (const p of rewrites) most += p.getBoundingClientRect().height;
     if (root.scrollHeight - root.clientHeight - top >= most) return null;
     const style = article.style;
@@ -626,6 +629,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     resetChanged(changes?.takeRecords() ?? []);
     const candidates = paragraphs.map(candidate).filter((x): x is Candidate => x !== null);
     // Read in the native layout the candidates were just measured in: no layout of its own.
+    // scale: the batch's candidates, reads only, so one layout
     const heights = new Map(candidates.map(({ p }) => [p, p.getBoundingClientRect().height]));
     const plans: Plan[] = [];
     for (const c of candidates) {
@@ -657,6 +661,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     // nothing is written: the paragraph's line start, from its candidate's box, and the element's style.
     const styles = new Map<Element, string>();
     if (hanging === 'left') {
+      // scale: each plan's own paragraph subtree, walked once, as this batch is set
       for (const { p, right, width } of plans) for (const el of [p, ...p.querySelectorAll('*')]) styles.set(el, advanceStyle(el, right - width));
     }
     const styleOf = (el: Element): string => styles.get(el) ?? advanceStyle(el, 0);
@@ -705,6 +710,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   const canMoveLines = (r: MutationRecord): boolean => {
     if (r.type !== 'childList' || r.removedNodes.length > 0) return true;
     for (const n of r.addedNodes) {
+      // scale: reads only, no write between them, so one style pass; stops at the first node that shows
       if (n.nodeType !== Node.ELEMENT_NODE || getComputedStyle(n as Element).display !== 'none') return true;
     }
     return false;
@@ -747,9 +753,11 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     const far: HTMLElement[] = [];
     for (const p of touched) {
       // `scrollWidth` is whole pixels: only a one-pixel overhang needs the exact glyph walk.
+      // scale: the touched paragraphs of a pass, reads only, so one layout
       const over = linesOf(p) === breaksIn(p) + 1 ? p.scrollWidth - p.clientWidth : Infinity;
       const fits = over <= 0 || (over <= 1 && overflow(p, contentBox(p).right) <= 0.5);
       if (fits) continue;
+      // scale: the touched paragraphs of a pass, reads only, so one layout
       const rect = p.getBoundingClientRect();
       (rect.bottom > -window.innerHeight && rect.top < horizon ? near : far).push(p);
     }
@@ -851,6 +859,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       for (let j = i; j < blocks.length && box === undefined; j++) {
         box = boxes.get(j);
         if (box !== undefined) break;
+        // scale: reads only, no write between them (one layout), and each block is read once: its box is kept in `boxes`
         const r = blocks[j]!.getBoundingClientRect();
         if (r.width > 0 || r.height > 0) box = r;
         hidden.push(j);
@@ -1059,6 +1068,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     // With the kill switch on, a page whose background has finished is left as it is: a step queued here would un-set it.
     const bg = background;
     if (bg === null || bg.mine !== generation || killed()) return;
+    // scale: each root's own subtree, walked once as it is adopted: the work of adopting it
     const found = roots.flatMap((root) => [...(root.matches(CANDIDATES) ? [root] : []), ...root.querySelectorAll<HTMLElement>(CANDIDATES)]);
     if (found.length > 0) lastAdopt = performance.now();
     enqueue(found);

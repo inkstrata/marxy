@@ -3,7 +3,7 @@
 // here: the other files here that name this one, looked for when the panel is shown and kept only by the window's `rev`.
 // The cursor walks the places and the page follows; `o` goes where a link leads, `p` peeks at it without going.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { fragmentId, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import { headingForFragment, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
 import type { PlacedLink } from '../doc-model.ts';
 import { linksOfPane, pointingHere, type Inbound } from '../doc-links.ts';
 import { byteOfLine, copyText, emptyFor, goByte, lineStarts, subjectOf } from '../doc-shared.ts';
@@ -52,7 +52,7 @@ async function openAt(ctx: Ctx, path: string, line: number | undefined, beside: 
   if (!pane || !store) return;
   let byte = 0;
   if (line !== undefined) byte = byteOfLine(lineStarts(store.snapshot().buffer), line);
-  else if (anchor && store.parsed()) byte = headingStartsById(store.snapshot().ast).get(fragmentId(anchor)) ?? 0;
+  else if (anchor && store.parsed()) byte = (headingForFragment(headingStartsById(store.snapshot().ast), anchor)?.start ?? 0);
   await goByte(handle, path, byte, false);
 }
 
@@ -287,7 +287,7 @@ const panel: PanelDef<LinksState> = {
       body.append(sec(`Within this file · ${self.length}`, ''));
       if (anchors.size === 0) body.append(row({ nm: all.some((x) => x.place === 'self') ? 'None of these has those words' : 'No links to headings in this file.', cls: 'dim' }));
       for (const [w, xs] of anchors) {
-        const at = starts.get(fragmentId(xs[0]!.anchor ?? ''));
+        const at = headingForFragment(starts, xs[0]!.anchor ?? '')?.start;
         const ok = at !== undefined;
         body.append(row({ k: `a:${w}`, nm: h('span', 'marxy-l-mono', mk(w)), as: ok ? '' : 'no such heading', red: !ok, n: xs.length, title: ok ? 'Goes to its heading' : 'No heading in this file has that name', what: w, go: 'go', run: () => {
           if (!ok) {

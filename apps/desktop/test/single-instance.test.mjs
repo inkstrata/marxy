@@ -1,18 +1,14 @@
 // Single-instance routing: second launch, Finder open, and Dock drop share one open path.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { createServer as createViteServer } from 'vite';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const desktopRoot = join(repoRoot, 'apps', 'desktop');
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const firstPath = '/docs/first.md';
@@ -113,7 +109,7 @@ const earlyPath = '/docs/early.md';
 const earlyBody = '# early open\n';
 
 test('a Finder open that arrives before the listener exists is not lost', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${baseUrl}app.html`);
@@ -168,7 +164,7 @@ test('a Finder open that arrives before the listener exists is not lost', async 
         const handle = await startApp(shell, { argv: [firstPath] });
         await handle.ready;
         const waitForHeading = async (text) => {
-          for (let i = 0; i < 300; i++) {
+          for (let i = 0; i < 3000; i++) {
             const h = document.querySelector('#doc h1')?.textContent?.trim() ?? '';
             if (h === text) return h;
             await new Promise((r) => setTimeout(r, 10));
@@ -186,7 +182,7 @@ test('a Finder open that arrives before the listener exists is not lost', async 
 });
 
 test('second launch, Finder open, and Dock drop replace the open document', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await page.goto(`${baseUrl}app.html`);
@@ -245,7 +241,7 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
         const handle = await startApp(shell, { argv: [firstPath] });
         await handle.ready;
         const waitForHeading = async (text) => {
-          for (let i = 0; i < 300; i++) {
+          for (let i = 0; i < 3000; i++) {
             const h = document.querySelector('#doc h1')?.textContent?.trim() ?? '';
             if (h === text) return h;
             await new Promise((r) => setTimeout(r, 10));
@@ -259,9 +255,9 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
         const afterFinder = await waitForHeading('second doc');
         simulateOpenedUrl(`file://${secondPath}`);
         const afterDock = await waitForHeading('second doc');
-        // Opens run one at a time, so a reopen of the file already on screen is queued
-        // behind the one before it rather than raced against it: wait for each route's read.
-        for (let i = 0; i < 300 && reads.filter((p) => p === secondPath).length < 3; i++) {
+        // A route for the file already on screen, settled and clean, takes no read of its own (document/open.ts), so how
+        // many reads the three routes make depends on timing: at least one, and every route must land (the headings above).
+        for (let i = 0; i < 3000 && reads.filter((p) => p === secondPath).length < 1; i++) {
           await new Promise((r) => setTimeout(r, 10));
         }
         return {
@@ -279,7 +275,7 @@ test('second launch, Finder open, and Dock drop replace the open document', asyn
     assert.equal(result.afterFinder, 'second doc');
     assert.equal(result.afterDock, 'second doc');
     assert.deepEqual(result.reads.filter((p) => p === firstPath).length, 1);
-    assert.ok(result.reads.filter((p) => p === secondPath).length >= 3);
+    assert.ok(result.reads.filter((p) => p === secondPath).length >= 1, JSON.stringify(result.reads));
   } finally {
     await browser.close();
   }

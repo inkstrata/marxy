@@ -1,0 +1,3 @@
+import * as t from '../../../../../packages/core/src/viewer/tables.ts';
+const show = (v, code) => { const r = t.sheetValue({ v: { k: 'real', v }, x: 0 }, [code]); console.log(JSON.stringify(code).padEnd(30), String(v).padEnd(11), '->', JSON.stringify(r.text), r.applied ? 'applied' : '(unapplied)'); };
+for (const [v, c] of [[123456789, '000\\-00\\-0000'], [123456789, '000-00-0000'], [12345, '00000'], [123456789, '00000\\-0000'], [1234567, '#,##0,'], [1234567, '#,##0,"K"'], [1234567890, '#,##0,,'], [1234567, '0.0,,'], [1234567, '0.00,,"M"'], [1200000, '0.0,,"M"'], [0, '0;-0;"-"'], [0, '_(* #,##0_);_(* (#,##0);_(* "-"_);_(@_)'], [0, '#,##0;-#,##0;'], [0, '#,##0;-#,##0;;@']]) show(v, c);

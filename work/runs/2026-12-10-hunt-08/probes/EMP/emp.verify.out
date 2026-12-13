@@ -1,0 +1,25 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/emp.verify.mjs"
+== EMP-01 cards
+a.pem [] => no "not text" | pg16-upgrade-plan.md v-a.pem Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 6 files of bytes ▾ demo /demo 93 ▸ archives/ 8 ▸ cache/ 1 ▸ data/ 11 ▸ documents/ 4 ▸ 
+b.pem [10] => no "not text" | pg16-upgrade-plan.md v-a.pem v-b.pem Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 9 pictures · 5 sound and film · 7 containers · 6 fonts · 7 files of bytes ▾ demo /demo 93 ▸ archives/ 8 ▸ cache/ 1 ▸ data/ 11 ▸ documen
+c.svg [239,187,191] => no "not text" | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg Aa Places by name ▾ 26 prose · 5 code · 18 data · 1 log · 2 patches · 8 text · 1 page · 10 pictures · 5 sound and film · 7 containers · 6 fonts · 7 files of bytes ▾ demo /demo 93 ▸ archives/ 8 ▸ cache/ 1 ▸ data/ 11 
+== EMP-02 metadata
+one.csv => "1 bytes" present   | Metadata v-one.csv Data Read so because its name ends .csv. Shown at Read X-ray Source READ AS Bytes is always last As found: Data shown now ▸ Read it another way 13 Bytes always there THE FILE as stored Size 1 bytes · 1 line · 0 words Bytes UTF-8, no byte order mark Line ends LF, and a final newlin
+zero.json =>    | e
+zero.xml =>  "does not read as" present  | Metadata v-zero.xml Data It does not read as XML: at line 1, expected an element. Set as written. Shown at Read X-ray Source HOW THIS IS SHOWN the app’s words, not the file’s Nothing in the file was changed. The line named above is where reading stopped; Source shows it with the rest. READ AS Bytes 
+== EMP-04/05 whitespace-only pages
+csv {"h":195,"t":"","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv Aa Places by name ▾ 26 prose · 5 code · 22 data · 1 log · 2 patches · 8 text · 1 page · 10 pictures · 5 sound and
+tsv {"h":195,"t":"","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv Aa demo › v-ws.tsv Read Source
+md {"h":165,"t":"","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md Aa Places by name ▾ 27 prose · 5 code · 23 data · 1 log · 2 patches · 8 text · 1 page · 10 pictu
+log {"h":195,"t":"","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md v-ws.log Aa demo › v-ws.log Read Source
+ts {"h":195,"t":"","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md v-ws.log v-ws.ts Aa Places by name ▾ 27 prose · 6 code · 23 data · 2 logs · 2 patches · 8 text ·
+html {"h":0,"t":"","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md v-ws.log v-ws.ts v-ws.html Aa demo › v-ws.html Read Source A web page, in a sandbox. Its code, i
+eml {"h":0,"t":"","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md v-ws.log v-ws.ts v-ws.html v-ws.eml Aa Places by name ▾ 28 prose · 7 code · 23 data · 2 logs · 2
+json {"h":234,"t":"JSON that Marxy cannot draw as a tree: at line 2, expected a value. Shown line b","empty":false} | pg16-upgrade-plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md v-ws.log v-ws.ts v-ws.html v-ws.eml v-ws.json Aa demo › v-ws.json Read Source JSON that Marxy ca
+xml {"h":234,"t":"XML that Marxy cannot draw as a tree: at line 2, expected an element. Shown line","empty":false} | pg16-upgrade- plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md v-ws.log v-ws.ts v-ws.html v-ws.eml v-ws.json v-ws.xml 1 Aa Places by name ▾ 28 prose · 7 code 
+ipynb {"h":234,"t":"A notebook Marxy cannot read: at line 2, expected a value. Shown line by line, a","empty":false} | pg16-upgrade- plan.md v-a.pem v-b.pem v-c.svg v-one.csv v-zero.json v-zero.xml v-ws.csv v-ws.tsv v-ws.md v-ws.log v-ws.ts v-ws.html v-ws.eml v-ws.json v-ws.xml v-ws.ipynb 2 Aa demo › v-ws.ipynb Read S
+zero md {"h":195,"t":"","empty":true}
+== EMP-03 copy as on empty file
+clipboard writes [] notices ["Copied as Markdown, 0 B"]
+clipboard writes [] notices ["Copied as Markdown, 0 B","Copied as Quote with source, 47 B"]
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0628

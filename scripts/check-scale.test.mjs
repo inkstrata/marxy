@@ -53,6 +53,8 @@ test('a split into every line is found; a split with a limit is not', () => {
   assert.deepEqual(rules("const lines = text.split('\\n');"), ['line-split']);
   assert.deepEqual(rules('const lines = text.split(/\\r?\\n/);'), ['line-split']);
   assert.deepEqual(rules("const first = text.split('\\n', 1)[0];"), []);
+  assert.deepEqual(rules('const lines = linesOf(text);'), ['line-split']);
+  assert.deepEqual(rules('const lines = lfLinesOf(text);'), ['line-split']);
   assert.deepEqual(rules("const parts = path.split('/');"), []);
 });
 

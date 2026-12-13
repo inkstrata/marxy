@@ -2,12 +2,11 @@
 // a pane without resizing it, which a strip fixed to the window did not hear. In Read the bar is the spine
 // (frame/spine.ts); Shape as the scrollbar (proposal `minimap`) draws only in Source, so the two never stand side by side.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const long = (title) => `# ${title}\n\n${Array.from({ length: 80 }, (_, i) => `## Part ${i}\n\nA paragraph of words for part ${i}.\n`).join('\n')}`;
 const FILES = { '/r/A.md': long('A'), '/r/B.md': long('B') };
@@ -35,7 +34,7 @@ for (const [open, width] of [[['/r/A.md'], 1024], [['/r/A.md'], 1440], [['/r/A.m
     await withFrame({ files: FILES, open, viewport: { width, height: 800 } }, async (page, { mod }) => {
       await shownSpines(page, open.length);
       // Past the minimap's own settling (120 ms), which drew a strip in Read before.
-      await page.waitForTimeout(400);
+      await elapsed(page, 400);
       assert.equal(await strips(page), 0, 'no minimap in Read');
       const zero = open.map(() => 0);
       assert.deepEqual(await offsets(page), zero, 'at launch');
@@ -47,7 +46,7 @@ for (const [open, width] of [[['/r/A.md'], 1024], [['/r/A.md'], 1440], [['/r/A.m
       ]) {
         await act();
         // Past the frame's eased move (0.28 s) and the spine's redraw.
-        await page.waitForTimeout(600);
+        await elapsed(page, 600);
         assert.deepEqual(await offsets(page), zero, what);
       }
     });
@@ -87,7 +86,7 @@ test('a burst of scroll events asks for one animation frame from the minimap in 
     await page.evaluate(() => window.__marxyHandle.toggleMode());
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-mmap')].filter((s) => !s.hidden).length === 1);
     // Past the strip's own settling after the mode change, so only the burst is counted.
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     const frames = await page.evaluate(async () => {
       let n = 0;
       const raf = window.requestAnimationFrame.bind(window);
@@ -97,7 +96,7 @@ test('a burst of scroll events asks for one animation frame from the minimap in 
       };
       const scroller = document.querySelector('[data-marxy-mmap]');
       for (let i = 0; i < 50; i++) scroller.dispatchEvent(new Event('scroll'));
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       window.requestAnimationFrame = raf;
       return n;
     });
@@ -108,7 +107,7 @@ test('a burst of scroll events asks for one animation frame from the minimap in 
 test('a page that fits the window does not scroll: the tab row is not added to the window\'s height', async () => {
   await withFrame({ files: { '/r/short.md': '# Short\n\nOne line.\n' }, open: ['/r/short.md'], viewport: { width: 1200, height: 700 } }, async (page) => {
     await page.waitForSelector('.marxy-article h1');
-    await page.waitForTimeout(300);
+    await elapsed(page, 300);
     const { tall, tabs } = await page.evaluate(() => ({
       tall: document.documentElement.scrollHeight - window.innerHeight,
       tabs: document.querySelector('.marxy-tabbar')?.getBoundingClientRect().height ?? 0,

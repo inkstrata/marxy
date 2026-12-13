@@ -5,17 +5,12 @@
 // The last test opens a 10 MB diff and records the time to first text (commitment 5). WebKit, over the shipped skeleton
 // and the memory shell, as log.test.mjs runs.
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { bootTwoPanes, closeHarness, harnessBase, routeSkeleton } from './support/two-pane.mjs';
-import { openBrowser, recordTiming } from './support/kit.mjs';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes, harnessBase, routeSkeleton } from './support/two-pane.mjs';
+import { openBrowser, recordTiming, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
-after(() => closeHarness());
 
 const fixture = readFileSync(new URL('../../../fixtures/corpus/36-change.diff', import.meta.url), 'utf8');
 const fixtureLines = fixture.replace(/\n$/, '').split('\n');

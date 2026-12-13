@@ -1,0 +1,10 @@
+RESULT {"third":["--- /d/renamed.md","+++ /d/renamed.md"],"first":["--- /d/a.md","+++ /d/a.md"],"second":["--- /d/a.md","+++ /d/a.md"],"path":"/d/renamed.md","err":null}
+✔ rename (2643.1322ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3175.901

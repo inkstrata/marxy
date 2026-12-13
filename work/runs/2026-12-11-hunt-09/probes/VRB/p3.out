@@ -1,0 +1,26 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p3.mjs"
+row-head-rm [node:tableCell@0-4] d
+  in : "| h | i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n"
+  out: "| i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n" steps=1
+  undo ok=true
+row-head-down [node:tableCell@0-4] Alt+ArrowDown
+  in : "| h | i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n"
+  out: "| i || h \n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n" steps=1
+  undo ok=true
+row-body1-up [node:tableCell@4-9] Alt+ArrowUp
+  in : "| h | i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n"
+  out: "| i || h \n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n" steps=1
+  undo ok=true
+row-body2-rm [node:tableRow@20-29] d
+  in : "| h | i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n"
+  out: "| h | i |\n|---|---|\n| 3 | 4 |\n\ntail\n" steps=1
+  undo ok=true
+row-body1-rm [node:tableCell@4-9] d
+  in : "| h | i |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n"
+  out: "| h \n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\ntail\n" steps=1
+  undo ok=true
+row-only-body-rm [node:tableRow@12-17] d
+  in : "| h |\n|---|\n| 1 |\n"
+  out: "| h |\n" steps=1
+  undo ok=true
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0839

@@ -1,0 +1,66 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/TRF/sel.verify.mjs"
+25 → 20 characters
+×
+Smart punctuation
+Before
+25 characters
+say("a" -- b);
+x = "q"...
+After
+20 characters
+say(“a”—b);
+x = “q”…
+Open as new document
+Add another step
+ApplyCtrl+Enter
+Copy resultEnter
+-- Smart punctuation 
+Transform the selection
+25 → 20 characters
+×
+Smart punctuation
+Before
+25 characters
+say("a" -- b);
+x = "q"...
+After
+20 characters
+say(“a”—b);
+x = “q”…
+Open as new document
+Add another step
+ApplyCtrl+Enter
+Copy resultEnter
+25 → 25 characters
+×
+UPPERCASE
+Before
+25 characters
+say("a" -- b);
+x = "q"...
+After
+25 characters
+SAY("A" -- B);
+X = "Q"...
+Open as new document
+Add another step
+ApplyCtrl+Enter
+Copy resultEnter
+-- Uppercase 
+Transform the selection
+25 → 25 characters
+×
+UPPERCASE
+Before
+25 characters
+say("a" -- b);
+x = "q"...
+After
+25 characters
+SAY("A" -- B);
+X = "Q"...
+Open as new document
+Add another step
+ApplyCtrl+Enter
+Copy resultEnter
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0903

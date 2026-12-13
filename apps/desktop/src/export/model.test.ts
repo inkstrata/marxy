@@ -77,6 +77,9 @@ test('linesBytes: bare CR, LF and CRLF endings count as the cursor counts them, 
 test('JSON Lines: one record a row, the header\'s keys, a short row filled with empty strings', () => {
   assert.equal(jsonLines([['service', 'p95'], ['indexer', '120'], ['watcher']]), '{"service":"indexer","p95":"120"}\n{"service":"watcher","p95":""}\n');
   assert.equal(jsonLines([['a']]), '');
+  assert.equal(jsonLines([['k', 'v', 'k'], ['1', '2', '3']]), '{"k":"1","v":"2","k (2)":"3"}\n');
+  assert.equal(jsonLines([['a'], ['1', '2', '3']]), '{"a":"1","column 2":"2","column 3":"3"}\n');
+  assert.equal(jsonLines([['a', ''], ['1', '2']]), '{"a":"1","column 2":"2"}\n');
 });
 
 test('pointedPaths: relative links and bare paths, never a URL', () => {

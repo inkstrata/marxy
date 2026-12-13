@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/UNF/narrow-decline.mjs"
+SPLIT {"n":2,"w":1440,"unfolded":[true,false],"notices":[]}
+NARROW {"n":2,"w":620,"unfolded":[false,false],"notices":["Needs you x.txt has changes that are not saved. Save and close Close without saving Dismiss"]}
+BUTTONS ["Save and close","Close without saving","Dismiss"]
+DECLINED {"n":2,"w":620,"unfolded":[false,false],"notices":[]}
+SAVED {"n":1,"w":620,"unfolded":[false],"notices":[]} dirty false
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0643

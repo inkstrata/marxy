@@ -7,6 +7,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -72,7 +73,7 @@ test('Mod+E takes a code file from Read to Source with the caret at the reading 
     await page.evaluate(() => {
       document.scrollingElement.scrollTop = 2000;
     });
-    await page.waitForTimeout(300);
+    await idle(page);
     // The line Read shows at the reading line, 40 % down the window, read from where its text lies.
     const readLine = await page.evaluate(() => {
       const code = window.__marxyHandle.panes().focused.host.querySelector('pre code');
@@ -135,11 +136,11 @@ test('a [[kind]] rule that says read = true wins over a code file put in Source,
   await withFrame({ files, config, open: ['/r/src/main.rs'] }, async (page) => {
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.host.querySelector('pre code'));
     // Past the launch's late reads (positions.json, readings.json): still Read.
-    await page.waitForTimeout(800);
+    await idle(page);
     assert.equal(await mode(page), 'rendered');
     await open(page, '/r/src/lib.rs');
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/r/src/lib.rs' && window.__marxyHandle.panes().focused.host.querySelector('pre code'));
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.equal(await mode(page), 'rendered');
   });
 });
@@ -293,7 +294,7 @@ test('Mod+E in Markdown inside a long fence goes to the fence, as it always did:
       const pre = window.__marxyHandle.panes().focused.host.querySelector('pre');
       document.scrollingElement.scrollTop += pre.getBoundingClientRect().top + 1200 - innerHeight * 0.4;
     });
-    await page.waitForTimeout(300);
+    await idle(page);
     await page.keyboard.press(`${mod}+KeyE`);
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.mode === 'source' && document.activeElement?.closest('.cm-content'));
     const line = await page.evaluate(async () => {

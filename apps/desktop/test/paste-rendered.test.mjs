@@ -2,17 +2,11 @@
 // untouched and Save As is the first write. Not bound in Source, the find field or the palette. A concealed item
 // is refused before any read. WebKit, the real app over the memory shell, real keys (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const A = '/r/A.md';
 const B = '/r/B.md';
@@ -23,7 +17,7 @@ const CONCEALED = 'org.nspasteboard.ConcealedType';
 const TRANSIENT = 'org.nspasteboard.TransientType';
 
 async function withApp(open, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 800 } });
     await bootTwoPanes(page, { files: FILES, open, guard: true });

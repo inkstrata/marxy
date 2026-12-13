@@ -5,18 +5,12 @@
 // the memory shell (test/support/two-pane.mjs), as test/log.test.mjs runs. The state a race would leave is built by hand
 // so the test does not depend on timing.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
 import { keptLines } from '../src/kinds/log-filter.ts';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const stamp = (i) => `2026-10-12T09:${String(Math.floor(i / 60) % 60).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}.000Z`;
 /** 900 lines: a 1,500-character INFO line every 150 lines, a ZWSP in a WARN line and an ESC in an INFO line, a WARN every 100. */
@@ -29,7 +23,7 @@ const lines = Array.from({ length: 900 }, (_, i) => {
 const text = `${lines.join('\n')}\n`;
 
 async function withLog(fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await bootTwoPanes(page, { files: { '/r/a.log': text }, open: ['/r/a.log'] });
@@ -150,7 +144,7 @@ test('Mod+A Mod+C of a filtered log with a long line and a marker in each piece 
       sel.addRange(range);
       document.dispatchEvent(new Event('selectionchange'));
     });
-    await page.waitForTimeout(80);
+    await elapsed(page, 80);
     await page.keyboard.press(`${key}+KeyC`);
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
     const copied = await page.evaluate(() => {

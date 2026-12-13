@@ -1,12 +1,11 @@
 // The window in WebKit: one row of tabs for the window with the panes as views onto it, the
 // pane head as an address (crumbs with sibling menus, the heading chain under the reading line), and the spine.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { marksOf, pathsShown, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (n) => `Paragraph ${n} of the section, with words enough to wrap across the measure of a reading column at least twice over.`;
 const section = (title, level, n) => [`${'#'.repeat(level)} ${title}`, '', ...Array.from({ length: n }, (_, i) => [para(i), '']).flat()];
@@ -219,7 +218,7 @@ test('the spine marks the hits of find opened from the Line with a pattern, as f
     await page.keyboard.press('Slash');
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('/Paragraph [57] of/');
-    await page.waitForTimeout(250);
+    await elapsed(page, 250);
     await page.keyboard.press('Enter');
     await page.waitForSelector('.marxy-find-input');
     // Paragraph 5 in Scope, In, Out, Dates and Rollback; paragraph 7 in Dates and Rollback.
@@ -245,6 +244,53 @@ test('a long page\'s spine has a tick for every heading, in order, down to its f
     await page.waitForFunction(() => document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick').length === 1500, null, { timeout: 60_000 });
     const tops = await page.$$eval('[data-marxy-pane="0"] .marxy-spine-tick', (ts) => ts.map((t) => parseFloat(t.style.top)));
     assert.ok(tops.every((t, i) => i === 0 || t >= tops[i - 1]), 'the ticks run in order down the spine');
-    assert.ok(tops.at(-1) > 95, `the last part sits at the spine's foot (${tops.at(-1)} %)`);
+    const diag = await page.evaluate(() => {
+      const a = document.querySelector('[data-marxy-pane="0"] .marxy-article');
+      const last = [...a.children].filter((c) => c.hasAttribute('data-marxy-e')).at(-1);
+      return JSON.stringify({ kids: a.children.length, lastEnd: last?.getAttribute('data-marxy-e'), sh: document.documentElement.scrollHeight, tops: [0, 10, 100, 700, 1400, 1499].map((i) => document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')[i]?.style.top) });
+    });
+    assert.ok(tops.at(-1) > 95, `the last part sits at the spine's foot (${tops.at(-1)} %) ${diag}`);
+  });
+});
+
+test('the spine places its ticks by the page\'s geometry table: a block list left behind by the mount moves none, and a block that grows moves those below it', async () => {
+  const many = Array.from({ length: 300 }, (_, i) => section(`Part ${i}`, 2, 4).join('\n')).join('\n');
+  await withFrame({ files: { '/w/long.md': many }, open: ['/w/long.md'] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
+    await page.waitForFunction(() => document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick').length === 300, null, { timeout: 60_000 });
+    // The whole block list the view keeps beside the table now holds only the page's first blocks, as a list built
+    // before the mount finished would: a spine that read it put every later heading at the foot of the last of them.
+    await page.evaluate(() => {
+      const open = window.__marxyHandle.panes().panes[0].view.document();
+      const stale = open.blocks.slice(0, 20);
+      Object.defineProperty(open, 'blocks', { configurable: true, get: () => stale, set() {} });
+    });
+    // Each tick against its heading's real place down the page, in percent of the spine: the worst few.
+    await page.evaluate(() => {
+      window.__spineOff = () => {
+        const scroller = window.__marxyHandle.panes().panes[0].view.scroller;
+        const top = scroller === document.documentElement ? 0 : scroller.getBoundingClientRect().top;
+        const heads = [...document.querySelectorAll('[data-marxy-pane="0"] .marxy-article > h2')];
+        const ticks = [...document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')];
+        if (heads.length !== ticks.length) return [`${ticks.length} ticks for ${heads.length} headings`];
+        const height = scroller.scrollHeight;
+        return heads
+          .map((h, i) => ({ i, want: ((h.getBoundingClientRect().top - top + scroller.scrollTop) / height) * 100, got: parseFloat(ticks[i].style.top) }))
+          .filter((t) => Math.abs(t.want - t.got) > 0.5)
+          .slice(0, 4)
+          .map((t) => `heading ${t.i}: tick at ${t.got.toFixed(3)} %, page at ${t.want.toFixed(3)} %`);
+      };
+    });
+    // A heading near the top grows: the page under every tick below it moves, and the spine is drawn again.
+    const tick4 = () => page.evaluate(() => parseFloat(document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')[4].style.top));
+    const before = await tick4();
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-marxy-pane="0"] .marxy-article > h2')[3].style.paddingTop = '2000px';
+    });
+    // Drawn again once the table heard of the change; a spine that read the old list never moves the tick below it.
+    await page.waitForFunction((was) => parseFloat(document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')[4].style.top) > was + 1, before, { timeout: 20_000 })
+      .catch(async () => assert.fail(`the tick below the heading that grew stayed at ${await tick4()} %, was ${before} %: ${JSON.stringify(await page.evaluate(() => window.__spineOff()))}`));
+    await page.waitForFunction(() => window.__spineOff().length === 0, null, { timeout: 5_000 }).catch(() => {});
+    assert.deepEqual(await page.evaluate(() => window.__spineOff()), [], 'every tick sits where its heading is on the page');
   });
 });

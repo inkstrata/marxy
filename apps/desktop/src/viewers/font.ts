@@ -5,7 +5,7 @@
 // lifted into a font of its own in memory, since the webview draws only a collection's first face. When the webview will
 // not draw a face, the page says so and its tables are the facts (a tier, said in grey). Source is the hex view.
 import { accountElement } from '../frame/account.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import {
   FONT_BYTES_MAX,
   GRID_MAX,
@@ -38,7 +38,7 @@ import {
   type FontFacts,
   type GlyphFacts,
 } from '@marxy/core/src/viewer/font.ts';
-import { extensionOf, magicOf, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+import { magicOf, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { el, factRow } from '../frame/dom.ts';

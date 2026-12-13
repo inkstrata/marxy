@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { after, test as nodeTest } from 'node:test';
 import { webkit } from 'playwright';
 import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { holdMount } from './support/kit.mjs';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 
 const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
@@ -40,18 +41,7 @@ async function withPage(fn) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     // The mount appends a long page in a few frames now; it waits while its article reads as hidden, so the page is
     // held part-mounted, on screen, until `window.__holdMount` is cleared. Blocks asked for (a find landing) still come.
-    await page.addInitScript(() => {
-      window.__holdMount = true;
-      document.addEventListener('DOMContentLoaded', () => {
-        const doc = document.getElementById('doc');
-        if (!doc) return;
-        Object.defineProperty(doc, 'hidden', {
-          configurable: true,
-          get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
-          set(v) { this.toggleAttribute('hidden', Boolean(v)); },
-        });
-      });
-    });
+    await holdMount(page);
     await bootTwoPanes(page, { files, open: ['/r/long.md'] });
     const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
     await fn(page, mod);
@@ -220,18 +210,7 @@ async function findWhileMounting(text, fn) {
   const browser = await launchWebkit();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.addInitScript(() => {
-      window.__holdMount = true;
-      document.addEventListener('DOMContentLoaded', () => {
-        const doc = document.getElementById('doc');
-        if (!doc) return;
-        Object.defineProperty(doc, 'hidden', {
-          configurable: true,
-          get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
-          set(v) { this.toggleAttribute('hidden', Boolean(v)); },
-        });
-      });
-    });
+    await holdMount(page);
     await bootTwoPanes(page, { files: { '/r/medium.md': text }, open: ['/r/medium.md'] });
     const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
     assert.ok(await stillMounting(page), 'the page is still mounting when find opens');

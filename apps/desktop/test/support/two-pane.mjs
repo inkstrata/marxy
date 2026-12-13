@@ -98,7 +98,8 @@ export async function bootTwoPanes(page, { files, open, guard = false, full = fa
   // unbundled, and WebKit keeps only the first 250 entries, so a module fetched late under load fell off it.
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10_000));
   await page.goto(`${base}app.html`, { timeout: 120_000 });
-  await page.waitForFunction(() => typeof window.marxyApp?.start === 'function');
+  // The first page a cold dev server serves is transformed module by module: on a hosted runner that outlasts the default 30 s.
+  await page.waitForFunction(() => typeof window.marxyApp?.start === 'function', null, { timeout: 120_000 });
   const encoded = Object.fromEntries(Object.entries(files).map(([path, text]) => [path, b64(text)]));
   return page.evaluate(
     async ({ files, open, guard, full, sparse }) => {

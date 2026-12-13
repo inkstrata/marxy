@@ -46,6 +46,10 @@ check sees: a scan of the whole text per match, recursion as deep as the input).
    limits do, and never fails the page.
 6. **A feature that takes a whole document is measured at size.** It gets a growth case (below) or a probe at 1 MB and
    4 MB with the big-file generator, and its pull request says what the numbers were.
+   Undo history and the line diff are capped this way: history keeps at most 100 entries and 16 MB of their bytes
+   (the oldest go first, the newest always stays), and when undo reaches the oldest kept change in a trimmed history a
+   note says earlier changes were let go. A line diff gives up (null) past 50,000 lines or 20 million characters, and past
+   its work budget or 2 seconds the rest is reported as one coarse replace with `exact` false.
 
 ## The checks
 

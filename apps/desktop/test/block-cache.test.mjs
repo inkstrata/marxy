@@ -1,15 +1,10 @@
 // Code, formulas and diagrams drawn once are drawn the same way at once the next time the same text is rendered.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { after, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { createServer } from './support/shared-vite.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 90_000 }, fn);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -33,7 +28,7 @@ async function openPage(browser) {
 }
 
 test('a second render of twenty code blocks posts nothing to the worker, writes each block once, and matches the first', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
@@ -98,7 +93,7 @@ test('a second render of twenty code blocks posts nothing to the worker, writes 
 });
 
 test('a formula set before is set from its kept markup, equal to what KaTeX made', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
@@ -142,7 +137,7 @@ test('a formula set before is set from its kept markup, equal to what KaTeX made
 });
 
 test('a diagram drawn before is drawn from its kept svg, with ids of its own', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
@@ -187,15 +182,28 @@ test('a diagram drawn before is drawn from its kept svg, with ids of its own', a
 });
 
 test('Source colours a fence too long for the shared store once, and does not ask for it again', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await openPage(browser);
     const r = await page.evaluate(async () => {
       // The editor's modules as the app's own code imports them, so the view and the plugin share one CodeMirror.
-      const text = await (await fetch('/src/source/colour.ts')).text();
-      const viewUrl = [...text.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]).find((u) => u.includes('codemirror_view'));
-      const { EditorView } = await import(viewUrl);
-      const { markdown } = await import(viewUrl.replace('codemirror_view', 'codemirror_lang-markdown'));
+      // The dev server's pre-bundled URLs carry a hash that changes if it re-optimises as modules are first asked for:
+      // read both from the app's own modules, and read them again if an import finds its URL gone.
+      const depUrl = async (file, name) => {
+        const text = await (await fetch(file)).text();
+        return [...text.matchAll(/["']([^"']*\/\.vite\/deps\/[^"']*)["']/g)].map((m) => m[1]).find((u) => u.includes(name));
+      };
+      let EditorView, markdown;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          ({ EditorView } = await import(await depUrl('/src/source/colour.ts', 'codemirror_view')));
+          ({ markdown } = await import(await depUrl('/src/source/language.ts', 'codemirror_lang-markdown')));
+          break;
+        } catch (e) {
+          if (attempt >= 4) throw e;
+          await new Promise((r) => setTimeout(r, 500));
+        }
+      }
       const { fenceColour } = await import('/src/source/colour.ts');
       const line = 'const a = 1;';
       const body = Array.from({ length: Math.ceil(200_000 / (line.length + 1)) }, () => line).join('\n');

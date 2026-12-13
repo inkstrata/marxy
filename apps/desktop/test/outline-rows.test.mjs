@@ -3,12 +3,11 @@
 // row, the page cursor moving far down brings its row into the panel marked current, and a click there goes to its
 // heading. Playwright WebKit.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { showPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
-after(() => closeHarness());
 
 const N = 4000;
 const BIG = '/w/many.md';
@@ -178,7 +177,7 @@ test('a panel the reader scrolled away from the current row is left where it is 
     });
     await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="h:heading-0"]'));
     await cursorOn('### Heading 3510\n');
-    await page.waitForTimeout(1500);
+    await elapsed(page, 1500);
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-body').scrollTop), 0, 'the panel stays where the reader left it');
   });
 });
@@ -272,8 +271,12 @@ test('an Outline of more headings than it draws says it lists the first 20,000; 
     await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer .marxy-l-body .marxy-l-row').length === 0);
     // The address reads every heading: the page at the 20,005th names it, not the last row the panel draws.
     assert.equal(await cursorAtText(page, '## Heading 20003\n'), true);
+    // A page of 20,000 headings is mounted in many frames, and a hosted runner takes longer than 20 s to finish it.
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
     await page.evaluate(() => [...document.querySelectorAll('.marxy-article h2')].find((e) => e.textContent.trim() === 'Heading 20003').scrollIntoView({ block: 'center' }));
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-crumbs [data-marxy-crumb="section"]')].some((e) => e.textContent === 'Heading 20003'), null, { timeout: 20_000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-crumbs [data-marxy-crumb="section"]')].some((e) => e.textContent === 'Heading 20003'), null, { timeout: 60_000 }).catch(async (e) => {
+      throw new Error(`${e.message} crumbs ${JSON.stringify(await crumbsNow(page))} ${await page.evaluate(() => JSON.stringify({ y: window.scrollY, sh: document.documentElement.scrollHeight, h2: document.querySelectorAll('.marxy-article h2').length, cursor: document.querySelector('#doc .marxy-cursor')?.textContent.slice(0, 40) }))}`);
+    });
     assert.deepEqual(await crumbsNow(page), ['Top', 'Heading 20003']);
   });
 });

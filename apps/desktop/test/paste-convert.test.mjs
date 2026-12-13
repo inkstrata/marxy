@@ -8,15 +8,11 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { renderSafeHtml } from '../../../packages/core/src/render/pipeline.ts';
 import { DEFAULT_POLICY, sanitizeHtml } from '../../../packages/core/src/sanitize/index.ts';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -58,7 +54,7 @@ before(async () => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
   page = await browser.newPage();
   // Anything the converter let reach the network would show here: the page may only load itself.
   page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) requested.push(r.url()); });
@@ -138,7 +134,7 @@ test('converting never touches the live document and never goes to the network',
   const headBefore = await page.evaluate(() => document.head.innerHTML);
   for (const pair of pairs) await convert(pair.html);
   await page.evaluate(() => window.marxyPaste.convertClipboard({ html: '<script>window.__pwned=1</script><img src=x onerror="window.__pwned=1"><p>hi</p>' }));
-  await page.waitForTimeout(200);
+  await elapsed(page, 200);
   assert.equal(await page.evaluate(() => document.body.innerHTML), before);
   assert.equal(await page.evaluate(() => document.head.innerHTML), headBefore);
   assert.equal(await page.evaluate(() => window.__pwned), undefined);

@@ -2,7 +2,7 @@
 // Clipboard only: the buffer is never touched.
 import type { CodeBlock } from '../contracts/ast.ts';
 import type { Operation, OperationInput, OperationResult } from '../contracts/operation.ts';
-import { trimEndOf } from '../util/text.ts';
+import { linesOf, trimEndOf } from '../util/text.ts';
 
 // A block with no language (an untagged fence, a plain-text file) is not offered: only a shell or console language says
 // its `$ ` lines are prompts.
@@ -117,7 +117,7 @@ function parseCommands(value: string, mode: Mode): Parsed {
     heredocs = scanLine(text, open, esc);
     continuing = isOpen(open);
   };
-  for (const raw of value.split(/\r\n|\n|\r/)) {
+  for (const raw of linesOf(value)) {
     let line = raw;
     if (heredocs.length > 0) {
       if (mode === 'console') {

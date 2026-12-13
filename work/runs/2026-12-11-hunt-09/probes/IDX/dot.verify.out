@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/IDX/dot.verify.mjs"
+{
+ "line": ".versions/ | DEMO/PLANS/.VERSIONS/PG16-UPGRADE-PLAN.2026-10-08T09-14.MD | - Upgrade the primary in place with `pg_upgrade --link`. | -- Upgrade the primary in place with `pg_upgrade --link`. | Upgrade the primary in place with pg_upgrade --link. | 2 matches in 2 files. 1 file skipped.",
+ "scopeBefore": "Search\ndemo\nFind\nAa\n.*\nword\nReplace\nIn\nThis file\nplans/\ndemo\n1 MATCH IN 1 FILE\n▾\npg16-plan-tldr.diff patches/\n1\n9\n…-- Upgrade the primary in place with `pg_upgrade --link`.\nTab comes here. J K walk the matches and the page follows; Space ticks a file."
+}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0900

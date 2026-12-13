@@ -5,17 +5,13 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { build } from './support/shared-vite.mjs';
 import { setTopLevelKey } from '../../../packages/theme/src/config.ts';
 import { fileURLToPath } from 'node:url';
 import { settle } from './settle.mjs';
 import { routeSkeleton } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -66,7 +62,7 @@ async function boot(page, files, argv) {
 }
 
 test('config theme applies after first_text with #marxy-theme and keeps scroll position', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const config = new TextEncoder().encode('theme = "/t/quiet"\n');
@@ -118,7 +114,7 @@ test('config theme applies after first_text with #marxy-theme and keeps scroll p
 });
 
 test('theme.css change re-applies within 200 ms', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     const config = new TextEncoder().encode('theme = "/t/quiet"\n');
@@ -152,7 +148,7 @@ test('theme.css change re-applies within 200 ms', async () => {
 });
 
 test('opening theme.css lands in Source with Use this theme writing config', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, {
@@ -183,7 +179,7 @@ test('opening theme.css lands in Source with Use this theme writing config', asy
 });
 
 test('a contract-2 theme applies; its notice names the unset roles and says the fallbacks are used', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await boot(page, {
@@ -209,7 +205,7 @@ test('a contract-2 theme applies; its notice names the unset roles and says the 
 });
 
 test('a theme that changes the face size keeps the reader on the block they were reading', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const text = Array.from({ length: 60 }, (_, i) => `Paragraph ${i} has words enough to fill a line or two of the page, and then a few more words to wrap.`).join('\n\n');

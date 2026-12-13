@@ -12,9 +12,9 @@
 
 import { DEFAULT_KIND, KINDS } from '../contracts/kinds.ts';
 import type { Kind } from '../contracts/kinds.ts';
-import { basename, dirname, normalizePath } from '../index-model/paths.ts';
+import { basename, dirname, dotExtensionOf, normalizePath } from '../index-model/paths.ts';
 import { fileTypeFor } from './registry.ts';
-import { atxHeading } from '../util/text.ts';
+import { atxHeading, lfLinesOf } from '../util/text.ts';
 import { logHead } from '../log/head.ts';
 
 /** Bytes of body read after the front matter ends. Shape signals live inside it, never beyond. */
@@ -109,12 +109,6 @@ const DOCS_SECTIONS = new Set(['parameter', 'return', 'error', 'example']);
 const kindIndex = (kind: Kind): number => KINDS.indexOf(kind);
 const isKind = (value: unknown): value is Kind => typeof value === 'string' && (KINDS as readonly string[]).includes(value);
 
-/** Lowercase extension with its dot, or '' (a leading dot is a dotfile, not an extension). */
-function extensionOf(name: string): string {
-  const dot = name.lastIndexOf('.');
-  return dot <= 0 ? '' : name.slice(dot).toLowerCase();
-}
-
 /** A `[[kind]]` glob as a whole-path pattern: `**` any folders, `*` and `?` within one name. */
 export function globToRegExp(glob: string): RegExp {
   let out = '';
@@ -152,7 +146,7 @@ function frontMatterOf(head: Uint8Array): { end: number; text: string } | null {
 /** Top-level key names of a front matter block and whether each has a value: a light scan, not a parser. */
 function scanKeys(block: string): Record<string, unknown> {
   const keys: Record<string, unknown> = {};
-  const lines = block.split(/\r?\n/);
+  const lines = lfLinesOf(block);
   for (let i = 0; i < lines.length; i++) {
     const m = /^([A-Za-z0-9_.-]+)[ \t]*[:=][ \t]*(.*)$/.exec(lines[i]!);
     if (!m) continue;
@@ -176,7 +170,7 @@ interface Line { n: number; text: string }
 function proseLines(body: string): Line[] {
   const out: Line[] = [];
   let fence: { ch: string; len: number } | null = null;
-  const lines = body.split(/\r?\n/);
+  const lines = lfLinesOf(body);
   for (let i = 0; i < lines.length; i++) {
     const text = lines[i]!;
     const m = /^ {0,3}(`{3,}|~{3,})/.exec(text);
@@ -288,7 +282,7 @@ function shapes(body: string, markup: boolean, path: string): Shape[] {
 
 /** JSONL whose lines are objects with a role or a message type (tier 4, first row). */
 function jsonlShape(text: string): Shape | null {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
+  const lines = lfLinesOf(text).filter((l) => l.trim() !== '');
   if (lines.length > 1 && !text.endsWith('\n')) lines.pop(); // the prefix may cut the last line
   if (lines.length === 0) return null;
   let objects = 0;
@@ -314,7 +308,7 @@ function jsonlShape(text: string): Shape | null {
 export function detectKind(input: DetectInput): DetectResult {
   const path = normalizePath(input.path);
   const name = basename(path);
-  const ext = extensionOf(name);
+  const ext = dotExtensionOf(name);
   const type = fileTypeFor(path);
   // The text family: Markdown, and plain text read by its shape.
   const family = type.kind === 'markdown' || type.reading === 'prose';

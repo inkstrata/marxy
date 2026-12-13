@@ -1,0 +1,8 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/PLC/txt.verify.mjs"
+/demo/a.txt scrolled {"top":3000,"reading":null,"carriers":300}
+/demo/a.txt back {"top":0,"reading":null,"carriers":300}
+/demo/b.txt scrolled {"top":3000,"reading":null,"carriers":3000}
+/demo/b.txt back {"top":0,"reading":null,"carriers":3000}
+/demo/c.txt scrolled {"top":3000,"reading":null,"carriers":1}
+/demo/c.txt back {"top":3000,"reading":null,"carriers":1}
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0719

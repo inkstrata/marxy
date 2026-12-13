@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/edit2.mjs"
+md[239,187,191] typed -> [239,187,191,120,10,121]   undo+save -> [239,187,191] title=q0.md — Marxy
+md[13,10] typed -> [13,10,120,13,10,121]   undo+save -> [13,10] title=q1.md — Marxy
+md[13] typed -> [13,120,13,121]   undo+save -> [13] title=q2.md — Marxy
+md[10] typed -> [10,120,10,121]   undo+save -> [10] title=q3.md — Marxy
+md[] typed -> [120,10,121]   undo+save -> [] title=q4.md — Marxy
+txt[239,187,191,13,10] typed -> [239,187,191,13,10,120,13,10,121]   undo+save -> [239,187,191,13,10] title=q5.txt — Marxy
+txt[255,254] typed -> [255,254,120,0,10,0,121,0]   undo+save -> [255,254] title=q6.txt — Marxy
+txt[255,254,97,0] typed -> [255,254,97,0,120,0,10,0,121,0]   undo+save -> [255,254,97,0] title=q7.txt — Marxy
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0620

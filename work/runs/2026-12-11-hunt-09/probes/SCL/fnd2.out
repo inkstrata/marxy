@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/fnd2.mjs"
+after 300 alpha 1 of 4 {"inner":5,"text":5,"svg":1,"katex":2}
+after 300 frac 1 of 1 {"inner":1,"text":1,"svg":1,"katex":2}
+after 300 zebra 1 of 3 {"inner":3,"text":7,"svg":1,"katex":2}
+after 300 zz 1 of 61 {"inner":500,"text":500,"svg":1,"katex":2}
+after 3000 alpha 1 of 4 {"inner":5,"text":5,"svg":1,"katex":2}
+after 3000 frac 1 of 1 {"inner":1,"text":1,"svg":1,"katex":2}
+after 3000 zebra 1 of 3 {"inner":3,"text":7,"svg":1,"katex":2}
+after 3000 zz 1 of 61 {"inner":500,"text":500,"svg":1,"katex":2}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0906

@@ -2,24 +2,18 @@
 // like a document, writes nothing until Save As, asks before it is lost once changed, keeps no trace in
 // the reader's saved layout or places, and has no folder for a relative image or link to be relative to.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const A = '/d/a.md';
 const SECRET = 'SCRATCH-SECRET-TEXT';
 const TASKS = `# Hi\n\n- [ ] a\n\n${SECRET}\n`;
 
 async function withPage(fn, { files = { [A]: '# Alpha\n\ntext\n' }, argv = [A], viewport = { width: 1470, height: 700 } } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport });
     const base = await harnessBase();
@@ -83,7 +77,7 @@ async function toggle(page, slot = 0) {
     article.querySelector('input[data-marxy-s]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   }, slot);
   await page.waitForFunction(([s, b]) => window.__h.panes().panes[s].content.store().snapshot().buffer.bytes.join() !== b, [slot, before]);
-  await page.waitForTimeout(150);
+  await idle(page);
 }
 
 test('a scratch document renders, toggles a task in one undo step, and writes and reads nothing', () =>
@@ -213,7 +207,7 @@ test('Save on a scratch that was never edited still asks where; cancelling write
     const key = await mod(page);
     await page.keyboard.press(`${key}+KeyS`);
     await page.waitForFunction(() => window.__h.shell.calls.some((c) => c.method === 'saveDialog'));
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.deepEqual(await docWrites(page), []);
     assert.equal((await snapOf(page)).path, 'untitled');
   }));
@@ -269,14 +263,14 @@ test('a relative image and a relative link in a scratch document are inert: a no
     await page.waitForSelector('#doc a');
     await page.waitForFunction(() => document.querySelectorAll('#doc img[data-marxy-done="images"]').length === 2 || document.querySelectorAll('#doc img').length === 0);
     // Let the deferred image pass run.
-    await page.waitForTimeout(400);
+    await idle(page);
     const images = await page.evaluate(() => [...document.querySelectorAll('#doc img')].map((i) => i.getAttribute('src')));
     assert.deepEqual(images.filter((s) => s !== null), [], 'no image has a source');
 
     await page.locator('#doc a', { hasText: 'other' }).click();
     await page.waitForFunction(() => /That link points outside this folder and was not opened\./.test(document.body.textContent));
     await page.locator('#doc a', { hasText: 'up' }).click();
-    await page.waitForTimeout(150);
+    await idle(page);
     assert.equal((await snapOf(page)).path, 'untitled', 'nothing opened');
     // Everything the shell was asked since the page was set: Marxy's own state under /data and /config (and collection.toml beside
     // it, which the version recorder reads for its deny rules) aside, no read
@@ -295,7 +289,7 @@ test('layout.json and the places never hold a scratch: not its path, not its tex
     await page.evaluate(async () => { await window.__h.panes().openIn('other', '/d/a.md'); });
     await openScratch(page); // the other pane
     await page.waitForFunction(() => window.__h.panes().panes[1].path() === 'untitled');
-    await page.waitForTimeout(300);
+    await idle(page);
     await page.evaluate(() => window.__h.shell.quit(0));
     const all = (await writes(page)).map(([path, bytes]) => [path, Buffer.from(bytes).toString('utf8')]);
     for (const [path, content] of all) {
@@ -312,7 +306,7 @@ test('the palette history and the index never hear of a scratch document', () =>
     await page.evaluate(() => window.__h.shell.calls.splice(0));
     await openScratch(page);
     await page.waitForSelector('#doc input[data-marxy-s]');
-    await page.waitForTimeout(400);
+    await idle(page);
     const entries = await page.evaluate(() => window.__h.index.entries?.().map((e) => e.path) ?? []);
     assert.ok(entries.every((p) => !/untitled/.test(p)), entries.join());
     await page.evaluate(() => window.__h.shell.quit(0));

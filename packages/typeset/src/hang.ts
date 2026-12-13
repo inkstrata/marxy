@@ -120,6 +120,7 @@ export function applyHang(
     const starts: { node: Text; offset: number }[] = [];
     const first = firstTextAfter(p, null);
     if (first !== null) starts.push(first);
+    // scale: one paragraph's own subtree; the batch's paragraphs are each walked once
     for (const br of p.querySelectorAll(`.${LINE_BREAK}`)) {
       const next = firstTextAfter(p, br);
       if (next !== null) starts.push(next);

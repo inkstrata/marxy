@@ -59,6 +59,25 @@ export async function closeKit() {
   await closeHarness();
 }
 
+/**
+ * Holds a long page part-mounted, on screen, until `window.__holdMount` is cleared: the progressive mount waits while
+ * its article reads as hidden, so which blocks are in at a given moment stops depending on the runner's speed. Blocks
+ * asked for (a link or find landing) still come. Call before `goto`.
+ */
+export const holdMount = (page) =>
+  page.addInitScript(() => {
+    window.__holdMount = true;
+    document.addEventListener('DOMContentLoaded', () => {
+      const doc = document.getElementById('doc');
+      if (!doc) return;
+      Object.defineProperty(doc, 'hidden', {
+        configurable: true,
+        get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
+        set(v) { this.toggleAttribute('hidden', Boolean(v)); },
+      });
+    });
+  });
+
 // Closes the browser when the importing file's tests are done, so a file need not remember to.
 after(() => closeKit());
 
@@ -155,6 +174,22 @@ export function quiet(page, { root = '#doc', still = 30 } = {}) {
       requestAnimationFrame(tick);
     }),
     { root, still },
+  );
+}
+
+/**
+ * Waits until `ms` have passed on the page's own clock, polled on frames. Only for a timer the app itself runs (a fade at
+ * 4 s, a pointer's rest, a key sequence that lapses) when the test asserts that something has NOT happened yet or has
+ * not changed over that span; where a condition can be named, wait on it with `until`.
+ */
+export function elapsed(page, ms) {
+  return page.evaluate(
+    (ms) => new Promise((done) => {
+      const t0 = performance.now();
+      const tick = () => (performance.now() - t0 >= ms ? done() : requestAnimationFrame(tick));
+      requestAnimationFrame(tick);
+    }),
+    ms,
   );
 }
 

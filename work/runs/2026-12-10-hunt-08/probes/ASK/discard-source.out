@@ -1,0 +1,2 @@
+RESULT {"unfolded":true,"dirty0":true,"cm0":"TYPED X Titlesecond line","cm1":"TYPED X Titlesecond line","store1":"# Title\n\nsecond line\n","dirty1":false,"unfolded1":true,"save":"cancelled","notices":["Back to what is on disk · u undoes that too","Source in the other pane changed this file; your text here was not folded in. Undo your typing here until it matches the file, or open another document and discard it."]}
+CONSOLE ["marxy: Source held unfolded text at a repaint; the editor keeps it, held apart"]

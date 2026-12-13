@@ -1,0 +1,4 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/notice.verify.mjs"
+divimg ["Note 2 images from e.test were not loaded. Dismiss","Note","2 images from e.test were not loaded.","Dismiss","Dismiss"]
+detimg ["Note 2 images from e.test were not loaded, and some HTML was simplified (details, summary). 1 image over plain http is never loaded. Show this document's HTML Dismiss","Note","2 images from e.test were not loaded, and some HTML was simplified (details, summary). 1 image over plain http is never loaded.","Show this document's HTML Dismiss","Show this document's HTML","Dismiss"]
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0852

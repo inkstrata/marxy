@@ -4,18 +4,12 @@
 // page that then shows must be the whole render of the store's current bytes, and so must a page whose column
 // changed width while Source showed. Booted on the shipped skeleton over the memory shell (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { settle } from './settle.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const para = (word) => `${word} runs long enough to wrap across several lines of the column, so that the typesetter has real paragraphs. `;
 const files = {
@@ -23,7 +17,7 @@ const files = {
 };
 
 async function withPanes(open, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
     await bootTwoPanes(page, { files, open });

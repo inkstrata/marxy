@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/p6.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/out6"
+[{"p":"/demo/enc/r8.md","title":"Migration review","rk":"article","size":113,"h":5},{"p":"/demo/enc/r16.md","title":"r16.md","rk":"article","size":228,"h":0}]
+shot hash-r8
+shot meta-r8
+shot hash-r16
+shot meta-r16
+4 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\LEG\out6

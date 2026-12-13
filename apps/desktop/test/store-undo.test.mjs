@@ -8,10 +8,9 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -63,9 +62,6 @@ nodeTest('Save as while another document opens: the closed store is refused as c
   assert.deepEqual(writes, [], 'a closed store writes nothing');
 });
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const outDir = mkdtempSync(join(tmpdir(), 'marxy-store-undo-'));
@@ -96,7 +92,7 @@ before(async () => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await launchWebkit();
+  browser = await openBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -304,7 +300,7 @@ test('a clean reload clears history: Mod+Z then does nothing', async () => {
   assert.equal(await canUndo(page), false, 'the reload cleared the history');
   await page.click('#doc h1');
   await undoKey(page);
-  await page.waitForTimeout(400);
+  await elapsed(page, 400);
   assert.equal(await buf(page), external, 'Mod+Z after a clean reload changes nothing');
   await page.close();
 });

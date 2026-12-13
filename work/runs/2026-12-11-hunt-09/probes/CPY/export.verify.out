@@ -1,0 +1,33 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/CPY/export.verify.mjs"
+{
+ "rowHtml": "<tr>\n<td>r</td>\n<td>s</td>\n</tr>",
+ "liHtml": "<li>eight</li>",
+ "rowParsed": "\nr\ns\n",
+ "liParsed": "<li>eight</li>",
+ "liOl": false,
+ "wholeTail": "After</h2>\n<p>Tail.</p>\n<li><p>Note A.</p><a href=\"#marxy-fnref-1\">↩</a></li>\n<li><p>Note B.</p><a href=\"#marxy-fnref-2\">↩</a></li>",
+ "wholeHasOlFootnotes": false,
+ "ids": 0,
+ "hrefs": [
+  "#marxy-fn-1",
+  "#marxy-fn-1",
+  "#marxy-fn-2",
+  "#marxy-fnref-1",
+  "#marxy-fnref-2"
+ ],
+ "textTail": "ret\nHidden one.\nHidden two.\nAfter\nTail.\n\n\nNote A.↩\nNote B.↩\n",
+ "refTextLine": "Body cites1 twice1 and2.",
+ "tableText": "\"\\nx\\ny\\n\\n\\n\\n\\np\\nq\\n\\n\\nr\\ns\\n\""
+}
+{
+ "hiddenVisible": [
+  "none",
+  "none"
+ ],
+ "native": "Lead.\n\nx\ty\np\tq\nr\ts\nseven\neight\nnine\nBody cites1 twice1 and2.\n\nSecret\nAfter\nTail.\n\n",
+ "copyText": "Lead.\n\n\n\nx\ny\n\n\n\n\np\nq\n\n\nr\ns\n\n\n\n\nseven\neight\nnine\n\nBody cites1 twice1 and2.\nSecret\nHidden one.\nHidden two.\nAfter\nTail.",
+ "copyHtmlHasHidden": true,
+ "exportShown": false,
+ "exportTextShown": true
+}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0934

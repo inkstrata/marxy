@@ -1,0 +1,14 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p9.mjs"
+run-dd sel=blocks 0-10 offered=true picked=true menu=["Dedupe lines","Copy the part, exactly as written","Copy the part with its source: a quote and path:lines","X-ray: the part as the file stores it, in place"]
+  in : "a\na\nb\n\nc\nc\n\ntail\n"
+  out: "a\nb\n\nc\n\ntail\n" steps=1 undo ok
+run-dd-crlf sel=blocks 0-15 offered=true picked=true menu=["Dedupe lines","Copy the part, exactly as written","Copy the part with its source: a quote and path:lines","X-ray: the part as the file stores it, in place"]
+  in : "a\r\na\r\nb\r\n\r\nc\r\nc\r\n\r\ntail\r\n"
+  out: "a\r\nb\r\n\r\nc\r\n\r\ntail\r\n" steps=1 undo ok
+run-dd-nonl sel=blocks 0-8 offered=true picked=true menu=["Copy as rich text","Copy as plain text (strip markdown)","Copy as markdown","Dedupe lines"]
+  in : "x\nx\n\ny\ny"
+  out: "x\n\ny" steps=1 undo ok
+run-dd-list sel=blocks 0-7 offered=true picked=true menu=["Dedupe lines","Copy the part, exactly as written","Copy the part with its source: a quote and path:lines","X-ray: the part as the file stores it, in place"]
+  in : "- a\n- a\n\n- b\n- b\n\ntail\n"
+  out: "- a\n\n- b\n- b\n\ntail\n" steps=1 undo ok
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0847

@@ -1,0 +1,4 @@
+start 4-5:"Two."
+after delete 3-4:""
+after undo/restore 3-4:""
+reanchor on restored text 3-4:""

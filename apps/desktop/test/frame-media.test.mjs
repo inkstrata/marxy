@@ -7,12 +7,11 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { cardText, cardsOf, showCardPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const demo = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo', 'media');
 const media = (name) => readFileSync(join(demo, name));
@@ -84,7 +83,7 @@ test('a WAV is the webview’s player, never started on its own, under a wavefor
     assert.ok(columns[2] < columns[3], `the ring dies before the next strike: ${columns}`);
     assert.match(await page.textContent('.marxy-account-body'), /It never starts on its own, and where you stopped is not kept\.The waveform is read straight from the samples, which a WAV keeps as they are\./);
     // Still nothing plays: the page never starts the player.
-    await page.waitForTimeout(400);
+    await elapsed(page, 400);
     assert.equal((await player()).paused, true);
     // A click on the waveform moves the player there.
     const box = await page.$eval('.marxy-media-wave', (w) => {

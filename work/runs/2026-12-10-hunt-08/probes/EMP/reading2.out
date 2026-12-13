@@ -1,0 +1,48 @@
+csv zero null
+csv lf null
+csv crlf null
+csv cr null
+csv bom null
+csv one table {"id":"table","name":"a table","format":"CSV","contents":{"title":"Columns","items":[{"text":"a","sub":"empty","byte":0}]},"failed":null,"rows":{"form":"table","bytes":{"0":97},"delimiter":",","header":{"start":0,"end":1},"columns":[{"name":"a","numeric":false | html: |How this is shown|The first row is read as the columns’ names. Each cell is the field as the file w
+jsonl zero written {"id":"written","name":"written","format":"JSON Lines","contents":null,"failed":null} | html: |JSON Lines with fewer than two records · shown line by line, as written|A table needs at least two 
+jsonl lf written {"id":"written","name":"written","format":"JSON Lines","contents":null,"failed":null} | html: |JSON Lines with fewer than two records · shown line by line, as written|A table needs at least two 
+jsonl crlf written {"id":"written","name":"written","format":"JSON Lines","contents":null,"failed":null} | html: |JSON Lines with fewer than two records · shown line by line, as written|A table needs at least two 
+jsonl cr written {"id":"written","name":"written","format":"JSON Lines","contents":null,"failed":null} | html: |JSON Lines with fewer than two records · shown line by line, as written|A table needs at least two 
+jsonl bom written {"id":"written","name":"written","format":"JSON Lines","contents":null,"failed":null} | html: |JSON Lines with fewer than two records · shown line by line, as written|A table needs at least two 
+jsonl one written {"id":"written","name":"written","format":"JSON Lines","contents":null,"failed":null} | html: |JSON Lines with fewer than two records · shown line by line, as written|A table needs at least two 
+json zero written {"id":"written","name":"written","format":"JSON","contents":null,"failed":{"line":1,"why":"expected a value"}} | html: |JSON that Marxy cannot draw as a tree: at line 1, expected a value. Shown line by line, as written.
+json lf written {"id":"written","name":"written","format":"JSON","contents":null,"failed":{"line":2,"why":"expected a value"}} | html: |JSON that Marxy cannot draw as a tree: at line 2, expected a value. Shown line by line, as written.
+json crlf written {"id":"written","name":"written","format":"JSON","contents":null,"failed":{"line":2,"why":"expected a value"}} | html: |JSON that Marxy cannot draw as a tree: at line 2, expected a value. Shown line by line, as written.
+json cr written {"id":"written","name":"written","format":"JSON","contents":null,"failed":{"line":2,"why":"expected a value"}} | html: |JSON that Marxy cannot draw as a tree: at line 2, expected a value. Shown line by line, as written.
+json bom written {"id":"written","name":"written","format":"JSON","contents":null,"failed":{"line":1,"why":"expected a value"}} | html: |JSON that Marxy cannot draw as a tree: at line 1, expected a value. Shown line by line, as written.
+json one written {"id":"written","name":"written","format":"JSON","contents":null,"failed":{"line":1,"why":"expected a value"}} | html: |JSON that Marxy cannot draw as a tree: at line 1, expected a value. Shown line by line, as written.
+yaml zero tree {"id":"tree","name":"a data tree","format":"YAML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |YAML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+yaml lf tree {"id":"tree","name":"a data tree","format":"YAML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |YAML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+yaml crlf tree {"id":"tree","name":"a data tree","format":"YAML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |YAML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+yaml cr tree {"id":"tree","name":"a data tree","format":"YAML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |YAML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+yaml bom tree {"id":"tree","name":"a data tree","format":"YAML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |YAML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+yaml one written {"id":"written","name":"written","format":"YAML","contents":null,"failed":{"line":1,"why":"a key and a colon"}} | html: |YAML that Marxy cannot draw as a tree: at line 1, a key and a colon. Shown line by line, as written
+txt zero written {"id":"written","name":"written","format":"plain text","contents":null,"failed":null} | html: |Plain text|Every line is shown as the file writes it, numbered, with nothing joined or left out. Lo
+txt lf written {"id":"written","name":"written","format":"plain text","contents":null,"failed":null} | html: |Plain text|Every line is shown as the file writes it, numbered, with nothing joined or left out. Lo
+txt crlf written {"id":"written","name":"written","format":"plain text","contents":null,"failed":null} | html: |Plain text|Every line is shown as the file writes it, numbered, with nothing joined or left out. Lo
+txt cr written {"id":"written","name":"written","format":"plain text","contents":null,"failed":null} | html: |Plain text|Every line is shown as the file writes it, numbered, with nothing joined or left out. Lo
+txt bom written {"id":"written","name":"written","format":"plain text","contents":null,"failed":null} | html: |Plain text|Every line is shown as the file writes it, numbered, with nothing joined or left out. Lo
+txt one written {"id":"written","name":"written","format":"plain text","contents":null,"failed":null} | html: |Plain text|Every line is shown as the file writes it, numbered, with nothing joined or left out. Lo
+log zero null
+log lf null
+log crlf null
+log cr null
+log bom null
+log one null
+xml zero written {"id":"written","name":"written","format":"XML","contents":null,"failed":{"line":1,"why":"expected an element"}} | html: |XML that Marxy cannot draw as a tree: at line 1, expected an element. Shown line by line, as writte
+xml lf written {"id":"written","name":"written","format":"XML","contents":null,"failed":{"line":2,"why":"expected an element"}} | html: |XML that Marxy cannot draw as a tree: at line 2, expected an element. Shown line by line, as writte
+xml crlf written {"id":"written","name":"written","format":"XML","contents":null,"failed":{"line":2,"why":"expected an element"}} | html: |XML that Marxy cannot draw as a tree: at line 2, expected an element. Shown line by line, as writte
+xml cr written {"id":"written","name":"written","format":"XML","contents":null,"failed":{"line":2,"why":"expected an element"}} | html: |XML that Marxy cannot draw as a tree: at line 2, expected an element. Shown line by line, as writte
+xml bom written {"id":"written","name":"written","format":"XML","contents":null,"failed":{"line":1,"why":"expected an element"}} | html: |XML that Marxy cannot draw as a tree: at line 1, expected an element. Shown line by line, as writte
+xml one written {"id":"written","name":"written","format":"XML","contents":null,"failed":{"line":1,"why":"expected an element"}} | html: |XML that Marxy cannot draw as a tree: at line 1, expected an element. Shown line by line, as writte
+toml zero tree {"id":"tree","name":"a data tree","format":"TOML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |TOML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+toml lf tree {"id":"tree","name":"a data tree","format":"TOML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |TOML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+toml crlf tree {"id":"tree","name":"a data tree","format":"TOML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |TOML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+toml cr tree {"id":"tree","name":"a data tree","format":"TOML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |TOML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+toml bom tree {"id":"tree","name":"a data tree","format":"TOML","contents":{"title":"Keys","items":[]},"failed":null,"tree":{"total":1,"capped":false,"top":true}} | html: |TOML · 0 keys at the top|Keys are in the order the file writes them. Folding changes only the view;
+toml one written {"id":"written","name":"written","format":"TOML","contents":null,"failed":{"line":1,"why":"a key = value, or a [table]"}} | html: |TOML that Marxy cannot draw as a tree: at line 1, a key = value, or a [table]. Shown line by line, 

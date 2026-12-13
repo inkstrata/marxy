@@ -1,0 +1,8 @@
+dup header: "{\"a\":\"2\",\"b\":\"3\"}\n"
+empty header: "{\"\":\"2\",\"x\":\"3\"}\n"
+long row: "{\"a\":\"1\",\"b\":\"2\"}\n"
+proto: "{\"__proto__\":\"1\",\"b\":\"2\"}\n"
+copy csv lead space: " a,b \r\nx,y"
+view csv lead space: "\" a\",\"b \"\r\n"
+empty one-col row: "\r\nx" "\r\nx\r\n"
+lone cr/lf cell "\"a\rb\",\"c\nd\""

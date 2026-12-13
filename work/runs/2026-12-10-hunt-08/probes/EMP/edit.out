@@ -1,0 +1,44 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/edit.mjs"
+md/zero: got [] want [90] title=s-zero.md — Marxy err=
+md/lf: got [90,10] want [10,90] title=s-lf.md — Marxy err=
+md/cr: got [90,13] want [13,90] title=s-cr.md — Marxy err=
+md/crlf: got [90,13,10] want [13,10,90] title=s-crlf.md — Marxy err=
+md/one: got [90,97] want [97,90] title=s-one.md — Marxy err=
+txt/lf: got [90,10] want [10,90] title=s-lf.txt — Marxy err=
+txt/cr: got [90,13] want [13,90] title=s-cr.txt — Marxy err=
+txt/crlf: got [90,13,10] want [13,10,90] title=s-crlf.txt — Marxy err=
+txt/one: got [90,97] want [97,90] title=s-one.txt — Marxy err=
+json/lf: got [90,10] want [10,90] title=s-lf.json — Marxy err=
+json/cr: got [90,13] want [13,90] title=s-cr.json — Marxy err=
+json/crlf: got [90,13,10] want [13,10,90] title=s-crlf.json — Marxy err=
+json/one: got [90,97] want [97,90] title=s-one.json — Marxy err=
+csv/lf: got [90,10] want [10,90] title=s-lf.csv — Marxy err=
+csv/cr: got [90,13] want [13,90] title=s-cr.csv — Marxy err=
+csv/crlf: got [90,13,10] want [13,10,90] title=s-crlf.csv — Marxy err=
+csv/one: got [90,97] want [97,90] title=s-one.csv — Marxy err=
+log/lf: got [90,10] want [10,90] title=s-lf.log — Marxy err=
+log/cr: got [90,13] want [13,90] title=s-cr.log — Marxy err=
+log/crlf: got [90,13,10] want [13,10,90] title=s-crlf.log — Marxy err=
+log/one: got [90,97] want [97,90] title=s-one.log — Marxy err=
+yaml/lf: got [90,10] want [10,90] title=s-lf.yaml — Marxy err=
+yaml/cr: got [90,13] want [13,90] title=s-cr.yaml — Marxy err=
+yaml/crlf: got [90,13,10] want [13,10,90] title=s-crlf.yaml — Marxy err=
+yaml/one: got [90,97] want [97,90] title=s-one.yaml — Marxy err=
+ts/lf: got [90,10] want [10,90] title=s-lf.ts — Marxy err=
+ts/cr: got [90,13] want [13,90] title=s-cr.ts — Marxy err=
+ts/crlf: got [90,13,10] want [13,10,90] title=s-crlf.ts — Marxy err=
+ts/one: got [90,97] want [97,90] title=s-one.ts — Marxy err=
+html/lf: got [90,10] want [10,90] title=s-lf.html — Marxy err=
+html/cr: got [90,13] want [13,90] title=s-cr.html — Marxy err=
+html/crlf: got [90,13,10] want [13,10,90] title=s-crlf.html — Marxy err=
+html/one: got [90,97] want [97,90] title=s-one.html — Marxy err=
+eml/lf: got [90,10] want [10,90] title=s-lf.eml — Marxy err=
+eml/cr: got [90,13] want [13,90] title=s-cr.eml — Marxy err=
+eml/crlf: got [90,13,10] want [13,10,90] title=s-crlf.eml — Marxy err=
+eml/one: got [90,97] want [97,90] title=s-one.eml — Marxy err=
+diff/lf: got [90,10] want [10,90] title=s-lf.diff — Marxy err=
+diff/cr: got [90,13] want [13,90] title=s-cr.diff — Marxy err=
+diff/crlf: got [90,13,10] want [13,10,90] title=s-crlf.diff — Marxy err=
+diff/one: got [90,97] want [97,90] title=s-one.diff — Marxy err=
+done
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0611

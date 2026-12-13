@@ -1,20 +1,15 @@
 // A change from the store, whatever caused it (an operation, undo, redo, a Source commit), replaces only the blocks it
 // touched on a long page, and the page is the page a whole render makes.
 import { strict as assert } from 'node:assert';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { after, test as nodeTest } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { generateTranscript } from '../../../scripts/measure-reload.mjs';
-import { bootTwoPanes, closeHarness, harnessBase } from './support/two-pane.mjs';
+import { bootTwoPanes, harnessBase } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -95,7 +90,7 @@ async function chains({ text, core, seeds, steps, every = 1 }) {
 
 test('chains of apply, undo, redo and Source commits over a long document: the replaced page is the whole render, byte for byte', async () => {
   const text = generateTranscript(160 * 1024).toString('utf8');
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     await page.goto(`${await harnessBase()}app.html`);
@@ -113,7 +108,7 @@ test('several commits, undos and redos behind Source, then Read: the replaced pa
   const fill = 'some words, *some emphasis* and `code` to fill the line out. '.repeat(4);
   const body = Array.from({ length: 500 }, (_, i) => (i % 60 === 0 ? `## Part ${i}\n\n` : '') + `Paragraph ${i}: ${fill}`);
   const text = `# Long\n\n${body.join('\n\n')}\n`;
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     await page.goto(`${await harnessBase()}app.html`);
@@ -135,7 +130,7 @@ test('chains of apply, undo, redo and Source commits over the small corpus docum
     if (text.length >= 1024 && text.length < 60 * 1024 && !/^\[\^/m.test(text)) docs[name] = text;
   }
   assert.ok(Object.keys(docs).length >= 8, `corpus documents used: ${Object.keys(docs).join(', ')}`);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     await page.goto(`${await harnessBase()}app.html`);
@@ -159,7 +154,7 @@ test('Mod+Z after an operation on a 25 KB page replaces a handful of top-level n
   body.splice(55, 0, '- [ ] first task\n- [ ] second task');
   const text = `# Short\n\n${body.join('\n\n')}\n`;
   assert.ok(text.length > 20 * 1024 && text.length < 30 * 1024, `${text.length} bytes`);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { '/c/short.md': text }, open: ['/c/short.md'] });
@@ -214,7 +209,7 @@ test('Mod+Z after an operation on a long page replaces a handful of top-level no
   body.splice(200, 0, '- [ ] first task\n- [ ] second task');
   const text = `# Long\n\n${body.join('\n\n')}\n`;
   assert.ok(text.length > 64 * 1024);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { '/c/long.md': text }, open: ['/c/long.md'] });
@@ -275,7 +270,7 @@ test('a tick, undo, redo and a Source commit on a long page keep the cursor, an 
   body.splice(body.findIndex((l) => l.startsWith('Paragraph 200:')), 0, `- [ ] first task ${fill}\n- [ ] second task`);
   const text = `# Long\n\n${body.join('\n\n')}\n`;
   assert.ok(text.length > 64 * 1024);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { '/c/long.md': text }, open: ['/c/long.md'] });
@@ -396,7 +391,7 @@ test('a page in the other pane that replaces its changed blocks says what it blo
   const body = Array.from({ length: 400 }, (_, i) => `Paragraph ${i}: ${fill}`);
   body.splice(100, 0, 'An image over plain http: ![a](http://example.com/a.png)');
   const long = `# Long\n\n${body.join('\n\n')}\n`;
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await bootTwoPanes(page, { files: { '/c/short.md': '# Short\n\nNothing blocked here.\n', '/c/long.md': long }, open: ['/c/short.md', '/c/long.md'] });
@@ -427,7 +422,7 @@ test('typing in Source and returning to Read replaces the blocks that were typed
   const body = Array.from({ length: 400 }, (_, i) => `Paragraph ${i}: ${fill}`);
   const text = `# Long\n\n${body.join('\n\n')}\n`;
   assert.ok(text.length > 64 * 1024);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { '/c/long.md': text }, open: ['/c/long.md'] });
@@ -487,7 +482,7 @@ test('behind Source: commits undone to the first bytes keep every node, the curs
   const fill = 'some words to fill the line out. '.repeat(6);
   const body = Array.from({ length: 400 }, (_, i) => `Paragraph ${i}: ${[50, 150, 260, 350].includes(i) ? 'needle ' : ''}${fill}`);
   const text = `# Long\n\n${body.join('\n\n')}\n`;
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { '/c/long.md': text }, open: ['/c/long.md'] });

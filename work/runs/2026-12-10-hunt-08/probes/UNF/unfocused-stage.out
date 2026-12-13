@@ -1,0 +1,8 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/UNF/unfocused-stage.mjs"
+BEFORE {"focused":"/demo/plans/pg16-upgrade-plan.md","panes":["/demo/x.txt:source:unfolded=true","/demo/plans/pg16-upgrade-plan.md:rendered:unfolded=false"],"cm":["TYPED x line\nsecond\n\n"],"storeText":"x line\nsecond\n","dirty":false}
+STAGED {"ok":true,"t":"x line\nsecond\n"}
+AFTER {"focused":"/demo/plans/pg16-upgrade-plan.md","panes":["/demo/x.txt:source:unfolded=true","/demo/plans/pg16-upgrade-plan.md:rendered:unfolded=false"],"cm":["TYPED x line\nsecond\n\n"],"storeText":"REPLACED\nsecond\n","dirty":true}
+NOTICES ["Source in the other pane changed this file; your text here was not folded in. Undo your typing here until it matches the file, or open another document and discard it."]
+FOLDED {"focused":"/demo/plans/pg16-upgrade-plan.md","panes":["/demo/x.txt:source:unfolded=true","/demo/plans/pg16-upgrade-plan.md:rendered:unfolded=false"],"cm":["TYPED x line\nsecond\n\n"],"storeText":"REPLACED\nsecond\n","dirty":true}
+UNDO text history: tabs ["/demo/plans/pg16-upgrade-plan.md","/demo/x.txt *DIRTY*"]
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0642

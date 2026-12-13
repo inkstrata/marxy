@@ -7,14 +7,10 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { settle } from './settle.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -126,7 +122,7 @@ async function runPaletteCommand(page, mod, query) {
 }
 
 test('variant = "light" in config is on the root before the file_read mark', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, CONFIG);
     const r = await page.evaluate(() => ({
@@ -145,7 +141,7 @@ test('variant = "light" in config is on the root before the file_read mark', asy
 });
 
 test('theme = "warm" paints the first text in Dusk: the ground is Dusk when file_read happens, and never Night before it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, '# mine\ntheme = "warm"\n');
     const r = await page.evaluate(() => ({
@@ -164,7 +160,7 @@ test('theme = "warm" paints the first text in Dusk: the ground is Dusk when file
 });
 
 test('Theme: Dusk and Sepia applies Sepia on the light variant and writes only the theme line', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const before = '# keep me\nvariant = "light" # paper\nsize = 20\n\n[linux]\nweight_offset = 75\n';
     const { page, mod } = await boot(browser, before);
@@ -182,7 +178,7 @@ test('Theme: Dusk and Sepia applies Sepia on the light variant and writes only t
 });
 
 test('size = 24 gives a 36 px line and every block on the 18 px grid', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, CONFIG);
     assert.equal(await lineHeightOf(page), 36);
@@ -196,7 +192,7 @@ test('size = 24 gives a 36 px line and every block on the 18 px grid', async () 
 });
 
 test('Use dark variant from the palette switches at once and rewrites only the variant line', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, CONFIG);
     await runPaletteCommand(page, mod, '>dark variant');
@@ -214,7 +210,7 @@ test('Use dark variant from the palette switches at once and rewrites only the v
 });
 
 test('Mod+= three times writes size = 23, keeps the reader on the line and every block on the grid', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, 'size = 20 # comment\nunknown = true\n');
     await page.evaluate(() => { document.documentElement.scrollTop = 6000; });
@@ -260,7 +256,7 @@ test('Mod+= three times writes size = 23, keeps the reader on the line and every
 function lineBoxFor(size) { return 2 * Math.round(0.75 * size); }
 
 test('a command writes the key into a file that has none, before the first table, and keeps the rest', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const original = '# top\r\nunknown = 1\r\n[linux]\r\nweight_offset = 75\r\n';
     const { page, mod } = await boot(browser, original);
@@ -272,7 +268,7 @@ test('a command writes the key into a file that has none, before the first table
 });
 
 test('a missing config launches dark at 20 px; a command then creates the file', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, null);
     assert.equal(await variantOf(page), 'dark');
@@ -287,7 +283,7 @@ test('a missing config launches dark at 20 px; a command then creates the file',
 });
 
 test('an unparsable config launches dark at 20 px and says once that config.toml is not valid TOML', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, 'variant = = light\n[[[\n');
     assert.equal(await variantOf(page), 'dark');
@@ -302,7 +298,7 @@ test('an unparsable config launches dark at 20 px and says once that config.toml
 });
 
 test('a config that exists but cannot be read is never overwritten: the command says so and writes nothing', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, CONFIG);
     await page.evaluate(() => {
@@ -322,7 +318,7 @@ test('a config that exists but cannot be read is never overwritten: the command 
 });
 
 test('Fjord is dark whatever the variant: the page color-scheme is dark under the light variant', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, 'variant = "light"\ntheme = "fjord"\n');
     const r = await page.evaluate(() => ({
@@ -337,7 +333,7 @@ test('Fjord is dark whatever the variant: the page color-scheme is dark under th
 });
 
 test('a theme command that replaces a theme folder says which folder, that it is untouched, and the way back', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, 'theme = "~/themes/mine"\nsize = 20\n');
     await runPaletteCommand(page, mod, '>Dusk and Sepia');
@@ -356,7 +352,7 @@ test('a theme command that replaces a theme folder says which folder, that it is
 });
 
 test('a theme command whose config write fails says so and leaves config.toml unchanged', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const config = '# keep\ntheme = "~/themes/mine"\n';
     const { page, mod } = await boot(browser, config);
@@ -374,7 +370,7 @@ test('a theme command whose config write fails says so and leaves config.toml un
 });
 
 test('size 20, and returning to 20 from another size, sets none of the size properties on the root', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page, mod } = await boot(browser, 'size = 20\n');
     // The root's inline style holds only the platform's weight offset (offset.ts) at the default size.
@@ -408,7 +404,7 @@ async function inSource(page) {
 }
 
 test('line numbers toggled on, then a relaunch with the same config: Source still has them; toggled off likewise', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const first = await boot(browser, CONFIG);
     await inSource(first.page);
@@ -433,7 +429,7 @@ test('line numbers toggled on, then a relaunch with the same config: Source stil
 });
 
 test('no line_numbers key: the per-path default holds (markdown off, code on)', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const md = await boot(browser, CONFIG);
     await inSource(md.page);
@@ -447,7 +443,7 @@ test('no line_numbers key: the per-path default holds (markdown off, code on)', 
 });
 
 test('a malformed line_numbers falls back to the per-path default', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const config = 'line_numbers = "yes"\n';
     const rs = await boot(browser, config, RS);
@@ -462,7 +458,7 @@ test('a malformed line_numbers falls back to the per-path default', async () => 
 });
 
 test('the toggle changes only the value bytes of line_numbers: comments, CRLF and spacing stay', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const original = '# mine\r\nvariant = "light"\r\n  line_numbers   =   true   # gutter\r\nsize = 22\r\n\r\n[linux]\r\nweight_offset = 75\r\n';
     const { page } = await boot(browser, original, RS);
@@ -492,7 +488,7 @@ const toggle = async (page, id) => {
 const TABBED = { path: '/src/tab.rs', bytes: b64('fn main() {\n\tlet x = 1;\n}\n') };
 
 test('Show whitespace writes only the show_whitespace line of a commented config.toml, and a relaunch keeps it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const first = await boot(browser, CONFIG, TABBED);
     await inSource(first.page);
@@ -514,7 +510,7 @@ test('Show whitespace writes only the show_whitespace line of a commented config
 });
 
 test('the column guide follows the file kind until the reader chooses; the choice writes only column_guide', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const rs = await boot(browser, CONFIG, RS);
     await inSource(rs.page);
@@ -542,7 +538,7 @@ test('the column guide follows the file kind until the reader chooses; the choic
 });
 
 test('a failed config write says so, leaves config.toml unchanged, and the toggle holds until quit', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, CONFIG, TABBED);
     await inSource(page);
@@ -569,7 +565,7 @@ const chromeSizeOf = (page) => page.evaluate(() => ({
 }));
 
 test('chrome_size unset leaves --marxy-size-chrome to the stylesheet (13px), with no notice', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, CONFIG);
     const r = await chromeSizeOf(page);
@@ -582,7 +578,7 @@ test('chrome_size unset leaves --marxy-size-chrome to the stylesheet (13px), wit
 });
 
 test('chrome_size = 18 sets --marxy-size-chrome on the root', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, 'chrome_size = 18\n');
     const r = await chromeSizeOf(page);
@@ -594,7 +590,7 @@ test('chrome_size = 18 sets --marxy-size-chrome on the root', async () => {
 });
 
 test('chrome_size = 40 is clamped to 26px and a notice names the value', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, 'chrome_size = 40\n');
     const r = await chromeSizeOf(page);
@@ -606,7 +602,7 @@ test('chrome_size = 40 is clamped to 26px and a notice names the value', async (
 });
 
 test('chrome_size = "big" is refused: the stylesheet value stands and a notice names it', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const { page } = await boot(browser, 'chrome_size = "big"\n');
     const r = await chromeSizeOf(page);
@@ -619,7 +615,7 @@ test('chrome_size = "big" is refused: the stylesheet value stands and a notice n
 
 for (const [line, said] of [['size = "huge"', /size was invalid; using 20/], ['variant = "sepia"', /variant was invalid; using dark/], ['measure = "wide"', /measure was invalid; using 66/]]) {
   test(`${line} is refused: the default stands and a notice says so`, async () => {
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const { page } = await boot(browser, `${line}
 `);

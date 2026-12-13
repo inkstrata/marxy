@@ -1,0 +1,5 @@
+setext "Amount owed\n-----------\n$40\n" => heading paragraph
+indent "Ref:\n\n    code-ish line\n" => paragraph codeBlock
+pipes "a | b\n--|--\n1 | 2\n" => table
+entity "Fish &amp; chips &copy;\n" => paragraph
+plain "Just words.\nTwo lines.\n" => paragraph

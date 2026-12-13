@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/emp2.verify.mjs"
+EMP-01 a.pem [] |  0 % of the first 0 bytes are outside printable text, so it is not text. | encoding empty first
+EMP-01 b.pem [10] |  0 % of the first 1 bytes are outside printable text, so it is not text. | null
+EMP-01 c.svg [239,187,191] | null | null
+EMP-02 page: null
+EMP-02 meta: It does not read as JSON: at line 1, expected a value. | Size Empty: 0 bytes Bytes UTF-8, no byte order mark Line ends None: it is empty Indent None Modified 14 Nov 2023, 14:13 In /demo Odd Nothing invisible or ambiguous IT HOLDS Lines 0 Links and written paths in Links 0 As found: Data o shown now demo › w-z.json Read Source
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0628

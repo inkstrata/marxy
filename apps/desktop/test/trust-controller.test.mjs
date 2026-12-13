@@ -5,14 +5,11 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
 import { routeSkeleton } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -71,7 +68,7 @@ async function withApp(docName, fn, text) {
   const docPath = `/corpus/${docName}`;
   const bytes = text === undefined ? readFileSync(join(corpusDir, docName)) : Buffer.from(text, 'utf8');
   const files = { [docPath]: bytes.toString('base64') };
-  const browser = await webkit.launch();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await routeSkeleton(page, base); // the app's own skeleton: a notice is pinned in view, not at the end of the page

@@ -8,7 +8,7 @@ import type {
 } from '../contracts/ast.ts';
 import type { ByteOffsets } from './byte-offsets.ts';
 import { fenceWord } from '../kind/registry.ts';
-import { registerLineStarts } from '../sourcemap/line-starts.ts';
+import { lineStartsCollector, registerLineStarts } from '../sourcemap/line-starts.ts';
 import { LINE_ENDING, LINE_ENDINGS, nextLineEnding, splitLines } from './line-endings.ts';
 import type * as md from 'mdast';
 import type { CompileContext, Extension as MdastExtension } from 'mdast-util-from-markdown';
@@ -148,14 +148,15 @@ export function documentFromMdast(root: md.Root, context: ConvertContext, target
 }
 
 /** Byte offset of the start of every line, for `sectionRange`; computed on first use. */
-export function lineStarts(ctx: ConvertContext): number[] {
-  const starts = [ctx.offsets.at(0)];
+export function lineStarts(ctx: ConvertContext): Uint32Array {
+  const starts = lineStartsCollector();
+  starts.push(ctx.offsets.at(0));
   let cursor = 0;
   for (let ending = nextLineEnding(ctx.text, cursor); ending !== undefined; ending = nextLineEnding(ctx.text, cursor)) {
     cursor = ending.end;
     starts.push(ctx.offsets.at(cursor));
   }
-  return starts;
+  return starts.done();
 }
 
 // --- nesting too deep to draw -----------------------------------------------------------

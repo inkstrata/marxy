@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/p14.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/out14"
+[["a8.txt","text","article"],["a16.txt","text","article"],["c8.txt","text","article"],["c16.txt","text","article"]]
+a8 Metadata | a8.txt | A log | Read so because most lines open as a log's lines do (line 1): a guess from its shape, not its name. | Shown at | Read | X-ray | Source | READ AS | Byt
+a16 Metadata | a16.txt | A log | Read so because most lines open as a log's lines do (line 1): a guess from its shape, not its name. | Shown at | Read | X-ray | Source | READ AS | By
+c8 Metadata | c8.txt | An article | Read so because nothing else fit. | Shown at | Read | X-ray | Source | HOW THIS IS SHOWN | the app’s words, not the file’s | Every line is shown a
+c16 Metadata | c16.txt | An article | Read so because nothing else fit. | Shown at | Read | X-ray | Source | HOW THIS IS SHOWN | the app’s words, not the file’s | Every line is shown 
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\LEG\out14

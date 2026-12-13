@@ -1,0 +1,39 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/page.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/shots"
+--- open {
+ "len": 7000,
+ "text": "Plan\nAnn Ünï\n14 September 2026\n\nIntro with “smart” quotes and code – fine.\nHard break above.\n\nTasks\n one\n two\n nested\n\nNote Heads up\n\na\tb\n1\t2\na [ ] 3 items\n0\n1\n1\n2\n2\n3\nx\ty\n1\t2\n\nMath x\n2\n and\n\ny=1\n\nNote1.\n\nLast\n\nEnd.\n\nThe note.\n\n↩\n1\n\nThe note.",
+ "cls": [],
+ "verb": ""
+}
+--- after j j x {
+ "len": 7623,
+ "text": "Plan\nAnn Ünï\n14 September 2026\n\nIntro with “smart” quotes and code – fine.\nHard break above.\n\nTasks\n- [ ] one\n- [x] two\n  - [ ] nested\n\nNote Heads up\n\na\tb\n1\t2\na [ ] 3 items\n0\n1\n1\n2\n2\n3\nx\ty\n1\t2\n\nMath x\n2\n and\n\ny=1\n\nNote1.\n\nLast\n\nEnd.\n\nThe note.\n\n↩\n1\n\nThe note.",
+ "cls": [
+  "marxy-xray marxy-xray-current|- [ ] one- [x] two  - [ ] nested",
+  "marxy-selected marxy-cursor marxy-xrayed|\n one\n two\n\n nested\n\n"
+ ],
+ "verb": "pag.md:15–17\nlist of 2\nc\ncopy\nC\ncite\nx\nx-ray\ne\nedit\n\\\nsource\ny\ncollect\nn\nnote\nEnter\nall"
+}
+shot x1
+--- after x X {
+ "len": 7650,
+ "text": "Plan\nAnn Ünï\n14 September 2026\n\nIntro with “smart” quotes and code – fine.\nHard break above.\n\nTasks\n- [ ] one\n- [x] two\n  - [ ] nested\n\nNote Heads up\n\na\tb\n1\t2\na [ ] 3 items\n0\n1\n1\n2\n2\n3\nx\ty\n1\t2\n\nMath x\n2\n and\n\ny=1\n\nNote1.\n\nLast\n\nEnd.\n\nThe note.\n\n↩\n1\n\nThe note.",
+ "cls": [
+  "marxy-xray marxy-xray-current|- [ ] one- [x] two  - [ ] nested",
+  "marxy-selected marxy-cursor marxy-xrayed|\n one\n two\n\n nested\n\n"
+ ],
+ "verb": "pag.md:15–17\nlist of 2\nc\ncopy\nC\ncite\nx\nx-ray\ne\nedit\n\\\nsource\ny\ncollect\nn\nnote\nEnter\nall"
+}
+shot x2
+--- fold/v {
+ "len": 7958,
+ "text": "Last",
+ "cls": [
+  "marxy-elide|",
+  "marxy-selected marxy-cursor marxy-folded|Last",
+  "marxy-elide|"
+ ],
+ "verb": "pag.md:45–47\n§ Last\nc\ncopy\nC\ncite\nx\nx-ray\ne\nedit\nz\nfold\nv\nonly this\n\\\nsource\ny\ncollect\nn\nnote\nEnter\nall"
+}
+shot v1
+3 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\PAG\shots

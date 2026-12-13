@@ -2,7 +2,7 @@
 
 export { detectIndexRoot, type RootProbe } from './root.ts';
 export { DENY_DIRECTORY_NAMES, isDeniedName, isDeniedPath } from './deny.ts';
-export { classify, extensionOf } from './kinds.ts';
+export { classify } from './kinds.ts';
 export { fileTypeOf, fileTypeFor, fileTypeForExtension, tableExtensions, type FileType, type FileKind, type FileMode } from '../kind/registry.ts';
 export { parseIgnore, isIgnored, type IgnoreRule } from './ignore.ts';
 export { applyCeiling, type IndexNotice, type CeilingResult } from './ceiling.ts';
@@ -21,7 +21,7 @@ export { collectFiles, type DirectoryReader, type WalkEntry, type WalkOptions } 
 export { buildIndex, snapshotFromBuild, type IndexBuild } from './build.ts';
 export { checkoutOf, gitGroupKey } from './checkout.ts';
 export { INDEX_SCHEDULE } from './schedule.ts';
-export { dirname, basename, joinPath, normalizePath, relativePath, pathUnder, isUnderRoot } from './paths.ts';
+export { dirname, basename, extensionOf, dotExtensionOf, joinPath, normalizePath, relativePath, pathUnder, isUnderRoot } from './paths.ts';
 export {
   parseCollection,
   appendRoot,

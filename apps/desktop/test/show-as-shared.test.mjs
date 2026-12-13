@@ -2,13 +2,12 @@
 // parses the shared store again under it and decides both panes' kind again. Before the fix the store kept the parse it was
 // opened with, so `.rst` chosen as an article stayed one code block in both panes, and the other pane kept its old kind.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip } from './support/frame.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const runCommandSource = `async (id) => {
   const { commands } = await import('/src/commands/index.ts');
@@ -30,7 +29,7 @@ const state = (page) =>
   });
 
 test('Show as in one pane reaches the other pane on the same file: one parse, one kind', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
     await bootTwoPanes(page, { files: { '/r/notes.rst': 'Title\n=====\n\nSome *words* here.\n' }, open: ['/r/notes.rst', '/r/notes.rst'] });

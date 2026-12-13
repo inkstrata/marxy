@@ -5,16 +5,12 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { alignTablePipes } from '../../../packages/core/src/operations/align-table-pipes.ts';
 import { createBuffer, parseMarkdown, textOf } from '../../../packages/core/src/index.ts';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -104,7 +100,7 @@ test('clicking the first open task checkbox toggles only the marker bytes', asyn
   walk(ast);
   const firstMarker = markers[0];
   assert.ok(firstMarker);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     const docPath = await boot(page, file, [`/corpus/${file}`]);
@@ -160,7 +156,7 @@ test('a tick after a reload from disk keeps what the other writer added', async 
   walk(parseMarkdown(bytes, { file }));
   const firstMarker = markers[0];
   const appended = '\n\nA section another tool appended.\n';
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     const docPath = await boot(page, file, [`/corpus/${file}`]);
@@ -206,7 +202,7 @@ test('Mod+Z undoes a task toggle and Mod+Shift+Z redoes it', async () => {
   walk(ast);
   const firstMarker = markers[0];
   assert.ok(firstMarker);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     const docPath = await boot(page, file, [`/corpus/${file}`]);
@@ -280,7 +276,7 @@ test('dirty is true after an edit and false after undo to the saved version', as
   walk(ast);
   const firstMarker = markers[0];
   assert.ok(firstMarker);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, file, [`/corpus/${file}`]);
@@ -317,7 +313,7 @@ test('dirty is true after an edit and false after undo to the saved version', as
 test('switching to a second document does not carry over the first one\'s dirty baseline', async () => {
   const fileA = '03-ai-plan.md';
   const fileB = '09-gfm-everything.md';
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     const docPathA = `/corpus/${fileA}`;
@@ -409,7 +405,7 @@ for (const [name, docPath, text, words] of [
     assert.ok(item);
     const marker = item.children.flatMap((b) => b.children ?? []).find((c) => c.type === 'taskMarker');
     assert.ok(marker);
-    const browser = await launchWebkit();
+    const browser = await openBrowser();
     try {
       const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
       if (text === null) await boot(page, '03-ai-plan.md', [docPath]);
@@ -438,7 +434,7 @@ for (const [name, docPath, text, words] of [
 }
 
 test('a click on a table cell offers the table\'s verbs, Align table pipes among them', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, '02-readme-real-world.md', ['/corpus/02-readme-real-world.md']);

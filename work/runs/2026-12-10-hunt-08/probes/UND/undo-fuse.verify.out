@@ -1,0 +1,52 @@
+(node:47872) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/UND/undo-fuse.verify.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Dev\marxy-wt\hunt-08\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+undo1 byte offset 2 is a UTF-8 continuation byte | undo2 byte offset 2 is a UTF-8 continuation byte | canUndo true | bytes 61 c3 a9 62 51 a
+insert between lead/cont threw: byte offset 2 is a UTF-8 continuation byte 61 c3 a9 62
+✖ undo after earlier edit + fuse: whole history stuck (apply path) (16.5685ms)
+✔ redo of fuse (1.1533ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 678.2995
+
+✖ failing tests:
+
+test at ..\..\work\runs\2026-12-10-hunt-08\probes\UND\undo-fuse.verify.test.ts:6:1
+✖ undo after earlier edit + fuse: whole history stuck (apply path) (16.5685ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + RangeError: byte offset 2 is a UTF-8 continuation byte
+  +     at assertUtf8Boundary (file:///D:/Dev/marxy-wt/hunt-08/packages/core/src/buffer/buffer.ts:340:11)
+  +     at validateSpliceRange (file:///D:/Dev/marxy-wt/hunt-08/packages/core/src/buffer/buffer.ts:322:3)
+  +     at splice (file:///D:/Dev/marxy-wt/hunt-08/packages/core/src/buffer/buffer.ts:61:3)
+  +     at step (file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/src/document/store.ts:581:20)
+  +     at file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/src/document/store.ts:645:22
+  +     at file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/src/document/store.ts:574:14
+  +     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+  - undefined
+  
+      at TestContext.<anonymous> (file:///D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/UND/undo-fuse.verify.test.ts:14:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: RangeError: byte offset 2 is a UTF-8 continuation byte
+        at assertUtf8Boundary (file:///D:/Dev/marxy-wt/hunt-08/packages/core/src/buffer/buffer.ts:340:11)
+        at validateSpliceRange (file:///D:/Dev/marxy-wt/hunt-08/packages/core/src/buffer/buffer.ts:322:3)
+        at splice (file:///D:/Dev/marxy-wt/hunt-08/packages/core/src/buffer/buffer.ts:61:3)
+        at step (file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/src/document/store.ts:581:20)
+        at file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/src/document/store.ts:645:22
+        at file:///D:/Dev/marxy-wt/hunt-08/apps/desktop/src/document/store.ts:574:14
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5),
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

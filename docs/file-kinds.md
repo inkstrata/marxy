@@ -354,7 +354,7 @@ is comes from the streams it holds, whatever the name says. Source is the hex vi
 ### RTF on the office page
 
 An `.rtf` is text, so it opens as a message does: Source is the file's own lines in the editor, and Read is the office
-page drawn from the same bytes (`viewers/office.ts`, handed the store's text). Core's `office/rtf.ts` reads it by hand in
+page drawn from the same bytes (`viewers/office.ts`, handed the store's text). Core's `office/rtf.ts` (its scanner, handlers and assembler are the `rtf-*.ts` beside it) reads it by hand in
 one pass, a stack of groups and the properties each sets, into the office model, and `markdown.ts` writes it as the one
 Markdown page. The page's first line ends "the text, not the layout".
 

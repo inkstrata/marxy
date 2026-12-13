@@ -1,0 +1,6 @@
+B1 reference /r/a.md:5
+C openScratch -> true
+C panes {"f":"/r/a.md","all":["/r/a.md"]} title a.md — Marxy
+C scratch path /r/a.md | after close focused /r/a.md | notes map [ '/r/a.md:1' ]
+C panel rows [ 'f|/r/a.md', 'n|/r/a.md|1', 't|0' ]
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0650

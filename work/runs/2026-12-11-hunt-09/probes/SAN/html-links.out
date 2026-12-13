@@ -1,0 +1,8 @@
+KEY Alt+2 0
+KEY Alt+3 0
+KEY Alt+4 5
+CLICK "plain" {"current":"plain.md","h1":"plain","notices":[]}
+CLICK "encoded space" {"current":"page.html","notices":["my%20file.md is relative: it would open here if the file were beside this one. It is not.","Dismiss","Dismiss"]}
+CLICK "encoded accent" {"current":"page.html","notices":["caf%C3%A9.md is relative: it would open here if the file were beside this one. It is not.","Dismiss","Dismiss"]}
+CLICK "up one" {"current":"page.html","notices":["../up.md is relative: it would open here if the file were beside this one. It is not.","Dismiss","Dismiss"]}
+CLICK "deep" {"current":"page.html","notices":["./sub2/deep.md is relative: it would open here if the file were beside this one. It is not.","Dismiss","Dismiss"]}

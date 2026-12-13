@@ -1,0 +1,50 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/VRB/p5.mjs"
+e-item [node:listItem] eX
+  in : "- a\n- b\n  - c\n- d\n"
+  out: "- a\n- bX\n  - c\n- d\n" steps=1
+  undo ok
+e-ord [node:listItem] eX
+  in : "1. a\n2. b\n   more\n3. c\n"
+  out: "1. a\n2. b\n   moreX\n3. c\n" steps=1
+  undo ok
+e-quote [node:blockquote] eX
+  in : "> a\n> b\n\ntail\n"
+  out: "> a\n> bX\n\ntail\n" steps=1
+  undo ok
+e-quote-item [node:blockquote] eX
+  in : "> - a\n> - b\n\ntail\n"
+  out: "> - a\n> - bX\n\ntail\n" steps=1
+  undo ok
+e-crlf [node:listItem] eX
+  in : "a\r\n\r\n- b\r\n  c\r\n- d\r\n"
+  out: "a\r\n\r\n- b\r\n  cX\r\n- d\r\n" steps=1
+  undo ok
+e-task [node:listItem] eX
+  in : "- [ ] a\n- [x] b\n"
+  out: "- [ ] a\n- [x] bX\n" steps=1
+  undo ok
+e-head [node:heading] eX
+  in : "# Title\n\ntext\n"
+  out: "# TitleX\n\ntext\n" steps=1
+  undo ok
+e-fence [node:codeBlock] eX
+  in : "```js\nlet a;\n```\n\ntail\n"
+  out: "```js\nlet a;X\n```\n\ntail\n" steps=1
+  undo ok
+t-ord-task [node:listItem] t
+  in : "1. [ ] a\n2. [X] b\n"
+  out: "1. [ ] a\n2. [ ] b\n" steps=1
+  undo ok
+t-quote-task [node:blockquote] t
+  in : "> - [ ] a\n> - [x] b\n"
+  out: "1. [ ] a\n2. [X] b\n" steps=2
+  undo NOT: "1. [ ] a\n2. [X] b\n"
+t-nested [node:listItem] t
+  in : "- [ ] a\n  - [x] b\n  - [ ] c\n"
+  out: "- [ ] a\n  - [ ] b\n  - [ ] c\n" steps=1
+  undo ok
+t-crlf [node:listItem] t
+  in : "- [ ] a\r\n- [x] b\r\n"
+  out: "- [x] a\r\n- [x] b\r\n" steps=1
+  undo ok
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0842

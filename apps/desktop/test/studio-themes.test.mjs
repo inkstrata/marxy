@@ -2,12 +2,11 @@
 // its own look; a row shown on the pointer or the arrow keys is previewed without being set, and a row chosen puts it in
 // use; Colours sets any colour by hand, held to its floor and said so; Back to the theme gives the page back.
 import { strict as assert } from 'node:assert';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PLAN = ['# Plan', '', 'A plan of the reader’s own, long enough to wrap in the column of the measure a look sets.', '', '```js', 'const answer = 42; // a comment', '```', ''].join('\n');
 const FILES = { '/r/plans/plan.md': PLAN };
@@ -107,7 +106,7 @@ test('previews hand over from row to row: crossing the gap between two rows neve
       await page.mouse.move(boxes[i].x, boxes[i].bottom - 3, { steps: 3 });
       if (boxes[i + 1]) await page.mouse.move(boxes[i].x, boxes[i + 1].top + 5, { steps: 3 });
     }
-    await page.waitForTimeout(150);
+    await elapsed(page, 150);
     assert.deepEqual(await page.evaluate(() => window.__seen), ['night-paper', 'midnight', 'black'], 'one theme straight to the next');
     // Leaving the list lets the preview go: the canvas shows the theme in use again.
     await page.mouse.move(700, 400);

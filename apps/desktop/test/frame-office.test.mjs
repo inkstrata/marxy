@@ -8,13 +8,12 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, test as nodeTest } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { samplePng, storedZip, wordParts } from '../../../packages/core/src/office/testing/samples.ts';
-import { closeHarness } from './support/two-pane.mjs';
 import { cardText, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const demo = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo', 'documents');
 const DOCX = '/r/docs/harbour-survey-2026.docx';
@@ -230,7 +229,7 @@ test('a link to another machine or a badly encoded one is refused, and nothing i
     assert.equal(hrefs.length, HREFS.length, hrefs.join(' '));
     for (let i = 0; i < hrefs.length; i++) {
       await page.click(`.marxy-office .marxy-article > p:nth-of-type(${i + 1}) a`);
-      await page.waitForTimeout(150);
+      await elapsed(page, 150);
     }
     const said = await page.$$eval('.marxy-notice-text', (els) => els.map((e) => e.textContent));
     assert.ok(said.some((t) => /another machine, a drive or a scheme/.test(t)), said.join(' | '));

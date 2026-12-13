@@ -1,0 +1,13 @@
+words=100 chars=605 {"del":1,"add":1,"chars":100}
+words=160 chars=965 {"del":1,"add":1,"chars":160}
+words=170 chars=1025 {"del":0,"add":0,"chars":170}
+words=190 chars=1145 {"del":0,"add":0,"chars":190}
+✔ words (12560.2282ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13092.5817

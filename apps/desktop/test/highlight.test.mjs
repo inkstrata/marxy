@@ -5,14 +5,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -65,7 +61,7 @@ test('highlight.ts builds trusted DOM only (no innerHTML on code)', () => {
 test('02-readme-real-world.md fences gain per-scope coloured spans after idle highlight', async () => {
   const docPath = '/corpus/02-readme-real-world.md';
   const files = { [docPath]: b64(join(corpusDir, '02-readme-real-world.md')) };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, files, [docPath]);
@@ -91,7 +87,7 @@ test('02-readme-real-world.md fences gain per-scope coloured spans after idle hi
 test('unknown language leaves the DOM untouched', async () => {
   const docPath = '/fortran.md';
   const files = { [docPath]: Buffer.from('```fortran\nPROGRAM test\nEND\n```', 'utf8').toString('base64') };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     await boot(page, files, [docPath]);
@@ -122,7 +118,7 @@ test('unknown language leaves the DOM untouched', async () => {
 test('highlighted pre blocks do not scroll horizontally at 68ch', async () => {
   const docPath = '/corpus/03-ai-plan.md';
   const files = { [docPath]: b64(join(corpusDir, '03-ai-plan.md')) };
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await boot(page, files, [docPath]);

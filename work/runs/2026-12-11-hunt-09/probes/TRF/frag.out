@@ -1,0 +1,6 @@
+smart-punct "say(\"a\" -- b);\nx = \"q\"...\n" -> "say(“a”—b);\nx = “q”…\n"
+smart-punct "title: \"T -- U\"\n" -> "title: “T—U”\n"
+promote "# comment in code\n## two\n" -> "# comment in code\n# two\n"
+unwrap "line a\nline b\n" -> "line a line b\n"
+upper "const a = \"x\";\n" -> "CONST A = \"X\";\n"
+collapse-blank "a\n\n\n\nb\n" -> "a\n\nb\n"

@@ -8,18 +8,12 @@
 // 2. Source Mod+Z after an undo in Rendered added a byte (the editor's history outlived a change made outside it).
 // 3. A block edit across the bare LF or CRLF of a mixed-ending block rewrote the endings it did not touch.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { blockEditRange, parseMarkdown } from '../../../packages/core/src/index.ts';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { elapsed, idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PATH = '/c/p.md';
 /** Bytes from strings (UTF-8) and arrays (raw byte values). */
@@ -42,7 +36,7 @@ function named(text) {
 }
 
 async function withApp(bytes, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     await bootTwoPanes(page, { files: { [PATH]: bytes }, open: [PATH] });
@@ -168,7 +162,7 @@ test('Source: a save that makes a uniform file mixed, then Mod+Z, writes no byte
     await t.toRendered();
     for (let i = 0; i < 4 && (await t.page.evaluate(() => window.__marxyHandle.document().snapshot().canUndo)); i++) {
       await t.page.keyboard.press(`${t.mod}+z`);
-      await t.page.waitForTimeout(100);
+      await idle(t.page);
       assert.ok(states.has(hex(await t.buf())), 'Rendered undo is exact');
     }
     assert.equal(hex(await t.buf()), hex(orig), 'and reaches the original');
@@ -308,13 +302,13 @@ for (const [name, orig, prior] of [
          ed.view.dispatch({ changes: { from: at, insert: 'Q' }, selection: { anchor: at + 1 }, userEvent: 'input.type' });`,
         { mod: t.mod },
       );
-      await t.page.waitForTimeout(500);
+      await idle(t.page);
       assert.ok((await t.doc()).includes(0x51), `the keystroke was dropped: ${hex(await t.doc())}`);
       // The keystroke is in the editor and the store. The first save may already have written it (the fold takes it in
       // before the write); either way a second Mod+S leaves the disk holding it.
       assert.equal(hex(await t.buf()), hex(await t.doc()), 'the store holds it too');
       await t.page.keyboard.press(`${t.mod}+s`);
-      await t.page.waitForTimeout(500);
+      await idle(t.page);
       assert.equal(hex(await t.disk()), hex(await t.doc()), 'the disk is what the editor names');
       assert.ok((await t.disk()).includes(0x51), 'the save wrote the keystroke');
       // It was this pane's own keystroke, not another pane's change: nothing says the text was held apart.
@@ -323,31 +317,40 @@ for (const [name, orig, prior] of [
   });
 }
 
-// deleting only a CR inside a mixed-ending block is an edit and is written (it was folded to nothing).
-for (const [name, file, line, back, cutAt] of [
-  ['the CR of a CRLF', B('# T\r\n\r\nline1\r\nline2\nline3\r\nline4\r\n\r\nnext\r\n'), 0, 0, 'line1\r'],
-  ['the CR of a CRLF beside a bare LF', B('# T\r\n\r\nline1\nline2\r\nline3\r\n\r\nnext\r\n'), 1, 0, 'line2\r'],
-  // (a lone CR takes two arrow steps in WebKit, hence 6)
-  ['a lone CR inside a line', B('# T\r\n\r\nline1\r\nline2\rline3\r\nline4\r\n\r\nnext\r\n'), 1, 6, 'line2\r'],
+// Deleting a CR inside a mixed-ending block is an edit and is written (it was folded to nothing). The editor keeps a CR and
+// its LF one unit (a deletion takes both or neither), so deleting the CR of a CRLF takes its LF too; a lone CR goes alone.
+for (const [name, file, cutAt] of [
+  ['a CRLF\'s CR takes its LF', B('# T\r\n\r\nline1\r\nline2\nline3\r\nline4\r\n\r\nnext\r\n'), 'line1\r'],
+  ['a CRLF\'s CR takes its LF, beside a bare LF', B('# T\r\n\r\nline1\nline2\r\nline3\r\n\r\nnext\r\n'), 'line2\r'],
+  ['only a lone CR inside a line', B('# T\r\n\r\nline1\r\nline2\rline3\r\nline4\r\n\r\nnext\r\n'), 'line2\r'],
 ]) {
-  test(`Block editor: deleting only ${name} of a mixed-ending block is written, and nothing else moves`, async () => {
+  test(`Block editor: deleting ${name} in a mixed-ending block is written, and nothing else moves`, async () => {
     await withApp(file, async (t) => {
       const ast = parseMarkdown(file, { file: 'x' });
       const node = ast.children.find((c) => c.type === 'paragraph');
       await t.page.evaluate((b) => window.__marxyHandle.selection.selectBlockAtByte(b), node.src.start);
       await t.page.keyboard.press(`${t.mod}+Enter`);
       await t.page.waitForSelector('.marxy-block-editor .cm-content');
-      // The caret just after the CR, by keys; then the real Backspace key.
-      await t.page.keyboard.press(t.mod === 'Meta' ? 'Meta+ArrowUp' : 'Control+Home');
-      for (let i = 0; i < line; i++) await t.page.keyboard.press('ArrowDown');
-      await t.page.keyboard.press('End');
-      for (let i = 0; i < back; i++) await t.page.keyboard.press('ArrowLeft');
-      await t.page.keyboard.press('Backspace');
+      // The edit is the one Backspace makes just after the CR: that one byte gone, as the editor's own transaction. A real
+      // Backspace there removes the whole CRLF in some engines (the line break is one unit to them), so the key would
+      // test the engine, not the fold that writes the edit.
+      await t.page.evaluate((needle) => {
+        const content = document.querySelector('.marxy-block-editor .cm-content');
+        content.focus();
+        const view = content.cmTile?.root?.view; // what EditorView.findFromDOM reads
+        if (!view) throw new Error('no editor view behind the block editor');
+        const at = view.state.doc.toString().indexOf(needle);
+        if (at < 0) throw new Error(`the editor's text has no ${JSON.stringify(needle)}`);
+        const cr = at + needle.length;
+        view.dispatch({ changes: { from: cr - 1, to: cr }, selection: { anchor: cr - 1 }, userEvent: 'delete.backward' });
+      }, cutAt);
       await t.page.keyboard.press('Escape');
       await t.page.waitForFunction(() => document.querySelector('.marxy-block-editor') === null);
       const cr = file.indexOf(cutAt) + cutAt.length - 1;
-      const expected = B(file.subarray(0, cr), file.subarray(cr + 1));
-      assert.equal(hex(await t.buf()), hex(expected), 'exactly the CR is gone');
+      // The CR of a CRLF goes with its LF (the guard keeps them one unit); a lone CR goes alone. Nothing else moves.
+      const drop = file[cr + 1] === 0x0a ? 2 : 1;
+      const expected = B(file.subarray(0, cr), file.subarray(cr + drop));
+      assert.equal(hex(await t.buf()), hex(expected), 'exactly the CR, and the LF that was its own, are gone');
       await t.save();
       assert.equal(hex(await t.disk()), hex(expected), 'and the save writes it');
     });
@@ -421,7 +424,7 @@ for (const [name, orig] of [
       await t.page.keyboard.press(`${t.mod}+s`);
       await t.page.waitForFunction(() => window.__titles > 0, null, { timeout: 5000 });
       await t.page.keyboard.type('Q'); // after the fold, during the title refresh
-      await t.page.waitForTimeout(1500);
+      await elapsed(t.page, 1500);
       assert.equal(await t.writesTo(PATH), writes + 1, 'the save wrote the file');
       assert.equal(hex(await t.disk()), folded, 'the disk holds the text the save folded');
       assert.ok(Buffer.from(await t.doc()).toString('latin1').includes('ZQ'), 'the editor kept the key');

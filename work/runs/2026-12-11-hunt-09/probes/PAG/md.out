@@ -1,0 +1,122 @@
+== smart
+<p data-marxy-s="0" data-marxy-e="111">He said “run <code data-marxy-s="13" data-marxy-e="16">x</code>” and <code data-marxy-s="22" data-marxy-e="25">y</code>’s ‘quoted’ – dash — em… “<code data-marxy-s="56" data-marxy-e="59">a</code>” it’s 5’10” and <code data-marxy-s="76" data-marxy-e="79">a</code>–<code data-marxy-s="81" data-marxy-e="84">b</code> (c) (C) (tm) 1/2 “unclosed</p>
+== smart2
+<p data-marxy-s="0" data-marxy-e="101">“<strong data-marxy-s="1" data-marxy-e="9">bold</strong>” and <em data-marxy-s="15" data-marxy-e="21">“it”</em> and <a href="http://a.b/" class="marxy-external" data-marxy-s="26" data-marxy-e="46">“link”</a> and <kbd>&quot;x&quot;</kbd> and <del data-marxy-s="70" data-marxy-e="77">“s”</del> and <code data-marxy-s="82" data-marxy-e="90">&quot;code&quot;</code> and “a”b”</p>
+== hard
+<p data-marxy-s="0" data-marxy-e="49">line one<br data-marxy-s="8" data-marxy-e="11" />
+line two<br data-marxy-s="19" data-marxy-e="21" />
+line three
+line four<br />five</p>
+== nested
+<ul data-marxy-s="0" data-marxy-e="42">
+<li data-marxy-s="0" data-marxy-e="24">a
+<ul data-marxy-s="6" data-marxy-e="17">
+<li data-marxy-s="6" data-marxy-e="17">b
+<ul data-marxy-s="14" data-marxy-e="17">
+<li data-marxy-s="14" data-marxy-e="17">c</li>
+</ul></li>
+</ul>
+<ol data-marxy-s="20" data-marxy-e="24">
+<li data-marxy-s="20" data-marxy-e="24">d</li>
+</ol></li>
+<li data-marxy-s="25" data-marxy-e="42"><input type="checkbox" data-marxy-s="27" data-marxy-e="30" disabled /> t
+<ul data-marxy-s="35" data-marxy-e="42">
+<li data-marxy-s="35" data-marxy-e="42"><input type="checkbox" checked data-marxy-s="37" data-marxy-e="40" disabled /> u</li>
+</ul></li>
+</ul>
+<ol data-marxy-s="44" data-marxy-e="80">
+<li data-marxy-s="44" data-marxy-e="73">one
+<blockquote data-marxy-s="54" data-marxy-e="73">
+<p data-marxy-s="56" data-marxy-e="61">quote</p>
+<blockquote data-marxy-s="67" data-marxy-e="73">
+<p data-marxy-s="69" data-marxy-e="73">deep</p>
+</blockquote>
+</blockquote></li>
+<li data-marxy-s="74" data-marxy-e="80">two</li>
+</ol>
+<ol start="10" data-marxy-s="81" data-marxy-e="88">
+<li data-marxy-s="81" data-marxy-e="88">ten</li>
+</ol>
+== task
+<ul data-marxy-s="0" data-marxy-e="39">
+<li data-marxy-s="0" data-marxy-e="7"><input type="checkbox" data-marxy-s="2" data-marxy-e="5" disabled /> a</li>
+<li data-marxy-s="8" data-marxy-e="15"><input type="checkbox" checked data-marxy-s="10" data-marxy-e="13" disabled /> b</li>
+<li data-marxy-s="16" data-marxy-e="23"><input type="checkbox" checked data-marxy-s="18" data-marxy-e="21" disabled /> c</li>
+<li data-marxy-s="24" data-marxy-e="32"><input type="checkbox" data-marxy-s="27" data-marxy-e="30" disabled /> d</li>
+<li data-marxy-s="33" data-marxy-e="39">[] e</li>
+</ul>
+<ul data-marxy-s="40" data-marxy-e="46">
+<li data-marxy-s="40" data-marxy-e="46">[ ]f</li>
+</ul>
+<ol data-marxy-s="47" data-marxy-e="55">
+<li data-marxy-s="47" data-marxy-e="55"><input type="checkbox" data-marxy-s="50" data-marxy-e="53" disabled /> g</li>
+</ol>
+== alert
+<blockquote data-marxy-s="0" data-marxy-e="14">
+<p data-marxy-s="2" data-marxy-e="14"><strong>Note</strong> hi</p>
+</blockquote>
+<blockquote data-marxy-s="16" data-marxy-e="34">
+<p data-marxy-s="18" data-marxy-e="34"><strong>x</strong> y</p>
+</blockquote>
+<blockquote data-marxy-s="36" data-marxy-e="44">
+<p data-marxy-s="38" data-marxy-e="44"><strong>Tip</strong></p>
+</blockquote>
+<blockquote data-marxy-s="46" data-marxy-e="77">
+<p data-marxy-s="48" data-marxy-e="55"><strong>Note</strong></p>
+<blockquote data-marxy-s="58" data-marxy-e="77">
+<p data-marxy-s="60" data-marxy-e="77"><strong>Tip</strong> nested</p>
+</blockquote>
+</blockquote>
+<blockquote data-marxy-s="79" data-marxy-e="95">
+<p data-marxy-s="81" data-marxy-e="95">text
+[!NOTE]</p>
+</blockquote>
+== foot
+<p data-marxy-s="0" data-marxy-e="29">a<sup class="marxy-footnote-ref" id="marxy-fnref-1" data-marxy-s="1" data-marxy-e="5"><a href="#marxy-fn-1">1</a></sup> b<sup class="marxy-footnote-ref" id="marxy-fnref-2" data-marxy-s="7" data-marxy-e="11"><a href="#marxy-fn-2">2</a></sup> c<sup class="marxy-footnote-ref" id="marxy-fnref-1" data-marxy-s="13" data-marxy-e="17"><a href="#marxy-fn-1">1</a></sup> d[^missing]</p>
+<hr />
+<ol class="marxy-footnotes">
+<li id="marxy-fn-1" data-marxy-s="31" data-marxy-e="40"><p data-marxy-s="37" data-marxy-e="40">one</p><a href="#marxy-fnref-1" class="marxy-footnote-back">↩</a></li>
+<li id="marxy-fn-2" data-marxy-s="41" data-marxy-e="59"><p data-marxy-s="47" data-marxy-e="59">two
+more</p><a href="#marxy-fnref-2" class="marxy-footnote-back">↩</a></li>
+<li id="marxy-fn-3" data-marxy-s="61" data-marxy-e="73"><p data-marxy-s="72" data-marxy-e="73">u</p><a href="#marxy-fnref-3" class="marxy-footnote-back">↩</a></li>
+</ol>
+== table
+<table data-marxy-s="0" data-marxy-e="92">
+<thead>
+<tr data-marxy-s="0" data-marxy-e="13">
+<th align="left" data-marxy-s="0" data-marxy-e="4">a</th>
+<th align="center" data-marxy-s="4" data-marxy-e="8">b</th>
+<th align="right" data-marxy-s="8" data-marxy-e="13">c</th>
+</tr>
+</thead>
+<tbody>
+<tr data-marxy-s="28" data-marxy-e="41">
+<td align="left" data-marxy-s="28" data-marxy-e="32">1</td>
+<td align="center" data-marxy-s="32" data-marxy-e="36">2</td>
+<td align="right" data-marxy-s="36" data-marxy-e="41">3</td>
+</tr>
+<tr data-marxy-s="42" data-marxy-e="64">
+<td align="left" data-marxy-s="42" data-marxy-e="46">`x</td>
+<td align="center" data-marxy-s="46" data-marxy-e="50">y`</td>
+<td align="right" data-marxy-s="50" data-marxy-e="55">|</td>
+<td data-marxy-s="55" data-marxy-e="64"><strong data-marxy-s="57" data-marxy-e="62">b</strong></td>
+</tr>
+<tr data-marxy-s="65" data-marxy-e="74">
+<td align="left" data-marxy-s="65" data-marxy-e="74">short</td>
+</tr>
+<tr data-marxy-s="75" data-marxy-e="92">
+<td align="left" data-marxy-s="75" data-marxy-e="79">1</td>
+<td align="center" data-marxy-s="79" data-marxy-e="83">2</td>
+<td align="right" data-marxy-s="83" data-marxy-e="87">3</td>
+<td data-marxy-s="87" data-marxy-e="92">4</td>
+</tr>
+</tbody>
+</table>
+== math
+<p data-marxy-s="0" data-marxy-e="52">Inline <code class="marxy-math" data-marxy-s="7" data-marxy-e="12">x^2</code> and <code class="marxy-math" data-marxy-s="17" data-marxy-e="20">a</code> <code class="marxy-math" data-marxy-s="21" data-marxy-e="29">5 and </code>6 and $7 and <code class="marxy-math" data-marxy-s="43" data-marxy-e="48">y</code> end</p>
+<pre class="marxy-math-block" data-marxy-s="54" data-marxy-e="74"><code>\int_0^1 x\,dx
+</code></pre>
+<p data-marxy-s="76" data-marxy-e="112"><code class="marxy-math" data-marxy-s="76" data-marxy-e="86">spaced</code> and <code class="marxy-math" data-marxy-s="91" data-marxy-e="99">`code`</code> and <code class="marxy-math" data-marxy-s="104" data-marxy-e="111">1+1=2</code>.</p>
+== img
+<p data-marxy-s="0" data-marxy-e="143"><img src="missing.png" alt="a" data-marxy-s="0" data-marxy-e="17" /> <img src="./img/ok.png" alt="b" title="t" data-marxy-s="18" data-marxy-e="40" /> <img src="sp ace.png" alt="c" data-marxy-s="41" data-marxy-e="59" /> <img src="../../etc/passwd" alt="d" data-marxy-s="60" data-marxy-e="82" /> <img data-marxy-remote="https://x.test/a.png" alt="e" data-marxy-s="83" data-marxy-e="109" /> <img alt="f" data-marxy-s="110" data-marxy-e="132" /> <img src="x.png" alt="" data-marxy-s="133" data-marxy-e="143" /></p>
+removed [{"what":"attribute","name":"src","on":"img","value":"https://x.test/a.png","url":"https://x.test/a.png","reason":"remote image, not loaded"},{"what":"attribute","name":"src","on":"img","value":"file:///c:/x.png","url":"file:///c:/x.png","reason":"scheme file: is not allowed in a subresource"}]

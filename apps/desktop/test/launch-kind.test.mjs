@@ -6,18 +6,13 @@
 // still out when the page is first written is not waited for, and decides again when it arrives.
 // Booted on the shipped skeleton over the memory shell (config.toml is `/config`, kinds.json `/data/kinds.json`).
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { webkit } from 'playwright';
-import { b64, closeHarness, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
-import { openBrowser } from './support/kit.mjs';
+import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
-after(() => closeHarness());
 
 const corpus = (name) => readFileSync(fileURLToPath(new URL(`../../../fixtures/corpus/${name}`, import.meta.url)), 'utf8');
 const kindsJson = (map) => JSON.stringify({ version: 1, kinds: map });

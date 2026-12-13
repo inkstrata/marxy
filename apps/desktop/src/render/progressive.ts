@@ -21,7 +21,10 @@ export interface ProgressiveMount {
   readonly complete: Promise<void>;
   /** True when the whole document is in the article. */
   isComplete(): boolean;
-  /** Appends synchronously until the block containing `byte` and `screens` screens below it are in. */
+  /**
+   * Appends synchronously until the block containing `byte` and `screens` screens below it are in. A Markdown page's
+   * view asks this only through its geometry table (`view/mounted-set.ts`), the one way its blocks are mounted.
+   */
   ensureThrough(byte: number): void;
   /** Stops appending; nothing more is added (a new open, a teardown). */
   cancel(): void;

@@ -1,0 +1,3 @@
+[["element","div",null,"div is not markdown-equivalent; its contents were kept"],["element","span",null,"span is not markdown-equivalent; its contents were kept"],["attribute","src","img","remote image, not loaded"],["attribute","src","img","remote image over plain http; marxy never loads these"]]
+[{"host":"e.test","url":"https://e.test/a.png"},{"host":"e.test","url":"http://e.test/b.png"}]
+2 images from e.test were not loaded, and some HTML was simplified (div). 1 image over plain http is never loaded. false

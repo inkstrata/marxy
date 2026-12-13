@@ -1,0 +1,13 @@
+strip-hr|PROT 
+  IN  "﻿---\n- [ ] t\n- [x] u\n| a | b |\n|---|---|\n| \"1\" | `x` |\n    indented  code \"x\"\n````\n```\nin\n```\n````\n" 
+  OUT "﻿- [ ] t\n- [x] u\n| a | b |\n|---|---|\n| \"1\" | `x` |\n    indented  code \"x\"\n````\n```\nin\n```\n````\n" 
+   "codeBlock:indented  code \"x\""
+strip-hr|NEW 
+  IN  "﻿---\n- [ ] t\n- [x] u\n| a | b |\n|---|---|\n| \"1\" | `x` |\n    indented  code \"x\"\n````\n```\nin\n```\n````\n" 
+  OUT "﻿- [ ] t\n- [x] u\n| a | b |\n|---|---|\n| \"1\" | `x` |\n    indented  code \"x\"\n````\n```\nin\n```\n````\n" 
+   "codeBlock:```\nin\n```"
+strip-citations|NEW 
+  IN  "[^1]: note  \"x\"\r\n---\r\ntitle: \"A  b\"\r\nx: [1,  2]\r\n---\r\nPlain  \"text\" -- here...  \r\n~~~\r\nt   t\r\n~~~\r\n\r\n\r\n\r\n***\r\n[a]: http://X.com/A  \"T\"\r\n" 
+  OUT "---\r\ntitle: \"A  b\"\r\nx: [1,  2]\r\n---\r\nPlain  \"text\" -- here...  \r\n~~~\r\nt   t\r\n~~~\r\n\r\n\r\n\r\n***\r\n[a]: http://X.com/A  \"T\"\r\n" 
+   "frontmatter:title: \"A  b\"\nx: [1,  2]"
+done 3

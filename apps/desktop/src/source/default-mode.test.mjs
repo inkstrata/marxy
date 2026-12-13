@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defaultModeForPath, extensionOf, landingModeForPath, landsInRead } from './default-mode.ts';
+import { dotExtensionOf as extensionOf } from '@marxy/core/src/index-model/paths.ts';
+import { defaultModeForPath, landingModeForPath, landsInRead } from './default-mode.ts';
 
 const cases = [
   ['fixtures/corpus/04-source.rs', 'source'],

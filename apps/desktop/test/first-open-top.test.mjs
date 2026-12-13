@@ -6,14 +6,12 @@ import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
-import { chromium, webkit } from 'playwright';
+import { chromium, } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
 import { launchOptions, launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 async function launchChromium() {
   try {
     return await chromium.launch(launchOptions({ channel: 'msedge' }));

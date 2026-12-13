@@ -6,18 +6,12 @@
 // with the prompt naming the focused one, and `close()` of a dirty pane.
 // Booted on the shipped skeleton over the memory shell (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { idle, openBrowser } from './support/kit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { idle, openBrowser, skip } from './support/kit.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 // A guard that waits for an answer no test gives would hang: the timeout makes that a failure.
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has ` +

@@ -295,6 +295,7 @@ export function createPdfViewer(o: PdfOptions): PaneViewer {
         if (destroyed || !page) return;
         const todo = [...slots.values()].filter((s) => !s.drawing && (s.drawn !== state.zoom || s.layerZoom !== state.zoom));
         if (todo.length === 0) return;
+        // scale: only the pages near the view have slots
         todo.sort((a, b) => Math.abs(a.index - shownPage) - Math.abs(b.index - shownPage));
         await draw(todo[0]!);
       }

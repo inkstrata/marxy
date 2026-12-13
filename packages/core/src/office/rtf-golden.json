@@ -1,0 +1,5262 @@
+{
+ "fixture harbour": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "heading",
+     "level": 1,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Harbour notes",
+       "b": true
+      }
+     ],
+     "src": [
+      288,
+      313
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "These are the "
+      },
+      {
+       "t": "run",
+       "text": "soundings",
+       "b": true
+      },
+      {
+       "t": "run",
+       "text": " from the "
+      },
+      {
+       "t": "run",
+       "text": "north basin",
+       "i": true
+      },
+      {
+       "t": "run",
+       "text": ", taken at low water. The gauge reads "
+      },
+      {
+       "t": "run",
+       "text": "GAUGE-7",
+       "code": true
+      },
+      {
+       "t": "run",
+       "text": " in its log."
+      }
+     ],
+     "src": [
+      315,
+      442
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "kids": [
+      {
+       "t": "run",
+       "text": "What we checked"
+      }
+     ],
+     "src": [
+      450,
+      474
+     ]
+    },
+    {
+     "t": "list",
+     "ordered": false,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "The fender line on the fish dock"
+         }
+        ],
+        "src": [
+         579,
+         615
+        ]
+       }
+      ],
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "The ladder at berth 3"
+         }
+        ],
+        "src": [
+         637,
+         662
+        ]
+       }
+      ],
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Silt at the slipway"
+         }
+        ],
+        "src": [
+         684,
+         707
+        ]
+       }
+      ]
+     ],
+     "src": [
+      579,
+      707
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Order of work:"
+      }
+     ],
+     "src": [
+      735,
+      753
+     ]
+    },
+    {
+     "t": "list",
+     "ordered": true,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Sound the inner berths"
+         }
+        ],
+        "src": [
+         870,
+         896
+        ]
+       }
+      ],
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Mark the shoal"
+         }
+        ],
+        "src": [
+         917,
+         935
+        ]
+       }
+      ]
+     ],
+     "src": [
+      870,
+      935
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Depths by berth"
+      }
+     ],
+     "src": [
+      968,
+      992
+     ]
+    },
+    {
+     "t": "table",
+     "rows": [
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "Berth",
+          "b": true
+         }
+        ],
+        [
+         {
+          "t": "run",
+          "text": "Depth (m)",
+          "b": true
+         }
+        ]
+       ],
+       "src": [
+        1378,
+        1410
+       ]
+      },
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "Fish dock"
+         }
+        ],
+        [
+         {
+          "t": "run",
+          "text": "4.2"
+         }
+        ]
+       ],
+       "src": [
+        1792,
+        1819
+       ]
+      },
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "Berth 3"
+         }
+        ],
+        [
+         {
+          "t": "run",
+          "text": "6.1"
+         }
+        ]
+       ],
+       "src": [
+        1887,
+        1912
+       ]
+      }
+     ],
+     "src": [
+      1378,
+      1912
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "The survey is filed at https://example.org/harbour and the chart at the chart office (https://example.org/chart)."
+      }
+     ],
+     "src": [
+      1940,
+      2211
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Depth ≥ 4 m is safe – “clear” water."
+      }
+     ],
+     "src": [
+      2213,
+      2287
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": "Riched20 10.0.22621",
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 18
+  },
+  "markdown": "# <strong>Harbour notes</strong>\n\nThese are the <strong>soundings</strong> from the <em>north basin</em>, taken at low water\\. The gauge reads <code>GAUGE\\-7</code> in its log\\.\n\n## What we checked\n\n* The fender line on the fish dock\n* The ladder at berth 3\n* Silt at the slipway\n\nOrder of work\\:\n\n1) Sound the inner berths\n2) Mark the shoal\n\n## Depths by berth\n\n| <strong>Berth</strong> | <strong>Depth \\(m\\)</strong> |\n| --- | --- |\n| Fish dock | 4\\.2 |\n| Berth 3 | 6\\.1 |\n\nThe survey is filed at https\\://example\\.org/harbour and the chart at the chart office \\(https\\://example\\.org/chart\\)\\.\n\nDepth ≥ 4 m is safe – “clear” water\\.\n",
+  "words": 85,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 32,
+    "s": 288,
+    "e": 313
+   },
+   {
+    "ms": 34,
+    "me": 177,
+    "s": 315,
+    "e": 442
+   },
+   {
+    "ms": 179,
+    "me": 197,
+    "s": 450,
+    "e": 474
+   },
+   {
+    "ms": 199,
+    "me": 279,
+    "s": 579,
+    "e": 707
+   },
+   {
+    "ms": 199,
+    "me": 233,
+    "s": 579,
+    "e": 615
+   },
+   {
+    "ms": 234,
+    "me": 257,
+    "s": 637,
+    "e": 662
+   },
+   {
+    "ms": 258,
+    "me": 279,
+    "s": 684,
+    "e": 707
+   },
+   {
+    "ms": 281,
+    "me": 296,
+    "s": 735,
+    "e": 753
+   },
+   {
+    "ms": 298,
+    "me": 341,
+    "s": 870,
+    "e": 935
+   },
+   {
+    "ms": 298,
+    "me": 323,
+    "s": 870,
+    "e": 896
+   },
+   {
+    "ms": 324,
+    "me": 341,
+    "s": 917,
+    "e": 935
+   },
+   {
+    "ms": 343,
+    "me": 361,
+    "s": 968,
+    "e": 992
+   },
+   {
+    "ms": 363,
+    "me": 474,
+    "s": 1378,
+    "e": 1912
+   },
+   {
+    "ms": 363,
+    "me": 420,
+    "s": 1378,
+    "e": 1410
+   },
+   {
+    "ms": 435,
+    "me": 455,
+    "s": 1792,
+    "e": 1819
+   },
+   {
+    "ms": 456,
+    "me": 474,
+    "s": 1887,
+    "e": 1912
+   },
+   {
+    "ms": 476,
+    "me": 596,
+    "s": 1940,
+    "e": 2211
+   },
+   {
+    "ms": 598,
+    "me": 643,
+    "s": 2213,
+    "e": 2287
+   }
+  ]
+ },
+ "fixture greek": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Λιμάνι του Πειραιά"
+      }
+     ],
+     "src": [
+      186,
+      256
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": "Riched20 10.0.22621",
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1253 (Windows-1253), as the file says, or in the code page its font declares."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Λιμάνι του Πειραιά\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 34,
+    "s": 186,
+    "e": 256
+   }
+  ]
+ },
+ "fixture japanese": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "日本の港湾調査"
+      }
+     ],
+     "src": [
+      208,
+      262
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": "Riched20 10.0.22621",
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 932 (Shift_JIS), as the file says, or in the code page its font declares."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "日本の港湾調査\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 21,
+    "s": 208,
+    "e": 262
+   }
+  ]
+ },
+ "u fallbacks": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "a€b a€b a€b a€bc \ud83d €€?c?e"
+      }
+     ],
+     "src": [
+      90,
+      227
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "a€b a€b a€b a€bc \ud83d €€?c?e\n",
+  "words": 6,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 42,
+    "s": 90,
+    "e": 227
+   }
+  ]
+ },
+ "greek font charset": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Ελ é"
+      }
+     ],
+     "src": [
+      147,
+      165
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says, or in the code page its font declares."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Ελ é\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 7,
+    "s": 147,
+    "e": 165
+   }
+  ]
+ },
+ "f cpg and fcharset one": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Åë й"
+      }
+     ],
+     "src": [
+      79,
+      97
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says, or in the code page its font declares."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Åë й\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 7,
+    "s": 79,
+    "e": 97
+   }
+  ]
+ },
+ "sjis by number": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "ＭＳ"
+      }
+     ],
+     "src": [
+      28,
+      39
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 932 (Shift_JIS), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "ＭＳ\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 6,
+    "s": 28,
+    "e": 39
+   }
+  ]
+ },
+ "ansi only": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "“ú"
+      }
+     ],
+     "src": [
+      12,
+      21
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "“ú\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 5,
+    "s": 12,
+    "e": 21
+   }
+  ]
+ },
+ "unreadable page": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "caf�"
+      }
+     ],
+     "src": [
+      24,
+      32
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "The file’s code page, 1361, is not one Marxy reads: characters written by number in it show as �."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "caf�\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 6,
+    "s": 24,
+    "e": 32
+   }
+  ]
+ },
+ "pc": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "café ░"
+      }
+     ],
+     "src": [
+      10,
+      23
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 437 (DOS 437), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "café ░\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 9,
+    "s": 10,
+    "e": 23
+   }
+  ]
+ },
+ "pca": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "café ø"
+      }
+     ],
+     "src": [
+      11,
+      24
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 850 (DOS 850), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "café ø\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 8,
+    "s": 11,
+    "e": 24
+   }
+  ]
+ },
+ "mac": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "café •"
+      }
+     ],
+     "src": [
+      11,
+      24
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 10000 (Mac Roman), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "café •\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 9,
+    "s": 11,
+    "e": 24
+   }
+  ]
+ },
+ "raw 1252": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "café “clear”"
+      }
+     ],
+     "src": [
+      24,
+      37
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "café “clear”\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 17,
+    "s": 24,
+    "e": 37
+   }
+  ]
+ },
+ "raw sjis pairs": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "日港 日"
+      }
+     ],
+     "src": [
+      23,
+      34
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 932 (Shift_JIS), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "日港 日\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 10,
+    "s": 23,
+    "e": 34
+   }
+  ]
+ },
+ "raw gbk": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "中文"
+      }
+     ],
+     "src": [
+      23,
+      28
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 936 (GBK), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "中文\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 6,
+    "s": 23,
+    "e": 28
+   }
+  ]
+ },
+ "raw utf8 declared": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "café"
+      }
+     ],
+     "src": [
+      25,
+      31
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 65001 (UTF-8), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "café\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 5,
+    "s": 25,
+    "e": 31
+   }
+  ]
+ },
+ "raw utf8 undeclared": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "cafÃ© é"
+      }
+     ],
+     "src": [
+      12,
+      20
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "cafÃ© é\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 10,
+    "s": 12,
+    "e": 20
+   }
+  ]
+ },
+ "raw utf8 in 1252": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "cafÃ©"
+      }
+     ],
+     "src": [
+      24,
+      30
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "cafÃ©\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 7,
+    "s": 24,
+    "e": 30
+   }
+  ]
+ },
+ "store utf8 in 1252": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "café"
+      }
+     ],
+     "src": [
+      24,
+      30
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "café\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 5,
+    "s": 24,
+    "e": 30
+   }
+  ]
+ },
+ "store edited greek": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Ξ›ΞΉΞΌΞ¬Ξ½ΞΉ xα α"
+      }
+     ],
+     "src": [
+      24,
+      45
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1253 (Windows-1253), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Ξ›ΞΉΞΌΞ¬Ξ½ΞΉ xα α\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 32,
+    "s": 24,
+    "e": 45
+   }
+  ]
+ },
+ "store c2 leads": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "a b߿c􏿿 é"
+      }
+     ],
+     "src": [
+      12,
+      26
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "a b߿c􏿿 é\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 14,
+    "s": 12,
+    "e": 26
+   }
+  ]
+ },
+ "store ascii": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "plain text"
+      }
+     ],
+     "src": [
+      90,
+      101
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "plain text\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 10,
+    "s": 90,
+    "e": 101
+   }
+  ]
+ },
+ "long words": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "ab c def "
+      },
+      {
+       "t": "run",
+       "text": "g ",
+       "b": true
+      },
+      {
+       "t": "run",
+       "text": "h i"
+      }
+     ],
+     "src": [
+      90,
+      504
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "ab c def <strong>g </strong>h i\n",
+  "words": 6,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 31,
+    "s": 90,
+    "e": 504
+   }
+  ]
+ },
+ "nested fields": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "https://a.test/ site (https://b.test/) toc (_Toc1) https://c.test/"
+      }
+     ],
+     "src": [
+      181,
+      406
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "https\\://a\\.test/ site \\(https\\://b\\.test/\\) toc \\(\\_Toc1\\) https\\://c\\.test/\n",
+  "words": 6,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 77,
+    "s": 181,
+    "e": 406
+   }
+  ]
+ },
+ "fields plain": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Page 7 of old text shown"
+      }
+     ],
+     "src": [
+      90,
+      249
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Page 7 of old text shown\n",
+  "words": 6,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 24,
+    "s": 90,
+    "e": 249
+   }
+  ]
+ },
+ "styles and sizes": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "heading",
+     "level": 1,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Styled one"
+      }
+     ],
+     "src": [
+      192,
+      206
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Styled two"
+      }
+     ],
+     "src": [
+      215,
+      229
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 1,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Title words"
+      }
+     ],
+     "src": [
+      238,
+      253
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 3,
+     "kids": [
+      {
+       "t": "run",
+       "text": "By level"
+      }
+     ],
+     "src": [
+      273,
+      285
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Body text here"
+      }
+     ],
+     "src": [
+      294,
+      312
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 5
+  },
+  "markdown": "# Styled one\n\n## Styled two\n\n# Title words\n\n### By level\n\nBody text here\n",
+  "words": 11,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 12,
+    "s": 192,
+    "e": 206
+   },
+   {
+    "ms": 14,
+    "me": 27,
+    "s": 215,
+    "e": 229
+   },
+   {
+    "ms": 29,
+    "me": 42,
+    "s": 238,
+    "e": 253
+   },
+   {
+    "ms": 44,
+    "me": 56,
+    "s": 273,
+    "e": 285
+   },
+   {
+    "ms": 58,
+    "me": 72,
+    "s": 294,
+    "e": 312
+   }
+  ]
+ },
+ "style heading name": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "heading",
+     "level": 3,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Named"
+      }
+     ],
+     "src": [
+      138,
+      147
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Body"
+      }
+     ],
+     "src": [
+      153,
+      161
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 2
+  },
+  "markdown": "### Named\n\nBody\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 9,
+    "s": 138,
+    "e": 147
+   },
+   {
+    "ms": 11,
+    "me": 15,
+    "s": 153,
+    "e": 161
+   }
+  ]
+ },
+ "sized headings": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "heading",
+     "level": 1,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Big"
+      }
+     ],
+     "src": [
+      96,
+      103
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Middle"
+      }
+     ],
+     "src": [
+      109,
+      119
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Body one"
+      }
+     ],
+     "src": [
+      125,
+      137
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Body two that is longer"
+      }
+     ],
+     "src": [
+      138,
+      165
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Barely larger"
+      }
+     ],
+     "src": [
+      171,
+      188
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "
+      }
+     ],
+     "src": [
+      194,
+      498
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 6
+  },
+  "markdown": "# Big\n\nMiddle\n\nBody one\n\nBody two that is longer\n\nBarely larger\n\nlong long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long \n",
+  "words": 71,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 5,
+    "s": 96,
+    "e": 103
+   },
+   {
+    "ms": 7,
+    "me": 13,
+    "s": 109,
+    "e": 119
+   },
+   {
+    "ms": 15,
+    "me": 23,
+    "s": 125,
+    "e": 137
+   },
+   {
+    "ms": 25,
+    "me": 48,
+    "s": 138,
+    "e": 165
+   },
+   {
+    "ms": 50,
+    "me": 63,
+    "s": 171,
+    "e": 188
+   },
+   {
+    "ms": 65,
+    "me": 365,
+    "s": 194,
+    "e": 498
+   }
+  ]
+ },
+ "one size": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "One"
+      }
+     ],
+     "src": [
+      96,
+      103
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Two"
+      }
+     ],
+     "src": [
+      104,
+      111
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 2
+  },
+  "markdown": "One\n\nTwo\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 3,
+    "s": 96,
+    "e": 103
+   },
+   {
+    "ms": 5,
+    "me": 8,
+    "s": 104,
+    "e": 111
+   }
+  ]
+ },
+ "formatting": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Bold",
+       "b": true
+      },
+      {
+       "t": "run",
+       "text": " "
+      },
+      {
+       "t": "run",
+       "text": "Ital",
+       "i": true
+      },
+      {
+       "t": "run",
+       "text": " "
+      },
+      {
+       "t": "run",
+       "text": "gone",
+       "s": true
+      },
+      {
+       "t": "run",
+       "text": " "
+      },
+      {
+       "t": "run",
+       "text": "x",
+       "s": true
+      },
+      {
+       "t": "run",
+       "text": " H"
+      },
+      {
+       "t": "run",
+       "text": "2",
+       "sub": true
+      },
+      {
+       "t": "run",
+       "text": "O E"
+      },
+      {
+       "t": "run",
+       "text": "2",
+       "sup": true
+      },
+      {
+       "t": "run",
+       "text": "x",
+       "sub": true
+      },
+      {
+       "t": "run",
+       "text": " "
+      },
+      {
+       "t": "run",
+       "text": "code",
+       "code": true
+      },
+      {
+       "t": "run",
+       "text": " plain den ok"
+      },
+      {
+       "t": "br"
+      },
+      {
+       "t": "run",
+       "text": "next"
+      }
+     ],
+     "src": [
+      93,
+      284
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "<strong>Bold</strong> <em>Ital</em> <s>gone</s> <s>x</s> H<sub>2</sub>O E<sup>2</sup><sub>x</sub> <code>code</code> plain den ok\\\nnext\n",
+  "words": 11,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 134,
+    "s": 93,
+    "e": 284
+   }
+  ]
+ },
+ "lists": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "list",
+     "ordered": true,
+     "start": 3,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Three"
+         }
+        ],
+        "src": [
+         135,
+         144
+        ]
+       },
+       {
+        "t": "list",
+        "ordered": true,
+        "start": 1,
+        "items": [
+         [
+          {
+           "t": "para",
+           "kids": [
+            {
+             "t": "run",
+             "text": "Inner"
+            }
+           ],
+           "src": [
+            189,
+            198
+           ]
+          }
+         ]
+        ],
+        "src": [
+         189,
+         198
+        ]
+       }
+      ],
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Four"
+         }
+        ],
+        "src": [
+         243,
+         251
+        ]
+       }
+      ]
+     ],
+     "src": [
+      135,
+      251
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "After"
+      }
+     ],
+     "src": [
+      257,
+      266
+     ]
+    },
+    {
+     "t": "list",
+     "ordered": false,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Dot"
+         }
+        ],
+        "src": [
+         313,
+         320
+        ]
+       },
+       {
+        "t": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+         [
+          {
+           "t": "para",
+           "kids": [
+            {
+             "t": "run",
+             "text": "Deep dot"
+            }
+           ],
+           "src": [
+            367,
+            379
+           ]
+          }
+         ]
+        ],
+        "src": [
+         367,
+         379
+        ]
+       }
+      ]
+     ],
+     "src": [
+      313,
+      379
+     ]
+    },
+    {
+     "t": "list",
+     "ordered": true,
+     "start": 5,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Paren"
+         }
+        ],
+        "src": [
+         425,
+         434
+        ]
+       }
+      ],
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Para"
+         }
+        ],
+        "src": [
+         479,
+         487
+        ]
+       },
+       {
+        "t": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+         [
+          {
+           "t": "para",
+           "kids": [
+            {
+             "t": "run",
+             "text": "Low"
+            }
+           ],
+           "src": [
+            531,
+            538
+           ]
+          }
+         ]
+        ],
+        "src": [
+         531,
+         538
+        ]
+       }
+      ]
+     ],
+     "src": [
+      425,
+      538
+     ]
+    },
+    {
+     "t": "list",
+     "ordered": false,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Back"
+         }
+        ],
+        "src": [
+         582,
+         590
+        ]
+       }
+      ]
+     ],
+     "src": [
+      582,
+      590
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 17
+  },
+  "markdown": "3) Three\n   1. Inner\n4) Four\n\nAfter\n\n* Dot\n  - Deep dot\n\n5) Paren\n6) Para\n   * Low\n\n- Back\n",
+  "words": 11,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 28,
+    "s": 135,
+    "e": 251
+   },
+   {
+    "ms": 0,
+    "me": 8,
+    "s": 135,
+    "e": 144
+   },
+   {
+    "ms": 9,
+    "me": 20,
+    "s": 189,
+    "e": 198
+   },
+   {
+    "ms": 9,
+    "me": 20,
+    "s": 189,
+    "e": 198
+   },
+   {
+    "ms": 21,
+    "me": 28,
+    "s": 243,
+    "e": 251
+   },
+   {
+    "ms": 30,
+    "me": 35,
+    "s": 257,
+    "e": 266
+   },
+   {
+    "ms": 37,
+    "me": 55,
+    "s": 313,
+    "e": 379
+   },
+   {
+    "ms": 37,
+    "me": 42,
+    "s": 313,
+    "e": 320
+   },
+   {
+    "ms": 43,
+    "me": 55,
+    "s": 367,
+    "e": 379
+   },
+   {
+    "ms": 43,
+    "me": 55,
+    "s": 367,
+    "e": 379
+   },
+   {
+    "ms": 57,
+    "me": 82,
+    "s": 425,
+    "e": 538
+   },
+   {
+    "ms": 57,
+    "me": 65,
+    "s": 425,
+    "e": 434
+   },
+   {
+    "ms": 66,
+    "me": 73,
+    "s": 479,
+    "e": 487
+   },
+   {
+    "ms": 74,
+    "me": 82,
+    "s": 531,
+    "e": 538
+   },
+   {
+    "ms": 74,
+    "me": 82,
+    "s": 531,
+    "e": 538
+   },
+   {
+    "ms": 84,
+    "me": 90,
+    "s": 582,
+    "e": 590
+   },
+   {
+    "ms": 84,
+    "me": 90,
+    "s": 582,
+    "e": 590
+   }
+  ]
+ },
+ "pn lists": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "list",
+     "ordered": true,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Item"
+         }
+        ],
+        "src": [
+         166,
+         174
+        ]
+       }
+      ]
+     ],
+     "src": [
+      166,
+      174
+     ]
+    },
+    {
+     "t": "list",
+     "ordered": false,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Bullet"
+         }
+        ],
+        "src": [
+         204,
+         214
+        ]
+       }
+      ],
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Cont"
+         }
+        ],
+        "src": [
+         231,
+         239
+        ]
+       }
+      ]
+     ],
+     "src": [
+      204,
+      239
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 5
+  },
+  "markdown": "1) Item\n\n* Bullet\n* Cont\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 7,
+    "s": 166,
+    "e": 174
+   },
+   {
+    "ms": 0,
+    "me": 7,
+    "s": 166,
+    "e": 174
+   },
+   {
+    "ms": 9,
+    "me": 24,
+    "s": 204,
+    "e": 239
+   },
+   {
+    "ms": 9,
+    "me": 17,
+    "s": 204,
+    "e": 214
+   },
+   {
+    "ms": 18,
+    "me": 24,
+    "s": 231,
+    "e": 239
+   }
+  ]
+ },
+ "table": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "table",
+     "rows": [
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "A"
+         }
+        ],
+        [],
+        [
+         {
+          "t": "run",
+          "text": "one"
+         },
+         {
+          "t": "br"
+         },
+         {
+          "t": "run",
+          "text": "two"
+         }
+        ]
+       ],
+       "src": [
+        139,
+        171
+       ]
+      }
+     ],
+     "src": [
+      139,
+      171
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "After"
+      }
+     ],
+     "src": [
+      177,
+      186
+     ]
+    },
+    {
+     "t": "table",
+     "rows": [
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "B"
+         }
+        ]
+       ],
+       "src": [
+        215,
+        225
+       ]
+      },
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "dangling "
+         }
+        ]
+       ],
+       "src": [
+        237,
+        225
+       ]
+      }
+     ],
+     "src": [
+      215,
+      225
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "X"
+      }
+     ],
+     "src": [
+      256,
+      261
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 7
+  },
+  "markdown": "| A |   | one<br>two |\n| --- | --- | --- |\n\nAfter\n\n| B |\n| --- |\n| dangling |\n\nX\n",
+  "words": 7,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 42,
+    "s": 139,
+    "e": 171
+   },
+   {
+    "ms": 0,
+    "me": 22,
+    "s": 139,
+    "e": 171
+   },
+   {
+    "ms": 44,
+    "me": 49,
+    "s": 177,
+    "e": 186
+   },
+   {
+    "ms": 51,
+    "me": 77,
+    "s": 215,
+    "e": 225
+   },
+   {
+    "ms": 51,
+    "me": 56,
+    "s": 215,
+    "e": 225
+   },
+   {
+    "ms": 65,
+    "me": 77,
+    "s": 237,
+    "e": 225
+   },
+   {
+    "ms": 79,
+    "me": 80,
+    "s": 256,
+    "e": 261
+   }
+  ]
+ },
+ "table open at end": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "table",
+     "rows": [
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "A"
+         }
+        ],
+        [
+         {
+          "t": "run",
+          "text": "B"
+         }
+        ]
+       ],
+       "src": [
+        119,
+        125
+       ]
+      }
+     ],
+     "src": [
+      119,
+      125
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "C"
+      }
+     ],
+     "src": [
+      133,
+      135
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 3
+  },
+  "markdown": "| A | B |\n| --- | --- |\n\nC\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 23,
+    "s": 119,
+    "e": 125
+   },
+   {
+    "ms": 0,
+    "me": 9,
+    "s": 119,
+    "e": 125
+   },
+   {
+    "ms": 25,
+    "me": 26,
+    "s": 133,
+    "e": 135
+   }
+  ]
+ },
+ "nested table": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "table",
+     "rows": [
+      {
+       "cells": [
+        [
+         {
+          "t": "run",
+          "text": "Outer"
+         },
+         {
+          "t": "br"
+         }
+        ]
+       ],
+       "src": [
+        125,
+        190
+       ]
+      }
+     ],
+     "src": [
+      125,
+      190
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "After"
+      }
+     ],
+     "src": [
+      202,
+      211
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 3
+  },
+  "markdown": "| Outer<br> |\n| --- |\n\nAfter\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 21,
+    "s": 125,
+    "e": 190
+   },
+   {
+    "ms": 0,
+    "me": 13,
+    "s": 125,
+    "e": 190
+   },
+   {
+    "ms": 23,
+    "me": 28,
+    "s": 202,
+    "e": 211
+   }
+  ]
+ },
+ "pictures": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Before "
+      },
+      {
+       "t": "image",
+       "image": 0
+      },
+      {
+       "t": "run",
+       "text": " after "
+      },
+      {
+       "t": "image",
+       "image": 1
+      },
+      {
+       "t": "run",
+       "text": " end "
+      },
+      {
+       "t": "image",
+       "image": 2
+      }
+     ],
+     "src": [
+      90,
+      4423
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [
+    {
+     "entry": null,
+     "alt": "PNG, 2 KB",
+     "what": "held picture"
+    },
+    {
+     "entry": null,
+     "alt": "Excel.Sheet.12",
+     "what": "object"
+    },
+    {
+     "entry": null,
+     "alt": "JPEG, 2 bytes",
+     "what": "held picture"
+    }
+   ],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Before ![PNG, 2 KB](office-image:0) after ![Excel\\.Sheet\\.12](office-image:1) end ![JPEG, 2 bytes](office-image:2)\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 114,
+    "s": 90,
+    "e": 4423
+   }
+  ]
+ },
+ "picture with bin": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Before "
+      },
+      {
+       "t": "image",
+       "image": 0
+      },
+      {
+       "t": "run",
+       "text": " after "
+      }
+     ],
+     "src": [
+      12,
+      83
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [
+    {
+     "entry": null,
+     "alt": "PNG, 6 bytes",
+     "what": "held picture"
+    }
+   ],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Before ![PNG, 6 bytes](office-image:0) after \n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 45,
+    "s": 12,
+    "e": 83
+   }
+  ]
+ },
+ "picture in header": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Body"
+      }
+     ],
+     "src": [
+      122,
+      154
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [
+    "headers and footers"
+   ],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Body\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 4,
+    "s": 122,
+    "e": 154
+   }
+  ]
+ },
+ "info": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Text"
+      }
+     ],
+     "src": [
+      248,
+      256
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": "Harbour notes",
+    "subject": "Sea",
+    "creator": "Ines Marlow",
+    "lastModifiedBy": "Tom Reyes",
+    "created": "2026-03-09T14:05:00",
+    "modified": "2026-10-01T00:00:00",
+    "application": "Riched20 10.0",
+    "pages": 3
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Text\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 4,
+    "s": 248,
+    "e": 256
+   }
+  ]
+ },
+ "info no year": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Text"
+      }
+     ],
+     "src": [
+      78,
+      83
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": "2025-01-01T00:00:00",
+    "application": "Word",
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Text\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 4,
+    "s": 78,
+    "e": 83
+   }
+  ]
+ },
+ "left out": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Body endz"
+      }
+     ],
+     "src": [
+      194,
+      288
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [
+    "headers and footers",
+    "footnotes",
+    "comments",
+    "shapes and floating pictures"
+   ],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "Body endz\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 9,
+    "s": 194,
+    "e": 288
+   }
+  ]
+ },
+ "symbols": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "a—b–c•d‘e’f“g”h   i‍‌​‎‏j\tk l­m‑n\\o{p}q"
+      }
+     ],
+     "src": [
+      90,
+      244
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "r"
+      }
+     ],
+     "src": [
+      244,
+      250
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "s"
+      }
+     ],
+     "src": [
+      251,
+      257
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "t"
+      }
+     ],
+     "src": [
+      258,
+      263
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 4
+  },
+  "markdown": "a—b–c•d‘e’f“g”h   i‍‌​‎‏j k l­m‑n\\\\o\\{p\\}q\n\nr\n\ns\n\nt\n",
+  "words": 7,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 69,
+    "s": 90,
+    "e": 244
+   },
+   {
+    "ms": 71,
+    "me": 72,
+    "s": 244,
+    "e": 250
+   },
+   {
+    "ms": 74,
+    "me": 75,
+    "s": 251,
+    "e": 257
+   },
+   {
+    "ms": 77,
+    "me": 78,
+    "s": 258,
+    "e": 263
+   }
+  ]
+ },
+ "bin raw": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "ab b"
+      }
+     ],
+     "src": [
+      12,
+      40
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "ab b\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 4,
+    "s": 12,
+    "e": 40
+   }
+  ]
+ },
+ "deep ok": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "hidden shown"
+      }
+     ],
+     "src": [
+      212,
+      428
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "hidden shown\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 12,
+    "s": 212,
+    "e": 428
+   }
+  ]
+ },
+ "deep cut": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": " shown"
+      }
+     ],
+     "src": [
+      618,
+      628
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [
+    "Groups nested more than 256 deep are not read: 1 of them, and all they hold, are left out."
+   ],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "shown\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 5,
+    "s": 618,
+    "e": 628
+   }
+  ]
+ },
+ "trailing junk": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "one"
+      }
+     ],
+     "src": [
+      12,
+      19
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "one\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 3,
+    "s": 12,
+    "e": 19
+   }
+  ]
+ },
+ "truncated": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "one"
+      }
+     ],
+     "src": [
+      12,
+      19
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "two "
+      }
+     ],
+     "src": [
+      21,
+      27
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 2
+  },
+  "markdown": "one\n\ntwo \n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 3,
+    "s": 12,
+    "e": 19
+   },
+   {
+    "ms": 5,
+    "me": 9,
+    "s": 21,
+    "e": 27
+   }
+  ]
+ },
+ "backslash end": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "one"
+      }
+     ],
+     "src": [
+      12,
+      15
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "one\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 3,
+    "s": 12,
+    "e": 15
+   }
+  ]
+ },
+ "leading space bom": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "ok"
+      }
+     ],
+     "src": [
+      13,
+      19
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "ok\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 2,
+    "s": 13,
+    "e": 19
+   }
+  ]
+ },
+ "no par": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "just words"
+      }
+     ],
+     "src": [
+      12,
+      23
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "just words\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 10,
+    "s": 12,
+    "e": 23
+   }
+  ]
+ },
+ "star unknown": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "acde"
+      }
+     ],
+     "src": [
+      90,
+      129
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "acde\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 4,
+    "s": 90,
+    "e": 129
+   }
+  ]
+ },
+ "pict hex escapes": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "image",
+       "image": 0
+      },
+      {
+       "t": "run",
+       "text": "x"
+      }
+     ],
+     "src": [
+      90,
+      126
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [
+    {
+     "entry": null,
+     "alt": "PNG, 4 bytes",
+     "what": "held picture"
+    }
+   ],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "![PNG, 4 bytes](office-image:0)x\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 32,
+    "s": 90,
+    "e": 126
+   }
+  ]
+ },
+ "uc long": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "a€qrstuvwxyz b"
+      }
+     ],
+     "src": [
+      96,
+      132
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "a€qrstuvwxyz b\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 16,
+    "s": 96,
+    "e": 132
+   }
+  ]
+ },
+ "pn bullet then decimal": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "list",
+     "ordered": false,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "Bullet"
+         }
+        ],
+        "src": [
+         126,
+         136
+        ]
+       }
+      ]
+     ],
+     "src": [
+      126,
+      136
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 2
+  },
+  "markdown": "* Bullet\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 8,
+    "s": 126,
+    "e": 136
+   },
+   {
+    "ms": 0,
+    "me": 8,
+    "s": 126,
+    "e": 136
+   }
+  ]
+ },
+ "long field result": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww (https://z.test/)"
+      }
+     ],
+     "src": [
+      150,
+      5154
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww \\(https\\://z\\.test/\\)\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 5022,
+    "s": 150,
+    "e": 5154
+   }
+  ]
+ },
+ "field shown cap": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "t": "run",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "b": true
+      },
+      {
+       "t": "run",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "t": "run",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "b": true
+      },
+      {
+       "t": "run",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "t": "run",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "b": true
+      },
+      {
+       "t": "run",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ],
+     "src": [
+      5136,
+      12160
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 7051,
+    "s": 5136,
+    "e": 12160
+   }
+  ]
+ },
+ "deep lists": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "list",
+     "ordered": false,
+     "start": 1,
+     "items": [
+      [
+       {
+        "t": "para",
+        "kids": [
+         {
+          "t": "run",
+          "text": "L0"
+         }
+        ],
+        "src": [
+         134,
+         140
+        ]
+       },
+       {
+        "t": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+         [
+          {
+           "t": "para",
+           "kids": [
+            {
+             "t": "run",
+             "text": "L6"
+            }
+           ],
+           "src": [
+            184,
+            190
+           ]
+          },
+          {
+           "t": "list",
+           "ordered": false,
+           "start": 1,
+           "items": [
+            [
+             {
+              "t": "para",
+              "kids": [
+               {
+                "t": "run",
+                "text": "L7"
+               }
+              ],
+              "src": [
+               234,
+               240
+              ]
+             },
+             {
+              "t": "list",
+              "ordered": false,
+              "start": 1,
+              "items": [
+               [
+                {
+                 "t": "para",
+                 "kids": [
+                  {
+                   "t": "run",
+                   "text": "L8"
+                  }
+                 ],
+                 "src": [
+                  284,
+                  290
+                 ]
+                }
+               ],
+               [
+                {
+                 "t": "para",
+                 "kids": [
+                  {
+                   "t": "run",
+                   "text": "L9"
+                  }
+                 ],
+                 "src": [
+                  334,
+                  340
+                 ]
+                }
+               ],
+               [
+                {
+                 "t": "para",
+                 "kids": [
+                  {
+                   "t": "run",
+                   "text": "L10"
+                  }
+                 ],
+                 "src": [
+                  385,
+                  392
+                 ]
+                }
+               ],
+               [
+                {
+                 "t": "para",
+                 "kids": [
+                  {
+                   "t": "run",
+                   "text": "L8"
+                  }
+                 ],
+                 "src": [
+                  436,
+                  442
+                 ]
+                }
+               ]
+              ],
+              "src": [
+               284,
+               442
+              ]
+             }
+            ]
+           ],
+           "src": [
+            234,
+            442
+           ]
+          }
+         ]
+        ],
+        "src": [
+         184,
+         442
+        ]
+       }
+      ]
+     ],
+     "src": [
+      134,
+      442
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 11
+  },
+  "markdown": "* L0\n  - L6\n    * L7\n      - L8\n      - L9\n      - L10\n      - L8\n",
+  "words": 7,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 65,
+    "s": 134,
+    "e": 442
+   },
+   {
+    "ms": 0,
+    "me": 4,
+    "s": 134,
+    "e": 140
+   },
+   {
+    "ms": 5,
+    "me": 65,
+    "s": 184,
+    "e": 442
+   },
+   {
+    "ms": 5,
+    "me": 11,
+    "s": 184,
+    "e": 190
+   },
+   {
+    "ms": 12,
+    "me": 65,
+    "s": 234,
+    "e": 442
+   },
+   {
+    "ms": 12,
+    "me": 20,
+    "s": 234,
+    "e": 240
+   },
+   {
+    "ms": 21,
+    "me": 65,
+    "s": 284,
+    "e": 442
+   },
+   {
+    "ms": 21,
+    "me": 31,
+    "s": 284,
+    "e": 290
+   },
+   {
+    "ms": 32,
+    "me": 42,
+    "s": 334,
+    "e": 340
+   },
+   {
+    "ms": 43,
+    "me": 54,
+    "s": 385,
+    "e": 392
+   },
+   {
+    "ms": 55,
+    "me": 65,
+    "s": 436,
+    "e": 442
+   }
+  ]
+ },
+ "size thresholds": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body "
+      }
+     ],
+     "src": [
+      96,
+      2100
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "kids": [
+      {
+       "t": "run",
+       "text": "Just over"
+      }
+     ],
+     "src": [
+      2106,
+      2119
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "Just under"
+      }
+     ],
+     "src": [
+      2125,
+      2139
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 1,
+     "kids": [
+      {
+       "t": "run",
+       "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "src": [
+      2145,
+      2299
+     ]
+    },
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+     ],
+     "src": [
+      2305,
+      2510
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 5
+  },
+  "markdown": "body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body body \n\n## Just over\n\nJust under\n\n# xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n",
+  "words": 406,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 2000,
+    "s": 96,
+    "e": 2100
+   },
+   {
+    "ms": 2002,
+    "me": 2014,
+    "s": 2106,
+    "e": 2119
+   },
+   {
+    "ms": 2016,
+    "me": 2026,
+    "s": 2125,
+    "e": 2139
+   },
+   {
+    "ms": 2028,
+    "me": 2180,
+    "s": 2145,
+    "e": 2299
+   },
+   {
+    "ms": 2182,
+    "me": 2383,
+    "s": 2305,
+    "e": 2510
+   }
+  ]
+ },
+ "raw c2": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "a b߿c􏿿"
+      }
+     ],
+     "src": [
+      12,
+      24
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "a b߿c􏿿\n",
+  "words": 2,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 11,
+    "s": 12,
+    "e": 24
+   }
+  ]
+ },
+ "link then fragment": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "qr (https://r.test/)s (https://s.test/)"
+      }
+     ],
+     "src": [
+      161,
+      319
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "qr \\(https\\://r\\.test/\\)s \\(https\\://s\\.test/\\)\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 47,
+    "s": 161,
+    "e": 319
+   }
+  ]
+ },
+ "info dates": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "x"
+      }
+     ],
+     "src": [
+      89,
+      91
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": "2026-01-01T00:00:00",
+    "modified": "1999-12-31T23:59:00",
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "x\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 1,
+    "s": 89,
+    "e": 91
+   }
+  ]
+ },
+ "skip count by hex": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "€ C €D"
+      }
+     ],
+     "src": [
+      94,
+      128
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "€ C €D\n",
+  "words": 3,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 10,
+    "s": 94,
+    "e": 128
+   }
+  ]
+ },
+ "deff font": {
+  "doc": {
+   "format": "rtf",
+   "blocks": [
+    {
+     "t": "para",
+     "kids": [
+      {
+       "t": "run",
+       "text": "code",
+       "code": true
+      },
+      {
+       "t": "run",
+       "text": "plain"
+      }
+     ],
+     "src": [
+      51,
+      68
+     ]
+    }
+   ],
+   "notes": [],
+   "images": [],
+   "props": {
+    "title": null,
+    "subject": null,
+    "creator": null,
+    "lastModifiedBy": null,
+    "created": null,
+    "modified": null,
+    "application": null,
+    "pages": null
+   },
+   "counts": {
+    "comments": 0,
+    "footnotes": 0,
+    "endnotes": 0,
+    "slides": 0,
+    "hiddenSlides": 0,
+    "speakerNotes": 0
+   },
+   "leftOut": [],
+   "cut": [],
+   "said": [
+    "Characters written by number are read in code page 1252 (Windows-1252), as the file says."
+   ],
+   "sourceCount": 1
+  },
+  "markdown": "<code>code</code>plain\n",
+  "words": 1,
+  "spans": [
+   {
+    "ms": 0,
+    "me": 22,
+    "s": 51,
+    "e": 68
+   }
+  ]
+ }
+}

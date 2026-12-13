@@ -1,0 +1,24 @@
+"It costs $5 and $6 total.\n" 
+   <p>It costs <code class="marxy-math">5 and </code>6 total.</p>
+"Pay $5, get $10 back.\n" 
+   <p>Pay <code class="marxy-math">5, get </code>10 back.</p>
+"Tickets: $20 each, or $35 for two.\n" 
+   <p>Tickets: <code class="marxy-math">20 each, or </code>35 for two.</p>
+"Shell: echo $HOME and $PATH here\n" 
+   <p>Shell: echo <code class="marxy-math">HOME and </code>PATH here</p>
+"a $x$1 b\n" 
+   <p>a <code class="marxy-math">x</code>1 b</p>
+"one $ two $ three\n" 
+   <p>one <code class="marxy-math">two</code> three</p>
+"line $a\nb$ c\n" 
+   <p>line <code class="marxy-math">a b</code> c</p>
+"$$ x $$ inline and $$a$$\n" 
+   <p><code class="marxy-math">x</code> inline and <code class="marxy-math">a</code></p>
+"Cost \\$5 and \\$6.\n" 
+   <p>Cost $5 and $6.</p>
+"`$5` and `$6` and $5 and $6\n" 
+   <p><code>$5</code> and <code>$6</code> and <code class="marxy-math">5 and </code>6</p>
+"| p |\n|--|\n| $5 | $6 |\n" 
+   <table> <thead> <tr> <th>p</th> </tr> </thead> <tbody> <tr> <td>$5</td> <td>$6</td> </tr> </tbody> </table>
+"- $5\n- $6\n" 
+   <ul> <li>$5</li> <li>$6</li> </ul>

@@ -1,0 +1,55 @@
+--IDX-01
+pdf          KIND
+pdfs         not-a-kind
+csv          KIND
+csvs         not-a-kind
+zip          KIND
+zips         not-a-kind
+json         KIND
+jsons        not-a-kind
+yaml         KIND
+yamls        not-a-kind
+docx         KIND
+docxs        not-a-kind
+markdown     KIND
+markdowns    not-a-kind
+md           KIND
+mds          not-a-kind
+audio        KIND
+audios       not-a-kind
+mail         KIND
+mails        not-a-kind
+image        KIND
+images       KIND
+font         KIND
+fonts        KIND
+sqlite       KIND
+sqlites      not-a-kind
+notebook     KIND
+notebooks    KIND
+archive      KIND
+archives     KIND
+--IDX-04/05
+setext       index [] parse err headingsOf(...).map is not a function
+quote        index [] parse err headingsOf(...).map is not a function
+fenceinlist  index ["1:in fence in list"] parse err headingsOf(...).map is not a function
+fencebullet2 index ["1:c"] parse err headingsOf(...).map is not a function
+--IDX-06
+Notes.md           true
+notes.md           false
+secretdir/x.md     false
+SecretDir/x.md     true
+SecretDir          true
+secretdir          false
+--IDX-03
+/p/.docker/config.json     secret false searchable true
+/p/.yarnrc.yml             secret false searchable true
+/p/.htpasswd               secret false searchable true
+/p/.s3cfg                  secret false searchable true
+/p/.boto                   secret false searchable true
+/p/.my.cnf                 secret false searchable true
+/p/.dockercfg              secret false searchable true
+/p/a.asc                   secret false searchable true
+/p/.vault_pass             secret false searchable true
+/p/.npmrc                  secret true searchable false
+/p/.env                    secret true searchable false

@@ -1,0 +1,32 @@
+before "/r/a.md:3-4Alpha line.\nBeta line.n1"
+doc now "# A\n\nAlpha line.\nCHANGED line.\n\nGamma.\n"
+after edit "/r/a.md:3-4Alpha line.\nBeta line.n1"
+notes ["2-4:Alpha line."]
+after a note change "/r/a.md:3-4Alpha line.\nCHANGED line.n1b"
+✔ V02 reply stale after edit inside part (5150.6465ms)
+start [ '6-7:Three.' ]
+after delete [ '5-6:' ]
+after undo [ '5-6:' ]
+✔ V03 delete + undo through store, note on Three. (2593.7537ms)
+row cell note:3#b
+tray [{"path":"/r/t.csv","first":1,"last":1,"text":"","note":""}]
+open calls [ '["/r/t.csv",{"at":0}]' ]
+cursor/selection attrs [
+  '<div class="marxy-tab" role="tab" aria-selected="true" data-marxy-tab="1" data-marxy-tab-path="/r/t.'
+]
+✔ V04 V05 address note in panel: y and Enter (3810.1202ms)
+marxy:reply: ["a.md","marxy:reply:*"] "marxy:reply:¶ReadSource\n      \n      \n      \n      \n    "
+marxy:no-such-page ["a.md","marxy:no-such-page*"] "marxy:no-such-page¶ReadSource\n      \n      This file could not be openedmarxy:no-such-pagemarxy:no-such-page/whyThe syst"
+✔ V06 reply with no file vs unknown page (3530.487ms)
+paths ["/r/hi2.md","marxy:reply:untitled"]
+notes of hi2 ["2-3:A line."]
+reply page Reply to untitledNo notes on untitled yet. Press n on any part of it; a reply is your notes, each be
+✔ V07 reply beside scratch, then Save As (14122.1763ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30891.8203

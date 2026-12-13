@@ -98,6 +98,22 @@ export function basename(path: string): string {
   return i < 0 ? normalized : normalized.slice(i + 1);
 }
 
+/**
+ * A file's extension with its dot, lower case, or `''` when its name has none: a name that only starts with a dot
+ * (`.gitignore`) is a dotfile, not an extension, and a trailing dot (`a.`) is the bare dot. The one place a
+ * name is cut at its last dot; `extensionOf` is the same without the dot.
+ */
+export function dotExtensionOf(path: string): string {
+  const name = basename(path);
+  const i = name.lastIndexOf('.');
+  return i <= 0 ? '' : name.slice(i).toLowerCase();
+}
+
+/** Lowercase extension without the dot, or `''` when the name has none (`.gitignore` and `a.` have none). */
+export function extensionOf(path: string): string {
+  return dotExtensionOf(path).slice(1);
+}
+
 /** Join `base` and `child`, keeping an absolute base absolute. */
 export function joinPath(base: string, child: string): string {
   if (!child) return normalizePath(base);

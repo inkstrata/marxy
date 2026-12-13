@@ -3,18 +3,12 @@
 // result as one pasteboard item; Mod+Return applies it over the input range as one undo step (edit transforms only);
 // Esc changes nothing. The real app over the memory shell, in WebKit, with real keys (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { test as nodeTest } from 'node:test';
 import { TRANSFORMS, parseMarkdown, runTransform, textOf, createBuffer } from '../../../packages/core/src/index.ts';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { ignoreBOM: true });
@@ -45,7 +39,7 @@ async function mountPalette(page, initialPath) {
 }
 
 async function withApp(files, fn, { open = [A], width = 1280 } = {}) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     await bootTwoPanes(page, { files, open, guard: true });
@@ -485,7 +479,7 @@ test('a drag selection across two paragraphs transforms those blocks\' bytes, an
 
 test('text with bytes that are not UTF-8 in the range: Apply is not offered (it would rewrite them); copy still works', async () => {
   const bytes = Buffer.concat([Buffer.from('# T\n\nc\n'), Buffer.from([0xff]), Buffer.from('\nb\n')]);
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await bootTwoPanes(page, { files: { [A]: 'x' }, open: [A], guard: true });

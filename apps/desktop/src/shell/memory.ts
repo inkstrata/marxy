@@ -1,12 +1,12 @@
 // In-memory Shell for the app harness: a recorded filesystem keyed by POSIX path.
 import { imageSizeFromBytes, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
-import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, normalizePath, extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import { searchContent, searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import { looksLikeMessage } from '@marxy/core/src/mail/sniff.ts';
-import { extensionOf, magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
+import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
 import { listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes } from '@marxy/core/src/viewer/archive-read.ts';
@@ -576,6 +576,7 @@ export function createMemoryShell(
       let out: string[] = [];
       let todo = path.split('/').filter((s) => s !== '' && s !== '.');
       for (let hops = 0; todo.length > 0; ) {
+        // scale: the segments of one path, shifted off a short list
         const seg = todo.shift()!;
         if (seg === '..') { out.pop(); continue; }
         out.push(seg);

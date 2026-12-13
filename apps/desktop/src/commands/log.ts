@@ -154,6 +154,8 @@ async function setLevel(level: Level): Promise<void> {
       return;
     }
     leave();
+    // The lines the level hides or shows are inside blocks that stay: find's kept text of them is no longer the page's.
+    pane.view.textChanged();
     void (async () => {
       if (counting === null) {
         notify({ kind: 'done', text: 'All lines shown · the file is unchanged' });

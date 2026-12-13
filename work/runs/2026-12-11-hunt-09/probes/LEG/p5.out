@@ -1,0 +1,43 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/p5.mjs" "--out" "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/LEG/out3"
+{"roots":["/demo"],"n":97,"dir":["/demo/enc/b16.md","/demo/enc/b16be.md","/demo/enc/blat.md","/demo/enc/bsj.md"]}
+[
+ {
+  "p": "/demo/enc/b16.md",
+  "title": "b16.md",
+  "kind": "markdown",
+  "rk": "article",
+  "size": 214,
+  "h": []
+ },
+ {
+  "p": "/demo/enc/b16be.md",
+  "title": "b16be.md",
+  "kind": "markdown",
+  "rk": "article",
+  "size": 212,
+  "h": []
+ },
+ {
+  "p": "/demo/enc/blat.md",
+  "title": "Caf� r�sum� title",
+  "kind": "markdown",
+  "rk": "article",
+  "size": 70,
+  "h": [
+   "Caf� r�sum� title",
+   "D�j� vu section"
+  ]
+ },
+ {
+  "p": "/demo/enc/bsj.md",
+  "title": "���{�� notes",
+  "kind": "markdown",
+  "rk": "article",
+  "size": 110,
+  "h": [
+   "���{�� notes",
+   "���o�� sectionx"
+  ]
+ }
+]
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\runs\2026-12-11-hunt-09\probes\LEG\out3

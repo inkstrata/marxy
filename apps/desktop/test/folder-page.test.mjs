@@ -5,12 +5,11 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { showCardPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
-after(() => closeHarness());
 
 const demo = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo', 'images');
 const IMAGES = ['tidemark-icon.png', 'tide-chart.png', 'harbour-at-low-water.jpg', 'boat-ribs.jpg', 'buoy.gif', 'ferry.webp', 'sketch.svg', 'IMG_0417.heic'];
@@ -202,7 +201,7 @@ test('a folder of 2,000 photos lists every row at once and loads only the pictur
     assert.equal(await page.$$eval('.marxy-folderpage-row', (r) => r.length), 2000);
     assert.ok(ms < 5000, `listed in ${Math.round(ms)} ms`);
     await page.waitForFunction(() => document.querySelector('.marxy-folderpage-row .marxy-folderpage-pic canvas'));
-    await page.waitForTimeout(500);
+    await elapsed(page, 500);
     const first = await page.evaluate(() => ({ ...window.__loads }));
     assert.ok(first.url > 0 && first.url < 80, `pictures loaded on opening: ${JSON.stringify(first)}`);
     assert.ok(first.facts < 80);
@@ -222,7 +221,7 @@ test('a folder of 2,000 photos lists every row at once and loads only the pictur
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.marxy-apppage'));
     const closed = await page.evaluate(() => window.__loads.url);
-    await page.waitForTimeout(800);
+    await elapsed(page, 800);
     assert.equal(await page.evaluate(() => window.__loads.url), closed, 'no picture is loaded after the page closes');
     console.log(`2,000 rows listed in ${Math.round(ms)} ms; pictures loaded: ${first.url} on opening, ${last.url} after the foot`);
   });

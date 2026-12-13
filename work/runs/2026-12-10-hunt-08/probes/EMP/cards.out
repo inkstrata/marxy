@@ -1,0 +1,16 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-08/work/runs/2026-12-10-hunt-08/probes/EMP/cards.mjs"
+svg[]:  AN IMAGE THIS SYSTEM CANNOT DRAW c-0-x.svg /demo/ size 0 bytes kind an image, SVG why Its first bytes, (“”), match no format the app knows. This system could not draw it. encoding empty first bytes “” modified 14 Nov 2023, 14:13 created 14 Nov 2023, 14:13 Open in default app Show in folder Copy path The app reads it and changes nothing. The bytes are beside it, every one, as they are on disk. 0 bytes Go to OFFSET 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F AS TEXT
+
+pem[]:  NO READING FOR THIS FILE c-0-x.pem /demo/ size 0 bytes kind binary data the app has no reading for why Its first bytes, (“”), match no format the app knows. 0 % of the first 0 bytes are outside printable text, so it is not text. encoding empty first bytes “” modified 14 Nov 2023, 14:13 created 14 Nov 2023, 14:13 Open in default app Show in folder Copy path The app reads it and changes nothing. The bytes are beside it, every one, as they are on disk. 0 bytes Go to OFFSET 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F AS TEXT
+
+svg[239,187,191]:  AN IMAGE THIS SYSTEM CANNOT DRAW c-3-239.svg /demo/ size 3 bytes kind an image, SVG why Its first bytes, EF BB BF (“···”), match no format the app knows. This system could not draw it. encoding not text · 0 % of the first 3 bytes are outside printable text first bytes EF BB BF “···” modified 14 Nov 2023, 14:13 created 14 Nov 2023, 14:13 Open in default app Show in folder Copy path The app reads it and changes nothing. The bytes are beside it, every one, as they are on disk. 3 bytes Go to OFFSET AS TEXT 00000000 EF BB BF · · ·
+
+png[97]:  UTF-8 1 byte 1 line 10 20 30 40 50 60 70 80 90 100 110 1 a Ln 1, Col 1 · byte 0 U+0061 a
+
+pem[10]:  NO READING FOR THIS FILE c-1-10.pem /demo/ size 1 byte kind binary data the app has no reading for why Its first bytes, 0A (“·”), match no format the app knows. 0 % of the first 1 bytes are outside printable text, so it is not text. encoding not text · 0 % of the first 1 bytes are outside printable text first bytes 0A “·” modified 14 Nov 2023, 14:13 created 14 Nov 2023, 14:13 Open in default app Show in folder Copy path The app reads it and changes nothing. The bytes are beside it, every one, as they are on disk. 1 byte Go to OFFSET AS TEXT 00000000 0A ·
+
+eml[]:  A mail message · text/plain · 1 part (no subject) From sent as text only All 0 headers 
+
+svg[10]:  AN IMAGE THIS SYSTEM CANNOT DRAW c-1-10.svg /demo/ size 1 byte kind an image, SVG why Its first bytes, 0A (“·”), match no format the app knows. This system could not draw it. encoding not text · 0 % of the first 1 bytes are outside printable text first bytes 0A “·” modified 14 Nov 2023, 14:13 created 14 Nov 2023, 14:13 Open in default app Show in folder Copy path The app reads it and changes nothing. The bytes are beside it, every one, as they are on disk. 1 byte Go to OFFSET AS TEXT 00000000 0A ·
+
+0 pictures in D:\Dev\marxy-wt\hunt-08\work\shots\hunt-08-20261211-0617

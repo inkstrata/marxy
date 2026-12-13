@@ -1,0 +1,86 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PRT/verify-L.verify.mjs"
+
+=== PRT-01 md cell (k from end) v1.ipynb
+where "v1.ipynb#cell=1" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "# Title\\n\",\n        \"\\n\",\n        \"Body line \\\"quoted\\\"."
+C = "> # Title\\n\",\n>         \"\\n\",\n>         \"Body line \\\"quoted\\\".\n\n— `/demo/v1.ipynb#cell=1`\n"
+x {"xray":[0,1],"hidden":[1,3],"notices":"Copied the cell as stored, 56 B//Copied the cell with its address, 92 B"}
+v {"xray":[1,1],"hidden":[3,3],"notices":"Copied the cell as stored, 56 B//Copied the cell with its address, 92 B"}
+
+=== PRT-01 code cell v1.ipynb
+where "v1.ipynb#cell=0" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "{\n      \"cell_type\": \"code\",\n      \"metadata\": {},\n      \"source\": [\n        \"x = 1\\n\",\n        \"print(x)\"\n      ],\n      \"outputs\": [],\n      \"execution_count\": 1\n    }"
+C = "> {\n>       \"cell_type\": \"code\",\n>       \"metadata\": {},\n>       \"source\": [\n>         \"x = 1\\n\",\n>         \"print(x)\"\n>       ],\n>       \"outputs\": [],\n>       \"execution_count\": 1\n>     }\n\n— `/demo/v1.ipynb#cell=0`\n"
+x {"xray":[1,2],"hidden":[3,4],"notices":"Copied the cell as stored, 56 B//Copied the cell with its address, 92 B//Copied the cell as stored, 169 B//Copied the cell with its address, 219 B"}
+v {"xray":[2,2],"hidden":[4,4],"notices":"Copied the cell as stored, 56 B//Copied the cell as stored, 169 B//Copied the cell with its address, 219 B"}
+
+=== PRT-02 tool block v2.jsonl
+where "v2.jsonl:2–4" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Running.\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"bash\",\"input\":{\"command\":\"ls\"}}]},\"timestamp\":\"2026-10-12T10:00:05Z\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"a b c\"}]},\"timestamp\":\"2026-10-12T10:00:06Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]},\"timestamp\":\"2026-10-12T10:00:07Z\"}\n"
+C = "> {\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Running.\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"bash\",\"input\":{\"command\":\"ls\"}}]},\"timestamp\":\"2026-10-12T10:00:05Z\"}\n> {\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"a b c\"}]},\"timestamp\":\"2026-10-12T10:00:06Z\"}\n> {\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]},\"timestamp\":\"2026-10-12T10:00:07Z\"}\n> \n\n— `/demo/v2.jsonl:2–4`\n"
+x {"xray":[0,1],"hidden":[1,2],"notices":"Copied the turn as stored, 481 B//Copied the turn with its address, 518 B"}
+v {"xray":[1,1],"hidden":[2,2],"notices":"Copied the turn as stored, 481 B//Copied the turn with its address, 518 B"}
+
+=== PRT-03 (3 k from end = frame 2) v3.log
+where "v3.log:3" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "    at f (x:1)"
+C = ">     at f (x:1)\n\n— `/demo/v3.log:3`\n"
+x {"xray":[0,0],"hidden":[0,0],"notices":"Copied the entry as stored, 14 B//Copied the entry with its address, 39 B"}
+v {"xray":[0,0],"hidden":[0,0],"notices":"Copied the entry as stored, 14 B//Copied the entry with its address, 39 B"}
+
+=== PRT-03 ERROR head v3.log
+where "v3.log:2" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "2026-01-01T00:00:01Z ERROR bad"
+C = "> 2026-01-01T00:00:01Z ERROR bad\n\n— `/demo/v3.log:2`\n"
+x {"xray":[0,0],"hidden":[0,0],"notices":"Copied the entry as stored, 14 B//Copied the entry with its address, 39 B//Copied the entry as stored, 30 B//Copied the entry with its address, 55 B"}
+v {"xray":[0,0],"hidden":[0,0],"notices":"Copied the entry as stored, 14 B//Copied the entry as stored, 30 B//Copied the entry with its address, 55 B"}
+
+=== PRT-04 v4.jsonl
+where "v4.jsonl:3" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "{\"r\":\"s\"}\r"
+C = "> {\"r\":\"s\"}\n> \n\n— `/demo/v4.jsonl:3`\n"
+x {"xray":[0,1],"hidden":[3,4],"notices":"Copied the record as stored, 10 B//Copied the record with its address, 39 B"}
+v {"xray":[1,1],"hidden":[4,4],"notices":"Copied the record as stored, 10 B//Copied the record with its address, 39 B"}
+
+=== PRT-05 middle hunk v5.patch
+where "v5.patch:4–9" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "@@ -1 +1 @@\n-1\n+2\ndiff --git a/b b/b\n--- a/b\n+++ b/b\n"
+C = "> @@ -1 +1 @@\n> -1\n> +2\n> diff --git a/b b/b\n> --- a/b\n> +++ b/b\n> \n\n— `/demo/v5.patch:4–9`\n"
+x {"xray":[0,0],"hidden":[0,0],"notices":"Copied the hunk as stored, 53 B//Copied the hunk with its address, 96 B"}
+v {"xray":[0,0],"hidden":[0,0],"notices":"Copied the hunk as stored, 53 B//Copied the hunk with its address, 96 B"}
+
+=== PRT-05 first hunk v5.patch
+where "v5.patch:3" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "+++ b/a"
+C = "> +++ b/a\n\n— `/demo/v5.patch:3`\n"
+x {"xray":[0,0],"hidden":[0,0],"notices":"Copied the hunk as stored, 53 B//Copied the hunk with its address, 96 B//Copied the line as stored, 7 B//Copied the line with its address, 34 B"}
+v {"xray":[0,0],"hidden":[0,0],"notices":"Copied the hunk as stored, 53 B//Copied the line as stored, 7 B//Copied the line with its address, 34 B"}
+
+=== PRT-07 cell 2 v6.csv
+where "v6.csv:3#tag" verbs c copy|C cite|r read as|y collect|n note|Enter all
+c = "c"
+C = "> c\n\n— `/demo/v6.csv:3#tag`\n"
+x {"xray":[0,0],"hidden":[3,3],"notices":"Copied the cell as stored, 1 B//Copied the cell with its address, 30 B"}
+v {"xray":[0,0],"hidden":[3,3],"notices":"Copied the cell as stored, 1 B//Copied the cell with its address, 30 B"}
+
+=== PRT-07 cell 3 v6.csv
+where "v6.csv:3#tag" verbs c copy|C cite|r read as|y collect|n note|Enter all
+c = "d"
+C = "> d\n\n— `/demo/v6.csv:3#tag`\n"
+x {"xray":[0,0],"hidden":[3,3],"notices":"Copied the cell as stored, 1 B//Copied the cell with its address, 30 B"}
+v {"xray":[0,0],"hidden":[3,3],"notices":"Copied the cell as stored, 1 B//Copied the cell with its address, 30 B"}
+
+=== PRT-09 a v7.json
+where "v7.json:1" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "{\"g\":2}"
+C = "> {\"g\":2}\n\n— `/demo/v7.json:1`\n"
+x {"xray":[0,1],"hidden":[1,2],"notices":"Copied the node as stored, 7 B//Copied the node with its address, 33 B"}
+v {"xray":[1,1],"hidden":[2,2],"notices":"Copied the node as stored, 7 B//Copied the node with its address, 33 B"}
+
+=== PRT-09 b v7.json
+where "v7.json:1" verbs c copy|C cite|x x-ray|\ source|r read as|y collect|n note|Enter all
+c = "[3,4]"
+C = "> [3,4]\n\n— `/demo/v7.json:1`\n"
+x {"xray":[1,2],"hidden":[2,3],"notices":"Copied the node as stored, 7 B//Copied the node with its address, 33 B//Copied the node as stored, 5 B//Copied the node with its address, 31 B"}
+v {"xray":[2,2],"hidden":[3,3],"notices":"Copied the node as stored, 7 B//Copied the node with its address, 33 B//Copied the node as stored, 5 B//Copied the node with its address, 31 B"}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0933

@@ -4,17 +4,11 @@
 // still replaces the document in its own pane, and Back walks the history of the pane it is pressed in.
 // Booted on the shipped skeleton over the memory shell (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
-import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
+import { bootTwoPanes } from './support/two-pane.mjs';
+import { idle, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const para = (word) =>
   `${word} runs long enough to wrap across several lines of the column, so that the typesetter has ` +
@@ -35,7 +29,7 @@ const files = {
 const FIT = '^Marxy needs a window at least \\d+ px wide to show two documents side by side\\.$';
 
 async function withPage(width, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     await fn(page);
@@ -73,7 +67,7 @@ const link = (page, slot, href) => page.locator(`article#${slot === 0 ? 'doc' : 
 const reveal = (page, slot, href) => link(page, slot, href).evaluate((a) => a.scrollIntoView({ block: 'center' }));
 const cmdClick = async (page, slot, href) => {
   await reveal(page, slot, href);
-  await page.waitForTimeout(150);
+  await idle(page);
   await link(page, slot, href).click({ modifiers: ['ControlOrMeta'] });
 };
 
@@ -81,7 +75,7 @@ test('Cmd-click in the left pane opens the target in the right: the left keeps i
   await withPage(1470, async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/plan.md', '/r/readme.md'] });
     await reveal(page, 0, './result.md');
-    await page.waitForTimeout(200);
+    await idle(page);
     const left = await place(page, 0);
     const right = await place(page, 1);
     await link(page, 0, './result.md').click({ modifiers: ['ControlOrMeta'] });
@@ -119,7 +113,7 @@ test('one pane, 1,470 px: Cmd-click makes the second pane with the target; the f
   await withPage(1470, async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/plan.md'] });
     await reveal(page, 0, './result.md');
-    await page.waitForTimeout(200);
+    await idle(page);
     const before = await place(page, 0);
     await link(page, 0, './result.md').click({ modifiers: ['ControlOrMeta'] });
     await page.waitForFunction(() => window.__marxyHandle.panes().panes[1]?.path() === '/r/result.md');
@@ -171,7 +165,7 @@ test('Back is per pane: a link followed in the right pane is not undone by Mod+[
     await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].path() === '/r/result.md');
     await focus(page, 0);
     await page.keyboard.press('ControlOrMeta+BracketLeft');
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.deepEqual(await paths(page), ['/r/plan.md', '/r/result.md'], 'the left pane has no history to walk');
     await focus(page, 1);
     await page.keyboard.press('ControlOrMeta+BracketLeft');
@@ -202,7 +196,7 @@ test('Cmd-click on an image link is refused and opens nothing beside', async () 
     await bootTwoPanes(page, { files, open: ['/r/plan.md', '/r/readme.md'] });
     await cmdClick(page, 0, './logo.png');
     await page.waitForFunction(() => document.querySelector('.marxy-notice[data-notice-kind="refused"] .marxy-notice-text') !== null);
-    await page.waitForTimeout(300);
+    await idle(page);
     assert.deepEqual(await paths(page), ['/r/plan.md', '/r/readme.md'], 'the neighbour keeps what it had');
     assert.equal(await page.evaluate(() => window.__marxyHandle.shell.calls.some((c) => /^(readFile|peekFile)$/.test(c.method) && c.args[0] === '/r/logo.png')), false, 'the image was not read');
   });
@@ -222,7 +216,7 @@ test('Cmd-click on #heading scrolls the pane it is in and not the other', async 
   await withPage(1470, async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/plan.md', '/r/readme.md'] });
     await reveal(page, 0, '#later');
-    await page.waitForTimeout(200);
+    await idle(page);
     const left = (await place(page, 0)).scrollTop;
     const rightBefore = await place(page, 1);
     await link(page, 0, '#later').click({ modifiers: ['ControlOrMeta'] });

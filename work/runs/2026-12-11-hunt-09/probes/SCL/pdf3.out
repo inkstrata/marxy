@@ -1,0 +1,22 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/SCL/pdf3.mjs"
+{"c":"1 of 15","cur":"The|","ctx":"The case for ragged lines"}
+{"c":"2 of 15","cur":"the|","ctx":"to both margins. Justified text has to p"}
+{"c":"3 of 15","cur":"The|","ctx":"one line at a time, without looking ahea"}
+{"c":"4 of 15","cur":"the|","ctx":"stack up, rivers of white running down t"}
+{"c":"5 of 15","cur":"the|","ctx":"Book typesetters avoided this by looking"}
+{"c":"6 of 15","cur":"the|","ctx":"On a screen, where the measure changes w"}
+{"c":"7 of 15","cur":"the|","ctx":"On a screen, where the measure changes w"}
+{"c":"8 of 15","cur":"the|","ctx":"ragged text with hyphenation gets most o"}
+{"c":"9 of 15","cur":"the|","ctx":"and none of the rivers."}
+{"c":"10 of 15","cur":"the|","ctx":"Losing the place"}
+{"c":"11 of 15","cur":"The|","ctx":"The reader does not notice good line bre"}
+{"c":"12 of 15","cur":"The|","ctx":"The reader does not notice good line bre"}
+{"c":"13 of 15","cur":"the|","ctx":"bad ones, and they blame themselves for "}
+{"c":"14 of 15","cur":"the|","ctx":"bad ones, and they blame themselves for "}
+{"c":"15 of 15","cur":"the|","ctx":"bad ones, and they blame themselves for "}
+{"c":"1 of 15","cur":"The|","ctx":"The case for ragged lines"}
+{"c":"2 of 15","cur":"the|","ctx":"to both margins. Justified text has to p"}
+Looking aheadBook typesetters avoided this by looking at the wholeparagraph before breaking any line, and by hyphenating.On a screen, where the measure changes with the window,ragged text with hyphenation gets most of the benefitand none of the rivers.2
+=====
+The case for ragged linesM. Okafor - 2 March 2025A ragged right edge is easier to read than a line forcedto both margins. Justified text has to put the sparespace somewhere, and a browser puts it between words,one line at a time, without looking ahead. The result isa column with loose lines and, whe
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0913

@@ -1,0 +1,3 @@
+dup bullets-from-glyphs on paragraph@30: shape CHANGED eol ok idem true
+   in : "• one\n• two"
+   out: "- one\n- two"

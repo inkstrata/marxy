@@ -9,7 +9,7 @@ import { after, before, test as nodeTest } from 'node:test';
 import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
 import { fileURLToPath } from 'node:url';
-import { idle, openBrowser, scrollSettled } from './support/kit.mjs';
+import { holdMount, idle, openBrowser, scrollSettled } from './support/kit.mjs';
 
 const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
   ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
@@ -153,6 +153,7 @@ test('a same-page link to a heading not yet mounted lands it at the reading line
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
+    await holdMount(page);
     await page.goto(`${base}app.html`);
     await page.waitForFunction(() => typeof window.marxyApp?.start === 'function');
     const mounted = await page.evaluate(async ({ files }) => {
@@ -192,7 +193,8 @@ test('a cross-document link to a late heading lands it at the reading line', asy
   }
 });
 
-async function bootBig(page) {
+async function bootBig(page, { hold = false } = {}) {
+  if (hold) await holdMount(page);
   const files = { '/d/big.md': Buffer.from(BIG, 'utf8').toString('base64') };
   await page.goto(`${base}app.html`);
   await page.waitForFunction(() => typeof window.marxyApp?.start === 'function');
@@ -209,11 +211,12 @@ test('a link to a heading halfway down lands before the document has finished mo
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
-    await bootBig(page);
+    await bootBig(page, { hold: true });
     assert.equal(await page.evaluate(() => !!document.querySelector('#mid-heading')), false, 'precondition');
     await page.evaluate(() => document.querySelector('#doc a[href="#mid-heading"]').click());
     await page.waitForFunction(landed, 'mid-heading', { timeout: 10000 });
-    assert.equal(await page.evaluate(() => window.__done), false, 'it landed before the mount completed');
+    // Still held, so the mount cannot have completed: the landing came from the blocks it asked for, not from the rest.
+    assert.equal(await page.evaluate(() => !!document.querySelector('#late-heading')), false, 'the heading past the target is still not mounted');
   } finally {
     await browser.close();
   }
@@ -294,6 +297,10 @@ test('a link lands on a heading that is not plain ASCII, starts with a digit or 
         assert.match(await page.evaluate(() => window.__marxyTestHandle.currentPath()), /there\.md$/);
         await page.evaluate(() => window.__marxyTestHandle.open('/d/here.md'));
         await page.waitForFunction(() => [...document.querySelectorAll('#doc a')].some((a) => a.textContent === 'l0'));
+        // A link followed during the reopen's restore now wins; this waits for the reopen to settle only so the next link
+        // starts from a finished page.
+        await page.evaluate(() => window.__marxyTestHandle.contentComplete());
+        await idle(page);
       }
     }
   } finally {

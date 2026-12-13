@@ -4,12 +4,11 @@
 // the test queues.
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { fileText, skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const PG = '/r/plans/pg16-upgrade-plan.md';
 const PLAN = '/r/plans/release-plan.md';
@@ -84,7 +83,7 @@ const row = (page, k) =>
 const secs = (page) => page.evaluate(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-body .marxy-l-sec > span')].map((x) => x.textContent));
 const click = async (page, k) => {
   await page.click(`.marxy-drawer .marxy-l-body [data-marxy-left-row="${k}"] .marxy-l-nm`);
-  await page.waitForTimeout(60);
+  await elapsed(page, 60);
 };
 const button = (page, label) =>
   page.evaluate((l) => {

@@ -1,0 +1,19 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/PAG/html2.mjs"
+start 
+l h.md:12 | paragraph
+j h.md:12 | paragraph
+j h.md:12 | paragraph
+j h.md:12 | paragraph
+j h.md:12 | paragraph
+j h.md:12 | paragraph
+k h.md:7 | paragraph
+k h.md:3 | paragraph
+k h.md:1–12 | § T
+k h.md:1–12 | § T
+H1 s=0
+TEXT:"\n"
+P s=5
+TEXT:"\nrawhidden html\n"
+P s=68
+TEXT:"\nfirst\nsecond\n"
+P s=112

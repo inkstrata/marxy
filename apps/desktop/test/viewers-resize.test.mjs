@@ -7,12 +7,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
-import { after, test as nodeTest } from 'node:test';
-import { closeHarness } from './support/two-pane.mjs';
+import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
+import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
-after(() => closeHarness());
 
 const demo = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo');
 const FILES = { '/r/README.md': '# Here\n' };
@@ -177,7 +176,8 @@ test('a font tab closed before its face loads adds no face to the document', asy
     await page.click('.marxy-tabbar .marxy-tab[data-marxy-tab-path$="TidemarkSans-Regular.ttf"] .marxy-tab-close');
     await page.waitForFunction((p) => window.__marxyHandle.panes().panes[0].path() !== p, FONT);
     await page.evaluate(() => window.__release());
-    await page.waitForTimeout(400);
+    await page.evaluate(() => document.fonts.ready);
+    await frames(page, 20);
     const faces = await page.evaluate(() => [...document.fonts].filter((f) => f.family.replace(/"/g, '').startsWith('marxy-specimen-')).length);
     assert.equal(faces, 0);
   });
@@ -237,9 +237,9 @@ test('Load images holds back past the store, fetches a few at once, and stops wh
     await page.waitForFunction(() => window.__started >= 4);
     await page.click('.marxy-tabbar .marxy-tab[data-marxy-tab-path$="many.eml"] .marxy-tab-close');
     await page.waitForFunction((p) => window.__marxyHandle.panes().panes[0].path() !== p, EML);
-    await page.waitForTimeout(100);
+    await elapsed(page, 100);
     const stopped = await page.evaluate(() => window.__started);
-    await page.waitForTimeout(600);
+    await elapsed(page, 600);
     assert.equal(await page.evaluate(() => window.__started), stopped, 'nothing is fetched after the tab closed');
     assert.ok(stopped < 60, `${stopped} fetched`);
   });
@@ -303,9 +303,9 @@ test('opening a many-page PDF does not read the whole file to learn every page s
     await open(page, PDF);
     await page.waitForSelector('.marxy-pdf-page');
     // The pages near the first are learned within ten seconds; after that nothing keeps reading the rest in the background.
-    await page.waitForTimeout(10_000);
+    await elapsed(page, 10_000);
     const early = await page.evaluate(() => window.__read);
-    await page.waitForTimeout(5_000);
+    await elapsed(page, 5_000);
     const late = await page.evaluate(() => window.__read);
     assert.ok(late - early < 512 * 1024, `${Math.round((late - early) / 1024)} KB more read in 5 s, ${Math.round(late / 1024)} KB of ${Math.round(bytes.length / 1024)} KB in all`);
     assert.ok(late < bytes.length * 0.4);

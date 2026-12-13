@@ -1,0 +1,35 @@
+DIFF setext 
+   index: []
+   parse: ["1:Title@0","2:Sub@13"]
+DIFF quote 
+   index: []
+   parse: ["1:in quote@2","1:in list@16","2:numbered@30"]
+SAME indented 
+SAME tab 
+SAME tilde 
+SAME comment 
+SAME tomlfm 
+SAME yamlfm_unclosed 
+SAME yamlfm 
+SAME crlf 
+SAME cr 
+SAME bom 
+SAME emph 
+SAME esc 
+SAME closing 
+SAME nospace 
+SAME seven 
+DIFF empty 
+   index: ["2:x@5"]
+   parse: ["1:@0","1:@2","2:x@5"]
+SAME htmlblk 
+SAME nestedfence 
+DIFF fenceinlist 
+   index: ["1:in fence in list@8"]
+   parse: ["1:real@33"]
+SAME math 
+SAME indentedFence 
+SAME lazyquote 
+SAME unicode 
+SAME linkref 
+SAME fm_title_only 

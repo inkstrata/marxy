@@ -1,0 +1,9 @@
+"# X {#a\"b}\n" => <h1 data-marxy-s="0" data-marxy-e="10">
+"# X {#a<b>c}\n" => <h1 id="ac" data-marxy-s="0" data-marxy-e="12">
+"# X {#日本}\n" => <h1 id="日本" data-marxy-s="0" data-marxy-e="13">
+"# X {#aaaaaaaaaaaaaaaaaaaaaaaa" => <h1 id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+"# word word word word word wor" => <h1 id="word-word-word-word-word-word-word-word-word-word-word-word-word-word-word-word-wo
+"# X {#a&amp;b}\n" => <h1 data-marxy-s="0" data-marxy-e="14">
+"# X {#a%20b}\n" => <h1 data-marxy-s="0" data-marxy-e="12">
+"# X {#Doc}\n" => <h1 id="Doc" data-marxy-s="0" data-marxy-e="10">
+"# Doc\n" => <h1 id="doc" data-marxy-s="0" data-marxy-e="5">

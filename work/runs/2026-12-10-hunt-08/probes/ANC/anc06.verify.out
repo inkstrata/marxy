@@ -1,0 +1,3 @@
+truncated json | in memory: 1 | writes (any path): 0 | warns: marxy: notes.json could not be read, and is left as it is: SyntaxError
+version 2 | in memory: 1 | writes (any path): 0 | warns: marxy: notes.json could not be read, and is left as it is: Error: not 
+valid file (control) | in memory: 1 | writes (any path): 1 | warns: none

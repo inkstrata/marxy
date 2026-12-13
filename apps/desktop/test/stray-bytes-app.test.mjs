@@ -7,14 +7,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { build } from './support/shared-vite.mjs';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -69,7 +65,7 @@ const pageHasLone = (page) =>
   });
 
 test('Source marks each stray byte, two edits around them keep every one, and no lone surrogate reaches the page', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await open(page);
@@ -104,7 +100,7 @@ test('Source marks each stray byte, two edits around them keep every one, and no
 // The shell writes UTF-8, which has no lone surrogate (an encoder writes EF BF BD for one), so the check is on what a
 // target makes of the text first: the JSON string target would spell one out as \udce9.
 test('Copy as from Source writes U+FFFD for a stray byte, never a lone surrogate or its escape', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await open(page);
@@ -176,7 +172,7 @@ async function pasteboardKeepsCopies(browser) {
 }
 
 test('in the app: the find panel on a stray byte puts no lone surrogate on the page', async () => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
     await inSource(page);
@@ -190,7 +186,7 @@ test('in the app: the find panel on a stray byte puts no lone surrogate on the p
     await page.waitForSelector('#marxy-source .cm-search input');
     assert.equal(await pageHasLone(page), false, 'the find panel as it opens');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(100);
+    await elapsed(page, 100);
     assert.equal(await pageHasLone(page), false, 'after find next, the announcement too');
   } finally {
     await browser.close();
@@ -198,7 +194,7 @@ test('in the app: the find panel on a stray byte puts no lone surrogate on the p
 });
 
 test('in the app: a copy and paste of a stray line through the real pasteboard', async (t) => {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     if (!(await pasteboardKeepsCopies(browser))) {
       t.skip('this WebKit\'s pasteboard drops what a copy handler writes (WebKit for Windows), so the round trip cannot be made');

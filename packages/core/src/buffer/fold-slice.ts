@@ -4,7 +4,7 @@
 // the fold is exact here as it is for the whole file, and a stray byte the reader did not edit keeps its bytes.
 
 import type { Source } from '../contracts/ast.ts';
-import { byteToSourceOffset, encodeSourceText, sourceTextOf } from './source-text.ts';
+import { encodeSourceText, sourceByteLength, sourceTextOfRange } from './source-text.ts';
 import type { Buffer } from './buffer.ts';
 
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
@@ -46,12 +46,8 @@ export function foldSlice(
   slice: Source,
   text: string,
 ): { range: Source; replacement: Uint8Array; text: string } | null {
-  const { text: whole, offsets } = sourceTextOf(buffer);
-  const base = byteToSourceOffset(buffer, slice.start);
-  const stop = byteToSourceOffset(buffer, slice.end);
-  // As `textOf`: a slice may not begin or end inside a character.
-  if (base < 0 || stop < 0) throw new RangeError(`byte offset ${base < 0 ? slice.start : slice.end} is a UTF-8 continuation byte`);
-  const old = whole.slice(base, stop);
+  // Only the slice's own text: the whole file's Source text is never built for a block edit.
+  const old = sourceTextOfRange(buffer, slice);
   const limit = Math.min(old.length, text.length);
   let prefix = 0;
   while (prefix < limit && old.charCodeAt(prefix) === text.charCodeAt(prefix)) prefix++;
@@ -92,8 +88,8 @@ export function foldSlice(
     ? text.slice(prefix, typedFrom) + text.slice(typedFrom, typedTo).replace(EVERY_BARE_LF, ending) + text.slice(typedTo, text.length - suffix)
     : middle;
   const replacement = encodeSourceText(converted);
-  const start = offsets.at(base + prefix);
-  const end = offsets.at(base + old.length - suffix);
+  const start = slice.start + sourceByteLength(old, 0, prefix);
+  const end = slice.start + sourceByteLength(old, 0, old.length - suffix);
   // Different text can name the same bytes (two stray bytes made adjacent spell a character): nothing to write.
   if (end - start === replacement.length && replacement.every((byte, i) => byte === buffer.bytes[start + i])) return null;
   return {

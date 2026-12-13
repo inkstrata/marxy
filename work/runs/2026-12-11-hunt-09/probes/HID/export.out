@@ -1,0 +1,12 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-09/work/runs/2026-12-11-hunt-09/probes/HID/export.mjs"
+{
+ "page": [
+  "top",
+  "café-notes",
+  "end",
+  "marxy-fnref-1",
+  "marxy-fn-1"
+ ],
+ "html": "<h1>Top</h1>\n<p>See <a href=\"#café-notes\">below</a> and <a href=\"#end\">end</a>.</p>\n<h2>Café notes</h2>\n<p>x</p>\n<h2>End</h2>\n<p>y<sup><a href=\"#marxy-fn-1\">1</a></sup></p>\n<li><p>note</p><a href=\"#marxy-fnref-1\">↩</a></li>"
+}
+0 pictures in D:\Dev\marxy-wt\hunt-09\work\shots\hunt-09-20261211-0838

@@ -1,0 +1,116 @@
+"0.00E+00" 1234.5 => "1.23E+03" applied=true
+"##0.0E+0" 12345 => "1.2E+4" applied=true
+"0.00E+00" 0.000123 => "1.23E-04" applied=true
+"0.00E-00" 1234.5 => "1.23E+03" applied=true
+"0%" 0.5 => "50%" applied=true
+"0.0%" 0.005 => "0.5%" applied=true
+"0%" -0.5 => "-50%" applied=true
+"0;(0)" -5 => "(5)" applied=true
+"0;[Red]-0" -5 => "-5" applied=true
+"[Red]0" 5 => "5" applied=true
+"[Blue]0.00;[Red]0.00" 5 => "5.00" applied=true
+"#,##0.00_);(#,##0.00)" -5 => "(5.00)" applied=true
+"\"$\"#,##0.00" 1234.5 => "$1,234.50" applied=true
+"[$€-407] #,##0.00" 1234.5 => "€ 1,234.50" applied=true
+"[$$-409]#,##0.00" 1234.5 => "$1,234.50" applied=true
+"#,##0.00 [$€-407]" 1234.5 => "1,234.50 €" applied=true
+"h:mm AM/PM" 0.75 => "6:00 PM" applied=true
+"[h]:mm:ss" 0.75 => "0.75" applied=false
+"[h]:mm" 1.5 => "1.5" applied=false
+"hh:mm:ss" 0.99999999 => "23:59:59" applied=true
+"h:mm" 0.9999999 => "23:59" applied=true
+"yyyy-mm-dd hh:mm:ss" 43831.5 => "2020-01-01 12:00:00" applied=true
+"dddd, mmmm d, yyyy" 43831.5 => "Wednesday, January 1, 2020" applied=true
+"mmmmm" 43831 => "J" applied=true
+"[$-409]mmmm d, yyyy" 43831 => "January 1, 2020" applied=true
+"[$-F800]dddd, mmmm dd, yyyy" 43831 => "Wednesday, January 01, 2020" applied=true
+"[$-F400]h:mm:ss AM/PM" 43831 => "12:00:00 AM" applied=true
+"m/d/yy h:mm" 43831.5 => "1/1/20 12:00" applied=true
+"d-mmm-yy" 43831.5 => "1-Jan-20" applied=true
+"mmm-yy" 43831.5 => "Jan-20" applied=true
+"yyyy\"年\"m\"月\"d\"日\"" 43831.5 => "2020年1月1日" applied=true
+"yy/mm/dd;@" 43831.5 => "20/01/01;@" applied=true
+"yyyy-mm-dd\\Thh:mm:ss" 43831 => "2020-01-01T00:00:00" applied=true
+"hh:mm:ss.000" 43831.25 => "06:00:00.000" applied=true
+"hh:mm:ss.00" 43831.123456 => "02:57:46.00" applied=true
+"h \"o'clock\"" 43831.5 => "12 o'clock" applied=true
+"mm:ss" 43831.5 => "00:00" applied=true
+"[mm]:ss" 43831.5 => "43831.5" applied=false
+"yyyy-mm-dd" -1 => "1899-12-29" applied=true
+"yyyy-mm-dd" 0 => "1899-12-30" applied=true
+"yyyy-mm-dd" 0.5 => "1899-12-30" applied=true
+"yyyy-mm-dd" 60 => "1900-02-28" applied=true
+"h:mm" 0 => "0:00" applied=true
+"h:mm" -0.5 => "12:00" applied=true
+"yyyy-mm-dd" 2958466 => "10000-01-01" applied=true
+"yyyy-mm-dd" 3000000 => "10113-09-19" applied=true
+"[Red]yyyy-mm-dd" 43831.5 => "2020-01-01" applied=true
+"[<100]0;yyyy" 43831.5 => "43831.5" applied=false
+"[<10]\"small\";[>=10]\"big\"" 5 => "5" applied=false
+"[<10]\"small\";[>=10]\"big\"" 50 => "50" applied=false
+"0 \"units\"" 5 => "5 units" applied=true
+"@" 5 => "5" applied=false
+"General" 5 => "General" applied=true
+"General \" kg\"" 5.5 => "General  kg" applied=true
+"0;0;\"zero\";@" 5 => "5" applied=true
+"0;0;\"zero\";@" 0 => "zero" applied=true
+"0;-0;\"zero\"" 0 => "zero" applied=true
+"# ?/?" 0.5 => "0.5" applied=false
+"0.0 \\%" 0.5 => "0.5 %" applied=true
+"#,##0,,\"M\"" 1234567 => "1,234,567M" applied=true
+"000" 3 => "003" applied=true
+"0.00;;" 3.14159 => "3.14" applied=true
+"0;;" -3 => "" applied=true
+";;;" 3 => "" applied=true
+"0;-0;;@" 0 => "" applied=true
+"0\\ \"x\"" 12 => "12 x" applied=true
+"\\$0" 12 => "$12" applied=true
+"$0.00" 12 => "$12.00" applied=true
+"-0" 12 => "-12" applied=true
+"+0;-0" 12 => "+12" applied=true
+"(0)" 12 => "(12)" applied=true
+"0.0_)" 12.5 => "12.5 " applied=true
+"0*-" 12 => "12" applied=true
+"0" 1000000000000000 => "1000000000000000" applied=true
+"0" 123456789012 => "123456789012" applied=true
+"0" 1e+21 => "1e+21" applied=true
+"#,##0" 1e+21 => "1e+21" applied=true
+"0" -0.4 => "-0" applied=true
+"0.00" -0.004 => "-0.00" applied=true
+"0" 0.5 => "1" applied=true
+"0" 1.5 => "2" applied=true
+"0" 2.5 => "3" applied=true
+"0" -2.5 => "-3" applied=true
+"0.0%" 0.05 => "5.0%" applied=true
+"#,##0.0##" 1234.5678 => "1,234.568" applied=true
+"#.##" 1234.5 => "1234.50" applied=true
+"#.##" 0.5 => ".50" applied=true
+"#.##" 0 => ".00" applied=true
+"0.##" 0 => "0.00" applied=true
+"0.00E+00" 0.00001 => "1.00E-05" applied=true
+"0.00E+00" 0 => "0.00E+00" applied=true
+"0.00E+0" 99999 => "1.00E+5" applied=true
+"0.00E+0" 9.999 => "1.00E+1" applied=true
+"0.0E+0" -1234 => "-1.2E+3" applied=true
+"0.0e+0" 1234 => "1.2E+3" applied=true
+"0.0E-0" 1234 => "1.2E+3" applied=true
+"dd/mm/yyyy;@" 43831 => "01/01/2020;@" applied=true
+"[$-809]dd mmmm yyyy" 43831 => "01 January 2020" applied=true
+"[$-411]ggge\"年\"m\"月\"d\"日\"" 43831 => "ggge年1月1日" applied=true
+"e" 43831 => "e" applied=true
+"ddd" 43831 => "Wed" applied=true
+"d" 43831 => "1" applied=true
+"D" 43831 => "1" applied=true
+"MM/DD/YYYY" 43831 => "01/01/2020" applied=true
+"yyyy-mm-dd hh:mm:ss" 43831.99999999 => "2020-01-01 23:59:59" applied=true
+"hh:mm:ss" 43831.9999999 => "23:59:59" applied=true
+"hh:mm:ss AM/PM" 43831.5 => "12:00:00 PM" applied=true
+"h AM/PM" 43831 => "12 AM" applied=true
+"hh:mm a/p" 43831 => "12:00 A" applied=true
+"h:mm am/pm" 43831 => "12:00 AM" applied=true
+"yyyy-mm-dd \"text; with semi\"" 43831 => "2020-01-01 text; with semi" applied=true
+"\"a;b\"0" 43831 => "a;b43831" applied=true
+"#,##0.00;[Red]-#,##0.00" 5 => "5.00" applied=true
+"#,##0.00;[Red]-#,##0.00" -5 => "-5.00" applied=true
+"0.00;;" -5 => "" applied=true
+"[Red]0;[Blue]0" -5 => "5" applied=true
