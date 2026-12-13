@@ -237,3 +237,8 @@ test('a selection on a CRLF or BOM file takes the one LF parse of the whole text
     assert.ok(!/kept \d+ lines/.test(run('unwrap').text), 'the fenced lines stay as they are');
   }
 });
+
+test('tabs to spaces on a file with a byte-order mark counts columns from the first character after it', () => {
+  const e = fx('tabs-to-spaces', '\uFEFF\tone\n\ttwo');
+  assert.equal(e.text, '\uFEFF    one\n    two');
+});

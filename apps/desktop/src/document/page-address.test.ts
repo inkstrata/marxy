@@ -14,6 +14,9 @@ test('a page has a name, a subject after it when it is about one thing, and a la
     assert.equal(appPageSubject(address), file);
   }
   assert.equal(appPageLabel(replyPageOf('C:\\r\\plan.md')), 'Reply to plan.md');
+  assert.equal(appPageLabel('marxy:files'), 'This computer');
+  assert.equal(appPageLabel('marxy:files:C:/Users/ada'), 'ada');
+  assert.equal(appPageLabel('marxy:files:/'), '/');
   assert.equal(appPageLabel('marxy:no-such'), null);
   assert.equal(appPageLabel('/r/plan.md'), null);
 });
