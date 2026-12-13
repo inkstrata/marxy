@@ -16,7 +16,7 @@ interface FakePane {
 }
 
 /** As much of an app handle as the context reads, and a record of what was asked of it. */
-function fakeHandle(o: { focused?: FakePane; roots?: string[]; commands?: unknown[] } = {}) {
+function fakeHandle(o: { focused?: FakePane; roots?: string[]; commands?: unknown[]; scoped?: string[] } = {}) {
   const opened: [string, unknown][] = [];
   const focused = o.focused ?? { path: () => null, content: { store: () => null } };
   const handle = {
@@ -26,7 +26,7 @@ function fakeHandle(o: { focused?: FakePane; roots?: string[]; commands?: unknow
     commands: () => o.commands ?? [],
     selection: { runtime: () => null },
     document: () => null,
-    shell: {},
+    shell: { allowAssetScope: async (dir: string) => void o.scoped?.push(dir) },
   } as unknown as AppHandle;
   return { handle, opened };
 }
@@ -224,4 +224,15 @@ test('a kit’s modules and a kit’s panels reach the app only through what the
   for (const [name, source] of [...kits.map((f) => [f, read(`./${f}`)]), ...panels.map((f) => [f, read(`../left/panels/${f}`)])]) {
     assert.doesNotMatch(source!, /appHandle\(|commands\/app-handle\.ts|app-types\.ts|\.handle\b/, `${name} reaches past its context`);
   }
+});
+
+test('allowPictures tells the shell of a folder in a place, and refuses any other without a call', async () => {
+  const scoped: string[] = [];
+  const kit = kitContextOf(fakeHandle({ roots: ['/r'], scoped }).handle);
+  await kit.files.allowPictures('/r/shots');
+  await kit.files.allowPictures('/r/shots/');
+  assert.deepEqual(scoped, ['/r/shots', '/r/shots/']);
+  await assert.rejects(kit.files.allowPictures('/elsewhere/shots'), /not in a place/);
+  await assert.rejects(kit.files.allowPictures('/rx/shots'), /not in a place/, 'a folder that only starts with a place’s name is not in it');
+  assert.equal(scoped.length, 2, 'the refused folders were never given to the shell');
 });

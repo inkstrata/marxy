@@ -45,7 +45,7 @@ export interface KitFiles {
   rest(path: string, max: number, signal?: AbortSignal): Promise<Uint8Array>;
   /** What an image is from its own header (`ImageFacts`); null when the shell does not know it. Only for files in a place. */
   imageFacts(path: string): Promise<ImageFacts | null>;
-  /** Lets the webview draw the images directly in `dir`, a folder in a place (the shell refuses a drive root or the home folder). */
+  /** Lets the webview draw the images directly in `dir`: refused (it rejects) for a folder outside the places; the shell also refuses a drive root or the home folder. */
   allowPictures(dir: string): Promise<void>;
   /** A URL the webview draws the image at `path` from, for a file in a place. */
   fileUrl(path: string): string;
@@ -122,7 +122,11 @@ function filesOf(handle: AppHandle): KitFiles {
     list: (dir: string, signal?: AbortSignal) => until(() => handle.shell.browseDir(dir), signal),
     stat: (path: string) => handle.shell.stat(path),
     rest: (path: string, max: number, signal?: AbortSignal) => until(() => handle.shell.readRest(path, max), signal),
-    allowPictures: (dir: string) => handle.shell.allowAssetScope(dir),
+    async allowPictures(dir: string) {
+      // Only a folder in a place: the shell is never told of any other, whatever the page asks.
+      if (!inPlace(dir.replace(/[\\/]+$/, ''), handle.index.roots())) throw new Error(`${dir} is not in a place`);
+      await handle.shell.allowAssetScope(dir);
+    },
     imageFacts: (path: string) => handle.shell.imageFacts(path),
     fileUrl: (path: string) => handle.shell.fileUrl(path),
   });
