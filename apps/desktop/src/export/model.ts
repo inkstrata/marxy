@@ -2,6 +2,7 @@
 // things are saved under, the bundle's entries and its manifest. Pure: bytes and text in, entries and words out.
 import { lineStarts } from '../line/refs.ts';
 import { sha256Hex, uniquePaths, type ZipEntry } from './zip.ts';
+import { recordsOf } from '@marxy/core/src/operations/copy-table.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 export type ExportWhat = 'file' | 'selection' | 'ticked' | 'tray' | 'notes' | 'placeNotes';
@@ -151,9 +152,8 @@ export function joinedMarkdown(files: readonly { readonly path: string; readonly
 
 /** A table as JSON Lines: the first row names the keys, each row after it is one record. */
 export function jsonLines(rows: readonly (readonly string[])[]): string {
-  const [head, ...body] = rows;
-  if (!head) return '';
-  return body.map((r) => JSON.stringify(Object.fromEntries(head.map((k, i) => [k, r[i] ?? ''])))).join('\n') + (body.length ? '\n' : '');
+  const records = recordsOf(rows);
+  return records.map((r) => JSON.stringify(r) + '\n').join('');
 }
 
 export interface NoteLike {
