@@ -146,10 +146,12 @@ export async function putTextBack(
       // The block is not there to fold into: add the reader's text beside it, replace nothing.
       const place = insertionFor(snap, at.start, text);
       const range = { file: snap.path, start: place.start, end: place.start };
+      // folded: this block is the Source text being folded: its own fold
       applied = await store.apply({ range, replacement: encodeSourceText(place.replacement), label: LABEL, baseVersion: snap.version });
     } else {
       const fold = foldSlice(snap.buffer, at, text);
       if (fold === null) return 'unchanged';
+      // folded: this block is the Source text being folded: its own fold
       applied = await store.apply({ range: fold.range, replacement: fold.replacement, label: LABEL, baseVersion: snap.version });
     }
     if (applied) return conflict ? 'beside' : 'folded';
@@ -358,6 +360,7 @@ async function openResolved(ctx: AppContext): Promise<void> {
           const delta = fold.replacement.length - (fold.range.end - fold.range.start);
           let applied = false;
           try {
+            // folded: this block is the Source text being folded: its own fold
             applied = await store.apply({ range: fold.range, replacement: fold.replacement, label: LABEL, baseVersion: self.version });
           } catch (e) {
             console.warn(`marxy: a block edited in place could not be applied: ${String(e)}`);

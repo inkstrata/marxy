@@ -223,6 +223,7 @@ export async function startApp(
     commitEdit: (buffer) => focused().commitEdit(buffer),
     hasUnfoldedSource: () => focused().view.sourceHasUnfoldedEdits(),
     foldSource: () => focused().foldSource(),
+    foldSourceOf: (store) => panes.foldStore(store),
     contentComplete: () => focused().view.contentComplete(),
     mountThrough: (byteOffset) => focused().view.mountThrough(byteOffset),
     toggleMode: () => focused().view.toggleMode(),

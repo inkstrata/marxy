@@ -28,7 +28,7 @@ import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { empty, fld, h, hint, hit, mono, row, sec, sg } from '../ui.ts';
 import { isAppPage } from '../../document/page-address.ts';
 import { yieldToMain } from '../../scheduler/index.ts';
-import { undoDocumentEdit } from '../../commands/edits.ts';
+import { foldWholeStore, undoDocumentEdit } from '../../commands/edits.ts';
 
 export interface TransformsState {
   q: string;
@@ -202,7 +202,7 @@ function markLines(handle: AppHandle, store: DocumentStore, lines: readonly numb
 // ---- staging ---------------------------------------------------------------------------------------------------------
 
 async function freshDoc(ctx: PanelContext<TransformsState>): Promise<Doc | null> {
-  if (ctx.handle.hasUnfoldedSource()) await ctx.handle.foldSource();
+  await foldWholeStore(ctx.doc()?.store ?? null);
   return docOf(ctx);
 }
 
@@ -248,6 +248,7 @@ async function stage(ctx: PanelContext<TransformsState>, doc: Doc, next: string,
   const staged = stagedOf(doc.store);
   staged.mine = true;
   try {
+    // folded: freshDoc folds first
     ok = await doc.store.apply({ range: { file: doc.path, start: s.start, end: s.end }, replacement: s.replacement, label, baseVersion: doc.version });
   } catch {
     ok = false;

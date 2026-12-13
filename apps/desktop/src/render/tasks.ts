@@ -5,6 +5,7 @@ import { toggleTask } from '@marxy/core/src/operations/toggle-task.ts';
 import { nodeFor } from './post.ts';
 import type { AppContext } from '../commands/registry.ts';
 import { apply } from '../selection/apply.ts';
+import { notify } from '../notices/index.ts';
 
 const WIRED = new WeakSet<HTMLElement>();
 
@@ -50,7 +51,14 @@ export function installTaskMarkers(
     if (!toggleTask.canApply(input)) return;
     // The version the page was set from, read now: a page behind the store has a stale task under it.
     const baseVersion = pageVersion?.() ?? snap.version;
-    void import('../commands/edits.ts').then(({ applyDocumentMutation }) => {
+    void import('../commands/edits.ts').then(async ({ applyDocumentMutation, foldWholeStore }) => {
+      // Source typed in any pane is part of the document before the box is toggled in it. Folding it moves the
+      // document on from what this click was resolved against: the page redraws, and the click is asked again.
+      await foldWholeStore(base.document);
+      if (base.document && base.document.snapshot().version !== snap.version) {
+        notify({ kind: 'info', text: 'The text typed in Source was folded in first · click the box again', fades: true });
+        return;
+      }
       const ctx: AppContext = {
         ...base,
         applyBufferMutation: (edit) => applyDocumentMutation(base.document, { ...edit, baseVersion }),

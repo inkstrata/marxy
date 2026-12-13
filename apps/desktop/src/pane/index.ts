@@ -68,6 +68,8 @@ export type AppPanes = PaneSet<AppPane> & {
   ): Promise<Pane<AppPane> | null>;
   /** `cb` runs when any pane's document opens, changes or closes, whichever code path opened it. */
   onAnyDocumentChange(cb: () => void): () => void;
+  /** Source text typed in any pane that shows `store` goes into it, as one history entry (`foldWholeStore`, commands/edits.ts). */
+  foldStore(store: DocumentStore): Promise<void>;
   /** One store per open document, shared by the panes and by the left section's staged files (left/held.ts). */
   readonly stores: StoreRegistry;
 };
@@ -104,6 +106,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const showing = (store: DocumentStore): AppPane[] =>
     (set?.panes ?? []).filter((pane) => pane.content.store() === store).map((pane) => pane.content);
   const viewsOver = (store: DocumentStore): RenderedView[] => showing(store).map((pane) => pane.view);
+  /** Source text typed in any pane that shows `store` goes into it: every pane's, whichever is focused. */
+  const foldStore = async (store: DocumentStore): Promise<void> => {
+    await showing(store)[0]?.foldSource();
+  };
 
   /**
    * One watch per store, the window's and not a pane's: the store is reloaded once however many panes
@@ -123,9 +129,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
         const run = (i: number): Promise<T> => (i >= queues.length ? fn() : queues[i]!.serially(() => run(i + 1)));
         return run(0);
       },
-      async foldSource() {
-        await showing(store)[0]?.foldSource();
-      },
+      foldSource: () => foldStore(store),
       async renamed(path) {
         const focused = set?.focused;
         if (focused?.content.store() === store) document.title = `${documentName(path)} — Marxy`;
@@ -243,6 +247,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       });
     },
     stores,
+    foldStore,
     onAnyDocumentChange: (cb: () => void) => followAnyDocument(panes, cb),
     debugCounts() {
       let typesetters = 0;

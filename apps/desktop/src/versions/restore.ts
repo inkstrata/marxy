@@ -3,6 +3,7 @@
 import { textOfFileBytes, type EncodingShell } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { chordText } from '../frame/branch-info.ts';
+import { foldWholeStore } from '../commands/edits.ts';
 import { notify } from '../notices/index.ts';
 
 const two = (n: number): string => String(n).padStart(2, '0');
@@ -19,9 +20,11 @@ export function hourMinute(time: number): string {
  * bytes become the store's text first), so a save writes the file's bytes back.
  */
 export async function restoreCopy(store: DocumentStore, copy: Uint8Array, time: number, shell: EncodingShell): Promise<'staged' | 'same' | 'moved'> {
+  await foldWholeStore(store);
   const bytes = await textOfFileBytes(shell, store.snapshot().path, copy);
   const snap = store.snapshot();
   if (snap.buffer.bytes.length === bytes.length && snap.buffer.bytes.every((b, i) => b === bytes[i])) return 'same';
+  // folded: restoreCopy folds first
   const applied = await store.apply({ range: { file: snap.path, start: 0, end: snap.buffer.bytes.length }, replacement: bytes, label: `Restore the copy of ${hourMinute(time)}`, baseVersion: snap.version });
   return applied ? 'staged' : 'moved';
 }
