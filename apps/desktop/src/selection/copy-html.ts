@@ -12,6 +12,17 @@ const DROP_CLASSES: readonly string[] = [
   'marxy-elided',
   'marxy-lb',
   'marxy-hyphen',
+  // Not on the page as it is shown: folded or filtered out, the page's note, the gutter's numbers.
+  'marxy-fold-out',
+  'marxy-focus-out',
+  'marxy-log-hidden-text',
+  'marxy-log-hidden-piece',
+  'marxy-log-hidden-run',
+  'marxy-account',
+  'marxy-reading-head',
+  'marxy-verse-no',
+  'marxy-written-no',
+  'marxy-lines-no',
 ];
 
 /** Wrappers whose contents stay: hanging punctuation. */

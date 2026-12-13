@@ -82,8 +82,8 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
   return out.join('\n');
 }
 
-/** The page's words, as a copy of them reads: the whole page or the blocks of a part, folds open. */
-export function partText(article: HTMLElement, range: { readonly start: number; readonly end: number } | null): string {
+/** The page's words, as a copy of them reads: the whole page or the blocks of a part, folds as the panel's choice says. */
+export function partText(article: HTMLElement, range: { readonly start: number; readonly end: number } | null, folds: Folds = 'shown'): string {
   const tops = topBlocks(article).filter((el) => {
     const [s, e] = span(el);
     return !range || (e > range.start && s < range.end);
@@ -100,7 +100,7 @@ export function partText(article: HTMLElement, range: { readonly start: number; 
     r.setStartBefore(tops[0]!);
     r.setEndAfter(tops.at(-1)!);
   }
-  const text = textFromRange(r, true);
+  const text = textFromRange(r, true, folds);
   return text.endsWith('\n') ? text : `${text}\n`;
 }
 
