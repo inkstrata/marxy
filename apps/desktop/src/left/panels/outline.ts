@@ -106,7 +106,8 @@ async function foldPage(ctx: Ctx, pane: PaneView, lv: string): Promise<void> {
 async function moveOne(ctx: Ctx, pane: PaneView, row: SectionRow, action: OutlineAction): Promise<boolean> {
   const store = pane.content.store();
   if (!store) return false;
-  const r = await runOutlineAction(ctx.handle, store, row.start, action);
+  // The cursor follows the section by where it will start: a row's key is its words numbered by place, and a move changes the place.
+  const r = await runOutlineAction(ctx.handle, store, row.start, action, (at) => (ctx.st.keep = { at }));
   return r.applied;
 }
 
@@ -125,7 +126,7 @@ async function moveTo(ctx: Ctx, pane: PaneView, row: SectionRow, to: number, sib
   let start = row.start;
   let done = 0;
   for (; done < n; done++) {
-    const r = await runOutlineAction(ctx.handle, store, start, action);
+    const r = await runOutlineAction(ctx.handle, store, start, action, (at) => (ctx.st.keep = { at }));
     if (!r.applied) break;
     start = r.start;
   }
