@@ -17,6 +17,7 @@ export const CHECKS = [
   { name: 'check-registry', script: 'check-registry.mjs', args: staged ? ['--staged'] : [] },
   { name: 'check-deps', script: 'check-deps.mjs' },
   { name: 'check-one-parse', script: 'check-one-parse.mjs' },
+  { name: 'check-text-owner', script: 'check-text-owner.mjs' },
   { name: 'check-tokens', script: 'check-tokens.mjs' },
   { name: 'gate-font-attrs', script: 'gate-font-attrs.mjs' },
   { name: 'gate-contrast', script: 'gate-contrast.mjs' },

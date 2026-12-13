@@ -13,10 +13,11 @@ import { appHandle } from '../../commands/app-handle.ts';
 import { writeCopy } from '../../commands/copy-write.ts';
 import { partRange } from '../../commands/cursor.ts';
 import type { Command } from '../../commands/registry.ts';
-import type { DocumentStore } from '../../document/store.ts';
+import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
 import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
 import { lookColours, partHtml, partText, printPane, type Folds } from '../../export/page.ts';
+import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
 import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
@@ -125,9 +126,8 @@ async function notesFeedOf(handle: AppHandle, title: string, paths: readonly str
   for (const path of paths) {
     // Each file is read and split in turn: the page is let paint between them, however many files have notes.
     await yieldToMain();
-    const held = storeOf(handle, path)?.snapshot().buffer.bytes;
-    const bytes = held ?? (await diskOf(handle, path).catch(() => new Uint8Array()));
-    files.push({ path, lines: linesOf(new TextDecoder().decode(bytes)), notes: notesFor(path) });
+    const text = await textAt(handle, path).catch(() => '');
+    files.push({ path, lines: linesOf(text), notes: notesFor(path) });
   }
   return notesFeed(title, files);
 }
@@ -196,17 +196,31 @@ const storeOf = (handle: AppHandle, path: string): DocumentStore | null => {
   return null;
 };
 
-/** What is on disk for `path`: an open store's disk copy, else the file read now. */
-async function diskOf(handle: AppHandle, path: string): Promise<Uint8Array> {
-  const store = storeOf(handle, path);
-  const snap = store?.snapshot();
-  if (snap) return snap.disk ?? snap.buffer.bytes;
-  return (handle.shell.peekFile ?? handle.shell.readFile).call(handle.shell, path);
+type ReadShell = EncodingShell & { readFile(path: string): Promise<Uint8Array>; peekFile?(path: string): Promise<Uint8Array> };
+
+/** What is on disk for `path`, byte for byte: an open store's disk copy (`open`, its snapshot; the file's bytes, whatever its encoding), else the file read now. */
+export async function diskBytes(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<Uint8Array> {
+  if (open) return bytesOnDisk(path, open.disk ?? open.buffer.bytes);
+  return (shell.peekFile ?? shell.readFile).call(shell, path);
 }
+
+/** `path`'s text as the reader sees it: an open store's (unsaved edits included), else the closed file decoded as the shell detects it. */
+export async function textOfFile(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<string> {
+  return pageText(open ? open.buffer.bytes : await textOfClosedBytes(shell, path, await diskBytes(shell, path, null)));
+}
+
+/** "As written" for `path`: an open file as it stands (unsaved edits included) in the file's own encoding, else the file's bytes. Rejects, saying why, when that encoding cannot hold the text. */
+export async function asWrittenBytes(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<Uint8Array> {
+  return open ? fileBytesFor(shell, path, open.buffer.bytes) : diskBytes(shell, path, null);
+}
+
+const diskOf = (handle: AppHandle, path: string): Promise<Uint8Array> => diskBytes(handle.shell, path, storeOf(handle, path)?.snapshot() ?? null);
+
+const textAt = (handle: AppHandle, path: string): Promise<string> => textOfFile(handle.shell, path, storeOf(handle, path)?.snapshot() ?? null);
 
 const sizeOf = (handle: AppHandle, path: string): number => {
   const s = storeOf(handle, path)?.snapshot();
-  if (s) return (s.disk ?? s.buffer.bytes).length;
+  if (s) return bytesOnDisk(path, s.disk ?? s.buffer.bytes).length;
   return handle.index.entries().find((e) => e.path === path)?.size ?? 0;
 };
 
@@ -218,7 +232,7 @@ async function bundleFiles(handle: AppHandle, paths: readonly string[]): Promise
     const snap = storeOf(handle, path)?.snapshot();
     const dirty = snap?.dirty === true;
     const notes = notesFor(path);
-    const text = new TextDecoder().decode(snap?.buffer.bytes ?? disk);
+    const text = pageText(snap ? snap.buffer.bytes : await textOfClosedBytes(handle.shell, path, disk));
     out.push({
       zip: relativeTo(root, path),
       name: basename(path),
@@ -249,7 +263,7 @@ async function pointedFrom(handle: AppHandle, files: readonly BundleFile[], path
     const path = paths[i]!;
     if (!isMarkdownPath(path)) continue;
     const dir = path.slice(0, path.lastIndexOf('/'));
-    for (const rel of pointedPaths(new TextDecoder().decode(f.disk))) {
+    for (const rel of pointedPaths(await textAt(handle, path).catch(() => ''))) {
       const target = normalise(rel.startsWith('/') ? rel : `${dir}/${rel}`);
       if (have.has(target) || out.has(target) || !known.has(target)) continue;
       try {
@@ -279,7 +293,7 @@ async function pageHtmlOf(handle: AppHandle, path: string, st: ExportState): Pro
     await handle.contentComplete();
     return partHtml(pane.view.host.article, { range: null, folds: st.folds, notes: st.notes ? notesFor(path) : null, lineOf: lineOfIn(pane.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()) });
   }
-  return fileHtml(await diskOf(handle, path), isMarkdownPath(path));
+  return fileHtml(new TextEncoder().encode(await textAt(handle, path)), isMarkdownPath(path));
 }
 
 function lineOfIn(bytes: Uint8Array): (byte: number) => number {
@@ -337,8 +351,15 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   } else if (J.as === 'raw') {
     if (!snap) {
       if (!J.path) return null;
-      bytes = await (handle.shell.peekFile ?? handle.shell.readFile).call(handle.shell, J.path);
-    } else bytes = J.part && J.what === 'selection' ? linesBytes(snap.buffer.bytes, J.part.first, J.part.last).slice() : snap.buffer.bytes;
+      bytes = await diskBytes(handle.shell, J.path, null);
+    } else if (J.part && J.what === 'selection') bytes = linesBytes(snap.buffer.bytes, J.part.first, J.part.last).slice();
+    else if (J.path) {
+      try {
+        bytes = await asWrittenBytes(handle.shell, J.path, snap);
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    } else bytes = snap.buffer.bytes;
   } else if (J.as === 'text') {
     if (!article) return null;
     await handle.contentComplete();
@@ -349,7 +370,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
     text = jsonLines(table.children.filter((r) => r.type === 'row').map((r) => (r.type === 'row' ? r.children.map((c) => c.value) : [])));
   } else if (J.as === 'md1') {
     const files: { path: string; text: string }[] = [];
-    for (const p of J.ticked) files.push({ path: p, text: new TextDecoder().decode(storeOf(handle, p)?.snapshot().buffer.bytes ?? (await diskOf(handle, p))) });
+    for (const p of J.ticked) files.push({ path: p, text: await textAt(handle, p) });
     text = joinedMarkdown(files);
   } else if (J.as === 'nmd') {
     if (J.what === 'placeNotes' && J.place) text = await notesFeedOf(handle, `Notes in ${J.place.name}`, J.place.noted);
@@ -358,11 +379,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   else if (J.as === 'brief') text = briefOf(piecesAsMarkdown(trayPieces()), trayPieces().length);
   if (bytes === null) bytes = enc.encode(text ?? '');
   if (text === null) {
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch {
-      text = null;
-    }
+    text = strictUtf8(bytes);
   }
   return { name: J.name, bytes, text, entries: [J.name] };
 }

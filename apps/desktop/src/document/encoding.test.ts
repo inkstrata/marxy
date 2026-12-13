@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMemoryShell, type MemoryShell } from '../shell/memory.ts';
-import { chooseEncoding, clearEncodingChoices, encodedIo, encodingChoiceOf, encodingChoicesNow, forgetEncoding, heldEncoding, restoreEncodingChoices, textForStore } from './encoding.ts';
+import { chooseEncoding, clearEncodingChoices, encodedIo, encodingChoiceOf, encodingChoicesNow, forgetEncoding, bytesOnDisk, heldEncoding, restoreEncodingChoices, textForStore, textOfClosedBytes, textOfPath } from './encoding.ts';
 import { openDocumentStore, type DocumentStore } from './store.ts';
 import { restoreCopy } from '../versions/restore.ts';
 import { documentCommands } from '../commands/document.ts';
@@ -330,4 +330,38 @@ test('a baseline that is not the text held for the file: the file is read and de
   assert.equal((await store.save()).result, 'saved');
   assert.deepEqual([...expectations[0]!], [...utf16(`Other${NOTES.slice(5)}`)]);
   store.close();
+});
+
+/** Latin-1: "Café ñ" with one byte for each accented letter. */
+const LATIN1 = Uint8Array.from([0x43, 0x61, 0x66, 0xe9, 0x20, 0xf1, 0x0a]);
+
+test('a closed file that is not UTF-8 is read as text as the shell detects it, as the reader reads the open one', async () => {
+  const shell = createMemoryShell({ '/r/l.md': LATIN1, '/r/u.md': utf16('# Title\n'), '/r/p.md': new TextEncoder().encode('# Plain\n') });
+  chooseEncoding('/r/l.md', 'windows-1252');
+  const latin = new TextDecoder().decode(await textOfPath(shell, '/r/l.md', null));
+  assert.ok(!latin.includes('\uFFFD'), latin);
+  assert.equal(latin, 'Café ñ\n', 'a file the reader read as Windows-1252');
+  clearEncodingChoices();
+  assert.equal(new TextDecoder().decode(await textOfPath(shell, '/r/u.md', null)), '# Title\n', 'UTF-16, found by its byte-order mark');
+  const plain = await shell.peekFile('/r/p.md');
+  assert.equal(await textOfClosedBytes(shell, '/r/p.md', plain), plain, 'UTF-8 comes back as it is');
+  assert.equal(heldEncoding('/r/l.md'), null, 'reading it holds nothing');
+});
+
+test('an open file is its store text; its bytes on disk are the file as last read, whatever its encoding, even after an edit', async () => {
+  const shell = createMemoryShell({ '/r/l.txt': LATIN1 });
+  chooseEncoding('/r/l.txt', 'windows-1252');
+  const store = await opened(shell, '/r/l.txt');
+  assert.equal(heldEncoding('/r/l.txt')?.found.label, 'windows-1252', 'the open holds the encoding the reader chose');
+  await store.apply({ range: { file: '/r/l.txt', start: 0, end: 3 }, replacement: 'Tea', label: 'edit' });
+  const snap = store.snapshot();
+  const text = new TextDecoder().decode(await textOfPath(shell, '/r/l.txt', snap.buffer.bytes));
+  assert.equal(text, new TextDecoder().decode(snap.buffer.bytes), 'an open file is its store text');
+  assert.ok(text.startsWith('Teaé ñ'), 'edited, and read as the reader chose');
+  const fallback = new TextEncoder().encode('not the file');
+  assert.deepEqual([...bytesOnDisk('/r/l.txt', fallback)], [...LATIN1], 'the file\'s bytes as last read, not the text or the fallback');
+  assert.deepEqual([...bytesOnDisk('/r/none.txt', LATIN1)], [...LATIN1], 'a UTF-8 file: what was given');
+  store.close();
+  forgetEncoding('/r/l.txt');
+  clearEncodingChoices();
 });
