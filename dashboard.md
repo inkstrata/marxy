@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 11:00 PT. Week of 2026-12-11.
+Updated Dec 13, 11:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -14,7 +14,7 @@ none
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
-- 3 This computer: Home and the volumes on each system, three made-up com... (S): PR #990 open (no approval of the current head; ci has not passed)
+- 3 This computer: Home and the volumes on each system, three made-up com... (S): PR #990 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): not started
@@ -29,6 +29,8 @@ none
 
 ## Changelog
 **2026-12-13**
+- #960 docs(work): the Git kit, a design: what changed, a commit of the ticked files, git never writing a file, with a prototype
+- #959 docs(work): History's row holds the two settings that stop git fetching a missing file
 - #916 docs(work): a wheel over a rail panel scrolls the page behind it
 - #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
@@ -126,32 +128,29 @@ none
 - #896 feat(pages): a marxy: address opens a page of the app's own, the hue test first
 - #895 docs(reports): git spike, reading history without running what a repository names
 - #894 refactor(config): retire the [strip] table, key, Settings row and notices
-- #884 fix(open): a newer open replaces an older one; repeat opens and mid-open rewrites
 - #890 docs(work): bug hunt 07: 14 findings, 9 rows
 - #887 feat(auto): the owner can tell an agent to merge, and the gate honours it
 - #888 docs(work): the kits rulings, written into the design, the spike and the idea pass, with a triage of Notes, Git and Backup
 - #886 refactor(kits): the mod table is the kit table
 - #889 fix(export): saving a page no longer repeats the whole document after its first block
-**2026-12-08**
-- #885 docs(work): the explorer, a design: Finder's column view over the whole disk, with a prototype
 
 ## Waiting for you
-- PR #990 feat(shell): this computer lists Home and the volumes: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
-- PR #960 docs(work): the Git kit, a design: what changed, a commit o...: labelled hold
+- PR #993 fix(export): keep heading ids, the list of notes and the co...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
+- R27 The Git kit: what changed, each change as a diff, commit the ticked files, take the commit back, an...
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 3h ago
+- main CI: pending, 14m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 5h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 1m ago
+- last usage reading: 16m ago
 - automation this week: 62% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
