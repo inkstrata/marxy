@@ -160,15 +160,16 @@ export function installPaneKeys(deps: PaneKeysDeps): () => void {
     if (chord.notInEditor && inEditable(event.target)) return;
     // Option is the Mac's character key: in a field a bare Option chord types its character (German Option+7 is `|`).
     if (chord.bare && deps.mac() && inEditable(event.target)) return;
-    // A held fold key would strobe the workspace: only the first press counts, and the repeats are swallowed.
-    if (chord.command === 'view.toggle-workspace' && event.repeat) {
+    const id = chordCommand(chord);
+    const command = id === null ? undefined : deps.commands().find((c) => c.id === id);
+    if (!command) return;
+    // A held chord would strobe what it toggles (the workspace, a panel's drawer): only the first press counts and the
+    // repeats are swallowed, unless the command says it wants them, as the selection's keys do.
+    if (event.repeat && !command.repeats) {
       event.preventDefault();
       event.stopPropagation();
       return;
     }
-    const id = chordCommand(chord);
-    const command = id === null ? undefined : deps.commands().find((c) => c.id === id);
-    if (!command) return;
     const ctx = deps.context();
     if (!command.when(ctx)) {
       // ⌃⌘S is also `Mod+S` to the registry, which ignores Control: held here, it never saves.

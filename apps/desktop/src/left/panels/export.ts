@@ -363,7 +363,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   } else if (J.as === 'text') {
     if (!article) return null;
     await handle.contentComplete();
-    text = partText(article, range);
+    text = partText(article, range, st.folds);
   } else if (J.as === 'jsonl') {
     if (!snap || !J.path) return null;
     const table = deriveTable(snap.buffer.bytes, J.path);

@@ -176,7 +176,7 @@ test('at 1 MB, first text holds the first screens and the rest arrives later, on
 test('while chunks arrive, each grid pass from the appended blocks leaves every mounted block on the grid', async () => {
   // The completion runs a whole-article pass, so the final check above cannot see a `from` pass that
   // got a chunk boundary wrong. This checks the page at the end of every pass before completion, in
-  // the same task as the pass (the block list it builds is the hook), so nothing laid out later can
+  // the same task as the pass (the view's pass hook, `listStats.onPass`), so nothing laid out later can
   // stand in for it. The typesetter is off, so every pass in between is a `from` pass, and the
   // document carries islands the pass has to pad: copies of 01 alone are on the grid by CSS.
   const browser = await openBrowser();
@@ -184,6 +184,7 @@ test('while chunks arrive, each grid pass from the appended blocks leaves every 
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page, { '/docs/small.md': b64(SMALL), '/docs/islands.md': b64(ISLANDS) }, ['/docs/small.md'], { typeset: false });
     const r = await page.evaluate(async () => {
+      const { listStats } = await import('/src/view/rendered-view.ts');
       const h = window.__h;
       const doc = document.getElementById('doc');
       const opened = h.open('/docs/islands.md');
@@ -191,15 +192,13 @@ test('while chunks arrive, each grid pass from the appended blocks leaves every 
       let complete = false;
       void h.contentComplete().then(() => { complete = true; });
       const samples = [];
-      /** Every block up to the last one the pass listed: what that pass covered. */
-      const check = (blocks) => {
-        const last = blocks[blocks.length - 1].el;
+      /** Every block mounted when the pass ends: the pass runs from its first appended block to the end of the article. */
+      const check = () => {
         const unit = parseFloat(getComputedStyle(doc).lineHeight) / 2;
         const origin = doc.getBoundingClientRect().top;
         const off = [];
         let n = 0;
         for (const el of doc.querySelectorAll('[data-marxy-s]')) {
-          if (el !== last && last.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !last.contains(el)) break;
           if (!['block', 'table', 'list-item', 'flow-root'].includes(getComputedStyle(el).display)) continue;
           n++;
           const top = el.getBoundingClientRect().top - origin;
@@ -208,18 +207,15 @@ test('while chunks arrive, each grid pass from the appended blocks leaves every 
         }
         samples.push({ blocks: n, off: off.slice(0, 5), offCount: off.length });
       };
-      const open = h.state.document;
-      let blocks = open.blocks;
-      Object.defineProperty(open, 'blocks', {
-        configurable: true,
-        get: () => blocks,
-        set: (next) => {
-          blocks = next;
-          if (!complete && next.length > 0) check(next);
-        },
-      });
-      await h.contentComplete();
-      await opened;
+      listStats.onPass = (article, from) => {
+        if (!complete && article === doc && from) check();
+      };
+      try {
+        await h.contentComplete();
+        await opened;
+      } finally {
+        listStats.onPass = undefined;
+      }
       return samples;
     });
     assert.ok(r.length >= 3 && r.at(-1).blocks > r[0].blocks, `checked passes before completion: ${JSON.stringify(r.map((x) => x.blocks))}`);

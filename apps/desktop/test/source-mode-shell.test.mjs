@@ -180,11 +180,14 @@ test('an edit in Source re-renders Rendered from the new buffer', async () => {
     const seen = await page.evaluate(() => {
       const h1 = document.querySelector('#doc h1');
       const doc = window.__marxyHandle.state.document;
+      // The list as a reader's request builds it: a Markdown page's kept list is built only on demand, and an empty one
+      // would pass `every`.
+      const blocks = window.__marxyHandle.panes().panes[0].view.blocks();
       return {
         heading: h1?.textContent,
         end: Number(h1?.getAttribute('data-marxy-e')),
         astEnd: doc.ast.children[0].src.end,
-        blocksFromNewPage: doc.blocks.every((block) => block.el.isConnected),
+        blocksFromNewPage: blocks.length > 0 && blocks.every((block) => block.el.isConnected),
       };
     });
     assert.equal(seen.heading, 'Before and After');

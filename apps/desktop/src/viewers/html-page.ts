@@ -15,11 +15,12 @@ import { notify } from '../notices/index.ts';
 import type { ViewedFile } from './file.ts';
 import { cleanedDocument, linksCard } from './mail.ts';
 import css from './mail.css?inline';
+import { createPagePlace } from './page-place.ts';
 import { createRemoteImages } from './remote-images.ts';
 import { createSandboxFrame, type SandboxFrame } from './sandbox.ts';
 import { nextViewerId, viewerChanged } from './signal.ts';
 import { tabState } from './tab-state.ts';
-import type { PaneViewer, ViewMode } from './types.ts';
+import type { PaneViewer, ViewerMemory, ViewMode } from './types.ts';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -30,6 +31,8 @@ export interface PageOptions {
   readonly text: () => Uint8Array;
   /** The pane the page is shown in: its tab keeps the images the reader loaded. */
   readonly paneHost?: HTMLElement;
+  /** Where the reader's place in the page is kept across launches (positions.json). */
+  readonly remember?: ViewerMemory;
 }
 
 export function createPageViewer(o: PageOptions): PaneViewer {
@@ -42,6 +45,9 @@ export function createPageViewer(o: PageOptions): PaneViewer {
   let frame: SandboxFrame | null = null;
   let cleaned: CleanedPage | null = null;
   let gone = false;
+  const place = createPagePlace(o.remember, () => o.text().length);
+  /** The page was just shown in a host: its kept place is put back, which a redraw of the same page does not do. */
+  let fresh = false;
   const page = (): CleanedPage => (cleaned ??= cleanPage(dec.decode(o.text())));
   const pane = (): HTMLElement | undefined => host?.closest<HTMLElement>('section.marxy-pane') ?? o.paneHost;
   const remote = createRemoteImages({
@@ -123,6 +129,8 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     wrap.append(col);
     host.replaceChildren(wrap);
     wrap.scrollTop = top;
+    place.watch(wrap, fresh);
+    fresh = false;
   }
 
   let whyOpen = false;
@@ -166,6 +174,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     show(_m, into) {
       host = into;
       into.setAttribute('data-marxy-viewer', 'page');
+      fresh = true;
       draw();
     },
     hide() {
@@ -198,6 +207,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
         : [],
     destroy() {
       gone = true;
+      place.destroy();
       frame?.destroy();
       frame = null;
       host = null;

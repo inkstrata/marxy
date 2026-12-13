@@ -17,6 +17,23 @@ import { isAppPage } from './page-address.ts';
 import { entryLine, heldEntry, isArchiveEntry } from './entries.ts';
 import { TypedDuringOpen, type OpenCtx } from './open-state.ts';
 
+/**
+ * Where a page of the app's own that keeps a place (a book's, an HTML page's, a message's) keeps it: positions.json, as for a
+ * text document, read when the page first asks, which the page does after its first paint. None for an entry or a scratch
+ * path. A page over a store (an HTML file, a message) is shown while the pane's document is the file; one with no store,
+ * while the pane is viewing it.
+ */
+export function viewerMemory(c: OpenCtx, file: string): ViewerMemory | undefined {
+  if (isUntitled(file) || isArchiveEntry(file)) return undefined;
+  const { persistence } = c;
+  return {
+    stored: (length, stamp) => persistence.viewerPlace(file, length, stamp),
+    note: (place, stamp) => {
+      if (c.state.viewing === file || c.state.current?.snapshot().path === file) persistence.noteViewer(file, place, stamp);
+    },
+  };
+}
+
 export function createViewers(c: OpenCtx) {
   const { shell, view, persistence, index, doc, serially, ownsTitle, currentPath, paneHostOf, deps } = c;
   const s = c.state;
@@ -27,19 +44,7 @@ export function createViewers(c: OpenCtx) {
     if (entry && currentPath() === file) notify({ kind: 'info', text: entryLine(entry) }, { pane: paneOf(doc) });
   }
 
-  /**
-   * Where a page of the app's own that keeps a place (a book's) keeps it: positions.json, as for a text document, read
-   * when the page first asks, which the page does after its first paint. None for an entry or a scratch path.
-   */
-  function rememberFor(file: string): ViewerMemory | undefined {
-    if (isUntitled(file) || isArchiveEntry(file)) return undefined;
-    return {
-      stored: (length, stamp) => persistence.viewerPlace(file, length, stamp),
-      note: (place, stamp) => {
-        if (s.viewing === file) persistence.noteViewer(file, place, stamp);
-      },
-    };
-  }
+  const rememberFor = (file: string): ViewerMemory | undefined => viewerMemory(c, file);
 
   /**
    * A file that is not a text buffer: no store, no parse, never read whole. Its viewer draws Read (the image

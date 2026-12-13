@@ -5,6 +5,8 @@
 import { lineSpan } from '../selection/cursor.ts';
 import type { PartTree, PartUnit } from '../viewers/types.ts';
 import { treeParts } from './moves.ts';
+import { wholeRecords, withoutLineEnd } from './part-range.ts';
+import { notebookCellRanges } from '@marxy/core/src/reading/notebook.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 interface Range {
@@ -91,6 +93,14 @@ export function fencedReading(el: Element | null): HTMLElement | null {
 }
 
 const BLOCKS = new Set(['div', 'p', 'li', 'ul', 'ol', 'tr', 'td', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'section', 'details', 'blockquote', 'pre', 'dl', 'figure', 'hr', 'table']);
+
+const cellsOf = new WeakMap<Uint8Array, readonly Range[]>();
+/** A notebook's cell objects, found once for the bytes. */
+function cellObjects(bytes: Uint8Array): readonly Range[] {
+  let got = cellsOf.get(bytes);
+  if (!got) cellsOf.set(bytes, (got = notebookCellRanges(bytes)));
+  return got;
+}
 
 function rangeOf(el: Element): Range | null {
   const s = el.getAttribute('data-marxy-s');
@@ -223,8 +233,11 @@ export function readingParts(i: ReadingPartsInputs): PartTree | null {
   const root = i.root ?? (i.within ? (i.within.matches(PAGE) ? i.within : i.within.querySelector<HTMLElement>(PAGE)) : (readingRoot(i.article) as HTMLElement | null));
   if (!root) return null;
   const reading = root.getAttribute('data-marxy-reading');
+  const transcript = root.getAttribute('data-marxy-derived') === 'jsonl-transcript';
   const mk = (o: UnitInit): PartUnit => {
-    const r = o.range;
+    // A part's range is its own object, whole: a transcript's block spanning records is those records, a record or a row
+    // does not carry its line end.
+    const r = o.range && (transcript ? wholeRecords(i.bytes, o.range) : o.el.localName === 'tr' ? withoutLineEnd(i.bytes, o.range) : o.range);
     const lines = r ? lineSpan(i.bytes, r.start, r.end) : null;
     const address = o.address ?? (lines ? `:${lines.first}${lines.last > lines.first ? `–${lines.last}` : ''}` : '');
     return {
@@ -274,7 +287,7 @@ export function readingParts(i: ReadingPartsInputs): PartTree | null {
         });
       }
       const cell = el.getAttribute('data-marxy-cell');
-      if (cell !== null) return mk({ el, label: `cell ${cell}`, range: hullOf(el), children: kids, address: `#cell=${cell}`, id: `cell=${cell}` });
+      if (cell !== null) return mk({ el, label: `cell ${cell}`, range: rangeOf(el) ?? cellObjects(i.bytes)[Number(cell)] ?? hullOf(el), children: kids, address: `#cell=${cell}`, id: `cell=${cell}` });
       if (el.matches('.marxy-nb-out')) return mk({ el, label: 'output', range: null, id: `${el.closest('[data-marxy-cell]')?.getAttribute('data-marxy-cell')}:out:${[...(el.parentElement?.children ?? [])].indexOf(el)}` });
       return mk({ el, label: wordFor(el, reading), range: hullOf(el), children: kids });
     };

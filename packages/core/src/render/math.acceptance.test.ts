@@ -40,9 +40,16 @@ function buildDesktop(outDir) {
   );
 }
 
+// One production build serves every test here: each only reads it, and a build takes ten to twenty seconds.
+let builtDir;
+
 async function withBuiltApp(run) {
-  const outDir = mkdtempSync(join(tmpdir(), 'marxy-math-ac-'));
-  buildDesktop(outDir);
+  if (!builtDir) {
+    const dir = mkdtempSync(join(tmpdir(), 'marxy-math-ac-'));
+    buildDesktop(dir);
+    builtDir = dir;
+  }
+  const outDir = builtDir;
   const types = {
     '.html': 'text/html',
     '.ttf': 'font/ttf',
