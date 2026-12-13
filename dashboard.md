@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 13, 14:30 PT. Week of 2026-12-11.
+Updated Dec 13, 14:52 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
 - day: day-20261213-0849: queue 8 unstarted, ready rows several, hunt yield n/a, stopped: queue pieces blocked on open pull requests (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-day.md))
-- now: now-20261212-1658: queue 9 unstarted (all blocked), ready rows 0 startable, hunt yield 0 confirmed, stopped: nothing ready to start (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-now.md))
+- now: now-20261213-2216: queue 5 unstarted (explorer chain waits on #1005 and #998; git-history not started), ready rows 0, hunt yield 0 (no hunt... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (9d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
@@ -15,9 +15,9 @@ none
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
-- 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (no approval of the current head; ci has not passed)
+- 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (ready to merge)
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
-- 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): PR #1005 open (ci has not passed; merge state is UNKNOWN, not CLEAN)
+- 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): PR #1005 open (ready to merge)
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): not started
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): not started
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
@@ -26,22 +26,22 @@ none
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
-- 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): PR #997 open (merge state is UNKNOWN, not CLEAN)
+- 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): PR #997 open (ready to merge)
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...)
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): not started
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
+- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (ci has not passed; waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hosti...)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): not started
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
-- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): PR #991 open (merge state is UNKNOWN, not CLEAN)
+- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): PR #991 open (ready to merge)
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): not started
 - 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
-- 28 A PowerShell command ending in a path's backslash does not swallow th... (S): PR #1003 open (no approval of the current head; ci has not passed)
+- 28 A PowerShell command ending in a path's backslash does not swallow th... (S): PR #1003 open (ready to merge)
 - 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
-- 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): PR #992 open (merge state is UNKNOWN, not CLEAN)
+- 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): PR #992 open (ready to merge)
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): not started
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): not started
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
@@ -170,13 +170,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: in_progress, 22m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 8h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 9h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 1m ago
+- last usage reading: 0m ago
 - automation this week: 62% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
