@@ -77,11 +77,11 @@ function inContainers(html: string, container: Element, top: Element, r: Range):
 
 /**
  * A page's markup with every id, and every `#` link to one, given `prefix`: so the pages of several files set in one
- * document each keep their own anchors and footnotes. Only attributes inside tags are touched; the sanitised text has
+ * document each keep their own anchors and footnotes. Only attributes inside tags are touched, and a bare `#` (the top of the page) is left as it is; the sanitised text has
  * no raw `<`.
  */
 export function withIdPrefix(html: string, prefix: string): string {
-  return html.replace(/<[^<>]*>/g, (tag) => tag.replace(/(\sid="|\shref="#)([^"]*)"/g, (_m, head: string, value: string) => `${head}${prefix}${value}"`));
+  return html.replace(/<[^<>]*>/g, (tag) => tag.replace(/(\sid="|\shref="#)([^"]+)"/g, (_m, head: string, value: string) => `${head}${prefix}${value}"`));
 }
 
 /** The page's markup for the whole or a part, sanitised; folded sections as shown or open; notes as asides after their block. */
