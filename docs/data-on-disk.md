@@ -52,6 +52,8 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 
 ## Timing
 
+A state file set aside, or a write the folder refuses, is said once as an error notice in the app (`notices/state-files.ts`, set at boot) and the next change tries again; a write still refused during the window's close is said as the window goes and again at the next launch, kept in the page's own storage because the data folder is what refused.
+
 `frame.json`, `notes.json`, `readings.json` and the looks are written 400 ms after a change;
 `positions.json` and `layout.json` after 500 ms; `history.json` after 1 s. Everything is flushed when
 the window closes or the app quits (the close waits at most 1.5 s). Writes go through the shell's

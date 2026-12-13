@@ -17,7 +17,7 @@ export const TIERS = ['quick', 'changed', 'full'];
 /** Script tests left out of `quick` and `changed` (about three minutes alone). */
 export const SLOW_SCRIPT_TESTS = ['probe-layout.test.mjs'];
 /** Desktop unit files that start WebKit (paths from `apps/desktop`): they run one at a time; every other file runs side by side. */
-export const DESKTOP_UNIT_BROWSER = ['src/notices/config-warnings-wired.test.mjs', 'src/source/frame.test.mjs', 'src/source/source-browser.test.mjs', 'src/theme/measure-face.test.mjs'];
+export const DESKTOP_UNIT_BROWSER = ['src/notices/config-warnings-wired.test.mjs', 'src/notices/state-files-wired.test.mjs', 'src/source/frame.test.mjs', 'src/source/source-browser.test.mjs', 'src/theme/measure-face.test.mjs'];
 /** Paths whose change affects every browser test: they run the fallback set. */
 const SUPPORT_PREFIXES = ['scripts/playwright-webkit.mjs', 'apps/desktop/vite.config.ts', 'apps/desktop/package.json'];
 /** A change here reaches the browser tests only through the shared helpers, which a small spread of files covers. */
