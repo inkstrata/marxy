@@ -85,7 +85,7 @@ test('a typed space never matches across two blocks, and still matches a line br
   assert.equal(index.count, 4);
 });
 
-test("a reader's own pattern never matches the block separator, and a match is cut where it would cross one", async () => {
+test("a reader's own pattern never matches the block separator, and a match never crosses one", async () => {
   const { buildPageIndex } = await import('../src/find/text-cache.ts');
   const index = buildPageIndex(['abc', 'de', 'fghi']);
   const count = (re) => findAll(index, re).length;
@@ -93,9 +93,14 @@ test("a reader's own pattern never matches the block separator, and a match is c
   assert.equal(count(/\W/g), 0);
   assert.equal(count(/[^a]/g), 8);
   assert.equal(count(/\0/g), 0, 'NUL is the separator, not text');
-  assert.deepEqual(findAll(index, /c.d/g), [{ start: 2, end: 3 }], 'a match from one block into the next is cut where the block ends');
-  assert.deepEqual(findAll(index, /b.+/g).map((s) => index.text.slice(s.start, s.end)), ['bc'], 'cut before the separator');
-  assert.deepEqual(findAll(index, /[^a]+/g).map((s) => index.text.slice(s.start, s.end)), ['bc', 'de', 'fghi'], 'the rest is searched again in the next block');
+  const two = buildPageIndex(['A heading', 'The next', 'ag', 'Tx']);
+  for (const re of [/heading.The/g, /g\WT/g, /heading(?=.T)/g, /(?<=g.)The/g, /(?<=heading\W)The/g, /next.ag/g, /g.T/g]) {
+    assert.deepEqual(findAll(two, re), [], `${re} could only match across blocks`);
+  }
+  assert.equal(findAll(two, /heading(?=$)/g).length, 1, 'a lookahead sees the block edge as the end');
+  assert.equal(findAll(two, /T/g).length, 2, 'a plain match in each block is found');
+  assert.deepEqual(findAll(index, /b.+/g).map((s) => index.text.slice(s.start, s.end)), ['bc'], 'the run stops at the block edge');
+  assert.deepEqual(findAll(index, /[^a]+/g).map((s) => index.text.slice(s.start, s.end)), ['bc', 'de', 'fghi'], 'a run is found in each block');
   const last = findAll(index, /i/g)[0];
   assert.deepEqual(index.locate(last.end, true), { block: 2, offset: 4 });
   assert.deepEqual(index.locate(index.text.length, true), { block: 2, offset: 4 }, 'the end of the page is the end of the last block, not past it');

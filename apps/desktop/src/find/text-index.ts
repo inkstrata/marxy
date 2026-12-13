@@ -65,35 +65,36 @@ export function buildTextIndex(pieces: readonly string[]): TextIndex {
 
 /**
  * Every non-overlapping match of `re` in the index text, in order. Empty matches are skipped. `separators` are the offsets
- * of the characters the page's index puts between blocks: a match that reaches one is cut before it and the rest is
- * searched again from the next block, so no match lies on a separator or runs from one block into the next, whatever the pattern (`.`, `\W`, `[^a]`).
- * It is by offset, not by character, so a NUL the file holds still matches.
+ * of the characters the page's index puts between blocks: with them the pattern is run over each block's text alone, so
+ * it never sees past a block's edge (a lookahead or lookbehind stops there) and a match that could only exist across two
+ * blocks (`.`, `\W` or `[^a]` over a separator) is not found. One RegExp serves every block. A NUL the file holds is
+ * ordinary text.
  */
 export function findAll(index: { readonly text: string; readonly separators?: readonly number[] }, re: RegExp): Span[] {
   const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
   const pattern = new RegExp(re.source, flags);
   const out: Span[] = [];
-  const text = index.text;
   const seps = index.separators;
-  let next = 0;
-  let m: RegExpExecArray | null;
-  while ((m = pattern.exec(text)) !== null) {
-    if (m[0].length === 0) {
-      pattern.lastIndex += 1;
-      continue;
-    }
-    const start = m.index;
-    let end = start + m[0].length;
-    if (seps !== undefined) {
-      // Matches come in order, so the first separator at or after this match's start only moves forward.
-      while (next < seps.length && seps[next]! < start) next += 1;
-      if (next < seps.length && seps[next]! < end) {
-        end = seps[next]!;
-        // What the match held past the separator is searched again, from the next block's first character.
-        pattern.lastIndex = end + 1;
+  const run = (text: string, base: number): void => {
+    pattern.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = pattern.exec(text)) !== null) {
+      if (m[0].length === 0) {
+        pattern.lastIndex += 1;
+        continue;
       }
+      out.push({ start: base + m.index, end: base + m.index + m[0].length });
     }
-    if (end > start) out.push({ start, end });
+  };
+  if (seps === undefined) {
+    run(index.text, 0);
+    return out;
+  }
+  let from = 0;
+  for (const sep of seps) {
+    // A slice of a string is a view, not a copy: the work is the matching, per block.
+    if (sep > from) run(index.text.slice(from, sep), from);
+    from = sep + 1;
   }
   return out;
 }
