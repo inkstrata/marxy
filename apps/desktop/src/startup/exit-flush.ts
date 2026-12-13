@@ -2,6 +2,7 @@
 // own quit or close. The real window's close never calls quit, so both write; a close also waits for queued Versions copies.
 import { flushVersions } from '../versions/recorder.ts';
 import type { AppShell } from '../app-types.ts';
+import { markStateClosing } from '../notices/state-files.ts';
 
 /** How long a window close waits for Marxy's own files (as `flushVersions` waits for copies): a slow disk never holds it open. */
 const CLOSE_FLUSH_MS = 1500;
@@ -21,6 +22,8 @@ export function flushingOnExit(injected: AppShell, kept: () => readonly Flushabl
       return injected.quit(code);
     },
     confirmClose: async () => {
+      // A write still refused now is said as the window goes and kept to be said at the next launch.
+      markStateClosing();
       let timer: ReturnType<typeof setTimeout> | undefined;
       const written = Promise.all(
         kept().map((store) => store.flush().catch((e: unknown) => console.warn(`marxy: not written at close: ${String(e)}`))),
