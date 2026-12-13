@@ -116,6 +116,7 @@ test('a poem as plain text copies one line each, without the line numbers or the
   const lines = ['The first line of it', 'The second line of it', 'The third line of it', 'The fourth line of it', 'The fifth line of it', 'The sixth line of it'];
   const copied = await copyAll(`${lines.join('\n')}\n`, '/repo/poem.txt');
   assert.ok(copied?.includes(lines.join('\n')), JSON.stringify(copied));
+  assert.ok(!/\d/.test(copied), `no line numbers: ${JSON.stringify(copied)}`);
 });
 
 test('a short CSV copies its cells as rows of tab-separated text', async () => {

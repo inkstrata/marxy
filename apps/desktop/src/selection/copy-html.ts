@@ -13,8 +13,6 @@ const DROP_CLASSES: readonly string[] = [
   'marxy-lb',
   'marxy-hyphen',
   // Not on the page as it is shown: folded or filtered out, the page's note, the gutter's numbers.
-  'marxy-fold-out',
-  'marxy-focus-out',
   'marxy-log-hidden-text',
   'marxy-log-hidden-piece',
   'marxy-log-hidden-run',
@@ -24,6 +22,9 @@ const DROP_CLASSES: readonly string[] = [
   'marxy-written-no',
   'marxy-lines-no',
 ];
+
+/** Folded or set-aside blocks: dropped from a copy, kept when an export opens the folds. */
+const FOLDED_CLASSES: readonly string[] = ['marxy-fold-out', 'marxy-focus-out'];
 
 /** Wrappers whose contents stay: hanging punctuation. */
 const UNWRAP_CLASSES: readonly string[] = ['marxy-hang'];
@@ -39,7 +40,7 @@ function hasAny(el: Element, classes: readonly string[]): boolean {
   return classes.some((c) => el.classList.contains(c));
 }
 
-function clean(root: Node): void {
+function clean(root: Node, folds: 'shown' | 'open'): void {
   for (const child of [...root.childNodes]) {
     if (child.nodeType === Node.TEXT_NODE) {
       const text = child.textContent ?? '';
@@ -51,11 +52,11 @@ function clean(root: Node): void {
       continue;
     }
     if (!(child instanceof Element)) continue;
-    if (DROP_ELEMENTS.has(child.localName) || hasAny(child, DROP_CLASSES)) {
+    if (DROP_ELEMENTS.has(child.localName) || hasAny(child, DROP_CLASSES) || (folds === 'shown' && hasAny(child, FOLDED_CLASSES))) {
       child.remove();
       continue;
     }
-    clean(child);
+    clean(child, folds);
     if (hasAny(child, UNWRAP_CLASSES)) {
       child.replaceWith(...child.childNodes);
       continue;
@@ -68,11 +69,11 @@ function clean(root: Node): void {
 }
 
 /** Sanitised HTML for a range of the page; '' when it is empty. Built in an inert document: nothing in it loads. */
-export function htmlFromRange(range: Range, exact = false): string {
+export function htmlFromRange(range: Range, exact = false, folds: 'shown' | 'open' = 'shown'): string {
   if (range.collapsed) return '';
   const box = inertDocument().createElement('div');
   box.append(cloneRangeInert(range, exact));
-  clean(box);
+  clean(box, folds);
   // Reading the markup of a detached container, never writing any: the sanitiser is the second line.
   const html = box.innerHTML;
   return sanitizeHtml(html, DEFAULT_POLICY).html;
