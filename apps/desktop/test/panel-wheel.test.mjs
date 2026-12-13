@@ -1,10 +1,20 @@
 // A wheel over a rail panel, or over the rail, does not scroll the page behind it: a panel with nothing to scroll
 // and one at its end both keep the gesture.
 import { strict as assert } from 'node:assert';
+import { chromium } from 'playwright';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { showPanel, skip, withFrame } from './support/frame.mjs';
 import { elapsed } from './support/kit.mjs';
+import { launchOptions } from '../../../scripts/playwright-webkit.mjs';
+
+// The app's window is Chromium (WebView2), the engine that chains a wheel to the page; Playwright's WebKit does not, so this runs on it.
+async function launch() {
+  let browser;
+  try { browser = await chromium.launch(launchOptions({ channel: 'msedge' })); } catch { browser = await chromium.launch(launchOptions()); }
+  return { newPage: (options) => browser.newPage(options), close: () => browser.close() };
+}
+const frame = (opts, fn) => withFrame({ ...opts, launch }, fn);
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -21,7 +31,7 @@ const centre = (page, sel) => page.evaluate((sel) => {
 const room = (page) => page.evaluate(() => { const b = document.querySelector('.marxy-drawer .marxy-l-body'); return b.scrollHeight - b.clientHeight; });
 
 test('a wheel over a panel with nothing to scroll leaves the page where it was', async () => {
-  await withFrame({ files: { [DOC]: md }, open: [DOC] }, async (page) => {
+  await frame({ files: { [DOC]: md }, open: [DOC] }, async (page) => {
     assert.ok((await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight)) > 1000, 'the page scrolls');
     await showPanel(page, 'metadata');
     assert.ok((await room(page)) <= 0, 'Metadata has nothing to scroll');
@@ -35,7 +45,7 @@ test('a wheel over a panel with nothing to scroll leaves the page where it was',
 });
 
 test('a wheel over a panel at its end leaves the page where it was', async () => {
-  await withFrame({ files: { [DOC]: md }, open: [DOC] }, async (page) => {
+  await frame({ files: { [DOC]: md }, open: [DOC] }, async (page) => {
     await showPanel(page, 'outline');
     assert.ok((await room(page)) > 100, 'Outline scrolls');
     await page.evaluate(() => { document.scrollingElement.scrollTop = 0; const b = document.querySelector('.marxy-drawer .marxy-l-body'); b.scrollTop = b.scrollHeight; });
@@ -49,7 +59,7 @@ test('a wheel over a panel at its end leaves the page where it was', async () =>
 });
 
 test('a wheel over the rail leaves the page where it was', async () => {
-  await withFrame({ files: { [DOC]: md }, open: [DOC] }, async (page) => {
+  await frame({ files: { [DOC]: md }, open: [DOC] }, async (page) => {
     await page.evaluate(() => { document.scrollingElement.scrollTop = 0; });
     const [x, y] = await centre(page, '.marxy-rail');
     await page.mouse.move(x, y);
