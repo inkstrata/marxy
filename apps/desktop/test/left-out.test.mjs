@@ -602,7 +602,7 @@ test('Export writes the Source text typed and not yet folded', async () => {
     page.on('pageerror', (e) => logs.push(String(e)));
     await typeInSource(page, '\nTYPEDINSOURCE\n');
     await show(page, 'export');
-    await click(page, 'a:text');
+    await click(page, 'a:raw');
     await queueSave(page, '/out/typed.txt');
     assert.ok(await button(page, 'Save '), 'the panel offers Save');
     await written(page, '/out/typed.txt').catch(async (e) => assert.fail(`nothing was written: ${(await notices(page)).join(' | ')} / ${logs.slice(-5).join(' | ')} (${e.message})`));
