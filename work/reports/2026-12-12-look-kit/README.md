@@ -255,21 +255,24 @@ Notes on cost:
 
 ## 8. Decisions for the owner
 
-- [ ] **Arrangement.** The looks in the Drawer and the dials in the Side (recommended); or the other way round
+Ruled on 12 December 2026: the owner approved the design with every recommended answer (R26). The
+pieces are F47 to F51 in the tracker.
+
+- [x] **Arrangement.** The looks in the Drawer and the dials in the Side (recommended); or the other way round
       (`swap.png`, and *Dials left, looks right* in the prototype). Recommended because it is how Lightroom's
       Develop is laid out (presets on the left, adjustments on the right, the photograph between them), and the
       Side then reads as the page's inspector, beside what it changes.
-- [ ] **Before.** Held, on `b` or its button, in place of the Compare seam (recommended); or keep the seam as
+- [x] **Before.** Held, on `b` or its button, in place of the Compare seam (recommended); or keep the seam as
       well, as a mode of the Page.
-- [ ] **The width simulator.** Retire Narrow, Column and Wide. The real pane decides, the Side's edge narrows
+- [x] **The width simulator.** Retire Narrow, Column and Wide. The real pane decides, the Side's edge narrows
       it, and Why says when the narrow rule acts (recommended). Or keep the three as a view in the Dials' head.
-- [ ] **Day and Night.** A view of the whole window that writes nothing (recommended); or of the Page only.
-- [ ] **The name.** The kit is Look, and "the Studio" leaves the app and the docs (recommended); or "the Studio"
+- [x] **Day and Night.** A view of the whole window that writes nothing (recommended); or of the Page only.
+- [x] **The name.** The kit is Look, and "the Studio" leaves the app and the docs (recommended); or "the Studio"
       stays, as the name of the Dials.
-- [ ] **A look saved from a page a rule gives.** The rule is pointed at the new theme and the window keeps what
+- [x] **A look saved from a page a rule gives.** The rule is pointed at the new theme and the window keeps what
       it wears (recommended); or as today, where the window wears the new theme and the page goes back to the
       rule's look.
-- [ ] **When.** After this week's explorer queue, in the plan of 18 December: 1 and 2 first, 3 once F36 has
+- [x] **When.** After this week's explorer queue, in the plan of 18 December: 1 and 2 first, 3 once F36 has
       landed, then 4 and 5 (recommended). Or 1 and 2 now, since they change nothing the reader sees. Or not yet.
 
 ![Arrangement B: the dials in the Drawer, the looks in the Side](swap.png)
