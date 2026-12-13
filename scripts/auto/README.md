@@ -177,7 +177,7 @@ merge log records the session the override came from.
 
 ## Friday final sweep
 
-**The boost, 10 Dec 00:00 to 15 Dec 24:00, 2026 (`POLICY.boost`).** The owner asked for this week to be spent on
+**The boost, 10 Dec 00:00 to the Fri 18 Dec 20:00 reset, 2026 (`POLICY.boost`).** The owner asked for this week to be spent on
 Marxy. Every Marxy job, `now` included, gets the final sweep's rules at any hour: no owner window or 14:00-block
 rule, a flat 2% weekly reserve with the whole headroom as the allowance, the 5-hour line at 80% soft and 90% hard,
 and a stop 5 hours after the gate (or at the boost's end). The gate answers `boost: true`. `research-now` keeps its
