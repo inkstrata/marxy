@@ -20,6 +20,13 @@ test('a path is held with forward slashes and no trailing one but a root’s', (
   assert.equal(plainPath('/a/b/'), '/a/b');
 });
 
+test('a lower-case drive letter finds its volume and its columns', () => {
+  assert.equal(plainPath('c:\\Users\\ada'), 'C:/Users/ada');
+  assert.equal(rootOf('c:/Users', win), 'C:/');
+  assert.deepEqual(chainOf('c:/Users/ada', win), ['C:/', 'C:/Users', 'C:/Users/ada']);
+  assert.deepEqual(chainOf('d:\\', win), ['D:/']);
+});
+
 test('the columns for a folder run from the volume root that holds it', () => {
   assert.deepEqual(chainOf('C:/Users/ada/Docs', win), ['C:/', 'C:/Users', 'C:/Users/ada', 'C:/Users/ada/Docs']);
   assert.deepEqual(chainOf('D:/', win), ['D:/']);

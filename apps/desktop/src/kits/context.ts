@@ -13,7 +13,7 @@ import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
 import { notify } from '../notices/index.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import type { BrowseListing, Computer, FileStat } from '@marxy/shell-api';
+import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
 
 /** The focused pane's open document: its path and its store. */
 export interface KitDoc {
@@ -43,6 +43,10 @@ export interface KitFiles {
   stat(path: string): Promise<FileStat | null>;
   /** At most `max` bytes (2 MB at most) from the start of a file directly in a browsed folder. */
   rest(path: string, max: number, signal?: AbortSignal): Promise<Uint8Array>;
+  /** What an image is from its own header (`ImageFacts`); null when the shell does not know it. Only for files in a place. */
+  imageFacts(path: string): Promise<ImageFacts | null>;
+  /** A URL the webview draws the image at `path` from, for a file in a place. */
+  fileUrl(path: string): string;
 }
 
 export interface KitContext {
@@ -88,7 +92,7 @@ export function inPlace(folder: string, places: readonly string[]): boolean {
 }
 
 /** The explorer's calls (`KitFiles`) over the handle's shell, read when each call runs. */
-export const KIT_FILES_KEYS = ['computer', 'mark', 'list', 'stat', 'rest'] as const satisfies readonly (keyof KitFiles)[];
+export const KIT_FILES_KEYS = ['computer', 'mark', 'list', 'stat', 'rest', 'imageFacts', 'fileUrl'] as const satisfies readonly (keyof KitFiles)[];
 
 function aborted(): Error {
   return new DOMException('the explorer moved on', 'AbortError');
@@ -116,6 +120,8 @@ function filesOf(handle: AppHandle): KitFiles {
     list: (dir: string, signal?: AbortSignal) => until(() => handle.shell.browseDir(dir), signal),
     stat: (path: string) => handle.shell.stat(path),
     rest: (path: string, max: number, signal?: AbortSignal) => until(() => handle.shell.readRest(path, max), signal),
+    imageFacts: (path: string) => handle.shell.imageFacts(path),
+    fileUrl: (path: string) => handle.shell.fileUrl(path),
   });
 }
 

@@ -100,7 +100,7 @@ pub struct OpenedSet {
     /// Folders the reader chose for the index (a document's repository, a collection's folder): read by the path
     /// commands, never served to a document.
     pub(crate) roots: Vec<Folder>,
-    /// Roots something besides the index chose (a crumb, a folder page, a theme folder): the index letting go of one
+    /// Roots something besides the index chose (a crumb, a column page, a theme folder): the index letting go of one
     /// does not end the reader's use of it.
     pub(crate) roots_kept: HashSet<PathBuf>,
     /// Folders the reader picked in the picker (Add a folder): read and written by the path commands, never served.

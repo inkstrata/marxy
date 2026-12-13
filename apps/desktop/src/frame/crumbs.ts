@@ -7,7 +7,7 @@ import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
 import { documentName } from '../document/untitled.ts';
 import { folderSteps, headingChain, siblingHeadings, type FolderStep, type HeadingMark } from './address.ts';
-import { folderUnread, openFolderPage } from './folder-page.ts';
+import { filesPageOf } from '../document/page-address.ts';
 import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { setMarked } from './model/metadata-marks.ts';
 import { isTransient } from './tabs.ts';
@@ -15,6 +15,14 @@ import type { ViewerCrumb } from '../viewers/types.ts';
 import type { Frame, FramePane } from './types.ts';
 
 /** The most entries a folder's menu lists; the folder's page lists the rest. */
+/** Why a folder could not be listed, in words: a drive's or a share's own root is never read as a whole. */
+function folderUnread(dir: string, e: unknown): string {
+  if ((e as { code?: unknown } | null)?.code === 'outside') {
+    return `${dir} is a drive's or a share's own root, which Marxy does not read as a whole · open a folder inside it`;
+  }
+  return `This folder could not be read · ${e instanceof Error ? e.message : String(e)}`;
+}
+
 const MENU_MAX = 200;
 
 const headingCache = new WeakMap<Document, HeadingMark[]>();
@@ -93,17 +101,17 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
     const near = filesOnly && here !== null ? besideIn(entries, here) : null;
     const items: MenuItem[] = [];
     if (filesOnly) items.push({ title: 'What this file is', detail: 'in Metadata', run: () => frame.showPanel({ card: 'facts' }) });
-    items.push({ title: 'Read this folder as a page', run: () => openFolderPage(handle, dir) });
+    items.push({ title: 'Open this folder in columns', run: () => void handle.open(filesPageOf(dir)) });
     const shown = entries.filter((e) => !filesOnly || !e.isDir);
     for (const e of shown.slice(0, MENU_MAX)) {
       const name = basename(e.path);
       items.push(
         e.isDir
-          ? { title: `${name}/`, detail: 'folder', run: () => openFolderPage(handle, e.path) }
+          ? { title: `${name}/`, detail: 'folder', run: () => void handle.open(filesPageOf(e.path)) }
           : { title: name, detail: e.path === here ? 'here' : e.path === near?.previous ? 'g [' : e.path === near?.next ? 'g ]' : undefined, run: () => openHere(e.path) },
       );
     }
-    if (shown.length > MENU_MAX) items.push({ title: `${shown.length - MENU_MAX} more · the folder's page lists every one`, note: true });
+    if (shown.length > MENU_MAX) items.push({ title: `${shown.length - MENU_MAX} more · the folder's columns list every one`, note: true });
     if (shown.length === 0) items.push({ title: 'Nothing else is here', note: true });
     openMenu(anchorBelow(at), `${basename(dir) || dir}/`, items);
   }
