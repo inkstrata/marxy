@@ -68,3 +68,19 @@ test('findAll over 200 KB with a one-character query finds every match; the time
   t.diagnostic(`findAll, 200 KB, one-character query: ${ms.toFixed(2)} ms`);
   assert.equal(spans.length, 20_000);
 });
+
+test('a typed space never matches across two blocks, and still matches a line break inside one', async () => {
+  const { buildPageIndex } = await import('../src/find/text-cache.ts');
+  const { compileQuery } = await import('../src/find/query.ts');
+  const index = buildPageIndex(['A heading', '', 'The next paragraph', 'wrapped\nphrase here']);
+  assert.deepEqual(findAll(index, compileQuery('heading The')), [], 'a heading into the next paragraph is not a phrase');
+  assert.deepEqual(findAll(index, compileQuery('headingThe')), [], 'and is not one word either');
+  assert.equal(findAll(index, compileQuery('next paragraph')).length, 1, 'a phrase inside one block is found');
+  const wrapped = findAll(index, compileQuery('wrapped phrase'));
+  assert.equal(wrapped.length, 1, 'a line break inside a block still matches a space');
+  assert.deepEqual(index.locate(wrapped[0].start), { block: 3, offset: 0 });
+  assert.deepEqual(index.locate(wrapped[0].end, true), { block: 3, offset: 'wrapped\nphrase'.length });
+  const last = findAll(index, compileQuery('phrase here'))[0];
+  assert.deepEqual(index.locate(last.end, true), { block: 3, offset: 'wrapped\nphrase here'.length }, 'a match at the end of the page ends in its text');
+  assert.equal(index.count, 4);
+});
