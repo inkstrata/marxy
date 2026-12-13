@@ -84,3 +84,27 @@ test('a typed space never matches across two blocks, and still matches a line br
   assert.deepEqual(index.locate(last.end, true), { block: 3, offset: 'wrapped\nphrase here'.length }, 'a match at the end of the page ends in its text');
   assert.equal(index.count, 4);
 });
+
+test("a reader's own pattern never matches the block separator, and a match is cut where it would cross one", async () => {
+  const { buildPageIndex } = await import('../src/find/text-cache.ts');
+  const index = buildPageIndex(['abc', 'de', 'fghi']);
+  const count = (re) => findAll(index, re).length;
+  assert.equal(count(/./g), 9, 'one match per character on the page, none on a separator');
+  assert.equal(count(/\W/g), 0);
+  assert.equal(count(/[^a]/g), 8);
+  assert.equal(count(/\0/g), 0, 'NUL is the separator, not text');
+  assert.deepEqual(findAll(index, /c.d/g), [{ start: 2, end: 3 }], 'a match from one block into the next is cut where the block ends');
+  assert.deepEqual(findAll(index, /b.+/g).map((s) => index.text.slice(s.start, s.end)), ['bc'], 'cut before the separator');
+  assert.deepEqual(findAll(index, /[^a]+/g).map((s) => index.text.slice(s.start, s.end)), ['bc', 'de', 'fghi'], 'the rest is searched again in the next block');
+  const last = findAll(index, /i/g)[0];
+  assert.deepEqual(index.locate(last.end, true), { block: 2, offset: 4 });
+  assert.deepEqual(index.locate(index.text.length, true), { block: 2, offset: 4 }, 'the end of the page is the end of the last block, not past it');
+  assert.deepEqual(index.locate(index.text.length), { block: 2, offset: 4 });
+});
+
+test('a NUL the file holds is text and still matches', async () => {
+  const { buildPageIndex } = await import('../src/find/text-cache.ts');
+  const index = buildPageIndex(['a\0b', 'cd']);
+  assert.deepEqual(findAll(index, /\0/g), [{ start: 1, end: 2 }]);
+  assert.equal(findAll(index, /./g).length, 5);
+});

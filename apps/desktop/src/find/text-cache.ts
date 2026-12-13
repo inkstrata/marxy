@@ -67,22 +67,31 @@ export interface BlockCacheOptions {
 export const BLOCK_SEPARATOR = '\u0000';
 
 /** The page's index: block texts, each followed by the separator when it has text. Block `i` is part `2 * i`. */
-export function buildPageIndex(texts: readonly string[]): BlockTextIndex {
+export function buildPageIndex(texts: readonly string[]): BlockTextIndex & { readonly separators: readonly number[] } {
+  /** Where each separator is in the joined text: `findAll` trims a match at these, not at the character, so a file's own NUL still matches. */
+  const separators: number[] = [];
+  let total = 0;
   const parts = new Array<string>(texts.length * 2);
   for (let i = 0; i < texts.length; i += 1) {
     const text = texts[i]!;
     parts[2 * i] = text;
     parts[2 * i + 1] = text.length > 0 ? BLOCK_SEPARATOR : '';
+    if (text.length > 0) {
+      total += text.length;
+      separators.push(total);
+      total += 1;
+    }
   }
   const inner = buildBlockTextIndex(parts);
   return {
     text: inner.text,
     count: texts.length,
+    separators,
     locate(offset, end) {
       const at = inner.locate(offset, end);
       const block = at.block >> 1;
-      // The end of the page lands on the last separator: a match ends at the block's text, not after it.
-      return { block, offset: Math.min(at.offset, texts[block]?.length ?? 0) };
+      // An offset on a separator (the end of the page lands on the last) is the end of the block's text, never past it.
+      return { block, offset: (at.block & 1) === 1 ? texts[block]!.length : at.offset };
     },
   };
 }
@@ -115,7 +124,7 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
   let entries = new WeakMap<Block, string>();
   /** Bumped whenever an entry is made or dropped, so a joined text is reused only while nothing changed. */
   let version = 0;
-  let memo: { readonly version: number; readonly blocks: readonly Block[]; readonly index: BlockTextIndex } | null = null;
+  let memo: { readonly version: number; readonly blocks: readonly Block[]; readonly index: ReturnType<typeof buildPageIndex> } | null = null;
   let warming = 0;
   /** Blocks whose DOM changed since their entry was made: read again at the next walk. */
   const dirty = new Set<Block>();
