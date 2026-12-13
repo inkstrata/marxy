@@ -56,14 +56,14 @@ async function selectAllOn(file, ready) {
 }
 
 test('Select all on a database page holds the page and not the rail', () => selectAllOn(DB, '.marxy-tbl-grid tbody tr'));
-test('Select all on a Word page holds the page and not the rail', () => selectAllOn(DOCX, '.marxy-viewer-mount p'));
+test('Select all on a Word page holds the page and not the rail', () => selectAllOn(DOCX, '.marxy-office .marxy-article h1'));
 test('Select all on a plain-text mail page holds the message and not the rail', async () => {
   await selectAllOn(MAIL, '.marxy-viewer-mount');
 });
 
 test('Select all in one of two panes selects only that pane', async () => {
   await withFrame({ files: FILES, open: [DB, DOCX] }, async (page) => {
-    await page.waitForSelector('.marxy-viewer-mount p');
+    await page.waitForSelector('.marxy-office .marxy-article h1');
     await blur(page);
     const mod = await modOf(page);
     for (const slot of [0, 1]) {
