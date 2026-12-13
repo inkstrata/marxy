@@ -27,7 +27,14 @@ export function scrollShare(scroller: ScrollerGeometry): number | null {
  * and the page would move up by the margin's share, whenever the page is set again around the reader.
  * `lead` is in pixels, never stored (persistence copies the stored fields by name), and absent when the line is inside a block.
  */
-export type HeldPosition = ReadingPosition & { readonly lead?: number };
+export type HeldPosition = ReadingPosition & { readonly lead?: number; readonly share?: true };
+
+/**
+ * `share`: the fraction is how far down the scroll range the page was, not how far through a block. A page with no blocks to
+ * name (a text file shown as written) is kept this way, and the place says so (positions.json's stamp `scroll`), so a place
+ * read from a first block is never taken for one.
+ */
+export const SHARE_STAMP = 'scroll';
 
 /**
  * `offset`: how far the blocks' tops sit below the top of the scroller's content (they are measured from the article).
@@ -43,7 +50,10 @@ export function currentPosition(
   // A reader who has not scrolled is reading the top of the file, not whichever block crosses the line.
   if (scroller.scrollTop <= 0) return { path, byteOffset: 0, fraction: 0, mode };
   const scrolled = scroller.scrollTop - offset;
-  if (blocks.length === 0) return { path, byteOffset: 0, fraction: scrollShare(scroller) ?? 0, mode };
+  if (blocks.length === 0) {
+    const share = scrollShare(scroller);
+    return share === null ? { path, byteOffset: 0, fraction: 0, mode } : { path, byteOffset: 0, fraction: share, mode, share: true };
+  }
   const { byteOffset, fraction } = blockPositionAtScroll(blocks, scrolled, scroller.clientHeight);
   const position: HeldPosition = { path, byteOffset, fraction, mode };
   if (fraction > 0 || blocks.length === 0) return position;
@@ -60,7 +70,7 @@ export function restoreScrollToPosition(
   position: HeldPosition,
   offset = 0,
 ): void {
-  if (blocks.length === 0 && position.byteOffset === 0 && position.fraction > 0) {
+  if (position.share) {
     // No block names a place on this page: the fraction is how far down the scroll range it was.
     const range = (scroller.scrollHeight ?? 0) - scroller.clientHeight;
     scroller.scrollTop = range > 0 ? position.fraction * range : 0;

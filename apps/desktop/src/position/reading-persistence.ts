@@ -15,6 +15,7 @@ import {
 import type { PaletteSession } from '../palette/session.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { PositionPersistence, type PositionPersistenceIo } from './index.ts';
+import { SHARE_STAMP } from './position.ts';
 
 export interface ReadingPersistence {
   /** Reads positions.json and history.json once (nothing without `configPaths`), and starts noting the place as the reader scrolls. */
@@ -28,7 +29,7 @@ export interface ReadingPersistence {
    * The place kept for `path` when its bytes are `length` long, or null. For text in another encoding the place kept is
    * the file's byte and its length the file's: it is given back as a place in `text`, the page's bytes.
    */
-  storedFor(path: string, length: number, text?: Uint8Array): ReadingPosition | null;
+  storedFor(path: string, length: number, text?: Uint8Array): (ReadingPosition & { readonly share?: true }) | null;
   /**
    * A page of the app's own that keeps a place (a book's): the place kept for `path` in a page of `length` bytes made the
    * way `stamp` says, read from positions.json alone (history.json is not read for it); null when none stands.
@@ -100,13 +101,19 @@ export function createReadingPersistence(
     return isUntitled(path) || isArchiveEntry(path) ? null : path;
   };
 
+  /** A page of the app's own in Read (an HTML file, a message) scrolls inside itself and notes its own place: the view's is the top. */
+  const pageKeepsOwn = (view: RenderedView): boolean => view.mode === 'rendered' && view.viewer()?.owns('rendered') === true;
+
+  /** The arguments `PositionPersistence.note` takes for a place: a share of the scroll range is stamped, as such. */
+  const noted = (p: ReadingPosition): [ReadingPosition, string?] => ('share' in p && p.share === true ? [p, SHARE_STAMP] : [p]);
+
   async function flushReading(only?: RenderedView): Promise<void> {
     if (closed || !positions) return;
     for (const f of followed) {
       if (only && f.view !== only) continue;
       const path = pathOf(f.view);
-      if (!path || !f.view.document() || !f.writes()) continue;
-      positions.note(path, inFile(f.view, path, f.view.position()));
+      if (!path || !f.view.document() || !f.writes() || pageKeepsOwn(f.view)) continue;
+      positions.note(path, ...noted(inFile(f.view, path, f.view.position())));
     }
     await positions.flush();
   }
@@ -121,7 +128,7 @@ export function createReadingPersistence(
   }
 
   /** The place as positions.json keeps it: a byte offset in the file, which for text in another encoding is not the page's. */
-  function inFile(view: RenderedView, path: string, place: ReadingPosition): ReadingPosition {
+  function inFile<P extends ReadingPosition>(view: RenderedView, path: string, place: P): P {
     const bytes = view.store()?.snapshot().buffer.bytes;
     return bytes ? { ...place, byteOffset: fileOffset(path, bytes, place.byteOffset) } : place;
   }
@@ -138,8 +145,8 @@ export function createReadingPersistence(
         // In Source the place is the line on the reading line, whichever scroller moved it there.
         const source = f.view.sourcePosition();
         if (source) return positions.note(path, inFile(f.view, path, source));
-        if (f.view.mode !== 'rendered') return;
-        positions.note(path, inFile(f.view, path, f.view.blockPosition(path, 'rendered')));
+        if (f.view.mode !== 'rendered' || pageKeepsOwn(f.view)) return;
+        positions.note(path, ...noted(inFile(f.view, path, f.view.blockPosition(path, 'rendered'))));
       });
     };
     const offScroller = f.view.onScroll(sample);
@@ -205,6 +212,12 @@ export function createReadingPersistence(
     };
   }
 
+  /** The place kept as a share of the scroll range (a page with no blocks), when that is what is kept for `path`. */
+  function shareFor(path: string, length: number): (ReadingPosition & { readonly share: true }) | null {
+    const kept = positions?.positionForOpen(path, length, SHARE_STAMP) ?? null;
+    return kept && kept.mode === 'rendered' ? { ...kept, share: true } : null;
+  }
+
   function ensurePositions(): Promise<void> {
     positionsLoading ??= (async () => {
       const io = stateIo();
@@ -244,7 +257,8 @@ export function createReadingPersistence(
     storedFor: (path, length, text) => {
       if (isUntitled(path)) return null;
       const onDisk = fileBytesOf(path);
-      const stored = positions?.positionForOpen(path, onDisk ?? length) ?? null;
+      const kept = positions?.positionForOpen(path, onDisk ?? length) ?? null;
+      const stored = kept ?? shareFor(path, onDisk ?? length);
       return stored && onDisk !== null && text ? { ...stored, byteOffset: bufferOffset(path, text, stored.byteOffset) } : stored;
     },
     async viewerPlace(path, length, stamp) {
