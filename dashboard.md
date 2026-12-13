@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 01:00 PT. Week of 2026-12-11.
+Updated Dec 13, 01:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; main...)
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
@@ -29,6 +29,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
 - #970 fix(notes): a note by address is collected and gone to through its part's address
@@ -133,7 +134,6 @@ none
 - #882 fix(view): a file opened for the first time starts at its top
 - #878 feat(scale): node budget and predicted page nodes
 - #879 fix(transforms): no second parse for a file with a byte-order mark or CR line ends
-- #874 refactor(mods): one table for the rail, its tips, the drawer's heads, commands and chords
 
 ## Waiting for you
 - PR #986 chore(auto): the Osiris nightly starts at 05:15 instead of...: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/osiris.ps1
@@ -151,13 +151,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 21m ago
+- main CI: in_progress, 9m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 17h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 27m ago
+- last usage reading: 57m ago
 - automation this week: 62% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
