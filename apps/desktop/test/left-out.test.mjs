@@ -600,8 +600,8 @@ test('Export copies the Source text typed and not yet folded', async () => {
     await typeInSource(page, '\nTYPEDINSOURCE\n');
     await show(page, 'export');
     await click(page, 'a:text');
-    await button(page, 'Copy instead');
-    await page.waitForFunction(() => window.__marxyHandle.shell.lastPasteboardWrite !== null);
+    assert.equal(await button(page, 'Copy instead'), 'Copy instead', 'the panel offers Copy instead');
+    await page.waitForFunction(() => window.__marxyHandle.shell.lastPasteboardWrite !== null, null, { timeout: 8000 }).catch(async (e) => assert.fail(`nothing was copied: ${(await notices(page)).join(' | ')} (${e.message})`));
     const copied = await page.evaluate(() => Object.values(window.__marxyHandle.shell.lastPasteboardWrite).map((b) => new TextDecoder().decode(b)).join('\n'));
     assert.match(copied, /TYPEDINSOURCE/);
   });
