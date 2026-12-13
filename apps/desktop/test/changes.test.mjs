@@ -162,7 +162,7 @@ test('a heading inside a list item is a part: d removes only it and leaves the n
   await withFrame({ files: { '/r/nest.md': text }, open: ['/r/nest.md'] }, async (page) => {
     await page.click('[data-marxy-pane="0"] .marxy-article li h2');
     await blur(page);
-    const where = await page.evaluate(() => { return window.marxySelection.getSelectionState().selection.kind; });
+    const where = await page.evaluate(() => { return window.__marxyHandle.selection.state().selection.kind; });
     await keys(page, 'd');
     await page.waitForFunction((t) => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes) !== t, text);
     const after = await bufferText(page);
