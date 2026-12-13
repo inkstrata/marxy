@@ -3,7 +3,10 @@
 
 use super::tests::{code, link_dir, Tree};
 use super::*;
-use crate::commands::browse::{browse_dir_in, list_all, read_rest_in, MAX_REST_BYTES};
+use crate::commands::browse::{
+    browse_dir_in, kept_online, list_all, macos_dataless, read_rest_in, windows_kept_online,
+    MAX_REST_BYTES,
+};
 use crate::commands::fs::{read_dir_in, read_file_in, read_head_in, stat_in};
 use std::fs;
 
@@ -255,4 +258,33 @@ fn only_a_folder_held_by_browsing_alone_counts_as_browsed_for_the_watch() {
     open_root(&set, &t.s("inside")).unwrap();
     assert!(!browsed_only(&set, &inside, Need::Folder));
     assert!(!crate::commands::browse::on_network(&inside));
+}
+
+#[test]
+fn the_attributes_that_keep_a_file_online_are_told_apart() {
+    // Windows: offline, recall on open, recall on data access; the ordinary attributes are not.
+    assert!(windows_kept_online(0x1000));
+    assert!(windows_kept_online(0x4_0000));
+    assert!(windows_kept_online(0x40_0000));
+    assert!(windows_kept_online(0x20 | 0x40_0000));
+    assert!(!windows_kept_online(0x20 | 0x2 | 0x4));
+    assert!(!windows_kept_online(0));
+    // macOS: the dataless flag, not the hidden flag.
+    assert!(macos_dataless(0x4000_0000));
+    assert!(macos_dataless(0x4000_0000 | 0x8000));
+    assert!(!macos_dataless(0x8000));
+    assert!(!macos_dataless(0));
+}
+
+#[test]
+fn an_ordinary_file_and_a_folder_are_not_kept_online() {
+    let t = Tree::new("browse-online");
+    let set = browsed(&t, "inside");
+    let listed = browse_dir_in(&set, &t.s("inside")).unwrap();
+    assert!(listed.entries.iter().all(|e| !e.online_only));
+    assert!(!kept_online(
+        &fs::metadata(t.0.join("inside/a.md")).unwrap()
+    ));
+    assert!(!kept_online(&fs::metadata(t.0.join("inside/sub")).unwrap()));
+    assert_eq!(read_rest_in(&set, &t.s("inside/a.md"), 3).unwrap().len(), 3);
 }

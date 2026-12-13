@@ -53,6 +53,9 @@ pub struct BrowseEntry {
     /// Listed by the folder, but the system would not say what it is.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub no_access: bool,
+    /// A file kept online: its bytes are in the cloud and reading them would download them (see `kept_online`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub online_only: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -90,6 +93,44 @@ fn system_hidden(meta: &fs::Metadata) -> bool {
     #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = meta;
+        false
+    }
+}
+
+/// Windows attributes that mean a file's bytes are not on the disk: offline, recall on open, recall on data access.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn windows_kept_online(attributes: u32) -> bool {
+    const OFFLINE: u32 = 0x1000;
+    const RECALL_ON_OPEN: u32 = 0x4_0000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
+    attributes & (OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) != 0
+}
+
+/// The macOS dataless flag (`SF_DATALESS`): the file is a placeholder whose bytes live in the cloud.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn macos_dataless(flags: u32) -> bool {
+    const SF_DATALESS: u32 = 0x4000_0000;
+    flags & SF_DATALESS != 0
+}
+
+/// Whether the regular file `meta` describes is kept online, so reading it would download it. Asked from the metadata
+/// alone, never by opening. Linux has no such mark. A folder is never flagged.
+pub(crate) fn kept_online(meta: &fs::Metadata) -> bool {
+    if !meta.is_file() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        windows_kept_online(meta.file_attributes())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        macos_dataless(meta.st_flags())
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
         false
     }
 }
@@ -147,12 +188,14 @@ fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
             link: None,
             left_out: None,
             no_access: true,
+            online_only: false,
         };
     };
     let hidden = dot || system_hidden(&own);
     if own.file_type().is_symlink() {
         let (link, followed) = link_of(folder, &child);
         let is_dir = link.leads == "folder";
+        let online_only = followed.as_ref().is_some_and(kept_online);
         let (size, mtime) = match &followed {
             Some(m) if m.is_file() => (m.len(), mtime_ms(m)),
             _ => (0, mtime_ms(&own)),
@@ -167,6 +210,7 @@ fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
             link: Some(link),
             left_out: None,
             no_access: false,
+            online_only,
         };
     }
     let is_dir = own.is_dir();
@@ -189,6 +233,7 @@ fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
         link: None,
         left_out,
         no_access: false,
+        online_only: kept_online(&own),
     }
 }
 
@@ -248,15 +293,28 @@ pub fn read_rest_in(set: &RwLock<OpenedSet>, path: &str, max: u64) -> Result<Vec
             format!("{path}: not a regular file"),
         ));
     }
+    // A file kept online is declined before the open: opening one can start its download.
+    if fs::metadata(&canonical).is_ok_and(|m| kept_online(&m)) {
+        return Err(ShellError::online_only(path));
+    }
     let file = scope::open_unblocked(&canonical).map_err(|e| io_or_permission(path, e))?;
     if !scope::handle_in(set, &file, &canonical, Need::Rest) {
         return Err(ShellError::outside(path));
     }
-    if !file.metadata().is_ok_and(|m| m.is_file()) {
+    let Ok(held) = file.metadata() else {
         return Err(ShellError::invalid(
             path,
             format!("{path}: not a regular file"),
         ));
+    };
+    if !held.is_file() {
+        return Err(ShellError::invalid(
+            path,
+            format!("{path}: not a regular file"),
+        ));
+    }
+    if kept_online(&held) {
+        return Err(ShellError::online_only(path));
     }
     let mut out = Vec::new();
     file.take(max.min(MAX_REST_BYTES))

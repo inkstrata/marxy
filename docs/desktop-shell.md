@@ -182,7 +182,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `read_head` | the first bytes of a regular file, up to 256 KB | `commands/fs.rs` |
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
-| `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count); the first bytes of a file directly in it, up to 2 MB | `commands/browse.rs`, `scope.rs` |
+| `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count; a file kept online flagged); the first bytes of a file directly in it, up to 2 MB | `commands/browse.rs`, `scope.rs` |
 | `computer` | this computer for the explorer's first column: the home folder, then each volume with label, kind (local, removable, network, disc) and size and free bytes; Windows by drive letter, macOS `/` and `/Volumes`, Linux `/` and the mounts under `/media`, `/run/media` and `/mnt`; it reads the system's list of volumes, not what is inside them, and puts nothing in scope | `commands/computer.rs` |
 | `image_size`, `image_facts` | image dimensions from the header; size, orientation, colour, EXIF, GPS | `commands/fs.rs`, `facts/` |
 | `allow_asset_scope` | adds a folder to the opened set (below) | `commands/fs.rs` |
@@ -342,7 +342,9 @@ all (the sizes of the files in order, so a file a thread read ahead of the point
 `read_file` follows symlinks, refuses anything that is not a regular file or is over 256 MB, and
 refuses a file that grew during the read rather than cutting it. `read_head` refuses symlinks, FIFOs,
 devices and folders. `read_rest` reads at most 2 MB from the start of a regular file, following a link only to a file
-the scope holds for `Rest`, and judges the handle it opened. None of them adds the file to the scope. Nothing is decoded on read; text decoding is a separate
+the scope holds for `Rest`, and judges the handle it opened. A file kept online (Windows' offline and recall attributes,
+macOS's dataless flag; Linux has none) is flagged `onlineOnly` by `browse_dir` and refused by `read_rest` with `online-only`
+before it is opened, so resting on one never downloads it; `read_file`, the ordinary open, still fetches it. None of them adds the file to the scope. Nothing is decoded on read; text decoding is a separate
 request (`decode_text`).
 
 ### Writing (`src/atomic_write.rs`)

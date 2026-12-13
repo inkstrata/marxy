@@ -94,6 +94,11 @@ export type MemoryShell = Pick<
    * and `browseDir` or `readRest` of it rejects `permission`, as a folder of another account does.
    */
   deny(path: string): void;
+  /**
+   * Keep the file at `path` online, as a cloud placeholder is (harness): `browseDir` flags it `onlineOnly` and `readRest`
+   * of it rejects `online-only`; `readFile`, the ordinary open, still reads it.
+   */
+  keepOnline(path: string): void;
   /** As the desktop shell's `mark_browsed`; unrecorded, as `markOpened` is. Only a `scoped` shell keeps it. */
   markBrowsed(dir: string): Promise<string>;
   /** As the desktop shell's `browse_dir`. */
@@ -259,7 +264,7 @@ const b64bytes = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.ch
 type Need = 'read' | 'list' | 'folder' | 'write' | 'create' | 'rest';
 
 /** A refusal the desktop shell gives for `path`, with its code. */
-function refusal(code: 'invalid' | 'permission', message: string, path: string): Error & { code: typeof code; path: string } {
+function refusal(code: 'invalid' | 'permission' | 'online-only', message: string, path: string): Error & { code: typeof code; path: string } {
   return Object.assign(new Error(message), { code, path });
 }
 
@@ -397,6 +402,7 @@ export function createMemoryShell(
   let computerNow: Computer = { home: '/home/me', volumes: [{ path: '/', label: 'System', kind: 'local', total: 512_000_000_000, free: 128_000_000_000 }] };
   const hiddenPaths = new Set<string>();
   const denied = new Set<string>();
+  const keptOnline = new Set<string>();
   let beforeNew: ((path: string) => void) | null = null;
   // APFS by default is case-insensitive and case-preserving: `Notes.md` and `notes.md` are one name.
   const fold = (path: string): string => (options.caseInsensitive ? path.toLowerCase() : path);
@@ -902,6 +908,9 @@ export function createMemoryShell(
     deny(path) {
       denied.add(normalizePath(path));
     },
+    keepOnline(path) {
+      keptOnline.add(normalizePath(path));
+    },
     async markBrowsed(dir) {
       if (!dir.startsWith('/')) throw refusal('invalid', `${dir}: not a path on disk (every path the app reads is absolute)`, dir);
       const at = normalizePath(dir).replace(/(.)\/$/, '$1');
@@ -929,7 +938,8 @@ export function createMemoryShell(
         }
         const hidden = dot || hiddenPaths.has(path);
         const leftOut = !isDir ? undefined : isDeniedName(name) ? 'denied' as const : dot ? 'dot' as const : undefined;
-        kids.set(name, { path, name, isDir, size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}) });
+        const onlineOnly = !isDir && keptOnline.has(path);
+        kids.set(name, { path, name, isDir, size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}), ...(onlineOnly ? { onlineOnly } : {}) });
       };
       for (const path of store.keys()) {
         if (!path.startsWith(prefix) || path === root) continue;
@@ -948,7 +958,8 @@ export function createMemoryShell(
         const at = leads(to);
         const size = at === 'file' ? sizeOf(to, store.get(to)) : 0;
         const hidden = name.startsWith('.') || hiddenPaths.has(from);
-        kids.set(name, { path: from, name, isDir: at === 'folder', size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), link: { to, leads: at } });
+        const onlineOnly = at === 'file' && keptOnline.has(to);
+        kids.set(name, { path: from, name, isDir: at === 'folder', size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(onlineOnly ? { onlineOnly } : {}), link: { to, leads: at } });
       }
       const all = [...kids.values()];
       const entries = all.slice(0, BROWSE_CAP).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -973,6 +984,7 @@ export function createMemoryShell(
         if (await shell.exists(at)) throw refusal('invalid', `${path}: not a regular file`, path);
         throw notFound(path);
       }
+      if (keptOnline.has(at)) throw refusal('online-only', `${path}: kept online, not read until it is opened`, path);
       return rangeOf(at, 0, Math.max(0, Math.min(max, REST_CAP_BYTES)));
     },
     async markOpened(path, as) {
