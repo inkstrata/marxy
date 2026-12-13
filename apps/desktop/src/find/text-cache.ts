@@ -148,7 +148,7 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
     return true;
   }
 
-  function walk(): Walked {
+  function walkBlocks(): Walked {
     const pending = pendingBlocks(article);
     if (observer && pending) observer.observe(pending, WATCHED);
     for (const block of dirty) {
@@ -201,7 +201,7 @@ export function createBlockCache(article: HTMLElement, opts: BlockCacheOptions =
 
   return {
     stats,
-    walk,
+    walk: walkBlocks,
     async warm() {
       const mine = ++warming;
       let blocks: Block[] = [];

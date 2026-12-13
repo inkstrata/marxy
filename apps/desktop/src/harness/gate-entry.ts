@@ -4,6 +4,7 @@
 import { LANGUAGE_TO_GRAMMAR } from '@marxy/core/src/highlight/index.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { startApp } from '../app.ts';
+import { appHandle } from '../commands/app-handle.ts';
 import { type Call, createMemoryShell } from '../shell/memory.ts';
 import {
   assertCanObserveShift,
@@ -143,6 +144,35 @@ async function render(source: string, opts: GateRenderOpts): Promise<GateRenderR
   if (image !== null) files[IMAGE] = image;
   const shell = createMemoryShell(files);
   recorded = shell.calls;
+  // The second open starts at the first document's `first_text` mark, and until the view next sets the article's `hidden`
+  // (showing the second document) the article reads as hidden while it stays on screen. A hidden article's idle chunks
+  // wait (render/progressive.ts), so the first document is still being mounted when the second replaces it however fast
+  // the machine, and its typesetter goes on setting what is in. Waiting for `startApp` instead would come after the
+  // launch, which a fast machine finishes after the first document's last chunk. The app handle is published before
+  // the launch, so it is there at first text.
+  let reopened: Promise<unknown> = Promise.resolve();
+  if (opts.reopen !== undefined) {
+    const mark = shell.mark.bind(shell);
+    shell.mark = async (name, t, data) => {
+      await mark(name, t, data);
+      if (name !== 'first_text') return;
+      const app = appHandle();
+      const article = document.getElementById('doc');
+      if (app === null || article === null) {
+        reopened = Promise.reject(new Error('gate render: no app handle or #doc at first text'));
+        return;
+      }
+      Object.defineProperty(article, 'hidden', {
+        configurable: true,
+        get: () => true,
+        set(value: boolean) {
+          Reflect.deleteProperty(article, 'hidden');
+          article.hidden = value;
+        },
+      });
+      reopened = app.open(SECOND);
+    };
+  }
 
   const main = document.getElementById('marxy-main');
   if (main === null) throw new Error('gate render: #marxy-main is missing');
@@ -151,7 +181,7 @@ async function render(source: string, opts: GateRenderOpts): Promise<GateRenderR
 
   const handle = await startApp(shell, { argv: [DOCUMENT] });
   await handle.ready;
-  if (opts.reopen !== undefined) await handle.open(SECOND);
+  await reopened;
   // A large document is appended in idle chunks after first text; measure the whole article.
   await handle.contentComplete();
 
