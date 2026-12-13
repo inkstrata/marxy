@@ -65,10 +65,11 @@ async function start(page, files) {
       await handle.ready;
       window.__marxyHandle = handle;
       window.__loads = { url: 0, facts: 0, paths: [] };
-      const url = shell.fileUrl.bind(shell);
-      const facts = shell.imageFacts.bind(shell);
-      shell.fileUrl = (p) => (window.__loads.url++, window.__loads.paths.push(p), url(p));
-      shell.imageFacts = (p) => (window.__loads.facts++, facts(p));
+      const sh = handle.shell;
+      const url = sh.fileUrl.bind(sh);
+      const facts = sh.imageFacts.bind(sh);
+      sh.fileUrl = (p) => (window.__loads.url++, window.__loads.paths.push(p), url(p));
+      sh.imageFacts = (p) => (window.__loads.facts++, facts(p));
     },
     { all, computer: computers.macLaptop },
   );
