@@ -90,7 +90,7 @@ nested fence
 <hr data-marxy-s="1439" data-marxy-e="1442" />
 <p data-marxy-s="1444" data-marxy-e="1505"><img src="image.png" alt="Image alt" title="Image title" data-marxy-s="1444" data-marxy-e="1481" />
 <img src="image2.png" alt="Reference image" data-marxy-s="1482" data-marxy-e="1505" /></p>
-Raw HTML block
+<div data-marxy-s="1526" data-marxy-e="1568">Raw HTML block</div>
 <p data-marxy-s="1570" data-marxy-e="1590">Content inside HTML.</p>
 <p data-marxy-s="1604" data-marxy-e="1692">Inline <kbd>Ctrl</kbd>+<kbd>C</kbd> HTML and styled span.</p>
 <p data-marxy-s="1694" data-marxy-e="1749">Term

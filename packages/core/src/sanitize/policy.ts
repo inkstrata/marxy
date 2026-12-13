@@ -397,6 +397,13 @@ export function withProvenance(
     // fails on an element the policy also lists as transparent, is unwrapped as before (sanitize-html.ts).
     elements.span = { attributes: { [names.fmPart]: FM_SPAN_PART }, requires: [names.fmPart] };
   }
+  // A raw HTML block is a part of the page, so the renderer wraps it in a `div` that carries its bytes. As with the span,
+  // a document's own `div` lacks the secret name: where the policy unwraps `div` it is unwrapped as before, and where
+  // `div` is an element (the wide list) it keeps the rule it had.
+  elements.div = {
+    attributes: { ...elements.div?.attributes },
+    ...(policy.transparent.includes('div') ? { requires: [names.start] } : {}),
+  };
   if (names.emphasis !== undefined) {
     const p = elements.p;
     if (p !== undefined) elements.p = { ...p, attributes: { ...p.attributes, [names.emphasis]: EMPHASIS_WHOLE } };

@@ -249,7 +249,7 @@ test('the two review exploits are their own sections and the regression for them
   VECTORS.find((vector) => vector.id === 'no-formatting-element-spanning-a-block')!.check(safeAnchor);
   assert.throws(
     () => VECTORS.find((vector) => vector.id === 'no-formatting-element-spanning-a-block')!.check(unsafeAnchor),
-    /left open: a|inside/,
+    /left open: a|inside|closes across a/,
     'the self-closing anchor must swallow a block when nothing sanitises it',
   );
 });
