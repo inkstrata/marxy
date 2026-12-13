@@ -3,7 +3,8 @@
 // and double hyphens. The folding is applied to the query, never to the text.
 
 const NBSP = '\\u00A0';
-// A typed space also matches the newline a hard-wrapped paragraph keeps in its text, and a tab.
+// A typed space also matches the newline a hard-wrapped paragraph keeps in its text, and a tab. It never matches the
+// block separator of the page's index (find/text-cache.ts), so a phrase stays inside one block.
 const SPACE = `[ ${NBSP}\\t\\r\\n]`;
 
 /**
