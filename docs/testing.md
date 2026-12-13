@@ -43,7 +43,7 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 
 | Tier | Runs |
 | --- | --- |
-| `quick` (default) | `pnpm install --offline`, typecheck, lint, `pnpm check`, `gate:golden`, `gate:fidelity`, `gate:licences`, and the unit suites of the packages that changed |
+| `quick` (default) | `pnpm install --offline`, typecheck, lint, `pnpm check`, `gate:golden`, `gate:fidelity`, `gate:licences`, and the unit suites of the packages that changed (the core suite also when a desktop file that a core test names changed: a guard over desktop sources, a shared fixture) |
 | `changed` | `quick`, plus the browser test files that cover the changed folders, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed |
 | `full` | every unit suite, `lint:rust`, `cargo test`, every browser test file, `gate:aesthetics --mechanical`, `test:mutations`, `pnpm --filter @marxy/desktop build`, and on Windows `check:tauri` |
 

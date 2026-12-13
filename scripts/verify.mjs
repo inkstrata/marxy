@@ -130,7 +130,32 @@ const norm = p => p.split('\\').join('/');
  * Sorts changed paths (repo-relative, forward slashes) into what they ask of the run.
  * `map` is the parsed scripts/verify-map.json; `exists(testFile)` says whether a mapped test file is present.
  */
-export function classifyChanges(files, map, exists = () => true) {
+/**
+ * The desktop paths that core test files name (a guard over desktop sources, a shared fixture), from their texts:
+ * a file, or a folder ending in `/` (a name built from a variable keeps the folder it is in).
+ */
+export function coreReadPaths(texts) {
+  const out = new Set();
+  for (const text of texts) {
+    for (const [m] of text.matchAll(/apps\/desktop\/[\w./${}-]+/g)) {
+      const cut = m.indexOf('${');
+      out.add(cut < 0 ? m : m.slice(0, m.lastIndexOf('/', cut) + 1));
+    }
+  }
+  return [...out];
+}
+
+/** The texts of the core package's test files, for `coreReadPaths`. */
+function coreTestTexts(root) {
+  const dir = join(root, 'packages/core/src');
+  return readdirSync(dir, { recursive: true }).filter(n => String(n).endsWith('.test.ts')).map(n => readFileSync(join(dir, String(n)), 'utf8'));
+}
+
+/**
+ * `coreReads` (from `coreReadPaths`): a change to one of these runs the core suite too, whose tests read it; a
+ * desktop-only pull request would not run them otherwise, and only the full run on main would.
+ */
+export function classifyChanges(files, map, exists = () => true, coreReads = []) {
   const out = { suites: new Set(), rust: false, browser: new Set(), unmapped: [], any: false };
   const keys = Object.keys(map.map).sort((a, b) => b.length - a.length);
   const owns = (k, f) => {
@@ -147,6 +172,7 @@ export function classifyChanges(files, map, exists = () => true) {
     else if (f.startsWith('scripts/')) out.suites.add('scripts');
     else if (f.startsWith('apps/desktop/src/') || f.startsWith('apps/desktop/scripts/') || f === 'apps/desktop/package.json' || f === 'apps/desktop/vite.config.ts') out.suites.add('desktop');
     else if (ROOT_FILES_ALL.includes(f)) ['core', 'theme', 'typeset', 'scripts', 'desktop'].forEach(s => out.suites.add(s));
+    if (coreReads.some(p => (p.endsWith('/') ? f.startsWith(p) : f === p))) out.suites.add('core');
     if (f.startsWith('apps/desktop/src-tauri/')) out.rust = true;
     const test = f.match(/^apps\/desktop\/test\/([^/]+\.test\.mjs)$/);
     if (test) {
@@ -511,7 +537,7 @@ export async function main(argv) {
   const ctx0 = { root, tier: o.tier, jobs: o.jobs, unitJobs: o.unitJobs, lockWait: o.lockWait, reruns: o.reruns, map };
   try {
     const files = changedPaths(root, o.base);
-    change = classifyChanges(files, map, t => existsSync(join(root, 'apps/desktop/test', t)));
+    change = classifyChanges(files, map, t => existsSync(join(root, 'apps/desktop/test', t)), coreReadPaths(coreTestTexts(root)));
     change.files = files;
     if (o.tier === 'full') for (const t of allBrowserTests(root)) change.browser.add(t);
     else if (o.only?.includes('browser') && !change.browser.size) for (const t of map.fallback) change.browser.add(t);

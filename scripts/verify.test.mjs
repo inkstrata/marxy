@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { allBrowserTests, catalog, changedPaths, classifyChanges, DESKTOP_UNIT_BROWSER, desktopUnitFiles, failingFiles, flakyLines, formatCounts, heavySpan, mapProblems, parseArgs, parseCounts, plan, RERUN_MAX_FILES, rerunFiles, rerunStep, runChecked, slotCount, slotWaitSec, SUPPORT_SMOKE, table } from './verify.mjs';
+import { allBrowserTests, catalog, changedPaths, classifyChanges, coreReadPaths, DESKTOP_UNIT_BROWSER, desktopUnitFiles, failingFiles, flakyLines, formatCounts, heavySpan, mapProblems, parseArgs, parseCounts, plan, RERUN_MAX_FILES, rerunFiles, rerunStep, runChecked, slotCount, slotWaitSec, SUPPORT_SMOKE, table } from './verify.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const map = JSON.parse(readFileSync(join(ROOT, 'scripts/verify-map.json'), 'utf8'));
@@ -66,6 +66,21 @@ test('classifyChanges: unmapped paths fall back to the named set; covered paths 
   const covered = classifyChanges(['docs/testing.md'], synthetic);
   assert.deepEqual(covered.unmapped, []);
   assert.equal(covered.browser.size, 0);
+});
+
+test('classifyChanges: a desktop file a core test reads runs the core suite too', () => {
+  const reads = coreReadPaths([
+    "const dir = new URL('../../../../apps/desktop/src/position/', import.meta.url);",
+    "readFileSync(new URL('../../../../apps/desktop/src/shell/tauri.ts', import.meta.url));",
+    'readFileSync(new URL(`../../../../apps/desktop/src-tauri/tests/fixtures/archives/${name}`, import.meta.url));',
+  ]);
+  assert.deepEqual(reads.sort(), ['apps/desktop/src-tauri/tests/fixtures/archives/', 'apps/desktop/src/position/', 'apps/desktop/src/shell/tauri.ts']);
+  const guarded = classifyChanges(['apps/desktop/src/position/position.test.ts'], synthetic, () => true, reads);
+  assert.deepEqual([...guarded.suites].sort(), ['core', 'desktop']);
+  const fixture = classifyChanges(['apps/desktop/src-tauri/tests/fixtures/archives/a.zip'], synthetic, () => true, reads);
+  assert.deepEqual([...fixture.suites], ['core']);
+  const other = classifyChanges(['apps/desktop/src/shell/memory.ts', 'apps/desktop/src/frame/tabs.ts'], synthetic, () => true, reads);
+  assert.deepEqual([...other.suites], ['desktop'], 'a file no core test reads runs the desktop suite only');
 });
 
 test('classifyChanges: Rust, packages, scripts, support files and test files', () => {
