@@ -259,12 +259,8 @@ fn entry_of(folder: &Path, entry: &fs::DirEntry, online: Online) -> BrowseEntry 
     }
 }
 
-/// The listing of `canonical`, a judged folder; `dir` is how the caller named it.
-pub(crate) fn list_all(dir: &str, canonical: &Path, limit: usize) -> Result<Browsed, ShellError> {
-    list_all_with(dir, canonical, limit, kept_online)
-}
-
-/// `list_all` with the decision on what is kept online given, so a test can say which files are.
+/// The listing of `canonical`, a judged folder; `dir` is how the caller named it. `online` decides which files are kept
+/// online (`kept_online`, or a test's own).
 pub(crate) fn list_all_with(
     dir: &str,
     canonical: &Path,

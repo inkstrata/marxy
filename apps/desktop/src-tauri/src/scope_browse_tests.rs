@@ -4,7 +4,7 @@
 use super::tests::{code, link_dir, Tree};
 use super::*;
 use crate::commands::browse::{
-    browse_dir_in, browse_dir_with, kept_online, list_all, macos_dataless, read_rest_in,
+    browse_dir_in, browse_dir_with, kept_online, list_all_with, macos_dataless, read_rest_in,
     read_rest_with, windows_kept_online, MAX_REST_BYTES,
 };
 use crate::commands::fs::{read_dir_in, read_file_in, read_head_in, stat_in};
@@ -229,7 +229,7 @@ fn a_listing_keeps_its_first_entries_and_counts_them_all() {
     for i in 0..7 {
         fs::write(t.0.join(format!("inside/n{i}.txt")), b"x").unwrap();
     }
-    let listed = list_all(&t.s("inside"), &t.0.join("inside"), 4).unwrap();
+    let listed = list_all_with(&t.s("inside"), &t.0.join("inside"), 4, kept_online).unwrap();
     assert_eq!(listed.entries.len(), 4);
     assert_eq!(listed.total, 10);
 }
@@ -323,9 +323,10 @@ fn a_file_the_decision_calls_online_is_flagged_and_refused_on_rest_but_never_rea
 fn a_link_to_a_file_the_decision_calls_online_is_flagged_and_refused_where_it_leads() {
     let t = Tree::new("browse-online-link");
     fs::write(t.0.join("inside/cloud.md"), b"1234567").unwrap();
-    let Some(()) = link_file(&t.0.join("inside/cloud.md"), &t.0.join("inside/via.md")) else {
-        return; // no permission to make a link on this machine
-    };
+    if !link_file(&t.0.join("inside/cloud.md"), &t.0.join("inside/via.md")) {
+        println!("file-link: skipped: file symbolic links need Developer Mode or elevation");
+        return;
+    }
     let set = browsed(&t, "inside");
     let listed = browse_dir_with(&set, &t.s("inside"), seven_is_online).unwrap();
     assert!(
@@ -340,13 +341,20 @@ fn a_link_to_a_file_the_decision_calls_online_is_flagged_and_refused_where_it_le
     assert_eq!(code(refused), "online-only");
 }
 
-fn link_file(to: &std::path::Path, at: &std::path::Path) -> Option<()> {
+/// Makes a file link; false only where Windows lacks the privilege for one, any other failure panics.
+fn link_file(to: &std::path::Path, at: &std::path::Path) -> bool {
     #[cfg(unix)]
     {
-        std::os::unix::fs::symlink(to, at).ok()
+        std::os::unix::fs::symlink(to, at).expect("symlink");
+        true
     }
     #[cfg(windows)]
     {
-        std::os::windows::fs::symlink_file(to, at).ok()
+        const ERROR_PRIVILEGE_NOT_HELD: i32 = 1314;
+        match std::os::windows::fs::symlink_file(to, at) {
+            Ok(()) => true,
+            Err(e) if e.raw_os_error() == Some(ERROR_PRIVILEGE_NOT_HELD) => false,
+            Err(e) => panic!("symlink_file: {e}"),
+        }
     }
 }
