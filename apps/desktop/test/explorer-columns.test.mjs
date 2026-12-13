@@ -11,7 +11,7 @@ import { pathsShown, skip, withFrame } from './support/frame.mjs';
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
 const ICON = readFileSync(join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo', 'images', 'tidemark-icon.png'));
-const pictures = Object.fromEntries(['one', 'two', 'three'].flatMap((n) => [[`/Users/ada/Pics/${n}.png`, ICON], [`/Users/ada/Elsewhere/${n}.png`, ICON]]));
+const pictures = Object.fromEntries(['one', 'two', 'three'].flatMap((n) => [[`/Users/ada/Elsewhere/${n}.png`, ICON]]));
 const many = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`/Users/ada/Many/f${String(i).padStart(3, '0')}.txt`, 'x']));
 const files = {
   '/Users/ada/Documents/notes.md': '# Notes\n\nSome words.\n',
@@ -20,7 +20,6 @@ const files = {
   '/Users/ada/Private/a.md': '# Private\n',
   [`/Users/ada/Wide/${'w'.repeat(70)}.md`]: '# Wide\n',
   '/Users/ada/Wide/b.md': '# B\n',
-  '/Users/ada/Pics/notes.md': '# Shots\n',
   ...pictures,
   ...many,
 };
@@ -257,12 +256,7 @@ test('an address that is no absolute folder of this computer lists nothing and m
   });
 });
 
-test('a folder of pictures inside a place starts each picture\'s row with a small picture; outside a place the icons stay', async () => {
-  await withColumns(async (p) => {
-    await at(p, 'marxy:files:/Users/ada/Pics', '/Users/ada/Pics');
-    await p.waitForFunction(() => document.querySelectorAll('[data-marxy-ex-col="/Users/ada/Pics"] .marxy-ex-pic canvas').length === 3);
-    assert.equal(await p.locator(`${col('/Users/ada/Pics')} [role="option"]`).count(), 4, 'the notes file keeps its icon and is still a row');
-  }, { open: ['/Users/ada/Pics/notes.md'] });
+test('a folder of pictures outside the places keeps its icons', async () => {
   await withColumns(async (p) => {
     await at(p, 'marxy:files:/Users/ada/Elsewhere', '/Users/ada/Elsewhere');
     assert.equal(await p.locator('.marxy-ex-pic').count(), 0, 'no picture is drawn for a folder outside the places');

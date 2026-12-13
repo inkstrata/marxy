@@ -14,7 +14,6 @@ import { isTransient } from './tabs.ts';
 import type { ViewerCrumb } from '../viewers/types.ts';
 import type { Frame, FramePane } from './types.ts';
 
-/** The most entries a folder's menu lists; the folder's page lists the rest. */
 /** Why a folder could not be listed, in words: a drive's or a share's own root is never read as a whole. */
 function folderUnread(dir: string, e: unknown): string {
   if ((e as { code?: unknown } | null)?.code === 'outside') {
@@ -23,6 +22,7 @@ function folderUnread(dir: string, e: unknown): string {
   return `This folder could not be read · ${e instanceof Error ? e.message : String(e)}`;
 }
 
+/** The most entries a folder's menu lists; the folder's columns list the rest. */
 const MENU_MAX = 200;
 
 const headingCache = new WeakMap<Document, HeadingMark[]>();

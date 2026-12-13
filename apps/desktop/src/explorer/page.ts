@@ -59,6 +59,8 @@ interface Col {
   manual: number | null;
   /** The small pictures of an image folder inside a place; null for any other column. */
   pictures: ReturnType<typeof columnPictures> | null;
+  /** Whether this column is a folder of images inside a place: its image rows carry pictures. */
+  pictured: boolean;
 }
 
 export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
@@ -179,10 +181,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     else {
       const rows = c.rows;
       // A folder of images inside a place starts each image's row with its picture, drawn small and only near the view.
-      const here = c.dir;
-      if (here !== null && inPlace(here, kit.places()) && isImageFolder(rows.flatMap((r) => (r.entry ? [r.entry] : [])))) {
-        c.pictures = columnPictures(kit.files, c.body);
-      }
+      if (c.pictured) c.pictures = columnPictures(kit.files, c.body);
       c.win = windowRows(c.body, {
         keys: rows.map((r) => r.key),
         depths: rows.map(() => 0),
@@ -213,6 +212,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (destroyed || c.abort.signal.aborted) return;
       c.listing = listing;
       c.rows = listingRows(listing, showHidden);
+      c.pictured = inPlace(dir, kit.places()) && isImageFolder(c.rows.flatMap((r) => (r.entry ? [r.entry] : [])));
+      // The shell serves a picture only from a folder it was told of: tell it before any is asked for.
+      if (c.pictured) await kit.files.allowPictures(dir).catch(() => { c.pictured = false; });
+      if (destroyed || c.abort.signal.aborted) return;
       c.state = 'ready';
     } catch (e) {
       if (destroyed || c.abort.signal.aborted) return;
@@ -247,7 +250,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: false };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);

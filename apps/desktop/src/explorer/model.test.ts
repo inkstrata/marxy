@@ -55,7 +55,7 @@ test('This computer lists Home, then each volume, and every one of them opens a 
   assert.ok(rows.every(opensColumn));
 });
 
-test('a listing is in the folder page’s order, hidden names are left out until asked for, and left-out folders are dim', () => {
+test('a listing is in the folder order, hidden names are left out until asked for, and left-out folders are dim', () => {
   const listing = {
     total: 5,
     entries: [entry('/d/b.md'), entry('/d/a.md'), entry('/d/.git', { isDir: true, hidden: true, leftOut: 'dot' }), entry('/d/node_modules', { isDir: true, leftOut: 'denied' }), entry('/d/img10.png')],

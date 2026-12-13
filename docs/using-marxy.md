@@ -10,7 +10,7 @@ Ctrl on Windows and Linux and Cmd on macOS.
   A second launch hands its files to the running window.
 - **From inside**: Mod+O (the system's open dialog), the Line (Mod+P), Places, links in a page, the
   crumbs in the pane head, back and forward. `g ]` and `g [` (or Mod+Alt+] and Mod+Alt+[) open the next and
-  previous file in this file's folder, in the order the folder's page lists them, in the same tab. They do not
+  previous file in this file's folder, in the order the column page lists them, in the same tab. They do not
   wrap: at either end a notice says so. The file crumb's menu shows the keys beside the two neighbours.
 - **Without a file**: Mod+N opens an empty scratch document (`untitled`), written only by Save as; Mod+V
   in Read opens the clipboard as a scratch Markdown document.
