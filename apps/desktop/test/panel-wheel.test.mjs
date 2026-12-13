@@ -1,22 +1,24 @@
 // A wheel over a rail panel, or over the rail, does not scroll the page behind it: a panel with nothing to scroll
 // and one at its end both keep the gesture.
 import { strict as assert } from 'node:assert';
-import { chromium } from 'playwright';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { showPanel, skip, withFrame } from './support/frame.mjs';
+import { showPanel, withFrame } from './support/frame.mjs';
 import { elapsed } from './support/kit.mjs';
-import { launchOptions } from '../../../scripts/playwright-webkit.mjs';
+import { launchChromium, noChromium } from '../../../scripts/playwright-webkit.mjs';
 
-// The app's window is Chromium (WebView2), the engine that chains a wheel to the page; Playwright's WebKit does not, so this runs on it.
+// The app's window is Chromium (WebView2), the engine that chains a wheel to the page; Playwright's WebKit does not, so
+// this runs on Chromium and skips where none can start.
+class NoChromium extends Error {}
 async function launch() {
   let browser;
-  try { browser = await chromium.launch(launchOptions({ channel: 'msedge' })); } catch { browser = await chromium.launch(launchOptions()); }
+  try { browser = await launchChromium(); } catch (e) { throw noChromium() ? new NoChromium(String(e)) : e; }
   return { newPage: (options) => browser.newPage(options), close: () => browser.close() };
 }
+const test = (name, fn) => nodeTest(name, { timeout: 120_000 }, async (t) => {
+  try { await fn(); } catch (e) { if (e instanceof NoChromium) t.skip(noChromium()); else throw e; }
+});
 const frame = (opts, fn) => withFrame({ ...opts, launch }, fn);
-
-const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
 
 let md = '# Long\n\n';
