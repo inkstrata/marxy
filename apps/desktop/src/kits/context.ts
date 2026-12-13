@@ -12,8 +12,8 @@ import { writeCopy } from '../commands/copy-write.ts';
 import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
 import { notify } from '../notices/index.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
-import type { BrowseListing, Computer, FileStat } from '@marxy/shell-api';
+import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
 
 /** The focused pane's open document: its path and its store. */
 export interface KitDoc {
@@ -43,6 +43,12 @@ export interface KitFiles {
   stat(path: string): Promise<FileStat | null>;
   /** At most `max` bytes (2 MB at most) from the start of a file directly in a browsed folder. */
   rest(path: string, max: number, signal?: AbortSignal): Promise<Uint8Array>;
+  /** What an image is from its own header (`ImageFacts`); null when the shell does not know it. Only for files in a place. */
+  imageFacts(path: string): Promise<ImageFacts | null>;
+  /** Lets the webview draw the images directly in `dir`: refused (it rejects) for a folder outside the places; the shell also refuses a drive root or the home folder. */
+  allowPictures(dir: string): Promise<void>;
+  /** A URL the webview draws the image at `path` from, for a file in a place. */
+  fileUrl(path: string): string;
 }
 
 export interface KitContext {
@@ -79,16 +85,25 @@ function byteAt(path: string, line: number): number | null {
   return bytes ? (byteOfLine(bytes, Math.max(1, line)) ?? 0) : null;
 }
 
-/** Whether `folder` is one of `places` or inside one: a folder that only starts with a place's name is not. */
+/** A path as places are compared: slashes forward, no trailing slash, a drive letter in upper case. */
+const placeKey = (path: string): string => normalizePath(path).replace(/^[a-z]:/, (d) => d.toUpperCase());
+
+/**
+ * Whether `folder` is one of `places` or inside one: a folder that only starts with a place's name is not, and a path with
+ * a `.` or `..` part is never in one (the shell would resolve it to some other folder). Both sides are compared as
+ * `placeKey` spells them, so a backslash or a lower-case drive letter does not matter.
+ */
 export function inPlace(folder: string, places: readonly string[]): boolean {
+  const at = placeKey(folder);
+  if (at.split('/').some((part) => part === '.' || part === '..')) return false;
   return places.some((r) => {
-    const root = r.replace(/[\\/]+$/, '');
-    return folder === root || folder.startsWith(`${root}/`);
+    const root = placeKey(r);
+    return at === root || at.startsWith(root.endsWith('/') ? root : `${root}/`);
   });
 }
 
 /** The explorer's calls (`KitFiles`) over the handle's shell, read when each call runs. */
-export const KIT_FILES_KEYS = ['computer', 'mark', 'list', 'stat', 'rest'] as const satisfies readonly (keyof KitFiles)[];
+export const KIT_FILES_KEYS = ['computer', 'mark', 'list', 'stat', 'rest', 'allowPictures', 'imageFacts', 'fileUrl'] as const satisfies readonly (keyof KitFiles)[];
 
 function aborted(): Error {
   return new DOMException('the explorer moved on', 'AbortError');
@@ -116,6 +131,13 @@ function filesOf(handle: AppHandle): KitFiles {
     list: (dir: string, signal?: AbortSignal) => until(() => handle.shell.browseDir(dir), signal),
     stat: (path: string) => handle.shell.stat(path),
     rest: (path: string, max: number, signal?: AbortSignal) => until(() => handle.shell.readRest(path, max), signal),
+    async allowPictures(dir: string) {
+      // Only a folder in a place: the shell is never told of any other, whatever the page asks.
+      if (!inPlace(dir, handle.index.roots())) throw new Error(`${dir} is not in a place`);
+      await handle.shell.allowAssetScope(dir);
+    },
+    imageFacts: (path: string) => handle.shell.imageFacts(path),
+    fileUrl: (path: string) => handle.shell.fileUrl(path),
   });
 }
 

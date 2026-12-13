@@ -11,7 +11,7 @@ import { compareTwoFiles } from '../../commands/compare.ts';
 import { writeCopy } from '../../commands/copy-write.ts';
 import { collectionFile, collectionOf } from '../../collection/load.ts';
 import { canRun, commandById, runCommand } from '../../frame/branches/run.ts';
-import { openFolderPage } from '../../frame/folder-page.ts';
+import { filesPageOf } from '../../document/page-address.ts';
 import { openFromList } from '../../frame/glance.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
 import { kindLabel } from '../../frame/model/facts.ts';
@@ -358,7 +358,7 @@ const panel: PanelDef<PlacesState> = {
             ctx.redraw();
           },
           ...(o?.verbs ? { verbs: o.verbs } : {}),
-          ...(o?.run ? { run: o.run, go: 'read it as a page' } : {}),
+          ...(o?.run ? { run: o.run, go: 'open it in columns' } : {}),
         }),
       );
       if (isOpen) fill();
@@ -424,18 +424,18 @@ const panel: PanelDef<PlacesState> = {
                   tw: isOpen ? '▾' : '▸',
                   nm: mark(`${d.name}/`, filter.words),
                   n: d.count,
-                  title: 'Click to open or fold. Ctrl+click reads the folder as a page.',
+                  title: 'Click to open or fold. Ctrl+click opens the folder in columns.',
                   open: isOpen,
                   toggle: (e) => {
                     if (e?.ctrlKey || e?.metaKey) {
-                      void openFolderPage(handle, d.path);
+                      void handle.open(filesPageOf(d.path));
                       return;
                     }
                     if (st.open.has(d.path)) st.open.delete(d.path);
                     else st.open.add(d.path);
                     ctx.redraw();
                   },
-                  verbs: () => [['o', 'read it as a page', () => void openFolderPage(handle, d.path)], ['c', 'copy its path', () => copyPath(handle, `${d.path}/`)]],
+                  verbs: () => [['o', 'open it in columns', () => void handle.open(filesPageOf(d.path))], ['c', 'copy its path', () => copyPath(handle, `${d.path}/`)]],
                 }),
               );
               if (isOpen) walk(d, depth + 1);
@@ -447,7 +447,7 @@ const panel: PanelDef<PlacesState> = {
         },
         {
           defaultOpen: here !== null && here.startsWith(`${place.root.replace(/\/$/, '')}/`) ? true : places.length <= 3,
-          run: () => void openFolderPage(handle, place.root),
+          run: () => void handle.open(filesPageOf(place.root)),
           verbs: () => {
             const at = shownPlaces.indexOf(place.root);
             const move = (by: -1 | 1) => (): void => frame.store.update({ placeOrder: moved(shownPlaces, place.root, by, frame.store.state.placeOrder) });

@@ -1,12 +1,17 @@
 // The column page (`marxy:files`, `marxy:files:<folder>`): This computer, a column per folder, the keys, the facts, the
 // crumbs and a folder of 100,000 names. Playwright WebKit over the memory shell and its made-up computers.
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
 import { pathsShown, skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
+const ICON = readFileSync(join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'demo', 'images', 'tidemark-icon.png'));
+const pictures = Object.fromEntries(['one', 'two', 'three'].flatMap((n) => [[`/Users/ada/Elsewhere/${n}.png`, ICON]]));
 const many = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`/Users/ada/Many/f${String(i).padStart(3, '0')}.txt`, 'x']));
 const files = {
   '/Users/ada/Documents/notes.md': '# Notes\n\nSome words.\n',
@@ -15,6 +20,7 @@ const files = {
   '/Users/ada/Private/a.md': '# Private\n',
   [`/Users/ada/Wide/${'w'.repeat(70)}.md`]: '# Wide\n',
   '/Users/ada/Wide/b.md': '# B\n',
+  ...pictures,
   ...many,
 };
 const DOCS = '/Users/ada/Documents';
@@ -247,5 +253,12 @@ test('an address that is no absolute folder of this computer lists nothing and m
       assert.match(await p.textContent(`${col('')} .marxy-ex-note`), /not a folder on this computer/);
     }
     assert.equal(await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'browseDir').length), 0);
+  });
+});
+
+test('a folder of pictures outside the places keeps its icons', async () => {
+  await withColumns(async (p) => {
+    await at(p, 'marxy:files:/Users/ada/Elsewhere', '/Users/ada/Elsewhere');
+    assert.equal(await p.locator('.marxy-ex-pic').count(), 0, 'no picture is drawn for a folder outside the places');
   });
 });

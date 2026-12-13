@@ -9,7 +9,7 @@ import { el } from '../frame/dom.ts';
 import { icon } from '../frame/icons.ts';
 import { kindIconElement, glyphElement, glyphSvg, langOfPath } from '../kind-icons/icons.ts';
 import { viewerGlyphOf } from '../kind-icons/viewer-glyphs.ts';
-import type { KitContext } from '../kits/context.ts';
+import { inPlace, type KitContext } from '../kits/context.ts';
 import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
@@ -17,6 +17,7 @@ import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, iconKindOf, listingRows, longestName,
   opensColumn, plainPath, volumeWords, type Row,
 } from './model.ts';
+import { columnPictures, isImage, isImageFolder } from './pictures.ts';
 
 const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
 const DRIVE = '<rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 9h.01" stroke-width="2.4"/>';
@@ -56,6 +57,10 @@ interface Col {
   cursor: string | null;
   fit: number;
   manual: number | null;
+  /** The small pictures of an image folder inside a place; null for any other column. */
+  pictures: ReturnType<typeof columnPictures> | null;
+  /** Whether this column is a folder of images inside a place: its image rows carry pictures. */
+  pictured: boolean;
 }
 
 export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
@@ -150,7 +155,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       chev.append(icon('chevron'));
       post.append(chev);
     }
-    const node = drawRow({ nm: r.name, pre: iconOf(r), post, cls: r.dim ? 'dim' : '' });
+    const pre = c.pictures && r.entry && isImage(r.entry) ? c.pictures.box(r.entry) : iconOf(r);
+    const node = drawRow({ nm: r.name, pre, post, cls: r.dim ? 'dim' : '' });
     node.classList.add('marxy-l-prow', 'marxy-ex-row');
     node.dataset.marxyExRow = r.key;
     node.addEventListener('click', () => {
@@ -163,6 +169,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   function paint(c: Col): void {
     c.win = null;
+    c.pictures?.dispose();
+    c.pictures = null;
     c.body.replaceChildren();
     c.body.removeAttribute('aria-activedescendant');
     c.el.dataset.marxyExState = c.state;
@@ -172,6 +180,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     else if (c.rows.length === 0) say(c, 'Empty');
     else {
       const rows = c.rows;
+      // A folder of images inside a place starts each image's row with its picture, drawn small and only near the view.
+      if (c.pictured) c.pictures = columnPictures(kit.files, c.body);
       c.win = windowRows(c.body, {
         keys: rows.map((r) => r.key),
         depths: rows.map(() => 0),
@@ -202,6 +212,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (destroyed || c.abort.signal.aborted) return;
       c.listing = listing;
       c.rows = listingRows(listing, showHidden);
+      c.pictured = inPlace(dir, kit.places()) && isImageFolder(c.rows.flatMap((r) => (r.entry ? [r.entry] : [])));
+      // The shell serves a picture only from a folder it was told of: tell it before any is asked for.
+      if (c.pictured) await kit.files.allowPictures(dir).catch(() => { c.pictured = false; });
+      if (destroyed || c.abort.signal.aborted) return;
       c.state = 'ready';
     } catch (e) {
       if (destroyed || c.abort.signal.aborted) return;
@@ -236,7 +250,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: false };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -270,6 +284,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     for (const gone of cols.splice(keep)) {
       gone.abort.abort();
       gone.win?.stop();
+      gone.pictures?.dispose();
       gone.el.remove();
     }
     if (firstIn && !cols.includes(firstIn)) firstIn = null;
@@ -488,6 +503,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     for (const c of cols) {
       c.abort.abort();
       c.win?.stop();
+      c.pictures?.dispose();
     }
   };
 }

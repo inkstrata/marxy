@@ -10,7 +10,7 @@ Ctrl on Windows and Linux and Cmd on macOS.
   A second launch hands its files to the running window.
 - **From inside**: Mod+O (the system's open dialog), the Line (Mod+P), Places, links in a page, the
   crumbs in the pane head, back and forward. `g ]` and `g [` (or Mod+Alt+] and Mod+Alt+[) open the next and
-  previous file in this file's folder, in the order the folder's page lists them, in the same tab. They do not
+  previous file in this file's folder, in the order the column page lists them, in the same tab. They do not
   wrap: at either end a notice says so. The file crumb's menu shows the keys beside the two neighbours.
 - **Without a file**: Mod+N opens an empty scratch document (`untitled`), written only by Save as; Mod+V
   in Read opens the clipboard as a scratch Markdown document.
@@ -258,7 +258,7 @@ Outline is drawn whole and follows the page the same way.
 
 | Panel | Shows | Verbs and controls |
 | --- | --- | --- |
-| Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open as a folder page, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
+| Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open it in columns, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
 | Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
 | Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
@@ -285,12 +285,12 @@ the limit it goes in as the text it is.
 
 - **Empty state.** A launch with no file and no saved layout shows one passage chosen at random from
   `apps/desktop/src/commonplace/pieces/`, typeset like a page with its source beneath it.
-- **Folder page.** A folder's files as rows, with how each would be read, its size and date. When most
-  entries are images, each row starts with a small picture (an image this system cannot draw shows its
-  extension) and says its pixel size, format and size under its name; pictures are drawn only for rows
-  near the view, and none past 64 megapixels. One line at the foot, "Search leaves out ... here", opens
-  to what search leaves out there and why; it keeps its own open state, unlike the reading pages' folds,
-  which open and close together. Opened from a folder crumb or a place.
+- **Folders in columns.** A folder opens as the column page, in a tab of its own: This computer, then a
+  column for each folder down to it, and a file's facts at the end. Opened from a folder crumb's menu
+  ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
+  page's own head. In a folder inside a place where most entries are images, each image's row starts with
+  a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
+  near the view, and none past 64 megapixels.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
   version's `~`, or the Line's `~` scope.
