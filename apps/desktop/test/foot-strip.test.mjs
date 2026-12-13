@@ -106,6 +106,26 @@ test('picking an item opens it, and the current item is marked, in both kinds', 
   });
 });
 
+test('picking an item keeps the keyboard on it, so the arrows still step, and the items stay in list order', async () => {
+  await withApp({ files: FILES, open: ['/r/data/gauges.sqlite'] }, async (page, { until }) => {
+    await page.waitForSelector('.marxy-tbl-grid tbody tr');
+    await until(() => document.querySelector('.marxy-foot-item[aria-selected="true"]')?.getAttribute('data-marxy-foot-item') === 'stations');
+    await page.click('.marxy-foot-item[data-marxy-foot-item="readings"]');
+    await until(() => document.querySelector('.marxy-tbl-title')?.textContent === 'readings');
+    await until(() => document.activeElement?.getAttribute('data-marxy-foot-item') === 'readings');
+    const order = () =>
+      page.$$eval('.marxy-foot-item', (els) => els.map((b) => Number(b.getAttribute('aria-posinset'))));
+    const sorted = (a) => a.every((n, i) => i === 0 || a[i - 1] < n);
+    assert.equal(sorted(await order()), true, 'in list order after a click');
+    await page.keyboard.press('ArrowLeft');
+    await until(() => document.querySelector('.marxy-tbl-title')?.textContent === 'stations');
+    await until(() => document.activeElement?.getAttribute('data-marxy-foot-item') === 'stations');
+    await page.keyboard.press('ArrowRight');
+    await until(() => document.querySelector('.marxy-tbl-title')?.textContent === 'readings');
+    assert.equal(sorted(await order()), true, 'in list order after the keys');
+  });
+});
+
 test('in a narrow window the Foot scrolls sideways and nothing spills past the page', async () => {
   await withApp({ files: FILES, open: ['/r/data/gauges.sqlite'], viewport: { width: 520, height: 700 } }, async (page, { until }) => {
     await page.waitForSelector('.marxy-tbl-grid tbody tr');
