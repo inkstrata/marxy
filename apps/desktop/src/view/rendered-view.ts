@@ -310,8 +310,15 @@ export interface RenderedView {
 
 const READER_INPUT = ['wheel', 'touchstart', 'mousedown', 'keydown'] as const;
 
-/** How often a Markdown page's whole block list was built, for what its geometry table could not answer. Read by tests. */
-export const listStats: { built: number; onBuild?: () => void } = { built: 0 };
+/**
+ * Whole-article work, read by tests: how often a Markdown page's block list was built, for what its geometry table could
+ * not answer, and each grid pass as it ends (`from` is the block a pass over the appended part began at).
+ */
+export const listStats: {
+  built: number;
+  onBuild?: () => void;
+  onPass?: (article: HTMLElement, from: HTMLElement | undefined) => void;
+} = { built: 0 };
 
 /** The children of `article` holding `elements`, once each, in no particular order; none that left the page. */
 function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLElement[] {
@@ -1604,6 +1611,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     lastSnapAt = performance.now();
     snapToGrid(article, parseFloat(getComputedStyle(article).lineHeight), from ? { from } : undefined);
+    listStats.onPass?.(article, from);
     refreshList(article);
     holdAnchor();
   }
