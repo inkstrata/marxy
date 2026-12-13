@@ -13,6 +13,7 @@ import { kindToolCommands } from './kind-tools.ts';
 import { logCommands } from './log.ts';
 import { copyAsCommands } from './copy-as.ts';
 import { copyTextCommands } from './copy-text.ts';
+import { selectAllCommands } from './select-all.ts';
 import { documentCommands } from './document.ts';
 import { editorCommands } from './editor.ts';
 import { findCommands } from './find.ts';
@@ -79,6 +80,7 @@ export function commands(): readonly Command[] {
     ...kindToolCommands(),
     ...dataCommands(),
     ...copyTextCommands(),
+    ...selectAllCommands(),
     ...copyAsCommands(),
     ...pasteCommands(),
     ...findCommands(),
