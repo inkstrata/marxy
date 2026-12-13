@@ -195,6 +195,7 @@ foot of the rail.
 
 | Part | File | Does |
 | --- | --- | --- |
+| Session | `look/session.ts` | the state under the Studio: the looks as found (Compare's before), the dials' live changes and their commit 250 ms after the last move, the first change that turns the looks on from the theme's own look, the look the dials change by the page's rules, and Revert; it draws nothing |
 | Shelf | `shelf.ts` | every look as a row drawn in itself, dark then light, the reader's own first; hover or arrows preview, click or Enter chooses |
 | Tone | `tab-tone.ts` | tone pad (warmth by lightness), ink contrast dial, accent hue strip; the pad refuses tones where no ink reaches 7:1 |
 | Colours | `tab-colours.ts` | each pinned role as swatch, hex field and measured contrast; setting a colour pins it |
