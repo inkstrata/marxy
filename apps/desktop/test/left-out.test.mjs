@@ -595,15 +595,18 @@ const stageHeld = (page, path, text) =>
     await store.apply({ range: { file: p, start: 0, end: snap.buffer.bytes.length }, replacement: t, label: 'test', baseVersion: snap.version });
   }, [path, text]);
 
-test('Export copies the Source text typed and not yet folded', async () => {
+test('Export writes the Source text typed and not yet folded', async () => {
   await withFrame({ files: FILES, open: [PG] }, async (page) => {
+    const logs = [];
+    page.on('console', (m) => logs.push(m.text()));
+    page.on('pageerror', (e) => logs.push(String(e)));
     await typeInSource(page, '\nTYPEDINSOURCE\n');
     await show(page, 'export');
     await click(page, 'a:text');
-    assert.equal(await button(page, 'Copy instead'), 'Copy instead', 'the panel offers Copy instead');
-    await page.waitForFunction(() => window.__marxyHandle.shell.lastPasteboardWrite !== null, null, { timeout: 8000 }).catch(async (e) => assert.fail(`nothing was copied: ${(await notices(page)).join(' | ')} (${e.message})`));
-    const copied = await page.evaluate(() => Object.values(window.__marxyHandle.shell.lastPasteboardWrite).map((b) => new TextDecoder().decode(b)).join('\n'));
-    assert.match(copied, /TYPEDINSOURCE/);
+    await queueSave(page, '/out/typed.txt');
+    assert.ok(await button(page, 'Save '), 'the panel offers Save');
+    await written(page, '/out/typed.txt').catch(async (e) => assert.fail(`nothing was written: ${(await notices(page)).join(' | ')} / ${logs.slice(-5).join(' | ')} (${e.message})`));
+    assert.match(await fileText(page, '/out/typed.txt'), /TYPEDINSOURCE/);
   });
 });
 
