@@ -213,8 +213,10 @@ starts nothing new (it also starts no agent while a Claude session of the owner'
 owner asked for, gets `lightOnly` instead and goes on in the light form. `nightly` and
 `device` check at the start and again before each long step; when busy they stop, publish what ran with the rest
 marked skipped (not good for freshness, so retried), and exit 0. Both run at below-normal priority, and `verify`
-does too when `MARXY_NICE=1`, which builders and the device scripts set. On Osiris `Marxy - nightly` also waits for
-10 idle minutes (up to 8 hours) and both tasks run at priority 7. `tick` is light and runs regardless. `clean` stands down the same way (Osiris holds it until idle).
+does too when `MARXY_NICE=1`, which builders and the device scripts set. On Osiris both tasks run at priority 7, and
+`Marxy - nightly` starts at 05:15 without waiting for Windows' idle state: that state also needs the processors and
+disks quiet, and on mornings when agent runs were working it never came, so the nightly did not run at all. `tick` is
+light and runs regardless. `clean` stands down the same way (Osiris holds it until idle).
 
 ## Cleanup
 
@@ -271,7 +273,7 @@ reached about 10,000 lines against about 12,000 of product and was torn out. Gro
 | `lib/state.mjs` | local run logs and the `auto-state` data branch |
 | `lib/github.mjs` | the `gh` calls, with the contributor's token |
 | `lib/dashboard.mjs` | collects the state and renders the dashboard issue |
-| `osiris.ps1` | registers `tick`, `nightly` and `clean` in Task Scheduler on Osiris (`nightly` and `clean` only when idle) |
+| `osiris.ps1` | registers `tick`, `nightly` and `clean` in Task Scheduler on Osiris (`clean` only when idle) |
 | `run.cmd` | what those tasks start: one `auto.mjs` command, its output appended to `logs/<command>.log` in the state folder |
 | `eris/` | `eris/install.sh` and `eris/marxy-auto.plist`: the hourly launchd agent on Eris |
 | `set/` | `set/install.sh`, `set/marxy-auto.service` and `set/marxy-auto.timer`: the hourly systemd user timer on Set |

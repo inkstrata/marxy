@@ -6,7 +6,7 @@
   "Marxy - tick"     every 30 minutes, all day: node scripts/auto/auto.mjs tick (at most 25 minutes per run).
   "Marxy - nightly"  daily 05:15, after the night's agents: node scripts/auto/auto.mjs nightly (at most 4 hours).
   "Marxy - clean"    Sunday 04:30: node scripts/auto/auto.mjs clean (at most 2 hours): old worktrees, branches and logs.
-  The nightly and clean tasks wait until the owner has been idle for 10 minutes (up to 8 hours); all run at below-normal priority.
+  The clean task waits until Windows counts the machine idle (up to 8 hours); the nightly starts on time; all run below normal priority.
 
   All run hidden through conhost --headless and scripts\auto\run.cmd, from the main checkout (two folders above
   this script), with stdout and stderr appended to ~\.local\state\fleet\marxy\logs\<tick|nightly|clean>.log. Same pattern as
@@ -77,8 +77,10 @@ Register-ScheduledTask -TaskName $tick -Action (New-MarxyAction 'tick') -Trigger
 Write-Host "registered $tick"
 
 $nightTrigger = New-ScheduledTaskTrigger -Daily -At '05:15'
+# Not held for idle: Windows' idle state also needs the processors and disks quiet, which the hub's agent runs keep from
+# happening, so on such mornings the nightly never started. device.mjs stands down by itself when the owner is here.
 Register-ScheduledTask -TaskName $nightly -Action (New-MarxyAction 'nightly') -Trigger $nightTrigger -Principal $principal `
-    -Settings (New-MarxySettings (New-TimeSpan -Hours 4) -WhenIdle) -Force `
+    -Settings (New-MarxySettings (New-TimeSpan -Hours 4)) -Force `
     -Description 'Marxy nightly full verify and installer check on origin/main. marxy/scripts/auto/osiris.ps1' | Out-Null
 Write-Host "registered $nightly"
 
