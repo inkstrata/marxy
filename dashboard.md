@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 21:30 PT. Week of 2026-12-11.
+Updated Dec 12, 22:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; merg...)
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; main...)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
@@ -134,6 +134,7 @@ none
 - #874 refactor(mods): one table for the rail, its tips, the drawer's heads, commands and chords
 
 ## Waiting for you
+- PR #986 chore(auto): the Osiris nightly starts at 05:15 instead of...: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/osiris.ps1
 - PR #982 ci: a red unit file reruns alone before CI goes red; aesthe...: waits for the owner: CODEOWNERS paths .github/workflows/ci.yml, scripts/auto/device.mjs,...
 - PR #969 fix(source): every writer of a whole store folds every pane...: waits for the owner: CODEOWNERS paths scripts/check.mjs
 - PR #961 fix(encoding): Compare and Export read a path's text and by...: waits for the owner: CODEOWNERS paths scripts/check.mjs
@@ -148,13 +149,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: in_progress, 30m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 35% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
