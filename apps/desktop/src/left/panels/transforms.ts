@@ -365,6 +365,11 @@ const panel: PanelDef<TransformsState> = {
     st.drawn = selKey(ctx);
     if (st.commands === null) void loadCommands(ctx);
     const pane = ctx.pane();
+    // The counts are of the store's text: Source text typed and not folded goes in first, and the panel draws again.
+    const typed = ctx.doc()?.store ?? null;
+    if (typed && handle.hasUnfoldedSource()) {
+      void foldWholeStore(typed).then(() => ctx.redraw());
+    }
     const doc = docOf(ctx);
     if (!pane) {
       body.append(empty('Open a file, and what can change its text is listed here.'));

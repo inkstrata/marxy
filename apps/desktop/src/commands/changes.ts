@@ -18,6 +18,7 @@ import { lineSpan } from '../selection/cursor.ts';
 import { pieceOf, pieceRef } from '../tray/markdown.ts';
 import { collect } from '../tray/tray.ts';
 import { verbsOn } from '../selection/verbs-on.ts';
+import { hasUnsaved } from '../unsaved.ts';
 import { openAppPageOnce } from './app-page-open.ts';
 import { appHandle } from './app-handle.ts';
 import { partRange } from './cursor.ts';
@@ -25,6 +26,10 @@ import { foldWholeStore, historyCanRedo, historyCanUndo, redoDocumentEdit, undoD
 import type { AppContext, Command } from './registry.ts';
 import { isAppPage, replyPageOf, TRAY_PAGE } from '../document/page-address.ts';
 
+const hasUnsavedIn = (store: DocumentStore): boolean => {
+  const handle = appHandle();
+  return handle ? hasUnsaved(handle, store) : store.snapshot().dirty;
+};
 const ready = (): boolean => appHandle()?.selection.cursorReady() === true;
 const hasPart = (ctx: AppContext): boolean => ready() && partRange(ctx.selection) !== null;
 
@@ -201,7 +206,7 @@ export function changesCommands(): readonly Command[] {
       id: 'changes.discard',
       title: 'Discard all unsaved changes',
       group: 'document',
-      when: (ctx) => ctx.document?.snapshot().dirty === true && ctx.document.snapshot().disk !== null,
+      when: (ctx) => ctx.document !== null && ctx.document !== undefined && ctx.document.snapshot().disk !== null && hasUnsavedIn(ctx.document),
       async run(ctx) {
         if (ctx.document) await discardAll(ctx.document);
       },

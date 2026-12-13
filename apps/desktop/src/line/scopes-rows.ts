@@ -27,6 +27,7 @@ import { runBudgeted } from '../left/budgeted-worker.ts';
 import type { FindDone, FindJob } from './find.worker.ts';
 import { excerpt, findPattern, fuzzy, lineCount, lineHits, type LineHit, lineOfByte, lineQuery, linesOf } from './refs.ts';
 import { around, type LinePreview, type LineRow } from './rows.ts';
+import { hasUnsaved } from '../unsaved.ts';
 import { SCOPES, type ScopeId } from './scopes.ts';
 
 export interface ScopeEnv {
@@ -432,7 +433,7 @@ function pairRows(q: string, pane: LinePane | null, env: ScopeEnv): ScopeResult 
   };
   const snap = store?.snapshot();
   const earlier: { title: string; detail: string; run: () => void }[] = [];
-  if (snap?.dirty) earlier.push({ title: 'The file on disk', detail: 'against your unsaved changes', run: run('compare.unsaved') });
+  if (store && handle && hasUnsaved(handle, store)) earlier.push({ title: 'The file on disk', detail: 'against your unsaved changes', run: run('compare.unsaved') });
   if (snap?.previousDisk) earlier.push({ title: 'The file before it last changed on disk', detail: 'against the file on disk now', run: run('compare.since-reload') });
   const versions = store ? versionsOf(here, env) : [];
   for (const v of versions ?? []) {

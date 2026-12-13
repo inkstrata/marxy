@@ -14,14 +14,16 @@ import { yieldToMain } from '../scheduler/index.ts';
 import { bytesOnDisk, pageText, textOfClosedBytes, textOfFileBytes, textOfPath } from '../document/encoding.ts';
 import { openScratch } from '../document/scratch.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
-import type { DocumentSnapshot } from '../document/store.ts';
+import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import { notify } from '../notices/index.ts';
 import { proposalOn } from '../proposals/state.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import { storeFor } from '../changes/state.ts';
 import { hourMinute, stageCopy } from '../versions/restore.ts';
 import { versionRecorder } from '../versions/recorder.ts';
+import { hasUnsaved } from '../unsaved.ts';
 import { appHandle } from './app-handle.ts';
+import { foldWholeStore } from './edits.ts';
 import type { AppContext, Command } from './registry.ts';
 
 export const NO_DIFFERENCE = 'No difference';
@@ -282,6 +284,11 @@ export async function showVersionChanges(snap: DocumentSnapshot, copy: Uint8Arra
 
 const plural2 = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
+const unsavedIn = (store: DocumentStore): boolean => {
+  const handle = appHandle();
+  return handle ? hasUnsaved(handle, store) : store.snapshot().dirty;
+};
+
 export function compareCommands(): readonly Command[] {
   return [
     {
@@ -303,8 +310,9 @@ export function compareCommands(): readonly Command[] {
       id: 'compare.unsaved',
       title: 'Show unsaved changes',
       group: 'document',
-      when: (ctx) => ctx.document?.snapshot().dirty === true,
+      when: (ctx) => ctx.document !== null && ctx.document !== undefined && unsavedIn(ctx.document),
       async run(ctx) {
+        await foldWholeStore(ctx.document ?? null);
         const snap = ctx.document?.snapshot();
         if (!snap?.dirty || !snap.disk) return;
         await show(ctx.showNotice, snap, snap.disk, snap.buffer.bytes, 'the file on disk (the − lines) against your unsaved edits (the + lines)', true, {
