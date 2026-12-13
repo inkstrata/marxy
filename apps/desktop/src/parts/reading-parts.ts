@@ -5,7 +5,8 @@
 import { lineSpan } from '../selection/cursor.ts';
 import type { PartTree, PartUnit } from '../viewers/types.ts';
 import { treeParts } from './moves.ts';
-import { notebookCells, wholeRecords, withoutLineEnd } from './part-range.ts';
+import { wholeRecords, withoutLineEnd } from './part-range.ts';
+import { notebookCellRanges } from '@marxy/core/src/reading/notebook.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 interface Range {
@@ -92,6 +93,14 @@ export function fencedReading(el: Element | null): HTMLElement | null {
 }
 
 const BLOCKS = new Set(['div', 'p', 'li', 'ul', 'ol', 'tr', 'td', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'section', 'details', 'blockquote', 'pre', 'dl', 'figure', 'hr', 'table']);
+
+const cellsOf = new WeakMap<Uint8Array, readonly Range[]>();
+/** A notebook's cell objects, found once for the bytes. */
+function cellObjects(bytes: Uint8Array): readonly Range[] {
+  let got = cellsOf.get(bytes);
+  if (!got) cellsOf.set(bytes, (got = notebookCellRanges(bytes)));
+  return got;
+}
 
 function rangeOf(el: Element): Range | null {
   const s = el.getAttribute('data-marxy-s');
@@ -278,7 +287,7 @@ export function readingParts(i: ReadingPartsInputs): PartTree | null {
         });
       }
       const cell = el.getAttribute('data-marxy-cell');
-      if (cell !== null) return mk({ el, label: `cell ${cell}`, range: rangeOf(el) ?? notebookCells(i.bytes)[Number(cell)] ?? hullOf(el), children: kids, address: `#cell=${cell}`, id: `cell=${cell}` });
+      if (cell !== null) return mk({ el, label: `cell ${cell}`, range: rangeOf(el) ?? cellObjects(i.bytes)[Number(cell)] ?? hullOf(el), children: kids, address: `#cell=${cell}`, id: `cell=${cell}` });
       if (el.matches('.marxy-nb-out')) return mk({ el, label: 'output', range: null, id: `${el.closest('[data-marxy-cell]')?.getAttribute('data-marxy-cell')}:out:${[...(el.parentElement?.children ?? [])].indexOf(el)}` });
       return mk({ el, label: wordFor(el, reading), range: hullOf(el), children: kids });
     };

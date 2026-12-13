@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { notebookCells, wholeRecords, withoutLineEnd } from './part-range.ts';
+import { wholeRecords, withoutLineEnd } from './part-range.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 const dec = (b: Uint8Array, r: { start: number; end: number }): string => new TextDecoder().decode(b.subarray(r.start, r.end));
@@ -27,17 +27,4 @@ test('a block spanning two records is those two records whole, from the start of
 test('a piece inside one record stays as it is', () => {
   const bytes = enc('{"a":"hello"}\n{"b":2}\n');
   assert.deepEqual(wholeRecords(bytes, { start: 6, end: 11 }), { start: 6, end: 11 });
-});
-
-test('a notebook cell is its own object, markdown or code, nbformat 4 or 3, whatever the page drew of it', () => {
-  const cells = [
-    { cell_type: 'markdown', metadata: {}, source: ['# Tides\n', '\n', 'A "}" brace.\n', '- one'] },
-    { cell_type: 'code', execution_count: 1, metadata: {}, outputs: [], source: 'x = 1' },
-  ];
-  const v4 = enc(JSON.stringify({ cells, metadata: {}, nbformat: 4 }, null, 1));
-  const got = notebookCells(v4).map((r) => dec(v4, r));
-  assert.deepEqual(got.map((t) => JSON.parse(t)), cells);
-  assert.ok(got[0]!.startsWith('{') && got[0]!.endsWith('}'));
-  const v3 = enc(JSON.stringify({ worksheets: [{ cells: [cells[0]] }, { cells: [cells[1]] }], nbformat: 3 }));
-  assert.deepEqual(notebookCells(v3).map((r) => JSON.parse(dec(v3, r))), cells);
 });
