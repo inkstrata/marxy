@@ -26,7 +26,9 @@ test('the history keys work on a page with no document, and still belong to a fo
   const back = navigationCommands().find((c) => c.id === 'nav.back')!;
   doc.activeElement = null;
   assert.equal(back.when?.({} as never), true);
-  doc.activeElement = { tagName: 'TEXTAREA' };
+  doc.activeElement = { tagName: 'TEXTAREA', closest: () => null };
   assert.equal(back.when?.({} as never), false);
+  doc.activeElement = { tagName: 'DIV', closest: (sel: string) => (sel === '.marxy-pbar' ? {} : null) };
+  assert.equal(back.when?.({} as never), false, 'a focused part tab keeps Alt+Arrow');
   doc.activeElement = null;
 });
