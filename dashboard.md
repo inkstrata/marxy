@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 07:30 PT. Week of 2026-12-11.
+Updated Dec 13, 08:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -29,6 +29,8 @@ none
 
 ## Changelog
 **2026-12-13**
+- #916 docs(work): a wheel over a rail panel scrolls the page behind it
+- #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
 - #969 fix(source): every writer of a whole store folds every pane's Source first
@@ -131,9 +133,7 @@ none
 - #886 refactor(kits): the mod table is the kit table
 - #889 fix(export): saving a page no longer repeats the whole document after its first block
 **2026-12-08**
-- #883 fix(links): an anchor lands on any heading's own id, percent-encoded or not
 - #885 docs(work): the explorer, a design: Finder's column view over the whole disk, with a prototype
-- #882 fix(view): a file opened for the first time starts at its top
 
 ## Waiting for you
 - PR #960 docs(work): the Git kit, a design: what changed, a commit o...: labelled hold
@@ -144,9 +144,9 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 1h ago
+- main CI: pending, 28m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 1h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
