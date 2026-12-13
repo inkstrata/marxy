@@ -13,7 +13,8 @@
 
 import { normalizePath } from '../index-model/paths.ts';
 import type { PositionPersistenceIo } from '../position/persistence.ts';
-import { isNotFound, quarantinePathFor } from '../position/storage.ts';
+import { setAsideAndRestart, writeStateFile } from '../position/state-file.ts';
+import { isNotFound } from '../position/storage.ts';
 import { PART_WORDS, type PartReading } from './parts.ts';
 
 export const PART_CHOICES_FILE_VERSION = 1;
@@ -144,7 +145,11 @@ export class PartChoicesFile {
   /** The file was found corrupt and set aside. */
   readonly quarantined: boolean;
 
-  private constructor(io: PositionPersistenceIo, path: string, current: PartChoices, readOnly: boolean, quarantined: boolean, lists: ChoiceLists = NO_LISTS) {
+  /** Not written because it could not be read (or its damaged copy not kept), as against written by a newer Marxy. */
+  readonly unreadable: boolean;
+
+  private constructor(io: PositionPersistenceIo, path: string, current: PartChoices, readOnly: boolean, quarantined: boolean, lists: ChoiceLists = NO_LISTS, unreadable = false) {
+    this.unreadable = unreadable;
     this.io = io;
     this.path = path;
     this.current = current;
@@ -160,13 +165,13 @@ export class PartChoicesFile {
       bytes = await io.readFile(path);
     } catch (e) {
       // A file that is there but could not be read is the reader's still: not written over this session.
-      return new PartChoicesFile(io, path, {}, !isNotFound(e), false);
+      const unreadable = !isNotFound(e);
+      return new PartChoicesFile(io, path, {}, unreadable, false, NO_LISTS, unreadable);
     }
     const loaded = parsePartChoicesFile(bytes);
     if (loaded.kind === 'quarantined') {
-      await io.writeFileAtomic(quarantinePathFor(path), loaded.quarantineBytes);
-      await io.writeFileAtomic(path, serializePartChoicesFile({}));
-      return new PartChoicesFile(io, path, {}, false, true);
+      const kept = await setAsideAndRestart(io, path, loaded.quarantineBytes, serializePartChoicesFile({}), PART_CHOICES_FILE_NAME);
+      return new PartChoicesFile(io, path, {}, !kept, kept, NO_LISTS, !kept);
     }
     return new PartChoicesFile(io, path, loaded.parts, loaded.version > PART_CHOICES_FILE_VERSION, false, cleanLists(loaded));
   }
@@ -205,11 +210,11 @@ export class PartChoicesFile {
     return this.lists.source;
   }
 
-  /** A list not given keeps what it held. */
-  async write(parts: PartChoices, lists: Partial<ChoiceLists> = {}): Promise<void> {
-    if (this.readOnly) return;
+  /** A list not given keeps what it held. False when the folder refused the write: the caller keeps the choices to try again. */
+  async write(parts: PartChoices, lists: Partial<ChoiceLists> = {}): Promise<boolean> {
+    if (this.readOnly) return true;
     this.current = cleanPartChoices(parts);
     this.lists = cleanLists({ ...this.lists, ...lists });
-    await this.io.writeFileAtomic(this.path, serializePartChoicesFile(this.current, this.lists));
+    return writeStateFile(this.io, this.path, serializePartChoicesFile(this.current, this.lists), PART_CHOICES_FILE_NAME);
   }
 }
