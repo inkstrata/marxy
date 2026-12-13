@@ -1,8 +1,9 @@
 // Margin notes kept beside the files, never in them: one sidecar, notes.json in Marxy's data folder,
-// keyed by each file's path. Read once when first asked, written a moment after a change. A file it cannot read is left as it
-// is and nothing is written over it this session. Notes follow their line through edits and outside changes (`followLines`).
+// keyed by each file's path. Read once when first asked, written a moment after a change. A file that is there but cannot be read is left as it
+// is and nothing is written over it this session; one that is not notes is kept as `.bad-<ms>` first, and then replaced. Notes follow their line through edits and outside changes (`followLines`).
 // A scratch document's notes are kept in memory only, and go with it to the path a Save As gives it.
 import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { setAsideAndRestart, writeStateFile } from '@marxy/core/src/position/state-file.ts';
 import type { AppHandle } from '../app-types.ts';
 import { onChangesSummary, storeFor } from '../changes/state.ts';
 import { isUntitled } from '../document/untitled.ts';
@@ -82,13 +83,18 @@ function load(): Promise<void> {
       return;
     }
     reached = true;
+    let read: Map<string, Note[]>;
     try {
-      const read = parseNotesFile(new TextDecoder().decode(bytes));
-      for (const [path, list] of read) if (!notes.has(path) && !isUntitled(path)) notes.set(path, list);
-    } catch (e) {
-      readOnly = true;
-      console.warn(`marxy: ${FILE} could not be read, and is left as it is: ${String(e)}`);
+      read = parseNotesFile(new TextDecoder().decode(bytes));
+    } catch {
+      // Not notes: kept beside the file first, and only then may notes written this session replace it.
+      const file = await dataFile().catch(() => null);
+      if (!file) return;
+      const kept = await setAsideAndRestart(shell, file, bytes, null, FILE);
+      readOnly = !kept;
+      return;
     }
+    for (const [path, list] of read) if (!notes.has(path) && !isUntitled(path)) notes.set(path, list);
   })();
   return loading;
 }
@@ -98,11 +104,8 @@ async function write(): Promise<void> {
   await load();
   const file = await dataFile().catch(() => null);
   if (!file || !shell || readOnly || !reached) return;
-  try {
-    await shell.writeFileAtomic(file, new TextEncoder().encode(formatNotesFile(notes)));
-  } catch (e) {
-    console.warn(`marxy: ${FILE} could not be written: ${String(e)}`);
-  }
+  // A refusal is said once and the next change writes again.
+  await writeStateFile(shell, file, new TextEncoder().encode(formatNotesFile(notes)), FILE);
 }
 
 const tell = (path: string): void => {

@@ -121,3 +121,52 @@ test('notes kept under a backslash path by an earlier build read under the slash
   assert.deepEqual([...read.keys()], ['C:/n/a.md']);
   assert.deepEqual(read.get('C:/n/a.md')!.map((n) => n.key), ['k1', 'k2', 'k3']);
 });
+
+test('a notes.json that is not notes is kept as .bad-<ms>, and notes written after it are saved', async () => {
+  const mod = (await import(`./store.ts?${Math.random()}`)) as typeof import('./store.ts');
+  const files = new Map<string, string>([[FILE, '{{ not json']]);
+  const shell = {
+    readFile: async (p: string) => {
+      const f = files.get(p);
+      if (f === undefined) throw Object.assign(new Error('nf'), { code: 'not-found' });
+      return enc.encode(f);
+    },
+    writeFileAtomic: async (p: string, bytes: Uint8Array) => void files.set(p, dec.decode(bytes)),
+    configPaths: async () => ({ data: '/data' }),
+  };
+  const handle = { shell, panes: () => ({ panes: [], onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
+  const offWatch = installChangesWatch(handle);
+  const off = mod.installNotesStore(handle);
+  await mod.notesLoaded();
+  mod.setNotes('/r/a.md', [note(0, 'a')]);
+  await mod.flushNotes();
+  const aside = [...files.keys()].find((k) => k.startsWith(`${FILE}.bad-`));
+  assert.ok(aside, 'a copy is kept');
+  assert.equal(files.get(aside!), '{{ not json');
+  assert.deepEqual(Object.keys(JSON.parse(files.get(FILE)!).files), ['/r/a.md']);
+  off();
+  offWatch();
+});
+
+test('a notes.json that is not notes and cannot be copied is not written over', async () => {
+  const mod = (await import(`./store.ts?${Math.random()}`)) as typeof import('./store.ts');
+  const writes: string[] = [];
+  const shell = {
+    readFile: async () => enc.encode('{{ not json'),
+    writeFileAtomic: async (p: string) => {
+      writes.push(p);
+      throw new Error('refused');
+    },
+    configPaths: async () => ({ data: '/data' }),
+  };
+  const handle = { shell, panes: () => ({ panes: [], onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
+  const offWatch = installChangesWatch(handle);
+  const off = mod.installNotesStore(handle);
+  await mod.notesLoaded();
+  mod.setNotes('/r/a.md', [note(0, 'a')]);
+  await mod.flushNotes();
+  assert.ok(writes.length > 0, 'the copy was tried');
+  assert.ok(writes.every((p) => p.includes('.bad-')), 'only the copy was tried');
+  off();
+  offWatch();
+});

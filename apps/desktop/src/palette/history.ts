@@ -2,7 +2,8 @@
 
 import { INDEX_LIMITS } from '@marxy/core';
 import { dirname, normalizePath } from '@marxy/core/src/index-model/paths.ts';
-import { isNotFound, quarantinePathFor } from '@marxy/core/src/position/storage.ts';
+import { setAsideAndRestart, writeStateFile } from '@marxy/core/src/position/state-file.ts';
+import { isNotFound } from '@marxy/core/src/position/storage.ts';
 import type { AppShell } from '../app.ts';
 import { adoptHistory, recordOpen, setPaletteHydration, togglePin, type PaletteSession } from './session.ts';
 
@@ -254,16 +255,21 @@ export async function loadPaletteHistory(shell: HistoryIo, fallbackRoot: string)
     if (sessionMirror) setPaletteHydration(sessionMirror);
     return;
   }
-  historyRead = true;
   const loaded = parseHistoryFile(bytes);
   if (loaded.quarantine) {
-    const bad = quarantinePathFor(filePath);
-    await shell.writeFileAtomic(bad, bytes);
+    // The copy is made before anything may be written: until it is, nothing writes over the damaged file.
     const fresh = emptyHistoryEnvelope();
-    await shell.writeFileAtomic(filePath, serializeHistoryFile(fresh));
+    const kept = await setAsideAndRestart(shell, filePath, bytes, serializeHistoryFile(fresh), 'history.json');
+    historyReadOnly = !kept;
+    historyRead = true;
+    if (!kept) {
+      if (sessionMirror) setPaletteHydration(sessionMirror);
+      return;
+    }
     setPaletteHydration(sessionFromHistory(fresh, fallbackRoot));
     return;
   }
+  historyRead = true;
   historyReadOnly = loaded.envelope.version > HISTORY_FILE_VERSION;
   if (historyReadOnly) {
     if (sessionMirror) setPaletteHydration(sessionMirror);
@@ -279,7 +285,7 @@ export async function loadPaletteHistory(shell: HistoryIo, fallbackRoot: string)
 export async function savePaletteHistory(shell: HistoryIo, session: PaletteSession): Promise<void> {
   if (!historyRead || historyReadOnly) return;
   const filePath = await historyPath(shell);
-  await shell.writeFileAtomic(filePath, serializeHistoryFile(historyFromSession(session)));
+  await writeStateFile(shell, filePath, serializeHistoryFile(historyFromSession(session)), 'history.json');
 }
 
 export async function flushPaletteHistoryFromApp(
