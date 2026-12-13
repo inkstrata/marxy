@@ -5,7 +5,7 @@
 // text on request; a traceback loses its colour codes. Every block carries the file's own bytes, so the reading line,
 // find, the panel, copy and Export work as on any reading. Source stays the JSON. nbformat 4, and 3. Pure.
 import { accountHtml } from './account.ts';
-import type { ByteOffsets } from '../parse/byte-offsets.ts';
+import { decodeWithOffsets, type ByteOffsets } from '../parse/byte-offsets.ts';
 import { langOfFence } from '../kind/registry.ts';
 import { renderSafeHtml } from '../render/pipeline.ts';
 import { cleanOutputHtml, leftOutWords } from './notebook-html.ts';
@@ -270,6 +270,30 @@ function outputOf(raw: Json, loc: Loc, v3: boolean): Output {
   return { type: own(V3_TYPE, type) ?? type, raw, loc, data };
 }
 
+/** Where the one list of cells is read from: nbformat 4's `cells`, nbformat 3's first worksheet's `cells`. */
+function cellsLocation(rootLoc: Loc, v3: boolean): Loc | undefined {
+  return v3 ? member(item(member(rootLoc, 'worksheets'), 0), 'cells') : member(rootLoc, 'cells');
+}
+
+/**
+ * The file's own bytes of each cell object, in the order the page numbers the cells: the list `notebookReading` reads,
+ * found by the same rule. Empty when the file is not a notebook this reads.
+ */
+export function notebookCellRanges(bytes: Uint8Array): readonly { readonly start: number; readonly end: number }[] {
+  const bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+  const { text, offsets } = decodeWithOffsets(bytes, bom);
+  let root: unknown;
+  try {
+    root = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const nbformat = obj(root).nbformat;
+  if (nbformat !== 3 && nbformat !== 4) return [];
+  const list = cellsLocation(locate(text), nbformat === 3);
+  return (list?.kids ?? []).map((k) => ({ start: offsets.at(k.s), end: offsets.at(k.e) }));
+}
+
 function readNotebook(text: string, root: unknown, rootLoc: Loc): Notebook | string {
   const nb = obj(root);
   if (typeof nb.nbformat !== 'number') return 'a notebook: there is no nbformat';
@@ -277,15 +301,11 @@ function readNotebook(text: string, root: unknown, rootLoc: Loc): Notebook | str
   if (major !== 3 && major !== 4) return `a notebook this reads: nbformat ${major} (4 and 3 are read)`;
   const v3 = major === 3;
   let cellsValue: unknown;
-  let cellsLoc: Loc | undefined;
   if (v3) {
     const sheet = Array.isArray(nb.worksheets) ? obj(nb.worksheets[0]) : {};
     cellsValue = sheet.cells;
-    cellsLoc = member(item(member(rootLoc, 'worksheets'), 0), 'cells');
-  } else {
-    cellsValue = nb.cells;
-    cellsLoc = member(rootLoc, 'cells');
-  }
+  } else cellsValue = nb.cells;
+  const cellsLoc = cellsLocation(rootLoc, v3);
   if (!Array.isArray(cellsValue) || !cellsLoc) return 'a notebook: there is no list of cells';
   const cells: Cell[] = [];
   cellsValue.forEach((value, n) => {
