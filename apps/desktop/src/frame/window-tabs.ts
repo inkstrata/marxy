@@ -77,6 +77,12 @@ export class WindowTabs {
     return this.list.find((t) => t.id === id) ?? null;
   }
 
+  /** The tabs after `id` in the row, as the row holds them now (a tab is replaced when it gains a pair, so ask by id); none when `id` is gone. */
+  rightOf(id: number): WindowTab[] {
+    const at = this.list.findIndex((t) => t.id === id);
+    return at < 0 ? [] : this.list.slice(at + 1);
+  }
+
   byPath(path: string): WindowTab | null {
     return this.list.find((t) => t.path === path) ?? null;
   }

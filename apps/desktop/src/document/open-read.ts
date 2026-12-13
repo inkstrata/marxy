@@ -21,7 +21,7 @@ import { documentName, isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { editsOnlyInSource, entryGone, entrySignals, heldEntry, isArchiveEntry, LINES_READ_ONLY_WORDS, readOnlyStore } from './entries.ts';
 import type { OpenOptions } from './open.ts';
-import type { OpenCtx } from './open-state.ts';
+import { TypedDuringOpen, type OpenCtx } from './open-state.ts';
 
 /** A document of at least this many bytes is read in slices while another pane is on screen; below it the work is a frame or less. */
 const SLICED_BYTES = 64 * 1024;
@@ -199,6 +199,8 @@ export function createReading(c: OpenCtx) {
       if (!holding) preparsed = made;
       else if (!holding.parsed()) holding.takeParse(parsing, made);
     }
+    // Typing that arrived while this was read is the one thing the landing must not tear down unasked (open.ts asks).
+    if (!s.answered && c.store.typedSinceAsked()) throw new TypedDuringOpen();
     // Source, if it shows, stays on screen with the old text until the next document's page replaces it.
     c.store.teardownDocument(true, s.keepLeaving && file !== currentPath());
     // The kind is decided here, once per open, from the file's own first bytes (`decideKind`), before the page is

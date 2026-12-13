@@ -4,7 +4,7 @@
 import { sectionRange, type Block, type Heading } from '@marxy/core';
 import type { AppHandle } from '../app-types.ts';
 import { openChangesPage, changesPageSource, discardAll, setChangesSave } from '../changes/page.ts';
-import { movePart, removePart, removeRange, type Splice } from '../changes/part-edits.ts';
+import { movePart, removePart, removeRange, type Refusal, type Splice } from '../changes/part-edits.ts';
 import { reviewChangesOn } from '../changes/review.ts';
 import { changesOfStore } from '../changes/state.ts';
 import { changesWords } from '../changes/patch.ts';
@@ -58,12 +58,12 @@ async function pageCaughtUp(handle: AppHandle, store: DocumentStore): Promise<vo
   }
 }
 
-async function stage(ctx: AppContext, splice: Splice | null, label: string, refusal: string, length?: number): Promise<void> {
+async function stage(ctx: AppContext, splice: Splice | Refusal | null, label: string, refusal: string, length?: number): Promise<void> {
   const handle = appHandle();
   const store = ctx.document;
   if (!handle || !store) return;
-  if (!splice) {
-    notify({ kind: 'refused', text: refusal });
+  if (!splice || 'refused' in splice) {
+    notify({ kind: 'refused', text: splice ? splice.refused : refusal });
     return;
   }
   if (handle.document() === store) await handle.foldSource();

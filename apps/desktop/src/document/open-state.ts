@@ -98,6 +98,21 @@ export interface OpenState {
   keepLeaving: boolean;
   /** The warm store this open took from the registry and has not yet made the pane's own: let go again if the open fails. */
   claimedOpen: DocumentStore | null;
+  /**
+   * What the document this open replaces held when the open began (its store, that store's version, whether Source held
+   * unfolded text). Text typed since is what the open's landing would tear down unasked: see `typedSinceAsked`.
+   */
+  typedBase: { store: DocumentStore | null; version: number; unfolded: boolean } | null;
+  /** The reader has just been asked about the typing that arrived during this open and chose to go on: the landing does not ask again. */
+  answered: boolean;
+}
+
+/** Thrown at an open's landing when the document it would replace was typed in since the open began: nothing is replaced. */
+export class TypedDuringOpen extends Error {
+  constructor() {
+    super('the open document was typed in while another file was read');
+    this.name = 'TypedDuringOpen';
+  }
 }
 
 export function createOpenState(): OpenState {
@@ -126,6 +141,8 @@ export function createOpenState(): OpenState {
     launchRedecide: null,
     keepLeaving: true,
     claimedOpen: null,
+    typedBase: null,
+    answered: false,
   };
 }
 
@@ -160,7 +177,7 @@ export interface OpenCtx {
   viewer: ReturnType<typeof createViewers>;
   finish: ReturnType<typeof createFinish>;
   boot: ReturnType<typeof createBoot>;
-  open: { openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again?: boolean, keep?: boolean): Promise<void> };
+  open: { openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again?: boolean, keep?: boolean): Promise<boolean> };
 }
 
 export type { PaneViewer, OpenDocumentState };

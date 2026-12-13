@@ -15,7 +15,7 @@ import { fileOnDiskNotice, fileRemovedNotice } from '../notices/disk.ts';
 import { documentName, isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { entryLine, heldEntry, isArchiveEntry } from './entries.ts';
-import type { OpenCtx } from './open-state.ts';
+import { TypedDuringOpen, type OpenCtx } from './open-state.ts';
 
 export function createViewers(c: OpenCtx) {
   const { shell, view, persistence, index, doc, serially, ownsTitle, currentPath, paneHostOf, deps } = c;
@@ -56,6 +56,10 @@ export function createViewers(c: OpenCtx) {
     if (s.closed) {
       made.destroy();
       throw new Error('closed while the file was read');
+    }
+    if (!s.answered && c.store.typedSinceAsked()) {
+      made.destroy();
+      throw new TypedDuringOpen();
     }
     c.store.teardownDocument(false, s.keepLeaving && file !== currentPath());
     s.detected = null;

@@ -311,7 +311,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     const items: MenuItem[] = [
       { title: 'Close', chord: 'Alt+W', run: () => row.close(tab.id) },
       { title: 'Close the others', run: () => closeOthers(tab.id) },
-      ...(model.tabs.indexOf(tab) < model.tabs.length - 1 ? [{ title: 'Close the tabs to the right', run: () => closeRight(tab.id) }] : []),
+      ...(model.rightOf(tab.id).length > 0 ? [{ title: 'Close the tabs to the right', run: () => closeRight(tab.id) }] : []),
       { title: two ? 'Show in the other pane' : 'Open beside', run: () => showBeside(tab) },
       { title: 'Copy its path', run: () => copyPath(path) },
     ];
@@ -334,23 +334,25 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   }
 
   async function closeOthers(id: number): Promise<void> {
-    const tab = model.byId(id);
-    if (!tab) return;
+    const path = model.byId(id)?.path;
+    if (path === undefined) return;
     await row.show(id);
     // The open was refused (or is waiting on an answer about unsaved changes): nothing closes.
-    if (!panes().panes.some((p) => p.path() === tab.path)) return;
+    if (!panes().panes.some((p) => p.path() === path)) return;
     // A tab whose changes no pane shows stays, as Close would keep it: its changes are saved or let go first.
     for (const t of [...model.tabs]) if (t.id !== id && !panes().panes.some((p) => p.path() === t.path) && heldAt(t.path) === null) model.remove(t.id);
     render();
   }
 
   async function closeRight(id: number): Promise<void> {
-    const tab = model.byId(id);
-    if (!tab) return;
-    const right = (): WindowTab[] => model.tabs.slice(model.tabs.indexOf(tab) + 1);
-    if (model.current && right().includes(model.current)) {
+    const path = model.byId(id)?.path;
+    if (path === undefined) return;
+    // The row replaces a tab when it changes (a pair), so the tab is found by its id each time, never held across an await.
+    const right = (): WindowTab[] => model.rightOf(id);
+    const current = model.current;
+    if (current && right().some((t) => t.id === current.id)) {
       await row.show(id);
-      if (panes().focused.path() !== tab.path) return;
+      if (panes().focused.path() !== path) return;
     }
     // As Close the others: a tab whose changes no pane shows stays; one the other pane shows moves that pane on.
     for (const t of right()) if (!panes().panes.some((p) => p.path() === t.path) && heldAt(t.path) === null) model.remove(t.id);
