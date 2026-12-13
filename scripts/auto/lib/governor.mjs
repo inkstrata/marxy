@@ -13,11 +13,11 @@ export const POLICY = {
   // Friday 14:00 to 20:00: whatever is left of the week's usage is lost at the reset, so it is spent. The owner's
   // window and the 14:00 block rule are off; the 5-hour cap (their lockout protection) is stricter in its place.
   finalSweep: { weekday: 5, from: 14, until: 20, fiveHour: { soft: 75, hard: 90 }, weeklyReserve: 2 },
-  // The owner's boost, 10-15 Dec 2026: spend the week on Marxy. From `starts` to `ends` (10 Dec 00:00 to the end of 15 Dec in Los Angeles)
+  // The owner's boost, 10-18 Dec 2026: spend the week on Marxy. From `starts` to `ends` (10 Dec 00:00 to the 18 Dec 20:00 reset in Los Angeles)
   // every Marxy job runs on the final sweep's rules at any hour: no owner window, a flat 2% weekly reserve, the
   // whole headroom as the allowance, the 5-hour line at 80% soft and 90% hard, `maxHours` per run. research-now
   // keeps its own rules. Delete this entry once it has ended.
-  boost: { starts: '2026-12-10T08:00:00Z', ends: '2026-12-16T08:00:00Z', fiveHour: { soft: 80, hard: 90 }, weeklyReserve: 2, maxHours: 5 },
+  boost: { starts: '2026-12-10T08:00:00Z', ends: '2026-12-19T04:00:00Z', fiveHour: { soft: 80, hard: 90 }, weeklyReserve: 2, maxHours: 5 },
   slots: [{ id: 'night', hour: 0, minute: 20 }, { id: 'day', hour: 8, minute: 45 }],
   blind: { maxBuilders: 2, maxHours: 3 },
   // Job profiles other than the default night/day/research-night rules. research-now serves research the owner
