@@ -63,19 +63,33 @@ export function csvOf(grid: readonly (readonly string[])[]): string {
   return grid.map((row) => row.map((c) => csvField(guardFormula(c))).join(',')).join('\r\n');
 }
 
-/** Header text as keys: empty becomes `column N`, a repeat `name (2)`; all values strings. */
-export function jsonOf(grid: readonly (readonly string[])[]): string {
-  const [head = [], ...body] = grid;
+/** Keys for a table's columns, over its widest row: empty or missing header text becomes `column N`, a repeat `name (2)`. */
+export function keysOf(grid: readonly (readonly string[])[]): string[] {
+  const head = grid[0] ?? [];
+  const width = grid.reduce((w, row) => Math.max(w, row.length), 0);
   const used = new Set<string>();
-  const keys = head.map((h, i) => {
-    let key = h === '' ? `column ${i + 1}` : h;
-    for (let n = 2; used.has(key); n++) key = `${h === '' ? `column ${i + 1}` : h} (${n})`;
+  const keys: string[] = [];
+  for (let i = 0; i < width; i++) {
+    const h = head[i] ?? '';
+    const base = h === '' ? `column ${i + 1}` : h;
+    let key = base;
+    for (let n = 2; used.has(key); n++) key = `${base} (${n})`;
     used.add(key);
-    return key;
-  });
+    keys.push(key);
+  }
+  return keys;
+}
+
+/** The records of a table, the first row naming the keys; a short row gets empty strings. */
+export function recordsOf(grid: readonly (readonly string[])[]): Record<string, string>[] {
+  const keys = keysOf(grid);
   // fromEntries defines own properties, so a header named `__proto__` stays a key.
-  const rows = body.map((row) => Object.fromEntries(row.map((cell, i) => [keys[i]!, cell])));
-  return JSON.stringify(rows, null, 2);
+  return grid.slice(1).map((row) => Object.fromEntries(keys.map((k, i) => [k, row[i] ?? ''])));
+}
+
+/** Header text as keys (see keysOf); all values strings. */
+export function jsonOf(grid: readonly (readonly string[])[]): string {
+  return JSON.stringify(recordsOf(grid), null, 2);
 }
 
 export const copyTableTsv: Operation = {

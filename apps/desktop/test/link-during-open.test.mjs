@@ -4,7 +4,8 @@
 // of the two. WebKit, over the shipped skeleton and the memory shell.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
-import { quiet, skip, until, withApp } from './support/kit.mjs';
+import { contentComplete, inFreshPage, quiet, skip, until, withApp } from './support/kit.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 200_000 }, fn);
 
@@ -53,5 +54,40 @@ test('a same-page link followed while the page is opening at a place lands on it
     await quiet(page);
     const off = await offLine();
     assert.ok(off !== null && off <= 30, `once the page is set, the heading is ${off} px off the reading line`);
+  });
+});
+
+test('a same-page link followed as the launch opens, before its stored place lands, ends on its heading', async () => {
+  const parts = Array.from({ length: 400 }, (_, n) => (n === 300 ? '## Far heading' : n % 40 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
+  const here = `[to the far heading](#far-heading)\n\n${parts.join('\n\n')}\n`;
+  const byteOffset = new TextEncoder().encode(here.slice(0, here.indexOf('## Part 120\n'))).length;
+  const positions = `${JSON.stringify({ version: 1, positions: { '/r/here.md': { byteOffset, fraction: 0, mode: 'rendered', at: 1 } } }, null, 2)}\n`;
+  await inFreshPage({ viewport: { width: 1280, height: 900 } }, async (page) => {
+    // The link is followed the moment it is in the page: the launch has put in its first screens and not yet restored its place.
+    await page.addInitScript(() => {
+      window.__linkFollowed = false;
+      const watch = new MutationObserver(() => {
+        const link = document.querySelector('#doc a[href="#far-heading"]');
+        if (!link || window.__linkFollowed) return;
+        window.__linkFollowed = true;
+        watch.disconnect();
+        link.click();
+      });
+      watch.observe(document, { childList: true, subtree: true });
+    });
+    await bootTwoPanes(page, { files: { '/r/here.md': here, '/data/positions.json': positions }, open: ['/r/here.md'] });
+    assert.ok(await page.evaluate(() => window.__linkFollowed), 'the link was followed while the launch opened');
+    // The stored place has had its turn once the launch says so.
+    await until(page, () => window.__marxyHandle.shell.calls.some((c) => c.method === 'mark' && c.args[0] === 'position_restored'));
+    await contentComplete(page);
+    await quiet(page);
+    const off = await page.evaluate(() => {
+      const view = window.__marxyHandle.panes().panes[0].view;
+      const h = [...document.querySelectorAll('#doc > h2')].find((e) => e.textContent === 'Far heading');
+      const line = 0.4 * view.scroller.clientHeight;
+      const box = h?.getBoundingClientRect();
+      return box ? Math.max(0, box.top - line, line - box.bottom) : null;
+    });
+    assert.ok(off !== null && off <= 30, `the heading is ${off} px off the reading line, not where the stored place put the page`);
   });
 });

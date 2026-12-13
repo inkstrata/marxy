@@ -85,13 +85,14 @@ export async function routeSkeleton(page, base) {
 
 /**
  * Boots the app on `files` (path to text, or to bytes) with `open[0]`, and, given `open[1]`, opens it in a second pane.
+ * `refusable` adds `window.__refuse`: while true, every write is refused.
  * `sparse` names files too large to hold, by size (the memory shell's SparseFile): byte `i` of each is `i % 251`.
  * The handle is `window.__marxyHandle`; the memory shell's calls are on `handle.shell.calls`, and the
  * number of its watches open now is `window.__marxyWatches`. `full` boots through main.ts's
  * `bootApplication`, as the shipped app does, so the palette, the index feed and the collection are up
  * too (the Library lists from them). Resolves what the panes show: `[{ slot, path, article }]`, left to right.
  */
-export async function bootTwoPanes(page, { files, open, guard = false, full = false, sparse = {} }) {
+export async function bootTwoPanes(page, { files, open, guard = false, full = false, sparse = {}, refusable = false }) {
   const base = await harnessBase();
   await routeSkeleton(page, base);
   // Tests find the app's own module URLs on the resource timeline. The dev server serves about 250 modules
@@ -102,7 +103,7 @@ export async function bootTwoPanes(page, { files, open, guard = false, full = fa
   await page.waitForFunction(() => typeof window.marxyApp?.start === 'function', null, { timeout: 120_000 });
   const encoded = Object.fromEntries(Object.entries(files).map(([path, text]) => [path, b64(text)]));
   return page.evaluate(
-    async ({ files, open, guard, full, sparse }) => {
+    async ({ files, open, guard, full, sparse, refusable }) => {
       const bytes = {};
       for (const [path, encoded] of Object.entries(files)) {
         const raw = atob(encoded);
@@ -146,6 +147,15 @@ export async function bootTwoPanes(page, { files, open, guard = false, full = fa
         };
         window.__disk = async (path) => new TextDecoder().decode(await readRaw(path));
       }
+      if (refusable) {
+        // `window.__refuse = true` makes the folder refuse every write, as a read-only or locked data folder does.
+        const writeRefusable = shell.writeFileAtomic.bind(shell);
+        window.__refuse = false;
+        shell.writeFileAtomic = async (path, written, own) => {
+          if (window.__refuse) throw Object.assign(new Error('Access is denied'), { code: 'EACCES' });
+          return writeRefusable(path, written, own);
+        };
+      }
       // The live `shell.watch` handles: one a pane's live reload started and never closed is a leak.
       window.__marxyWatches = 0;
       const watch = shell.watch.bind(shell);
@@ -168,6 +178,6 @@ export async function bootTwoPanes(page, { files, open, guard = false, full = fa
       if (open[1] !== undefined) await handle.panes().openIn('other', open[1]);
       return handle.panes().panes.map((pane) => ({ slot: pane.slot, path: pane.path(), article: pane.article.id }));
     },
-    { files: encoded, open, guard, full, sparse },
+    { files: encoded, open, guard, full, sparse, refusable },
   );
 }

@@ -67,15 +67,15 @@ export async function writeStateFile(io: StateWriteIo, path: string, bytes: Uint
  * writes nothing over it this session.
  */
 export async function setAsideAndRestart(io: StateWriteIo, path: string, bytes: Uint8Array, fresh: Uint8Array | null, name: string): Promise<boolean> {
+  const copy = asidePathFor(path);
   try {
-    const copy = asidePathFor(path);
     if (io.writeFileNew) await io.writeFileNew(copy, bytes);
     else await io.writeFileAtomic(copy, bytes);
   } catch (e) {
     reportStateProblem(`aside:${name}:${kindOf(e)}`, `${name} could not be read and a copy of it could not be kept, so it is left as it is: ${reason(e)}`);
     return false;
   }
-  reporter(`${name} could not be read: the old file was kept beside it as ${name}.bad-<time>`);
+  reporter(`${name} could not be read: the old file was kept beside it as ${copy.split(/[\\/]/).pop()}`);
   if (fresh !== null) await writeStateFile(io, path, fresh, name);
   return true;
 }
