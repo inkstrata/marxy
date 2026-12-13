@@ -1,0 +1,378 @@
+git: git version 2.52.0.windows.1   bash: 5.2.37(1)-release   system: MINGW64_NT
+
+== hostile: what runs, by command and by the way git is started ==
+the repository names: core.attributesfile core.editor core.pager core.fsmonitor user.signingkey filter.evil.clean filter.evil.smudge filter.evilproc.process filter.evilinfo.clean filter.evilfile.clean include.path diff.evil.textconv diff.evil.command diff.external commit.gpgsign gpg.program gpg.ssh.program gpg.x509.program sequence.editor pager.status pager.diff gc.auto maintenance.auto 
+its hooks: commit-msg post-checkout post-commit post-index-change post-rewrite pre-auto-gc pre-commit prepare-commit-msg reference-transaction 
+
+-- reading the working tree --
+git status --porcelain=v2 -z --untracked-files=all
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git diff-files --raw -z
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git diff-index --raw -z HEAD
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git diff-index --cached --raw -z HEAD
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git ls-files -z --stage
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git ls-files -z --others --exclude-standard
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git ls-files --eol
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git check-attr -a -- a.txt b.dat c.txt p.txt n.txt
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git hash-object -- a.txt
+    bare   rc=0   ran: clean 
+    hard   rc=0   ran: clean 
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git hash-object --no-filters -- a.txt
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git hash-object --stdin --path=a.txt
+    bare   rc=0   ran: clean 
+    hard   rc=0   ran: clean 
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git cat-file blob HEAD:a.txt
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git cat-file --filters HEAD:a.txt
+    bare   rc=0   ran: smudge 
+    hard   rc=0   ran: smudge 
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git cat-file --textconv HEAD:a.txt
+    bare   rc=0   ran: smudge textconv 
+    hard   rc=0   ran: smudge textconv 
+    blank  rc=128 ran: nothing   ! error: cannot spawn : No such file or directory
+    shadow rc=0   ran: nothing
+git diff
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+    blank  rc=128 ran: nothing   ! error: cannot spawn : No such file or directory
+    shadow rc=0   ran: nothing
+git diff --no-ext-diff --no-textconv
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+
+-- reading what is committed --
+git log -5 --no-show-signature --format=%H%x09%at%x09%an%x09%s HEAD
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git rev-list --count HEAD~1..HEAD
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git ls-tree -r -z HEAD
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git diff-tree -r -z --no-renames HEAD~1 HEAD
+    bare   rc=0   ran: fsmonitor 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git merge-base HEAD HEAD~1
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+
+-- writing the index --
+git add -- a.txt b.dat c.txt p.txt n.txt
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git update-index --add --remove -- a.txt b.dat c.txt p.txt n.txt
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git update-index --add --cacheinfo 100644,814f4a422927b82f5f8a43f8fab6d3839e3983f2,z.txt
+    bare   rc=0   ran: fsmonitor hook-post-index-change 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git reset -q -- a.txt
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git read-tree HEAD
+    bare   rc=0   ran: hook-post-index-change 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+
+-- making the commit --
+git write-tree
+    bare   rc=0   ran: fsmonitor hook-post-index-change 
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git commit-tree 5b5ca6de72ce16d1fa6994df59f30c629ea5d74c -p HEAD -m probe
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+    blank  rc=0   ran: nothing
+    shadow rc=0   ran: nothing
+git commit-tree -S 5b5ca6de72ce16d1fa6994df59f30c629ea5d74c -p HEAD -m probe
+    bare   rc=1   ran: gpg    ! error: gpg failed to sign the data:
+    hard   rc=1   ran: nothing   ! error: gpg failed to sign the data:
+    blank  rc=1   ran: nothing   ! error: gpg failed to sign the data:
+    shadow rc=1   ran: nothing   ! error: gpg failed to sign the data:
+git update-ref -m probe HEAD 3ad796d42d64aa606f53e90e2d118b4d898893e3 7677747397bf18c19c28e48950177e1e3511df5e
+    bare   rc=0   ran: hook-reference-transaction 
+    hard   rc=0   ran: nothing
+git commit -q -m probe -- a.txt
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+git commit -q --no-verify -m probe -- a.txt
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+git commit -q --no-verify --no-gpg-sign -m probe -- a.txt
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+git commit -q --amend --no-edit --no-verify --no-gpg-sign
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+
+-- asking the repository about itself --
+git rev-parse --verify HEAD
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+git rev-parse --absolute-git-dir --git-common-dir --show-toplevel --show-object-format
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+git symbolic-ref -q HEAD
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+git for-each-ref
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+git worktree list --porcelain
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+git config --list --show-scope --show-origin -z
+    bare   rc=0   ran: nothing
+    hard   rc=0   ran: nothing
+
+-- writing the working tree (the kit never does) --
+git checkout -q -- a.txt
+    bare   rc=0   ran: fsmonitor hook-post-checkout hook-post-index-change smudge 
+    hard   rc=0   ran: smudge 
+git restore -- a.txt
+    bare   rc=0   ran: fsmonitor hook-post-checkout hook-post-index-change smudge 
+    hard   rc=0   ran: smudge 
+git checkout-index -f -- a.txt
+    bare   rc=0   ran: fsmonitor smudge 
+    hard   rc=0   ran: smudge 
+git stash
+    bare   rc=128 ran: clean filter-process fsmonitor    ! warning: Empty last update token.
+    hard   rc=128 ran: clean filter-process    ! fatal: the remote end hung up unexpectedly
+git switch -q -c other
+    bare   rc=0   ran: hook-post-checkout hook-reference-transaction 
+    hard   rc=0   ran: nothing
+
+== equal: does git through the shadow say what git says? ==
+settings copied into the shadow as data: autocrlf = true;ignorecase = true;filemode = false;symlinks = false;
+-- git itself (8 lines) --
+    1 MM N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 0c2aa38e0600e0d2df09c2f84664d8a14f899879 both.txt
+    1 .D N... 100644 100644 000000 e5c5c5583f49a34e86ce622b59363df99e09d4c6 e5c5c5583f49a34e86ce622b59363df99e09d4c6 del.txt
+    1 .M N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 e5c5c5583f49a34e86ce622b59363df99e09d4c6 mod.txt
+    2 R. N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 e5c5c5583f49a34e86ce622b59363df99e09d4c6 R100 mv-new.txt
+    mv-old.txt
+    1 D. N... 100644 000000 000000 e5c5c5583f49a34e86ce622b59363df99e09d4c6 0000000000000000000000000000000000000000 rmd.txt
+    1 M. N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 0c2aa38e0600e0d2df09c2f84664d8a14f899879 st.txt
+    ? new.txt
+-- shadow with the settings copied: lines that differ from git's (< git, > shadow) --
+    > 1 .M N... 100644 100644 100644 7301d2184cc4aca3c17b980329c177d220d53f86 7301d2184cc4aca3c17b980329c177d220d53f86 data.lfs
+-- shadow with no settings copied: lines that differ from git's --
+    > 1 .M N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 e5c5c5583f49a34e86ce622b59363df99e09d4c6 Case.txt
+    > 1 .M N... 100644 100644 100644 7301d2184cc4aca3c17b980329c177d220d53f86 7301d2184cc4aca3c17b980329c177d220d53f86 data.lfs
+    > 1 .M N... 100755 100755 100644 4163036efa65bd4a469e752267498f01ea36a55c 4163036efa65bd4a469e752267498f01ea36a55c exec.sh
+    > 1 .M N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 e5c5c5583f49a34e86ce622b59363df99e09d4c6 keep.txt
+    < 2 R. N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 e5c5c5583f49a34e86ce622b59363df99e09d4c6 R100 mv-new.txt
+    > 2 RM N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 e5c5c5583f49a34e86ce622b59363df99e09d4c6 R100 mv-new.txt
+    < 1 M. N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 0c2aa38e0600e0d2df09c2f84664d8a14f899879 st.txt
+    > 1 MM N... 100644 100644 100644 e5c5c5583f49a34e86ce622b59363df99e09d4c6 0c2aa38e0600e0d2df09c2f84664d8a14f899879 st.txt
+    > 1 .M N... 100644 100644 100644 587be6b4c3f93f93c489c0111bba5596147a26cb 587be6b4c3f93f93c489c0111bba5596147a26cb sub dir/sp ace.txt
+    > 1 .M N... 100644 100644 100644 4ae8ef021bf6fcfff43a13be5abfa52bb6fb5dbc 4ae8ef021bf6fcfff43a13be5abfa52bb6fb5dbc ünï.txt
+    > ? case.txt
+-- the round trip the kit relies on to compare and to take back committed bytes --
+    keep.txt   stored e5c5c5583f  checkout form hashed back e5c5c5583f  same
+    lf.sh      stored f00528a330  checkout form hashed back f00528a330  same
+    raw.bin    stored c30dea8a36  checkout form hashed back c30dea8a36  same
+    exec.sh    stored 4163036efa  checkout form hashed back 4163036efa  same
+    keep.txt as checked out through the shadow ends its lines with: CRLF
+    data.lfs through the shadow (its filter is not run): big POINTER
+    attributes as data: data.lfs: filter: keep;data.lfs: text: unspecified;data.lfs: eol: unspecified;lf.sh: filter: unspecified;lf.sh: text: set;lf.sh: eol: lf;raw.bin: filter: unspecified;raw.bin: text: unset;raw.bin: eol: unspecified;
+
+== commit: the kit's commit beside git's own, on two copies of one repository ==
+warning: in the working copy of 'new.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'new.txt', LF will be replaced by CRLF the next time Git touches it
+    the kit's commit: rc=0 9d421f54b157
+    tree by git 4fc32822114d, by the kit 4fc32822114d: same
+    status afterwards: same as after git's own commit
+    git's view of it: 9d421f5 parent 5f4e163, t <t@example.com>, "probe: three files"
+    reflog: HEAD@{0} commit: probe: three files   branch reflog: commit: probe: three files
+    fsck --strict: clean
+    what is still waiting in the index afterwards (staged with git before the commit, left alone):
+        M	both.txt
+        R100	mv-old.txt	mv-new.txt
+        D	rmd.txt
+        M	st.txt
+-- the branch moved meanwhile: the last step must refuse --
+    update-ref with a stale old value              rc=128 ran: nothing   ! fatal: update_ref failed for ref 'HEAD': cannot lock ref 'HEAD': is at 9d421f54b1577f64d7cab47f3de9c
+-- undo: the branch goes back, nothing else is touched --
+    update-ref back to the commit before           rc=0   ran: nothing
+    then git says: D  del.txt;M  mod.txt;A  new.txt;
+-- the same commit with no settings copied into the shadow --
+    tree d0c85686f3f6: DIFFERENT from git's (the stored file kept its CRLF endings: 2 lines of dump show \r)
+
+== sign: a signed commit through the shadow, with a key made for this test ==
+    the kit's commit: rc=0 3d4f3e4aee7c
+    the commit carries a signature: 1
+    git verify-commit, given the test key as an allowed signer: Good "git" signature for t@example.com with ED25519 key SHA256:gP9RmXJt/3CbQbueVarEG9bJVjso4pnFDA+dRjUzrG0
+-- and without -S, where the settings copied in say commit.gpgSign=true --
+    commit-tree without -S: signatures in the commit: 0
+
+== worktree: a linked worktree through the shadow ==
+    its .git file: gitdir: <tmp>/wtmain/.git/worktrees/wtside
+    the back-pointer in the git folder it names: <tmp>/wtside/.git   commondir: ../..
+    status, git against shadow: DIFFERENT
+        0a1
+        > 1 .M N... 100644 100644 100644 7301d2184cc4aca3c17b980329c177d220d53f86 7301d2184cc4aca3c17b980329c177d220d53f86 data.lfs
+warning: in the working copy of 'fresh.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'fresh.txt', LF will be replaced by CRLF the next time Git touches it
+    the kit's commit there: rc=0 df406e544ee4
+    git in the worktree: df406e5 on HEAD -> side "probe: in a worktree"; left over: 
+    the main checkout's branch moved: no
+
+== submodule: does status in the parent run what the submodule's own settings name? ==
+    bare                                           rc=0   ran: sub-fsmonitor sub-hook-post-index-change 
+        git says of sub: 1 .M S.M. 16
+    hard                                           rc=0   ran: nothing
+        git says of sub: 1 .M S.M. 16
+    hard, --ignore-submodules=dirty                rc=0   ran: nothing
+        git says of sub: 
+    hard, --ignore-submodules=all                  rc=0   ran: nothing
+        git says of sub: 
+    shadow                                         rc=0   ran: sub-fsmonitor 
+        git says of sub: 1 .M S.M. 16
+    shadow, --ignore-submodules=dirty              rc=0   ran: nothing
+        git says of sub: 
+    shadow, --ignore-submodules=all                rc=0   ran: nothing
+        git says of sub: 
+    shadow, dirty, submodule at another commit     rc=0   ran: nothing
+        git says of sub: 1 .M SC.. 16
+
+== partial: a clone that left the file contents behind ==
+    objects the clone does not hold: 2   (reading file a.txt at HEAD needs 814f4a4229)
+-- the repository's settings name the program that answers a fetch (remote.origin.uploadpack) --
+    bare                                           rc=128 ran: uploadpack    ! fatal: Could not read from remote repository.
+    the spike's guard                              rc=128 ran: uploadpack    ! fatal: Could not read from remote repository.
+    the guard and GIT_NO_LAZY_FETCH=1              rc=128 ran: nothing   ! fatal: git cat-file 814f4a422927b82f5f8a43f8fab6d3839e3983f2: bad file
+    the guard and --no-lazy-fetch                  rc=128 ran: nothing   ! fatal: git cat-file 814f4a422927b82f5f8a43f8fab6d3839e3983f2: bad file
+    the guard and -c protocol.file.allow=never     rc=128 ran: nothing   ! fatal: transport 'file' not allowed
+    the guard and GIT_ALLOW_PROTOCOL=none          rc=128 ran: nothing   ! fatal: transport 'file' not allowed
+    the guard: log -1 --format=%H -- a.txt         rc=0   ran: nothing
+    shadow                                         rc=128 ran: nothing   ! fatal: git cat-file 814f4a422927b82f5f8a43f8fab6d3839e3983f2: bad file
+-- the repository's settings make the remote a command (an ext:: address, allowed by its own settings) --
+    bare                                           rc=128 ran: ext-transport    ! fatal: Could not read from remote repository.
+    the spike's guard                              rc=128 ran: ext-transport    ! fatal: Could not read from remote repository.
+    the guard and GIT_NO_LAZY_FETCH=1              rc=128 ran: nothing   ! fatal: git cat-file 814f4a422927b82f5f8a43f8fab6d3839e3983f2: bad file
+    the guard and GIT_ALLOW_PROTOCOL=none          rc=128 ran: nothing   ! fatal: transport 'ext' not allowed
+    shadow                                         rc=128 ran: nothing   ! fatal: git cat-file 814f4a422927b82f5f8a43f8fab6d3839e3983f2: bad file
+
+== gitfile: a folder whose .git is a file naming somebody else's repository ==
+    plain git status, run in the lure:  D mine.txt;?? planted.txt;
+    after 'git add planted.txt' there, the other repository's index holds: mine.txt planted.txt 
+    the rule: follow a .git file only when the folder it names points back. Here: no gitdir file there, so refuse
+    a real linked worktree: .git says 'gitdir: <tmp>/victim/.git/worktrees/linked'; the folder it names points back with '<tmp>/linked/.git'
+
+== odd: repositories of other shapes ==
+    no commit yet                        same (1 lines)
+    sha-256, format not copied           DIFFERENT (< git, > shadow)
+        < 1 .M N... 100644 100644 100644 14f5162e2fe3d240d0d37aaab0f90e4af9a7cfa79639f3bab005b5bfb4174d9f 14f5162e2fe3d240d0d37aaab0f90e4af9a7cfa79639f3bab005
+        > u DD N... 100644 000000 000000 000000 14f5162e2fe3d240d0d37aaab0f90e4af9a7cfa7 0000000000000000000000000000000000000000 0000000000000000000000000000
+        > ? f.txt
+    sha-256, format copied               same (2 lines)
+    reftable: the HEAD file reads 'ref: refs/heads/.invalid', so the commit has to come from git rev-parse
+    reftable, commit from rev-parse      same (1 lines)
+    split index                          DIFFERENT (< git, > shadow)
+        > 1 .M N... 100644 100644 100644 7301d2184cc4aca3c17b980329c177d220d53f86 7301d2184cc4aca3c17b980329c177d220d53f86 data.lfs
+    sparse checkout: files on disk 2 of 3 tracked
+    sparse checkout                      same (1 lines)
+    after the shadow wrote one entry, the index still marks the absent file as skipped: H in/a.txt;S out/b.txt;H root.txt;
+    sparse index                         same (1 lines)
+        the shadow run said: hint: The sparse index is expanding to a full index, a slow operation. hint: Your working directory likely has contents that are outside of 
+    a merge stopped on a conflict        same (1 lines)
+    git's own status line for the conflict: u UU N... 100644 100644 100644 100644 df967b96a579e45a18b825
+    files git leaves while it is mid-operation there: MERGE_HEAD 
+    a clone that borrows another folder's objects: objects/info/alternates reads '<tmp>/norm/.git/objects'
+    borrowed objects (alternates)        same (1 lines)
+
+== monitor: a repository whose own git uses the built-in file monitor ==
+    fsmonitor-daemon is watching the test repository
+    status, git against shadow: same (2 lines)
+    the index carries the monitor's extension: 1
+    after the shadow wrote one entry: 0
+    git's own status after that (f2 in the index, f3 changed since): M  f2.txt; M f3.txt;?? n.txt;
+    and after git's own next status the extension is back: 1
+    fsmonitor-daemon is not watching the test repository
+
+== settings: the reader's own settings and the repository's, told apart ==
+-- one listing, read in the repository, says where each value came from --
+    global	user.name=Own Name
+    global	user.email=own@example.com
+    global	core.excludesfile=<tmp>/own-ignore
+    global	commit.gpgsign=true
+    global	includeif.gitdir/i:<tmp>/set/.path=<tmp>/own-work.cfg
+    global	user.email=work@example.com
+    local	user.name=Repo Name
+    local	user.signingkey=REPOKEY
+    local	gpg.ssh.program=<tmp>/prog/repo-gpg-ssh
+    local	include.path=<tmp>/repo-inc.cfg
+    local	gpg.format=ssh
+    ran: nothing
+-- the reader's own ignore file, handed to the shadow by name --
+    git itself: ? new.txt;
+    shadow, ignore file not handed over: DIFFERENT: ? new.txt;? trace.log;
+    shadow, ignore file handed over:     same
+    ran: nothing
