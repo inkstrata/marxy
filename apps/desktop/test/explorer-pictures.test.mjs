@@ -109,8 +109,11 @@ test('an image over 64 megapixels is never loaded, one this system cannot draw s
       '/r/shots/sketch.svg': bytes('sketch.svg'),
     });
     await openColumns(page, '/r/shots');
-    await page.waitForFunction(() => document.querySelectorAll('[data-marxy-ex-col="/r/shots"] .marxy-ex-pic canvas').length === 2);
-    await page.waitForFunction(() => document.querySelector('[data-marxy-ex-col="/r/shots"] .marxy-ex-pic img') && document.querySelector('[data-marxy-ex-col="/r/shots"] .marxy-ex-pic img').complete);
+    const drawn = (name, what) => page.waitForFunction(({ name, what }) => [...document.querySelectorAll('[data-marxy-ex-col="/r/shots"] [role="option"]')].some((r) => r.querySelector('.marxy-l-nm').textContent === name && r.querySelector(`.marxy-ex-pic ${what}`)), { name, what });
+    await drawn('one.png', 'canvas');
+    await drawn('photo.jpg', 'canvas');
+    await drawn('sketch.svg', 'img');
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-marxy-ex-col="/r/shots"] [role="option"]')].some((r) => r.querySelector('.marxy-l-nm').textContent === 'vast.png' && r.querySelector('.marxy-ex-ext')));
     const seen = Object.fromEntries((await pics(page, '/r/shots')).map((r) => [r.name, r.pic]));
     assert.equal(seen['vast.png'], 'PNG', 'over 64 megapixels shows its extension');
     assert.equal(await page.evaluate(() => window.__loads.paths.includes('/r/shots/vast.png')), false, 'its bytes are never asked for');
