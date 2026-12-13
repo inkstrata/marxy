@@ -12,7 +12,7 @@ import { copyCodeClean } from './copy-code-clean.ts';
 import { copySection } from './copy-section.ts';
 import { displayWidth } from './display-width.ts';
 import { CLIPBOARD_OPERATIONS, MUTATING_OPERATIONS, OPERATIONS } from './index.ts';
-import { assertOnlySpansChanged, corpusDocuments } from './testing/corpus.ts';
+import { assertOnlySpansChanged, corpusDocuments, sweepDocuments } from './testing/corpus.ts';
 import { assertBytesOutsideRangeUnchanged } from './testing/test-kit.ts';
 import { toggleTask } from './toggle-task.ts';
 import { NOT_YET } from '../transforms/registry.ts';
@@ -344,7 +344,7 @@ function allNodes(root: Node, out: Node[] = []): Node[] {
 
 test('fidelity: replacement === text for every clipboard operation at every node of every corpus file', () => {
   let checked = 0;
-  for (const { file, bytes, document: doc } of corpusDocuments()) {
+  for (const { file, bytes, document: doc } of sweepDocuments()) {
     const buffer = createBuffer(file, bytes);
     const targets: { node?: Node; range: Source; label: string }[] = [{ range: doc.src, label: 'document' }];
     for (const node of allNodes(doc)) {

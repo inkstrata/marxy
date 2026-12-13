@@ -9,7 +9,7 @@ import { reparseMarkdown } from '../parse/reparse.ts';
 import { DEFAULT_SEED, generateCases } from '../parse/testing/generate.ts';
 import { generated, generatedHostile, random } from '../parse/testing/structured.ts';
 import { COPY_TARGETS, copyAsFromText } from '../operations/copy-as.ts';
-import { corpusDocuments } from '../operations/testing/corpus.ts';
+import { sweepDocuments } from '../operations/testing/corpus.ts';
 import { assertParsedIsOnlyACache, heldParses, oneCharOff } from '../operations/testing/test-kit.ts';
 import { TRANSFORMS, runTransform } from './registry.ts';
 import { resetProseCaches } from './prose.ts';
@@ -57,7 +57,7 @@ function edited(text: string): { text: string; doc: Document } {
 test('over the corpus, as given, LF-normalised and edited: every transform and Copy as target is byte for byte the same with a parse', () => {
   const before = { ...total };
   let files = 0;
-  for (const { file, bytes } of corpusDocuments()) {
+  for (const { file, bytes } of sweepDocuments()) {
     files++;
     const given = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
     // The corpus files are large and each run is dear, so these leave out the third parse (the generated documents have it).
