@@ -470,7 +470,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * cannot scroll once two panes are shown, and a pane cannot once it is alone) and its own `scrollTop`
    * has been clamped.
    */
-  let seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight };
+  let seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
   /**
    * How far the article's top sits below the top of the scroller's content (a pane's padding, the page's
    * margin, the frame's head above the one pane). The block list measures from the article, the scroll offset
@@ -488,7 +488,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let seenOffset = contentOffset();
   const scrollListeners = new Set<() => void>();
   const noteScroll = (): void => {
-    seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight };
+    seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
     seenOffset = contentOffset();
     // The table keeps the blocks around the reading line as the reader sees them now: a hold made after the page moves
     // (a resize, a pane opening, a new face) reads the place from them.

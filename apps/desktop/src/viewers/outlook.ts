@@ -12,7 +12,7 @@ import { asItIs } from './exports.ts';
 import type { ViewedFile } from './file.ts';
 import { createHexView, type HexView } from './hex.ts';
 import { createMailViewer } from './mail.ts';
-import type { PaneViewer, ViewerExport, ViewerPlace, ViewMode } from './types.ts';
+import type { PaneViewer, ViewerExport, ViewerMemory, ViewerPlace, ViewMode } from './types.ts';
 
 const MB = 1024 * 1024;
 
@@ -43,11 +43,12 @@ export interface OutlookOptions {
   readonly paneHost?: HTMLElement;
   readonly open?: () => void;
   readonly place?: ViewerPlace;
+  readonly remember?: ViewerMemory;
 }
 
 export function createOutlookViewer(o: OutlookOptions): PaneViewer {
   const { shell, file, mail } = o;
-  const page = createMailViewer({ shell, file, text: () => mail.mime, paneHost: o.paneHost, open: o.open, outlook: mail.facts });
+  const page = createMailViewer({ shell, file, text: () => mail.mime, paneHost: o.paneHost, open: o.open, outlook: mail.facts, remember: o.remember });
   let hex: HexView | null = null;
   let mode: ViewMode = 'rendered';
   const ensureHex = (): HexView => (hex ??= createHexView(file, (offset, length) => shell.readRange(file.path, offset, length)));

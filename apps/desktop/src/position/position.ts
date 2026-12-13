@@ -10,7 +10,16 @@ import {
 import type { BlockList } from '../render/post.ts';
 
 /** What a reading position is read from: a scroller, or its offset and height as last seen. */
-export type ScrollerGeometry = Pick<HTMLElement, 'scrollTop' | 'clientHeight'>;
+export type ScrollerGeometry = Pick<HTMLElement, 'scrollTop' | 'clientHeight'> & Partial<Pick<HTMLElement, 'scrollHeight'>>;
+
+/**
+ * How far down its range the scroller is, 0 to 1; null when its height is not known or it does not scroll. The place of a
+ * page with no blocks (a text file shown as written is one box with no byte ranges in it), where only the scroll can say.
+ */
+export function scrollShare(scroller: ScrollerGeometry): number | null {
+  const range = (scroller.scrollHeight ?? 0) - scroller.clientHeight;
+  return range > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / range)) : null;
+}
 
 /**
  * A reading position that also keeps how far above its block the reading line sat. The line can fall in the margin
@@ -34,6 +43,7 @@ export function currentPosition(
   // A reader who has not scrolled is reading the top of the file, not whichever block crosses the line.
   if (scroller.scrollTop <= 0) return { path, byteOffset: 0, fraction: 0, mode };
   const scrolled = scroller.scrollTop - offset;
+  if (blocks.length === 0) return { path, byteOffset: 0, fraction: scrollShare(scroller) ?? 0, mode };
   const { byteOffset, fraction } = blockPositionAtScroll(blocks, scrolled, scroller.clientHeight);
   const position: HeldPosition = { path, byteOffset, fraction, mode };
   if (fraction > 0 || blocks.length === 0) return position;
@@ -50,6 +60,12 @@ export function restoreScrollToPosition(
   position: HeldPosition,
   offset = 0,
 ): void {
+  if (blocks.length === 0 && position.byteOffset === 0 && position.fraction > 0) {
+    // No block names a place on this page: the fraction is how far down the scroll range it was.
+    const range = (scroller.scrollHeight ?? 0) - scroller.clientHeight;
+    scroller.scrollTop = range > 0 ? position.fraction * range : 0;
+    return;
+  }
   const top = scrollTopForPosition(blocks, position.byteOffset, position.fraction, scroller.clientHeight) + offset;
   // The line sat `lead` px above the block, in the margin before it: it goes back there.
   scroller.scrollTop = top - (position.lead ?? 0);

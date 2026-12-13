@@ -50,6 +50,12 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `window.json` | window position, size and maximised state | Rust `window_state.rs` | before the window shows |
 | `decoded/<hash>.png` | decoded images (RAW previews, TIFF, EXR, HDR, QOI, JPEG XL, TGA), trimmed to 512 MB | Rust `file_scheme.rs` | when such an image is shown |
 
+`positions.json` keeps, for each path, a byte offset, a fraction, the mode and the time. The stored shape has not changed, and
+files written before still read. A page with no byte ranges to name (a text file shown as written, an HTML file, a mail message)
+keeps byte 0 and, as the fraction, how far down its scroll range the reader was; an HTML file and a message mark it with the
+stamp `scroll`, as a book marks its place with a stamp of its page, so a place kept for a text document of the same name is
+not taken for it.
+
 ## Timing
 
 `frame.json`, `notes.json`, `readings.json` and the looks are written 400 ms after a change;
