@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 16:30 PT. Week of 2026-12-11.
+Updated Dec 12, 17:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; merg...)
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
@@ -29,6 +29,7 @@ none
 
 ## Changelog
 **2026-12-12**
+- #955 docs(work): Look as a kit: the controls in the Drawer and the Side, the open document as the preview
 - #946 fix(source): a position that splits a CRLF moves before the CR
 - #951 fix(open): ask before an open lands over text typed while it was read
 - #953 fix(document): undo and redo put back exact bytes after stray bytes joined into a character
@@ -120,7 +121,6 @@ none
 ## Waiting for you
 - PR #961 fix(encoding): Compare and Export read a path's text and by...: waits for the owner: CODEOWNERS paths scripts/check.mjs
 - PR #960 docs(work): the Git kit, a design: what changed, a commit o...: labelled hold
-- PR #955 docs(work): Look as a kit: the controls in the Drawer and t...: labelled hold
 - PR #938 test(browser): hosted Windows budgets and Chromium for the...: waits for the owner: CODEOWNERS paths .github/workflows/browser-windows.yml
 - PR #911 feat(shell): browsed folders, the explorer's listing and th...: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
 - PR #892 feat(auto): a now run always starts: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
@@ -131,13 +131,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: in_progress, 15m ago
 - windows: ok, verify failed, 2d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 8h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 9h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 2m ago
 - automation this week: 18% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
