@@ -10,7 +10,7 @@ import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
 import { listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes } from '@marxy/core/src/viewer/archive-read.ts';
-import type { ArchiveEntryRef, ClipboardRep, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import { standInEnvelope, standInFontFacts, standInGlyph, standInMail, standInMediaFacts, standInOffice } from '../harness/native-stand-in.ts';
@@ -87,6 +87,19 @@ export type MemoryShell = Pick<
   plant(path: string, bytes: Uint8Array): void;
   /** Put a symbolic link at the file name `path` leading to `target`, which need not exist (harness; unrecorded). */
   symlink(path: string, target: string): void;
+  /** Mark `path` hidden as the system marks a name (Windows' hidden attribute, macOS's hidden flag) for `browseDir` (harness). */
+  hide(path: string): void;
+  /**
+   * Make `path` one the system will not describe or open (harness): `browseDir` of its folder lists it as no access,
+   * and `browseDir` or `readRest` of it rejects `permission`, as a folder of another account does.
+   */
+  deny(path: string): void;
+  /** As the desktop shell's `mark_browsed`; unrecorded, as `markOpened` is. Only a `scoped` shell keeps it. */
+  markBrowsed(dir: string): Promise<string>;
+  /** As the desktop shell's `browse_dir`. */
+  browseDir(dir: string): Promise<BrowseListing>;
+  /** As the desktop shell's `read_rest`: at most 2 MB from the start of a file. */
+  readRest(path: string, max: number): Promise<Uint8Array>;
   /** Runs at the start of every `writeFileNew`, before it looks at the name (harness): the place for a racing creator to `plant`. */
   beforeWriteNew(hook: ((path: string) => void) | null): void;
   lastTitle: string | null;
@@ -188,6 +201,10 @@ function notFound(path: string): Error & { code: 'not-found'; path: string } {
 /** The most the Rust shell's `read_head` returns. */
 const HEAD_CAP_BYTES = 256 * 1024;
 
+/** The most the Rust shell's `read_rest` returns, and the most entries its `browse_dir` keeps. */
+const REST_CAP_BYTES = 2 * 1024 * 1024;
+const BROWSE_CAP = 100_000;
+
 /** The most one pasteboard representation the Rust shell returns. */
 const PASTEBOARD_CAP = 16 * 1024 * 1024;
 
@@ -235,7 +252,12 @@ function asEntry(summary: TablesSummary): TablesSummary {
 
 const b64bytes = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-type Need = 'read' | 'list' | 'folder' | 'write' | 'create';
+type Need = 'read' | 'list' | 'folder' | 'write' | 'create' | 'rest';
+
+/** A refusal the desktop shell gives for `path`, with its code. */
+function refusal(code: 'invalid' | 'permission', message: string, path: string): Error & { code: typeof code; path: string } {
+  return Object.assign(new Error(message), { code, path });
+}
 
 function outside(path: string): Error & { code: 'outside'; path: string } {
   return Object.assign(new Error(`${path}: Marxy reads only the files you opened and the folders you chose`), { code: 'outside' as const, path });
@@ -245,13 +267,16 @@ function outside(path: string): Error & { code: 'outside'; path: string } {
  * The desktop shell's scope (src-tauri/src/scope.rs) over POSIX paths: the files the reader opened, the folders they
  * chose (roots, and folders scoped for a document), and Marxy's own (`/data`; the config folder is `/`, so only the files
  * directly in it, and its `looks/` and `themes/`). `served` is what `marxy-file://` answers: an opened file, or a file in a scoped
- * folder that is no dot name and not under a dot or denied folder there.
+ * folder that is no dot name and not under a dot or denied folder there. A folder the reader browsed in the explorer is
+ * flat: it is listed, it and what lies directly in it give their facts, and a file directly in it is read on rest; never
+ * read otherwise, never written, and never a file one folder down.
  */
 function createScope(fold: (path: string) => string, assetScopes: ReadonlySet<string>, isFolder: (path: string) => boolean) {
   const files = new Set<string>();
   const places = new Set<string>();
   /** Roots something besides the index chose: letting go of the index's hold leaves them. */
   const kept = new Set<string>();
+  const browsed = new Set<string>();
   const key = (path: string): string => fold(normalizePath(path).replace(/(.)\/$/, '$1'));
   const under = (path: string, dir: string): boolean => dir === '/' || path === dir || path.startsWith(`${dir}/`);
   const own = (p: string): boolean => under(p, '/data') || under(p, '/looks') || under(p, '/themes') || (p.lastIndexOf('/') === 0 && p !== '/' && !isFolder(p));
@@ -278,10 +303,15 @@ function createScope(fold: (path: string) => string, assetScopes: ReadonlySet<st
         case 'read':
           return inside(p) || (probe !== null && above(probe));
         case 'list':
-          return inside(p) || above(p) || (probe !== null && above(probe));
+          return inside(p) || above(p) || (probe !== null && above(probe)) || browsed.has(p) || (p !== '/' && browsed.has(parent(p)));
         case 'folder':
-          return inside(p) || [...files].some((f) => parent(f) === p);
+          return inside(p) || [...files].some((f) => parent(f) === p) || browsed.has(p);
+        case 'rest':
+          return inside(p) || (p !== '/' && browsed.has(parent(p)));
       }
+    },
+    browse(dir: string): void {
+      browsed.add(key(dir));
     },
     served(path: string): boolean {
       const p = key(path);
@@ -359,6 +389,9 @@ export function createMemoryShell(
   const links = new Map<string, string>();
   /** Symbolic links at file names: the name is taken whether or not the target exists. */
   const fileLinks = new Map<string, string>();
+  /** Names the system marks hidden, and paths it will not describe (`hide`, `deny`). */
+  const hiddenPaths = new Set<string>();
+  const denied = new Set<string>();
   let beforeNew: ((path: string) => void) | null = null;
   // APFS by default is case-insensitive and case-preserving: `Notes.md` and `notes.md` are one name.
   const fold = (path: string): string => (options.caseInsensitive ? path.toLowerCase() : path);
@@ -857,6 +890,78 @@ export function createMemoryShell(
     async allowAssetScope(dir) {
       record('allowAssetScope', [dir]);
       assetScopes.add(normalizePath(dir));
+    },
+    hide(path) {
+      hiddenPaths.add(normalizePath(path));
+    },
+    deny(path) {
+      denied.add(normalizePath(path));
+    },
+    async markBrowsed(dir) {
+      if (!dir.startsWith('/')) throw refusal('invalid', `${dir}: not a path on disk (every path the app reads is absolute)`, dir);
+      const at = normalizePath(dir).replace(/(.)\/$/, '$1');
+      if (at.split('/').includes('..')) throw outside(dir);
+      if (store.has(at)) throw refusal('invalid', `${dir}: not a folder`, dir);
+      if (at !== '/' && !(await shell.exists(at))) throw notFound(dir);
+      scope?.browse(at);
+      return at;
+    },
+    async browseDir(dir) {
+      record('browseDir', [dir]);
+      guard(dir, 'folder');
+      const root = normalizePath(dir).replace(/(.)\/$/, '$1');
+      if (denied.has(root)) throw refusal('permission', `${dir}: no access`, dir);
+      if (store.has(root)) throw refusal('invalid', `${dir}: not a folder`, dir);
+      if (root !== '/' && !(await shell.exists(root))) throw notFound(dir);
+      const prefix = root === '/' ? '/' : `${root}/`;
+      const kids = new Map<string, BrowseEntry>();
+      const add = (name: string, isDir: boolean, size: number): void => {
+        const path = `${prefix}${name}`;
+        const dot = name.startsWith('.');
+        if (denied.has(path)) {
+          kids.set(name, { path, name, isDir: false, size: 0, mtimeMs: 0, ...(dot ? { hidden: true } : {}), noAccess: true });
+          return;
+        }
+        const hidden = dot || hiddenPaths.has(path);
+        const leftOut = !isDir ? undefined : isDeniedName(name) ? 'denied' as const : dot ? 'dot' as const : undefined;
+        kids.set(name, { path, name, isDir, size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}) });
+      };
+      for (const path of store.keys()) {
+        if (!path.startsWith(prefix) || path === root) continue;
+        const rest = path.slice(prefix.length);
+        const slash = rest.indexOf('/');
+        const name = slash === -1 ? rest : rest.slice(0, slash);
+        if (!name) continue;
+        if (slash !== -1) { if (!kids.get(name)?.isDir && !kids.get(name)?.noAccess) add(name, true, 0); continue; }
+        if (!kids.has(name)) add(name, false, sizeOf(path, store.get(path)));
+      }
+      // Links, as the desktop lists them: flagged, with where they lead and what is there.
+      const leads = (target: string): 'file' | 'folder' | 'nowhere' => (store.has(target) ? 'file' : [...store.keys()].some((k) => k.startsWith(`${target}/`)) ? 'folder' : 'nowhere');
+      for (const [from, to] of [...links, ...fileLinks]) {
+        if (from.slice(0, from.lastIndexOf('/')) !== (root === '/' ? '' : root)) continue;
+        const name = from.slice(from.lastIndexOf('/') + 1);
+        const at = leads(to);
+        const size = at === 'file' ? sizeOf(to, store.get(to)) : 0;
+        const hidden = name.startsWith('.') || hiddenPaths.has(from);
+        kids.set(name, { path: from, name, isDir: at === 'folder', size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), link: { to, leads: at } });
+      }
+      const all = [...kids.values()];
+      const entries = all.slice(0, BROWSE_CAP).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      return { entries, total: all.length };
+    },
+    async readRest(path, max) {
+      record('readRest', [path, max]);
+      if (path.split('/').includes('..')) throw outside(path);
+      // A link is judged where it leads, as the desktop judges the canonical path.
+      const at = fileLinks.get(path) ?? path;
+      guard(path, 'rest');
+      if (at !== path) guard(at, 'rest');
+      if (denied.has(at)) throw refusal('permission', `${path}: no access`, path);
+      if (!store.has(at)) {
+        if (await shell.exists(at)) throw refusal('invalid', `${path}: not a regular file`, path);
+        throw notFound(path);
+      }
+      return rangeOf(at, 0, Math.max(0, Math.min(max, REST_CAP_BYTES)));
     },
     async markOpened(path, as) {
       if ((as === 'root' || as === 'indexRoot') && (normalizePath(path) === '/' || !(await shell.exists(path)))) throw outside(path);

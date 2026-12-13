@@ -182,6 +182,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `read_head` | the first bytes of a regular file, up to 256 KB | `commands/fs.rs` |
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
+| `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count); the first bytes of a file directly in it, up to 2 MB | `commands/browse.rs`, `scope.rs` |
 | `image_size`, `image_facts` | image dimensions from the header; size, orientation, colour, EXIF, GPS | `commands/fs.rs`, `facts/` |
 | `allow_asset_scope` | adds a folder to the opened set (below) | `commands/fs.rs` |
 | `mark_opened` | records a file the reader opened, or a folder chosen for the index (`root`) | `scope.rs` |
@@ -225,12 +226,12 @@ command needs (below), and `scope/served.rs` judges it for what a document may l
 of a file the page shows, further down). Every handle opened after either judgement is judged again in one place,
 `scope.rs`, and must be open on the very path that was judged. No command judges a path or a handle any other way.
 
-The path commands answer only for what the reader opened or chose, and for Marxy's own folders. The set has five
+The path commands answer only for what the reader opened or chose, and for Marxy's own folders. The set has six
 parts, each canonical and as spelled: **files** the reader opened, **folders** scoped for a document
 (`allow_asset_scope`: its folder, an image root, a theme), **roots** chosen for the index (`mark_opened` with `root`:
 the open document's repository or folder, a collection's folder, a recent folder, a theme folder; never a drive's or a
-share's root), **picked folders** (a folder chosen in the picker) and **Marxy's folders** (data and config, recorded at
-startup). Reading a file, its head or its folder never adds anything: the index reads heads of files under a root, and
+share's root), **picked folders** (a folder chosen in the picker), **browsed folders** (a folder the reader went into in
+the explorer, `mark_browsed`; below) and **Marxy's folders** (data and config, recorded at startup). Reading a file, its head or its folder never adds anything: the index reads heads of files under a root, and
 they stay out of `files`, so `marxy-file://` never serves a file because it was indexed. What adds a file:
 `mark_opened` (the page calls it before every open, for each column and tab of the restored layout, for Compare's other
 file, for a file changed from the Line and for a new file the tray writes), the launch arguments, a second launch, a
@@ -269,14 +270,16 @@ Paths compare with one separator, without the `\\?\` prefix, and in one case on 
 | `read_file`, `read_head`, `image_size` | **Read**: a file opened, or inside a folder, root, picked folder or Marxy's folder (dot files too); plus `<dir>/.git` and `<dir>/.git/HEAD` for the nearest repository above an opened file or a place, so the index can find it |
 | `detect_files` | Read; a path outside answers null |
 | `search_content` | each root Read, and each file held for Read before it is opened (a root admitted only as a repository probe lends nothing below it); a file must also lie under a kept root, below no denied folder and through no link, and is opened without blocking and judged by its handle; files under no kept root are skipped |
-| `real_path`, `stat_file` | **List**: Read, or any folder above an opened file or a place (the breadcrumbs) |
-| `read_dir`, a flat `watch_root` | **Folder**: inside a place, or the folder of a file opened (its neighbours); a folder above is not listed |
+| `real_path`, `stat_file` | **List**: Read, or any folder above an opened file or a place (the breadcrumbs), or a browsed folder and what lies directly in it |
+| `read_dir`, `browse_dir`, a flat `watch_root` | **Folder**: inside a place, the folder of a file opened (its neighbours), or a browsed folder; a folder above is not listed. A folder held only as browsed is never watched on a network volume |
+| `read_rest` | **Rest**: Read, or a file directly in a browsed folder; a link is judged where it leads |
 | a tree `watch_root` | Read |
 | `write_file_atomic` | **Write**: a file opened (a Save as name included), or inside a picked folder or Marxy's folder |
 | `write_file_new` | **Create**: Write, or a new name beside a file opened (Fork); the name is judged, not a link at it |
 | `note_recent` | Read; otherwise not recorded |
 | `image_facts`, `list_archive`, `read_archive_*`, `tables_*`, `font_*`, `media_*`, `open_with_system`, `reveal_in_editor`, `run_command`'s folder, `marxy-file://` | the **served** set: files opened, and what is under a scoped folder that is no dot name and not under a dot or denied folder there (roots, picked folders and Marxy's folders are not served) |
 | `allow_asset_scope`, `mark_opened` | add to the set; a drive or share root (and for `allow_asset_scope` the home folder or above) is refused |
+| `mark_browsed` | adds a browsed folder; a relative path, a file and a share named by its server (`\\server\share`, refused by its spelling before any lookup) are refused; a drive's or a volume's root is accepted |
 | `open_dialog`, `save_dialog`, `args`, `take_pending_opens` | record what they return (a picked folder as a picked folder) |
 
 Tauri's own asset protocol is off; `allow_asset_scope` is the app's command for `marxy-file://`.
@@ -284,6 +287,33 @@ Tauri's own asset protocol is off; `allow_asset_scope` is the app's command for 
 `mark_opened`, `allow_asset_scope` and the roots they record trust the page's own code: the page decides what the
 reader opened and chose. The scope stops content in a document (a link, an image path, a name in a file) from making
 the shell read or write elsewhere; it does not stop a compromised page, which can call `mark_opened` itself.
+
+#### Browsed folders (`mark_browsed`, `commands/browse.rs`)
+
+The explorer goes anywhere on the disk, so it cannot work from places alone. A folder the reader goes into is marked
+browsed, and the rule for it is flat: the folder is listed (`Folder`), it and each entry directly in it answer for their
+facts (`List`), and a file directly in it is read on rest (`Rest`, by `read_rest` only). Nothing more: no file one folder
+down (going into that folder is a browse of its own), no `read_file`, `read_head` or reader, no search and no tree
+watch (they ask `Read`, which a browsed folder does not give), nothing served to a document, and never a write. A drive's
+or a volume's root may be browsed, which lists `C:\` or `/` and reads the files directly in it, never one below. Why this is
+safe enough, measured by the threat the scope is there for:
+
+- **A document cannot browse a folder by itself.** The page marks a folder only for a gesture of the reader's: a key or a
+  click in the explorer, a crumb, a place, a restored tab. A link in a document opens a file, as before, and what a
+  document loads is judged by the served set, which a browsed folder is no part of.
+- **Names and the first bytes, never further.** A listing gives names and facts; the read on rest gives at most 2 MB of a
+  file the reader is resting on, in a folder the reader went into. A link in the folder is judged where it leads, so one
+  that leads out of the folder is refused, and a link to a share's name is never looked up, even to say what is there.
+- **Nothing is kept.** The browsed folders live in memory; after a restart the page marks again the folders its restored
+  tabs show, never from history.
+- **Nothing leaves the machine**, and a browsed folder on a network volume is never watched (a watch polls it).
+- **A compromised page** could browse any folder. It can already open any file, so this adds nothing of a new kind.
+
+`browse_dir` lists what `read_dir` leaves out on purpose (that listing serves places, search and the index): links and
+junctions (with where they lead, and whether a file, a folder or nothing is there), hidden names (a dot name, Windows'
+hidden or system attribute, macOS's hidden flag), the folders search leaves out (with why: a denied name or a dot
+folder) and an entry the system will not describe (no access). A folder the system will not open is the error
+`permission`. It keeps the first 100,000 entries and counts them all.
 
 ### Content search (`commands/search.rs`)
 
@@ -310,7 +340,8 @@ all (the sizes of the files in order, so a file a thread read ahead of the point
 
 `read_file` follows symlinks, refuses anything that is not a regular file or is over 256 MB, and
 refuses a file that grew during the read rather than cutting it. `read_head` refuses symlinks, FIFOs,
-devices and folders. Neither adds the file to the scope. Nothing is decoded on read; text decoding is a separate
+devices and folders. `read_rest` reads at most 2 MB from the start of a regular file, following a link only to a file
+the scope holds for `Rest`, and judges the handle it opened. None of them adds the file to the scope. Nothing is decoded on read; text decoding is a separate
 request (`decode_text`).
 
 ### Writing (`src/atomic_write.rs`)

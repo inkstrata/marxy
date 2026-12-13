@@ -127,7 +127,7 @@ function handlerCommandNames(mainText) {
   const names = [];
   for (const part of block.split(',')) {
     const token = part.trim().replace(/\s+/g, ' ');
-    const scoped = /(?:commands::(?:fs|image|os|search|chars|run|archive|tables|font|media|recent)|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
+    const scoped = /(?:commands::(?:fs|image|os|search|chars|run|archive|tables|font|media|recent|browse)|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
     if (scoped) names.push(scoped[1]);
     else if (/^[a-z][a-z0-9_]*$/.test(token)) names.push(token);
   }
@@ -165,7 +165,7 @@ test('build.rs declares an app manifest of exactly the commands in generate_hand
   const main = readFileSync(join(srcTauri, 'src', 'main.rs'), 'utf8');
   assert.match(build, /AppManifest::new\(\)\.commands\(COMMANDS\)/);
   const declared = manifestCommandNames(build);
-  assert.equal(declared.length, 57);
+  assert.equal(declared.length, 60);
   assert.deepEqual([...declared].sort(), [...handlerCommandNames(main)].sort());
 });
 
@@ -182,6 +182,15 @@ test('the one capability is the main window\'s: listen, unlisten and each app co
     ...commands.map((c) => `allow-${c.replaceAll('_', '-')}`),
   ]);
   assert.ok(!cap.permissions.some((p) => /^(dialog|clipboard-manager|fs|shell|opener):|^core:default$/.test(p)));
+});
+
+test('the explorer\'s three commands are granted, and only the shell and the kit context\'s files reach them', () => {
+  const commands = manifestCommandNames(readFileSync(join(srcTauri, 'build.rs'), 'utf8'));
+  for (const c of ['mark_browsed', 'browse_dir', 'read_rest']) assert.ok(commands.includes(c), c);
+  // A browsed folder reaches past the places: the page reaches it through the kit context's `files`, never on its own.
+  const page = files.filter((f) => f.rel.startsWith(join('apps', 'desktop', 'src') + sep) && !f.rel.startsWith(shellDir + sep) && !/\.test\.[mt]s$/.test(f.rel));
+  const callers = page.filter((f) => /\.(markBrowsed|browseDir|readRest)\b/.test(f.text)).map((f) => f.rel);
+  assert.deepEqual(callers, [join('apps', 'desktop', 'src', 'kits', 'context.ts')]);
 });
 
 test('no page code reaches a plugin: the dialogs and the clipboard go through the app\'s own commands', () => {

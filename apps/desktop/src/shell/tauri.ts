@@ -15,7 +15,7 @@ import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { readOutlookFrame, type OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
-import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, ContentSearchResult, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, ContentSearchResult, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import { clipboard } from './clipboard.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import type { CommandRun } from '../app-types.ts';
@@ -297,6 +297,9 @@ export const shell: Pick<
   | 'clipboardWriteItem'
   | 'configPaths'
   | 'readDir'
+  | 'markBrowsed'
+  | 'browseDir'
+  | 'readRest'
   | 'realPath'
   | 'setTitle'
   | 'setFullscreen'
@@ -531,6 +534,38 @@ export const shell: Pick<
     onDiskOnly(path);
     try {
       return new Uint8Array(await invoke<ArrayBuffer>('read_head', { path, maxBytes }));
+    } catch (err) {
+      const error = shellErrorFromInvoke(err) as ReturnType<typeof shellErrorFromInvoke> & { path?: string };
+      error.path = path;
+      throw error;
+    }
+  },
+  // src-tauri/src/commands/browse.rs: the explorer's folder, its listing and the read on rest.
+  markBrowsed: async (dir) => {
+    onDiskOnly(dir);
+    try {
+      return normalizePath(await invoke<string>('mark_browsed', { dir }));
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
+  browseDir: async (dir) => {
+    onDiskOnly(dir);
+    try {
+      const listed = await invoke<BrowseListing>('browse_dir', { dir });
+      // The page spells paths with `/`, as `readDir`'s callers do.
+      return {
+        total: listed.total,
+        entries: listed.entries.map((e) => ({ ...e, path: normalizePath(e.path), ...(e.link ? { link: { ...e.link, to: normalizePath(e.link.to) } } : {}) })),
+      };
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
+  readRest: async (path, max) => {
+    onDiskOnly(path);
+    try {
+      return new Uint8Array(await invoke<ArrayBuffer>('read_rest', { path, max }));
     } catch (err) {
       const error = shellErrorFromInvoke(err) as ReturnType<typeof shellErrorFromInvoke> & { path?: string };
       error.path = path;

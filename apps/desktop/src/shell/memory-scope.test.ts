@@ -60,3 +60,59 @@ test('a Save as name is the reader\'s to write before any file is there', async 
   assert.equal(await code(shell.writeFileAtomic('/out/new.md', enc('x'))), 'ok');
   assert.equal(await code(shell.readFile('/out/secret.md')), 'outside');
 });
+
+test('a browsed folder is listed and a file directly in it read on rest; never read otherwise, written, or a file below', async () => {
+  const shell = createMemoryShell(tree(), { scoped: true });
+  assert.equal(await code(shell.browseDir('/r')), 'outside', 'nothing is browsed until the reader goes in');
+  assert.equal(await shell.markBrowsed('/r/'), '/r');
+  assert.deepEqual((await shell.browseDir('/r')).entries.map((e) => e.name), ['.env', '.git', 'docs']);
+  assert.equal(await code(shell.readDir('/r')), 'ok');
+  assert.deepEqual(await shell.readRest('/r/.env', 3), enc('KEY'));
+  assert.equal(await code(shell.stat('/r/docs')), 'ok');
+  assert.equal(await code(shell.readFile('/r/.env')), 'outside');
+  assert.equal(await code(shell.readHead('/r/.env', 3)), 'outside');
+  assert.equal(await code(shell.writeFileAtomic('/r/.env', enc('x'))), 'outside');
+  assert.equal(await code(shell.writeFileNew('/r/new.md', enc('x'))), 'outside');
+  assert.equal(await code(shell.readRest('/r/docs/a.md', 3)), 'outside', 'one folder down');
+  assert.equal(await code(shell.browseDir('/r/docs')), 'outside');
+  assert.equal(await code(shell.stat('/r/docs/a.md')), 'outside');
+  assert.equal(await code(shell.readRange('/r/.env', 0, 2)), 'refused', 'what a document loads is not served from it');
+  assert.equal(await code(shell.readRest('/r/docs', 3)), 'invalid', 'a folder is no file');
+});
+
+test('the root is browsable, a relative path, a file and a missing folder are not', async () => {
+  const shell = createMemoryShell(tree(), { scoped: true });
+  assert.equal(await shell.markBrowsed('/'), '/');
+  assert.deepEqual((await shell.browseDir('/')).entries.map((e) => e.name), ['data', 'out', 'r']);
+  assert.equal(await code(shell.readRest('/r/docs/a.md', 3)), 'outside', 'flat: nothing deep under the root');
+  assert.equal(await code(shell.markOpened('/', 'root')), 'outside', 'and never a place');
+  assert.equal(await code(shell.markBrowsed('r')), 'invalid');
+  assert.equal(await code(shell.markBrowsed('/r/.env')), 'invalid');
+  assert.equal(await code(shell.markBrowsed('/nowhere')), 'not-found');
+});
+
+test('a listing flags hidden names, links with where they lead, folders search leaves out and an entry with no access', async () => {
+  const shell = createMemoryShell({ ...tree(), '/r/node_modules/x.js': enc('x'), '/r/AppData/a': enc('a'), '/r/locked/s': enc('s'), '/r/.cache/c': enc('c') }, { scoped: true });
+  shell.hide('/r/AppData');
+  shell.deny('/r/locked');
+  shell.link('/r/up', '/out');
+  shell.symlink('/r/secret.md', '/out/secret.md');
+  shell.symlink('/r/gone.md', '/nowhere.md');
+  await shell.markBrowsed('/r');
+  const listed = await shell.browseDir('/r');
+  const at = (name: string) => listed.entries.find((e) => e.name === name)!;
+  assert.equal(at('.env').hidden, true);
+  assert.deepEqual([at('.git').leftOut, at('.git').hidden], ['denied', true]);
+  assert.equal(at('.cache').leftOut, 'dot');
+  assert.equal(at('node_modules').leftOut, 'denied');
+  assert.equal(at('AppData').hidden, true);
+  assert.equal(at('docs').hidden, undefined);
+  assert.equal(at('locked').noAccess, true);
+  assert.deepEqual([at('up').link, at('up').isDir], [{ to: '/out', leads: 'folder' }, true]);
+  assert.deepEqual(at('secret.md').link, { to: '/out/secret.md', leads: 'file' });
+  assert.deepEqual(at('gone.md').link, { to: '/nowhere.md', leads: 'nowhere' });
+  assert.equal(listed.total, listed.entries.length);
+  assert.equal(await code(shell.readRest('/r/secret.md', 3)), 'outside', 'a link is judged where it leads');
+  await shell.markBrowsed('/r/locked');
+  assert.equal(await code(shell.browseDir('/r/locked')), 'permission');
+});

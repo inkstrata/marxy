@@ -48,6 +48,8 @@ fn old_judge(path: &Path, k: &OldKeys, need: Need) -> Judged {
         Need::Folder => inside || k.files.iter().any(|f| f.parent() == Some(path)),
         Need::Write => writable,
         Need::Create => writable || beside(),
+        // These sets browse no folder, so a read on rest holds what a read holds, with no repository probe.
+        Need::Rest => inside,
     };
     if held {
         return Judged::Held;
@@ -58,12 +60,13 @@ fn old_judge(path: &Path, k: &OldKeys, need: Need) -> Judged {
     }
 }
 
-const NEEDS: [Need; 5] = [
+const NEEDS: [Need; 6] = [
     Need::Read,
     Need::List,
     Need::Folder,
     Need::Write,
     Need::Create,
+    Need::Rest,
 ];
 
 struct Rng(u64);

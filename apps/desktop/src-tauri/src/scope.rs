@@ -4,13 +4,15 @@
 //! shows). Every handle opened after a judgement is judged again here (`handle_on`), whichever rule admitted it.
 //!
 //! The path commands: `read_file`, `read_head`, `read_dir`, `stat_file`, `real_path`, `image_size`, `detect_files`,
-//! `search_content`, the watches and the two writes. A path is in scope when it is a file the reader opened, or lies in
+//! `search_content`, the watches, the two writes and the explorer's `browse_dir` and `read_rest`. A path is in scope when it is a file the reader opened, or lies in
 //! a place the reader chose (a folder scoped for a document, an index root, a collection's folder, a folder picked in
 //! the picker), or in Marxy's own data and config folders. Reading a file never puts it in scope: only `mark_opened`,
 //! the launch arguments, a second launch, a drop and the pickers do, so what the index reads stays the index's and
 //! `marxy-file://` never serves a file because it was indexed. Writing is narrower than reading: a file the reader
 //! opened or named, a folder they picked, Marxy's own folders, and a new name beside an opened file; an index root, a
-//! theme folder or a folder scoped for a document is read-only.
+//! theme folder or a folder scoped for a document is read-only. A folder the reader browsed in the explorer (`browse`) is
+//! flat and narrower still: it is listed, it and what lies directly in it give their facts, and a file directly in it is
+//! read on rest (`Need::Rest`); nothing below it, nothing read whole, nothing written.
 //!
 //! Judged as the served rule judges: by spelling first, so a path outside never reaches the disk (a share's name would
 //! be looked up with the reader's credentials); then canonical, so a `..`, a symlink or a junction that leads out is
@@ -45,15 +47,20 @@ pub enum Need {
     /// nearer, so the index can find the root of a document before that root is chosen.
     Read,
     /// One entry's metadata (`stat_file`, `real_path`): what `Read` holds, plus every folder above a held file or place
-    /// (the breadcrumbs).
+    /// (the breadcrumbs), and a browsed folder and what lies directly in it.
     List,
-    /// A folder's listing (`read_dir`, a flat watch): inside a place, or the folder of a file the reader opened.
+    /// A folder's listing (`read_dir`, `browse_dir`, a flat watch): inside a place, the folder of a file the reader
+    /// opened, or a folder they browsed.
     Folder,
     /// Replace a file: one the reader opened or chose a name for, or one inside a folder they picked or Marxy's own.
     Write,
     /// Make a file that is not there: as `Write`, or a new name beside a file the reader opened (Fork). The name is
     /// judged, never what a link at it leads to.
     Create,
+    /// The first bytes of a file for the explorer's read on rest (`read_rest`): what `Read` holds, plus a file directly in
+    /// a folder the reader browsed. Only that command asks it, so a browsed folder never feeds the readers, search, a tree
+    /// watch or a write.
+    Rest,
 }
 
 /// Where the reader may read: every place.
@@ -94,6 +101,9 @@ pub(crate) struct KeyIndex {
     read: HashSet<PathBuf>,
     above_read: HashSet<PathBuf>,
     write: HashSet<PathBuf>,
+    /// Folders the reader browsed in the explorer (`mark_browsed`): flat, so only the folder itself and what lies
+    /// directly in it, never below.
+    browsed: HashSet<PathBuf>,
 }
 
 /// Every ancestor of `key`, itself included, into `into`. It stops at the first one already there: its own ancestors
@@ -147,6 +157,20 @@ impl KeyIndex {
         probe();
         self.above_files.contains(dir) || self.above_read.contains(dir)
     }
+
+    fn add_browsed(&mut self, key: PathBuf) {
+        self.browsed.insert(key);
+    }
+
+    fn is_browsed(&self, dir: &Path) -> bool {
+        probe();
+        self.browsed.contains(dir)
+    }
+
+    /// Whether `path` lies directly in a browsed folder: one level, never two.
+    fn in_browsed(&self, path: &Path) -> bool {
+        path.parent().is_some_and(|dir| self.is_browsed(dir))
+    }
 }
 
 #[cfg(test)]
@@ -171,15 +195,25 @@ enum Judged {
 }
 
 fn judge(path: &Path, k: &KeyIndex, need: Need) -> Judged {
+    judge_with(path, k, need, true)
+}
+
+/// `judge`, with or without the folders the reader browsed. A browsed folder is listed (`Folder`), it and what lies
+/// directly in it answer for their facts (`List`), and a file directly in it is read on rest (`Rest`); nothing else, and
+/// never a write.
+fn judge_with(path: &Path, k: &KeyIndex, need: Need, browse: bool) -> Judged {
     let is_file = k.has_file(path);
     let inside = is_file || under(&k.read, path);
     let beside = || path.parent().is_some_and(|dir| k.has_parent(dir));
     let held = match need {
         Need::Read => inside,
-        Need::List => inside || k.above(path),
-        Need::Folder => inside || k.has_parent(path),
+        Need::List => {
+            inside || k.above(path) || (browse && (k.is_browsed(path) || k.in_browsed(path)))
+        }
+        Need::Folder => inside || k.has_parent(path) || (browse && k.is_browsed(path)),
         Need::Write => is_file || under(&k.write, path),
         Need::Create => is_file || under(&k.write, path) || beside(),
+        Need::Rest => inside || (browse && k.in_browsed(path)),
     };
     if held {
         return Judged::Held;
@@ -235,6 +269,29 @@ impl OpenedSet {
 
     fn holds_canonical(&self, canonical: &Path, need: Need) -> bool {
         self.judge_canonical(canonical, need) == Judged::Held
+    }
+
+    /// A folder the reader browsed, as they named it and canonical: judged by both, as a place is.
+    pub(crate) fn add_browsed(&mut self, raw: &Path, canonical: &Path) {
+        let plain_canonical = plain(canonical);
+        for key in [spelling(raw), spelling(&plain_canonical)]
+            .into_iter()
+            .flatten()
+        {
+            self.spelled.add_browsed(key);
+        }
+        if let Some(key) = spelling(&plain_canonical) {
+            self.canonical.add_browsed(key);
+        }
+    }
+
+    /// Whether `canonical` is held for `need` only because a folder was browsed.
+    fn browsed_only_canonical(&self, canonical: &Path, need: Need) -> bool {
+        let Some(key) = spelling(&plain(canonical)) else {
+            return false;
+        };
+        judge_with(&key, &self.canonical, need, true) == Judged::Held
+            && judge_with(&key, &self.canonical, need, false) != Judged::Held
     }
 
     /// The canonical folders a probe may climb from: each held file's folder and each place.
@@ -301,7 +358,7 @@ fn resolved(raw: &Path, need: Need) -> Result<PathBuf, Refusal> {
         Ok(canonical(parent)?.join(name))
     };
     match need {
-        Need::Read | Need::List | Need::Folder => canonical(raw),
+        Need::Read | Need::List | Need::Folder | Need::Rest => canonical(raw),
         Need::Create => beside(),
         Need::Write => match canonical(raw) {
             Err(Refusal::NotFound) => beside(),
@@ -362,6 +419,50 @@ pub fn admit(raw: &str, need: Need) -> Result<PathBuf, ShellError> {
 /// has already made sure what it opens is that very path, as content search does; a repository probe is not held.
 pub fn holds(set: &RwLock<OpenedSet>, canonical: &Path, need: Need) -> bool {
     held(set, |s| s.holds_canonical(canonical, need))
+}
+
+/// Whether `canonical` (a path `check` admitted) is held for `need` only because the reader browsed a folder: the flat
+/// watch asks it, since a browsed folder on a network volume is never watched.
+pub fn browsed_only(set: &RwLock<OpenedSet>, canonical: &Path, need: Need) -> bool {
+    held(set, |s| s.browsed_only_canonical(canonical, need))
+}
+
+/// Records a folder the reader went to in the explorer, for its listing, its entries' facts and the read on rest of a
+/// file directly in it (`Need::Rest`). Flat, so going into `C:\` reaches no file below its own. A relative path is refused
+/// and so is a share named by its server (`\\server\share`), refused by its spelling before any disk is asked, since
+/// looking a share's name up answers with the reader's credentials; a drive's or a volume's root is browsable, though it may
+/// never be a place. Kept in memory only: the page marks again what its restored tabs show.
+pub fn browse(set: &RwLock<OpenedSet>, raw: &str) -> Result<PathBuf, ShellError> {
+    crate::commands::fs::absolute(raw)?;
+    let path = Path::new(raw);
+    if spelling(path).is_none() || names_a_share(path) {
+        return Err(ShellError::outside(raw));
+    }
+    let c = match canonical(path) {
+        Ok(c) => c,
+        Err(Refusal::NotFound) => {
+            return Err(ShellError::not_found(raw, format!("{raw}: no such folder")))
+        }
+        Err(Refusal::Io(e)) => return Err(ShellError::io(raw, e)),
+        Err(Refusal::Outside) => return Err(ShellError::outside(raw)),
+    };
+    if !c.is_dir() {
+        return Err(ShellError::invalid(raw, format!("{raw}: not a folder")));
+    }
+    if let Ok(mut set) = set.write() {
+        set.add_browsed(path, &c);
+    }
+    Ok(c)
+}
+
+/// Whether `path` is spelled through a network share's name (`\\server\share\...`, long form too). A mapped drive letter is
+/// a volume of this computer, as the reader named it.
+pub(crate) fn names_a_share(path: &Path) -> bool {
+    use std::path::{Component, Prefix};
+    matches!(
+        path.components().next(),
+        Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
+    )
 }
 
 /// Where `file`, opened from the canonical path `path`, is open, asked of the handle: on Windows the handle names its
@@ -685,3 +786,7 @@ mod tests;
 #[cfg(test)]
 #[path = "scope_keys_tests.rs"]
 mod key_tests;
+
+#[cfg(test)]
+#[path = "scope_browse_tests.rs"]
+mod browse_tests;

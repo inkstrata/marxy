@@ -12,6 +12,36 @@ export interface FileStat {
   readonly createdMs?: number;
 }
 
+/** Where a link in a folder's listing leads, as the link itself says, and what is there. */
+export interface BrowseLink {
+  readonly to: string;
+  /** `share`: a network share's name, never looked up (the lookup would answer with the reader's credentials). */
+  readonly leads: 'file' | 'folder' | 'nowhere' | 'share';
+}
+
+/** One entry of the explorer's listing (`browseDir`): nothing is read from the file to fill it. */
+export interface BrowseEntry {
+  readonly path: string;
+  readonly name: string;
+  /** A folder, or a link that leads to one. */
+  readonly isDir: boolean;
+  readonly size: number;
+  readonly mtimeMs: number;
+  /** A dot name, or one the system marks hidden (Windows' hidden or system attribute, macOS's hidden flag). */
+  readonly hidden?: boolean;
+  readonly link?: BrowseLink;
+  /** Why search leaves this folder out: a folder of tools and builds (`node_modules`), or a dot folder. */
+  readonly leftOut?: 'denied' | 'dot';
+  /** Listed by its folder, but the system would not say what it is. */
+  readonly noAccess?: boolean;
+}
+
+/** A folder's entries for the explorer: at most 100,000, in path order, and `total`, the count of every one. */
+export interface BrowseListing {
+  readonly entries: readonly BrowseEntry[];
+  readonly total: number;
+}
+
 /** The camera's own notes in an image's EXIF, as the shell reads them; each is absent when the file does not say it. */
 export interface ImageExif {
   readonly camera?: string;
@@ -498,6 +528,28 @@ export interface Shell {
   /** List one directory level with the deny list applied in the shell. */
   readDir(dir: string): Promise<readonly FileStat[]>;
   /**
+   * The reader went into `dir` in the explorer: from now on it is listed (`browseDir`, `readDir`, a folder watch, never on
+   * a network volume), it and what lies directly in it give their facts (`stat`, `realPath`), and a file directly in it is
+   * read on rest (`readRest`). Never more: no file one folder down, no `readFile`, no write. Kept in memory only, so the page
+   * marks again what its restored tabs show. Resolves to the folder's canonical path; rejects `invalid` for a relative
+   * path or a file, `not-found`, and `outside` for a share named by its server (`\\server\share`). A drive's root is
+   * browsable, though it may never be a place.
+   */
+  markBrowsed(dir: string): Promise<string>;
+  /**
+   * A folder's entries for the explorer, where `readDir` leaves some out: links (flagged, with where they lead), hidden
+   * names, the folders search leaves out (with why) and entries the system will not describe (`noAccess`). At most
+   * 100,000 entries, with the count of all. A folder browsed, a place, or an opened file's folder; a folder the system will
+   * not open rejects `permission`.
+   */
+  browseDir(dir: string): Promise<BrowseListing>;
+  /**
+   * At most `max` bytes (capped by the shell at 2 MB) from the start of a regular file directly in a browsed folder, or
+   * of one held for reading otherwise: what the explorer reads while the cursor rests. A link is judged where it leads.
+   * It does not arm the stale-write guard and puts nothing in scope.
+   */
+  readRest(path: string, max: number): Promise<Uint8Array>;
+  /**
    * The path with every symlink and `.`/`..` segment resolved by the OS: the spelling `readDir` and `watch`
    * report. Reads only metadata of the path and its ancestors; rejects `not-found` for a path that does not exist.
    */
@@ -565,6 +617,9 @@ function stubShellImpl(): Shell {
     mark: async () => {},
     quit: async () => {},
     readDir: async () => [],
+    markBrowsed: async (dir) => dir,
+    browseDir: async () => ({ entries: [], total: 0 }),
+    readRest: async () => new Uint8Array(),
     realPath: async (path) => path,
     setTitle: async () => {},
     setFullscreen: async () => {},

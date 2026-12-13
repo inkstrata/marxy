@@ -1,4 +1,4 @@
-// The kit context is all a kit gets: its eight members and nothing that leads back to the app handle, for a page and for a
+// The kit context is all a kit gets: its nine members and nothing that leads back to the app handle, for a page and for a
 // kit's panel alike. The type-level half is checked by `tsc` (the `@ts-expect-error` lines fail it if they stop erring).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
-import { inPlace, KIT_CONTEXT_KEYS, kitContextOf, type KitContext } from './context.ts';
+import { inPlace, KIT_CONTEXT_KEYS, KIT_FILES_KEYS, kitContextOf, type KitContext } from './context.ts';
 
 const PANEL_KEYS = ['pane', 'st', 'redraw', 'light', 'rev', 'cursorTo'];
 
@@ -46,11 +46,13 @@ function reachable(root: object, depth = 3): unknown[] {
   return out;
 }
 
-test('the kit context has its eight members, is frozen, and holds nothing that is the app handle', () => {
+test('the kit context has its nine members, is frozen, and holds nothing that is the app handle', () => {
   const { handle } = fakeHandle();
   const kit = kitContextOf(handle);
   assert.deepEqual(Object.keys(kit).sort(), [...KIT_CONTEXT_KEYS].sort());
   assert.ok(Object.isFrozen(kit));
+  assert.deepEqual(Object.keys(kit.files).sort(), [...KIT_FILES_KEYS].sort(), 'the explorer’s calls, and no others');
+  assert.ok(Object.isFrozen(kit.files));
   assert.ok(!reachable(kit).includes(handle), 'the handle is not reachable from the context');
 });
 
@@ -129,6 +131,33 @@ test('writeNew refuses a folder that is in no place: nothing is marked and nothi
   // A stem that is a path would leave the folder the check was made on.
   for (const stem of ['../../x', 'a/b', 'a\\b', '..', 'C:x', '']) await kit.writeNew('/r', stem, 'x').catch(() => undefined);
   assert.deepEqual([marked, wrote], [[], []]);
+});
+
+test('files reaches the shell’s explorer calls only, and a call whose signal aborts rejects and drops its answer', async () => {
+  const asked: string[] = [];
+  let answer: (v: unknown) => void = () => {};
+  const { handle } = fakeHandle();
+  (handle as unknown as { shell: unknown }).shell = {
+    markBrowsed: async (dir: string) => (asked.push(`mark ${dir}`), dir),
+    browseDir: (dir: string) => (asked.push(`list ${dir}`), new Promise((resolve) => { answer = resolve; })),
+    stat: async (path: string) => (asked.push(`stat ${path}`), null),
+    readRest: async (path: string, max: number) => (asked.push(`rest ${path} ${max}`), new Uint8Array([1])),
+  };
+  const { files } = kitContextOf(handle);
+  assert.equal(await files.mark('/d'), '/d');
+  assert.equal(await files.stat('/d/a'), null);
+  assert.deepEqual(await files.rest('/d/a', 8), new Uint8Array([1]));
+  const moved = new AbortController();
+  const listing = files.list('/d', moved.signal);
+  moved.abort();
+  answer({ entries: [], total: 0 });
+  await assert.rejects(listing, { name: 'AbortError' });
+  // Aborted before it starts, the shell is never asked.
+  await assert.rejects(files.rest('/d/b', 8, moved.signal), { name: 'AbortError' });
+  assert.deepEqual(asked, ['mark /d', 'stat /d/a', 'rest /d/a 8', 'list /d']);
+  const listed = files.list('/e', new AbortController().signal);
+  answer({ entries: [], total: 3 });
+  assert.equal((await listed).total, 3);
 });
 
 const own = { st: { n: 1 }, redraw() {}, light() {}, cursorTo() {} };

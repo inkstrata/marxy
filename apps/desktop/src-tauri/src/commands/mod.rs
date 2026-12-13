@@ -2,6 +2,7 @@
 
 pub mod app;
 pub mod archive;
+pub mod browse;
 pub mod chars;
 pub mod font;
 pub mod fs;
