@@ -120,7 +120,7 @@ function movePartCommand(dir: -1 | 1): Command {
     // A chord, so the verbs setting is asked here: off, Alt+arrows still only select (selection-nav.ts).
     when: (ctx) => verbsOn() && hasPart(ctx) && changeable(ctx) && moveFromHere(),
     async run(ctx) {
-      const heading = ctx.selection.kind === 'section' ? ctx.selection.heading : null;
+      const heading = headingOf(ctx.selection);
       if (heading) return outline(ctx, heading, up ? 'move-up' : 'move-down');
       const run = blocksOf(ctx);
       const snap = ctx.document?.snapshot();
@@ -216,7 +216,8 @@ export function changesCommands(): readonly Command[] {
         const sel = ctx.selection;
         const snap = ctx.document?.snapshot();
         if (!snap) return;
-        if (sel.kind === 'section') return stage(ctx, removeRange(sectionRange(snap.ast, sel.heading)), 'Remove the section', 'Not removed');
+        const heading = headingOf(sel);
+        if (heading) return stage(ctx, removeRange(sectionRange(snap.ast, heading)), 'Remove the section', 'Not removed');
         const run = blocksOf(ctx);
         await stage(ctx, run ? removePart(snap.ast, snap.buffer.bytes, run.first, run.last) : null, 'Remove the part', 'Not removed: this part cannot be taken out on its own');
       },

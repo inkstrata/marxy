@@ -137,6 +137,26 @@ test('22: Mod+S writes the file; with review_changes on it first opens the patch
   });
 });
 
+test('a click on a heading takes d and Alt+Down to the whole section, as the bar says', async () => {
+  const gone = PLAN.slice(0, PLAN.indexOf('## Scope')) + PLAN.slice(PLAN.indexOf('## Rollback'));
+  await withFrame({ files: FILES, open: ['/r/plan.md'] }, async (page) => {
+    await page.click('[data-marxy-pane="0"] .marxy-article h2:text("Scope")');
+    await blur(page);
+    await keys(page, 'd');
+    await page.waitForFunction((t) => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes) === t, gone);
+  });
+  await withFrame({ files: FILES, open: ['/r/plan.md'] }, async (page) => {
+    await page.click('[data-marxy-pane="0"] .marxy-article h2:text("Scope")');
+    await blur(page);
+    await keys(page, 'Alt+ArrowDown');
+    await page.waitForFunction((t) => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes) !== t, PLAN);
+    const text = await bufferText(page);
+    assert.ok(text.indexOf('## Rollback') < text.indexOf('## Scope'), 'Scope moved below Rollback');
+    assert.ok(text.indexOf('What is in scope.') > text.indexOf('## Scope'), 'its body went with it');
+    assert.ok(text.indexOf('a task to do') > text.indexOf('## Scope'), 'its list went with it');
+  });
+});
+
 const MOVES = [
   ['/r/plan.md', PLAN, 'a paragraph', 'The first paragraph', 'Alt+ArrowDown', 'Alt+ArrowUp'],
   ['/r/plan.md', PLAN, 'a list item', 'two', 'Alt+ArrowUp', 'Alt+ArrowDown', true],
