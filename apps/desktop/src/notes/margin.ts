@@ -5,7 +5,7 @@
 import type { AppHandle } from '../app-types.ts';
 import type { Pane } from '../pane/index.ts';
 import { lineSpan } from '../selection/cursor.ts';
-import { putNote, sameSpot, type Note } from './anchor.ts';
+import { keepNote, openNote, sameSpot, type Note } from './anchor.ts';
 import { flushNotes, notesFor, onNotes, setNotes } from './store.ts';
 
 const BOX = 'marxy-mnote';
@@ -73,7 +73,7 @@ export function noteBox(path: string, note: Note, margin: boolean): HTMLElement 
   box.setAttribute('data-marxy-mnote', note.address ?? String(note.l0));
   box.setAttribute('data-marxy-mnote-at', margin ? 'margin' : 'under');
   box.setAttribute('aria-label', 'Your note');
-  if (editing && editing.path === path && sameSpot(editing.note, note)) {
+  if (editing && editing.path === path && (editing.held ? editing.note === note : sameSpot(editing.note, note))) {
     const field = document.createElement('textarea');
     field.className = 'marxy-mnote-field';
     field.rows = 2;
@@ -132,7 +132,7 @@ function finish(keep: boolean): void {
   editing = null;
   state.note = standing(state);
   if (keep) {
-    setNotes(state.path, putNote(notesFor(state.path), { ...state.note, text: state.draft.trim() }));
+    setNotes(state.path, keepNote(notesFor(state.path), state.note, state.held, state.draft));
   }
   redrawAll();
   // Back to the page, where the keys are.
@@ -143,8 +143,8 @@ function finish(keep: boolean): void {
 /** Opens the note on `note`'s line for writing: the one there, or a new empty one. */
 export function beginNote(path: string, note: Note): void {
   if (editing) finish(true);
-  const held = notesFor(path).find((n) => sameSpot(n, note));
-  editing = { path, note: held ?? note, held: held !== undefined, draft: held?.text ?? '' };
+  const opened = openNote(notesFor(path), note);
+  editing = { path, note: opened.note, held: opened.held, draft: opened.held ? opened.note.text : '' };
   redrawAll();
 }
 
@@ -175,7 +175,7 @@ function draw(pane: AnyPane): void {
   const snap = store.snapshot();
   // A note by address stands beside a viewer's part, never on the text's lines.
   let list = notesFor(snap.path).filter((n) => n.address === undefined);
-  if (editing?.path === snap.path && editing.note.address === undefined && !list.some((n) => sameSpot(n, editing!.note))) list = [...list, editing.note].sort((a, b) => a.l0 - b.l0);
+  if (editing?.path === snap.path && editing.note.address === undefined && !list.includes(editing.note) && (editing.held || !list.some((n) => sameSpot(n, editing!.note)))) list = [...list, editing.note].sort((a, b) => a.l0 - b.l0);
   if (list.length === 0) return;
   const bytes = snap.buffer.bytes;
   const starts = lineStarts(bytes);

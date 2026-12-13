@@ -24,7 +24,7 @@ export interface ReadingsKeeper {
   destroy(): void;
 }
 
-export type ForgetReadings = 'forgotten' | 'newer' | 'nowhere';
+export type ForgetReadings = 'forgotten' | 'newer' | 'unreadable' | 'nowhere';
 
 // One per page: a second `startApp` releases the first instance, and its keeper ends when the next one starts.
 let active: { forget(): Promise<ForgetReadings>; end(): void } | null = null;
@@ -127,8 +127,10 @@ export function keepPartChoices(shell: KeeperShell | null): ReadingsKeeper {
     dirty = false;
     const opened = await file;
     try {
-      await opened?.write(partChoicesNow(), { colour: colourChoicesNow(), alone: aloneChoicesNow(), encodings: encodingChoicesNow(), bytes: bytesChoicesNow(), source: sourceChoicesNow() });
+      const landed = await opened?.write(partChoicesNow(), { colour: colourChoicesNow(), alone: aloneChoicesNow(), encodings: encodingChoicesNow(), bytes: bytesChoicesNow(), source: sourceChoicesNow() });
+      if (landed === false) dirty = true; // refused: the close flush and the next choice try again
     } catch (error) {
+      dirty = true;
       console.warn(`marxy: readings.json could not be written: ${String(error)}`);
     }
   }
@@ -144,7 +146,7 @@ export function keepPartChoices(shell: KeeperShell | null): ReadingsKeeper {
       dirty = true;
       await write();
       const opened = await file;
-      return opened === null ? 'nowhere' : opened.readOnly ? 'newer' : 'forgotten';
+      return opened === null ? 'nowhere' : opened.unreadable ? 'unreadable' : opened.readOnly ? 'newer' : 'forgotten';
     },
     end() {
       off();

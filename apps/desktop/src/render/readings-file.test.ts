@@ -97,3 +97,23 @@ test('Forget how parts are read empties the choices and the file; a newer file i
   assert.equal(second.disk.get('/data/readings.json'), newer, 'and never written');
   kept.destroy();
 });
+
+test('a refused write is tried again by the flush at close', async () => {
+  restorePartChoices({});
+  const { shell, disk } = memoryShell();
+  let refusing = true;
+  const inner = (shell as unknown as { writeFileAtomic: (p: string, b: Uint8Array) => Promise<void> }).writeFileAtomic;
+  (shell as unknown as { writeFileAtomic: unknown }).writeFileAtomic = async (p: string, b: Uint8Array) => {
+    if (refusing) throw new Error('refused');
+    return inner(p, b);
+  };
+  const keeper = keepPartChoices(shell);
+  await keeper.loaded;
+  choosePart('/c.md', 'x\u00000', 'written');
+  await keeper.flush();
+  assert.equal(disk.size, 0, 'the folder refused');
+  refusing = false;
+  await keeper.flush();
+  assert.deepEqual(onDisk(disk), { '/c.md': { 'x\u00000': 'written' } });
+  keeper.destroy();
+});
