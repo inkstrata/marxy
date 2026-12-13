@@ -73,6 +73,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+S | save (or open the changes page first when `review_changes` is on) |
 | Mod+Shift+S | save as |
 | Mod+Z / Mod+Shift+Z | undo / redo |
+| Mod+A | select all (on a viewer's page: that page, not the rail) |
 | Mod+F | find in the page |
 | Mod+Alt+F | find and replace (Source) |
 | Mod+Shift+C | Copy as… |
