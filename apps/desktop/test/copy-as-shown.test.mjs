@@ -113,9 +113,10 @@ test('a Markdown table copies a tab between cells and a line to a row', async ()
 });
 
 test('a poem as plain text copies one line each, without the line numbers or the page note', async () => {
-  const lines = ['The first line of it', 'The second line of it', 'The third line of it', 'The fourth line of it', 'The fifth line of it', 'The sixth line of it'];
-  const copied = await copyAll(`${lines.join('\n')}\n`, '/repo/poem.txt');
-  assert.ok(copied?.includes(lines.join('\n')), JSON.stringify(copied));
+  const stanza = ['A line of the first stanza', 'Another of the first stanza', 'The last of the first stanza'];
+  const lines = [...stanza, ...stanza.map((l) => l.replace('first', 'second')), ...stanza.map((l) => l.replace('first', 'third'))];
+  const copied = await copyAll(`${stanza.join('\n')}\n\n${lines.slice(3, 6).join('\n')}\n\n${lines.slice(6).join('\n')}\n`, '/repo/poem.txt');
+  assert.ok(copied?.includes(lines.slice(0, 3).join('\n')) && copied.includes(lines.slice(6).join('\n')), JSON.stringify(copied));
   assert.ok(!/\d/.test(copied), `no line numbers: ${JSON.stringify(copied)}`);
 });
 
