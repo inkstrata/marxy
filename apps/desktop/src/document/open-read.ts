@@ -22,6 +22,7 @@ import { isAppPage } from './page-address.ts';
 import { editsOnlyInSource, entryGone, entrySignals, heldEntry, isArchiveEntry, LINES_READ_ONLY_WORDS, readOnlyStore } from './entries.ts';
 import type { OpenOptions } from './open.ts';
 import { TypedDuringOpen, type OpenCtx } from './open-state.ts';
+import { viewerMemory } from './open-viewer.ts';
 
 /** A document of at least this many bytes is read in slices while another pane is on screen; below it the work is a frame or less. */
 const SLICED_BYTES = 64 * 1024;
@@ -258,7 +259,7 @@ export function createReading(c: OpenCtx) {
     const webPage = !untitled && isWebPage(file) && s.detected?.reasons.find((r) => r.decisive)?.tier !== 1 && !(await trust.load().then(() => trust.grantsFor(file).html));
     const textViewer =
       !untitled && (fileTypeFor(file).viewer === 'image' || fileTypeFor(file).viewer === 'mail' || (fileTypeFor(file).viewer === 'office' && /\.rtf$/i.test(file)) || fileTypeFor(file).id === 'certificate' || webPage)
-        ? await (await import('../viewers/index.ts')).createViewer({ shell, path: file, signals: null, paneHost: paneHostOf(), text: () => opened.snapshot().buffer.bytes })
+        ? await (await import('../viewers/index.ts')).createViewer({ shell, path: file, signals: null, paneHost: paneHostOf(), text: () => opened.snapshot().buffer.bytes, remember: viewerMemory(c, file) })
         : undefined;
     if (s.current !== opened) {
       textViewer?.destroy();

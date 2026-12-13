@@ -102,3 +102,10 @@ test('filesHolding: a second hit in a file does not throw the narrowing away, an
   const none = await filesHolding(paths, async () => ({ hits: [], truncated: true }));
   assert.deepEqual(none, paths);
 });
+
+test('a typed space matches within one line: a phrase wrapped across two lines is not a match', () => {
+  const c = compileSearch({ q: 'grey river', case: false, regex: false, word: false });
+  assert.ok(c && 're' in c);
+  const hits = matchLines('the grey\nriver ran\nthe grey river ran', c.re);
+  assert.deepEqual(hits.map((h) => h.l), [2], 'only the line that holds the whole phrase');
+});

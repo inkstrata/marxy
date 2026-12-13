@@ -143,7 +143,7 @@ export type SourceHarness = {
 };
 
 /** Where an open lands: a byte (a heading, a link), or a stored place, with how far down its block the reading line sat. */
-export type Landing = number | Pick<ReadingPosition, 'byteOffset' | 'fraction'>;
+export type Landing = number | (Pick<ReadingPosition, 'byteOffset' | 'fraction'> & { readonly share?: true });
 
 const byteOfLanding = (at: Landing): number => (typeof at === 'number' ? at : at.byteOffset);
 
@@ -310,8 +310,15 @@ export interface RenderedView {
 
 const READER_INPUT = ['wheel', 'touchstart', 'mousedown', 'keydown'] as const;
 
-/** How often a Markdown page's whole block list was built, for what its geometry table could not answer. Read by tests. */
-export const listStats: { built: number; onBuild?: () => void } = { built: 0 };
+/**
+ * Whole-article work, read by tests: how often a Markdown page's block list was built, for what its geometry table could
+ * not answer, and each grid pass as it ends (`from` is the block a pass over the appended part began at).
+ */
+export const listStats: {
+  built: number;
+  onBuild?: () => void;
+  onPass?: (article: HTMLElement, from: HTMLElement | undefined) => void;
+} = { built: 0 };
 
 /** The children of `article` holding `elements`, once each, in no particular order; none that left the page. */
 function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLElement[] {
@@ -475,7 +482,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * cannot scroll once two panes are shown, and a pane cannot once it is alone) and its own `scrollTop`
    * has been clamped.
    */
-  let seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight };
+  let seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
   /**
    * How far the article's top sits below the top of the scroller's content (a pane's padding, the page's
    * margin, the frame's head above the one pane). The block list measures from the article, the scroll offset
@@ -493,7 +500,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let seenOffset = contentOffset();
   const scrollListeners = new Set<() => void>();
   const noteScroll = (): void => {
-    seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight };
+    seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
     seenOffset = contentOffset();
     // The table keeps the blocks around the reading line as the reader sees them now: a hold made after the page moves
     // (a resize, a pane opening, a new face) reads the place from them.
@@ -738,6 +745,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * block's top, for every other landing (a heading, a link, an edit's mapped anchor).
    */
   let anchorFraction = 0;
+  /** The stored place's fraction is of the page's scroll range, not of a block (a page with no blocks). */
+  let anchorShare = false;
   let anchorListening = false;
   /** Landings asked for (`landOn`): an open's own landing, made at its end, gives way to one asked while it ran. */
   let landings = 0;
@@ -1602,6 +1611,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     lastSnapAt = performance.now();
     snapToGrid(article, parseFloat(getComputedStyle(article).lineHeight), from ? { from } : undefined);
+    listStats.onPass?.(article, from);
     refreshList(article);
     holdAnchor();
   }
@@ -1648,6 +1658,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function releaseAnchor(): void {
     anchor = null;
     anchorFraction = 0;
+    anchorShare = false;
     heldPosition = null;
     releaseResizeHold();
     stopListeningForReaderScroll();
@@ -1719,7 +1730,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // A stored place names the block its fraction was read in, by the lookup `restoreTo` makes: not the innermost
     // block containing it, which can be another block starting at the same byte (a list and its first item).
     if (anchorFraction > 0) {
-      putBack({ path: openPath, byteOffset: anchor, fraction: anchorFraction, mode: 'rendered' });
+      putBack({ path: openPath, byteOffset: anchor, fraction: anchorFraction, mode: 'rendered', ...(anchorShare ? { share: true as const } : {}) });
       return;
     }
     const block = blockContaining(shown, anchor);
@@ -1779,6 +1790,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const path = openPathNow();
     landedAt = typeof at === 'number' && path ? { path, byte, top: scroller.scrollTop } : null;
     anchorFraction = typeof at === 'number' || anchor !== byte ? 0 : at.fraction;
+    anchorShare = typeof at !== 'number' && anchor === byte && at.share === true;
     holdAnchor();
   }
 

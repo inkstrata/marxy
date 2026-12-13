@@ -149,7 +149,9 @@ test('N opens through the app leave one typesetter, one resize observer and at m
         editors: document.querySelectorAll('#marxy-source .cm-editor').length,
         counts: h.debugCounts(),
         mode: document.body.dataset.marxyMode,
-        state: h.state.document !== null && h.state.document.blocks.length > 0,
+        // The last open's document, read from the view: its HTML, not one kept from an earlier open. (A Markdown page's
+        // block list is built only when something asks, so its length says nothing here.)
+        state: h.state.document !== null && h.state.document.html.includes('>Alpha<') && !h.state.document.html.includes('Bravo'),
       };
     }, files);
     assert.equal(seen.editorsInSource, 1);

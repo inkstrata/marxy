@@ -35,7 +35,7 @@ export interface ViewerInputs {
   readonly place?: ViewerPlace;
   /** Drawn inside another page (an archive's preview, `embed.ts`): no pane of its own, and a part that opens calls `open`. */
   readonly embed?: { open(): void };
-  /** Where the page keeps the reader's place across launches, for a page that keeps one (a book's). */
+  /** Where the page keeps the reader's place across launches, for a page that keeps one (a book's, an HTML page, a message). */
   readonly remember?: ViewerMemory;
   /** What a page of the app's own is given to act in the app (kits/context.ts); a page opened without it cannot be drawn. */
   readonly kit?: KitContext;
@@ -114,18 +114,18 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   // A message and an HTML file are text: their page is drawn from the store's bytes.
   if (viewer === 'mail' && o.text) {
     const { createMailViewer } = await import('./mail.ts');
-    return createMailViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost, open: o.embed && (() => o.embed!.open()) });
+    return createMailViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost, open: o.embed && (() => o.embed!.open()), remember: o.embed ? undefined : o.remember });
   }
   // An Outlook message is bytes: the shell reads them into the message the mail page draws.
   if (viewer === 'mail' && type.kind === 'binary') {
     const { createOutlookViewer, openOutlookFor } = await import('./outlook.ts');
     const setup = await openOutlookFor(shell, file);
-    if ('mime' in setup) return createOutlookViewer({ shell, file, mail: setup, paneHost: o.embed ? undefined : o.paneHost, open: o.embed && (() => o.embed!.open()), place: o.place });
+    if ('mime' in setup) return createOutlookViewer({ shell, file, mail: setup, paneHost: o.embed ? undefined : o.paneHost, open: o.embed && (() => o.embed!.open()), place: o.place, remember: o.embed ? undefined : o.remember });
     return createCardViewer({ shell, file, place: o.place, why: setup });
   }
   if (viewer === 'html' && o.text) {
     const { createPageViewer } = await import('./html-page.ts');
-    return createPageViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost });
+    return createPageViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost, remember: o.embed ? undefined : o.remember });
   }
   if (viewer === 'archive' || said !== undefined) {
     if (asArchive) said = 'You chose to read this book as the archive it is packed in: r reads it as a book again.';
