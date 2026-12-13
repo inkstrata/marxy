@@ -130,6 +130,14 @@ const rational = (v: TagValue | undefined, k = 0): number | null => {
 const str = (v: TagValue | undefined): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
 const num = (v: TagValue | undefined): number | undefined => (typeof v === 'number' ? v : Array.isArray(v) && typeof v[0] === 'number' ? (v[0] as number) : undefined);
 
+/** A short exposure as 1/n when 1/time is a whole number (1/125), else as seconds (0.6 s). */
+function exposureText(et: number): string {
+  if (et >= 1) return `${trimNumber(et)} s`;
+  const n = Math.round(1 / et);
+  if (n >= 2 && Math.abs(1 / et - n) / n < 0.01) return `1/${n} s`;
+  return `${Number(et.toFixed(2))} s`;
+}
+
 const trimNumber = (n: number): string => (Math.round(n * 10) / 10).toString();
 
 export interface ExifRead {
@@ -158,7 +166,7 @@ export function readExif(u: Uint8Array, at = 0): ExifRead {
   const lens = str(sub.get(0xa434));
   if (lens) exif.lens = lens;
   const et = rational(sub.get(0x829a));
-  if (et !== null && et > 0) exif.exposure = et < 1 ? `1/${Math.round(1 / et)} s` : `${trimNumber(et)} s`;
+  if (et !== null && et > 0) exif.exposure = exposureText(et);
   const fn = rational(sub.get(0x829d));
   if (fn !== null && fn > 0) exif.aperture = `f/${trimNumber(fn)}`;
   const iso = num(sub.get(0x8827));
