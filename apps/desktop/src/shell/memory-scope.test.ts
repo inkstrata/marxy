@@ -131,5 +131,6 @@ test('a file kept online is flagged in the listing and refused on rest, but the 
   assert.equal(await code(shell.readRest('/r/cloud.md', 3)), 'online-only');
   assert.equal(await code(shell.readRest('/r/via.md', 3)), 'online-only', 'a link is judged where it leads');
   assert.deepEqual(await shell.readRest('/r/.env', 3), enc('KEY'));
+  await shell.markOpened('/r/cloud.md');
   assert.deepEqual(await shell.readFile('/r/cloud.md'), enc('# cloud\n'), 'opening it still fetches it');
 });
