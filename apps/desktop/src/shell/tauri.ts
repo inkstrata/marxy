@@ -15,7 +15,8 @@ import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { readOutlookFrame, type OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
-import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, ContentSearchResult, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import { volumeRoot } from './computer-paths.ts';
+import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import { clipboard } from './clipboard.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import type { CommandRun } from '../app-types.ts';
@@ -299,6 +300,7 @@ export const shell: Pick<
   | 'readDir'
   | 'markBrowsed'
   | 'browseDir'
+  | 'computer'
   | 'readRest'
   | 'realPath'
   | 'setTitle'
@@ -557,6 +559,17 @@ export const shell: Pick<
       return {
         total: listed.total,
         entries: listed.entries.map((e) => ({ ...e, path: normalizePath(e.path), ...(e.link ? { link: { ...e.link, to: normalizePath(e.link.to) } } : {}) })),
+      };
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
+  computer: async () => {
+    try {
+      const found = await invoke<Computer>('computer');
+      return {
+        ...(found.home ? { home: normalizePath(found.home) } : {}),
+        volumes: found.volumes.map((v) => ({ ...v, path: volumeRoot(v.path) })),
       };
     } catch (err) {
       throw shellErrorFromInvoke(err);
