@@ -87,6 +87,10 @@ body[data-marxy-frame] > #marxy-main:not([data-marxy-split]) { min-height: calc(
   border: 1px solid var(--marxy-frame-hair-2); border-radius: 4px; padding: 0 4px; white-space: nowrap;
 }
 
+/* A box drawn over the page that scrolls or takes the wheel keeps the wheel: at its end, or with nothing to scroll, the
+   browser would otherwise pass the gesture to the document behind it. */
+:is(.marxy-rail, .marxy-drawer-body, .marxy-l-body, .marxy-panel-cards, .marxy-panel-menu, .marxy-export-side) { overscroll-behavior: contain; }
+
 /* ---- the rail ---- */
 .marxy-rail {
   grid-column: 1; grid-row: 1; position: sticky; top: var(--marxy-frame-tabs, 0px); align-self: start; height: calc(100vh - var(--marxy-frame-tabs, 0px)); z-index: 7;
