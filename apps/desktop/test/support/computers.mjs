@@ -2,7 +2,8 @@
 // Windows desk, macOS laptop and Linux handheld. Sizes are bytes; each list starts with the startup volume.
 const GB = 1_000_000_000;
 
-/** A Windows desk: Home, drives by letter, a card reader, a disc drive with no disc and a share mapped as a drive. */
+/** @type {import('@marxy/shell-api').Computer}
+ * A Windows desk: Home, drives by letter, a card reader, a disc drive with no disc and a share mapped as a drive. */
 export const windowsDesk = {
   home: 'C:/Users/ada',
   volumes: [
@@ -14,7 +15,8 @@ export const windowsDesk = {
   ],
 };
 
-/** A macOS laptop: volumes by name, the startup volume at `/`, a disc image and a share under `/Volumes`. */
+/** @type {import('@marxy/shell-api').Computer}
+ * A macOS laptop: volumes by name, the startup volume at `/`, a disc image and a share under `/Volumes`. */
 export const macLaptop = {
   home: '/Users/ada',
   volumes: [
@@ -25,7 +27,8 @@ export const macLaptop = {
   ],
 };
 
-/** A Linux handheld: the read-only system, home on its own volume, and the card mounted where the desktop put it. */
+/** @type {import('@marxy/shell-api').Computer}
+ * A Linux handheld: the read-only system, home on its own volume, and the card mounted where the desktop put it. */
 export const linuxHandheld = {
   home: '/home/deck',
   volumes: [
