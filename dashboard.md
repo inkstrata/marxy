@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 12, 19:34 PT. Week of 2026-12-11.
+Updated Dec 12, 19:38 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
 - day: day-20261212-0850: queue 10 unstarted (explorer chain 3-10 waits on #911, an owner merge; git-history needs a targeted hunt), ready rows ma... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-day.md))
-- now: now-20261212-1916: queue 9 unstarted, ready rows not counted, hunt yield 0 (no hunt), stopped: ended after carry-over, queue not started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-now.md))
+- now: now-20261212-1658: queue 9 unstarted (all blocked), ready rows 0 startable, hunt yield 0 confirmed, stopped: nothing ready to start (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json)
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; merg...)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
@@ -29,6 +29,7 @@ none
 
 ## Changelog
 **2026-12-12**
+- #985 test(browser): two checks that read the lazy block list work again
 - #974 fix(open): a link followed as the launch opens wins over its stored place
 - #968 fix(export): keep every cell in JSON Lines with repeated, empty or short headers
 - #972 refactor(look): the Studio's state moves into look/session.ts
@@ -109,7 +110,6 @@ none
 - #886 refactor(kits): the mod table is the kit table
 - #889 fix(export): saving a page no longer repeats the whole document after its first block
 **2026-12-08**
-- #861 fix(find): select all copies the whole file's bytes; find counts again after KaTeX and the code pass
 - #883 fix(links): an anchor lands on any heading's own id, percent-encoded or not
 - #885 docs(work): the explorer, a design: Finder's column view over the whole disk, with a prototype
 - #876 docs(work): what real pages would cost, read from the code
@@ -140,13 +140,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 1h ago
+- main CI: in_progress, 1m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 12h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 16m ago
+- last usage reading: 19m ago
 - automation this week: 18% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
