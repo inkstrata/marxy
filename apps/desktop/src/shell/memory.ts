@@ -10,7 +10,7 @@ import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
 import { listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes } from '@marxy/core/src/viewer/archive-read.ts';
-import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import { standInEnvelope, standInFontFacts, standInGlyph, standInMail, standInMediaFacts, standInOffice } from '../harness/native-stand-in.ts';
@@ -98,6 +98,10 @@ export type MemoryShell = Pick<
   markBrowsed(dir: string): Promise<string>;
   /** As the desktop shell's `browse_dir`. */
   browseDir(dir: string): Promise<BrowseListing>;
+  /** As the desktop shell's `computer`: the one made-up computer the harness set, or a small default. */
+  computer(): Promise<Computer>;
+  /** Make `computer()` answer as this computer does (harness): the made-up ones are in `test/support/computers.mjs`. */
+  setComputer(computer: Computer): void;
   /** As the desktop shell's `read_rest`: at most 2 MB from the start of a file. */
   readRest(path: string, max: number): Promise<Uint8Array>;
   /** Runs at the start of every `writeFileNew`, before it looks at the name (harness): the place for a racing creator to `plant`. */
@@ -390,6 +394,7 @@ export function createMemoryShell(
   /** Symbolic links at file names: the name is taken whether or not the target exists. */
   const fileLinks = new Map<string, string>();
   /** Names the system marks hidden, and paths it will not describe (`hide`, `deny`). */
+  let computerNow: Computer = { home: '/home/me', volumes: [{ path: '/', label: 'System', kind: 'local', total: 512_000_000_000, free: 128_000_000_000 }] };
   const hiddenPaths = new Set<string>();
   const denied = new Set<string>();
   let beforeNew: ((path: string) => void) | null = null;
@@ -948,6 +953,13 @@ export function createMemoryShell(
       const all = [...kids.values()];
       const entries = all.slice(0, BROWSE_CAP).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
       return { entries, total: all.length };
+    },
+    async computer() {
+      record('computer', []);
+      return computerNow;
+    },
+    setComputer(next) {
+      computerNow = next;
     },
     async readRest(path, max) {
       record('readRest', [path, max]);
