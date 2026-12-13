@@ -65,8 +65,14 @@ test('a transcript\'s tool block copies its two records whole, with no line end'
     await page.waitForSelector('[data-marxy-derived="jsonl-transcript"]');
     await blur(page);
     await keys(page, 'g', 'g');
-    for (let n = 0; n < 12 && !(await page.evaluate(() => document.querySelector('[data-marxy-pane="0"] .marxy-cursor')?.classList.contains('marxy-tool'))); n++) await keys(page, 'j');
-    assert.ok(await page.evaluate(() => document.querySelector('[data-marxy-pane="0"] .marxy-cursor')?.classList.contains('marxy-tool')), 'the cursor reached the tool block');
+    const onTool = () => page.evaluate(() => document.querySelector('[data-marxy-pane="0"] .marxy-cursor')?.classList.contains('marxy-tool') === true);
+    const trace = [];
+    // A turn's blocks are inside it: `l` goes in, `j` along.
+    for (let n = 0; n < 14 && !(await onTool()); n++) {
+      trace.push(`${await what(page)} <${await page.evaluate(() => document.querySelector('[data-marxy-pane="0"] .marxy-cursor')?.className)}>`);
+      await keys(page, n % 3 === 1 ? 'l' : 'j');
+    }
+    assert.ok(await onTool(), `the cursor reached the tool block: ${trace.join(' | ')}`);
     await keys(page, 'c');
     await copied(page, 1);
     assert.equal(await clipboard(page), `${CALL}\r\n${RESULT}`);
