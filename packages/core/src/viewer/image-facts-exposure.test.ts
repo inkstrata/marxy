@@ -32,11 +32,12 @@ test('an exposure that is not 1/n reads as seconds', () => {
   assert.equal(exposure(6, 10), '0.6 s');
   assert.equal(exposure(8, 10), '0.8 s');
   assert.equal(exposure(67, 100), '0.67 s');
+  assert.equal(exposure(33, 1000), '0.033 s');
+  assert.equal(exposure(2, 1), '2 s');
 });
 
 test('a true fraction still reads as 1/n', () => {
   assert.equal(exposure(1, 125), '1/125 s');
   assert.equal(exposure(1, 2), '1/2 s');
   assert.equal(exposure(1, 3), '1/3 s');
-  assert.equal(exposure(2, 1), '2 s');
 });
