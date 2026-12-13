@@ -1,0 +1,240 @@
+// The column page (`marxy:files`, `marxy:files:<folder>`): This computer, a column per folder, the keys, the facts, the
+// crumbs and a folder of 100,000 names. Playwright WebKit over the memory shell and its made-up computers.
+import { strict as assert } from 'node:assert';
+import { test as nodeTest } from 'node:test';
+import { computers } from './support/computers.mjs';
+import { pathsShown, skip, withFrame } from './support/frame.mjs';
+
+const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
+
+const many = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`/Users/ada/Many/f${String(i).padStart(3, '0')}.txt`, 'x']));
+const files = {
+  '/Users/ada/Documents/notes.md': '# Notes\n\nSome words.\n',
+  '/Users/ada/Documents/a.txt': 'plain\n',
+  '/Users/ada/Documents/.secret': 'hidden\n',
+  '/Users/ada/Private/a.md': '# Private\n',
+  [`/Users/ada/Wide/${'w'.repeat(70)}.md`]: '# Wide\n',
+  '/Users/ada/Wide/b.md': '# B\n',
+  ...many,
+};
+const DOCS = '/Users/ada/Documents';
+
+const col = (dir) => `[data-marxy-ex-col="${dir}"]`;
+const ready = (p, dir) => p.waitForSelector(`${col(dir)}[data-marxy-ex-state="ready"] [role="option"]`);
+const names = (p, dir) => p.evaluate((d) => [...document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"] .marxy-l-nm`)].map((e) => e.textContent), dir);
+const cursor = (p, dir) => p.evaluate((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent ?? null, dir);
+const focused = (p) => p.evaluate(() => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') ?? null);
+const colsDrawn = (p) => p.evaluate(() => [...document.querySelectorAll('[data-marxy-ex-col]')].map((e) => e.getAttribute('data-marxy-ex-col')));
+const opened = (p, address) => p.evaluate((a) => window.__marxyHandle.open(a), address);
+
+/** Boots on a macOS laptop, opens the column page at `address`, and waits for the last column to list. */
+async function at(p, address, last) {
+  await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+  await opened(p, address);
+  await p.waitForSelector('[data-marxy-app-page="files"]');
+  if (last !== null) {
+    await ready(p, last);
+    await p.focus(`${col(last)} .marxy-ex-body`);
+  }
+}
+const withColumns = (fn, opts = {}) => withFrame({ files, open: [`${DOCS}/a.txt`], ...opts }, fn);
+
+test('This computer lists Home and the volumes, and Home draws the columns along its real path', async () => {
+  await withColumns(async (p) => {
+    await at(p, 'marxy:files', '');
+    assert.deepEqual(await names(p, ''), ['Home', 'Macintosh HD', 'Backup', 'Installer', 'shared']);
+    assert.deepEqual(await colsDrawn(p), ['']);
+    await p.click(`${col('')} [role="option"]:has-text("Home")`);
+    await ready(p, '/Users/ada');
+    assert.deepEqual(await colsDrawn(p), ['', '/', '/Users', '/Users/ada']);
+    assert.equal(await cursor(p, ''), 'Home');
+    assert.equal(await cursor(p, '/Users'), 'ada');
+  });
+});
+
+test('opened at a deep folder, every column from This computer down is drawn, and the crumbs hold the whole path', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${DOCS}`, DOCS);
+    assert.deepEqual(await colsDrawn(p), ['', '/', '/Users', '/Users/ada', DOCS]);
+    assert.equal(await focused(p), DOCS);
+    assert.deepEqual(await names(p, DOCS), ['a.txt', 'notes.md']);
+    const crumbs = await p.evaluate(() => [...document.querySelectorAll('.marxy-ex-crumb')].map((e) => e.textContent));
+    assert.deepEqual(crumbs, ['This computer', '/', 'Users', 'ada', 'Documents']);
+  });
+});
+
+test('a column is fitted to its longest name between 180 and 320 px; a drag overrides and a double click refits', async () => {
+  await withColumns(async (p) => {
+    await at(p, 'marxy:files:/Users/ada/Wide', '/Users/ada/Wide');
+    const width = (dir) => p.evaluate((d) => document.querySelector(`[data-marxy-ex-col="${d}"]`).getBoundingClientRect().width, dir);
+    assert.equal(await width('/Users/ada/Wide'), 320);
+    assert.equal(await width(''), 180);
+    const grip = await p.locator(`${col('')} .marxy-ex-div`).boundingBox();
+    await p.mouse.move(grip.x + 3, grip.y + 100);
+    await p.mouse.down();
+    await p.mouse.move(grip.x + 63, grip.y + 100, { steps: 4 });
+    await p.mouse.up();
+    assert.ok((await width('')) >= 235, `dragged wider: ${await width('')}`);
+    await p.locator(`${col('')} .marxy-ex-div`).dblclick({ position: { x: 3, y: 100 } });
+    await p.waitForFunction(() => document.querySelector('[data-marxy-ex-col=""]').getBoundingClientRect().width === 180);
+  });
+});
+
+test('the page scrolls sideways to keep the cursor’s column in view, stopping with its leftmost column whole', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${DOCS}`, DOCS);
+    const seen = () => p.evaluate((d) => {
+      const s = document.querySelector('.marxy-ex-cols').getBoundingClientRect();
+      const c = document.querySelector(`[data-marxy-ex-col="${d}"]`).getBoundingClientRect();
+      return { left: c.left >= s.left - 1, right: c.right <= s.right + 1, scroll: document.querySelector('.marxy-ex-cols').scrollLeft };
+    }, DOCS);
+    assert.deepEqual({ ...(await seen()), scroll: 0 }, { left: true, right: true, scroll: 0 });
+    await p.setViewportSize({ width: 700, height: 900 });
+    await p.keyboard.press('ArrowDown');
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-cols').scrollLeft > 0);
+    const now = await seen();
+    assert.ok(now.left && now.right, `the cursor's column is whole: ${JSON.stringify(now)}`);
+  });
+});
+
+test('↓ ↑ Home End PageDown PageUp move the cursor in the column', async () => {
+  await withColumns(async (p) => {
+    await at(p, 'marxy:files:/Users/ada/Many', '/Users/ada/Many');
+    const here = () => cursor(p, '/Users/ada/Many');
+    assert.equal(await here(), null);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await here(), 'f000.txt');
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await here(), 'f001.txt');
+    await p.keyboard.press('ArrowUp');
+    assert.equal(await here(), 'f000.txt');
+    await p.keyboard.press('End');
+    assert.equal(await here(), 'f399.txt');
+    await p.keyboard.press('Home');
+    assert.equal(await here(), 'f000.txt');
+    await p.keyboard.press('PageDown');
+    const down = Number((await here()).slice(1, 4));
+    assert.ok(down > 3 && down < 399, `a page down: ${down}`);
+    await p.keyboard.press('PageUp');
+    assert.equal(await here(), 'f000.txt');
+  });
+});
+
+test('the folder under the cursor opens in the next column at once; → goes into it on its first entry and ← comes back', async () => {
+  await withColumns(async (p) => {
+    await at(p, 'marxy:files:/Users/ada', '/Users/ada');
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, '/Users/ada'), 'Documents');
+    await ready(p, DOCS);
+    assert.deepEqual(await colsDrawn(p), ['', '/', '/Users', '/Users/ada', DOCS]);
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, DOCS);
+    assert.equal(await cursor(p, DOCS), 'a.txt');
+    await p.keyboard.press('ArrowLeft');
+    await p.waitForFunction(() => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === '/Users/ada');
+    assert.equal(await cursor(p, '/Users/ada'), 'Documents', 'the folder is still chosen in the column before');
+    assert.deepEqual(await colsDrawn(p), ['', '/', '/Users', '/Users/ada', DOCS]);
+  });
+});
+
+test('a file under the cursor leaves its facts in the last column, from the listing alone', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${DOCS}`, DOCS);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, DOCS), 'notes.md');
+    const facts = await p.evaluate(() => document.querySelector('.marxy-ex-facts')?.textContent ?? '');
+    assert.match(facts, /notes\.md/);
+    assert.match(facts, /Markdown/);
+    assert.match(facts, /Place/);
+    await p.keyboard.press('ArrowUp');
+    assert.match(await p.evaluate(() => document.querySelector('.marxy-ex-facts')?.textContent ?? ''), /a\.txt/);
+  });
+});
+
+test('Enter and o open the file in this pane; on a folder they go into it', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${DOCS}`, DOCS);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((f) => window.__marxyHandle.panes().focused.path() === f, `${DOCS}/a.txt`);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForSelector(`${col(DOCS)} [role="option"]`);
+    await p.click(`${col(DOCS)} [role="option"]:has-text("a.txt")`);
+    await p.keyboard.press('o');
+    await p.waitForFunction((f) => window.__marxyHandle.panes().focused.path() === f, `${DOCS}/a.txt`);
+    await opened(p, 'marxy:files:/Users/ada');
+    await ready(p, '/Users/ada');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('o');
+    await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, DOCS);
+  });
+});
+
+test('O opens a file beside and leaves the columns; on a folder it says so', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${DOCS}`, DOCS);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Shift+O');
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2);
+    const shown = await pathsShown(p);
+    assert.ok(shown.includes(`${DOCS}/a.txt`) && shown.includes(`marxy:files:${DOCS}`), shown.join(' | '));
+  });
+});
+
+test('. shows and hides hidden names, dim, and the tool says the same', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${DOCS}`, DOCS);
+    assert.deepEqual(await names(p, DOCS), ['a.txt', 'notes.md']);
+    await p.keyboard.press('.');
+    await p.waitForFunction((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === 3, DOCS);
+    assert.deepEqual(await names(p, DOCS), ['.secret', 'a.txt', 'notes.md']);
+    assert.equal(await p.evaluate((d) => document.querySelector(`[data-marxy-ex-col="${d}"] [role="option"]`).classList.contains('marxy-l-dim'), DOCS), true);
+    assert.equal(await p.getAttribute('.marxy-ex-tools button', 'aria-pressed'), 'true');
+    await p.keyboard.press('.');
+    await p.waitForFunction((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === 2, DOCS);
+    assert.equal(await p.getAttribute('.marxy-ex-tools button', 'aria-pressed'), 'false');
+  });
+});
+
+test('a folder that may not be read says No access, and so does the entry the system would not describe', async () => {
+  await withColumns(async (p) => {
+    await p.evaluate(() => window.__marxyHandle.shell.deny('/Users/ada/Private'));
+    await at(p, 'marxy:files:/Users/ada/Private', null);
+    await p.waitForSelector(`${col('/Users/ada/Private')}[data-marxy-ex-state="denied"]`);
+    assert.match(await p.textContent(`${col('/Users/ada/Private')} .marxy-ex-body`), /No access/);
+    await opened(p, 'marxy:files:/Users/ada');
+    await ready(p, '/Users/ada');
+    await p.click(`${col('/Users/ada')} [role="option"]:has-text("Private")`);
+    assert.match(await p.textContent('.marxy-ex-facts'), /No access/);
+  });
+});
+
+test('a crumb opens that folder, and Back returns to where the page was', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${DOCS}`, DOCS);
+    await p.click('.marxy-ex-crumb:text-is("Users")');
+    await p.waitForFunction(() => window.__marxyHandle.panes().focused.path() === 'marxy:files:/Users');
+    await ready(p, '/Users');
+    assert.deepEqual(await colsDrawn(p), ['', '/', '/Users']);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${DOCS}`);
+    await p.waitForSelector(col(DOCS));
+  });
+});
+
+test('a folder of 100,000 names keeps a few dozen rows in the page and says how much it shows', async () => {
+  await withColumns(async (p) => {
+    await p.evaluate(() => {
+      const shell = window.__marxyHandle.shell;
+      for (let i = 0; i < 100_050; i++) shell.plant(`/big/f${i}.txt`, new Uint8Array(0));
+    });
+    await at(p, 'marxy:files:/big', '/big');
+    assert.match(await p.textContent(`${col('/big')} .marxy-ex-note`), /the first 100,000 of 100,050/);
+    const drawn = () => p.evaluate(() => document.querySelectorAll('[data-marxy-ex-col="/big"] [role="option"]').length);
+    assert.ok((await drawn()) > 0 && (await drawn()) < 120, `rows in the page: ${await drawn()}`);
+    await p.keyboard.press('End');
+    assert.equal(await cursor(p, '/big'), (await names(p, '/big')).at(-1));
+    assert.ok((await drawn()) < 120, `rows in the page after End: ${await drawn()}`);
+  });
+});
