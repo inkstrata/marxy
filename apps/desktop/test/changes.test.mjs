@@ -157,6 +157,20 @@ test('a click on a heading takes d and Alt+Down to the whole section, as the bar
   });
 });
 
+test('a heading inside a list item is a part: d removes only it and leaves the next item', async () => {
+  const text = '# Top\n\n- ## A\n  in item\n- next\n\n## B\n\nEnd.\n';
+  await withFrame({ files: { '/r/nest.md': text }, open: ['/r/nest.md'] }, async (page) => {
+    await page.click('[data-marxy-pane="0"] .marxy-article li h2');
+    await blur(page);
+    await keys(page, 'd');
+    await page.waitForFunction((t) => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes) !== t, text);
+    const after = await bufferText(page);
+    assert.ok(after.includes('next'), 'the next item is intact');
+    assert.ok(!after.includes('## A'), 'the heading is gone');
+    assert.ok(after.includes('## B') && after.includes('End.'), 'the sections after it stay');
+  });
+});
+
 const MOVES = [
   ['/r/plan.md', PLAN, 'a paragraph', 'The first paragraph', 'Alt+ArrowDown', 'Alt+ArrowUp'],
   ['/r/plan.md', PLAN, 'a list item', 'two', 'Alt+ArrowUp', 'Alt+ArrowDown', true],

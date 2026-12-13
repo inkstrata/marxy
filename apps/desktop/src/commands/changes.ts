@@ -14,7 +14,7 @@ import { notify } from '../notices/index.ts';
 import { beginNote } from '../notes/margin.ts';
 import { linesOf } from '../notes/anchor.ts';
 import { blockAt, isBlock, type Selection } from '../selection/selection.ts';
-import { lineSpan } from '../selection/cursor.ts';
+import { isSectionHeading, lineSpan } from '../selection/cursor.ts';
 import { pieceOf, pieceRef } from '../tray/markdown.ts';
 import { collect } from '../tray/tray.ts';
 import { verbsOn } from '../selection/verbs-on.ts';
@@ -47,6 +47,14 @@ function headingOf(sel: Selection): Heading | null {
   if (sel.kind === 'section') return sel.heading;
   if (sel.kind === 'node' && sel.node.type === 'heading') return sel.node as Heading;
   return null;
+}
+
+/** The heading whose section a remove or move takes: only a top-level heading stands for one (a nested heading is a part). */
+function sectionHeadingOf(ctx: AppContext): Heading | null {
+  const heading = headingOf(ctx.selection);
+  const doc = ctx.document?.snapshot().ast;
+  if (!heading || !doc) return null;
+  return ctx.selection.kind === 'section' || isSectionHeading(doc, heading) ? heading : null;
 }
 
 /** Waits until the page shows the store's bytes now, so the cursor can be put on what the change landed. */
