@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look as a kit: a prototype</title>
+<!--
+  Look as a kit, drawn: the controls in the Drawer and the Side, the open document on the Page as the preview.
+  The source of prototype.html: build.mjs puts Marxy's own look engine (packages/theme) where the ENGINE comment is,
+  so every look, rule and dial here is resolved as the app resolves it. The window and its pages are drawn by this
+  file, not by the app's renderer: a drawing to Marxy's numbers (a 44 px rail, a 316 px drawer), not its code.
+  The faces load from the repository's fonts/ folder when the file is opened from a checkout, else the system's stand in.
+-->
+<style>
+@font-face { font-family: "Literata"; src: url("../../../fonts/literata/Literata[opsz,wght].ttf"); font-weight: 200 900; font-style: normal; }
+@font-face { font-family: "Literata"; src: url("../../../fonts/literata/Literata-Italic[opsz,wght].ttf"); font-weight: 200 900; font-style: italic; }
+@font-face { font-family: "Source Serif 4"; src: url("../../../fonts/source-serif-4/SourceSerif4Variable-Roman.ttf"); font-weight: 200 900; font-style: normal; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../../../fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext[wght].woff2"); font-weight: 200 800; font-style: normal; }
+@font-face { font-family: "Inter"; src: url("../../../fonts/inter/InterVariable.woff2"); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../../fonts/jetbrains-mono/JetBrainsMono[wght].ttf"); font-weight: 100 800; font-style: normal; }
+
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #0f0e1a; color: #d9d6ea; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+
+/* The bench: the controls of the drawing, outside the window. */
+#bench { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 14px; border-bottom: 1px solid #262340; background: #14122a; }
+#bench b { color: #ece9ff; font-weight: 650; margin-right: 4px; }
+#bench .grp { display: inline-flex; align-items: center; gap: 4px; }
+#bench .grp > span { color: #8f8ab0; margin-right: 2px; }
+#bench button { font: inherit; color: #cfcaf0; background: #1d1a38; border: 1px solid #2e2a52; border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+#bench button[aria-pressed="true"] { background: #3a3470; border-color: #6c63c4; color: #fff; }
+#bench .hint { color: #8f8ab0; flex: 1 1 320px; text-align: right; }
+#stage { position: relative; min-height: 0; overflow: auto; display: grid; place-items: start center; padding: 14px; }
+#holder { position: relative; }
+
+/* The window. Its colours are the look's tokens, painted on .win (the chrome) and on each pane (its page). */
+.win {
+  --marxy-frame-chrome: color-mix(in srgb, var(--marxy-color-bg) 77%, var(--marxy-color-rule));
+  --marxy-frame-chrome-2: color-mix(in srgb, var(--marxy-color-bg) 60%, var(--marxy-color-rule-strong));
+  --marxy-frame-hair: var(--marxy-color-rule);
+  --marxy-frame-hair-2: var(--marxy-color-rule-strong);
+  position: relative; display: grid; grid-template-rows: 36px minmax(0, 1fr); overflow: hidden; border-radius: 10px;
+  box-shadow: 0 0 0 1px #2b2850, 0 24px 60px rgba(0, 0, 0, 0.55);
+  background: var(--marxy-frame-chrome); color: var(--marxy-color-text); transform-origin: 0 0;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.win * { box-sizing: border-box; }
+/* A bare button, at no specificity, so that every class below sets its own padding and border. */
+:where(.win) :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.win ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+.win ::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--marxy-frame-hair-2) 65%, transparent) padding-box; }
+.win :hover::-webkit-scrollbar-thumb { border-width: 3px; background-color: var(--marxy-frame-hair-2); }
+.win kbd { font: 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; padding: 2px 4px; border-radius: 4px; border: 1px solid var(--marxy-frame-hair-2); color: var(--marxy-color-text-secondary); background: var(--marxy-frame-chrome-2); }
+
+.tabrow { display: flex; align-items: stretch; gap: 0; padding: 0 8px 0 12px; border-bottom: 1px solid var(--marxy-frame-hair); min-width: 0; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 0 14px; color: var(--marxy-color-text-secondary); font-weight: 560; white-space: nowrap; border-bottom: 2px solid transparent; }
+.tab[aria-selected="true"] { color: var(--marxy-color-text-strong); border-bottom-color: var(--marxy-color-accent); }
+.tab .k { font-weight: 400; color: var(--marxy-color-text-faint); font-size: 11.5px; }
+.tab.beside { font-style: italic; }
+.tabrow .sp { flex: 1; }
+.tabrow .tool { width: 30px; display: grid; place-items: center; color: var(--marxy-color-text-secondary); }
+
+.body { display: grid; min-height: 0; position: relative; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 10px; border-right: 1px solid var(--marxy-frame-hair); min-height: 0; }
+.rail .gap { height: 10px; flex: none; }
+.rail .sp { flex: 1; }
+.rbtn { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; color: var(--marxy-color-text-secondary); }
+.rbtn:hover { color: var(--marxy-color-text-strong); }
+.rbtn[aria-pressed="true"] { color: var(--marxy-color-text-strong); background: var(--marxy-frame-chrome-2); }
+.rbtn[aria-pressed="true"]::before { content: ""; position: absolute; left: -5px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--marxy-color-accent); }
+.rbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rbtn .aa { font: 600 15px/1 Georgia, serif; }
+.rbtn .tip { display: none; }
+
+/* A panel: the Drawer's, or one standing in the Side. */
+.panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; background: var(--marxy-frame-chrome); }
+.drawer { border-right: 1px solid var(--marxy-frame-hair); }
+.side { position: relative; border-left: 1px solid var(--marxy-frame-hair); }
+.side .edge { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; z-index: 4; cursor: col-resize; }
+.side .edge:hover, .side .edge[data-held] { background: linear-gradient(to right, transparent 3px, var(--marxy-color-accent) 3px, var(--marxy-color-accent) 5px, transparent 5px); }
+.side.over { position: absolute; right: 0; top: 0; bottom: 0; z-index: 5; box-shadow: -18px 0 40px rgba(0, 0, 0, 0.45); }
+.phead { display: flex; align-items: baseline; gap: 8px; padding: 13px 14px 9px; min-width: 0; }
+.phead h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--marxy-color-text-strong); white-space: nowrap; }
+.phead .subj { color: var(--marxy-color-text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.phead .sp { flex: 1; }
+.pbody { overflow: auto; min-height: 0; padding: 2px 8px 14px; }
+.verbs { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 8px 14px 9px; border-top: 1px solid var(--marxy-frame-hair); color: var(--marxy-color-text-faint); font-size: 12px; }
+.verbs span { white-space: nowrap; }
+.ghead { margin: 12px 6px 6px; font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--marxy-color-text-faint); }
+.note { margin: 6px 6px 10px; color: var(--marxy-color-text-faint); font-size: 12px; line-height: 1.45; }
+
+/* The Looks panel: each look a row drawn in itself. */
+.lrow { position: relative; display: block; width: 100%; text-align: left; margin: 0 0 6px; padding: 7px 10px 8px 14px; border-radius: 8px; border: 1px solid transparent; }
+.lrow .n { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 1.25; }
+.lrow .n .tag { font: 500 10.5px/1 system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 5px; border-radius: 4px; border: 1px solid currentColor; opacity: 0.75; }
+.lrow .b { display: block; margin-top: 2px; font: 12px/1.35 system-ui, sans-serif; }
+.lrow[data-on]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--row-accent); }
+.lrow:hover { box-shadow: inset 0 0 0 1px var(--row-accent); }
+.lrow[data-cur] { outline: 2px solid var(--marxy-color-accent); outline-offset: 1px; }
+.panel:not(:focus-within) .lrow[data-cur] { outline-color: var(--marxy-frame-hair-2); }
+.trow { display: flex; width: 100%; align-items: baseline; gap: 8px; padding: 6px 8px; border-radius: 6px; text-align: left; }
+.trow:hover { background: var(--marxy-frame-chrome-2); }
+.trow .t { color: var(--marxy-color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trow .m { margin-left: auto; color: var(--marxy-color-text-faint); font-size: 12px; white-space: nowrap; }
+.trow[data-here] .t { color: var(--marxy-color-text-strong); font-weight: 600; }
+.savebox { display: flex; gap: 6px; padding: 8px 6px; }
+.savebox input { flex: 1; min-width: 0; font: inherit; color: var(--marxy-color-text); background: var(--marxy-color-bg); border: 1px solid var(--marxy-color-accent); border-radius: 6px; padding: 4px 8px; }
+.btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--marxy-frame-hair-2); color: var(--marxy-color-text); background: var(--marxy-frame-chrome-2); white-space: nowrap; }
+.btn[aria-pressed="true"] { border-color: var(--marxy-color-accent); color: var(--marxy-color-accent-strong); }
+.btn.prime { background: var(--marxy-color-accent); color: var(--marxy-color-accent-fg); border-color: transparent; font-weight: 600; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+/* The Dials panel. */
+.dhead { padding: 12px 14px 10px; border-bottom: 1px solid var(--marxy-frame-hair); }
+.dhead .l1 { display: flex; align-items: center; gap: 8px; }
+.dhead h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--marxy-color-text-strong); }
+.dhead .who { color: var(--marxy-color-text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dhead .l2 { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+.dhead .front { margin-top: 7px; font-size: 12px; color: var(--marxy-color-text-faint); }
+.seg { display: inline-flex; border: 1px solid var(--marxy-frame-hair-2); border-radius: 6px; overflow: hidden; }
+.seg button { padding: 3px 9px; color: var(--marxy-color-text-secondary); }
+.seg button[aria-checked="true"] { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); font-weight: 600; }
+.dhead .sp { flex: 1; }
+.why { list-style: none; margin: 0; padding: 4px 14px 2px; }
+.why li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--marxy-frame-hair); font-size: 12.5px; line-height: 1.4; }
+.why li.head { color: var(--marxy-color-text-strong); font-weight: 600; }
+.why li.then { color: var(--marxy-color-text-faint); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 8px 14px 12px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.facts dt { color: var(--marxy-color-text-faint); }
+.facts dd { margin: 0; color: var(--marxy-color-text-strong); }
+.facts dd small { color: var(--marxy-color-text-faint); font-size: 12px; }
+.sw { position: relative; flex: none; width: 30px; height: 18px; border-radius: 9px; background: var(--marxy-frame-hair-2); }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--marxy-color-text-secondary); transition: left 0.12s; }
+.sw[aria-checked="true"] { background: var(--marxy-color-accent); }
+.sw[aria-checked="true"]::after { left: 14px; background: var(--marxy-color-accent-fg); }
+.sec { display: flex; width: 100%; align-items: baseline; gap: 10px; padding: 9px 14px; text-align: left; border-top: 1px solid var(--marxy-frame-hair); }
+.sec:hover { background: color-mix(in srgb, var(--marxy-frame-chrome-2) 60%, transparent); }
+.sec .n { flex: none; width: 62px; color: var(--marxy-color-text-strong); font-weight: 650; }
+.sec .s { flex: 1; min-width: 0; color: var(--marxy-color-text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+.sec .c { flex: none; color: var(--marxy-color-text-faint); transition: transform 0.12s; }
+.sec[aria-expanded="true"] { background: var(--marxy-frame-chrome-2); }
+.sec[aria-expanded="true"] .c { transform: rotate(90deg); }
+.secbody { padding: 8px 14px 14px; background: color-mix(in srgb, var(--marxy-frame-chrome-2) 45%, transparent); }
+.sub { margin: 10px 0 6px; font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--marxy-color-text-faint); }
+.dial { display: grid; grid-template-columns: 72px minmax(0, 1fr) 78px; align-items: center; gap: 8px; min-height: 28px; }
+.dial label { color: var(--marxy-color-text-secondary); }
+.dial input[type="range"] { width: 100%; margin: 0; accent-color: var(--marxy-color-accent); }
+.dial output { color: var(--marxy-color-text-strong); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.row2 { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; }
+.row2 > span { color: var(--marxy-color-text-secondary); }
+.row2 select { font: inherit; color: var(--marxy-color-text); background: var(--marxy-color-bg); border: 1px solid var(--marxy-frame-hair-2); border-radius: 6px; padding: 3px 6px; }
+.small { font-size: 12px; color: var(--marxy-color-text-faint); margin: 4px 0 0; line-height: 1.4; }
+.pad { display: grid; grid-template-columns: 128px 1fr; gap: 12px; align-items: start; }
+.padbox { position: relative; width: 128px; height: 128px; border-radius: 8px; overflow: hidden; border: 1px solid var(--marxy-frame-hair-2); cursor: crosshair; }
+.padbox canvas { width: 128px; height: 128px; image-rendering: auto; display: block; }
+.padbox .puck { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.tones { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.tone { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; border-radius: 5px; border: 1px solid transparent; color: var(--marxy-color-text-secondary); font-size: 12px; }
+.tone i { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 1px var(--marxy-frame-hair-2); }
+.tone[aria-checked="true"] { border-color: var(--marxy-color-accent); color: var(--marxy-color-text-strong); }
+.hue { position: relative; height: 16px; border-radius: 8px; background: linear-gradient(to right in oklch longer hue, oklch(0.74 0.13 0), oklch(0.74 0.13 359.9)); }
+.hue input { position: absolute; inset: -4px 0 0; width: 100%; opacity: 0; cursor: pointer; }
+.hue .mark { position: absolute; top: -3px; width: 6px; height: 22px; margin-left: -3px; border-radius: 3px; border: 2px solid #fff; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.faces { display: flex; flex-direction: column; gap: 1px; margin: 0 -6px; }
+.face { display: flex; align-items: baseline; gap: 8px; padding: 5px 6px; border-radius: 6px; text-align: left; }
+.face:hover { background: var(--marxy-frame-chrome-2); }
+.face .fn { font-size: 16px; color: var(--marxy-color-text-strong); white-space: nowrap; }
+.face .fx { margin-left: auto; font-size: 11.5px; color: var(--marxy-color-text-faint); white-space: nowrap; }
+.face[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--marxy-color-accent); }
+.colr { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--marxy-frame-hair); font-size: 12.5px; }
+.colr i { width: 18px; height: 18px; border-radius: 4px; box-shadow: 0 0 0 1px var(--marxy-frame-hair-2); }
+.colr code { font: 12px ui-monospace, Consolas, monospace; color: var(--marxy-color-text-secondary); }
+.colr span:last-child { color: var(--marxy-color-text-faint); font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+.rule { display: flex; align-items: flex-start; gap: 10px; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--marxy-frame-hair); font-size: 12.5px; }
+.rule small { display: block; color: var(--marxy-color-text-faint); }
+pre.file { margin: 0; padding: 10px; max-height: 300px; overflow: auto; border-radius: 6px; background: var(--marxy-color-bg); color: var(--marxy-color-text-secondary); font: 11.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; }
+
+/* A pane: its head and its page, painted in the look the page wears. */
+.pane { position: relative; display: grid; grid-template-rows: 44px minmax(0, 1fr); min-width: 0; min-height: 0; background: var(--marxy-color-bg); color: var(--marxy-color-text); }
+.pane + .pane { border-left: 1px solid var(--marxy-frame-hair); }
+.ph { display: flex; align-items: center; gap: 10px; padding: 0 12px; min-width: 0; color: var(--marxy-color-text-secondary); }
+.ph .nav { display: flex; gap: 10px; color: var(--marxy-color-text-faint); }
+.ph .crumbs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ph .crumbs b { color: var(--marxy-color-text-strong); font-weight: 600; }
+.ph .sp { flex: 1; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 12px; font-size: 12px; white-space: nowrap; background: var(--marxy-color-accent-wash); color: var(--marxy-color-accent-strong); border: 1px solid color-mix(in srgb, var(--marxy-color-accent) 45%, transparent); }
+.chip.before { background: var(--marxy-color-status-warn-wash); color: var(--marxy-color-status-warn); border-color: color-mix(in srgb, var(--marxy-color-status-warn) 45%, transparent); }
+.modes { display: inline-flex; border: 1px solid var(--marxy-color-rule-strong); border-radius: 6px; overflow: hidden; font-size: 12px; }
+.modes span { padding: 3px 9px; }
+.modes span:first-child { background: var(--marxy-color-surface); color: var(--marxy-color-text-strong); font-weight: 600; }
+.scroll { position: relative; overflow: auto; min-height: 0; }
+.pane[data-dim] .scroll { opacity: 0.25; }
+
+/* The page's text, set from the tokens as base.css sets it (a smaller copy of its rules). */
+.art {
+  --lb: var(--marxy-line-box);
+  position: relative; box-sizing: content-box; max-width: clamp(calc(45 * var(--marxy-avg-char) * 1em), calc(var(--marxy-measure-chars) * var(--marxy-avg-char) * 1em), calc(80 * var(--marxy-avg-char) * 1em));
+  margin: 0 auto; padding: 8px 24px 140px;
+  font-family: var(--marxy-font-text); font-size: var(--marxy-size-body); line-height: var(--lb); font-weight: var(--marxy-weight-body);
+  font-variant-numeric: var(--marxy-figures); color: var(--marxy-color-text); hyphens: manual;
+}
+.art h1, .art h2 { font-family: var(--marxy-font-heading); font-weight: var(--marxy-weight-heading); color: var(--marxy-color-text-strong); font-style: var(--marxy-heading-style); text-transform: var(--marxy-heading-case); letter-spacing: var(--marxy-tracking-heading); text-wrap: balance; }
+.art h1 { font-size: round(calc(var(--marxy-size-body) * pow(var(--marxy-scale-ratio), 2.1)), 1px); line-height: var(--marxy-lh-h1); margin: calc(var(--lb) * 1.5) 0 calc(var(--lb) / 2); }
+.art h2 { font-size: round(calc(var(--marxy-size-body) * var(--marxy-scale-ratio)), 1px); line-height: var(--marxy-lh-h2); margin: calc(var(--lb) * 1.5) 0 calc(var(--lb) / 2); }
+.art p { margin: 0 0 calc(var(--lb) / 2); }
+.art[data-indent] p + p { text-indent: var(--marxy-paragraph-indent); margin-top: calc(var(--lb) / -2); }
+.art[data-justify] p { text-align: justify; hyphens: auto; }
+.art .by { color: var(--marxy-color-text-secondary); font-family: var(--marxy-font-heading); font-size: calc(var(--marxy-size-body) * 0.85); }
+.art blockquote { margin: 0 0 calc(var(--lb) / 2); padding: 0 0 0 1em; border-left: 3px solid var(--marxy-color-quote-rule); color: var(--marxy-color-text-secondary); }
+.art blockquote p { margin: 0; }
+.art blockquote cite { display: block; font-style: normal; font-size: calc(var(--marxy-size-body) * 0.85); color: var(--marxy-color-text-faint); }
+.art a { color: var(--marxy-color-link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.art code { font-family: var(--marxy-font-mono); font-size: 0.86em; background: var(--marxy-color-code-bg); color: var(--marxy-color-code-text); padding: 1px 4px; border-radius: 4px; }
+.measure { position: absolute; top: 0; bottom: 0; right: 24px; width: 0; border-left: 1px dashed color-mix(in srgb, var(--marxy-color-accent) 60%, transparent); pointer-events: none; }
+.measure .grip { position: absolute; top: 34px; left: -7px; width: 13px; height: 46px; border-radius: 7px; background: var(--marxy-color-surface); border: 1px solid var(--marxy-color-accent); cursor: ew-resize; pointer-events: auto; }
+.measure .ml { position: absolute; top: 8px; right: 12px; white-space: nowrap; font: 11.5px/1 system-ui, sans-serif; color: var(--marxy-color-text-faint); padding: 3px 6px; border-radius: 4px; background: var(--marxy-color-surface); }
+.measure[data-held] .ml { color: var(--marxy-color-accent-strong); }
+
+.code, .log { font-family: var(--marxy-font-mono); font-size: var(--marxy-size-code); line-height: var(--marxy-line-box-code); color: var(--marxy-color-code-text); padding: 14px 0 120px; font-weight: var(--marxy-weight-body); }
+.code .ln, .log .ln { display: grid; grid-template-columns: 4.2em 1fr; white-space: pre; }
+.code .no, .log .no { text-align: right; padding-right: 1.4em; color: var(--marxy-color-text-faint); user-select: none; }
+.t-kw { color: var(--marxy-pl-rust-keyword, var(--marxy-tok-keyword)); }
+.t-ty { color: var(--marxy-pl-rust-type, var(--marxy-tok-type)); }
+.t-str { color: var(--marxy-pl-rust-string, var(--marxy-tok-string)); }
+.t-num { color: var(--marxy-pl-rust-number, var(--marxy-tok-number)); }
+.t-com { color: var(--marxy-tok-comment); font-style: italic; }
+.t-fn { color: var(--marxy-tok-function); }
+.t-mac { color: var(--marxy-pl-rust-decorator, var(--marxy-tok-decorator)); }
+.t-pun { color: var(--marxy-tok-punctuation); }
+.log .ts { color: var(--marxy-color-text-faint); }
+.log .lv { font-weight: 650; }
+.log .lv.i { color: var(--marxy-color-text-secondary); }
+.log .lv.w { color: var(--marxy-color-status-warn); }
+.log .lv.e { color: var(--marxy-color-status-err); }
+.log .ln.e { background: var(--marxy-color-status-err-wash); }
+.log .ln.w { background: var(--marxy-color-status-warn-wash); }
+.log .st { color: var(--marxy-color-text-faint); }
+
+.spec { padding: 4px 0 24px; border-bottom: 1px solid var(--marxy-color-rule); background: var(--marxy-color-bg); color: var(--marxy-color-text); }
+.spec > .sh { max-width: 720px; margin: 0 auto; padding: 18px 24px 6px; display: flex; align-items: baseline; gap: 10px; font: 12px/1.3 system-ui, sans-serif; color: var(--marxy-color-text-faint); }
+.spec > .sh b { color: var(--marxy-color-text-strong); font-size: 13px; }
+.spec .art { padding-bottom: 8px; }
+.spec .code, .spec .log { padding: 4px 0 8px; max-width: 760px; margin: 0 auto; }
+.spec table { margin: 6px auto 8px; border-collapse: collapse; font-family: var(--marxy-font-text); font-size: var(--marxy-size-body); line-height: var(--marxy-line-box); font-variant-numeric: tabular-nums; }
+.spec th, .spec td { padding: 2px 16px 2px 0; text-align: left; border-bottom: 1px solid var(--marxy-color-rule); }
+.spec th { color: var(--marxy-color-text-strong); font-weight: var(--marxy-weight-heading); }
+.spec td.n { text-align: right; }
+.diff .ln.a { background: var(--marxy-color-diff-add); }
+.diff .ln.d { background: var(--marxy-color-diff-del); }
+.diff .ln.h { color: var(--marxy-color-text-faint); }
+.apphead { max-width: 760px; margin: 0 auto; padding: 18px 24px 4px; }
+.apphead h1 { margin: 0; font: 650 22px/1.3 system-ui, sans-serif; color: var(--marxy-color-text-strong); }
+.apphead p { margin: 6px 0 0; color: var(--marxy-color-text-secondary); font: 13px/1.45 system-ui, sans-serif; }
+
+.fit { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
+.fit .fq { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; font: 14px/1.3 system-ui, sans-serif; color: var(--marxy-color-text-strong); }
+.fit .fq .dots { color: var(--marxy-color-accent); letter-spacing: 3px; }
+.fit .two { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; padding: 0 16px; min-height: 0; }
+.fit .leaf { position: relative; overflow: hidden; border-radius: 8px; border: 1px solid var(--marxy-color-rule-strong); background: var(--marxy-color-bg); color: var(--marxy-color-text); cursor: pointer; }
+.fit .leaf:hover { border-color: var(--marxy-color-accent); }
+.fit .leaf .k { position: absolute; left: 10px; top: 8px; font: 600 12px/1 system-ui, sans-serif; padding: 4px 7px; border-radius: 4px; background: var(--marxy-color-surface); color: var(--marxy-color-text-strong); }
+.fit .leaf .art { padding-top: 20px; }
+.fit .keys { padding: 10px 20px 14px; display: flex; gap: 16px; font: 12px/1.3 system-ui, sans-serif; color: var(--marxy-color-text-faint); }
+.fit .done { max-width: 560px; margin: 40px auto; font: 14px/1.5 system-ui, sans-serif; }
+.fit .done h2 { font-size: 18px; color: var(--marxy-color-text-strong); }
+
+.placeholder { margin: 10px 8px; color: var(--marxy-color-text-faint); font-size: 12.5px; line-height: 1.5; }
+.tree { list-style: none; margin: 0; padding: 0 4px; }
+.tree li { display: flex; gap: 8px; padding: 3px 6px; border-radius: 5px; color: var(--marxy-color-text); }
+.tree li .c { margin-left: auto; color: var(--marxy-color-text-faint); font-size: 12px; }
+.tree li.here { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
+.tree li.d { color: var(--marxy-color-text-secondary); }
+.fold { position: absolute; right: 0; top: 40%; z-index: 6; writing-mode: vertical-rl; padding: 12px 6px; border-radius: 8px 0 0 8px; background: var(--marxy-color-accent); color: var(--marxy-color-accent-fg); font-weight: 650; }
+.say { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9; padding: 7px 14px; border-radius: 8px; background: var(--marxy-color-surface); color: var(--marxy-color-text-strong); box-shadow: 0 0 0 1px var(--marxy-frame-hair-2), 0 10px 26px rgba(0, 0, 0, 0.4); font-size: 12.5px; pointer-events: none; }
+.tag-place { position: absolute; z-index: 8; padding: 3px 7px; border-radius: 4px; background: #ff7a59; color: #1a0f0b; font: 700 10.5px/1 system-ui, sans-serif; letter-spacing: 0.08em; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="bench" role="toolbar" aria-label="The drawing's controls">
+  <b>Look as a kit</b>
+  <span class="grp"><span>Arrangement</span>
+    <button data-ctl="arr" data-v="A" title="The looks in the Drawer, the dials in the Side (recommended)">Looks left, dials right</button>
+    <button data-ctl="arr" data-v="B" title="The dials in the Drawer, the looks in the Side">Dials left, looks right</button></span>
+  <span class="grp"><span>Window</span>
+    <button data-ctl="win" data-v="wide">1440</button><button data-ctl="win" data-v="mid">1180</button><button data-ctl="win" data-v="narrow">860</button></span>
+  <span class="grp"><span>Beside</span>
+    <button data-ctl="beside" data-v="0">nothing</button><button data-ctl="beside" data-v="1">a document</button></span>
+  <span class="grp"><button data-ctl="places" title="Name the five places on the window">Places</button><button data-ctl="reset">Start again</button></span>
+  <span class="hint">Rest on a look · ↑ ↓ in the list · drag the dashed edge · hold b (or the button) for Before · Esc in the dials closes Look</span>
+</div>
+<div id="stage"><div id="holder"><div class="win" id="win"></div></div></div>
+<script>/*ENGINE*/</script>
+<script>
+'use strict';
+const E = window.LookEngine;
+const ENV = { systemDark: true, hour: 21 };
+const SIZES = { wide: [1440, 900], mid: [1180, 820], narrow: [860, 720] };
+const RAIL = 44, DRAWER = 316, SIDE = 340, SIDE_MIN = 300, SIDE_MAX = 560;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// ---- the documents --------------------------------------------------------------------------------------------------
+const DOCS = {
+  measure: { name: 'on-the-measure.md', path: '/demo/reading/on-the-measure.md', kind: 'article', crumbs: ['demo', 'reading'], k: 'prose' },
+  indexer: { name: 'indexer.rs', path: '/demo/src/indexer.rs', kind: 'code', crumbs: ['demo', 'src'], k: 'code' },
+  build: { name: 'build-2026-10-14.log', path: '/demo/logs/build-2026-10-14.log', kind: 'log', crumbs: ['demo', 'logs'], k: 'log' },
+  specimen: { name: 'The specimen', path: 'marxy:specimen', kind: 'app', crumbs: ['Look'], k: 'page', page: true },
+  fit: { name: 'Fit', path: 'marxy:fit:/demo/reading/on-the-measure.md', kind: 'app', crumbs: ['Look'], k: 'page', page: true, of: 'measure' },
+};
+
+const ESSAY = `<h1>On the measure</h1>
+<p class="by">Ruth Calloway · 14 September 2026</p>
+<blockquote><p>The reader does not notice good line breaks. They notice bad ones, and they blame themselves for losing their place.</p><cite>M. Okafor, <i>The case for ragged lines</i></cite></blockquote>
+<p>Typesetters call the length of a line the measure. It is the oldest decision in typography and the one screens have made hardest, because on paper it was made once, by someone who knew what they were doing, and on a screen it is remade every time somebody resizes a window.</p>
+<p>The usual advice is that a line of prose should hold between 45 and 80 characters, counting spaces and punctuation. The advice is right, but it is usually given without its reasons, and the reasons are what tell you what to do when the advice cannot be followed.</p>
+<h2>The way back</h2>
+<p>Reading is not a smooth glide along the line. The eye moves in jumps, called saccades, of seven or eight characters at a time, and takes in the text during the pauses between them. Each jump is short and lands on a word the reader can already half see.</p>
+<p>The jump at the end of a line is different. It runs the whole width of the column, right to left and down one line, to a target the reader can see only in the corner of the eye. This return sweep often falls a little short, and the eye makes a small correction once it lands. When it falls on the wrong line altogether, the reader reads a line twice, or skips one, and has to stop and find their place.</p>
+<p>A long line makes the way back long, and a long sweep is more likely to go astray. Leading is the usual defence: the more space between lines, the bigger the target. That is why a wide column needs more generous line spacing than a narrow one, and why the two should be set together rather than one at a time.</p>
+<blockquote><p>You set the line for the eye on its way back, not on its way out. Anyone can read to the end of a line. Finding the start of the next one is the work.</p><cite>Frank Ellery, in conversation with the author</cite></blockquote>
+<h2>Where the numbers come from</h2>
+<p>The figures come from two directions. Bringhurst, writing for print, gives 45 to 75 characters as satisfactory for a single column of text, with 66 as the ideal, and the accessibility guidelines for the web set 80 as the most a line should hold. They agree because they describe the same thing from different sides: not a point at which reading is best, but a plateau on which it is good enough that the reader stops noticing.</p>
+<p>That plateau was found long ago. Legibility studies in the first half of the last century found that very short and very long lines both slowed readers down, and that across a broad range in between the length made little difference. Work on reading from screens found something subtler: people can read long lines quickly, because there are fewer sweeps per page, but they understand moderate ones better.</p>
+<p>None of this is a law. It is a description of where most readers are comfortable, and like all such descriptions it is wrong for somebody. See <a href="#">The case for ragged lines</a> for what to do on a phone.</p>`;
+
+const RUST = `use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+/// One file the index knows about.
+pub struct Entry {
+    pub path: PathBuf,
+    pub modified: SystemTime,
+    pub headings: Vec<String>,
+}
+
+/// Walks \`root\` and returns every Markdown file, newest first.
+pub fn index(root: &Path) -> Vec<Entry> {
+    let mut out: Vec<Entry> = walk(root)
+        .filter(|p| p.extension() == Some("md".as_ref()))
+        .filter_map(|p| entry(&p).ok())
+        .collect();
+    out.sort_by(|a, b| b.modified.cmp(&a.modified));
+    out
+}
+
+fn entry(path: &Path) -> std::io::Result<Entry> {
+    let meta = std::fs::metadata(path)?;
+    let text = std::fs::read_to_string(path)?;
+    Ok(Entry {
+        path: path.to_path_buf(),
+        modified: meta.modified()?,
+        headings: text
+            .lines()
+            .filter(|l| l.starts_with('#'))
+            .map(|l| l.trim_start_matches('#').trim().to_string())
+            .collect(),
+    })
+}
+
+fn walk(root: &Path) -> impl Iterator<Item = PathBuf> {
+    // TODO: honour .gitignore; today this walks node_modules too.
+    walkdir::WalkDir::new(root)
+        .into_iter()
+        .filter_map(Result::ok)
+        .map(|e| e.into_path())
+}`;
+
+const LOG = [
+  ['2026-10-14T16:02:11.402Z', 'INFO', 'build: starting (profile=release, jobs=8)'],
+  ['2026-10-14T16:02:11.590Z', 'INFO', 'deps: 214 crates, 0 changed'],
+  ['2026-10-14T16:02:48.017Z', 'WARN', 'indexer: unused import `std::time::Instant` (src/indexer.rs:3)'],
+  ['2026-10-14T16:03:02.733Z', 'INFO', 'bundle: writing app (arm64)'],
+  ['2026-10-14T16:03:09.118Z', 'ERROR', 'sign: codesign failed for target/release/bundle/app'],
+  ['', '', '    at sign::run (sign.rs:88)'],
+  ['', '', '    at bundle::finish (bundle.rs:212)'],
+  ['', '', '    caused by: errSecInternalComponent'],
+  ['2026-10-14T16:03:09.120Z', 'INFO', 'sign: retrying with --timestamp=none'],
+  ['2026-10-14T16:03:15.554Z', 'INFO', 'sign: ok'],
+  ['2026-10-14T16:03:15.901Z', 'INFO', 'build: done in 64.5 s'],
+];
+
+const KW = new Set(['use', 'pub', 'struct', 'fn', 'let', 'mut', 'impl', 'for', 'in', 'if', 'else', 'return', 'match', 'self', 'Self', 'as', 'ref', 'move', 'where', 'mod', 'crate']);
+function rust(src) {
+  const out = [];
+  for (const line of src.split('\n')) {
+    let h = '';
+    const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_][A-Za-z0-9_]*!?)|([{}()[\];:,.<>&|=?*-]+)|(\s+)|(.)/g;
+    let m;
+    while ((m = re.exec(line))) {
+      const [t, com, str, chr, num, id, pun] = m;
+      if (com) h += `<span class="t-com">${esc(com)}</span>`;
+      else if (str || chr) h += `<span class="t-str">${esc(t)}</span>`;
+      else if (num) h += `<span class="t-num">${t}</span>`;
+      else if (id) {
+        const after = line.slice(re.lastIndex);
+        if (id.endsWith('!')) h += `<span class="t-mac">${id}</span>`;
+        else if (KW.has(id)) h += `<span class="t-kw">${id}</span>`;
+        else if (/^[A-Z]/.test(id)) h += `<span class="t-ty">${id}</span>`;
+        else if (/^\s*\(/.test(after)) h += `<span class="t-fn">${id}</span>`;
+        else h += id;
+      } else if (pun) h += `<span class="t-pun">${esc(pun)}</span>`;
+      else h += esc(t);
+    }
+    out.push(h);
+  }
+  return out;
+}
+const RUST_HTML = rust(RUST);
+
+// ---- the state ------------------------------------------------------------------------------------------------------
+let S;
+function fresh() {
+  S = {
+    st: E.defaultLookState(), // the look store, as the app holds it
+    opened: null,             // the store when Look opened: Before shows it, Revert goes back to it
+    look: true,               // Look holds the Side
+    drawer: 'looks',          // what the Drawer shows
+    drawerBefore: 'places',   // what it showed before Look took it
+    arr: 'A',                 // A: looks in the Drawer, dials in the Side; B: the other way round
+    win: 'wide',
+    beside: false,            // a document beside, behind the dials while Look holds the Side
+    folded: false,            // a narrow window's Side folded away
+    tab: 'measure',
+    tabs: ['measure', 'indexer', 'build'],
+    cur: 'ink',               // the Looks panel's cursor
+    hover: null,              // a look the Page previews
+    before: false,            // Before held
+    view: null,               // the window seen in another scheme ('day' or 'night'), never written
+    open: 'tone',             // the open row of the Dials
+    focus: 'looks',           // which panel has the keys
+    saving: false,
+    places: false,            // the names of the places drawn on the window
+    say: '',
+    fit: { step: 0, picks: [] },
+    sideW: SIDE,              // the Side's width, dragged at its edge: the real way to see a narrower page
+  };
+  S.opened = clone(S.st);
+}
+fresh();
+
+const doc = () => DOCS[S.tab];
+const size = () => SIZES[S.win];
+/** The window's columns: rail, drawer, page(s), side; and how the Side stands. */
+function layout() {
+  const [W] = size();
+  const fold = S.win !== 'wide'; // too narrow for the Drawer and the Side together: the looks fold into the Side
+  let drawer = 0, side = 0, over = false;
+  if (S.look) {
+    if (!fold) { drawer = DRAWER; side = S.sideW; }
+    else if (S.win === 'mid') { drawer = 0; side = S.sideW; }
+    else { drawer = 0; side = S.folded ? 0 : S.sideW; over = true; }
+  } else {
+    drawer = S.win === 'narrow' ? 0 : DRAWER;
+  }
+  const besidePane = !S.look && S.beside;
+  const pageW = W - RAIL - drawer - (over ? 0 : side);
+  return { W, drawer, side, over, fold, besidePane, pageW: besidePane ? Math.floor(pageW / 2) : pageW };
+}
+
+// ---- resolving -------------------------------------------------------------------------------------------------------
+/** A page's context. A page of the app's own wears the window's look, except Fit, which is for the document it was opened from. */
+function pageCtx(d = doc(), width = layout().pageW) {
+  const src = d.of ? DOCS[d.of] : d;
+  return { ...ENV, kind: src.page ? null : src.kind, path: src.page ? null : src.path, width, scheme: S.view ?? undefined };
+}
+/** The scheme the Page has without a view: what Day and Night are measured against. */
+const realScheme = () => E.resolve(S.st, { ...pageCtx(), scheme: undefined }).scheme;
+/** The look the Page wears now, by the rules: the one the dials change. */
+const editId = () => E.resolve(S.st, pageCtx()).look.id;
+const resNow = () => E.resolve(S.st, pageCtx());
+function resPage(d = doc(), width) {
+  if (S.before) return E.resolve(S.opened, pageCtx(d, width));
+  if (S.hover) return E.resolve(S.st, pageCtx(d, width), { id: S.hover, scheme: S.view ?? E.shownScheme(E.lookById(S.st, S.hover)) });
+  return E.resolve(S.st, pageCtx(d, width));
+}
+const resWin = () => E.resolveWindow(S.st, { ...ENV, width: size()[0], scheme: S.view ?? undefined });
+function paintEl(el, r) {
+  for (const [k, v] of Object.entries(r.tokens)) el.style.setProperty(k, v);
+  el.setAttribute('data-look', r.look.id);
+}
+/** Whether anything Revert would undo has changed since Look opened. A theme saved stays saved: it is not counted. */
+const changed = () => JSON.stringify({ ...S.st, mine: [] }) !== JSON.stringify({ ...S.opened, mine: [] });
+
+// ---- drawing ---------------------------------------------------------------------------------------------------------
+const ICONS = {
+  places: '<path d="M3 6.5h5l2 2h7v7.5H3z"/>',
+  metadata: '<circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.5v.2"/>',
+  outline: '<path d="M4 5h12M4 9h12M7 13h9M7 17h9"/>',
+  links: '<path d="M8.5 11.5l3-3M7 9.5l-1.6 1.6a2.5 2.5 0 003.5 3.5L10.5 13M13 10.5l1.6-1.6a2.5 2.5 0 00-3.5-3.5L9.5 7"/>',
+  search: '<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>',
+  transforms: '<path d="M4 7h11l-3-3M16 13H5l3 3"/>',
+  export: '<path d="M10 3v10M6.5 6.5L10 3l3.5 3.5M4 12v4h12v-4"/>',
+  versions: '<path d="M4 10a6 6 0 106-6 6 6 0 00-5 2.6M4 3.5v3.3h3.3M10 7v3.4l2.4 1.6"/>',
+  notes: '<path d="M5 3.5h10v13H5zM8 7.5h4M8 10.5h4"/>',
+  settings: '<circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2.1M10 15.1v2.1M2.8 10h2.1M15.1 10h2.1M4.9 4.9l1.5 1.5M13.6 13.6l1.5 1.5M4.9 15.1l1.5-1.5M13.6 6.4l1.5-1.5"/>',
+};
+const RAILS = [['places', 'Places'], ['-'], ['metadata', 'Metadata'], ['outline', 'Outline'], ['links', 'Links'], ['-'], ['search', 'Search'], ['transforms', 'Transforms'], ['-'], ['export', 'Export'], ['versions', 'Versions'], ['-'], ['notes', 'Notes']];
+
+function railHtml() {
+  const lit = (id) => (id === S.drawer && layout().drawer > 0 && S.drawer !== 'dials' && S.drawer !== 'looks');
+  let h = '<nav class="rail" aria-label="Rail">';
+  for (const [id, name] of RAILS) {
+    if (id === '-') { h += '<div class="gap"></div>'; continue; }
+    h += `<button class="rbtn" data-act="rail" data-id="${id}" aria-label="${name}" title="${name}" aria-pressed="${lit(id)}"><svg viewBox="0 0 20 20">${ICONS[id]}</svg></button>`;
+  }
+  h += '<div class="sp"></div>';
+  h += `<button class="rbtn" data-act="look" aria-label="Look" title="Look (Mod+Alt+T)" aria-pressed="${S.look}"><span class="aa">Aa</span></button>`;
+  h += `<button class="rbtn" data-act="rail" data-id="settings" aria-label="Settings" title="Settings" aria-pressed="false"><svg viewBox="0 0 20 20">${ICONS.settings}</svg></button>`;
+  return h + '</nav>';
+}
+
+function tabsHtml() {
+  let h = '<div class="tabrow" role="tablist">';
+  for (const id of S.tabs) {
+    const d = DOCS[id];
+    h += `<button class="tab" role="tab" data-act="tab" data-id="${id}" aria-selected="${id === S.tab}">${esc(d.name)}</button>`;
+  }
+  if (S.beside) h += `<button class="tab beside" role="tab" data-act="nop" aria-selected="false">indexer.rs <span class="k">beside</span></button>`;
+  return h + '<div class="sp"></div><span class="tool">+</span><span class="tool">◫</span></div>';
+}
+
+/** One look's row, drawn in the look itself, in the appearance it is known by. */
+function rowStyle(id) {
+  const l = E.lookById(S.st, id);
+  const r = E.resolve(S.st, { ...ENV, kind: 'article', width: 900 }, { id, scheme: E.shownScheme(l), noRules: true });
+  const t = r.tokens;
+  return { bg: t['--marxy-color-bg'], text: t['--marxy-color-text-strong'], second: t['--marxy-color-text-secondary'], accent: t['--marxy-color-accent'], face: t['--marxy-font-heading'], weight: t['--marxy-weight-heading'], edge: t['--marxy-color-rule-strong'] };
+}
+
+function looksList(compact) {
+  const pageLook = editId();
+  const all = E.allLooks(S.st);
+  const groups = [];
+  const mine = all.filter((l) => l.mine);
+  if (mine.length) groups.push(['Yours', mine]);
+  for (const g of E.LOOK_GROUPS) groups.push([g.name, all.filter((l) => !l.mine && (l.group ?? 'light') === g.id)]);
+  let h = '';
+  for (const [name, looks] of groups) {
+    if (!looks.length) continue;
+    h += `<div class="ghead">${esc(name)}</div>`;
+    for (const l of looks) {
+      const c = rowStyle(l.id);
+      const on = S.st.id === l.id;
+      const tag = l.id === pageLook && !on ? '<span class="tag">this page</span>' : on ? '<span class="tag">worn</span>' : '';
+      h += `<button class="lrow" data-act="row" data-id="${l.id}"${on ? ' data-on' : ''}${S.cur === l.id ? ' data-cur' : ''} style="background:${c.bg};--row-accent:${c.accent};border-color:${c.edge}">`
+        + `<span class="n" style="color:${c.text};font-family:${esc(c.face)};font-weight:${c.weight}">${esc(l.name)}${tag}</span>`
+        + (compact ? '' : `<span class="b" style="color:${c.second}">${esc(l.blurb)}</span>`)
+        + '</button>';
+    }
+  }
+  return h;
+}
+
+function tryOnHtml() {
+  let h = '<div class="ghead">Try it on</div>';
+  const kinds = { article: 'prose', code: 'code', log: 'log' };
+  for (const id of ['measure', 'indexer', 'build']) {
+    const d = DOCS[id];
+    h += `<button class="trow" data-act="tryon" data-id="${id}"${S.tab === id ? ' data-here' : ''}><span class="t">${esc(d.name)}</span><span class="m">${kinds[d.kind]}${S.tab === id ? ' · on the Page' : ''}</span></button>`;
+  }
+  h += `<button class="trow" data-act="tryon" data-id="specimen"${S.tab === 'specimen' ? ' data-here' : ''}><span class="t">The specimen</span><span class="m">every kind of text, a page</span></button>`;
+  h += `<button class="trow" data-act="tryon" data-id="fit"${S.tab === 'fit' ? ' data-here' : ''}><span class="t">Fit</span><span class="m">an eye test, a page</span></button>`;
+  return h;
+}
+
+function looksPanel(where) {
+  const r = resNow();
+  const save = S.saving
+    ? `<div class="savebox"><input id="savename" type="text" placeholder="Its name" aria-label="A name for the new theme"><button class="btn prime" data-act="savego">Save</button></div>`
+    : '';
+  const edge = where.includes('side') ? '<div class="edge" data-edge title="Drag to widen or narrow the Side"></div>' : '';
+  return `<section class="panel ${where}" data-panel="looks" aria-label="Looks">${edge}
+    <div class="phead"><h2>Look</h2><span class="subj">${esc(E.lookById(S.st, S.st.id).name)} on the window${r.look.id !== S.st.id ? ` · ${esc(r.look.name)} on this page` : ''}</span></div>
+    <div class="pbody" data-scroll="looks">${looksList(false)}${tryOnHtml()}${save}</div>
+    <div class="verbs"><span><kbd>l</kbd> wear it</span><span><kbd>n</kbd> save as new</span><span><kbd>b</kbd> before</span><span><kbd>Esc</kbd> the page</span></div>
+  </section>`;
+}
+
+// The seven rows of the Dials, each with a line that says where it stands when shut.
+const SECTIONS = [['tone', 'Tone'], ['colours', 'Colours'], ['type', 'Type'], ['page', 'Page'], ['code', 'Code'], ['adapts', 'Adapts'], ['file', 'File']];
+const HUES = [[20, 'pink'], [48, 'red'], [72, 'orange'], [100, 'amber'], [128, 'olive'], [160, 'green'], [192, 'teal'], [228, 'cyan'], [268, 'blue'], [292, 'indigo'], [318, 'violet'], [345, 'magenta'], [361, 'pink']];
+const hueName = (v) => HUES.find(([b]) => ((v % 360) + 360) % 360 <= b)[1];
+function toneName(t) {
+  const near = E.TONES.reduce((best, n) => { const d = Math.abs(n.l - t.l) + Math.abs(n.c - t.c) * 3; return d < best[0] ? [d, n.name] : best; }, [9, '']);
+  return `${near[1]}, ${Math.round(t.l * 100)}% light`;
+}
+function summary(id) {
+  const k = E.merged(S.st, editId());
+  const r = resNow();
+  const night = r.scheme === 'night';
+  switch (id) {
+    case 'tone': return `${toneName(night ? k.night : k.day)} · ink ${r.facts.contrast.toFixed(1)} : 1 · ${hueName(k.accent)} ${Math.round(k.accent)}°`;
+    case 'colours': return k.pins ? `drawn by hand${r.moved.length ? ` · ${r.moved.length} held to the floor` : ''}` : 'solved from the tone and ink';
+    case 'type': return `${E.FACES[k.face]?.name ?? k.face} · ${k.size} px · ${k.lead.toFixed(2)} · ${k.weight}`;
+    case 'page': return `${k.measure} characters · ${k.para === 'indent' ? 'indented' : 'spaced'} · ${k.align === 'justify' ? 'justified' : 'ragged'} · ${(k.figures ?? 'lining') === 'old' ? 'old-style figures' : 'lining'}`;
+    case 'code': return `${k.code < 0.2 ? 'ink only' : k.code < 0.6 ? 'a little colour' : 'vivid'} · ${k.perLanguage === false ? 'one set for all' : 'each language'}`;
+    case 'adapts': { const on = E.rulesOf(S.st).filter((x) => x.on).length; return `${on} rules on · night ${S.st.mode === 'system' ? 'by the system' : S.st.mode === 'clock' ? 'by the clock' : `held to ${S.st.mode}`}`; }
+    case 'file': return `${E.lookById(S.st, editId()).mine ? 'looks/' : ''}${editId()}.look.toml · ${E.toFile(S.st, editId()).split('\n').length} lines`;
+  }
+  return '';
+}
+
+function dial(key, label, min, max, step, fmt) {
+  const v = E.merged(S.st, editId())[key];
+  return `<div class="dial"><label for="d-${key}">${label}</label><input id="d-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-dial="${key}"><output data-out="${key}">${fmt(v)}</output></div>`;
+}
+const seg = (key, opts, v, act = 'set') => `<span class="seg" role="radiogroup">${opts.map(([val, word]) => `<button role="radio" data-act="${act}" data-key="${key}" data-v="${val}" aria-checked="${String(v) === String(val)}">${word}</button>`).join('')}</span>`;
+const sw = (act, id, on, label) => `<button class="sw" role="switch" data-act="${act}" data-id="${id}" aria-checked="${on}" aria-label="${esc(label)}"></button>`;
+const FMT = {
+  px: (v) => `${Number.isInteger(+v) ? v : (+v).toFixed(1)} px`, lead: (v) => (+v).toFixed(2), whole: (v) => String(Math.round(v)), step: (v) => (+v).toFixed(2),
+  chars: (v) => `${v} characters`, ratio: (v) => `${(+v).toFixed(1)} : 1`, code: (v) => (v < 0.2 ? 'ink only' : v < 0.6 ? 'a little' : 'vivid'),
+};
+
+function sectionBody(id) {
+  const k = E.merged(S.st, editId());
+  const r = resNow();
+  const night = r.scheme === 'night';
+  if (id === 'tone') {
+    const t = night ? k.night : k.day;
+    const p = E.padFromTone(t);
+    const tones = E.TONES.map((n) => `<button class="tone" data-act="tone" data-l="${n.l}" data-c="${n.c}" data-h="${n.h}" aria-checked="${Math.abs(n.l - t.l) < 0.004 && Math.abs(n.c - t.c) < 0.004}"><i style="background:${E.toneHex(n)}"></i>${n.name}</button>`).join('');
+    return `<div class="sub">Page tone ${night ? 'at night' : 'by day'}</div>
+      <div class="pad"><div class="padbox" data-pad><canvas width="32" height="32"></canvas><span class="puck" style="left:${p.x * 128}px;top:${p.y * 128}px"></span></div>
+      <div><div class="tones">${tones}</div><p class="small">Across: cool to warm. Down: light to dark. The hatched band is where no ink reaches 7 : 1.</p></div></div>
+      <div class="sub">Ink and accent</div>
+      ${dial(night ? 'inkNight' : 'ink', 'Ink', 7, 21, 0.1, FMT.ratio)}
+      <div class="dial"><label>Accent</label><div class="hue"><span class="mark" style="left:${(k.accent / 360) * 100}%"></span><input type="range" min="0" max="359" step="1" value="${Math.round(k.accent)}" data-dial="accent" aria-label="Accent hue"></div><output data-out="accent">${hueName(k.accent)}, ${Math.round(k.accent)}°</output></div>
+      <p class="small">Links, the cursor and marks; solved to 4.5 : 1 or more on the page.</p>`;
+  }
+  if (id === 'colours') {
+    const t = r.tokens;
+    const roles = [['Page', '--marxy-color-bg'], ['Text', '--marxy-color-text'], ['Strong', '--marxy-color-text-strong'], ['Secondary', '--marxy-color-text-secondary'], ['Faint', '--marxy-color-text-faint'], ['Accent', '--marxy-color-accent'], ['Link', '--marxy-color-link'], ['Code ground', '--marxy-color-code-bg'], ['Code text', '--marxy-color-code-text'], ['Rule', '--marxy-color-rule-strong']];
+    const bg = t['--marxy-color-bg'];
+    return `<p class="small">${k.pins ? 'Drawn by hand for this look: each is held to its floor, and setting one pins it.' : 'Solved from the tone, the ink and the accent: setting one pins it.'} As the app has it today.</p>`
+      + roles.map(([n, tok]) => { const hex = t[tok]; let cr = ''; try { cr = tok === '--marxy-color-bg' ? '' : `${E.hexRatio(hex, bg).toFixed(1)} : 1`; } catch {} return `<div class="colr"><i style="background:${hex}"></i><span>${n}</span><code>${esc(hex)}</code><span>${cr}</span></div>`; }).join('');
+  }
+  if (id === 'type') {
+    const faces = E.FACE_IDS.map((fid) => { const f = E.FACES[fid]; return `<button class="face" data-act="set" data-key="face" data-v="${fid}" aria-checked="${k.face === fid}"><span class="fn" style="font-family:${esc(f.stack)}">${esc(f.name)}</span><span class="fx">${esc(f.note)}</span></button>`; }).join('');
+    const hf = `<select data-select="headFace" aria-label="Heading face"><option value="">Same as the text</option>${E.FACE_IDS.map((fid) => `<option value="${fid}"${k.headFace === fid ? ' selected' : ''}>${esc(E.FACES[fid].name)}</option>`).join('')}</select>`;
+    const byKind = r.why.some((w) => w.rule === 'kinds') ? `<p class="small">This page is set in ${esc(r.facts.face)} by the kinds rule; the face chosen here is the look's own, for prose.</p>` : '';
+    return `<div class="sub">Face</div>${byKind}<div class="faces">${faces}</div>
+      <div class="sub">Text</div>${dial('size', 'Size', 14, 34, 0.5, FMT.px)}${dial('lead', 'Leading', 1.2, 2, 0.01, FMT.lead)}${dial('weight', 'Weight', 300, 600, 10, FMT.whole)}
+      <div class="sub">Headings</div>${dial('headWeight', 'Weight', 400, 800, 10, FMT.whole)}${dial('scale', 'Step', 1.05, 1.4, 0.01, FMT.step)}
+      <div class="row2"><span>Face</span>${hf}</div>
+      <div class="row2"><span>Style</span>${seg('headStyle', [['normal', 'Upright'], ['italic', 'Italic']], k.headStyle ?? 'normal')}</div>
+      <div class="row2"><span>Capitals</span>${sw('caps', 'caps', k.caps === true, 'Headings in capitals')}</div>`;
+  }
+  if (id === 'page') {
+    const f = r.facts;
+    const note = !f.chars ? 'This kind of text runs to the edge: the measure is for prose.' : f.chars !== k.measure ? `This page shows ${f.chars}: a rule adapts it.` : 'Counted from the face, not ch. Or drag the dashed edge on the page.';
+    return `<div class="sub">Line</div>${dial('measure', 'Measure', 45, 80, 1, FMT.chars)}<p class="small">${note}</p>
+      <div class="sub">Paragraphs</div><div class="row2"><span>New paragraph</span>${seg('para', [['space', 'Spaced'], ['indent', 'Indented']], k.para)}</div>
+      <div class="sub">Alignment</div><div class="row2"><span>Lines</span>${seg('align', [['left', 'Ragged'], ['justify', 'Justified']], k.align)}</div>
+      <div class="sub">Figures</div><div class="row2"><span>Numbers</span>${seg('figures', [['lining', 'Lining'], ['old', 'Old style']], k.figures ?? 'lining')}</div>`;
+  }
+  if (id === 'code') {
+    return `<div class="sub">Colour in code</div>${dial('code', 'How much', 0, 1, 0.05, FMT.code)}
+      <div class="row2"><span>Each language</span>${sw('perLanguage', 'perLanguage', k.perLanguage !== false, 'Each language in its own colours')}</div>
+      <p class="small">Eight languages have hues of their own (Rust, Python, Go, TypeScript, JavaScript, SQL, shell, CSS), solved to 4.5 : 1 on every ground. Try it on indexer.rs.</p>`;
+  }
+  if (id === 'adapts') {
+    const rules = E.rulesOf(S.st).map((x) => `<div class="rule"><span>${esc(x.label)}${x.hint ? `<small>${esc(x.hint)}</small>` : ''}</span>${sw('rule', x.id, x.on, x.label)}</div>`).join('');
+    return `<div class="sub">How a look adapts</div>${rules}
+      <div class="sub">How night is decided</div><div class="row2"><span>Night</span>${seg('mode', [['system', 'System'], ['clock', 'Clock'], ['day', 'Day'], ['night', 'Night']], S.st.mode, 'mode')}</div>
+      <p class="small">A rule of your own (a folder, kinds, a width) is built here as today.</p>`;
+  }
+  if (id === 'file') {
+    return `<pre class="file">${esc(E.toFile(S.st, editId()))}</pre><div style="margin-top:8px"><button class="btn" data-act="copy">Copy</button></div>`;
+  }
+  return '';
+}
+
+function whyHtml() {
+  const r = resNow();
+  const rules = E.rulesOf(S.st);
+  let li = '';
+  for (const w of r.why) {
+    const rule = w.rule ? rules.find((x) => x.id === w.rule) : null;
+    li += `<li class="${w.head ? 'head' : ''}"><span>${esc(w.text)}</span>${rule ? sw('rule', rule.id, rule.on, rule.label) : ''}</li>`;
+  }
+  const f = r.facts;
+  const L = layout();
+  const facts = `<dl class="facts"><dt>Size</dt><dd>${f.size} px on ${f.line} px lines</dd>
+    <dt>A line</dt><dd>${f.chars ? `${f.chars} characters` : 'as the file has it'}</dd>
+    <dt>Face</dt><dd>${esc(f.face)}</dd>
+    <dt>Text</dt><dd>${f.contrast.toFixed(1)} : 1 <small>against 7 : 1</small></dd>
+    <dt>Faintest</dt><dd>${f.faint.toFixed(1)} : 1 <small>against 4.5 : 1</small></dd>
+    <dt>This pane</dt><dd>${L.pageW.toLocaleString('en-GB')} px</dd></dl>`;
+  return `<ul class="why" aria-label="Why this page looks as it does">${li}</ul>${facts}`;
+}
+
+function dialsPanel(where) {
+  const r = resNow();
+  const winLook = S.st.id;
+  const who = r.look.id === winLook ? 'on the window and this page' : 'on this page, by a rule';
+  const shown = S.view ?? realScheme();
+  let secs = '';
+  for (const [id, name] of SECTIONS) {
+    const open = S.open === id;
+    secs += `<button class="sec" data-act="sec" data-id="${id}" aria-expanded="${open}"><span class="n">${name}</span><span class="s">${esc(summary(id))}</span><span class="c">›</span></button>`;
+    if (open) secs += `<div class="secbody" data-sec="${id}">${sectionBody(id)}</div>`;
+  }
+  const front = S.beside && where.includes('side') ? '<div class="front">In front of indexer.rs, which comes back when Look leaves the Side.</div>' : '';
+  const foldLooks = layout().fold && S.look ? `<div class="ghead" style="margin:10px 14px 4px">Looks</div><div style="max-height:236px;overflow:auto;padding:0 8px" data-scroll="foldlooks">${looksList(true)}</div>` : '';
+  const foldBtn = S.win === 'narrow' ? '<button class="btn" data-act="fold" title="Fold the Side away to see the page whole">Fold</button>' : '';
+  const edge = where.includes('side') ? '<div class="edge" data-edge title="Drag to widen or narrow the Side"></div>' : '';
+  return `<section class="panel ${where}" data-panel="dials" aria-label="Dials">${edge}
+    <div class="dhead">
+      <div class="l1"><h2>${esc(r.look.name)}</h2><span class="who">${who}</span><span class="sp"></span>${foldBtn}</div>
+      <div class="l2">${seg('view', [['day', 'Day'], ['night', 'Night']], shown, 'view')}<span class="sp"></span>
+        <button class="btn" data-act="before" aria-pressed="${S.before}" title="Hold to see the page as it was when Look opened (or hold b)">Before</button>
+        <button class="btn" data-act="revert" ${changed() ? '' : 'disabled'} title="Back to how it was when Look opened">Revert</button></div>
+      ${front}
+    </div>
+    <div class="pbody" data-scroll="dials" style="padding:0">${foldLooks}${whyHtml()}${secs}</div>
+    <div class="verbs"><span><kbd>Esc</kbd> Look leaves the Side</span><span><kbd>b</kbd> before</span></div>
+  </section>`;
+}
+
+function otherPanel(id) {
+  const name = RAILS.find(([x]) => x === id)?.[1] ?? 'Settings';
+  if (id === 'places') {
+    const rows = [['archives/', 8], ['code/', 3], ['data/', 11], ['logs/', 1], ['notes/', 3], ['plans/', 3], ['reading/', 4]];
+    let t = '<ul class="tree">';
+    for (const [n, c] of rows) t += `<li class="d">› ${n}<span class="c">${c}</span></li>`;
+    t += '<li class="here" style="padding-left:22px">on-the-measure.md<span class="c">Article</span></li><li style="padding-left:22px">the-case-for-ragged-lines.md</li><li class="d">› src/<span class="c">1</span></li><li class="d">› tidemark/<span class="c">14</span></li></ul>';
+    return `<section class="panel drawer" data-panel="places"><div class="phead"><h2>Places</h2><span class="subj">/demo</span></div><div class="pbody">${t}</div><div class="verbs"><span><kbd>J</kbd> <kbd>K</kbd> move</span><span><kbd>L</kbd> open</span></div></section>`;
+  }
+  if (id === 'outline') {
+    const hs = doc().kind === 'article' ? ['On the measure', '  The way back', '  Where the numbers come from'] : doc().kind === 'code' ? ['struct Entry', 'fn index', 'fn entry', 'fn walk'] : ['2 warnings and errors', 'WARN indexer', 'ERROR sign'];
+    return `<section class="panel drawer" data-panel="outline"><div class="phead"><h2>Outline</h2><span class="subj">${esc(doc().name)}</span></div><div class="pbody"><ul class="tree">${hs.map((x, i) => `<li${i === 0 ? ' class="here"' : ''} style="padding-left:${x.startsWith('  ') ? 22 : 6}px">${esc(x.trim())}</li>`).join('')}</ul><p class="placeholder">Look keeps the Side while another panel has the Drawer: move through the document and keep the dials.</p></div><div class="verbs"><span><kbd>Enter</kbd> go</span></div></section>`;
+  }
+  return `<section class="panel drawer" data-panel="${id}"><div class="phead"><h2>${name}</h2></div><div class="pbody"><p class="placeholder">${name}, drawn in the real app. Look keeps the Side while another panel has the Drawer.</p></div><div class="verbs"></div></section>`;
+}
+
+// ---- the page --------------------------------------------------------------------------------------------------------
+function pageBody(d) {
+  if (d.kind === 'article') return `<article class="art" data-art>${ESSAY}${S.look ? '<div class="measure" data-measure><span class="ml"></span><span class="grip" data-act="grip" title="Drag to set the measure"></span></div>' : ''}</article>`;
+  if (d.kind === 'code') return `<div class="code">${RUST_HTML.map((l, i) => `<div class="ln"><span class="no">${i + 1}</span><span>${l || ' '}</span></div>`).join('')}</div>`;
+  if (d.kind === 'log') return `<div class="log">${LOG.map(([ts, lv, msg], i) => { const c = lv === 'ERROR' ? 'e' : lv === 'WARN' ? 'w' : ''; return `<div class="ln ${c}"><span class="no">${i + 1}</span><span>${ts ? `<span class="ts">${ts}</span> <span class="lv ${lv === 'ERROR' ? 'e' : lv === 'WARN' ? 'w' : 'i'}">${lv.padEnd(5)}</span> ${esc(msg)}` : `<span class="st">${esc(msg)}</span>`}</span></div>`; }).join('')}</div>`;
+  if (d === DOCS.specimen) return specimenHtml();
+  if (d === DOCS.fit) return fitHtml();
+  return '';
+}
+
+const SPECS = [
+  ['article', 'Prose', 'an article, in the look\'s own face and measure', '<article class="art"><h2>On margins</h2><p>A page is mostly the space around its words. The margin tells the eye where a line begins and ends, and gives the hand somewhere to rest; take it away and even good prose reads as a wall.</p><p>The measure matters as much. A line of sixty or seventy characters lets the eye find the start of the next one without hunting.</p></article>'],
+  ['code', 'Code', 'Rust, by the kinds rule in the fixed-width face', () => `<div class="code">${RUST_HTML.slice(10, 19).map((l, i) => `<div class="ln"><span class="no">${i + 11}</span><span>${l || ' '}</span></div>`).join('')}</div>`],
+  ['data', 'Data', 'a table, in the interface face', '<table><thead><tr><th>Station</th><th>High water</th><th class="n">Metres</th></tr></thead><tbody><tr><td>Harwich</td><td>06:14</td><td class="n">3.82</td></tr><tr><td>Felixstowe</td><td>06:21</td><td class="n">3.74</td></tr><tr><td>Southwold</td><td>05:48</td><td class="n">2.31</td></tr></tbody></table>'],
+  ['log', 'A log', 'levels in the status colours', () => `<div class="log">${LOG.slice(2, 8).map(([ts, lv, msg], i) => `<div class="ln ${lv === 'ERROR' ? 'e' : lv === 'WARN' ? 'w' : ''}"><span class="no">${i + 3}</span><span>${ts ? `<span class="ts">${ts.slice(11, 19)}</span> <span class="lv ${lv === 'ERROR' ? 'e' : lv === 'WARN' ? 'w' : 'i'}">${lv.padEnd(5)}</span> ${esc(msg)}` : `<span class="st">${esc(msg)}</span>`}</span></div>`).join('')}</div>`],
+  ['diff', 'A patch', 'added and removed lines', '<div class="code diff"><div class="ln h"><span class="no"></span><span>@@ -3,4 +3,4 @@</span></div><div class="ln d"><span class="no">3</span><span>-use std::time::Instant;</span></div><div class="ln a"><span class="no">3</span><span>+use std::time::SystemTime;</span></div><div class="ln"><span class="no">4</span><span> /// One file the index knows about.</span></div></div>'],
+];
+function specimenHtml() {
+  let h = '<div class="apphead"><h1>The specimen</h1><p>Every kind of text in the look, one after another, each read by its own kind\'s rules. A page of the app\'s own: it has a tab and Back, and the dials change it as they change any page.</p></div>';
+  SPECS.forEach(([kind, name, note, body], i) => { h += `<section class="spec" data-spec="${i}"><div class="sh"><b>${name}</b>${note}</div>${typeof body === 'function' ? body() : body}</section>`; });
+  return h;
+}
+const FIT_Q = [
+  ['size', 'Which size is easier to read?', (k) => [k.size, k.size - 2]],
+  ['measure', 'Which line length is easier to follow?', (k) => [k.measure, clamp(k.measure + 10, 45, 80)]],
+  ['lead', 'Which spacing between lines is easier?', (k) => [k.lead, +(k.lead + 0.12).toFixed(2)]],
+];
+function fitHtml() {
+  const f = S.fit;
+  if (f.step >= FIT_Q.length) {
+    const pairs = f.picks.map(([key, v]) => `${key === 'lead' ? 'leading' : key} ${key === 'size' ? `${v} px` : key === 'measure' ? `${v} characters` : v}`).join(', ');
+    return `<div class="fit"><div class="done"><h2>Your fit</h2><p>${esc(pairs)}. Read from your own page, on-the-measure.md.</p><p><button class="btn prime" data-act="fitkeep">Keep it</button> <button class="btn" data-act="fitagain">Again</button></p></div></div>`;
+  }
+  const [key, q] = FIT_Q[f.step];
+  return `<div class="fit"><div class="fq"><span>Fit</span><span class="dots">${FIT_Q.map((_, i) => (i <= f.step ? '●' : '○')).join('')}</span><span>${q}</span></div>
+    <div class="two"><div class="leaf" data-act="fitpick" data-i="0"><span class="k">1</span><article class="art" data-leaf="0">${ESSAY.split('</blockquote>')[1].split('<h2>')[0]}</article></div>
+    <div class="leaf" data-act="fitpick" data-i="1"><span class="k">2</span><article class="art" data-leaf="1">${ESSAY.split('</blockquote>')[1].split('<h2>')[0]}</article></div></div>
+    <div class="keys"><span><kbd>1</kbd> or <kbd>2</kbd> the easier one</span><span><kbd>Esc</kbd> leave, changing nothing</span><span>Read from on-the-measure.md, your open document</span></div></div>`;
+}
+
+function chipHtml() {
+  if (S.before) return '<span class="chip before">Before: as Look found it</span>';
+  if (S.hover) return `<span class="chip">Seeing ${esc(E.lookById(S.st, S.hover).name)} · <kbd>l</kbd> wears it · <kbd>Esc</kbd></span>`;
+  if (S.view) return `<span class="chip">Seen by ${S.view} · <kbd>Esc</kbd></span>`;
+  return '';
+}
+
+function paneHtml(d, beside) {
+  const crumbs = d.crumbs.map((c) => esc(c)).join(' › ') + ` › <b>${esc(d.name)}</b>`;
+  return `<section class="pane" data-pane="${beside ? 'beside' : 'page'}" data-kind="${d.kind}">
+    <div class="ph"><span class="nav">‹ ›</span><span class="crumbs">${crumbs}</span><span class="sp"></span>${beside ? '' : chipHtml()}${d.page ? '' : '<span class="modes"><span>Read</span><span>Source</span></span>'}</div>
+    <div class="scroll" data-scroll="page${beside ? '-b' : ''}">${pageBody(d)}</div>
+  </section>`;
+}
+
+// ---- render ----------------------------------------------------------------------------------------------------------
+const win = document.getElementById('win');
+const keptScroll = {};
+function keepScroll() { for (const el of win.querySelectorAll('[data-scroll]')) keptScroll[el.dataset.scroll] = el.scrollTop; }
+function restoreScroll() { for (const el of win.querySelectorAll('[data-scroll]')) if (keptScroll[el.dataset.scroll]) el.scrollTop = keptScroll[el.dataset.scroll]; }
+
+function render() {
+  keepScroll();
+  const L = layout();
+  const [W, H] = size();
+  win.style.width = `${W}px`;
+  win.style.height = `${H}px`;
+  let cols = `${RAIL}px`;
+  let html = railHtml();
+  // The Drawer.
+  if (L.drawer) {
+    cols += ` ${L.drawer}px`;
+    if (S.look && S.drawer === 'looks') html += S.arr === 'A' ? looksPanel('drawer') : dialsPanel('drawer');
+    else html += otherPanel(S.look ? S.drawer : S.drawerBefore);
+  }
+  // The Page, and a document beside when Look does not hold the Side.
+  cols += ' minmax(0, 1fr)';
+  html += paneHtml(doc(), false);
+  if (L.besidePane) { cols += ' minmax(0, 1fr)'; html += paneHtml(DOCS.indexer, true); }
+  // The Side.
+  if (S.look && L.side) {
+    const panel = !L.fold && S.arr === 'B' ? looksPanel('side' + (L.over ? ' over' : '')) : dialsPanel('side' + (L.over ? ' over' : ''));
+    if (L.over) html += panel; else { cols += ` ${L.side}px`; html += panel; }
+  }
+  if (S.look && S.win === 'narrow' && S.folded) html += '<button class="fold" data-act="unfold">Look</button>';
+  win.innerHTML = tabsHtml() + `<div class="body" style="grid-template-columns:${cols}">${html}</div>` + (S.say ? `<div class="say">${esc(S.say)}</div>` : '');
+  restoreScroll();
+  paint();
+  drawPad();
+  if (S.places) tagPlaces();
+  fitScale();
+  document.querySelectorAll('#bench [data-ctl]').forEach((b) => {
+    const c = b.dataset.ctl, v = b.dataset.v;
+    const on = c === 'arr' ? S.arr === v : c === 'win' ? S.win === v : c === 'beside' ? String(+S.beside) === v : c === 'places' ? S.places : false;
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+
+/** Paints the window and the pages. A preview, Before or a dial changes only this, never the drawing. */
+function paint() {
+  paintEl(win, resWin());
+  const pane = win.querySelector('[data-pane="page"]');
+  if (pane) {
+    const d = doc();
+    const r = resPage(d);
+    paintEl(pane, r);
+    const art = pane.querySelector('[data-art]');
+    if (art) {
+      art.toggleAttribute('data-indent', r.look.para === 'indent' && r.subject === 'prose');
+      art.toggleAttribute('data-justify', r.tokens['--marxy-justify'] === '1');
+      const ml = art.querySelector('.ml');
+      if (ml) ml.textContent = `${r.facts.chars ?? ''} characters`;
+    }
+    // The specimen paints each kind as that kind is read; Fit paints its two settings.
+    pane.querySelectorAll('[data-spec]').forEach((sec) => {
+      const kind = SPECS[+sec.dataset.spec][0];
+      const rs = S.before ? E.resolve(S.opened, { ...ENV, kind, width: layout().pageW }) : E.resolve(S.st, { ...ENV, kind, width: layout().pageW, scheme: S.view ?? undefined }, S.hover ? { id: S.hover, scheme: S.view ?? E.shownScheme(E.lookById(S.st, S.hover)) } : {});
+      paintEl(sec, rs);
+    });
+    pane.querySelectorAll('[data-leaf]').forEach((leaf) => {
+      const [key, , pair] = FIT_Q[Math.min(S.fit.step, FIT_Q.length - 1)];
+      const k = E.merged(S.st, editId());
+      const v = pair(k)[+leaf.dataset.leaf];
+      const rs = E.resolve(S.st, pageCtx(DOCS.fit), { tweaks: { ...(S.st.tweaks[editId()] ?? {}), [key]: v } });
+      paintEl(leaf, rs);
+    });
+  }
+  const b = win.querySelector('[data-pane="beside"]');
+  if (b) paintEl(b, E.resolve(S.st, pageCtx(DOCS.indexer, layout().pageW)));
+}
+
+/** The tone pad's field, from the engine: every cell the real colour, hatched where no ink reaches 7 : 1. */
+function drawPad() {
+  const c = win.querySelector('[data-pad] canvas');
+  if (!c) return;
+  const g = c.getContext('2d');
+  const n = c.width;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const t = E.toneFromPad((x + 0.5) / n, (y + 0.5) / n);
+    g.fillStyle = E.toneHex(t);
+    g.fillRect(x, y, 1, 1);
+    if (!E.legible(t) && (x + y) % 3 === 0) { g.fillStyle = 'rgba(128,128,128,.55)'; g.fillRect(x, y, 1, 1); }
+  }
+}
+
+function fitScale() {
+  const [W, H] = size();
+  const stage = document.getElementById('stage');
+  const avail = Math.max(320, stage.clientWidth - 28);
+  const s = Math.min(1, avail / W);
+  win.style.transform = s < 1 ? `scale(${s})` : '';
+  const holder = document.getElementById('holder');
+  holder.style.width = `${Math.round(W * s)}px`;
+  holder.style.height = `${Math.round(H * s)}px`;
+}
+
+function tagPlaces() {
+  const box = win.getBoundingClientRect();
+  const s = box.width / win.offsetWidth || 1;
+  const put = (sel, name) => {
+    const el = win.querySelector(sel);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const t = document.createElement('span');
+    t.className = 'tag-place';
+    t.textContent = name;
+    t.style.left = `${(r.right - box.left) / s - 70}px`;
+    t.style.top = `${(r.top - box.top) / s + 6}px`;
+    win.append(t);
+  };
+  put('.rail', 'RAIL');
+  put('.panel.drawer', 'DRAWER');
+  put('[data-pane="page"]', 'PAGE');
+  put('.panel.side', 'SIDE');
+}
+
+// ---- acting ----------------------------------------------------------------------------------------------------------
+let sayTimer = 0;
+function say(text) { S.say = text; clearTimeout(sayTimer); sayTimer = setTimeout(() => { S.say = ''; render(); }, 2600); }
+function set(key, value) { S.st = E.tweak(S.st, key, value, editId()); }
+function openLook() {
+  S.look = true; S.drawerBefore = S.drawer === 'looks' ? S.drawerBefore : S.drawer; S.drawer = 'looks'; S.opened = clone(S.st); S.focus = 'looks'; S.cur = S.st.id; S.folded = false;
+}
+function closeLook() {
+  S.look = false; S.hover = null; S.view = null; S.before = false; S.saving = false;
+  S.drawer = S.drawerBefore;
+}
+function wear(id) {
+  // A look chosen is seen as chosen: a dark one turns the page dark and a light one light, whatever the hour.
+  S.st = E.setMode(E.setLook(S.st, id), E.shownScheme(E.lookById(S.st, id)));
+  S.hover = null;
+  say(`${E.lookById(S.st, id).name} is worn by the window`);
+}
+let restTimer = 0;
+function rest(id) {
+  clearTimeout(restTimer);
+  restTimer = setTimeout(() => { if (S.hover !== id) { S.hover = id; paint(); updateChip(); } }, 120);
+}
+function updateChip() {
+  const ph = win.querySelector('[data-pane="page"] .ph');
+  if (!ph) return;
+  ph.querySelector('.chip')?.remove();
+  const html = chipHtml();
+  if (html) ph.querySelector('.sp').insertAdjacentHTML('afterend', html);
+  const btn = win.querySelector('[data-act="before"]');
+  if (btn) btn.setAttribute('aria-pressed', String(S.before));
+}
+function holdBefore(on) {
+  if (S.before === on || !S.look) return;
+  S.before = on;
+  paint();
+  updateChip();
+}
+
+win.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'rail') {
+    const id = t.dataset.id;
+    if (S.look) { S.drawer = S.drawer === id ? 'looks' : id; }
+    else { S.drawerBefore = S.drawerBefore === id && layout().drawer ? id : id; }
+  } else if (a === 'look') {
+    if (!S.look) openLook();
+    else if (S.drawer !== 'looks' && layout().drawer) S.drawer = 'looks';
+    else closeLook();
+  } else if (a === 'tab' || a === 'tryon') {
+    const id = t.dataset.id;
+    if (!S.tabs.includes(id)) S.tabs.push(id);
+    S.tab = id;
+    if (id === 'fit') S.fit = { step: 0, picks: [] };
+  } else if (a === 'row') {
+    S.cur = t.dataset.id; S.focus = 'looks'; wear(t.dataset.id);
+  } else if (a === 'sec') {
+    S.open = S.open === t.dataset.id ? null : t.dataset.id; S.focus = 'dials';
+  } else if (a === 'set') {
+    set(t.dataset.key, t.dataset.v); S.focus = 'dials';
+  } else if (a === 'caps' || a === 'perLanguage') {
+    const k = E.merged(S.st, editId());
+    set(a, a === 'caps' ? !(k.caps === true) : k.perLanguage === false); S.focus = 'dials';
+  } else if (a === 'rule') {
+    const r = E.rulesOf(S.st).find((x) => x.id === t.dataset.id);
+    S.st = E.toggleRule(S.st, t.dataset.id, !r.on); S.focus = 'dials';
+  } else if (a === 'mode') {
+    S.st = E.setMode(S.st, t.dataset.v); S.focus = 'dials';
+  } else if (a === 'view') {
+    S.view = t.dataset.v === realScheme() ? null : t.dataset.v; S.focus = 'dials';
+  } else if (a === 'tone') {
+    const r = resNow();
+    set(r.scheme === 'night' ? 'night' : 'day', { l: +t.dataset.l, c: +t.dataset.c, h: +t.dataset.h });
+  } else if (a === 'revert') {
+    S.st = { ...clone(S.opened), mine: clone(S.st.mine) }; say('Back to how it was when Look opened');
+  } else if (a === 'copy') {
+    say('The look file is on the pasteboard');
+  } else if (a === 'savego') {
+    saveNow();
+    return;
+  } else if (a === 'fold') { S.folded = true; }
+  else if (a === 'unfold') { S.folded = false; }
+  else if (a === 'fitpick') { fitPick(+t.dataset.i); return; }
+  else if (a === 'fitkeep') {
+    const tweaks = { ...(S.st.tweaks[editId()] ?? {}) };
+    for (const [key, v] of S.fit.picks) tweaks[key] = v;
+    const { look, rule } = keepAsNew('By eye', tweaks);
+    S.tabs = S.tabs.filter((x) => x !== 'fit'); S.tab = 'measure';
+    say(rule ? `Kept as ${look.name}: ${rule.toLowerCase()}` : `Kept as ${look.name}, worn by the window`);
+  } else if (a === 'fitagain') { S.fit = { step: 0, picks: [] }; }
+  else if (a === 'before' || a === 'grip' || a === 'nop') return;
+  render();
+});
+
+function fitPick(i) {
+  const [key, , pair] = FIT_Q[S.fit.step];
+  const v = pair(E.merged(S.st, editId()))[i];
+  S.fit.picks.push([key, v]);
+  S.fit.step += 1;
+  render();
+}
+
+/**
+ * Keeps the look the Page wears, with its changes (or `tweaks`), as a theme of the reader's own. A look the Page wears
+ * by a rule stays that rule's: the rule is pointed at the new theme and the window keeps what it wears, so what was
+ * tuned on this page stays on it. Otherwise the window wears the new theme, as the Studio's Save as does today.
+ */
+function keepAsNew(name, tweaks) {
+  const ruleId = resNow().why[0].rule;
+  const was = E.lookById(S.st, editId()).name;
+  const winId = S.st.id;
+  const { state, look } = E.saveAs({ ...S.st, id: editId() }, name, tweaks);
+  if (!ruleId) { S.st = state; return { look, rule: null }; }
+  let label = '';
+  const userRules = state.userRules.map((x) => { if (x.id !== ruleId) return x; label = x.label.replace(was, look.name); return { ...x, label, set: { ...x.set, look: look.id } }; });
+  S.st = { ...state, id: winId, userRules };
+  return { look, rule: label };
+}
+function saveNow() {
+  const input = win.querySelector('#savename');
+  const name = input?.value.trim();
+  S.saving = false;
+  if (name) {
+    const { look, rule } = keepAsNew(name);
+    S.cur = look.id;
+    say(`${look.name} is a theme of your own, kept in looks/${look.id}.look.toml${rule ? `; ${rule.charAt(0).toLowerCase()}${rule.slice(1)}` : ''}`);
+  }
+  render();
+}
+
+// Resting on a row previews it on the Page; leaving the list brings the page back.
+win.addEventListener('pointerover', (e) => {
+  const row = e.target.closest('.lrow');
+  if (row) rest(row.dataset.id);
+});
+win.addEventListener('pointerout', (e) => {
+  const row = e.target.closest('.lrow');
+  if (row && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.lrow'))) {
+    clearTimeout(restTimer);
+    if (S.hover) { S.hover = null; paint(); updateChip(); }
+  }
+});
+
+// Dials: a move paints at once; letting go draws the summaries again.
+win.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.dial) {
+    const key = t.dataset.dial;
+    set(key, +t.value);
+    const out = win.querySelector(`[data-out="${key}"]`);
+    const F = { size: FMT.px, lead: FMT.lead, weight: FMT.whole, headWeight: FMT.whole, scale: FMT.step, measure: FMT.chars, ink: FMT.ratio, inkNight: FMT.ratio, code: FMT.code };
+    if (out) out.textContent = key === 'accent' ? `${hueName(+t.value)}, ${t.value}°` : F[key](+t.value);
+    if (key === 'accent') { const m = t.parentElement.querySelector('.mark'); if (m) m.style.left = `${(+t.value / 360) * 100}%`; }
+    paint();
+  }
+});
+win.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.dial) render();
+  if (t.dataset.select) { const v = t.value; S.st = v ? E.tweak(S.st, t.dataset.select, v, editId()) : E.tweak(S.st, t.dataset.select, undefined, editId()); render(); }
+});
+
+// The tone pad: press and drag.
+win.addEventListener('pointerdown', (e) => {
+  const pad = e.target.closest('[data-pad]');
+  if (pad) {
+    const move = (ev) => {
+      const r = pad.getBoundingClientRect();
+      const t = E.nearestLegible(E.toneFromPad(clamp((ev.clientX - r.left) / r.width, 0, 1), clamp((ev.clientY - r.top) / r.height, 0, 1)));
+      set(resNow().scheme === 'night' ? 'night' : 'day', { l: +t.l.toFixed(3), c: +t.c.toFixed(3), h: Math.round(t.h) });
+      const p = E.padFromTone(t);
+      const puck = pad.querySelector('.puck');
+      puck.style.left = `${p.x * 128}px`; puck.style.top = `${p.y * 128}px`;
+      paint();
+    };
+    move(e);
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); render(); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return;
+  }
+  // Before, held on its button.
+  if (e.target.closest('[data-act="before"]')) {
+    holdBefore(true);
+    const up = () => { holdBefore(false); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointerup', up);
+    return;
+  }
+  // The Side's edge: the reader's own way to see the page narrower, in place of a width simulator.
+  const edge = e.target.closest('[data-edge]');
+  if (edge) {
+    e.preventDefault();
+    const scale = win.getBoundingClientRect().width / win.offsetWidth || 1;
+    const startX = e.clientX;
+    const start = S.sideW;
+    let raf = 0;
+    edge.setAttribute('data-held', '');
+    const move = (ev) => {
+      const w = Math.round(clamp(start - (ev.clientX - startX) / scale, SIDE_MIN, SIDE_MAX));
+      if (w === S.sideW) return;
+      S.sideW = w;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { render(); win.querySelector('[data-edge]')?.setAttribute('data-held', ''); });
+    };
+    const up = () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); render(); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return;
+  }
+  // The measure's edge, dragged on the page itself.
+  const grip = e.target.closest('[data-act="grip"]');
+  if (grip) {
+    e.preventDefault();
+    const art = win.querySelector('[data-art]');
+    const scale = win.getBoundingClientRect().width / win.offsetWidth || 1;
+    const startX = e.clientX;
+    const width = art.getBoundingClientRect().width / scale - 48;
+    const chars = resPage().facts.chars || 66;
+    const per = width / chars;
+    const start = E.merged(S.st, editId()).measure;
+    const m = art.querySelector('[data-measure]');
+    m.setAttribute('data-held', '');
+    const move = (ev) => { set('measure', Math.round(clamp(start + (ev.clientX - startX) / scale / per, 45, 80))); paint(); };
+    const up = () => { m.removeAttribute('data-held'); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); render(); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return;
+  }
+  const panel = e.target.closest('[data-panel]');
+  if (panel) S.focus = panel.dataset.panel;
+});
+
+// Keys. The real kit would take them through the command registry and the panels' own keys.
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'savename') {
+    if (e.key === 'Enter') saveNow();
+    if (e.key === 'Escape') { S.saving = false; render(); }
+    return;
+  }
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (S.tab === 'fit' && (e.key === '1' || e.key === '2') && S.fit.step < FIT_Q.length) { fitPick(+e.key - 1); return; }
+  if (e.key === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); if (!e.repeat) holdBefore(true); return; }
+  if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 't') { e.preventDefault(); S.look ? closeLook() : openLook(); render(); return; }
+  if (!S.look) return;
+  const ids = E.allLooks(S.st).map((l) => l.id);
+  const ordered = [...ids.filter((id) => E.lookById(S.st, id).mine), ...E.LOOK_GROUPS.flatMap((g) => ids.filter((id) => !E.lookById(S.st, id).mine && (E.lookById(S.st, id).group ?? 'light') === g.id))];
+  if (S.focus === 'looks' && ['ArrowDown', 'ArrowUp', 'j', 'k'].includes(e.key)) {
+    e.preventDefault();
+    const i = ordered.indexOf(S.cur);
+    S.cur = ordered[clamp(i + (e.key === 'ArrowDown' || e.key === 'j' ? 1 : -1), 0, ordered.length - 1)];
+    S.hover = S.cur === S.st.id ? null : S.cur;
+    render();
+    win.querySelector('.lrow[data-cur]')?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  // A panel's l opens: here it wears. Enter opens a row's verbs in the kit, Wear first; the drawing wears at once.
+  if (S.focus === 'looks' && (e.key === 'l' || e.key === 'Enter')) { wear(S.cur); render(); return; }
+  if (S.focus === 'looks' && e.key === 'n') { e.preventDefault(); S.saving = true; render(); win.querySelector('#savename')?.focus(); return; }
+  if (e.key === 'Escape') {
+    if (S.hover) { S.hover = null; S.cur = S.st.id; }
+    else if (S.view) S.view = null;
+    else if (S.tab === 'fit') { S.tabs = S.tabs.filter((x) => x !== 'fit'); S.tab = 'measure'; }
+    else if (S.focus === 'dials') closeLook();
+    else S.focus = 'page';
+    render();
+  }
+});
+document.addEventListener('keyup', (e) => { if (e.key === 'b' || e.key === 'B') holdBefore(false); });
+
+document.getElementById('bench').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ctl]');
+  if (!b) return;
+  const c = b.dataset.ctl, v = b.dataset.v;
+  if (c === 'arr') S.arr = v;
+  else if (c === 'win') { S.win = v; S.folded = false; }
+  else if (c === 'beside') S.beside = v === '1';
+  else if (c === 'places') S.places = !S.places;
+  else if (c === 'reset') fresh();
+  render();
+});
+window.addEventListener('resize', fitScale);
+render();
+</script>
+</body>
+</html>
