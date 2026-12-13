@@ -183,6 +183,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
 | `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count); the first bytes of a file directly in it, up to 2 MB | `commands/browse.rs`, `scope.rs` |
+| `computer` | this computer for the explorer's first column: the home folder, then each volume with label, kind (local, removable, network, disc) and size and free bytes; Windows by drive letter, macOS `/` and `/Volumes`, Linux `/` and the mounts under `/media`, `/run/media` and `/mnt`; it reads the system's list of volumes, not what is inside them, and puts nothing in scope | `commands/computer.rs` |
 | `image_size`, `image_facts` | image dimensions from the header; size, orientation, colour, EXIF, GPS | `commands/fs.rs`, `facts/` |
 | `allow_asset_scope` | adds a folder to the opened set (below) | `commands/fs.rs` |
 | `mark_opened` | records a file the reader opened, or a folder chosen for the index (`root`) | `scope.rs` |

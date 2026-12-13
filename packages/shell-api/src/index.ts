@@ -42,6 +42,23 @@ export interface BrowseListing {
   readonly total: number;
 }
 
+/** One volume of this computer: a Windows drive, a macOS volume, a Linux mount. */
+export interface ComputerVolume {
+  /** Its root, absolute (`C:/`, `/`, `/Volumes/Card`, `/run/media/deck/SD card`); browsed when the reader chooses it. */
+  readonly path: string;
+  readonly label: string;
+  readonly kind: 'local' | 'removable' | 'network' | 'disc';
+  /** Bytes; 0 when the system would not say (an empty disc drive). */
+  readonly total: number;
+  readonly free: number;
+}
+
+/** What this computer holds: the reader's home folder, then its volumes (the startup volume first). */
+export interface Computer {
+  readonly home?: string;
+  readonly volumes: readonly ComputerVolume[];
+}
+
 /** The camera's own notes in an image's EXIF, as the shell reads them; each is absent when the file does not say it. */
 export interface ImageExif {
   readonly camera?: string;
@@ -544,6 +561,12 @@ export interface Shell {
    */
   browseDir(dir: string): Promise<BrowseListing>;
   /**
+   * This computer: the reader's home folder and its volumes with label, kind (`local`, `removable`, `network`, `disc`) and
+   * size and free bytes. Windows by drive letter; macOS `/` and `/Volumes`; Linux `/` and the mounts under `/media`,
+   * `/run/media` and `/mnt`. It reads the system's list of volumes, nothing inside them, and puts nothing in scope.
+   */
+  computer(): Promise<Computer>;
+  /**
    * At most `max` bytes (capped by the shell at 2 MB) from the start of a regular file directly in a browsed folder, or
    * of one held for reading otherwise: what the explorer reads while the cursor rests. A link is judged where it leads.
    * It does not arm the stale-write guard and puts nothing in scope.
@@ -619,6 +642,7 @@ function stubShellImpl(): Shell {
     readDir: async () => [],
     markBrowsed: async (dir) => dir,
     browseDir: async () => ({ entries: [], total: 0 }),
+    computer: async () => ({ volumes: [] }),
     readRest: async () => new Uint8Array(),
     realPath: async (path) => path,
     setTitle: async () => {},

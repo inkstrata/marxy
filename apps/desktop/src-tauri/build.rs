@@ -31,6 +31,7 @@ const COMMANDS: &[&str] = &[
     "read_head",
     "mark_browsed",
     "browse_dir",
+    "computer",
     "read_rest",
     "clipboard_write",
     "pasteboard_types",
