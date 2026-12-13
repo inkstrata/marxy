@@ -423,9 +423,9 @@ export function withProvenance(
  * `marxy-` names, so the page's own `#anchor` links resolve. Never for markup a document wrote: it only runs on a copy of
  * what the pane shows, and the page lives in a file, not in the app's DOM.
  */
-export const PAGE_POLICY: Policy = {
+export const EXPORT_POLICY: Policy = {
   ...DEFAULT_POLICY,
-  name: 'marxy-page',
+  name: 'marxy-export',
   elements: Object.fromEntries(
     Object.entries(DEFAULT_POLICY.elements).map(([tag, rule]) => [
       tag,

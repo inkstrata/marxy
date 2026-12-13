@@ -1,7 +1,7 @@
 // Rich text for the clipboard from a drag selection.
 // The cloned range loses every display-only mark and every attribute a paste target has no use for,
 // then passes the core sanitiser: nothing raw from the page reaches the clipboard.
-import { DEFAULT_POLICY, PAGE_POLICY, sanitizeHtml } from '@marxy/core/src/sanitize/index.ts';
+import { DEFAULT_POLICY, EXPORT_POLICY, sanitizeHtml } from '@marxy/core/src/sanitize/index.ts';
 import { cloneRangeInert, inertDocument } from './copy-text.ts';
 
 /** Display-only elements dropped with their contents: glyph labels, link destinations, typesetter breaks. */
@@ -35,7 +35,7 @@ const DROP_ELEMENTS: ReadonlySet<string> = new Set(['input', 'button', 'script',
 const KEEP_ATTRIBUTES: ReadonlySet<string> = new Set(['href', 'title', 'alt', 'colspan', 'rowspan', 'start']);
 
 /** What a page written to a file also keeps: the ids its own `#anchor` links point at. */
-const PAGE_ATTRIBUTES: ReadonlySet<string> = new Set([...KEEP_ATTRIBUTES, 'id']);
+const EXPORT_ATTRIBUTES: ReadonlySet<string> = new Set([...KEEP_ATTRIBUTES, 'id']);
 
 const SOFT_HYPHEN = /\u00ad/g;
 
@@ -79,8 +79,8 @@ export function htmlFromRange(range: Range, exact = false, folds: 'shown' | 'ope
   if (range.collapsed) return '';
   const box = inertDocument().createElement('div');
   box.append(cloneRangeInert(range, exact));
-  clean(box, folds, ids ? PAGE_ATTRIBUTES : KEEP_ATTRIBUTES);
+  clean(box, folds, ids ? EXPORT_ATTRIBUTES : KEEP_ATTRIBUTES);
   // Reading the markup of a detached container, never writing any: the sanitiser is the second line.
   const html = box.innerHTML;
-  return sanitizeHtml(html, ids ? PAGE_POLICY : DEFAULT_POLICY).html;
+  return sanitizeHtml(html, ids ? EXPORT_POLICY : DEFAULT_POLICY).html;
 }

@@ -52,10 +52,13 @@ const CONTAINERS: ReadonlySet<string> = new Set(['ol', 'ul', 'table', 'thead', '
 function inContainers(html: string, container: Element, top: Element, r: Range): string {
   let out = html;
   let from: Node = r.startContainer.childNodes[r.startOffset] ?? container;
+  let listed = false;
   for (let node: Element | null = container; node; node = node === top ? null : node.parentElement) {
+    if (!top.contains(node)) break;
     const tag = node.localName;
     let attrs = '';
-    if (!CONTAINERS.has(tag)) {
+    // A list inside an item of another list is the run's list: the outer one is not wrapped around it.
+    if (!CONTAINERS.has(tag) || (listed && (tag === 'ol' || tag === 'ul'))) {
       from = node;
       continue;
     }
@@ -66,9 +69,19 @@ function inContainers(html: string, container: Element, top: Element, r: Range):
       if (n !== 1) attrs = ` start="${n}"`;
     }
     out = `<${tag}${attrs}>${out}</${tag}>`;
+    if (tag === 'ol' || tag === 'ul') listed = true;
     from = node;
   }
   return out;
+}
+
+/**
+ * A page's markup with every id, and every `#` link to one, given `prefix`: so the pages of several files set in one
+ * document each keep their own anchors and footnotes. Only attributes inside tags are touched; the sanitised text has
+ * no raw `<`.
+ */
+export function withIdPrefix(html: string, prefix: string): string {
+  return html.replace(/<[^<>]*>/g, (tag) => tag.replace(/(\sid="|\shref="#)([^"]*)"/g, (_m, head: string, value: string) => `${head}${prefix}${value}"`));
 }
 
 /** The page's markup for the whole or a part, sanitised; folded sections as shown or open; notes as asides after their block. */
@@ -94,6 +107,7 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
     say();
     const r = document.createRange();
     let wrap: Element | null = null;
+    let bound: Element = el;
     // The list of notes is not a block of its own: its items are, so the run of them in the part is taken as one, with
     // the rule and the list whole when the part holds every note.
     const list = el.parentElement?.matches('ol.marxy-footnotes') ? el.parentElement : null;
@@ -110,6 +124,7 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
         r.setStartBefore(el);
         r.setEndAfter(tail);
         wrap = list;
+        bound = list;
       }
     } else if (o.range && (s < o.range.start || e > o.range.end)) {
       const run = innerRun(el, o.range.start, o.range.end);
@@ -119,7 +134,7 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
       wrap = el.contains(r.commonAncestorContainer) ? (r.commonAncestorContainer as Element) : null;
     } else r.selectNode(el);
     const html = htmlFromRange(r, true, o.folds, true);
-    out.push(wrap ? inContainers(html, wrap, el, r) : html);
+    out.push(wrap ? inContainers(html, wrap, bound, r) : html);
     const first = o.lineOf(Math.max(s, o.range?.start ?? s));
     const last = o.lineOf(Math.max(first, Math.min(e, o.range?.end ?? e) - 1));
     for (let i = 0; i < notes.length; i++) {

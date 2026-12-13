@@ -50,3 +50,36 @@ test('a part of a list or a table is exported with its list or table', async () 
     assert.match(parts.row, /<table>[\s\S]*<tbody>[\s\S]*<td>3<\/td>[\s\S]*<\/table>/);
   });
 });
+
+test('one web page of two files with footnotes and the same heading keeps each file\'s links in its own file', async () => {
+  const A = '/r/a.md';
+  const B = '/r/b.md';
+  const text = (who) => `# Notes\n\nSee [up](#notes) and a claim[^1] from ${who}.\n\n[^1]: Note of ${who}.\n`;
+  await withFrame({ files: { [A]: text('a'), [B]: text('b') }, open: [A] }, async (page) => {
+    await page.evaluate(() => {
+      window.__marxyHandle.frame().left.show('places', undefined, false);
+    });
+    await page.waitForSelector('.marxy-drawer .marxy-l-body[data-marxy-left="places"]');
+    await page.evaluate((ps) => {
+      const st = window.__marxyHandle.frame().left.stateOf('places');
+      for (const p of ps) st.sel.add(p);
+    }, [A, B]);
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('export', undefined, false));
+    await page.waitForSelector('.marxy-drawer .marxy-l-body[data-marxy-left="export"] [data-marxy-left-row="a:html1"]');
+    await page.click('.marxy-drawer [data-marxy-left-row="a:html1"] .marxy-l-nm');
+    await page.evaluate(() => window.__marxyHandle.shell.queueSaveDialog('/out/both.html'));
+    await page.evaluate(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-body .marxy-l-btns button')].find((b) => b.textContent.trim().startsWith('Save the page'))?.click());
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'writeFileAtomic' && c.args[0] === '/out/both.html'), undefined, { timeout: 8000 });
+    const html = await fileText(page, '/out/both.html');
+    const ids = [...html.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `no id twice: ${ids.join(' ')}`);
+    const [first, second] = html.split('<section>').slice(1);
+    for (const [part, n] of [[first, 1], [second, 2]]) {
+      assert.match(part, new RegExp(`<h1 id="f${n}-notes">`));
+      assert.match(part, new RegExp(`href="#f${n}-notes"`));
+      assert.match(part, new RegExp(`<li id="f${n}-marxy-fn-1">`));
+      assert.match(part, new RegExp(`href="#f${n}-marxy-fnref-1"`));
+      assert.match(part, new RegExp(`id="f${n}-marxy-fnref-1"`));
+    }
+  });
+});

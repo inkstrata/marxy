@@ -16,7 +16,7 @@ import type { Command } from '../../commands/registry.ts';
 import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
 import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
-import { lookColours, partHtml, partText, printPane, type Folds } from '../../export/page.ts';
+import { lookColours, partHtml, partText, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
 import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
 import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
@@ -346,7 +346,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
     text = htmlDocument({ title: stemOf(J.name), html, colours });
   } else if (J.as === 'html1') {
     const parts: string[] = [];
-    for (const p of J.ticked) parts.push(`<section><p><small>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</small></p>\n${await pageHtmlOf(handle, p, st)}</section>`);
+    for (const [i, p] of J.ticked.entries()) parts.push(`<section><p><small>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</small></p>\n${withIdPrefix(await pageHtmlOf(handle, p, st), `f${i + 1}-`)}</section>`);
     text = htmlDocument({ title: J.base, html: parts.join('\n'), colours });
   } else if (J.as === 'raw') {
     if (!snap) {
