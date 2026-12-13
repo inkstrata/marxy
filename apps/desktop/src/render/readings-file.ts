@@ -4,8 +4,7 @@
 // left as it is. Settings › Privacy forgets them all.
 import { PartChoicesFile } from '@marxy/core/src/reading/part-choices.ts';
 import type { AppShell } from '../app.ts';
-import { said } from '../notices/config-copy.ts';
-import { notify } from '../notices/index.ts';
+import { sayPendingStateProblems, sayStateProblemsInApp } from '../notices/state-files.ts';
 import { onPartChoice, partChoicesNow, restorePartChoices, clearPartChoices } from './parts.ts';
 import { colourChoicesNow, onColourChoice, restoreColourChoices } from './colour-tier.ts';
 import { aloneChoicesNow, onAloneChoice, restoreAloneChoices } from '../viewers/table-choices.ts';
@@ -96,13 +95,10 @@ export function keepPartChoices(shell: KeeperShell | null): ReadingsKeeper {
     offEncoding();
   };
 
+  // Every state file's set-aside and refused write is said in the app, once (the set-aside of readings.json too).
+  sayStateProblemsInApp();
   const loaded = file.then((opened) => {
-    if (opened?.quarantined) {
-      notify({
-        kind: 'error',
-        text: said('readings.json could not be read', 'the old file was kept beside it and a fresh one started', 'Your earlier choices of how to read parts are in the kept copy.'),
-      });
-    }
+    sayPendingStateProblems();
     restoring = true;
     try {
       if (opened) {

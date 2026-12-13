@@ -261,8 +261,11 @@ test('the spine places its ticks by the page\'s geometry table: a block list lef
     // The whole block list the view keeps beside the table now holds only the page's first blocks, as a list built
     // before the mount finished would: a spine that read it put every later heading at the foot of the last of them.
     await page.evaluate(() => {
-      const open = window.__marxyHandle.panes().panes[0].view.document();
-      const stale = open.blocks.slice(0, 20);
+      const { view } = window.__marxyHandle.panes().panes[0];
+      const open = view.document();
+      // The whole list built first, as a reader's request builds it, so the list left behind is a real one.
+      const stale = view.blocks().slice(0, 20);
+      if (stale.length < 20) throw new Error(`a list of ${stale.length} blocks to leave behind`);
       Object.defineProperty(open, 'blocks', { configurable: true, get: () => stale, set() {} });
     });
     // Each tick against its heading's real place down the page, in percent of the spine: the worst few.

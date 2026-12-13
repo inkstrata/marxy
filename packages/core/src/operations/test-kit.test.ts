@@ -1,6 +1,6 @@
 // The kit's own tests: one passing operation and a broken twin per property, each wrapped in canFail.
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Document, Node } from '../contracts/ast.ts';
 import type { Operation } from '../contracts/operation.ts';
@@ -22,6 +22,7 @@ import {
   withBom,
   type Row,
 } from './testing/test-kit.ts';
+import { FULL_DEPTH, SWEEP_MAX_BYTES } from './testing/corpus.ts';
 
 const enc = new TextEncoder();
 const bytes = (s: string) => enc.encode(s);
@@ -173,9 +174,13 @@ const upperHeading = op('upper-heading', (t) => {
   return m ? m[1]! + m[2]!.toUpperCase() : t;
 });
 
-test('corpusProperties visits every corpus file and passes a well-behaved operation (idempotent)', () => {
+test('corpusProperties visits every corpus file of the sweep and passes a well-behaved operation (idempotent)', () => {
   const stats = corpusProperties(upperHeading, { targets: headingTargets, accepts, idempotent: true });
-  const expected = readdirSync(new URL('../../../../fixtures/corpus/', import.meta.url)).filter((f) => f.endsWith('.md')).sort();
+  const dir = new URL('../../../../fixtures/corpus/', import.meta.url);
+  const expected = readdirSync(dir)
+    .filter((f) => f.endsWith('.md') && (FULL_DEPTH || statSync(new URL(f, dir)).size <= SWEEP_MAX_BYTES))
+    .sort();
+  assert.ok(expected.length >= 30, `${expected.length} files in the sweep`);
   assert.deepEqual([...stats.files], expected);
   assert.ok(stats.applied > 0);
   assert.equal(stats.variants, expected.length * 6);

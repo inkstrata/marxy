@@ -46,16 +46,33 @@ export function byteOffsets(text: string, base = 0): ByteOffsets {
       unitAt: (byte: number) => (byte <= base ? 0 : Math.min(text.length, byte - base)),
     };
   }
-  // One checkpoint per CHECKPOINT_UNITS units, not one word per unit: a 5 MB file holds 20 KB here instead of 20 MB.
+  return checkpointTable(text, base, null, -1);
+}
+
+/**
+ * The table over `text`: a checkpoint per CHECKPOINT_UNITS units and a short walk. A unit's bytes come from the text itself
+ * (`utf8Length`) unless `exceptions` says otherwise: two bits a unit, 0 for "from the text", 1 or 2 for a U+FFFD that stood
+ * for that many bytes of invalid input (the text cannot say; it would charge 3). `exceptions` is null for valid UTF-8.
+ * `total` is the byte length when known, or -1 to count it.
+ */
+function checkpointTable(text: string, base: number, exceptions: Uint8Array | null, total: number): ByteOffsets {
   const length = text.length;
+  const unitBytes = (i: number): number => {
+    if (exceptions !== null) {
+      const code = (exceptions[i >> 2]! >> ((i & 3) << 1)) & 3;
+      if (code !== 0) return code;
+    }
+    return utf8Length(text, i);
+  };
   const checkpoints = new Uint32Array((length >> CHECKPOINT_SHIFT) + 1);
-  let total = 0;
+  let sum = 0;
   // scale: one pass over the text, once per decode; it keeps a word per CHECKPOINT_UNITS units, never one per unit
   for (let i = 0; i < length; i++) {
-    if ((i & (CHECKPOINT_UNITS - 1)) === 0) checkpoints[i >> CHECKPOINT_SHIFT] = total;
-    total += utf8Length(text, i);
+    if ((i & (CHECKPOINT_UNITS - 1)) === 0) checkpoints[i >> CHECKPOINT_SHIFT] = sum;
+    sum += unitBytes(i);
   }
-  if ((length & (CHECKPOINT_UNITS - 1)) === 0) checkpoints[length >> CHECKPOINT_SHIFT] = total;
+  if ((length & (CHECKPOINT_UNITS - 1)) === 0) checkpoints[length >> CHECKPOINT_SHIFT] = sum;
+  if (total < 0) total = sum;
   // Lookups in a run (a parse asks in order) continue from the last answer instead of from the checkpoint.
   let lastUnit = 0;
   let lastByte = 0;
@@ -69,7 +86,7 @@ export function byteOffsets(text: string, base = 0): ByteOffsets {
         bytes = lastByte;
       }
       // scale: at most CHECKPOINT_UNITS steps, from the checkpoint at or before the unit
-      while (i < unit) bytes += utf8Length(text, i++);
+      while (i < unit) bytes += unitBytes(i++);
       lastUnit = unit;
       lastByte = bytes;
       return base + bytes;
@@ -90,7 +107,7 @@ export function byteOffsets(text: string, base = 0): ByteOffsets {
       let bytes = checkpoints[lo]!;
       // scale: at most CHECKPOINT_UNITS steps, from the last checkpoint at or before the byte
       while (i < length) {
-        const next = bytes + utf8Length(text, i);
+        const next = bytes + unitBytes(i);
         if (next > target) break;
         bytes = next;
         i++;
@@ -98,7 +115,7 @@ export function byteOffsets(text: string, base = 0): ByteOffsets {
       return i;
     },
   };
-  heldBytes.set(table, checkpoints.byteLength);
+  heldBytes.set(table, checkpoints.byteLength + (exceptions?.byteLength ?? 0));
   return table;
 }
 
@@ -123,20 +140,19 @@ export function decodeWithOffsets(bytes: Uint8Array, from = 0): { text: string; 
   builds++;
   // Typed and sized once (a byte gives at most one code unit), not number[] (35 bytes were held per byte decoded).
   const units = new Uint16Array(view.length);
-  const starts = new Uint32Array(view.length);
+  const widths = new Uint8Array(view.length);
   let length = 0;
   const emit = (codePoint: number, start: number, end: number): void => {
     if (codePoint > 0xffff) {
       const v = codePoint - 0x10000;
       units[length] = 0xd800 + (v >> 10);
       units[length + 1] = 0xdc00 + (v & 0x3ff);
-      // As in `byteOffsets`: the high surrogate owns the pair's bytes, the low one sits at their end.
-      starts[length] = start;
-      starts[length + 1] = end;
+      // As in `byteOffsets`: the high surrogate owns the pair's bytes, the low one none.
+      widths[length] = end - start;
       length += 2;
     } else {
       units[length] = codePoint;
-      starts[length++] = start;
+      widths[length++] = end - start;
     }
   };
   let needed = 0;
@@ -194,19 +210,14 @@ export function decodeWithOffsets(bytes: Uint8Array, from = 0): { text: string; 
   if (needed !== 0) emit(0xfffd, start, view.length);
   let decoded = '';
   for (let i = 0; i < length; i += 8192) decoded += String.fromCharCode(...units.subarray(i, Math.min(i + 8192, length)));
-  return { text: decoded, offsets: tableOffsets(length === starts.length ? starts : starts.slice(0, length), from, view.length) };
-}
-
-/**
- * The table of a decode that was not valid UTF-8. Its own function, so the closure holds the table alone: one made beside
- * `emit` shared its context and kept the decode's scratch arrays for as long as the offsets lived.
- */
-function tableOffsets(table: Uint32Array, from: number, bytes: number): ByteOffsets {
-  const length = table.length;
-  return {
-    at: (offset: number) => from + (offset <= 0 ? (table[0] ?? 0) : offset >= length ? bytes : table[offset]!),
-    byteLength: from + bytes,
-  };
+  // Only a U+FFFD can stand for other than the bytes its text implies (1 or 2 where the text says 3); keep those, two bits a unit.
+  let exceptions: Uint8Array | null = null;
+  for (let i = 0; i < length; i++) {
+    if (widths[i] === utf8Length(decoded, i)) continue;
+    exceptions ??= new Uint8Array((length + 3) >> 2);
+    exceptions[i >> 2]! |= widths[i]! << ((i & 3) << 1);
+  }
+  return { text: decoded, offsets: checkpointTable(decoded, from, exceptions, view.length) };
 }
 
 /**
