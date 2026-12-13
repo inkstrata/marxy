@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 13, 00:30 PT. Week of 2026-12-11.
+Updated Dec 13, 00:51 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
-- day: (empty summary) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-day.md))
+- night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
+- day: day-20261212-0850: queue 10 unstarted (explorer chain 3-10 waits on #911, an owner merge; git-history needs a targeted hunt), ready rows ma... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-day.md))
 - now: now-20261212-1658: queue 9 unstarted (all blocked), ready rows 0 startable, hunt yield 0 confirmed, stopped: nothing ready to start (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (9d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
@@ -28,6 +28,8 @@ none
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 
 ## Changelog
+**2026-12-13**
+- #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
 - #970 fix(notes): a note by address is collected and gone to through its part's address
 - #967 fix(copy): copy takes the text of a range as the page shows it
@@ -149,13 +151,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 3h ago
-- windows: no data yet
-- macos: ok, 16h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- main CI: in_progress, 11m ago
+- windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
+- macos: ok, 17h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 5h ago
+- last usage reading: 18m ago
 - automation this week: 35% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
