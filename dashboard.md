@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 13:00 PT. Week of 2026-12-11.
+Updated Dec 13, 13:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -15,7 +15,7 @@ none
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
-- 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (no approval of the current head; ci has not passed)
+- 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (merge state is UNKNOWN, not CLEAN)
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): not started
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): not started
@@ -26,21 +26,21 @@ none
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
-- 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): PR #997 open (ci has not passed; merge state is UNKNOWN, not CLEAN)
+- 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): PR #997 open (merge state is UNKNOWN, not CLEAN)
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...)
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): not started
-- 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): PR #1000 open (ci has not passed; merge state is UNKNOWN, not CLEAN)
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (no approval of the current head; ci has not passed)
+- 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
+- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): not started
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): PR #991 open (merge state is UNKNOWN, not CLEAN)
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): not started
-- 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): not started
-- 28 A PowerShell command ending in a path's backslash does not swallow th... (S): not started
-- 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): not started
+- 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): PR #1004 open (ci has not passed; merge state is UNKNOWN, not CLEAN)
+- 28 A PowerShell command ending in a path's backslash does not swallow th... (S): PR #1003 open (merge state is UNKNOWN, not CLEAN)
+- 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): PR #1002 open (no approval of the current head; ci has not passed)
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): PR #992 open (merge state is UNKNOWN, not CLEAN)
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): not started
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): not started
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #1000 fix(log): heads for coloured, IPv6 access, syslog and time-only logs
 - #999 feat(explorer): the column page at marxy:files, with This computer, columns, crumbs, keys and facts
 - #994 fix(viewers): Select all on a viewer's page selects that page, not the rail
 - #996 plan(week): re-plan of 13 December, every ready row in triage order
@@ -153,7 +154,6 @@ none
 - #897 perf(core): an edit decodes only around itself, not the whole file
 - #900 fix(links): Within this file finds a heading by the id a click lands on
 - #899 refactor(kits): a kit's context, given to pages and kits' panels without the app handle
-- #891 plan(week): re-plan 2026-12-04: the landed pieces, then the kits
 - #893 fix(frame): Forward and a reopened tab land at the file's kept place
 - #896 feat(pages): a marxy: address opens a page of the app's own, the hue test first
 - #895 docs(reports): git spike, reading history without running what a repository names
@@ -177,6 +177,6 @@ none
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 26m ago
+- last usage reading: 55m ago
 - automation this week: 62% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
