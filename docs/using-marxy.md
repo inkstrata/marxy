@@ -61,7 +61,7 @@ kept across the switch: Source opens at the reading line's byte, and Read comes 
 left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
 
 In Read, fenced blocks in Markdown are read as what they hold (a JSON fence as a tree, a CSV fence as a
-table, a session, a patch, a log, a Mermaid diagram), maths is set with KaTeX, local images are shown,
+table, a session, a patch, a log, a Mermaid diagram), maths is set with KaTeX (a single `$...$` is maths only when no space follows the opening `$` or precedes the closing one and no digit follows the closing one, so "$5 and $6" and `echo $HOME and $PATH` read as written, with any emphasis, link or code between them parsed as usual, and "$5 and $x$" has maths in `$x$`; `$$...$$` is always maths), local images are shown,
 code is coloured in a worker as it comes into view, and links show where they lead. Remote images and
 raw HTML are held back until the reader allows them for that document (Trust, `trust/`). Allowing or revoking raw HTML for a file applies at once in every pane showing that file.
 
@@ -101,7 +101,7 @@ tables, links, noted parts, unsaved changes, odd characters, or a find. Esc ends
 
 **The pointer**: a click selects the block under it, Shift+click grows a run, a drag selects text with
 its byte range. A link click follows it: an anchor lands on its heading (named as GitHub names it, accents,
-digits and all, percent-encoded or not), `http`, `https` and `mailto` open
+digits and all, percent-encoded or not, in the case written or lowercased, with or without GitHub's `user-content-` prefix; `#L12`, `#L12-20` and `#L12-L20` land on that line), `http`, `https` and `mailto` open
 in the system browser, a relative link to a Markdown or text file opens in Marxy (Mod+click in the other
 pane); other schemes are refused.
 
@@ -337,7 +337,7 @@ the disk's version; "Take the version on disk" discards the edits.
 
 - **Tray**: `y` collects the part under the cursor, with its file and lines; `T` opens the tray page, a tab
   (Back returns to the document), to reorder, annotate, copy everything as Markdown or write it to a new file.
-  A piece's source button opens its file beside, at its lines. It lasts for the session.
+  A piece's source button opens its file beside, at its lines. A note is kept when its field is left, and a change to the tray while one is typed draws the other rows around the field, which keeps its focus and text. It lasts for the session.
 - **Margin notes**: `n` writes a note on the part; notes are kept in `notes.json` in the data folder,
   never in the file, and follow their lines through edits. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or
@@ -350,6 +350,8 @@ the disk's version; "Take the version on disk" discards the edits.
   emptied it is removed); `d` removes it; `y` collects its part in the tray; `/` filters notes and pieces
   by their words or path. On a tray piece `e` writes its line of note and `d` takes it out. Switched off,
   the button, its Alt+9 and its command are gone; the notes stay where they are.
+  The field holds the note or the piece itself: if the file's lines move or the tray is reordered while it is open, its label
+  follows and Enter keeps it on the right one; if it is gone by then, the panel says so.
 - **Notes about a file** (Source only): an unclosed fence, a heading that skips a level, a backticked
   path that does not exist, marked on the editor's edge.
 

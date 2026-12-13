@@ -49,7 +49,11 @@ function guard(tr: Transaction): TransactionSpec | Transaction {
     // Enter clears the blanks after the caret, and a line's CR counts as one: the CR stays, and the new break is a CRLF.
     const crLine = insert.startsWith(LF) && toA > fromA && toA === doc.lineAt(toA).to && doc.sliceString(toA - 1, toA) === CR;
     if (crLine) to = toA - 1;
-    if (splitAt(doc, from)) from -= 1;
+    if (splitAt(doc, from)) {
+      // An insertion at a split goes before the CR; a deletion that starts at the LF takes the CR with it.
+      from -= 1;
+      if (toA === fromA) to = from;
+    }
     if (to > fromA && !crLine && splitAt(doc, to)) to += 1;
     if (insert.startsWith('\n') && doc.lineAt(toA).text.endsWith('\r')) insert = `\r${insert}`;
     if (from !== fromA || to !== toA || insert !== inserted.toString()) touched = true;

@@ -21,7 +21,7 @@ import type { AppContext } from '../commands/registry.ts';
 import { openScratch } from '../document/scratch.ts';
 import { keyLabel } from '../palette/commands.ts';
 import { fuzzyScore } from '../palette/search.ts';
-import { addStep, canApply, characterCount, createChain, output, runStep, type ApplyOutcome, type Chain, type Eol, withoutBom } from './chain.ts';
+import { addStep, canApply, characterCount, createChain, output, runStep, type ApplyOutcome, type Surround, type Chain, type Eol, withoutBom } from './chain.ts';
 import { isMac } from '../platform.ts';
 
 /** What the sheet works on: the input text and the ways back into the document. Built by `commands/transform.ts`. */
@@ -49,6 +49,8 @@ export interface SheetTarget {
    * text no longer matches what a step reads, so the step parses.
    */
   readonly parsed?: ParsedText;
+  /** Set where `text` is a selection of the editor's document: the text before and after it, so a selection inside a fence stays as the fence is. */
+  readonly surround?: Surround;
   /** Replaces the input with `output` as one undo step. `stale` when the document is no longer what the sheet read. */
   apply(output: string, label: string): Promise<ApplyOutcome>;
   /** Hands focus back to where the reader was. */
@@ -289,7 +291,7 @@ const readableIn = (target: SheetTarget, text: string): string => (target.readab
  */
 function runChain(target: SheetTarget, chain: Chain): string {
   const input = canApply(chain) ? target.text : readableIn(target, target.text);
-  return output(createChain(input, chain.steps, chain.eol), target.parsed);
+  return output(createChain(input, chain.steps, chain.eol), target.parsed, target.surround);
 }
 
 function paint(l: Live): void {
@@ -498,7 +500,7 @@ function addToChain(l: Live, id: string): void {
     // The previous step's text is the input of the new one: only the new step runs. It is run again from the start
     // only when the new step turns an `edit` chain into new text, which is made from the readable input.
     const again = canApply(l.chain) && !canApply(next) && readableIn(l.target, l.target.text) !== l.target.text;
-    result = again ? runChain(l.target, next) : runStep(id, l.result, next.eol, l.target.parsed);
+    result = again ? runChain(l.target, next) : runStep(id, l.result, next.eol, l.target.parsed, l.target.surround);
   } catch (error) {
     say(l, `Could not run that step: ${error instanceof Error ? error.message : String(error)}. The result is as it was.`);
     return;

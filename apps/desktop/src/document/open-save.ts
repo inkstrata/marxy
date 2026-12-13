@@ -83,5 +83,8 @@ export function createSaving(c: OpenCtx) {
     };
   }
 
-  return { foldSource, hasUnsavedChanges, refreshTitle, saveDeps };
+  /** Source text typed in any pane that shows the open document and not yet in its store. */
+  const hasUnfoldedSource = (): boolean => s.current !== null && unfoldedAnywhere(s.current);
+
+  return { foldSource, hasUnsavedChanges, hasUnfoldedSource, refreshTitle, saveDeps };
 }

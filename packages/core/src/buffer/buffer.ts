@@ -52,13 +52,20 @@ export function textOf(buffer: Buffer, range: Source): string {
 /**
  * Replace `[range.start, range.end)` by concatenating. Pure: a new buffer, `version + 1`.
  * The only function that produces new document bytes.
+ * `anyByte` lets the range start or end inside a character: undo and redo put back the exact bytes of an earlier
+ * edit, and a change before it may have joined stray bytes into a character that the range now cuts.
  */
 export function splice(
   buffer: Buffer,
   range: Source,
   replacement: string | Uint8Array,
+  opts?: { readonly anyByte?: boolean },
 ): Buffer {
-  validateSpliceRange(buffer.bytes, range);
+  if (opts?.anyByte === true) {
+    if (range.start > range.end || range.start < 0 || range.end > buffer.bytes.length) {
+      throw new RangeError(`splice range [${range.start}, ${range.end}) is outside 0..${buffer.bytes.length}`);
+    }
+  } else validateSpliceRange(buffer.bytes, range);
   const encoded = typeof replacement === 'string' ? encoder.encode(replacement) : replacement;
   const { bytes } = buffer;
   const next = new Uint8Array(range.start + encoded.length + (bytes.length - range.end));

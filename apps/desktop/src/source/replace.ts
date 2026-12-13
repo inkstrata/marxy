@@ -20,7 +20,9 @@
 //   - By word: a match is kept only when it neither starts nor ends inside a word; a match turned down is looked for
 //     again one character on.
 //   - A match never starts or ends between the CR and the LF of a CRLF held inside a line (a file of mixed endings,
-//     where CodeMirror keeps the CR as a character), so a replacement can never split a line ending.
+//     where CodeMirror keeps the CR as a character): an end there moves back before the CR (the match is cut by it), a
+//     start there moves back before the CR and the CR is kept in front of the replacement. `$'` then starts with that CR. An empty match at the split
+//     is only a second reading of the place before the CR and is skipped. No CRLF turns into a bare LF.
 //   - A match whose replacement is the text already there is not a change: it is neither counted nor applied.
 
 /** What the find panel holds: the fields CodeMirror's `SearchQuery` has. */
@@ -76,7 +78,8 @@ export function compileQuery(query: ReplaceQuery): RegExp | { readonly error: st
   if (query.search === '') return { error: 'There is nothing to find.' };
   const source = query.regexp ? query.search : escapeRegExp(unquote(query.search, query.literal));
   try {
-    return new RegExp(source, `gmu${query.caseSensitive ? '' : 'i'}`);
+    // `d` (group indices) only to find the groups that took a CR a cut-back end gives up; it changes no match.
+    return new RegExp(source, `gmu${query.caseSensitive ? '' : 'i'}${query.regexp ? 'd' : ''}`);
   } catch (error) {
     return { error: `That regular expression is not valid (${error instanceof Error ? error.message : String(error)}).` };
   }
@@ -191,7 +194,7 @@ function* eachMatch(
   query: ReplaceQuery,
   start: number,
   isWord: IsWord,
-): Generator<{ readonly match: RegExpExecArray; readonly from: number; readonly to: number }> {
+): Generator<{ readonly match: RegExpExecArray; readonly from: number; readonly to: number; readonly lead: string }> {
   re.lastIndex = start;
   // Where the next match may start at the earliest. A match before it means the search did not move on (a step into the
   // middle of a surrogate pair, which the `u` flag reads from the pair's start): an error, never a loop.
@@ -199,21 +202,47 @@ function* eachMatch(
   while (re.lastIndex <= text.length) {
     const m = re.exec(text);
     if (m === null) return;
-    const from = m.index;
-    if (from < floor) throw new Error(`Replace: the search went back from ${floor} to ${from}; nothing was planned.`);
-    const to = from + m[0].length;
-    const kept = !splitsCrlf(text, from) && !splitsCrlf(text, to) && (query.wholeWord !== true || wholeWordAt(text, from, to, isWord));
+    const rawFrom = m.index;
+    if (rawFrom < floor) throw new Error(`Replace: the search went back from ${floor} to ${rawFrom}; nothing was planned.`);
+    const rawTo = rawFrom + m[0].length;
+    // A position inside a CRLF moves back before the CR. A cut-back end drops the CR from the match's text; a cut-back
+    // start takes the CR in and gives it back in front of the replacement (`lead`), so the line ending stays whole.
+    const startSplit = splitsCrlf(text, rawFrom);
+    const from = startSplit ? rawFrom - 1 : rawFrom;
+    const to = splitsCrlf(text, rawTo) ? rawTo - 1 : rawTo;
+    // An empty match at a split is a second reading of the place just before the CR (`^` after a CR, `$` before an LF):
+    // it is skipped, not moved, so the place is not planned twice.
+    // A match that is only the CR (cut to nothing) is skipped too: nothing is left of it to replace.
+    const emptied = to === from && rawTo !== rawFrom;
+    const kept = !emptied && !(rawTo === rawFrom && startSplit) && (query.wholeWord !== true || wholeWordAt(text, from, to, isWord));
     if (!kept) {
       // Turned down: looked for again one character on, as `\b` in the expression would be.
-      re.lastIndex = advance(text, from);
+      re.lastIndex = advance(text, rawFrom);
       floor = re.lastIndex;
       continue;
     }
+    if (to !== rawTo) cutBack(m, rawTo);
     // Where the next search starts is decided before the consumer runs: it must not move `re`.
-    const next = to === from ? advance(text, from) : to;
-    yield { match: m, from, to };
+    const next = rawTo === rawFrom ? advance(text, rawFrom) : rawTo;
+    yield { match: m, from, to, lead: startSplit ? '\r' : '' };
     re.lastIndex = next;
     floor = next;
+  }
+}
+
+/** A match whose end was cut back by its CR: the match and every group that ended with that CR lose it. */
+function cutBack(m: RegExpExecArray, rawTo: number): void {
+  const at = m.indices;
+  m[0] = m[0].slice(0, -1);
+  if (at === undefined) return;
+  for (let k = 1; k < m.length; k++) {
+    const span = at[k];
+    if (span !== undefined && span[1] === rawTo && m[k]?.endsWith('\r') === true) m[k] = (m[k] as string).slice(0, -1);
+  }
+  if (m.groups === undefined || at.groups === undefined) return;
+  for (const [name, span] of Object.entries(at.groups)) {
+    const v = m.groups[name];
+    if (span !== undefined && span[1] === rawTo && v?.endsWith('\r') === true) m.groups[name] = v.slice(0, -1);
   }
 }
 
@@ -235,8 +264,8 @@ export function nextMatch(
   const pair = from > 0 && from < text.length && /[\ud800-\udbff]/.test(text[from - 1] as string) && /[\udc00-\udfff]/.test(text[from] as string);
   const at = Math.min(pair ? from + 1 : from, text.length + 1);
   for (const start of at > 0 ? [at, 0] : [0]) {
-    for (const { match, from: f, to } of eachMatch(text, re, query, start, isWord)) {
-      const replacement = query.regexp === true ? expandReplacement(template, match, text) : template;
+    for (const { match, from: f, to, lead } of eachMatch(text, re, query, start, isWord)) {
+      const replacement = lead + (query.regexp === true ? expandReplacement(template, match, text) : template);
       return { from: f, to, insert: inFileEndings(replacement, lineBreak), text: replacement };
     }
   }
@@ -273,11 +302,11 @@ export function planReplace(
     }
     return lineNo;
   };
-  for (const { match: m, from, to } of eachMatch(text, re, query, 0, isWord)) {
+  for (const { match: m, from, to, lead } of eachMatch(text, re, query, 0, isWord)) {
     matches++;
     const replacement = expands ? expandReplacement(template, m, text) : template;
     if (replacement !== m[0]) {
-      changes.push({ from, to, insert: inFileEndings(replacement, lineBreak), text: replacement });
+      changes.push({ from, to, insert: inFileEndings(lead + replacement, lineBreak), text: lead + replacement });
       const first = lineOf(from);
       const last = m[0].includes('\n') ? first + countBreaks(m[0]) : first;
       lines += Math.max(0, last - Math.max(first, lastCounted + 1) + 1);
