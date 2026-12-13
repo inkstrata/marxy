@@ -48,9 +48,11 @@ export interface RowWindow {
   mark(cls: string, key: string | null, pin?: boolean): void;
   /** Draws the rows for where the body is scrolled now. */
   fill(): void;
+  /** Lets go of the scroll listener and the size observer, for a list taken out of the page. */
+  stop(): void;
 }
 
-const windows = new WeakMap<HTMLElement, RowWindow & { stop(): void }>();
+const windows = new WeakMap<HTMLElement, RowWindow>();
 
 /** The window drawn in `body` now, if its list is drawn as one. */
 export function windowOf(body: HTMLElement): RowWindow | undefined {
@@ -220,7 +222,7 @@ export function windowRows(body: HTMLElement, spec: WindowSpec): RowWindow {
     if (windows.get(body) === win) windows.delete(body);
   };
 
-  const win: RowWindow & { stop(): void } = {
+  const win: RowWindow = {
     el: list,
     keys: spec.keys,
     nests,

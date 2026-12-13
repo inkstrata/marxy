@@ -568,6 +568,39 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-apppage-lead { max-width: 640px; margin: 0 0 18px; font: 400 15px / 24px var(--marxy-face-chrome); color: var(--marxy-color-text-secondary); }
 .marxy-apppage-h2 { margin: 34px 0 10px; font: 600 17px / 24px var(--marxy-face-chrome); color: var(--marxy-color-text-strong); }
 
+/* The column page (explorer/page.ts): a head of crumbs and tools over columns that scroll sideways, then a file's facts. */
+.marxy-apppage-page.marxy-apppage-fill { overflow: hidden; }
+.marxy-apppage-column.marxy-apppage-fill { max-width: none; margin: 0; padding: 0; height: 100%; }
+.marxy-ex { display: flex; flex-direction: column; height: 100%; min-width: 0; font: 400 calc(12.5 * var(--marxy-c)) / 1.4 var(--marxy-face-chrome); color: var(--marxy-color-text); }
+.marxy-ex-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 0 12px 0 16px; box-shadow: 0 1px 0 var(--marxy-color-rule); }
+.marxy-ex-crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--marxy-color-text-secondary); }
+.marxy-ex-crumb { flex: none; padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; border-radius: 4px; cursor: pointer; }
+.marxy-ex-crumb:hover { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
+.marxy-ex-here { cursor: default; color: var(--marxy-color-text-strong); }
+.marxy-ex-here:hover { background: none; }
+.marxy-ex-sep { flex: none; color: var(--marxy-color-text-faint); }
+.marxy-ex-tools { flex: none; display: flex; gap: 6px; }
+.marxy-ex-cols { position: relative; flex: 1 1 auto; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; }
+.marxy-ex-col { position: relative; flex: none; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; box-shadow: inset -1px 0 0 var(--marxy-frame-hair-2); }
+.marxy-ex-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; outline: none; }
+.marxy-ex-note { flex: none; padding: 6px 12px; font-size: calc(11 * var(--marxy-c)); color: var(--marxy-color-text-faint); box-shadow: 0 1px 0 var(--marxy-frame-hair); }
+.marxy-ex-say { margin: 0; padding: 10px 12px 0; color: var(--marxy-color-text-faint); }
+.marxy-ex-why { margin: 0; padding: 4px 12px; font-size: calc(11 * var(--marxy-c)); color: var(--marxy-color-text-faint); }
+.marxy-ex-div { position: absolute; top: 0; right: -3px; bottom: 0; width: 6px; z-index: 1; cursor: col-resize; }
+.marxy-ex-div:hover { background: var(--marxy-frame-hair-2); }
+.marxy-ex-col .marxy-l-row { align-items: center; padding-left: 12px; }
+.marxy-ex-col .marxy-kind-glyph { flex: none; display: inline-flex; color: var(--marxy-color-text-faint); }
+.marxy-ex-post { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--marxy-color-text-faint); }
+.marxy-ex-chev .marxy-icon { width: 12px; height: 12px; }
+.marxy-ex-col .marxy-l-cur { background: var(--marxy-frame-hair); box-shadow: none; }
+.marxy-ex-col.marxy-ex-active .marxy-l-cur { background: var(--marxy-color-accent-wash); box-shadow: inset 3px 0 0 var(--marxy-color-accent); }
+.marxy-ex-measure { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
+.marxy-ex-facts { flex: none; box-sizing: border-box; width: 260px; padding: 14px 16px; overflow-y: auto; font-size: calc(11.5 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
+.marxy-ex-ft { margin: 0 0 10px; font: 600 calc(13.5 * var(--marxy-c)) / 1.35 var(--marxy-face-chrome); color: var(--marxy-color-text-strong); overflow-wrap: anywhere; }
+.marxy-ex-fact { display: flex; flex-direction: column; margin-bottom: 8px; }
+.marxy-ex-fl { font-size: calc(10.5 * var(--marxy-c)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--marxy-color-text-faint); }
+.marxy-ex-fv { overflow-wrap: anywhere; }
+
 /* A folder's page: its entries as a table, each row opening what it names; a left-out row is quiet and says why. */
 .marxy-folderpage-crumbs { margin: 0; }
 /* `display: table` against base.css's block tables, which scroll inside the page's column. */

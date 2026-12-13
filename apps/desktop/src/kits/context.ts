@@ -13,7 +13,7 @@ import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
 import { notify } from '../notices/index.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import type { BrowseListing, FileStat } from '@marxy/shell-api';
+import type { BrowseListing, Computer, FileStat } from '@marxy/shell-api';
 
 /** The focused pane's open document: its path and its store. */
 export interface KitDoc {
@@ -33,6 +33,8 @@ export interface KitOpen {
  * that aborts rejects with an `AbortError`, and what the shell answers after is dropped.
  */
 export interface KitFiles {
+  /** This computer: the reader's home folder and its volumes, startup volume first. */
+  computer(): Promise<Computer>;
   /** Marks `dir` browsed for a gesture of the reader's (a key, a click, a crumb, a restored tab); its canonical path. */
   mark(dir: string): Promise<string>;
   /** The folder's entries, hidden names, links and entries with no access flagged; at most 100,000, with the count. */
@@ -86,7 +88,7 @@ export function inPlace(folder: string, places: readonly string[]): boolean {
 }
 
 /** The explorer's calls (`KitFiles`) over the handle's shell, read when each call runs. */
-export const KIT_FILES_KEYS = ['mark', 'list', 'stat', 'rest'] as const satisfies readonly (keyof KitFiles)[];
+export const KIT_FILES_KEYS = ['computer', 'mark', 'list', 'stat', 'rest'] as const satisfies readonly (keyof KitFiles)[];
 
 function aborted(): Error {
   return new DOMException('the explorer moved on', 'AbortError');
@@ -109,6 +111,7 @@ function until<T>(start: () => Promise<T>, signal: AbortSignal | undefined): Pro
 
 function filesOf(handle: AppHandle): KitFiles {
   return Object.freeze({
+    computer: () => handle.shell.computer(),
     mark: (dir: string) => handle.shell.markBrowsed(dir),
     list: (dir: string, signal?: AbortSignal) => until(() => handle.shell.browseDir(dir), signal),
     stat: (path: string) => handle.shell.stat(path),
