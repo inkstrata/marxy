@@ -49,8 +49,13 @@ const promptEnd = (line: string, patterns: readonly RegExp[]): number => {
   return -1;
 };
 
-/** Whether a line asks for the next to continue it: it ends in a backslash that is not itself escaped. */
-const continues = (line: string): boolean => /(?<!\\)(?:\\\\)*\\$/.test(line);
+/**
+ * Whether a command line asks for the next to continue it: it ends in a backslash that is not itself escaped. Only
+ * under a `$`, `%` or `#` prompt: a `PS …>` or `>` prompt (PowerShell, cmd.exe) has no backslash continuation, and
+ * there a trailing backslash is just the end of a path (`dir C:\Windows\`).
+ */
+const continues = (line: string, promptLen: number): boolean =>
+  !/>\s$/.test(line.slice(0, promptLen)) && /(?<!\\)(?:\\\\)*\\$/.test(line);
 
 /** The `PROMPT` of detection, re-exported so a test can hold the two readings together. */
 export const DETECTION_PROMPT: RegExp = PROMPT;
@@ -75,7 +80,7 @@ export function terminalLines(lines: readonly string[]): readonly TerminalLine[]
     if (open) {
       // A continuation line may carry the secondary prompt `> `; it is not a prompt of a new command.
       out.push({ role: 'continuation', commandAt: line.startsWith('> ') ? 2 : 0, start: false });
-      open = continues(line);
+      open = continues(line, 0);
       continue;
     }
     const at = promptEnd(line, weak === null ? STRONG : [weak]);
@@ -84,7 +89,7 @@ export function terminalLines(lines: readonly string[]): readonly TerminalLine[]
       continue;
     }
     out.push({ role: 'command', commandAt: at, start: true });
-    open = continues(line);
+    open = continues(line, at);
   }
   return out;
 }
