@@ -596,7 +596,7 @@ const stageHeld = (page, path, text) =>
   }, [path, text]);
 
 test('Export writes the Source text typed and not yet folded', async () => {
-  await withFrame({ files: FILES, open: [PG] }, async (page) => {
+  await withFrame({ files: { ...FILES, '/r/typed.txt': 'one\ntwo\n' }, open: ['/r/typed.txt'] }, async (page) => {
     const logs = [];
     page.on('console', (m) => logs.push(m.text()));
     page.on('pageerror', (e) => logs.push(String(e)));
