@@ -2,7 +2,7 @@
 // listing, how wide a column fits its names, what the facts column says, and the crumbs. The page (page.ts) draws it.
 import { detectKind, type Kind } from '@marxy/core';
 import { folderOrder } from '@marxy/core/src/index-model/folder-order.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename, isWindowsPath } from '@marxy/core/src/index-model/paths.ts';
 import type { BrowseEntry, BrowseListing, Computer, ComputerVolume } from '@marxy/shell-api';
 import { filesPageOf } from '../document/page-address.ts';
 import { modifiedWords } from '../frame/model/metadata.ts';
@@ -32,17 +32,27 @@ export const COLUMN_MAX = 320;
 /** The facts column's width. */
 export const FACTS_WIDTH = 260;
 
-/** A path as the page holds it: forward slashes, no trailing one but a root's. */
+/**
+ * A path as the page holds it: a Windows path (a drive letter) with forward slashes, no trailing slash but a root's. On
+ * macOS and Linux a backslash is part of a name and stays.
+ */
 export function plainPath(path: string): string {
-  const slashed = path.replace(/\\/g, '/');
+  const slashed = isWindowsPath(path) ? path.replace(/\\/g, '/') : path;
   return slashed.length > 1 && !/^[A-Za-z]:\/$/.test(slashed) ? slashed.replace(/\/+$/, '') || '/' : slashed;
 }
 
 /** `dir`'s own path with one trailing slash, to test what is under it. */
 const under = (dir: string): string => (dir.endsWith('/') ? dir : `${dir}/`);
 
-/** The volume root that holds `folder`: the longest one it is on or under; a drive letter's or `/` when none says so. */
-export function rootOf(folder: string, volumes: readonly { readonly path: string }[]): string {
+/** Whether `path` is a drive path or a rooted one, not a share or a `\\?\` path, and has no `.` or `..` part. */
+export function isPlainAbsolute(path: string): boolean {
+  if (/^(\/\/|\\\\)/.test(path)) return false;
+  if (!/^[A-Za-z]:([\\/]|$)/.test(path) && !path.startsWith('/')) return false;
+  return !plainPath(path).split('/').some((part) => part === '.' || part === '..');
+}
+
+/** The volume root that holds `folder`: the longest one it is on or under; null when none does. */
+export function rootOf(folder: string, volumes: readonly { readonly path: string }[]): string | null {
   const at = plainPath(folder);
   let best: string | null = null;
   for (const v of volumes) {
@@ -50,15 +60,19 @@ export function rootOf(folder: string, volumes: readonly { readonly path: string
     const holds = at === root || at.startsWith(under(root));
     if (holds && (best === null || root.length > best.length)) best = root;
   }
-  if (best !== null) return best;
-  const drive = /^([A-Za-z]:)(\/|$)/.exec(at);
-  return drive ? `${drive[1]}/` : '/';
+  return best;
 }
 
-/** The folders from the root that holds `folder` down to it, each a path: `['C:/', 'C:/Users', 'C:/Users/ada']`. */
-export function chainOf(folder: string, volumes: readonly { readonly path: string }[]): string[] {
+/**
+ * The folders from the root that holds `folder` down to it, each a path: `['C:/', 'C:/Users', 'C:/Users/ada']`. Null for
+ * an address that is not an absolute path under one of the computer's roots (a share, a relative path, `..`): the page
+ * lists nothing for it.
+ */
+export function chainOf(folder: string, volumes: readonly { readonly path: string }[]): string[] | null {
+  if (!isPlainAbsolute(folder)) return null;
   const at = plainPath(folder);
   const root = rootOf(at, volumes);
+  if (root === null) return null;
   const chain = [root];
   if (at === root) return chain;
   let here = root;

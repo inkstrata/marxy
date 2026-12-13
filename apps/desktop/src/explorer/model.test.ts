@@ -26,8 +26,20 @@ test('the columns for a folder run from the volume root that holds it', () => {
   assert.deepEqual(chainOf('/Users/ada', mac), ['/', '/Users', '/Users/ada']);
   assert.deepEqual(chainOf('/Volumes/Backup/2026', mac), ['/Volumes/Backup', '/Volumes/Backup/2026']);
   assert.equal(rootOf('/Volumes/BackupTwo/x', mac), '/', 'a volume whose name only starts the same does not hold it');
-  assert.equal(rootOf('E:/x', win), 'E:/', 'a drive the list does not know is still a drive');
-  assert.deepEqual(chainOf('/home/deck', []), ['/', '/home', '/home/deck']);
+  assert.equal(rootOf('E:/x', win), null, 'a drive the list does not know holds nothing');
+  assert.equal(chainOf('E:/x', win), null);
+  assert.equal(chainOf('/home/deck', []), null, 'no root, no columns');
+});
+
+test('an address that is not an absolute path under a root of the computer draws no columns', () => {
+  for (const bad of ['\\\\server\\share\\x', '//server/share/x', '\\\\?\\C:\\x', '//?/C:/x', 'rel/a', 'a', 'C:x', '/Users/../etc', 'C:/Users/./ada', '%2e%2e/%2fetc']) {
+    assert.equal(chainOf(bad, [...win, ...mac]), null, bad);
+  }
+});
+
+test('a backslash is part of a name outside Windows', () => {
+  assert.equal(plainPath('/Users/ada/a\\b'), '/Users/ada/a\\b');
+  assert.deepEqual(chainOf('/Users/ada/a\\b', mac), ['/', '/Users', '/Users/ada', '/Users/ada/a\\b']);
 });
 
 test('This computer lists Home, then each volume, and every one of them opens a column', () => {

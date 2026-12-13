@@ -238,3 +238,14 @@ test('a folder of 100,000 names keeps a few dozen rows in the page and says how 
     assert.ok((await drawn()) < 120, `rows in the page after End: ${await drawn()}`);
   });
 });
+
+test('an address that is no absolute folder of this computer lists nothing and marks nothing browsed', async () => {
+  await withColumns(async (p) => {
+    for (const bad of ['rel/a', '\\\\server\\share\\x', '/Users/../etc']) {
+      await at(p, `marxy:files:${bad}`, '');
+      assert.deepEqual(await colsDrawn(p), [''], bad);
+      assert.match(await p.textContent(`${col('')} .marxy-ex-note`), /not a folder on this computer/);
+    }
+    assert.equal(await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'browseDir').length), 0);
+  });
+});

@@ -269,6 +269,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     while (keep <= next.length && cols[keep] && cols[keep]!.dir === next[keep - 1]) keep++;
     for (const gone of cols.splice(keep)) {
       gone.abort.abort();
+      gone.win?.stop();
       gone.el.remove();
     }
     if (firstIn && !cols.includes(firstIn)) firstIn = null;
@@ -338,7 +339,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     setCursor(c, r.key);
     bringCursor(c);
     if (opensColumn(r)) {
-      if (r.kind === 'home') sync(chainOf(r.path, computer.volumes));
+      if (r.kind === 'home') sync(chainOf(r.path, computer.volumes) ?? dirs.slice(0, i));
       else sync([...dirs.slice(0, i), r.path]);
     } else {
       sync(dirs.slice(0, i));
@@ -467,7 +468,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   cols.push(first);
   scroller.append(first.el);
   paint(first);
-  const start = subject ? chainOf(plainPath(subject), computer.volumes) : [];
+  const chain = subject ? chainOf(subject, computer.volumes) : [];
+  const start = chain ?? [];
+  if (chain === null) {
+    first.note.textContent = `${subject} is not a folder on this computer, so nothing is listed for it.`;
+    first.note.hidden = false;
+  }
   setCursor(first, start[0] ?? null);
   sync(start);
   active = cols.length - 1;
@@ -479,6 +485,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   return () => {
     destroyed = true;
     keys.abort();
-    for (const c of cols) c.abort.abort();
+    for (const c of cols) {
+      c.abort.abort();
+      c.win?.stop();
+    }
   };
 }
