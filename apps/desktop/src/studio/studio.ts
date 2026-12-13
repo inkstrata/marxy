@@ -18,11 +18,9 @@ import {
   shownScheme,
   toggleRule,
   type LookContext,
-  type LookState,
   type LookTweaks,
   type Over,
   type Resolved,
-  type Scheme,
 } from '@marxy/theme';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { isMarkdownPath } from '@marxy/core/src/kind/registry.ts';

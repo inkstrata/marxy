@@ -14,7 +14,7 @@ import {
   type Scheme,
 } from '@marxy/theme';
 import { lookContext } from './painted.ts';
-import { flushLooks, holdLookChange, lookState, looksOn, setLookState } from './store.ts';
+import { holdLookChange, lookState, looksOn, setLookState } from './store.ts';
 import { themeLookId as themeLook } from './theme-look.ts';
 
 /** A dial's changes are put in the store this long after the last move. */

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { merged, setLook, type LookContext } from '@marxy/theme';
 import { createLookSession, COMMIT_MS } from './session.ts';
-import { loadLooks, lookState, looksOn, setLookState } from './store.ts';
+import { loadLooks, lookState, looksOn, } from './store.ts';
 
 // A document with the one attribute and style read the session reads; no theme name is set, so Ink (a theme look) stands in.
 const root = { getAttribute: () => 'dark' };
