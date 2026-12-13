@@ -173,7 +173,19 @@ export class WindowTabs {
 
   /** A document moved (Save As, a rename on disk): every mention of `from` follows it, and one tab is left for `to`. */
   renamed(from: string, to: string): void {
-    for (const v of this.views.values()) v.steps = v.steps.map((s) => (s.path === from ? { ...s, path: to } : s));
+    for (const v of this.views.values()) {
+      // Two neighbours that now name the same file are one step, or Back would stay on the doubled one.
+      const steps: Step[] = [];
+      let at = v.at;
+      v.steps.forEach((s, i) => {
+        const next = s.path === from ? { ...s, path: to } : s;
+        if (steps[steps.length - 1]?.path === next.path) {
+          if (i <= v.at) at -= 1;
+        } else steps.push(next);
+      });
+      v.steps = steps;
+      v.at = Math.max(at, Math.min(0, steps.length - 1));
+    }
     const had = this.byPath(to);
     const moving = this.byPath(from);
     if (moving && had) this.list = this.list.filter((t) => t !== moving);

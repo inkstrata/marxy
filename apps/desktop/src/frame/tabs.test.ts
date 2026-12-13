@@ -247,3 +247,18 @@ test('the tabs to the right of a tab are found by its id, though pairing has rep
   assert.deepEqual(t.rightOf(b.id).map((x) => x.path), ['/c.md']);
   assert.deepEqual(t.rightOf(999), []);
 });
+
+test('Save As onto a file already in a pane\'s history merges the doubled steps, so every earlier step stays reachable', () => {
+  const t = new WindowTabs();
+  t.landed(0, '/x.md');
+  t.landed(0, '/a.md');
+  t.landed(0, '/b.md');
+  t.renamed('/b.md', '/a.md');
+  assert.equal(t.step(0, -1), '/x.md');
+  assert.equal(t.canForward(0), false);
+  const u = new WindowTabs();
+  u.landed(0, '/a.md');
+  u.landed(0, '/b.md');
+  u.renamed('/b.md', '/a.md');
+  assert.equal(u.canBack(0), false);
+});
