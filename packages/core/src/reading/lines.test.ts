@@ -241,6 +241,21 @@ test('the panels` summary of a log read as lines agrees with the text`s, its pla
   assert.equal(lines.shape, shape, 'kept for the next ask');
 });
 
+test('a coloured, a syslog, a time-only and an IPv6 access log each get a time strip and their errors', async () => {
+  const cases: readonly (readonly [string, number])[] = [
+    ['\u001b[2m2026-01-01 10:00:00\u001b[0m \u001b[31mERROR\u001b[0m a\n\u001b[2m2026-01-01 10:00:09\u001b[0m \u001b[32mINFO\u001b[0m b\n', 1],
+    ['Oct 11 22:14:15 host sshd[88]: Failed password\nOct 11 22:14:19 host sshd[88]: Accepted key\n', 0],
+    ['[10:23:45] ERROR a\n[10:23:50] INFO b\n', 1],
+    ['::1 - - [10/Oct/2024:13:55:36 +0000] "GET / HTTP/1.1" 503 1 "-" "c"\n::1 - - [10/Oct/2024:13:55:40 +0000] "GET / HTTP/1.1" 200 1 "-" "c"\n', 1],
+  ];
+  for (const [src, errors] of cases) {
+    const shape = await linesLogShape(indexLines(enc(src), true), { yieldNow: async () => {}, budgetMs: 0 });
+    assert.equal(shape!.timed.length, 2, src);
+    assert.equal(shape!.timed.filter((t) => t.error).length, errors, src);
+    assert.ok(shape!.timed[1]!.ms > shape!.timed[0]!.ms, src);
+  }
+});
+
 test('near the top of a scaled page the row at the screen`s top is drawn there', () => {
   const n = 2_000_000;
   const h = new LineHeights(n, () => 1);

@@ -436,7 +436,7 @@ export async function linesLogShape(lines: ReadingLines, pace: Pace): Promise<Li
       if (head?.time) {
         const time = text.slice(head.time[0], head.time[1]);
         const stamp = logStamp(time);
-        if (stamp.iso !== null) timed.push({ ms: stamp.ms, error: head.rank === 3, at: lines.starts[i]!, time });
+        if (stamp.timed) timed.push({ ms: stamp.ms, error: head.rank === 3, at: lines.starts[i]!, time });
       }
     }
     pace.onSlice?.(i / lines.count);
