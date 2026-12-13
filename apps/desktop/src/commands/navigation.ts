@@ -29,6 +29,8 @@ export function withPaletteListing<T>(fn: () => T): T {
  */
 function historyAllowed(): boolean {
   // A page with no document (a folder, an image, a page of the app's own) has a history to step as much as a document has.
+  // But Alt+Arrow on one of its part tabs (a sheet's, an office document's) moves the tab, as it did.
+  if (document.activeElement?.closest('.marxy-pbar') != null) return false;
   if (listing > 0) return true;
   if (paletteIsOpen()) return false;
   const source = document.getElementById('marxy-source');
