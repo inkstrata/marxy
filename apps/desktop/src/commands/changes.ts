@@ -54,7 +54,10 @@ function sectionHeadingOf(ctx: AppContext): Heading | null {
   const heading = headingOf(ctx.selection);
   const doc = ctx.document?.snapshot().ast;
   if (!heading || !doc) return null;
-  return ctx.selection.kind === 'section' || isSectionHeading(doc, heading) ? heading : null;
+  if (ctx.selection.kind === 'section') return heading;
+  // By position: the selection's node need not be the very object of the store's current tree.
+  const top = doc.children.find((c) => c.type === 'heading' && c.src.start === heading.src.start);
+  return top && isSectionHeading(doc, top) ? top : null;
 }
 
 /** Waits until the page shows the store's bytes now, so the cursor can be put on what the change landed. */
