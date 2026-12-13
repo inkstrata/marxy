@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseMarkdown, type Block, type Document } from '@marxy/core';
 import { growth, describeGrowth } from '../../../../packages/core/src/testing/growth.ts';
-import { CELL_REFUSAL, movePart as move, removePart as remove, type Refusal, type Splice } from './part-edits.ts';
+import { CELL_REFUSAL, FOOTNOTE_REFUSAL, movePart as move, removePart as remove, type Refusal, type Splice } from './part-edits.ts';
 
 const ok = (s: Splice | Refusal | null): Splice => {
   assert.ok(s && !('refused' in s), 'the edit was refused');
@@ -119,11 +119,9 @@ const top = (t: string, n: number): { bytes: Uint8Array; doc: Document; b: Block
   return { bytes, doc, b: doc.children[n]! };
 };
 
-test('a part is not moved above front matter, nor into a quote it would join', () => {
+test('a part is not moved above front matter', () => {
   const a = top('---\ntitle: x\n---\n\npara\n', 1);
   refused(move(a.doc, a.bytes, a.b, a.b, -1));
-  const m = top('one\n> q\n\ntwo\n', 0);
-  refused(move(m.doc, m.bytes, m.doc.children[0]!, m.doc.children[0]!, 1));
 });
 
 test('a paragraph under a task text is not moved up through it', () => {
@@ -140,10 +138,7 @@ test('items on both sides of 9. and 10. keep their nested lists', () => {
   const bytes = enc(t);
   const doc = parse(bytes);
   const nine = blockAtStart(doc, 0);
-  const s = move(doc, bytes, nine, nine, 1);
-  // Either the move keeps the nested list inside its item, or it is refused: never a list pulled out.
-  if ('refused' in (s ?? {})) return;
-  const made = parse(apply(bytes, s as Splice));
+  const made = parse(apply(bytes, movePart(doc, bytes, nine, nine, 1)));
   assert.equal(made.children.length, 1);
   assert.deepEqual(flat(made), flat(doc));
 });
@@ -156,22 +151,6 @@ test('a table cell has no move or remove', () => {
   assert.equal(cell.type, 'tableCell');
   assert.deepEqual(move(doc, bytes, cell, cell, 1), { refused: CELL_REFUSAL });
   assert.deepEqual(remove(doc, bytes, cell, cell), { refused: CELL_REFUSAL });
-});
-
-test('d on a block between two lines of one paragraph does not join the neighbours', () => {
-  const t = 'a\n# h\nb\n';
-  const bytes = enc(t);
-  const doc = parse(bytes);
-  assert.equal(doc.children.length, 3);
-  refused(remove(doc, bytes, doc.children[1]!, doc.children[1]!));
-  // Under a setext underline, the same: removing the paragraph before `---` would make it a rule, not a heading.
-  const u = 'y\n# h\n---\n';
-  const ub = enc(u);
-  const ud = parse(ub);
-  assert.deepEqual(ud.children.map((c) => c.type), ['paragraph', 'heading', 'thematicBreak']);
-  refused(remove(ud, ub, ud.children[1]!, ud.children[1]!));
-  // The paragraph moved away from its underline would also leave the rule a setext heading.
-  refused(move(ud, ub, ud.children[1]!, ud.children[1]!, -1));
 });
 
 test('d on the only part of a quote or an item removes the holder, leaving no empty marker', () => {
@@ -333,18 +312,71 @@ test('an edit that makes the reparse take the whole file is judged on the whole 
   refused(remove(rd, rb, rd.children[0]!, rd.children[0]!));
 });
 
-test('a block between two lines of a quote or an item is not taken or moved when they would join', () => {
-  const q = '> a\n> # h\n> b\n>\n> c\n';
-  const qb = enc(q);
-  const qd = parse(qb);
-  const h = (qd.children[0] as Block).children![1] as Block;
-  assert.equal(h.type, 'heading');
-  refused(remove(qd, qb, h, h));
-  const l = '- a\n  # h\n  b\nb\n===\n';
-  const lb = enc(l);
-  const ld = parse(lb);
-  const item = (ld.children[0] as Block).children![0] as Block;
-  const hh = item.children!.find((c) => c.type === 'heading') as Block | undefined;
-  assert.ok(hh, 'the item holds a heading');
-  refused(remove(ld, lb, hh!, hh!));
+// What the page reads as, nested: types only, so an edit's result is checked against the blocks the reader sees.
+const typesOf = (n: Document | Block): unknown[] => blocksIn(n).map((c) => (blocksIn(c).length ? { [c.type]: typesOf(c) } : c.type));
+const after = (t: string, run: [number, number], how: -1 | 1 | 'remove', pick: (d: Document) => Block[] = (d) => d.children as Block[]): { text: string; types: unknown[] } => {
+  const bytes = enc(t);
+  const doc = parse(bytes);
+  const kids = pick(doc);
+  const a = kids[run[0]]!;
+  const b = kids[run[1]]!;
+  const s = how === 'remove' ? removePart(doc, bytes, a, b) : movePart(doc, bytes, a, b, how);
+  const out = apply(bytes, s);
+  return { text: dec(out), types: typesOf(parse(out)) };
+};
+
+test('a part between neighbours that would merge keeps a blank line instead of being refused', () => {
+  // A paragraph moved below a quote would become the quote's lazy line: a blank line parts them.
+  const down = after('text\n> q\n\ntail\n', [0, 0], 1);
+  assert.equal(down.text, '> q\n\ntext\n\ntail\n');
+  assert.deepEqual(down.types, [{ blockquote: ['paragraph'] }, 'paragraph', 'paragraph']);
+  // A heading taken from between two lines leaves them two paragraphs, as the page already showed them.
+  const rm = after('a\n# h\nb\n', [1, 1], 'remove');
+  assert.equal(rm.text, 'a\n\nb\n');
+  assert.deepEqual(rm.types, ['paragraph', 'paragraph']);
+  // Under a setext underline: the rule stays a rule, whether the heading is removed or the paragraph moves past it.
+  const rule = after('y\n# h\n---\n', [1, 1], 'remove');
+  assert.equal(rule.text, 'y\n\n---\n');
+  assert.deepEqual(rule.types, ['paragraph', 'thematicBreak']);
+  const up = after('y\n# h\n---\n', [1, 1], -1);
+  assert.equal(up.text, '# h\n\ny\n\n---\n');
+  assert.deepEqual(up.types, ['heading', 'paragraph', 'thematicBreak']);
+  // The same as a part of a quote: the blank line carries the quote mark.
+  const quote = after('> a\n> # h\n> b\n>\n> c\n', [1, 1], 'remove', (d) => blocksIn(d.children[0] as Block));
+  assert.equal(quote.text, '> a\n>\n> b\n>\n> c\n');
+  assert.deepEqual(quote.types, [{ blockquote: ['paragraph', 'paragraph', 'paragraph'] }]);
+  // CRLF is kept.
+  const crlf = after('x\r\n> q\r\n\r\ntail\r\n', [0, 0], 1);
+  assert.equal(crlf.text, '> q\r\n\r\nx\r\n\r\ntail\r\n');
+});
+
+test('a part moved between items whose markers differ in width keeps its nested lists in the item', () => {
+  const down = after('9. a\n   - x\n10. b\n    - y\n\ntail\n', [0, 0], 1, (d) => blocksIn(d.children[0] as Block));
+  assert.equal(down.text, '9. b\n   - y\n10. a\n    - x\n\ntail\n');
+  assert.deepEqual(down.types, [{ list: [{ listItem: ['paragraph', { list: [{ listItem: ['paragraph'] }] }] }, { listItem: ['paragraph', { list: [{ listItem: ['paragraph'] }] }] }] }, 'paragraph']);
+  const up = after('9. nine\n   - sub\n10. ten\n', [1, 1], -1, (d) => blocksIn(d.children[0] as Block));
+  assert.equal(up.text, '9. ten\n10. nine\n    - sub\n');
+  assert.equal(up.types.length, 1);
+});
+
+test('a moved run of numbered items takes the numbers of the places it lands on', () => {
+  const list = (d: Document): Block[] => blocksIn(d.children[0] as Block);
+  const down = after('1. a\n2. b\n3. c\n4. d\n\ntail\n', [1, 2], 1, list);
+  assert.equal(down.text, '1. a\n2. d\n3. b\n4. c\n\ntail\n');
+  assert.deepEqual(down.types, [{ list: [{ listItem: ['paragraph'] }, { listItem: ['paragraph'] }, { listItem: ['paragraph'] }, { listItem: ['paragraph'] }] }, 'paragraph']);
+  const up = after('1. a\n2. b\n3. c\n4. d\n\ntail\n', [2, 3], -1, list);
+  assert.equal(up.text, '1. a\n2. c\n3. d\n4. b\n\ntail\n');
+  // Across 9 and 10, with the continuation lines following their item's new marker.
+  const wide = after('8. a\n9. b\n   more\n10. c\n    more\n11. d\n', [1, 2], 1, list);
+  assert.equal(wide.text, '8. a\n9. d\n10. b\n    more\n11. c\n    more\n');
+});
+
+test('d on the lone paragraph of a footnote is refused and says why', () => {
+  const t = 'text[^1]\n\n[^1]: note\n';
+  const bytes = enc(t);
+  const doc = parse(bytes);
+  const def = doc.children.find((c) => c.type === 'footnoteDefinition') as Block;
+  const p = def.children![0] as Block;
+  assert.equal(p.type, 'paragraph');
+  assert.deepEqual(remove(doc, bytes, p, p), { refused: FOOTNOTE_REFUSAL });
 });
