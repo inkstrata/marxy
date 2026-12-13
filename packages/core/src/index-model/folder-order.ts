@@ -2,9 +2,12 @@
 // crumb's menu and the keys that step through the folder all use this one order.
 import { basename, sameFilePath } from './paths.ts';
 
+// One collator for every comparison: `localeCompare` with options builds one each call, which a folder of 100,000 names feels.
+const NAMES = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
 /** Folders first, then by name, case and accents aside, numbers by value (img2 before img10). */
 export function folderOrder<T extends { readonly path: string; readonly isDir: boolean }>(entries: readonly T[]): T[] {
-  return [...entries].sort((a, b) => Number(b.isDir) - Number(a.isDir) || basename(a.path).localeCompare(basename(b.path), 'en', { sensitivity: 'base', numeric: true }));
+  return [...entries].sort((a, b) => Number(b.isDir) - Number(a.isDir) || NAMES.compare(basename(a.path), basename(b.path)));
 }
 
 export interface Beside {

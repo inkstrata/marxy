@@ -14,6 +14,9 @@ export const isAppPage = (path: string | null | undefined): boolean => typeof pa
 /** The tray's address. */
 export const TRAY_PAGE = `${PREFIX}tray`;
 
+/** The column page's address: This computer when `folder` is null, else the columns down to that folder. */
+export const filesPageOf = (folder: string | null): string => (folder ? `${PREFIX}files:${folder}` : `${PREFIX}files`);
+
 /** The address of the reply page of `path`'s notes. */
 export const replyPageOf = (path: string): string => `${PREFIX}reply:${path}`;
 
@@ -34,6 +37,12 @@ const LABELS: Readonly<Record<string, string>> = { 'hue-test': 'The hue test', t
 export function appPageLabel(path: string): string | null {
   if (!isAppPage(path)) return null;
   const name = appPageName(path);
+  if (name === 'files') {
+    const folder = appPageSubject(path);
+    if (!folder) return 'This computer';
+    const bare = folder.replace(/[\\/]+$/, '');
+    return bare.slice(Math.max(bare.lastIndexOf('/'), bare.lastIndexOf('\\')) + 1) || folder;
+  }
   if (name === 'reply') {
     const file = appPageSubject(path);
     return file ? `Reply to ${file.slice(Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1)}` : null;

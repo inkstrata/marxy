@@ -94,21 +94,51 @@ const SHAPES: readonly Shape[] = [
   { re: /^(?<t>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,6}(?:Z|[+-]\d{2}:\d{2})) \S+ [^\s:[\]]+(?:\[\d+\])?: /d, columns: false },
 ];
 
-/** A head opens with a bracket, a digit, a `<` or a letter: a stack frame, a wrapped message or a blank line is rejected here. */
+/** A head opens with a bracket, a digit, a `<`, a `:` (an IPv6 client, `::1`) or a letter: a stack frame, a wrapped message or a blank line is rejected here. */
 function mayOpen(c: number): boolean {
-  return c === 0x5b || c === 0x3c || (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a);
+  return c === 0x5b || c === 0x3c || c === 0x3a || (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a);
+}
+
+/** A colour or style code (SGR) as a writer puts it around a time or a level. */
+const SGR_CODE = /\u001b\[[0-9;:]*m/g;
+
+/**
+ * `text` with its SGR codes set aside, and where each kept character sat in `text`: `kept[k]` is the offset of the k-th
+ * kept character, and `kept[length]` the end. Null when `text` has none, so a plain line costs a scan for one character.
+ */
+function withoutSgr(text: string): { readonly plain: string; readonly kept: Int32Array } | null {
+  if (text.indexOf('\u001b') < 0) return null;
+  // scale: `text` is cut to LOG_HEAD_CHARS by the caller, so the scan is bounded by a line's head, not the file
+  const plain = text.replace(SGR_CODE, '');
+  if (plain.length === text.length) return null;
+  const kept = new Int32Array(plain.length + 1);
+  let k = 0;
+  let last = 0;
+  // scale: same bound as above
+  for (const m of text.matchAll(SGR_CODE)) {
+    for (let i = last; i < m.index; i++) kept[k++] = i;
+    last = m.index + m[0].length;
+  }
+  for (let i = last; i < text.length; i++) kept[k++] = i;
+  kept[k] = text.length;
+  return { plain, kept };
 }
 
 /** `line` as a log head with its layout, or null for a continuation line. */
 export function logHeadParts(line: string): LogHeadParts | null {
-  if (line === '' || !mayOpen(line.charCodeAt(0))) return null;
-  const text = line.length > LOG_HEAD_CHARS ? line.slice(0, LOG_HEAD_CHARS) : line;
+  if (line === '') return null;
+  const cut = line.length > LOG_HEAD_CHARS ? line.slice(0, LOG_HEAD_CHARS) : line;
+  const coloured = withoutSgr(cut);
+  const text = coloured === null ? cut : coloured.plain;
+  if (!mayOpen(text.charCodeAt(0))) return null;
+  const back = (a: readonly [number, number] | undefined): readonly [number, number] | null =>
+    a === undefined ? null : coloured === null ? [a[0], a[1]] : [coloured.kept[a[0]]!, coloured.kept[a[1] - 1]! + 1];
   for (const shape of SHAPES) {
     const m = shape.re.exec(text);
     if (m === null) continue;
     const at = m.indices!.groups!;
-    const time = at.t ? ([at.t[0], at.t[1]] as const) : null;
-    const level = at.l ? ([at.l[0], at.l[1]] as const) : null;
+    const time = back(at.t);
+    const level = back(at.l);
     if (time === null && level === null) continue;
     const rank = level === null ? 1 : (logRankOf(line.slice(level[0], level[1])) ?? 1);
     return { head: { rank, time, level }, columns: shape.columns && time !== null && level !== null };
@@ -130,9 +160,11 @@ const zoneOf = (zone: string | undefined): string => (zone === undefined ? '' : 
  * it, the instant as ISO 8601 when it has a day (its zone kept, its fraction as written), and what a pause is measured by:
  * ms since the epoch, or since midnight for a time with no day.
  */
-export function logStamp(stamp: string): { readonly date: string | null; readonly clock: string; readonly iso: string | null; readonly ms: number } {
+export function logStamp(raw: string): { readonly date: string | null; readonly clock: string; readonly iso: string | null; readonly ms: number; readonly timed: boolean } {
+  const stamp = raw.indexOf('\u001b') < 0 ? raw : raw.replace(SGR_CODE, '');
   const iso = /^(\d{4})[-/](\d{2})[-/](\d{2})[T \t](\d{2}:\d{2}:\d{2})(?:[.,:](\d+))? ?(Z|[+-]\d{2}:?\d{2})?$/.exec(stamp);
   const web = /^(\d{2})\/([A-Za-z]{3})\/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{4})$/.exec(stamp);
+  const syslog = /^([A-Za-z]{3}) ([ \d]\d) (\d{2}:\d{2}:\d{2})$/.exec(stamp);
   const apache = /^[A-Za-z]{3} ([A-Za-z]{3}) ([ \d]\d) (\d{2}:\d{2}:\d{2})(?:\.(\d+))? (\d{4})$/.exec(stamp);
   const clock = (iso ? stamp.slice(11) : web ? `${web[4]}` : (/\d{2}:\d{2}:\d{2}(?:[.,]\d+)?/.exec(stamp)?.[0] ?? stamp)).replace(/ ?(?:Z|[+-]\d{2}:?\d{2})$/, '');
   const monthOf = (name: string): string | null => {
@@ -160,8 +192,13 @@ export function logStamp(stamp: string): { readonly date: string | null; readonl
   if (full !== null) {
     // Date.parse takes a dot and three digits of a second; a file may write more.
     const ms = Date.parse(full.replace(/(\.\d{3})\d+/, '$1'));
-    if (Number.isFinite(ms)) return { date, clock, iso: full, ms };
+    if (Number.isFinite(ms)) return { date, clock, iso: full, ms, timed: true };
   }
-  const [h, m, s] = (/(\d{2}):(\d{2}):(\d{2}(?:[.,]\d+)?)/.exec(clock)?.slice(1) ?? ['0', '0', '0']).map((n) => Number(n.replace(',', '.')));
-  return { date: null, clock, iso: null, ms: ((h! * 60 + m!) * 60 + s!) * 1000 };
+  const parts = /(\d{2}):(\d{2}):(\d{2}(?:[.,]\d+)?)/.exec(clock)?.slice(1);
+  const [h, m, s] = (parts ?? ['0', '0', '0']).map((n) => Number(n.replace(',', '.')));
+  let ms = ((h! * 60 + m!) * 60 + s!) * 1000;
+  // A syslog stamp names no year: days are told apart in a leap year, so a pause across midnight counts and Feb 29 reads.
+  const month = syslog ? monthOf(syslog[1]!) : null;
+  if (syslog && month !== null) ms += Date.UTC(2000, Number(month) - 1, Number(syslog[2]!.trim()));
+  return { date: null, clock, iso: null, ms, timed: parts !== undefined && (!syslog || month !== null) };
 }
