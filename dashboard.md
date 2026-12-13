@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 21:00 PT. Week of 2026-12-11.
+Updated Dec 12, 21:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json)
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; merg...)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
@@ -29,6 +29,10 @@ none
 
 ## Changelog
 **2026-12-12**
+- #970 fix(notes): a note by address is collected and gone to through its part's address
+- #967 fix(copy): copy takes the text of a range as the page shows it
+- #971 fix(parts): a part's range is its own object, not the hull of what was drawn
+- #975 fix(keys): held rail chord acts once; all-wrong rail keeps the default
 - #977 fix(position): keep a place for every page that scrolls
 - #978 fix(view): keep focus and list order when the Foot strip redraws an item
 - #979 fix(find): a typed space no longer matches across blocks
@@ -121,7 +125,6 @@ none
 - #885 docs(work): the explorer, a design: Finder's column view over the whole disk, with a prototype
 - #876 docs(work): what real pages would cost, read from the code
 - #881 docs(work): mods, what comes next: an idea pass
-- #870 docs(work): mods, a design: one shape for Marxy's features, names for the five places, a prototype
 - #880 feat(linux): open files from the desktop and install for one user
 - #875 feat(rail): order, group and leave out the rail's buttons with rail in config.toml
 - #877 feat(foot): the pane draws a viewer's strip under its page
@@ -145,7 +148,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 1m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
