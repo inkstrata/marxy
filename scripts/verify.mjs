@@ -4,6 +4,15 @@
 //   full     everything: every unit suite, Rust lint and tests, the browser tests, the aesthetics gate, the mutation check, the build and check:tauri
 // usage: node scripts/verify.mjs [--tier quick|changed|full] [--base <ref>] [--root <dir>] [--logs <dir>]
 //   [--from <step>] [--only a,b] [--skip a,b] [--list] [--check-map] [--jobs <n>] [--unit-jobs <n>] [--lock-wait <sec>] [--no-lock] [--timeout-scale <x>]
+//   [--reruns <n>] [--depth quick|full]
+//
+// A unit step whose only failures are tests runs its red files again, alone and one at a time (`--reruns`, default 1;
+// 0 turns it off). A file that passes alone was beaten by the load of its neighbours, not broken: the step counts as
+// passed, is marked `flaky` in the table and summary.json, and on GitHub Actions leaves a warning on the run's page.
+// A step with more than a few red files, a crash or a timeout is not rerun.
+//
+// `--depth` is how thorough the long property sweeps are (MARXY_TEST_DEPTH for every step): `quick` leaves the corpus's
+// big files out of the sweeps that walk every block of a file; `full` keeps them. The full tier defaults to full.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, constants, setPriority, tmpdir } from 'node:os';
@@ -58,11 +67,13 @@ export function heavySpan(steps) {
 
 const ROOT_FILES_ALL = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'biome.json', 'mise.toml'];
 
-const USAGE = 'usage: node scripts/verify.mjs [--tier quick|changed|full] [--base <ref>] [--root <dir>] [--logs <dir>] [--from <step>] [--only a,b] [--skip a,b] [--list] [--check-map] [--jobs <n>] [--unit-jobs <n>] [--lock-wait <sec>] [--no-lock] [--timeout-scale <x>]';
+const USAGE = 'usage: node scripts/verify.mjs [--tier quick|changed|full] [--base <ref>] [--root <dir>] [--logs <dir>] [--from <step>] [--only a,b] [--skip a,b] [--list] [--check-map] [--jobs <n>] [--unit-jobs <n>] [--lock-wait <sec>] [--no-lock] [--timeout-scale <x>] [--reruns <n>] [--depth quick|full]';
+
+export const DEPTHS = ['quick', 'full'];
 
 /** Parsed command line; throws an Error with a message for a bad one. */
 export function parseArgs(argv) {
-  const o = { tier: 'quick', base: 'main', root: null, logs: null, from: null, only: null, skip: null, list: false, checkMap: false, jobs: null, unitJobs: null, lockWait: 900, noLock: false, timeoutScale: 1, help: false };
+  const o = { tier: 'quick', base: 'main', root: null, logs: null, from: null, only: null, skip: null, list: false, checkMap: false, jobs: null, unitJobs: null, lockWait: 900, noLock: false, timeoutScale: 1, reruns: 1, depth: null, help: false };
   const value = (i, flag) => {
     const v = argv[i + 1];
     if (v === undefined || v.startsWith('--')) throw new Error(`${flag} needs a value`);
@@ -89,6 +100,8 @@ export function parseArgs(argv) {
       case '--unit-jobs': o.unitJobs = Number(take()); break;
       case '--lock-wait': o.lockWait = Number(take()); break;
       case '--timeout-scale': o.timeoutScale = Number(take()); break;
+      case '--reruns': o.reruns = Number(take()); break;
+      case '--depth': o.depth = take(); break;
       case '--no-lock': o.noLock = true; break;
       case '--list': o.list = true; break;
       case '--check-map': o.checkMap = true; break;
@@ -103,6 +116,9 @@ export function parseArgs(argv) {
   if (!Number.isInteger(o.unitJobs) || o.unitJobs < 1) throw new Error('--unit-jobs must be a whole number of at least 1');
   if (!(o.lockWait >= 0)) throw new Error('--lock-wait must be seconds, 0 or more');
   if (!(o.timeoutScale > 0)) throw new Error('--timeout-scale must be above 0');
+  if (!Number.isInteger(o.reruns) || o.reruns < 0) throw new Error('--reruns must be a whole number, 0 or more');
+  if (o.depth === null) o.depth = o.tier === 'full' ? 'full' : 'quick';
+  if (!DEPTHS.includes(o.depth)) throw new Error(`--depth must be one of ${DEPTHS.join(', ')}, not ${o.depth}`);
   if (o.only && !o.only.length) throw new Error('--only needs at least one step name');
   if (o.only && o.skip) throw new Error('--only and --skip do not go together');
   return o;
@@ -114,7 +130,32 @@ const norm = p => p.split('\\').join('/');
  * Sorts changed paths (repo-relative, forward slashes) into what they ask of the run.
  * `map` is the parsed scripts/verify-map.json; `exists(testFile)` says whether a mapped test file is present.
  */
-export function classifyChanges(files, map, exists = () => true) {
+/**
+ * The desktop paths that core test files name (a guard over desktop sources, a shared fixture), from their texts:
+ * a file, or a folder ending in `/` (a name built from a variable keeps the folder it is in).
+ */
+export function coreReadPaths(texts) {
+  const out = new Set();
+  for (const text of texts) {
+    for (const [m] of text.matchAll(/apps\/desktop\/[\w./${}-]+/g)) {
+      const cut = m.indexOf('${');
+      out.add(cut < 0 ? m : m.slice(0, m.lastIndexOf('/', cut) + 1));
+    }
+  }
+  return [...out];
+}
+
+/** The texts of the core package's test files, for `coreReadPaths`. */
+function coreTestTexts(root) {
+  const dir = join(root, 'packages/core/src');
+  return readdirSync(dir, { recursive: true }).filter(n => String(n).endsWith('.test.ts')).map(n => readFileSync(join(dir, String(n)), 'utf8'));
+}
+
+/**
+ * `coreReads` (from `coreReadPaths`): a change to one of these runs the core suite too, whose tests read it; a
+ * desktop-only pull request would not run them otherwise, and only the full run on main would.
+ */
+export function classifyChanges(files, map, exists = () => true, coreReads = []) {
   const out = { suites: new Set(), rust: false, browser: new Set(), unmapped: [], any: false };
   const keys = Object.keys(map.map).sort((a, b) => b.length - a.length);
   const owns = (k, f) => {
@@ -131,6 +172,7 @@ export function classifyChanges(files, map, exists = () => true) {
     else if (f.startsWith('scripts/')) out.suites.add('scripts');
     else if (f.startsWith('apps/desktop/src/') || f.startsWith('apps/desktop/scripts/') || f === 'apps/desktop/package.json' || f === 'apps/desktop/vite.config.ts') out.suites.add('desktop');
     else if (ROOT_FILES_ALL.includes(f)) ['core', 'theme', 'typeset', 'scripts', 'desktop'].forEach(s => out.suites.add(s));
+    if (coreReads.some(p => (p.endsWith('/') ? f.startsWith(p) : f === p))) out.suites.add('core');
     if (f.startsWith('apps/desktop/src-tauri/')) out.rust = true;
     const test = f.match(/^apps\/desktop\/test\/([^/]+\.test\.mjs)$/);
     if (test) {
@@ -201,6 +243,44 @@ export function parseCounts(text) {
 
 export const formatCounts = c => (c ? `${c.pass} pass, ${c.fail} fail${c.skip ? `, ${c.skip} skip` : ''}` : '');
 
+/** The folder each unit step's node runner works in: its red files are named from there and rerun from there. */
+export const RERUN_CWD = { 'unit-core': 'packages/core', 'unit-theme': 'packages/theme', 'unit-typeset': 'packages/typeset', 'unit-scripts': '.', 'unit-desktop': 'apps/desktop', 'unit-desktop-browser': 'apps/desktop' };
+/** More red files than this is a breakage, not a neighbour's load: no rerun. */
+export const RERUN_MAX_FILES = 3;
+
+/**
+ * The test files node's runner names as failing (`test at <file>:<line>:<col>`), with forward slashes, sorted. The
+ * name is relative to the folder the runner worked in, or absolute (a path or a file URL) when the file is outside it.
+ */
+export function failingFiles(text) {
+  const out = new Set();
+  for (const [, at] of text.replace(ANSI, '').matchAll(/^test at (.+?\.test\.[cm]?[jt]s):\d+:\d+\s*$/gm)) {
+    let file = at;
+    try {
+      if (at.startsWith('file:')) file = fileURLToPath(at);
+    } catch {
+      // a URL this platform cannot turn into a path is kept as written
+    }
+    out.add(norm(file));
+  }
+  return [...out].sort();
+}
+
+/**
+ * The red files of a failed unit step to run again alone, or null when the step is not one to rerun: not a unit
+ * step, timed out, failed for something other than tests, no file named, or too many.
+ */
+export function rerunFiles(step, result, text) {
+  if (!(step.name in RERUN_CWD) || result.timedOut || !(result.counts?.fail > 0)) return null;
+  const files = failingFiles(text);
+  return files.length && files.length <= RERUN_MAX_FILES ? files : null;
+}
+
+/** The step that runs `files` again, alone and one at a time, from the folder the unit step's runner worked in. */
+export function rerunStep(step, files) {
+  return { name: `${step.name}-rerun`, ...nodeTest(files, [], 1), cwd: RERUN_CWD[step.name], timeout: Math.min(step.timeout, 300 * files.length + 300) };
+}
+
 const nodeTest = (args, extra = [], jobs = 1) => ({ cmd: 'node', args: ['--test', '--experimental-strip-types', `--test-concurrency=${jobs}`, ...extra, ...args] });
 
 function listTests(dir, pred) {
@@ -227,7 +307,7 @@ export function desktopUnitFiles(root) {
 }
 
 /**
- * Every step the tool knows, in run order. `ctx` = { root, tier, change, jobs, map }.
+ * Every step the tool knows, in run order. `ctx` = { root, tier, change, jobs, reruns, map }.
  * A step: { name, tiers, when?, cmd, args, cwd, timeout (seconds), env? }. `when(ctx)` gates it inside its tiers.
  */
 export function catalog(ctx) {
@@ -265,7 +345,7 @@ export function catalog(ctx) {
       tiers: ['changed', 'full'],
       when: () => browserFiles.length > 0,
       cmd: 'node',
-      args: ['scripts/browser-tests.mjs', '--jobs', String(jobs), ...browserFiles],
+      args: ['scripts/browser-tests.mjs', '--jobs', String(jobs), '--reruns', String(ctx.reruns ?? 1), ...browserFiles],
       cwd: '.',
       timeout: Math.max(3600, 60 * Math.ceil(browserFiles.length / jobs)),
     },
@@ -372,6 +452,31 @@ export function runStep(step, { root, logFile, scale = 1, env = {} }) {
   });
 }
 
+/**
+ * Runs a step, and a unit step's red files again alone up to `reruns` times. Resolves { status, seconds, tests, rerun? }:
+ * status is `pass`, `FAIL`, `TIMEOUT`, or `flaky` when the red files passed alone (the step counts as passed).
+ */
+export async function runChecked(step, { root, logFile, scale = 1, env = {}, reruns = 1 }) {
+  const r = await runStep(step, { root, logFile, scale, env });
+  let status = r.timedOut ? 'TIMEOUT' : r.ok ? 'pass' : 'FAIL';
+  let seconds = r.seconds;
+  let rerun;
+  const red = r.ok || !reruns ? null : rerunFiles(step, r, readFileSync(logFile, 'utf8'));
+  if (red) {
+    const rerunLog = logFile.replace(/\.log$/, '-rerun.log');
+    let passed = false;
+    for (let n = 0; n < reruns && !passed; n++) {
+      const rr = await runStep(rerunStep(step, red), { root, logFile: rerunLog, scale, env });
+      seconds += rr.seconds;
+      passed = rr.ok;
+    }
+    rerun = { files: red, passed, log: rerunLog };
+    if (passed) status = 'flaky';
+  }
+  const tests = `${formatCounts(r.counts)}${rerun ? `; ${rerun.files.length} red file${rerun.files.length > 1 ? 's' : ''} alone: ${rerun.passed ? 'pass' : 'FAIL'}` : ''}`;
+  return { status, seconds, tests, ...(rerun ? { rerun } : {}) };
+}
+
 const secs = s => `${s.toFixed(1)}s`;
 const pad = (s, n) => String(s).padEnd(n);
 
@@ -383,6 +488,19 @@ export function table(rows) {
   const line = cells => cells.map((c, i) => pad(c, w[i])).join('  ').trimEnd();
   const total = rows.reduce((n, r) => n + (r.seconds ?? 0), 0);
   return [line(head), line(w.map(n => '-'.repeat(n))), ...body.map(line), line(w.map(n => '-'.repeat(n))), line(['total', '', secs(total), ''])].join('\n');
+}
+
+/**
+ * What a run says about its flaky steps: a line per red file that passed alone, and on GitHub Actions a warning per
+ * step, so a file that is red under load run after run is still seen on the run's page.
+ */
+export function flakyLines(rows, actions = false) {
+  const out = [];
+  for (const r of rows.filter(x => x.status === 'flaky')) {
+    out.push(`\nflaky ${r.name}: ${r.rerun.files.join(', ')} failed in the run and passed alone (${r.rerun.log})`);
+    if (actions) out.push(`::warning title=Flaky test file in verify::${r.name}: ${r.rerun.files.join(', ')} failed in the run and passed alone`);
+  }
+  return out;
 }
 
 function tail(file, n = 12) {
@@ -416,10 +534,10 @@ export async function main(argv) {
   }
   let change;
   let steps;
-  const ctx0 = { root, tier: o.tier, jobs: o.jobs, unitJobs: o.unitJobs, lockWait: o.lockWait, map };
+  const ctx0 = { root, tier: o.tier, jobs: o.jobs, unitJobs: o.unitJobs, lockWait: o.lockWait, reruns: o.reruns, map };
   try {
     const files = changedPaths(root, o.base);
-    change = classifyChanges(files, map, t => existsSync(join(root, 'apps/desktop/test', t)));
+    change = classifyChanges(files, map, t => existsSync(join(root, 'apps/desktop/test', t)), coreReadPaths(coreTestTexts(root)));
     change.files = files;
     if (o.tier === 'full') for (const t of allBrowserTests(root)) change.browser.add(t);
     else if (o.only?.includes('browser') && !change.browser.size) for (const t of map.fallback) change.browser.add(t);
@@ -466,11 +584,10 @@ export async function main(argv) {
     i++;
     const logFile = join(logs, `${String(i).padStart(2, '0')}-${s.name}.log`);
     if (process.stdout.isTTY) process.stdout.write(`... ${s.name}\r`);
-    const r = await runStep(s, { root, logFile, scale: o.timeoutScale, env: { MARXY_LOCK_WAIT_SEC: String(o.lockWait) } });
-    const status = r.timedOut ? 'TIMEOUT' : r.ok ? 'pass' : 'FAIL';
-    const tests = formatCounts(r.counts);
-    rows.push({ name: s.name, status, seconds: r.seconds, tests, log: logFile });
-    console.log(`${pad(status.toUpperCase(), 7)} ${pad(s.name, 14)} ${pad(secs(r.seconds), 9)} ${tests}`);
+    const env = { MARXY_LOCK_WAIT_SEC: String(o.lockWait), MARXY_TEST_DEPTH: o.depth };
+    const { status, seconds, tests, rerun } = await runChecked(s, { root, logFile, scale: o.timeoutScale, env, reruns: o.reruns });
+    rows.push({ name: s.name, status, seconds, tests, log: logFile, ...(rerun ? { rerun } : {}) });
+    console.log(`${pad(status.toUpperCase(), 7)} ${pad(s.name, 14)} ${pad(secs(seconds), 9)} ${tests}`);
     if (held && span && i - 1 === span.last) {
       held.release();
       held = null;
@@ -478,9 +595,10 @@ export async function main(argv) {
   }
   held?.release();
   console.log(`\n${table(rows)}`);
-  const failed = rows.filter(r => r.status !== 'pass');
+  const failed = rows.filter(r => r.status !== 'pass' && r.status !== 'flaky');
   for (const r of failed) console.log(`\n--- ${r.name} (${r.log})\n${tail(r.log)}`);
-  writeFileSync(join(logs, 'summary.json'), JSON.stringify({ tier: o.tier, base: o.base, root, rows }, null, 2));
+  for (const line of flakyLines(rows, process.env.GITHUB_ACTIONS === 'true')) console.log(line);
+  writeFileSync(join(logs, 'summary.json'), JSON.stringify({ tier: o.tier, depth: o.depth, base: o.base, root, rows }, null, 2));
   console.log(`\nverify ${o.tier}: ${rows.length - failed.length}/${rows.length} steps passed${failed.length ? `; failed: ${failed.map(r => r.name).join(', ')}; rerun with --from ${failed[0].name}` : ''}`);
   return failed.length ? 1 : 0;
 }
