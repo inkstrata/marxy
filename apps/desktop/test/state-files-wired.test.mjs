@@ -6,8 +6,8 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { webkit } from 'playwright';
-import { launchWebkit } from '../../../../scripts/playwright-webkit.mjs';
-import { bootTwoPanes, closeHarness } from '../../test/support/two-pane.mjs';
+import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 
 const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
   ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
@@ -16,7 +16,7 @@ const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
 
 // The core module the app's own boot points at the notice area: the same instance, through Vite's /@fs.
-const root = fileURLToPath(new URL('../../../../', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '');
+const root = fileURLToPath(new URL('../../../', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '');
 const CORE_STATE = `/@fs${root.startsWith('/') ? '' : '/'}${root}/packages/core/src/position/state-file.ts`;
 
 const prose = '# Title\n\nA paragraph of plain prose, long enough to be a document and no more than that.\n';
