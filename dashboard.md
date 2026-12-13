@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 16:00 PT. Week of 2026-12-11.
+Updated Dec 12, 16:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -24,11 +24,12 @@ none
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): not started
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
-- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): PR #946 open (merge state is UNKNOWN, not CLEAN)
+- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 
 ## Changelog
 **2026-12-12**
+- #946 fix(source): a position that splits a CRLF moves before the CR
 - #951 fix(open): ask before an open lands over text typed while it was read
 - #953 fix(document): undo and redo put back exact bytes after stray bytes joined into a character
 - #957 fix(read-as): a reread keeps each pane's own place
