@@ -217,6 +217,11 @@ export interface RenderedView {
    * fraction of its block, as it was read.
    */
   landOn(at: Landing | undefined): void;
+  /**
+   * A landing was asked for since the shown document's open made its own: a link followed while the page was made or
+   * while the open finished. A place the open still has to land on (the launch's stored one) gives way to it.
+   */
+  landedSinceOpen(): boolean;
   /** Mounts, now, every block up to the one holding `byte`. */
   mountThrough(byte: number): void;
   /** Resolves when the shown document is wholly in the article. */
@@ -736,6 +741,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let anchorListening = false;
   /** Landings asked for (`landOn`): an open's own landing, made at its end, gives way to one asked while it ran. */
   let landings = 0;
+  /** `landings` as the shown open left it, and whether the open's own landing gave way to a link at its end. */
+  let landingsAtOpen = 0;
+  let openGaveWay = false;
   /**
    * A reading position a re-render restored (a reload, an edit), held the same way until the
    * typesetter has set the new page: its passes reflow paragraphs above the reading line, and
@@ -3011,7 +3019,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     keepOnGrid(doc);
     // A link followed on the page while it was made (its first screens are in before the awaits above) is newer than the
     // place the open was asked to land on, a stored one or its own: the open's landing gives way to it.
-    if (landings === asked) landOn(opts?.at);
+    openGaveWay = landings !== asked;
+    if (!openGaveWay) landOn(opts?.at);
+    landingsAtOpen = landings;
     const evidence = deps.measure.renderEvidence(doc);
     await shell.mark('render', Date.now(), `blocks=${evidence.blocks} chars=${evidence.chars} heading=${evidence.heading}`);
     return evidence;
@@ -3094,6 +3104,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p);
     },
     landOn,
+    landedSinceOpen: () => openGaveWay || landings !== landingsAtOpen,
     mountThrough,
     textChanged() {
       for (const cb of [...textListeners]) cb();
