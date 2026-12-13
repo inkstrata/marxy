@@ -28,6 +28,7 @@ import { inferHomeFromConfig } from '../theme/user-theme.ts';
 import { appHandle } from './app-handle.ts';
 import { readReaderKinds } from '../index/reader-kinds.ts';
 import type { Command } from './registry.ts';
+import { rereadPanes } from '../read-as/reread.ts';
 
 const say = (said: Said | string): void => {
   notify(typeof said === 'string' ? { kind: 'refused', text: said } : said);
@@ -115,10 +116,8 @@ async function reopen(handle: NonNullable<ReturnType<typeof appHandle>>, path: s
   // The index decides kinds as Open does: it hears of the choice too, without a walk.
   void readReaderKinds(handle.shell).then((kinds) => handle.index.setKinds(kinds));
   const { panes, focused } = handle.panes();
-  const others = panes.filter((pane) => pane !== focused && pane.path() === path);
   try {
-    await handle.open(path, { reread: true });
-    for (const pane of others) if (pane.path() === path) await pane.content.open(path, { reread: true });
+    await rereadPanes(panes, focused, path, () => handle.open(path, { reread: true }));
   } catch (e) {
     say(KIND_SAYS.reopenFailed(path, e));
   }

@@ -25,7 +25,7 @@ import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { isArchiveEntry } from './entries.ts';
-import { createOpenState, gate, type OpenCtx } from './open-state.ts';
+import { createOpenState, gate, TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { createKind } from './open-kind.ts';
 import { createStores } from './open-store.ts';
 import { createSaving } from './open-save.ts';
@@ -207,27 +207,35 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   c.open = { openReplacing: (...args) => openReplacing(...args) };
   c.boot = createBoot(c);
 
-  async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true): Promise<void> {
-    if (s.closed) return;
+  /**
+   * Opens `file` in this pane. Resolves true when the open stopped over typing that arrived in the document on screen while
+   * `file` was read: nothing was replaced, nothing is asked here, and what the caller does about it is its own (`open` asks, in the
+   * same open; a rename's follow keeps the typing under the new name).
+   */
+  async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true, answered = false): Promise<boolean> {
+    if (s.closed) return false;
     s.gaveUp = false;
     s.keepLeaving = keep;
+    // What the document on screen holds now: the entry's ask (or its Discard) covered exactly this; typing after it is new.
+    s.answered = answered;
+    s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, unfolded: c.save.hasUnfoldedSource() } : null;
     const openPath = currentPath();
     // A scratch document asked for again, with no bytes to open it from: it is already here, and nothing
     // else could say what it was (there is no file to read back).
-    if (!again && file === openPath && isUntitled(file) && !scratch && view.document()) return;
+    if (!again && file === openPath && isUntitled(file) && !scratch && view.document()) return false;
     if (openPath && file !== openPath) await persistence.flushReading(view);
     const shownViewer = s.viewing === file ? view.viewer() : null;
     if (!again && file === openPath && shownViewer?.land && at !== undefined) {
       const mode = shownViewer.land(at);
       // Already on this view's queue: the switch runs after it, never awaited here.
       if (mode !== view.mode) void view.setMode(mode);
-      return;
+      return false;
     }
     if (!again && file === openPath && view.document() && at !== undefined) {
       // A heading in the document already on screen: move, do not read and set it again.
       if (view.mode === 'source') await view.leaveSource();
       view.landOn(at);
-      return;
+      return false;
     }
     const before = { current: s.current, viewing: s.viewing };
     const chunks = gate();
@@ -245,13 +253,20 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       if (s.viewing === file) {
         c.finish.holdViewerFolder(file);
         await c.save.refreshTitle();
-        return;
+        return false;
       }
       await c.finish.finishDocumentOpen(file, { at, sliced: s.openedInSlices });
+      return false;
     } catch (e) {
       chunks.release();
       // The pane was closed under the open: nothing is shown, written or torn down for a page that is gone.
-      if (s.closed) return;
+      if (s.closed) return false;
+      // Typed in while this was read: nothing was replaced, and the typing is kept.
+      if (e instanceof TypedDuringOpen) {
+        if (s.claimedOpen && s.claimedOpen !== s.current) c.store.release(s.claimedOpen);
+        s.claimedOpen = null;
+        return true;
+      }
       // Nothing of the last document may outlive the page that showed it.
       if (s.claimedOpen && s.claimedOpen !== s.current) c.store.release(s.claimedOpen);
       s.claimedOpen = null;
@@ -264,16 +279,33 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
           s.detected = null;
           setPaneKind(doc.closest('section.marxy-pane'), null);
         }
-        return;
+        return false;
       }
       c.store.teardownDocument(false, s.keepLeaving && file !== currentPath());
       s.detected = null;
       setPaneKind(doc.closest('section.marxy-pane'), null);
       await c.viewer.showFailed(file, e);
+      return false;
     } finally {
       paneHostOf().removeAttribute(WORKING);
       endOpen();
     }
+  }
+
+  /**
+   * An open that stopped over typing (`openReplacing` resolved true) asks as an open over unsaved edits asks: `go` opens the
+   * file again, unasked, and `stay` runs on Dismiss (or when the question goes unanswered). Where nothing would be lost (the
+   * document shows in another pane too) it goes on at once. Neither runs on the queue the open held: the reader's answer is not
+   * waited for there.
+   */
+  function askTyped(go: () => void, stay: () => void): void {
+    if (!confirmLeaveDocument(view, go, stay)) go();
+  }
+
+  /** `openReplacing` for an entry with no callbacks: typing during its read is asked about, and the answer opens the file again. */
+  async function openAsking(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false): Promise<void> {
+    if (!(await openReplacing(file, at, scratch, again))) return;
+    askTyped(() => void serially(() => openReplacing(file, at, scratch, again, true, true).then(() => undefined)), () => undefined);
   }
 
   function open(file: string, opts?: OpenOptions): Promise<void> {
@@ -281,6 +313,38 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       // A scratch document is made from bytes already in hand, and its callers wait for it to land: it is never given up.
       const ticket = ++s.asked;
       const givenUp = (): boolean => !opts?.scratch && ticket < s.asked;
+      /** The open once, and what follows it: stopped for a newer open (its history entry undone), landed, or asking about typing. */
+      const attempt = async (answered: boolean): Promise<void> => {
+        s.running = opts?.scratch ? 0 : ticket;
+        let typed: boolean;
+        try {
+          typed = await openReplacing(file, opts?.at, opts?.scratch, false, true, answered);
+        } finally {
+          s.running = 0;
+        }
+        // Typed over while it was read: the reader is asked, inside this open (its callbacks wait for the answer and run once,
+        // with the outcome), and the queue is left free meanwhile.
+        if (typed) {
+          askTyped(
+            () =>
+              void serially(async () => {
+                // Asked past while the question stood: the newer open has the page, and this one never lands.
+                if (givenUp()) opts?.onGivenUp?.();
+                else await attempt(true);
+              }),
+            () => opts?.onGivenUp?.(),
+          );
+          return;
+        }
+        // Stopped for a newer open: what was recorded for it is undone, and it never lands.
+        if (s.gaveUp) {
+          s.gaveUp = false;
+          opts?.onGivenUp?.();
+          return;
+        }
+        // Only once `file` is on screen: after a confirmed "Save and open" too, never on the old document.
+        if (currentPath() === file) opts?.onLanded?.();
+      };
       return serially(async () => {
         // Asked past while it waited for the open before it: the reader never saw this one, and nothing is read for it.
         if (givenUp()) return;
@@ -294,20 +358,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
           return;
         }
         opts?.onCommitted?.();
-        s.running = opts?.scratch ? 0 : ticket;
-        try {
-          await openReplacing(file, opts?.at, opts?.scratch);
-        } finally {
-          s.running = 0;
-        }
-        // Stopped for a newer open: what was recorded for it is undone, and it never lands.
-        if (s.gaveUp) {
-          s.gaveUp = false;
-          opts?.onGivenUp?.();
-          return;
-        }
-        // Only once `file` is on screen: after a confirmed "Save and open" too, never on the old document.
-        if (currentPath() === file) opts?.onLanded?.();
+        await attempt(false);
       });
     };
     // Another document over unsaved edits asks first (save / discard / dismiss), as a close does. Moving
@@ -352,7 +403,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     open,
     replace: (file, opts) =>
       serially(async () => {
-        await openReplacing(file, opts?.at, opts?.scratch);
+        await openAsking(file, opts?.at, opts?.scratch);
         if (currentPath() === file) opts?.onLanded?.();
       }),
     currentPath,
@@ -396,12 +447,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       return result;
     },
     refreshTitle: c.save.refreshTitle,
-    follow: (file, at) => openReplacing(file, at, undefined, false, false),
+    // A follow that stopped over typing resolves with nothing replaced: the watch sees the document still unsaved and keeps the
+    // typing under the new name (`retarget`), where an open would ask.
+    follow: async (file, at) => void (await openReplacing(file, at, undefined, false, false)),
     rejoin: () =>
       serially(async () => {
         const file = currentPath();
         if (file === null || isUntitled(file)) return;
-        await openReplacing(file, view.position().byteOffset, undefined, true);
+        await openAsking(file, view.position().byteOffset, undefined, true);
       }),
     close() {
       s.closed = true;

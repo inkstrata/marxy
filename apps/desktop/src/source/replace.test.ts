@@ -203,6 +203,38 @@ test('a match never splits a CRLF that a file of mixed endings holds inside a li
   assert.ok(!/\r;\n/.test(new TextDecoder().decode(dollar.bytes)));
 });
 
+test('a match that ends between a CR and its LF is cut back by the CR, never dropped', async () => {
+  const bytes = encoder.encode('a  \r\nb \nc \t\r\nd');
+  const run = await replaceAllBytes(bytes, { search: '\\s+$', replace: '', regexp: true });
+  assert.equal(new TextDecoder().decode(run.bytes), 'a\r\nb\nc\r\nd', 'trailing blanks go, every CRLF stays');
+  const lone = await replaceAllBytes(encoder.encode('a\nb\r\n'), { search: 'b\\r', replace: 'X', regexp: true });
+  assert.equal(new TextDecoder().decode(lone.bytes), 'a\nX\r\n', 'a match of b plus the CR is cut to the b');
+});
+
+test('a group that took the CR of a cut-back match loses it too, so the CR is not written twice', async () => {
+  const bytes = encoder.encode('a\nb\r\nc');
+  const run = await replaceAllBytes(bytes, { search: '(b\\r)', replace: '$1', regexp: true });
+  assert.equal(new TextDecoder().decode(run.bytes), 'a\nb\r\nc');
+  const named = await replaceAllBytes(bytes, { search: '(?<x>b\\r)', replace: '$<x>', regexp: true });
+  assert.equal(new TextDecoder().decode(named.bytes), 'a\nb\r\nc');
+});
+
+test('a match that is only the CR is skipped, not counted or replaced', () => {
+  const text = 'a\r\nb\nc\r\n';
+  const plan = planReplace(text, { search: '\\r', replace: 'X', regexp: true });
+  assert.ok(!('error' in plan));
+  assert.equal(plan.matches, 0);
+  assert.equal(plan.changes.length, 0);
+});
+
+test('a match that starts at the LF of a CRLF in a mixed file keeps the CR', async () => {
+  const bytes = encoder.encode('a\r\nb\nc\r\n');
+  const run = await replaceAllBytes(bytes, { search: '\\n', replace: '|', regexp: true });
+  assert.equal(new TextDecoder().decode(run.bytes), 'a\r|b|c\r|', 'the CR stays in front of what replaces the LF');
+  const same = await replaceAllBytes(bytes, { search: '\\n', replace: '\\n', regexp: true });
+  assert.equal(new TextDecoder().decode(same.bytes), 'a\r\nb\nc\r\n', 'replacing a line break with itself changes nothing');
+});
+
 test('bytes that are not UTF-8 come back exactly, inside a match and outside it', async () => {
   const bytes = new Uint8Array([...encoder.encode('x'), 0xff, ...encoder.encode(' x\n'), 0xe2, 0x82, ...encoder.encode(' end x\n')]);
   const run = await replaceAllBytes(bytes, { search: 'x(.?)', replace: '[$1]', regexp: true });

@@ -46,6 +46,20 @@ export function createStores(c: OpenCtx) {
     if (keep && deps.stores.warm().includes(store)) keptStat.set(store, statOf(store.snapshot().path));
   }
 
+  /**
+   * Whether the document on screen holds typing the open that is landing was never asked about: a key pressed in Source,
+   * or an edit applied to the store, after the open began. What was already unsaved when it began was answered at the
+   * entry (the ask over unsaved edits, or the reader's discard), and a clean reload is no edit.
+   */
+  function typedSinceAsked(): boolean {
+    const base = s.typedBase;
+    const open = s.current;
+    if (!base || !open || open !== base.store) return false;
+    const snap = open.snapshot();
+    if (snap.dirty && snap.version !== base.version) return true;
+    return !base.unfolded && c.viewsOf(open).some((v) => v.sourceHasUnfoldedEdits());
+  }
+
   /** The file's size and times, or null. A shell without `stat` (a stand-in) gives null, and a return then reads the file. */
   const statOf = (path: string): Promise<FileStamp | null> => {
     // Called at once, not a turn later: the stamp of a read is taken before the read is asked for.
@@ -81,5 +95,5 @@ export function createStores(c: OpenCtx) {
     }
   }
 
-  return { movedOnDisk, release, revalidate, statOf, teardownDocument };
+  return { movedOnDisk, release, revalidate, statOf, teardownDocument, typedSinceAsked };
 }
