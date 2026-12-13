@@ -15,6 +15,7 @@ import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { readOutlookFrame, type OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
+import { volumeRoot } from './computer-paths.ts';
 import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import { clipboard } from './clipboard.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
@@ -568,8 +569,7 @@ export const shell: Pick<
       const found = await invoke<Computer>('computer');
       return {
         ...(found.home ? { home: normalizePath(found.home) } : {}),
-        // A drive's root keeps its slash (`C:/`): `C:` alone names the drive's current folder.
-        volumes: found.volumes.map((v) => ({ ...v, path: v.path.replace(/\\/g, '/') })),
+        volumes: found.volumes.map((v) => ({ ...v, path: volumeRoot(v.path) })),
       };
     } catch (err) {
       throw shellErrorFromInvoke(err);

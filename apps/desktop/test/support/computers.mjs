@@ -28,12 +28,11 @@ export const macLaptop = {
 };
 
 /** @type {import('@marxy/shell-api').Computer}
- * A Linux handheld: the read-only system, home on its own volume, and the card mounted where the desktop put it. */
+ * A Linux handheld: the read-only system and the card mounted where the desktop put it. */
 export const linuxHandheld = {
   home: '/home/deck',
   volumes: [
     { path: '/', label: 'System', kind: 'local', total: 5 * GB, free: 1 * GB },
-    { path: '/home', label: 'home', kind: 'local', total: 442 * GB, free: 188 * GB },
     { path: '/run/media/deck/SD card', label: 'SD card', kind: 'removable', total: 512 * GB, free: 233 * GB },
   ],
 };

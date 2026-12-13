@@ -93,6 +93,16 @@ fn unescape_mount(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// One mount per place, the last: a later mount over the same place hides the earlier, and the list keeps the order of
+/// those that show.
+#[allow(dead_code)]
+fn last_mounts(mounts: Vec<(String, String)>) -> Vec<(String, String)> {
+    let mut seen = std::collections::HashSet::new();
+    let mut kept: Vec<(String, String)> = mounts.into_iter().rev().filter(|(at, _)| seen.insert(at.clone())).collect();
+    kept.reverse();
+    kept
+}
+
 /// Whether a Linux mount belongs in the list: the root, or a mount the reader would call a drive.
 #[allow(dead_code)]
 fn linux_listed(at: &str) -> bool {
@@ -201,11 +211,9 @@ fn volumes() -> Vec<Volume> {
     let text = std::fs::read("/proc/self/mounts")
         .map(|b| String::from_utf8_lossy(&b).into_owned())
         .unwrap_or_default();
-    let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
-    for (at, fs) in mount_lines(&text) {
-        // A later mount over the same place hides the earlier one.
-        if !linux_listed(&at) || !seen.insert(at.clone()) {
+    for (at, fs) in last_mounts(mount_lines(&text)) {
+        if !linux_listed(&at) {
             continue;
         }
         let (total, free) = sizes(&at);
@@ -243,17 +251,28 @@ fn volumes() -> Vec<Volume> {
             _ => "local",
         }
     }
+    fn same_device(a: &str, b: &str) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        match (std::fs::metadata(a), std::fs::metadata(b)) {
+            (Ok(x), Ok(y)) => x.dev() == y.dev(),
+            _ => false,
+        }
+    }
     let mut root_label = String::from("Macintosh HD");
     let mut out = Vec::new();
     let mut found = Vec::new();
     if let Ok(entries) = std::fs::read_dir("/Volumes") {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
             let at = format!("/Volumes/{name}");
             // The startup volume appears here as a link to `/`; it is the root's name, not another volume.
             if std::fs::canonicalize(&at).is_ok_and(|c| c == Path::new("/")) {
                 root_label = name;
-            } else if entry.metadata().is_ok_and(|m| m.is_dir()) {
+            } else if entry.metadata().is_ok_and(|m| m.is_dir()) && !same_device(&at, "/") {
+                // A folder on the root's own device is a stale mount point left after an eject, not a volume.
                 found.push((name, at));
             }
         }
@@ -335,6 +354,13 @@ mod tests {
     }
 
     #[test]
+    fn a_later_mount_over_the_same_place_replaces_the_earlier() {
+        let m = |a: &str, f: &str| (a.to_string(), f.to_string());
+        let kept = last_mounts(vec![m("/", "ext4"), m("/mnt/x", "ext4"), m("/mnt/x", "nfs4"), m("/media/a", "vfat")]);
+        assert_eq!(kept, [m("/", "ext4"), m("/mnt/x", "nfs4"), m("/media/a", "vfat")]);
+    }
+
+    #[test]
     fn a_mount_is_labelled_by_its_folder_and_the_root_as_the_system() {
         assert_eq!(mount_label("/run/media/deck/SD card"), "SD card");
         assert_eq!(mount_label("/"), "System");
@@ -352,7 +378,7 @@ mod tests {
         let c = computer_now();
         assert!(c.home.is_some());
         assert!(!c.volumes.is_empty());
-        let v = &c.volumes[0];
-        assert!(v.total > 0 && v.free <= v.total, "{v:?}");
+        // Not the first: a Windows machine may list an empty card reader first, which has no size.
+        assert!(c.volumes.iter().any(|v| v.total > 0 && v.free <= v.total), "{:?}", c.volumes);
     }
 }
