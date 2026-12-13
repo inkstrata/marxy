@@ -1,0 +1,493 @@
+// The column page (`marxy:files`, `marxy:files:<folder>`): This computer as the first column, then a column for each
+// folder on the path, the one under the cursor opening in the next at once, and at the end a file's facts. Rows are the
+// drawer's, drawn a window at a time (left/row-window.ts), so a folder of 100,000 names keeps a few dozen rows in the page.
+// Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
+// folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
+import { basename } from '@marxy/core/src/index-model/paths.ts';
+import type { BrowseListing, Computer } from '@marxy/shell-api';
+import { el } from '../frame/dom.ts';
+import { icon } from '../frame/icons.ts';
+import { kindIconElement, glyphElement, glyphSvg, langOfPath } from '../kind-icons/icons.ts';
+import { viewerGlyphOf } from '../kind-icons/viewer-glyphs.ts';
+import type { KitContext } from '../kits/context.ts';
+import { describeRow } from '../left/aria.ts';
+import { windowRows, type RowWindow } from '../left/row-window.ts';
+import { row as drawRow } from '../left/ui.ts';
+import {
+  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, iconKindOf, listingRows, longestName,
+  opensColumn, plainPath, volumeWords, type Row,
+} from './model.ts';
+
+const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
+const DRIVE = '<rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 9h.01" stroke-width="2.4"/>';
+const HOME = '<path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/>';
+const LOCK = '<rect x="3.5" y="7" width="9" height="6" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/>';
+
+const glyph = (inner: string): HTMLElement => glyphElement(document, glyphSvg(inner), inner);
+
+/** The icon that leads a row: its kind's, a folder's, a drive's. */
+function iconOf(row: Row): HTMLElement {
+  switch (row.kind) {
+    case 'home': return glyph(HOME);
+    case 'volume': return glyph(DRIVE);
+    case 'folder': return glyph(FOLDER);
+    case 'noaccess': return glyph(LOCK);
+    default: {
+      const viewer = viewerGlyphOf(row.path);
+      if (viewer) return viewer.draw(document);
+      const kind = iconKindOf(row.path);
+      return kindIconElement(document, kind, kind === 'code' ? langOfPath(row.path) : undefined);
+    }
+  }
+}
+
+/** One column: This computer (`dir` null) or a folder's listing. */
+interface Col {
+  readonly dir: string | null;
+  readonly el: HTMLElement;
+  readonly body: HTMLElement;
+  readonly note: HTMLElement;
+  readonly abort: AbortController;
+  state: 'reading' | 'ready' | 'denied' | 'failed';
+  listing: BrowseListing | null;
+  rows: readonly Row[];
+  win: RowWindow | null;
+  /** The key of the row the cursor is on; null before any. */
+  cursor: string | null;
+  fit: number;
+  manual: number | null;
+}
+
+export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
+  const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
+  column.replaceChildren();
+  const root = el('div', 'marxy-ex');
+  const crumbs = el('div', 'marxy-ex-crumbs');
+  crumbs.setAttribute('role', 'navigation');
+  crumbs.setAttribute('aria-label', 'Path');
+  const tools = el('div', 'marxy-ex-tools');
+  const head = el('div', 'marxy-ex-head');
+  head.append(crumbs, tools);
+  const scroller = el('div', 'marxy-ex-cols');
+  const factsEl = el('div', 'marxy-ex-facts');
+  root.append(head, scroller);
+  column.append(root);
+
+  let destroyed = false;
+  let showHidden = false;
+  let active = 0;
+  let dirs: string[] = [];
+  const cols: Col[] = [];
+  /** A column to put the cursor on its first row in, once it has listed (→ into a folder that was still reading). */
+  let firstIn: Col | null = null;
+
+  // ---- the head ----
+  const hiddenTool = el('button', 'marxy-btn', 'Hidden names');
+  hiddenTool.type = 'button';
+  hiddenTool.setAttribute('aria-pressed', 'false');
+  hiddenTool.title = 'Show or hide hidden names (.)';
+  hiddenTool.addEventListener('click', () => toggleHidden());
+  const later = (label: string, why: string): HTMLButtonElement => {
+    const b = el('button', 'marxy-btn', label);
+    b.type = 'button';
+    b.disabled = true;
+    b.title = why;
+    return b;
+  };
+  tools.append(hiddenTool, later('Columns', 'Columns or a table: the table comes later'), later('Add as a place', 'Adding a folder as a place comes later'));
+
+  function drawCrumbs(): void {
+    const list = crumbsOf(dirs, computer.volumes);
+    crumbs.replaceChildren();
+    list.forEach((c, i) => {
+      if (i > 0) crumbs.append(el('span', 'marxy-ex-sep', '›'));
+      if (i === list.length - 1) {
+        const here = el('span', 'marxy-ex-crumb marxy-ex-here', c.label);
+        here.setAttribute('aria-current', 'page');
+        crumbs.append(here);
+        return;
+      }
+      const b = el('button', 'marxy-ex-crumb', c.label);
+      b.type = 'button';
+      b.addEventListener('click', () => void kit.open(c.address));
+      crumbs.append(b);
+    });
+  }
+
+  // ---- columns ----
+  const widthOf = (c: Col): number => c.manual ?? c.fit;
+  const setWidth = (c: Col): void => {
+    c.el.style.width = `${widthOf(c)}px`;
+  };
+
+  /** The column's width for its longest name, measured once on that one name. */
+  function fit(c: Col): void {
+    if (!c.rows.length) {
+      c.fit = COLUMN_MIN;
+      return;
+    }
+    const probe = el('span', 'marxy-ex-measure', longestName(c.rows));
+    c.el.append(probe);
+    c.fit = fitWidth(probe.getBoundingClientRect().width);
+    probe.remove();
+  }
+
+  function say(c: Col, text: string, why?: string): void {
+    c.body.replaceChildren(el('p', 'marxy-ex-say', text));
+    if (why) c.body.append(el('p', 'marxy-ex-why', why));
+  }
+
+  function rowEl(c: Col, r: Row): HTMLElement {
+    const post = el('span', 'marxy-ex-post');
+    if (r.entry?.link) {
+      const arrow = el('span', 'marxy-ex-link', '→');
+      arrow.title = 'a link';
+      post.append(arrow);
+    }
+    if (opensColumn(r)) {
+      const chev = el('span', 'marxy-ex-chev');
+      chev.setAttribute('aria-hidden', 'true');
+      chev.append(icon('chevron'));
+      post.append(chev);
+    }
+    const node = drawRow({ nm: r.name, pre: iconOf(r), post, cls: r.dim ? 'dim' : '' });
+    node.classList.add('marxy-l-prow', 'marxy-ex-row');
+    node.dataset.marxyExRow = r.key;
+    node.addEventListener('click', () => {
+      choose(cols.indexOf(c), r);
+      c.body.focus({ preventScroll: true });
+    });
+    node.addEventListener('dblclick', () => activate(cols.indexOf(c), r));
+    return node;
+  }
+
+  function paint(c: Col): void {
+    c.win = null;
+    c.body.replaceChildren();
+    c.body.removeAttribute('aria-activedescendant');
+    c.el.dataset.marxyExState = c.state;
+    if (c.state === 'reading') say(c, 'Reading…');
+    else if (c.state === 'denied') say(c, 'No access', c.note.dataset.why);
+    else if (c.state === 'failed') say(c, 'Could not be read', c.note.dataset.why);
+    else if (c.rows.length === 0) say(c, 'Empty');
+    else {
+      const rows = c.rows;
+      c.win = windowRows(c.body, {
+        keys: rows.map((r) => r.key),
+        depths: rows.map(() => 0),
+        make: (i) => rowEl(c, rows[i]!),
+        describe: (node, nests) => describeRow(node, nests),
+      });
+      if (c.cursor !== null) c.win.mark('marxy-l-cur', c.cursor, true);
+    }
+    fit(c);
+    setWidth(c);
+  }
+
+  function noteOf(c: Col): void {
+    const parts: string[] = [];
+    const volume = c.dir === null ? undefined : computer.volumes.find((v) => plainPath(v.path) === c.dir);
+    if (volume) parts.push(`${volume.label || c.dir} · ${volumeWords(volume)}`);
+    const cut = c.listing ? cutWords(c.listing) : null;
+    if (cut) parts.push(cut);
+    c.note.textContent = parts.join(' · ');
+    c.note.hidden = parts.length === 0;
+  }
+
+  async function load(c: Col): Promise<void> {
+    const dir = c.dir!;
+    try {
+      await kit.files.mark(dir);
+      const listing = await kit.files.list(dir, c.abort.signal);
+      if (destroyed || c.abort.signal.aborted) return;
+      c.listing = listing;
+      c.rows = listingRows(listing, showHidden);
+      c.state = 'ready';
+    } catch (e) {
+      if (destroyed || c.abort.signal.aborted) return;
+      const code = (e as { code?: unknown } | null)?.code;
+      c.state = code === 'permission' ? 'denied' : 'failed';
+      c.note.dataset.why = e instanceof Error ? e.message : String(e);
+    }
+    noteOf(c);
+    paint(c);
+    if (firstIn === c) {
+      firstIn = null;
+      const first = c.rows[0];
+      if (first) {
+        choose(cols.indexOf(c), first);
+        c.body.focus({ preventScroll: true });
+      }
+    }
+    drawFacts();
+    reveal();
+  }
+
+  function makeCol(dir: string | null): Col {
+    const colEl = el('div', 'marxy-ex-col');
+    const note = el('div', 'marxy-ex-note');
+    note.hidden = true;
+    const body = el('div', 'marxy-ex-body');
+    body.tabIndex = 0;
+    body.setAttribute('role', 'listbox');
+    body.setAttribute('aria-label', dir === null ? 'This computer' : `Contents of ${basename(dir) || dir}`);
+    const div = el('div', 'marxy-ex-div');
+    div.setAttribute('role', 'separator');
+    div.setAttribute('aria-orientation', 'vertical');
+    colEl.dataset.marxyExCol = dir ?? '';
+    colEl.append(note, body, div);
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null };
+    div.addEventListener('dblclick', () => {
+      c.manual = null;
+      setWidth(c);
+      reveal();
+    });
+    div.addEventListener('pointerdown', (e) => {
+      div.setPointerCapture(e.pointerId);
+      const from = e.clientX;
+      const start = c.el.getBoundingClientRect().width;
+      const move = (m: PointerEvent): void => {
+        c.manual = Math.round(Math.max(100, Math.min(900, start + m.clientX - from)));
+        setWidth(c);
+      };
+      const up = (): void => {
+        div.removeEventListener('pointermove', move);
+        div.removeEventListener('pointerup', up);
+        div.removeEventListener('pointercancel', up);
+      };
+      div.addEventListener('pointermove', move);
+      div.addEventListener('pointerup', up);
+      div.addEventListener('pointercancel', up);
+    });
+    setWidth(c);
+    return c;
+  }
+
+  /** Draws the columns for `next` folders after This computer: the ones already drawn for the same folders stay. */
+  function sync(next: string[]): void {
+    let keep = 1;
+    while (keep <= next.length && cols[keep] && cols[keep]!.dir === next[keep - 1]) keep++;
+    for (const gone of cols.splice(keep)) {
+      gone.abort.abort();
+      gone.win?.stop();
+      gone.el.remove();
+    }
+    if (firstIn && !cols.includes(firstIn)) firstIn = null;
+    dirs = next;
+    for (let i = keep; i <= next.length; i++) {
+      const c = makeCol(next[i - 1]!);
+      cols.push(c);
+      scroller.insertBefore(c.el, factsEl.parentElement ? factsEl : null);
+      paint(c);
+      void load(c);
+    }
+    // Each column's cursor is on the folder the next column lists.
+    for (let i = 1; i < cols.length; i++) {
+      const c = cols[i]!;
+      const chosen = dirs[i] ?? null;
+      if (i < cols.length - 1 || chosen !== null) setCursor(c, chosen);
+    }
+    if (active >= cols.length) active = cols.length - 1;
+    drawCrumbs();
+  }
+
+  function setCursor(c: Col, key: string | null): void {
+    c.cursor = key;
+    c.win?.mark('marxy-l-cur', key, true);
+  }
+
+  // ---- the facts column ----
+  function drawFacts(): void {
+    const last = cols[cols.length - 1]!;
+    const row = last.cursor !== null && last.win ? last.rows[last.win.indexOf(last.cursor)] : undefined;
+    if (!row || opensColumn(row)) {
+      factsEl.remove();
+      return;
+    }
+    const { title, facts } = factsOf(row, kit.places());
+    factsEl.replaceChildren(el('h2', 'marxy-ex-ft', title));
+    for (const f of facts) {
+      const line = el('div', 'marxy-ex-fact');
+      line.append(el('span', 'marxy-ex-fl', f.label), el('span', 'marxy-ex-fv', f.value));
+      factsEl.append(line);
+    }
+    if (factsEl.parentElement !== scroller) scroller.append(factsEl);
+  }
+
+  /** Scrolls sideways so the active column and the one after it (or its facts) are in view, its left edge whole. */
+  function reveal(): void {
+    const c = cols[active];
+    if (!c) return;
+    const next = cols[active + 1]?.el ?? (active === cols.length - 1 && factsEl.parentElement === scroller ? factsEl : null);
+    const right = (next ?? c.el).offsetLeft + (next ?? c.el).offsetWidth;
+    if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth;
+    if (c.el.offsetLeft < scroller.scrollLeft) scroller.scrollLeft = c.el.offsetLeft;
+  }
+
+  // ---- moving and acting ----
+  function bringCursor(c: Col): void {
+    if (!c.win || c.cursor === null) return;
+    const i = c.win.indexOf(c.cursor);
+    const node = c.win.bring(i);
+    if (node) c.body.setAttribute('aria-activedescendant', node.id);
+  }
+
+  /** The cursor goes to `r` in column `i`; a folder opens in the next column at once, anything else leaves the facts. */
+  function choose(i: number, r: Row): void {
+    if (i < 0) return;
+    const c = cols[i]!;
+    setCursor(c, r.key);
+    bringCursor(c);
+    if (opensColumn(r)) {
+      if (r.kind === 'home') sync(chainOf(r.path, computer.volumes) ?? dirs.slice(0, i));
+      else sync([...dirs.slice(0, i), r.path]);
+    } else {
+      sync(dirs.slice(0, i));
+    }
+    if (r.kind === 'home') setCursor(cols[0]!, r.key);
+    drawFacts();
+    reveal();
+  }
+
+  function focusCol(i: number): void {
+    const c = cols[i];
+    if (!c) return;
+    active = i;
+    c.body.focus({ preventScroll: true });
+    reveal();
+  }
+
+  /** Into the folder under the cursor, on its first entry; the next column may still be reading, then it is put there once listed. */
+  function into(i: number): void {
+    const next = cols[i + 1];
+    if (!next) return;
+    if (next.state === 'ready' && next.rows[0]) {
+      choose(i + 1, next.rows[0]);
+      focusCol(i + 1);
+    } else if (next.state === 'reading') {
+      firstIn = next;
+    }
+  }
+
+  function rowUnder(i: number): Row | undefined {
+    const c = cols[i];
+    return c?.win && c.cursor !== null ? c.rows[c.win.indexOf(c.cursor)] : undefined;
+  }
+
+  function activate(i: number, r: Row): void {
+    if (opensColumn(r)) {
+      if (cols[i]!.cursor !== r.key) choose(i, r);
+      into(i);
+    } else if (r.kind === 'file') {
+      void kit.open(r.path);
+    }
+  }
+
+  function toggleHidden(): void {
+    showHidden = !showHidden;
+    hiddenTool.setAttribute('aria-pressed', String(showHidden));
+    for (const c of cols) {
+      if (c.state !== 'ready' || !c.listing) continue;
+      c.rows = listingRows(c.listing, showHidden);
+      paint(c);
+    }
+    drawFacts();
+    reveal();
+  }
+
+  const keys = new AbortController();
+  root.addEventListener(
+    'keydown',
+    (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement) || !target.classList.contains('marxy-ex-body')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const i = cols.findIndex((c) => c.body === target);
+      const c = cols[i];
+      if (!c) return;
+      const n = c.rows.length;
+      const at = c.win && c.cursor !== null ? c.win.indexOf(c.cursor) : -1;
+      const step = (to: number): void => {
+        if (n === 0) return;
+        choose(i, c.rows[Math.max(0, Math.min(n - 1, to))]!);
+      };
+      const rowH = c.win ? Math.max(1, c.win.top(1) - c.win.top(0)) : 1;
+      const page = Math.max(1, Math.floor(target.clientHeight / rowH) - 1);
+      let handled = true;
+      switch (e.key) {
+        case 'ArrowDown': step(at < 0 ? 0 : at + 1); break;
+        case 'ArrowUp': step(at < 0 ? 0 : at - 1); break;
+        case 'Home': step(0); break;
+        case 'End': step(n - 1); break;
+        case 'PageDown': step(at < 0 ? 0 : at + page); break;
+        case 'PageUp': step(at < 0 ? 0 : at - page); break;
+        case 'ArrowRight': {
+          const r = rowUnder(i);
+          if (!r) step(0);
+          else if (opensColumn(r)) into(i);
+          break;
+        }
+        case 'ArrowLeft': if (i > 0) focusCol(i - 1); break;
+        case 'Enter':
+        case 'o': {
+          const r = rowUnder(i);
+          if (r) activate(i, r);
+          break;
+        }
+        case 'O': {
+          const r = rowUnder(i);
+          if (r?.kind === 'file') void kit.open(r.path, { beside: true });
+          else if (r) kit.say('O opens a file beside; this is not a file.');
+          break;
+        }
+        case '.': toggleHidden(); break;
+        default: handled = false;
+      }
+      if (handled) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    { signal: keys.signal },
+  );
+  root.addEventListener(
+    'focusin',
+    (e) => {
+      const at = cols.findIndex((c) => c.el.contains(e.target as Node));
+      if (at < 0) return;
+      active = at;
+      cols.forEach((c, k) => c.el.classList.toggle('marxy-ex-active', k === at));
+    },
+    { signal: keys.signal },
+  );
+
+  // ---- start: This computer, then the columns down to the address ----
+  const first = makeCol(null);
+  first.state = 'ready';
+  first.rows = computerRows(computer);
+  cols.push(first);
+  scroller.append(first.el);
+  paint(first);
+  const chain = subject ? chainOf(subject, computer.volumes) : [];
+  const start = chain ?? [];
+  if (chain === null) {
+    first.note.textContent = `${subject} is not a folder on this computer, so nothing is listed for it.`;
+    first.note.hidden = false;
+  }
+  setCursor(first, start[0] ?? null);
+  sync(start);
+  active = cols.length - 1;
+  cols[active]!.el.classList.add('marxy-ex-active');
+  if (start.length === 0) cols[0]!.body.focus({ preventScroll: true });
+  else cols[active]!.body.focus({ preventScroll: true });
+  reveal();
+
+  return () => {
+    destroyed = true;
+    keys.abort();
+    for (const c of cols) {
+      c.abort.abort();
+      c.win?.stop();
+    }
+  };
+}

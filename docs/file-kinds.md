@@ -160,7 +160,9 @@ parse's pieces all ask it. The shapes it knows:
 A level ranks by its word (Serilog's three letters and .NET's four included), a syslog priority by its
 severity, an HTTP status by its class (5xx an error, 4xx a warning). A line with a time and no level
 ranks as info; a line that is no head (a stack frame, a message under .NET's level line) takes its
-head's rank. Detection needs three heads that are 60% of the lines that do not open with a space.
+head's rank. A time or level a writer colours with SGR codes is read as if the codes were not there (its range still
+in the written line), and an access line may open with an IPv6 client (`::1`). The time strip and its pauses take a
+syslog stamp (`Oct 11 22:14:15`, days told apart, no year) and a time of day alone. Detection needs three heads that are 60% of the lines that do not open with a space.
 
 ### ANSI colour in a log
 
