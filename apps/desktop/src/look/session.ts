@@ -1,0 +1,171 @@
+// Look's session: the state a reader's tuning of the looks keeps while it is open. It holds the looks as they were found,
+// the dials' live changes laid over the store until they are committed, the first change (which turns the looks on, from
+// the theme's own look), the look the dials change by the focused page's rules, and Revert. The Studio runs on it; it
+// draws nothing and reaches for no element.
+import {
+  resolve,
+  schemeOf,
+  setLook,
+  setMode,
+  tweak,
+  type LookContext,
+  type LookState,
+  type LookTweaks,
+  type Scheme,
+} from '@marxy/theme';
+import { lookContext } from './painted.ts';
+import { flushLooks, holdLookChange, lookState, looksOn, setLookState } from './store.ts';
+import { themeLookId as themeLook } from './theme-look.ts';
+
+/** A dial's changes are put in the store this long after the last move. */
+export const COMMIT_MS = 250;
+
+/** The look being edited as the session found it. */
+export interface Found {
+  readonly id: string;
+  readonly tweaks: LookTweaks;
+  /** The theme's own values, read off the page, when no look painted it: nothing else has its colours. */
+  readonly theme?: Readonly<Record<string, string>>;
+}
+
+export interface LookSession {
+  /** Whether the theme (not the looks) painted the page when the session began. */
+  readonly themeAtOpen: boolean;
+  /** The scheme on screen now: the variant the page is painted in. */
+  onScreen(): Scheme;
+  /** The store as it was found, for Before and Revert. */
+  found(): Found;
+  /** The store's state with the live change laid over. */
+  state(): LookState;
+  /** The look the dials change: the theme's own while the theme paints the page, else the look `ctx` resolves to. */
+  editId(ctx: LookContext, scheme?: Scheme): string;
+  /** A dial moved: shown at once, put in the store after COMMIT_MS. */
+  set<K extends keyof LookTweaks>(key: K, value: LookTweaks[K], id: string): void;
+  /** A dial back to the look's own value; `id` is asked for once the live change is committed, as that may turn the looks on. */
+  reset(key: keyof LookTweaks, id: () => string): void;
+  /** A change of look or rules: the live change committed first, then `next` taken. */
+  apply(next: LookState, opts?: { readonly mine?: string; readonly removed?: string }): void;
+  /** The state as the first change makes it while the theme paints the page. */
+  seeded(s: LookState, chosen?: boolean): LookState;
+  /** The live change goes into the store now. */
+  commit(): void;
+  /** The looks go back to how they were found; a theme saved since stays saved. */
+  revert(): void;
+  /** Commits and lets go of the store's hold. */
+  close(): void;
+}
+
+export interface SessionOptions {
+  /** The path the session's looks are read for, to say which look was found. */
+  readonly path: string;
+  /** A live change was made or taken: the view paints again. */
+  readonly changed: () => void;
+  /** Said once, when a change turns the looks on. */
+  readonly firstChange?: () => void;
+}
+
+export function createLookSession(opts: SessionOptions): LookSession {
+  const env = lookContext();
+  const onScreen = (): Scheme => (document.documentElement.getAttribute('data-marxy-variant') === 'light' ? 'day' : 'night');
+  const themeAtOpen = !looksOn();
+  const atOpen = themeLook();
+  const wasOn = looksOn();
+  // Taken before anything moves: Before is the look as the session found it.
+  const foundState = lookState();
+  const foundLook: Found = (() => {
+    const s = foundState;
+    const r = resolve(s, { ...env, kind: 'article', path: opts.path, width: 900 });
+    const id = atOpen ?? r.look.id;
+    if (!themeAtOpen) return { id, tweaks: { ...(s.tweaks[id] ?? {}) } };
+    // No look has the theme's colours: Before is the theme itself, its values read off the page now.
+    const cs = getComputedStyle(document.documentElement);
+    const theme = Object.fromEntries(Object.keys(r.tokens).map((k) => [k, cs.getPropertyValue(k).trim() || 'initial']));
+    return { id, tweaks: { ...(s.tweaks[id] ?? {}) }, theme };
+  })();
+  let live: { readonly id: string; tweaks: LookTweaks } | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let told = false;
+
+  /**
+   * The first change made while the theme paints the page starts from the theme's own look (Ink's, by default) and keeps
+   * the window in the variant on screen: the page does not jump when the looks take it over.
+   */
+  const seeded = (s: LookState, chosen = false): LookState => {
+    const own = themeLook();
+    // A look chosen outright (a row on the shelf, a look saved) is kept; a dial or a switch starts from the theme's own.
+    const next = own && !chosen && s.id !== own ? setLook(s, own) : s;
+    return schemeOf(next, lookContext()) === onScreen() ? next : setMode(next, onScreen());
+  };
+
+  /** Puts `s` in the store; a change made while the looks were off turns them on, and says so once. */
+  function put(s: LookState, wasThemePainting: boolean, chosen: boolean, more: { readonly mine?: string; readonly removed?: string } = {}): void {
+    setLookState(wasThemePainting ? seeded(s, chosen) : s, more);
+    if (wasThemePainting && !told) {
+      told = true;
+      opts.firstChange?.();
+    }
+  }
+
+  const state = (): LookState => {
+    const s = lookState();
+    if (!live) return s;
+    return { ...s, tweaks: { ...s.tweaks, [live.id]: { ...(s.tweaks[live.id] ?? {}), ...live.tweaks } } };
+  };
+
+  function commit(): void {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!live) return;
+    const { id, tweaks } = live;
+    live = null;
+    let s = lookState();
+    for (const [k, v] of Object.entries(tweaks)) s = tweak(s, k as keyof LookTweaks, v as never, id);
+    put(s, !looksOn(), false);
+  }
+
+  holdLookChange(commit);
+
+  return {
+    themeAtOpen,
+    onScreen,
+    found: () => foundLook,
+    state,
+    editId: (ctx, scheme) => themeLook() ?? resolve(state(), ctx, scheme ? { scheme } : {}).look.id,
+    set(key, value, id) {
+      if (live && live.id !== id) commit();
+      live ??= { id, tweaks: {} };
+      live.tweaks = { ...live.tweaks, [key]: value };
+      opts.changed();
+      if (timer === undefined) timer = setTimeout(commit, COMMIT_MS);
+    },
+    reset(key, id) {
+      if (live?.tweaks && key in live.tweaks) {
+        const { [key]: _gone, ...rest } = live.tweaks;
+        live.tweaks = rest;
+      }
+      const theme = !looksOn();
+      commit();
+      put(tweak(lookState(), key, undefined, id()), theme, false);
+    },
+    apply(next, more = {}) {
+      const theme = !looksOn();
+      const chosen = next.id !== lookState().id;
+      commit();
+      put(next, theme, chosen, more);
+    },
+    seeded,
+    commit,
+    revert() {
+      clearTimeout(timer);
+      timer = undefined;
+      live = null;
+      // The reader's own looks as they are now (one saved since stays saved); every look's changes as they were found.
+      setLookState({ ...foundState, mine: lookState().mine }, { on: wasOn });
+      opts.changed();
+    },
+    close() {
+      commit();
+      holdLookChange(null);
+    },
+  };
+}

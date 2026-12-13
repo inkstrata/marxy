@@ -13,11 +13,10 @@ import {
   rulesOf,
   saveAs,
   schemeOf,
-  setLook,
   setMode,
+  setLook,
   shownScheme,
   toggleRule,
-  tweak,
   type LookContext,
   type LookState,
   type LookTweaks,
@@ -30,7 +29,8 @@ import { isMarkdownPath } from '@marxy/core/src/kind/registry.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { btn, el, segmented, toggle } from '../frame/dom.ts';
 import { lookContext } from '../look/painted.ts';
-import { flushLooks, holdLookChange, lookState, looksOn, onLookChange, setLookState } from '../look/store.ts';
+import { createLookSession } from '../look/session.ts';
+import { flushLooks, lookState, looksOn, onLookChange, setLookState } from '../look/store.ts';
 import { themeLookId as themeLook } from '../look/theme-look.ts';
 import { fillStudioPage } from '../render/studio-pages.ts';
 import type { Leaf, SpecimenKind, StudioCtx, StudioView, TabId, Width } from './context.ts';
@@ -50,7 +50,6 @@ import { mountColours } from './tab-colours.ts';
 
 const TABS: readonly (readonly [TabId, string])[] = [['tone', 'Tone'], ['colours', 'Colours'], ['type', 'Type'], ['page', 'Page'], ['code', 'Code'], ['adapts', 'Adapts'], ['file', 'File']];
 const TAB_PIECES = { tone: mountTone, colours: mountColours, type: mountType, page: mountPage, code: mountCode, adapts: mountAdapts, file: mountFile } as const;
-const COMMIT_MS = 250;
 
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
@@ -91,10 +90,10 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
   const before = document.activeElement;
   const prose = proseSource();
   const env = lookContext();
+  // The state: the store as found, the live dials, the first change and what the dials change.
+  const session = createLookSession({ path: prose.path, changed: () => queuePaint() });
+  const { onScreen, themeAtOpen } = session;
   // With the theme painting the page (Ink, dark, by default), the Studio starts in the variant on screen, not the system's.
-  const onScreen = (): Scheme => (document.documentElement.getAttribute('data-marxy-variant') === 'light' ? 'day' : 'night');
-  const themeAtOpen = !looksOn();
-  const atOpen = themeLook();
   let view: StudioView = {
     scheme: themeAtOpen ? onScreen() : schemeOf(lookState(), env),
     width: 'column',
@@ -105,8 +104,6 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
     tab: 'tone',
     lang: null,
   };
-  let live: { readonly id: string; tweaks: LookTweaks } | null = null;
-  let commitTimer: ReturnType<typeof setTimeout> | undefined;
   let raf = 0;
   let avail = 900;
   let scale = 1;
@@ -118,34 +115,9 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
   let measureShown: number | null = null;
   let closed = false;
   const paintListeners = new Set<() => void>();
-  // Taken before anything moves: Compare's before is the look as the Studio found it.
-  const openedLook = (() => {
-    const s = lookState();
-    const r = resolve(s, { ...env, kind: 'article', path: prose.path, width: 900 });
-    const id = atOpen ?? r.look.id;
-    if (!themeAtOpen) return { id, tweaks: { ...(s.tweaks[id] ?? {}) } };
-    // No look has the theme's colours: Compare's before is the theme itself, its values read off the page now.
-    const cs = getComputedStyle(document.documentElement);
-    const theme = Object.fromEntries(Object.keys(r.tokens).map((k) => [k, cs.getPropertyValue(k).trim() || 'initial']));
-    return { id, tweaks: { ...(s.tweaks[id] ?? {}) }, theme };
-  })();
-  /**
-   * The first change made while the theme paints the page starts from the theme's own look (Ink's, by default) and keeps
-   * the window in the variant on screen: the page does not jump when the looks take it over.
-   */
-  const seeded = (s: LookState, chosen = false): LookState => {
-    const own = themeLook();
-    // A look chosen outright (a row on the shelf, a look saved) is kept; a dial or a switch starts from the theme's own.
-    const next = own && !chosen && s.id !== own ? setLook(s, own) : s;
-    return schemeOf(next, lookContext()) === onScreen() ? next : setMode(next, onScreen());
-  };
 
   // ---- the state, with the live change laid over ----------------------------------------------------------------------
-  const state = (): LookState => {
-    const s = lookState();
-    if (!live) return s;
-    return { ...s, tweaks: { ...s.tweaks, [live.id]: { ...(s.tweaks[live.id] ?? {}), ...live.tweaks } } };
-  };
+  const state = session.state;
   const contextOf = (kind: SpecimenKind, width: number): LookContext => ({
     ...env,
     kind: KIND_OF[kind],
@@ -156,7 +128,7 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
   const logicalWidth = (): number => (view.width === 'narrow' ? 520 : view.width === 'wide' ? 1600 : natural());
   const canvasContext = (): LookContext => contextOf(view.kind, logicalWidth());
   // While the theme paints the page, the canvas shows the theme's own look, as the page is: no rule of the looks applies yet.
-  const editId = (): string => themeLook() ?? resolve(state(), canvasContext(), { scheme: view.scheme }).look.id;
+  const editId = (): string => session.editId(canvasContext(), view.scheme);
   const canvasOver = (): Over => {
     // A theme the pointer is over is shown as the shelf draws it: in the appearance it is known by.
     if (view.hover) return { id: view.hover, scheme: shownScheme(lookById(state(), view.hover)) };
@@ -164,16 +136,7 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
     return own ? { id: own, scheme: view.scheme } : { scheme: view.scheme };
   };
 
-  function commit(): void {
-    clearTimeout(commitTimer);
-    commitTimer = undefined;
-    if (!live) return;
-    const { id, tweaks } = live;
-    live = null;
-    let s = lookState();
-    for (const [k, v] of Object.entries(tweaks)) s = tweak(s, k as keyof LookTweaks, v as never, id);
-    setLookState(looksOn() ? s : seeded(s));
-  }
+  const commit = session.commit;
 
   function paintEl(target: HTMLElement, ctx: LookContext, over: Over = {}): Resolved {
     const r = resolve(state(), ctx, over);
@@ -392,7 +355,7 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
         if (!name) return fillShelf();
         commit();
         // The look the canvas shows (a rule's, perhaps), not only the one in use: as Fit keeps.
-        const base = looksOn() ? lookState() : seeded(lookState());
+        const base = looksOn() ? lookState() : session.seeded(lookState());
         const { state: next, look } = saveAs({ ...base, id: editId() }, name);
         apply(next, { mine: look.id });
         say(`${look.name} is a theme of your own now, kept in looks/${look.id}.look.toml beside config.toml.`);
@@ -514,19 +477,9 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
 
   // ---- the context ---------------------------------------------------------------------------------------------------
   function set<K extends keyof LookTweaks>(key: K, value: LookTweaks[K]): void {
-    const id = editId();
-    if (live && live.id !== id) commit();
-    live ??= { id, tweaks: {} };
-    live.tweaks = { ...live.tweaks, [key]: value };
-    queuePaint();
-    if (commitTimer === undefined) commitTimer = setTimeout(commit, COMMIT_MS);
+    session.set(key, value, editId());
   }
-  function apply(next: LookState, opts: { readonly mine?: string; readonly removed?: string } = {}): void {
-    const theme = !looksOn();
-    const chosen = next.id !== lookState().id;
-    commit();
-    setLookState(theme ? seeded(next, chosen) : next, opts);
-  }
+  const apply = session.apply;
   function say(text: string): void {
     line.textContent = text;
     line.hidden = false;
@@ -554,19 +507,10 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
     state,
     editId,
     look: () => merged(state(), editId()),
-    opened: () => openedLook,
+    opened: session.found,
     own: (key) => lookById(state(), editId())[key as keyof ReturnType<typeof lookById>] as never,
     set,
-    reset(key) {
-      if (live?.tweaks && key in live.tweaks) {
-        const { [key]: _gone, ...rest } = live.tweaks;
-        live.tweaks = rest;
-      }
-      const theme = !looksOn();
-      commit();
-      const next = tweak(lookState(), key, undefined, editId());
-      setLookState(theme ? seeded(next) : next);
-    },
+    reset: (key) => session.reset(key, editId),
     apply,
     canvasContext,
     canvasOver,
@@ -628,8 +572,7 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
     if (closed) return;
     closed = true;
     dropFit();
-    commit();
-    holdLookChange(null);
+    session.close();
     void flushLooks();
     cancelAnimationFrame(raf);
     offStore();
@@ -651,7 +594,6 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
     else if (a && TABS.some(([id]) => id === a)) setView({ tab: a as TabId });
   }
 
-  holdLookChange(commit);
   document.body.append(root);
   document.body.classList.add('marxy-in-studio');
   root.showModal();
