@@ -82,6 +82,18 @@ const cursorAt = (page) =>
     return { first: line, last, text: el.textContent.trim().split('\n')[0].slice(0, 60) };
   });
 const path = (page) => page.evaluate(() => window.__marxyHandle.panes().focused.path());
+/**
+ * The preview column's rows once they hold `want`. A row's preview is drawn after a pause and an asynchronous build,
+ * which a loaded runner can finish after the page has been still for a while, so it is waited for, not read at once;
+ * the rows as they are at the end go to the caller's assertion either way.
+ */
+async function previewRows(page, want) {
+  await page.waitForFunction((want) => {
+    const rows = [...document.querySelectorAll('#marxy-palette .marxy-line-prev-row')].map((r) => r.textContent);
+    return want.every((w) => rows.includes(w));
+  }, want, { timeout: 10_000 }).catch(() => {});
+  return page.evaluate(() => [...document.querySelectorAll('#marxy-palette .marxy-line-prev-row')].map((r) => r.textContent));
+}
 async function summon(page, mod, text) {
   await blur(page);
   await page.keyboard.press(`${mod}+KeyK`);
@@ -385,7 +397,7 @@ test('! lists the transforms with the patch each would stage; Enter stages it as
     const s = await lineRows(page);
     assert.equal(s.scope, 'Change the text');
     assert.equal(s.rows[0].g, 'On the whole file');
-    const prev = await page.evaluate(() => [...document.querySelectorAll('#marxy-palette .marxy-line-prev-row')].map((r) => r.textContent));
+    const prev = await previewRows(page, ['-- pear', '+- pear']);
     assert.ok(prev.includes('-- pear') && prev.includes('+- pear'), `the patch is previewed: ${JSON.stringify(prev)}`);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.__marxyHandle.document().snapshot().dirty);
@@ -403,7 +415,7 @@ test('! keeps a byte-order mark out of the patch it previews: the first line is 
     await page.waitForSelector('#marxy-palette[open]');
     await page.keyboard.type('sort lines');
     await idle(page);
-    const prev = await page.evaluate(() => [...document.querySelectorAll('#marxy-palette .marxy-line-prev-row')].map((r) => r.textContent));
+    const prev = await previewRows(page, ['-c', '+c']);
     assert.ok(prev.includes('-c') && prev.includes('+c'), `the patch is previewed: ${JSON.stringify(prev)}`);
     assert.ok(!prev.some((r) => /^[-+]﻿?a$/.test(r)), `line 1 is unchanged: ${JSON.stringify(prev)}`);
   });
