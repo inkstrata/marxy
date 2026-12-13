@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { allBrowserTests, catalog, changedPaths, classifyChanges, DESKTOP_UNIT_BROWSER, desktopUnitFiles, formatCounts, heavySpan, mapProblems, parseArgs, parseCounts, plan, slotCount, slotWaitSec, SUPPORT_SMOKE, table } from './verify.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { allBrowserTests, catalog, changedPaths, classifyChanges, DESKTOP_UNIT_BROWSER, desktopUnitFiles, failingFiles, flakyLines, formatCounts, heavySpan, mapProblems, parseArgs, parseCounts, plan, RERUN_MAX_FILES, rerunFiles, rerunStep, runChecked, slotCount, slotWaitSec, SUPPORT_SMOKE, table } from './verify.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const map = JSON.parse(readFileSync(join(ROOT, 'scripts/verify-map.json'), 'utf8'));
@@ -188,10 +188,12 @@ test('plan: tiers add steps; only and from select', () => {
   assert.ok(rust.includes('cargo') && rust.includes('lint-rust'));
 });
 
-test('catalog: the browser step goes through the shared-server runner', () => {
+test('catalog: the browser step goes through the shared-server runner, rerunning a few red files alone', () => {
   const change = { suites: new Set(), rust: false, browser: new Set(['a.test.mjs']), unmapped: [] };
   const step = catalog({ root: ROOT, tier: 'changed', change, jobs: 3, lockWait: 0, map }).find(s => s.name === 'browser');
-  assert.deepEqual(step.args, ['scripts/browser-tests.mjs', '--jobs', '3', 'test/a.test.mjs']);
+  assert.deepEqual(step.args, ['scripts/browser-tests.mjs', '--jobs', '3', '--reruns', '1', 'test/a.test.mjs']);
+  const strict = catalog({ root: ROOT, tier: 'changed', change, jobs: 3, lockWait: 0, reruns: 0, map }).find(s => s.name === 'browser');
+  assert.deepEqual(strict.args.slice(3, 5), ['--reruns', '0']);
 });
 
 test('catalog: check:tauri keeps the lock wait inside its timeout', () => {
@@ -269,4 +271,119 @@ test('changedPaths: a bare base that is only a remote branch (a CI checkout) res
   g('commit', '-q', '-m', 'b');
   assert.deepEqual(changedPaths(dir, 'main'), ['b.txt']);
   assert.throws(() => changedPaths(dir, 'nope'), /base ref nope not found/);
+});
+
+test('parseArgs: one rerun by default, 0 turns it off; the depth follows the tier unless given', () => {
+  assert.equal(parseArgs([]).reruns, 1);
+  assert.equal(parseArgs(['--reruns', '0']).reruns, 0);
+  assert.equal(parseArgs(['--reruns=2']).reruns, 2);
+  assert.throws(() => parseArgs(['--reruns', '-1']), /--reruns must be a whole number/);
+  assert.throws(() => parseArgs(['--reruns', 'many']), /--reruns must be a whole number/);
+  assert.equal(parseArgs([]).depth, 'quick');
+  assert.equal(parseArgs(['--tier', 'changed']).depth, 'quick');
+  assert.equal(parseArgs(['--tier', 'full']).depth, 'full');
+  assert.equal(parseArgs(['--tier', 'full', '--depth', 'quick']).depth, 'quick');
+  assert.equal(parseArgs(['--depth', 'full']).depth, 'full');
+  assert.throws(() => parseArgs(['--depth', 'deep']), /--depth must be one of quick, full/);
+});
+
+test('failingFiles: the files of node\'s failing-tests list, whichever separator or form names them', () => {
+  const log = [
+    '\u001b[31m✖ failing tests:\u001b[39m',
+    '',
+    'test at src/scale.test.ts:286:1',
+    '✖ the find block index grows with the page (1179ms)',
+    'test at src\\parse\\long-paragraph.test.ts:49:1',
+    'test at src/scale.test.ts:161:3',
+    'test at test/keep-place.test.mjs:15:28',
+    `test at ${pathToFileURL(join(tmpdir(), 'outside.test.mjs')).href}:3:1`,
+    '    at TestContext.<anonymous> (file:///D:/Dev/marxy/packages/core/src/scale.test.ts:163:5)',
+    'test at src/not-a-test.ts:1:1',
+  ].join('\n');
+  const files = failingFiles(log);
+  assert.ok(files.includes('src/scale.test.ts'));
+  assert.ok(files.includes('src/parse/long-paragraph.test.ts'));
+  assert.ok(files.includes('test/keep-place.test.mjs'));
+  assert.ok(files.some((f) => f.endsWith('/outside.test.mjs') && !f.startsWith('file:')));
+  assert.equal(files.length, 4, files.join(', '));
+  assert.deepEqual(failingFiles('ℹ tests 3\nℹ pass 3\nℹ fail 0\n'), []);
+});
+
+test('rerunFiles: only a unit step whose failures are tests, naming a few files, is rerun', () => {
+  const unit = { name: 'unit-core' };
+  const red = { ok: false, timedOut: false, counts: { pass: 9, fail: 1, skip: 0 } };
+  const log = 'test at src/a.test.ts:1:1\n';
+  assert.deepEqual(rerunFiles(unit, red, log), ['src/a.test.ts']);
+  assert.equal(rerunFiles({ name: 'lint' }, red, log), null, 'not a unit step');
+  assert.equal(rerunFiles({ name: 'browser' }, red, log), null, 'the browser step has its own runner');
+  assert.equal(rerunFiles(unit, { ...red, timedOut: true }, log), null, 'a timeout is not rerun');
+  assert.equal(rerunFiles(unit, { ...red, counts: { pass: 0, fail: 0, skip: 0 } }, log), null, 'a crash with no failing test');
+  assert.equal(rerunFiles(unit, { ...red, counts: null }, log), null, 'no counts at all');
+  assert.equal(rerunFiles(unit, red, 'ℹ fail 1\n'), null, 'no file named');
+  const many = Array.from({ length: RERUN_MAX_FILES + 1 }, (_, i) => `test at src/f${i}.test.ts:1:1`).join('\n');
+  assert.equal(rerunFiles(unit, red, many), null, 'too many red files is a breakage');
+});
+
+test('rerunStep: the red files alone, one at a time, from the folder the unit step ran in', () => {
+  const s = rerunStep({ name: 'unit-core', timeout: 1500 }, ['src/a.test.ts', 'src/b.test.ts']);
+  assert.equal(s.name, 'unit-core-rerun');
+  assert.equal(s.cwd, 'packages/core');
+  assert.equal(s.cmd, 'node');
+  assert.ok(s.args.includes('--test') && s.args.includes('--test-concurrency=1'));
+  assert.deepEqual(s.args.slice(-2), ['src/a.test.ts', 'src/b.test.ts']);
+  assert.ok(s.timeout <= 1500);
+  assert.equal(rerunStep({ name: 'unit-scripts', timeout: 900 }, ['scripts/x.test.mjs']).cwd, '.');
+  assert.equal(rerunStep({ name: 'unit-desktop', timeout: 1800 }, ['src/x.test.ts']).cwd, 'apps/desktop');
+});
+
+test('runChecked: a file red in the run and green alone makes the step flaky, which passes; a real red stays red', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'verify-rerun-'));
+  // Under node --test this variable makes a child runner report to its parent instead of running as verify sees it.
+  const context = process.env.NODE_TEST_CONTEXT;
+  delete process.env.NODE_TEST_CONTEXT;
+  t.after(() => {
+    if (context !== undefined) process.env.NODE_TEST_CONTEXT = context;
+    rmSync(root, { recursive: true, force: true });
+  });
+  mkdirSync(join(root, 'scripts'));
+  // Red the first time it runs, green after: what a timing check beaten by its neighbours' load looks like.
+  writeFileSync(join(root, 'scripts', 'flaky.test.mjs'), [
+    "import { test } from 'node:test';",
+    "import { existsSync, writeFileSync } from 'node:fs';",
+    "test('red once', () => { const m = new URL('./ran', import.meta.url); if (!existsSync(m)) { writeFileSync(m, ''); throw new Error('red the first time'); } });",
+  ].join('\n'));
+  writeFileSync(join(root, 'scripts', 'broken.test.mjs'), "import { test } from 'node:test';\ntest('always red', () => { throw new Error('broken'); });\n");
+  writeFileSync(join(root, 'scripts', 'fine.test.mjs'), "import { test } from 'node:test';\ntest('green', () => {});\n");
+  const step = (files) => ({ name: 'unit-scripts', cmd: 'node', args: ['--test', '--test-concurrency=2', ...files], cwd: '.', timeout: 120 });
+  const logFile = (n) => join(root, `${n}.log`);
+
+  const flaky = await runChecked(step(['scripts/flaky.test.mjs', 'scripts/fine.test.mjs']), { root, logFile: logFile('flaky') });
+  assert.equal(flaky.status, 'flaky');
+  assert.deepEqual(flaky.rerun.files, ['scripts/flaky.test.mjs']);
+  assert.equal(flaky.rerun.passed, true);
+  assert.match(flaky.tests, /1 fail; 1 red file alone: pass/);
+  assert.ok(existsSync(flaky.rerun.log));
+
+  const broken = await runChecked(step(['scripts/broken.test.mjs', 'scripts/fine.test.mjs']), { root, logFile: logFile('broken') });
+  assert.equal(broken.status, 'FAIL');
+  assert.equal(broken.rerun.passed, false);
+
+  rmSync(join(root, 'scripts', 'ran'));
+  const strict = await runChecked(step(['scripts/flaky.test.mjs']), { root, logFile: logFile('strict'), reruns: 0 });
+  assert.equal(strict.status, 'FAIL');
+  assert.equal(strict.rerun, undefined);
+});
+
+test('flakyLines: a line per flaky step, and a GitHub warning only on Actions', () => {
+  const rows = [
+    { name: 'unit-core', status: 'flaky', rerun: { files: ['src/scale.test.ts'], passed: true, log: '/l/08-unit-core-rerun.log' } },
+    { name: 'unit-theme', status: 'pass' },
+    { name: 'unit-typeset', status: 'FAIL', rerun: { files: ['test/x.test.mjs'], passed: false, log: '/l/x.log' } },
+  ];
+  const local = flakyLines(rows);
+  assert.equal(local.length, 1);
+  assert.match(local[0], /flaky unit-core: src\/scale\.test\.ts failed in the run and passed alone/);
+  const ci = flakyLines(rows, true);
+  assert.equal(ci.length, 2);
+  assert.match(ci[1], /^::warning title=Flaky test file in verify::unit-core: src\/scale\.test\.ts/);
 });

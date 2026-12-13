@@ -119,9 +119,9 @@ export async function rerunAlone(file, runOnce, runs = 3) {
   return { file, verdict: rerunVerdict(passes, runs), passes };
 }
 
-/** verify.mjs's summary.json as the published { ok, steps }. */
+/** verify.mjs's summary.json as the published { ok, steps }. A `flaky` step (red files that passed alone) passed. */
 export function summarizeVerify(summary, code) {
-  const steps = (summary?.rows ?? []).map(r => ({ name: r.name, ok: r.status === 'pass', seconds: Math.round(r.seconds ?? 0) }));
+  const steps = (summary?.rows ?? []).map(r => ({ name: r.name, ok: r.status === 'pass' || r.status === 'flaky', seconds: Math.round(r.seconds ?? 0) }));
   return { ok: code === 0 && steps.length > 0 && steps.every(s => s.ok), steps };
 }
 

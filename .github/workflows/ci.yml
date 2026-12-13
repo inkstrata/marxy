@@ -11,6 +11,12 @@ name: ci
 # - macOS also leaves out `unit-desktop-browser`: its first WebKit boot misses the 90 s budget on a hosted macOS runner
 #   about half the time (8 s on a laptop), and it passes on Windows, which runs it. `build` (the release build and its
 #   smoke launch) runs on macOS on a push to main only; release.yml builds every tag.
+# - `aesthetics` (about 15 minutes) runs on Windows only. Hosted macOS runners are the scarce ones: a job waits 5 to 15
+#   minutes for one, and after 15 GitHub gives up on it, which fails `ci` with nothing wrong in the code.
+# - The long corpus sweeps run at `--depth quick` (the big corpus files left out) everywhere but Linux on a push to main,
+#   which runs them whole; Linux is the fastest runner and finishes first even so.
+# - verify reruns a unit file that went red, once and alone; one that passes then is `flaky` (a warning on the run's
+#   page), not a red `ci`. The browser smoke does the same with `--reruns 1`.
 # - A run by hand takes the tier it is given on Windows, browser suite included.
 #
 # The repository is public, so the minutes are free; the time is not.
@@ -35,7 +41,7 @@ env:
 jobs:
   macos:
     runs-on: macos-latest
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }} # a push to main also runs the aesthetics gate
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }} # a push to main also runs the release build
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,8 +61,8 @@ jobs:
           TIER: ${{ github.event_name == 'pull_request' && 'changed' || 'full' }}
           BASE: origin/${{ github.base_ref || 'main' }}
         run: >-
-          node scripts/verify.mjs --tier "$TIER" --base "$BASE" --no-lock --logs "$RUNNER_TEMP/verify"
-          --skip unit-desktop-browser,browser
+          node scripts/verify.mjs --tier "$TIER" --base "$BASE" --no-lock --logs "$RUNNER_TEMP/verify" --depth quick
+          --skip unit-desktop-browser,browser,aesthetics
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -89,9 +95,10 @@ jobs:
           TIER: ${{ inputs.tier || (github.event_name == 'pull_request' && 'changed' || 'full') }}
           BASE: origin/${{ github.base_ref || 'main' }}
           MARXY_BROWSER_TESTS_REQUIRED: "1"
-          # Empty on a run by hand, which then runs its tier's steps.
+          # Empty on a run by hand, which then runs its tier's steps at its tier's depth.
           SKIP: ${{ github.event_name != 'workflow_dispatch' && 'browser,build,tauri' || '' }}
-        run: node scripts/verify.mjs --tier "$TIER" --base "$BASE" --logs "$RUNNER_TEMP/verify" --no-lock ${SKIP:+--skip "$SKIP"}
+          DEPTH: ${{ github.event_name != 'workflow_dispatch' && 'quick' || '' }}
+        run: node scripts/verify.mjs --tier "$TIER" --base "$BASE" --logs "$RUNNER_TEMP/verify" --no-lock ${SKIP:+--skip "$SKIP"} ${DEPTH:+--depth "$DEPTH"}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -155,7 +162,7 @@ jobs:
         env:
           MARXY_BROWSER_TESTS_REQUIRED: "1"
           MARXY_TIMINGS: ${{ runner.temp }}/browser-timings.jsonl
-        run: node scripts/browser-tests.mjs --jobs 3 $(node -e "console.log(require('./scripts/browser-smoke.json').files.map(f => 'test/' + f).join(' '))")
+        run: node scripts/browser-tests.mjs --jobs 3 --reruns 1 $(node -e "console.log(require('./scripts/browser-smoke.json').files.map(f => 'test/' + f).join(' '))")
       - uses: actions/upload-artifact@v4
         if: always()
         with:

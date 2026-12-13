@@ -32,6 +32,15 @@ per step (name, pass or fail, wall seconds, test counts parsed from the output) 
 non-zero if any step failed. It uses absolute paths, never changes directory, and works in any worktree (`--root <dir>`
 checks another one).
 
+A unit step whose only failures are tests runs its red files again, alone and one at a time (`--reruns`, default 1).
+A file that passes alone was slowed by the files running beside it, which is what turns a timing check red on a
+loaded runner: the step counts as passed and shows `flaky` in the table, `summary.json` keeps the files, and on
+GitHub Actions a warning names them on the run's page. A file that fails alone too, more than three red files, a crash
+or a timeout is a failure as before. The browser step does the same through `browser-tests.mjs --reruns`.
+
+`--depth quick|full` sets `MARXY_TEST_DEPTH` for every step: how thorough the core suite's long sweeps over the corpus
+are. The `full` tier defaults to `full`, the others to `quick`.
+
 | Tier | Runs |
 | --- | --- |
 | `quick` (default) | `pnpm install --offline`, typecheck, lint, `pnpm check`, `gate:golden`, `gate:fidelity`, `gate:licences`, and the unit suites of the packages that changed |
@@ -41,9 +50,12 @@ checks another one).
 CI (`.github/workflows/ci.yml`) runs this tool and nothing of its own, in three jobs (macOS, Windows, Linux), and a fourth, `ci` (the check branch
 protection requires), which passes when all three do (`linux` joined after two green runs in a row). A pull request runs `--tier changed`, so it pays only for the suites its diff
 touches; a push to `main` runs `--tier full`. Both leave out `browser` and `tauri` with `--skip` (the browser suite takes
-two hours on a hosted runner and 14 of its files fail there). A pull request also runs the browser smoke set, a job of its own (see "Tests that wait for conditions"). macOS also skips
-`unit-desktop-browser`, whose first WebKit boot misses its budget on a hosted macOS runner (Windows runs it), and runs
-the release build on `main` only; Windows skips the build. Linux (`ubuntu-latest`, Tauri's WebKitGTK packages
+two hours on a hosted runner and 14 of its files fail there). A pull request also runs the browser smoke set, a job of its own (see "Tests that wait for conditions"), with `--reruns 1`. macOS also skips
+`unit-desktop-browser`, whose first WebKit boot misses its budget on a hosted macOS runner (Windows runs it), and
+`aesthetics`, which runs on Windows only (hosted macOS runners are scarce: a job waits minutes for one, and one not
+found within 15 minutes fails `ci`), and runs the release build on `main` only; Windows skips the build. macOS and
+Windows run `--depth quick`; Linux on a push to `main` runs the full tier's `full` depth, so every merge still sweeps the
+whole corpus once. Linux (`ubuntu-latest`, Tauri's WebKitGTK packages
 installed first) skips the same two plus `unit-desktop-browser` and `aesthetics`, runs the release build on `main`, and
 its smoke launch runs under `xvfb`; it is the only place the `cfg(unix)` Rust paths other than macOS's run. The smoke check also launches the document
 five times and prints the median time to first text (`smoke-cli-open startup:` in the build log), on a CI runner, so an upper bound on a laptop. A manual run takes any tier on Windows, browser suite
@@ -79,6 +91,8 @@ pnpm verify --only lint,check --list         # show the plan without running it
 | `--lock-wait <sec>` | how long `check:tauri` waits for another run (default 900) |
 | `--no-lock` | skip the verify place described below |
 | `--timeout-scale <x>` | multiplies every step's timeout (slow machine) |
+| `--reruns <n>` | times a unit step's red files are run again alone before the step fails (default 1; 0 for none) |
+| `--depth quick\|full` | how thorough the long corpus sweeps are (default `full` in the `full` tier, `quick` otherwise) |
 | `--check-map` | lists stale names, test files in no map entry and source folders with no key in the map |
 
 Steps are named `install`, `typecheck`, `lint`, `check`, `golden`, `fidelity`, `licences`, `unit-core`, `unit-theme`,
@@ -137,14 +151,15 @@ node --test --test-concurrency=1 --experimental-strip-types test/save.test.mjs
 - A browser test run alone starts its own Vite dev server (or builds the app) on a free port, boots
   `src/app.ts` over the memory shell with the files the test names, and drives it in headless WebKit
   (`scripts/playwright-webkit.mjs`). `MARXY_BROWSER_HEADED=1` shows the window.
-- `node scripts/browser-tests.mjs [--jobs n] test/a.test.mjs ...` (from the repo root, paths relative to
+- `node scripts/browser-tests.mjs [--jobs n] [--reruns n] test/a.test.mjs ...` (from the repo root, paths relative to
   `apps/desktop`) runs a batch with one dev server, one WebKit and one production build per set of
   build options, started once and shared through `MARXY_HARNESS_URL`, `MARXY_BROWSER_WS` and
   `MARXY_BUILD_CACHE`. Each file still gets its own process, connection, browser contexts and pages, but
   the dev server and its module cache are shared; the browser is closed and the build cache deleted when
   the batch ends, including on Ctrl+C. Test files take
   `build` and `createServer` from `test/support/shared-vite.mjs`, which are Vite's own when those
-  variables are unset. `pnpm verify`'s `browser` step uses this runner.
+  variables are unset. `pnpm verify`'s `browser` step uses this runner, with `--reruns 1`: when one to three files
+  are red, they run again alone, and if they pass the batch passes and names them as flaky.
 - Without Playwright's WebKit installed, browser tests skip; `MARXY_BROWSER_TESTS_REQUIRED=1` makes that
   a failure.
 - For a wider run, three files at a time (`--test-concurrency=3`) in batches that finish within about

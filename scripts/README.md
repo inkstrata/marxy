@@ -26,7 +26,7 @@ lists or a list names a file that is gone.
 | --- | --- | --- |
 | `verify.mjs` | `pnpm verify` | checks a tree in tiers with timings and a log per step ([docs/testing.md](../docs/testing.md#one-command-for-a-tree-pnpm-verify)); `verify-map.json` says which browser tests cover which folders |
 | `check.mjs` | `pnpm check` | runs the repository checks below, one line each |
-| `browser-tests.mjs` | `node scripts/browser-tests.mjs [--jobs n] test/<file>.test.mjs ...` | runs desktop browser test files over one shared dev server, build and WebKit |
+| `browser-tests.mjs` | `node scripts/browser-tests.mjs [--jobs n] [--reruns n] test/<file>.test.mjs ...` | runs desktop browser test files over one shared dev server, build and WebKit; `--reruns` runs a few red files again alone |
 | `browser-nightly.mjs` | `node scripts/browser-nightly.mjs --logs <dir> [--jobs n] [--reruns n]` | the `browser-nightly` workflow's run: every browser test file, the big-file timing files of `browser-timing.json` apart and one at a time, then each red file alone, listed as `load` or `real` in `red-files.txt` |
 | `work.mjs` | `pnpm work` | the workspace, the tracker, starting and clearing worktrees ([docs/working.md](../docs/working.md)) |
 | `installer-macos.mjs` | `pnpm work installer` (macOS) | builds Marxy.app from a ref, checks its seal, keeps a copy, installs it, registers it with Launch Services and writes the `marxy` command |

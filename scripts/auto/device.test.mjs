@@ -82,6 +82,7 @@ test('result shape', () => {
   const verify = summarizeVerify(summary, 1);
   assert.deepEqual(verify, { ok: false, steps: [{ name: 'lint', ok: true, seconds: 1 }, { name: 'browser', ok: false, seconds: 91 }] });
   assert.equal(summarizeVerify(null, 0).ok, false);
+  assert.equal(summarizeVerify({ rows: [{ name: 'unit-core', status: 'flaky', seconds: 300 }] }, 0).ok, true, 'a flaky step passed');
   const r = makeResult({ os: 'windows', sha: 'abc', startedAt: t, finishedAt: t, verify, reruns: [], install: { ok: true, notes: 'x' } });
   assert.deepEqual(Object.keys(r), ['os', 'sha', 'startedAt', 'finishedAt', 'verify', 'reruns', 'install']);
   assert.equal(makeResult({ os: 'macos', sha: 'a', startedAt: t, finishedAt: t, install: { ok: true, notes: '' }, slept: false }).slept, false);
