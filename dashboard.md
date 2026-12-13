@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 12, 19:38 PT. Week of 2026-12-11.
+Updated Dec 12, 19:40 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261212-0830: queue 0 unstarted, ready rows 31, hunt yield 0 confirmed, stopped: queue empty after carry-over (owner at the machine,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-12-night.md))
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; merg...)
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): PR #911 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json)
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): not started
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): not started
@@ -29,6 +29,7 @@ none
 
 ## Changelog
 **2026-12-12**
+- #984 fix(state): say a set-aside or refused state file in the app, once
 - #985 test(browser): two checks that read the lazy block list work again
 - #974 fix(open): a link followed as the launch opens wins over its stored place
 - #968 fix(export): keep every cell in JSON Lines with repeated, empty or short headers
@@ -120,7 +121,6 @@ none
 - #877 feat(foot): the pane draws a viewer's strip under its page
 - #866 fix(auto): Osiris tasks start auto.mjs through run.cmd, so they run again
 - #882 fix(view): a file opened for the first time starts at its top
-- #862 plan(week): 2026-12-04
 - #878 feat(scale): node budget and predicted page nodes
 - #879 fix(transforms): no second parse for a file with a byte-order mark or CR line ends
 - #874 refactor(mods): one table for the rail, its tips, the drawer's heads, commands and chords
@@ -140,13 +140,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 1m ago
+- main CI: pending, 1m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 12h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 19m ago
-- automation this week: 18% of the weekly limit
+- last usage reading: 21m ago
+- automation this week: 26% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
