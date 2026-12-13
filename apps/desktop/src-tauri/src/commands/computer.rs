@@ -78,10 +78,16 @@ fn unescape_mount(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        let octal = b.get(i + 1..i + 4).filter(|d| d.iter().all(|c| (b'0'..=b'7').contains(c)));
+        let octal = b
+            .get(i + 1..i + 4)
+            .filter(|d| d.iter().all(|c| (b'0'..=b'7').contains(c)));
         match (b[i], octal) {
             (b'\\', Some(d)) => {
-                out.push((u32::from(d[0] - b'0') * 64 + u32::from(d[1] - b'0') * 8 + u32::from(d[2] - b'0')) as u8);
+                out.push(
+                    (u32::from(d[0] - b'0') * 64
+                        + u32::from(d[1] - b'0') * 8
+                        + u32::from(d[2] - b'0')) as u8,
+                );
                 i += 4;
             }
             (c, _) => {
@@ -98,7 +104,11 @@ fn unescape_mount(s: &str) -> String {
 #[allow(dead_code)]
 fn last_mounts(mounts: Vec<(String, String)>) -> Vec<(String, String)> {
     let mut seen = std::collections::HashSet::new();
-    let mut kept: Vec<(String, String)> = mounts.into_iter().rev().filter(|(at, _)| seen.insert(at.clone())).collect();
+    let mut kept: Vec<(String, String)> = mounts
+        .into_iter()
+        .rev()
+        .filter(|(at, _)| seen.insert(at.clone()))
+        .collect();
     kept.reverse();
     kept
 }
@@ -116,7 +126,8 @@ fn linux_listed(at: &str) -> bool {
 #[allow(dead_code)]
 fn linux_kind(at: &str, fs: &str) -> &'static str {
     match fs {
-        "nfs" | "nfs4" | "cifs" | "smb3" | "smbfs" | "afs" | "ncpfs" | "9p" | "fuse.sshfs" | "davfs" => "network",
+        "nfs" | "nfs4" | "cifs" | "smb3" | "smbfs" | "afs" | "ncpfs" | "9p" | "fuse.sshfs"
+        | "davfs" => "network",
         "iso9660" | "udf" => "disc",
         _ if at.starts_with("/media/") || at.starts_with("/run/media/") => "removable",
         _ => "local",
@@ -139,7 +150,12 @@ fn volumes() -> Vec<Volume> {
     extern "system" {
         fn GetLogicalDrives() -> u32;
         fn GetDriveTypeW(root: *const u16) -> u32;
-        fn GetDiskFreeSpaceExW(root: *const u16, avail: *mut u64, total: *mut u64, free: *mut u64) -> i32;
+        fn GetDiskFreeSpaceExW(
+            root: *const u16,
+            avail: *mut u64,
+            total: *mut u64,
+            free: *mut u64,
+        ) -> i32;
         fn GetVolumeInformationW(
             root: *const u16,
             name: *mut u16,
@@ -155,7 +171,10 @@ fn volumes() -> Vec<Volume> {
     let mask = unsafe { GetLogicalDrives() };
     let mut out = Vec::new();
     for root in drive_roots(mask) {
-        let wide: Vec<u16> = std::ffi::OsStr::new(&root).encode_wide().chain([0]).collect();
+        let wide: Vec<u16> = std::ffi::OsStr::new(&root)
+            .encode_wide()
+            .chain([0])
+            .collect();
         // SAFETY: `wide` is NUL-terminated and lives through the calls; each out parameter is a live local, and the
         // name buffer's length is passed as its capacity.
         let drive_type = unsafe { GetDriveTypeW(wide.as_ptr()) };
@@ -163,7 +182,8 @@ fn volumes() -> Vec<Volume> {
             continue;
         };
         let (mut avail, mut total, mut free) = (0u64, 0u64, 0u64);
-        let sized = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut free) } != 0;
+        let sized =
+            unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut free) } != 0;
         let mut name = [0u16; 261];
         let named = unsafe {
             GetVolumeInformationW(
@@ -178,10 +198,18 @@ fn volumes() -> Vec<Volume> {
             )
         } != 0;
         let end = name.iter().position(|&c| c == 0).unwrap_or(0);
-        let given = if named { String::from_utf16_lossy(&name[..end]) } else { String::new() };
+        let given = if named {
+            String::from_utf16_lossy(&name[..end])
+        } else {
+            String::new()
+        };
         let letter = &root[..2];
         out.push(Volume {
-            label: if given.is_empty() { letter.to_string() } else { format!("{given} ({letter})") },
+            label: if given.is_empty() {
+                letter.to_string()
+            } else {
+                format!("{given} ({letter})")
+            },
             path: root,
             kind,
             total: if sized { total } else { 0 },
@@ -203,7 +231,10 @@ fn sizes(at: &str) -> (u64, u64) {
         return (0, 0);
     }
     let unit = st.f_frsize as u64;
-    ((st.f_blocks as u64).saturating_mul(unit), (st.f_bavail as u64).saturating_mul(unit))
+    (
+        (st.f_blocks as u64).saturating_mul(unit),
+        (st.f_bavail as u64).saturating_mul(unit),
+    )
 }
 
 #[cfg(target_os = "linux")]
@@ -243,7 +274,9 @@ fn volumes() -> Vec<Volume> {
             return "local";
         }
         // SAFETY: the kernel NUL-terminates `f_fstypename`.
-        let fs = unsafe { CStr::from_ptr(st.f_fstypename.as_ptr()) }.to_string_lossy().into_owned();
+        let fs = unsafe { CStr::from_ptr(st.f_fstypename.as_ptr()) }
+            .to_string_lossy()
+            .into_owned();
         match fs.as_str() {
             "cd9660" | "udf" => "disc",
             "nfs" | "smbfs" | "afpfs" | "webdav" | "ftp" => "network",
@@ -279,14 +312,26 @@ fn volumes() -> Vec<Volume> {
     }
     found.sort();
     let (total, free) = sizes("/");
-    out.push(Volume { path: "/".into(), label: root_label, kind: kind_at("/"), total, free });
+    out.push(Volume {
+        path: "/".into(),
+        label: root_label,
+        kind: kind_at("/"),
+        total,
+        free,
+    });
     for (name, at) in found {
         let (total, free) = sizes(&at);
         let kind = match kind_at(&at) {
             "local" => "removable",
             other => other,
         };
-        out.push(Volume { path: at, label: name, kind, total, free });
+        out.push(Volume {
+            path: at,
+            label: name,
+            kind,
+            total,
+            free,
+        });
     }
     out
 }
@@ -297,7 +342,10 @@ fn volumes() -> Vec<Volume> {
 }
 
 pub fn computer_now() -> Computer {
-    Computer { home: home(), volumes: volumes() }
+    Computer {
+        home: home(),
+        volumes: volumes(),
+    }
 }
 
 /// Home and the volumes of this computer, for the explorer's first column.
@@ -329,7 +377,8 @@ mod tests {
 
     #[test]
     fn linux_lists_the_root_and_the_mounts_a_reader_would_call_drives() {
-        let text = "sysfs /sys sysfs rw 0 0\n/dev/nvme0n1p2 / ext4 ro 0 0\ntmpfs /run tmpfs rw 0 0\n\
+        let text =
+            "sysfs /sys sysfs rw 0 0\n/dev/nvme0n1p2 / ext4 ro 0 0\ntmpfs /run tmpfs rw 0 0\n\
                     /dev/mmcblk0p1 /run/media/deck/SD\\040card ext4 rw 0 0\n\
                     nas:/share /mnt/nas nfs4 rw 0 0\n/dev/sr0 /media/me/DISC iso9660 ro 0 0\n\
                     /dev/sdb1 /media/me/stick vfat rw 0 0\n/dev/sdc1 /mnt ext4 rw 0 0\n";
@@ -356,8 +405,16 @@ mod tests {
     #[test]
     fn a_later_mount_over_the_same_place_replaces_the_earlier() {
         let m = |a: &str, f: &str| (a.to_string(), f.to_string());
-        let kept = last_mounts(vec![m("/", "ext4"), m("/mnt/x", "ext4"), m("/mnt/x", "nfs4"), m("/media/a", "vfat")]);
-        assert_eq!(kept, [m("/", "ext4"), m("/mnt/x", "nfs4"), m("/media/a", "vfat")]);
+        let kept = last_mounts(vec![
+            m("/", "ext4"),
+            m("/mnt/x", "ext4"),
+            m("/mnt/x", "nfs4"),
+            m("/media/a", "vfat"),
+        ]);
+        assert_eq!(
+            kept,
+            [m("/", "ext4"), m("/mnt/x", "nfs4"), m("/media/a", "vfat")]
+        );
     }
 
     #[test]
@@ -379,6 +436,10 @@ mod tests {
         assert!(c.home.is_some());
         assert!(!c.volumes.is_empty());
         // Not the first: a Windows machine may list an empty card reader first, which has no size.
-        assert!(c.volumes.iter().any(|v| v.total > 0 && v.free <= v.total), "{:?}", c.volumes);
+        assert!(
+            c.volumes.iter().any(|v| v.total > 0 && v.free <= v.total),
+            "{:?}",
+            c.volumes
+        );
     }
 }
