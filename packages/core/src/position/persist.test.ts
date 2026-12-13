@@ -12,7 +12,8 @@ const desktopPositionDir = fileURLToPath(new URL('../../../../apps/desktop/src/p
 
 test('persisted JSON and ReadingPosition never store scrollTop (grep guard)', () => {
   for (const name of readdirSync(desktopPositionDir)) {
-    if (!name.endsWith('.ts') || name === 'position.ts') continue;
+    // The sources only: a test of the scroller code drives `scrollTop` itself, and stores nothing.
+    if (!name.endsWith('.ts') || name.endsWith('.test.ts') || name === 'position.ts') continue;
     const source = readFileSync(`${desktopPositionDir}/${name}`, 'utf8');
     assert.doesNotMatch(source, /\bscrollTop\b/, `${name} must not mention scrollTop`);
   }
