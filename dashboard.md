@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 20:00 PT. Week of 2026-12-11.
+Updated Dec 13, 20:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -15,7 +15,7 @@ none
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
-- 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (merge state is UNKNOWN, not CLEAN)
+- 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): not started
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #998 feat(shell): files kept online are flagged and never read on rest
 - #1007 fix(encoding): the Line's file preview and the Links peek read a file in its own encoding
 - #991 fix(commands): d and Alt+arrows act on the whole section after a click on a heading
 - #992 fix(theme): keep the wheel inside the rail and its panels
@@ -157,7 +158,6 @@ none
 - #902 refactor(scheduler): move the remaining timer yield loops onto yieldToMain
 **2026-12-09**
 - #901 feat(kits): Notes, a kit behind its proposal: a rail button with a badge, every note by file, then the tray
-- #900 fix(links): Within this file finds a heading by the id a click lands on
 
 ## Waiting for you
 - PR #1001 fix(render): a raw HTML block is a part of the page: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
@@ -170,13 +170,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 42m ago
+- last usage reading: 1h ago
 - automation this week: 74% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
