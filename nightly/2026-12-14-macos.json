@@ -1,0 +1,17 @@
+{
+  "os": "macos",
+  "sha": "d76e5494715063a6f6ceb6ecf0f0cddad9d526d7",
+  "startedAt": "2026-12-14T10:56:26.205Z",
+  "finishedAt": "2026-12-14T10:58:31.581Z",
+  "verify": null,
+  "reruns": [],
+  "install": {
+    "ok": true,
+    "notes": "pull ok; installer exit 0 (no-install, /Applications untouched); smoke skipped (no frames)"
+  },
+  "slept": false,
+  "lastBrowser": {
+    "at": "2026-12-11T15:46:10.667Z",
+    "ok": true
+  }
+}
