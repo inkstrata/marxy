@@ -3,6 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { marksOf, pathsShown, skip, withFrame } from './support/frame.mjs';
+import { computers } from './support/computers.mjs';
 import { elapsed } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -137,11 +138,28 @@ test('34: a folder crumb opens a menu of that folder\'s entries; choosing a file
     await page.click('[data-marxy-head="0"] .marxy-crumb:text-is("plans")');
     await page.waitForSelector('.marxy-verb-menu');
     const rows = await menuRows(page);
-    for (const want of ['Read this folder as a page', 'q4/', 'notes.md', 'plan.md']) assert.ok(rows.some((r) => r.startsWith(want)), `${want} in ${JSON.stringify(rows)}`);
+    for (const want of ['Open this folder in columns', 'q4/', 'notes.md', 'plan.md']) assert.ok(rows.some((r) => r.startsWith(want)), `${want} in ${JSON.stringify(rows)}`);
     assert.ok(rows.some((r) => /^plan\.md\s*here/.test(r)), 'the file shown is marked');
     await page.click('.marxy-verb-menu [role="menuitem"]:has-text("notes.md")');
     await shown(page, 0, '/w/plans/notes.md');
     assert.deepEqual(await marksOf(page), ['plan.md', 'notes.md*']);
+  });
+});
+
+test('34: a folder crumb\'s menu opens a folder in the column page, from its own row and from a folder row', async () => {
+  await withFrame({ files: FILES, open: ['/w/plans/plan.md'] }, async (page) => {
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    const focusedIs = (address) => page.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, address);
+    await page.click('[data-marxy-head="0"] .marxy-crumb:text-is("plans")');
+    await page.waitForSelector('.marxy-verb-menu');
+    await page.click('.marxy-verb-menu [role="menuitem"]:has-text("Open this folder in columns")');
+    await focusedIs('marxy:files:/w/plans');
+    await page.waitForSelector('[data-marxy-ex-col="/w/plans"][data-marxy-ex-state="ready"]');
+    await page.evaluate(() => window.__marxyHandle.open('/w/plans/plan.md'));
+    await page.click('[data-marxy-head="0"] .marxy-crumb:text-is("plans")');
+    await page.waitForSelector('.marxy-verb-menu');
+    await page.click('.marxy-verb-menu [role="menuitem"]:has-text("q4/")');
+    await focusedIs('marxy:files:/w/plans/q4');
   });
 });
 

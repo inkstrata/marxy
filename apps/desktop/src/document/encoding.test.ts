@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMemoryShell, type MemoryShell } from '../shell/memory.ts';
-import { chooseEncoding, clearEncodingChoices, encodedIo, encodingChoiceOf, encodingChoicesNow, forgetEncoding, bytesOnDisk, heldEncoding, restoreEncodingChoices, textForStore, textOfClosedBytes, textOfPath } from './encoding.ts';
+import { chooseEncoding, clearEncodingChoices, encodedIo, encodingChoiceOf, encodingChoicesNow, forgetEncoding, bytesOnDisk, heldEncoding, restoreEncodingChoices, textForStore, textOfClosedBytes, textOfHead, textOfPath } from './encoding.ts';
 import { openDocumentStore, type DocumentStore } from './store.ts';
 import { restoreCopy } from '../versions/restore.ts';
 import { documentCommands } from '../commands/document.ts';
@@ -364,4 +364,26 @@ test('an open file is its store text; its bytes on disk are the file as last rea
   store.close();
   forgetEncoding('/r/l.txt');
   clearEncodingChoices();
+});
+
+test('textOfHead decodes a head that is not UTF-8 without the shell, and leaves UTF-8 and binary alone', () => {
+  clearEncodingChoices();
+  const text = (b: Uint8Array): string => new TextDecoder().decode(b);
+  assert.equal(text(textOfHead('/r/a.md', utf16('# Title\nbody'), false)), '# Title\nbody');
+  const utf8 = new TextEncoder().encode('# plain é');
+  assert.equal(textOfHead('/r/b.md', utf8, true), utf8);
+  const binary = new Uint8Array([0x89, 0x50, 0x00, 0x01, 0x02]);
+  assert.equal(textOfHead('/r/c.bin', binary, false), binary);
+});
+
+test('textOfHead reads a Shift_JIS head cut inside a character as Japanese', () => {
+  clearEncodingChoices();
+  const line = [0x82, 0xa0, 0x82, 0xa2, 0x82, 0xa4, 0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea, 0x0a];
+  const bytes = new Uint8Array(1 + line.length * 40);
+  bytes[0] = 0x78;
+  for (let i = 0; i < 40; i++) bytes.set(line, 1 + i * line.length);
+  // Cut so the head ends after a lead byte.
+  const cut = bytes.subarray(0, 1 + line.length * 39 + 1);
+  const text = new TextDecoder().decode(textOfHead('/r/j.txt', cut, true));
+  assert.ok(text.includes('\u3042\u3044\u3046\u65e5\u672c\u8a9e'), text.slice(0, 20));
 });

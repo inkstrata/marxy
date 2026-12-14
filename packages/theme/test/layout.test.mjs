@@ -67,16 +67,38 @@ test('the side gutter never collapses below the minimum: 16px under 30em, 24px a
   }
 });
 
-test('at every gutter width, content still centers on the measure', async () => {
+test('at every gutter width, Centred puts the column in the middle', async () => {
   const html = renderCorpus('02-readme-real-world.md');
   for (const width of [320, 600, 960, 1280, 1920]) {
-    const page = await openPage(browser, html, { width });
+    const page = await openPage(browser, html, { width, column: 'centred' });
     const { left, right } = await page.evaluate(() => {
       const r = document.getElementById('doc').getBoundingClientRect();
       return { left: r.left, right: window.innerWidth - r.right };
     });
     assert.ok(Math.abs(left - right) < 1, `article is not centered at ${width}px: left ${left}, right ${right}`);
     await page.close();
+  }
+});
+
+test('at every gutter width, Offset (the default) and Left lead the column by their rule, never past centred', async () => {
+  const html = renderCorpus('02-readme-real-world.md');
+  for (const column of [undefined, 'left']) {
+    for (const width of [320, 600, 960, 1280, 1920]) {
+      const page = await openPage(browser, html, { width, column });
+      const m = await page.evaluate(() => {
+        const a = document.getElementById('doc');
+        const r = a.getBoundingClientRect();
+        const s = getComputedStyle(a);
+        const gutter = parseFloat(s.paddingLeft);
+        const col = r.width - 2 * gutter;
+        return { left: r.left, right: window.innerWidth - r.right, em: parseFloat(s.fontSize), free: Math.max(0, window.innerWidth - col - 2 * gutter) };
+      });
+      const lead = column === 'left' ? Math.min(m.free / 2, 2.5 * m.em) : Math.min(m.free / 2, Math.min(8 * m.em, Math.max(2.5 * m.em, m.free * 0.2)));
+      const at = `${column ?? 'offset'} at ${width}px: ${JSON.stringify(m)}`;
+      assert.ok(Math.abs(m.left - lead) < 1, `lead ${m.left}, not ${lead}: ${at}`);
+      assert.ok(m.left <= m.right + 1, `past centred: ${at}`);
+      await page.close();
+    }
   }
 });
 

@@ -255,7 +255,7 @@ try {
   await page.click('[data-marxy-head="0"] .marxy-crumb:text-is("plans")').catch(() => {});
   await page.waitForSelector('.marxy-verb-menu [role="menuitem"]', { timeout: 5000 }).catch(() => {});
   const crumbMenu = await ev(() => [...document.querySelectorAll('.marxy-verb-menu [role="menuitem"]')].map((e) => e.textContent.trim()));
-  check('a folder crumb opens a menu of its folder', crumbMenu.some((r) => r.startsWith('Read this folder as a page')) && crumbMenu.some((r) => /^pg16-upgrade-plan\.md\s*here/.test(r)), crumbMenu.slice(0, 4).join(' | '));
+  check('a folder crumb opens a menu of its folder', crumbMenu.some((r) => r.startsWith('Open this folder in columns')) && crumbMenu.some((r) => /^pg16-upgrade-plan\.md\s*here/.test(r)), crumbMenu.slice(0, 4).join(' | '));
   await page.keyboard.press('Escape');
   await blurPage();
   await page.keyboard.press('Alt+2');
@@ -371,7 +371,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.marxy-article [data-marxy-a]').length > 0, null, { timeout: 15000 }).catch(() => {});
   check('its patch is numbered on both sides', await ev(() => document.querySelectorAll('.marxy-article [data-marxy-a]').length > 0 && document.querySelectorAll('.marxy-article [data-marxy-b]').length > 0));
 
-  // A folder opens as a page from Places (Ctrl+click on a folder row, or `o` on the place's own row), through the Rust side's listing.
+  // A folder opens in columns from Places (Ctrl+click on a folder row, or `o` on the place's own row), through the Rust side's listing.
   await showLeft('places');
   await page.waitForSelector('.marxy-drawer .marxy-l-row.marxy-l-dir, .marxy-drawer [data-marxy-left-row^="g:root:"]', { timeout: 8000 }).catch(() => {});
   if (await page.$('.marxy-drawer .marxy-l-row.marxy-l-dir')) await page.click('.marxy-drawer .marxy-l-row.marxy-l-dir', { modifiers: ['Control'] });
@@ -379,8 +379,8 @@ try {
     await page.click('.marxy-drawer [data-marxy-left-row^="g:root:"]');
     await page.keyboard.press('o');
   }
-  await page.waitForSelector('.marxy-apppage .marxy-folderpage-row', { timeout: 8000 }).catch(() => {});
-  check('a folder opens as a page listing what is on disk', (await ev(() => document.querySelectorAll('.marxy-apppage .marxy-folderpage-row').length)) > 0);
+  await page.waitForSelector('.marxy-ex-col .marxy-ex-row', { timeout: 8000 }).catch(() => {});
+  check('a folder opens in columns listing what is on disk', (await ev(() => document.querySelectorAll('.marxy-ex-col .marxy-ex-row').length)) > 0);
   await page.keyboard.press('Escape');
   await wait(400);
 

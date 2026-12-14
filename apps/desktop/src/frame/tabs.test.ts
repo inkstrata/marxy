@@ -262,3 +262,11 @@ test('Save As onto a file already in a pane\'s history merges the doubled steps,
   u.renamed('/b.md', '/a.md');
   assert.equal(u.canBack(0), false);
 });
+
+test('the cap closes the oldest tab nothing shows, but never one with unsaved changes', () => {
+  const t = new WindowTabs(3);
+  t.spare = (path) => path === '/a.md';
+  for (const p of ['/a.md', '/b.md', '/c.md', '/d.md']) t.landed(0, p);
+  assert.deepEqual(row(t), ['/a.md', '/c.md', '*/d.md']);
+  assert.deepEqual(t.takeClosedByCap(), ['/b.md']);
+});

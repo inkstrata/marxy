@@ -5,6 +5,7 @@
 // through the store. Every theme is a look, so Ink, Polar and the bundled themes are on the
 // shelf and can be changed here; the specimen is one long proof, not a grid; Colours sets any colour by hand.
 import {
+  COLUMN_PLACES,
   LANG_PALETTES,
   allLooks,
   lookById,
@@ -17,6 +18,7 @@ import {
   setLook,
   shownScheme,
   toggleRule,
+  type ColumnPlace,
   type LookContext,
   type LookTweaks,
   type Over,
@@ -25,6 +27,8 @@ import {
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { isMarkdownPath } from '@marxy/core/src/kind/registry.ts';
 import { appHandle } from '../commands/app-handle.ts';
+import { writeAndApply } from '../theme/live-config.ts';
+import { COLUMN_ATTRIBUTE } from '../theme/reader-config.ts';
 import { btn, el, segmented, toggle } from '../frame/dom.ts';
 import { lookContext } from '../look/painted.ts';
 import { createLookSession } from '../look/session.ts';
@@ -524,6 +528,14 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
       return () => paintListeners.delete(cb);
     },
     rebuild: buildStage,
+    column: () => {
+      const place = document.documentElement.getAttribute(COLUMN_ATTRIBUTE);
+      return (COLUMN_PLACES as readonly (string | null)[]).includes(place) ? (place as ColumnPlace) : 'offset';
+    },
+    setColumn(place) {
+      const handle = appHandle();
+      if (handle) void writeAndApply(handle, 'column', place === 'offset' ? null : `"${place}"`);
+    },
     showMeasure(chars) {
       measureShown = chars;
       placeMeasure();

@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { drawerShows, frameNow, savedFrame, skip, withFrame } from './support/frame.mjs';
+import { computers } from './support/computers.mjs';
 import { elapsed, idle } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -159,12 +160,28 @@ test("clicking the open panel's icon folds the drawer to the rail; another icon 
   });
 });
 
-test('Places: Ctrl+click on a folder reads it as a page', async () => {
+const columnsAt = (page) => page.evaluate(() => [...document.querySelectorAll('[data-marxy-ex-col]')].map((e) => e.getAttribute('data-marxy-ex-col')));
+
+test('Places: Ctrl+click on a folder opens the column page at that folder', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
     await placesReady(page);
     await page.locator('.marxy-drawer .marxy-l-row.marxy-l-dir .marxy-l-nm', { hasText: /^data\/$/ }).first().click({ modifiers: ['Control'] });
-    await page.waitForSelector('.marxy-apppage-title');
-    assert.equal(await page.textContent('.marxy-apppage-title'), 'data/', "the folder's page");
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() === 'marxy:files:/r/data');
+    await page.waitForSelector('[data-marxy-ex-col="/r/data"][data-marxy-ex-state="ready"]');
+    assert.deepEqual(await columnsAt(page), ['', '/', '/r', '/r/data']);
+  });
+});
+
+test('Places: o on a place opens the column page at its root', async () => {
+  await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await placesReady(page);
+    await page.locator('.marxy-drawer [data-marxy-left-row^="g:root:"]').first().click();
+    await page.keyboard.press('o');
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() === 'marxy:files:/r');
+    await page.waitForSelector('[data-marxy-ex-col="/r"][data-marxy-ex-state="ready"]');
+    assert.deepEqual(await columnsAt(page), ['', '/', '/r']);
   });
 });
 

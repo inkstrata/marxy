@@ -22,6 +22,8 @@ import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
 import { notify } from '../../notices/index.ts';
+import { foldWholeStore } from '../../commands/edits.ts';
+import { hasUnsavedAt, storeAt } from '../../unsaved.ts';
 import { yieldToMain } from '../../scheduler/index.ts';
 import { linesOf } from '../../notes/anchor.ts';
 import { allNotes, notesFor, onNotes } from '../../notes/store.ts';
@@ -188,13 +190,7 @@ function subjectOf(J: Job): string {
 
 // ---- what a build reads ------------------------------------------------------------------------------------------
 
-const storeOf = (handle: AppHandle, path: string): DocumentStore | null => {
-  for (const p of handle.panes().panes) {
-    const s = p.content.store();
-    if (s && s.snapshot().path === path) return s;
-  }
-  return null;
-};
+const storeOf = storeAt;
 
 type ReadShell = EncodingShell & { readFile(path: string): Promise<Uint8Array>; peekFile?(path: string): Promise<Uint8Array> };
 
@@ -319,6 +315,9 @@ interface Built {
 
 async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | null> {
   const { handle, st } = ctx;
+  // What is built is what the reader has: Source text typed and not folded goes into each store first.
+  await foldWholeStore(J.store);
+  for (const p of J.ticked) await foldWholeStore(storeOf(handle, p));
   const pane = ctx.pane();
   const article = pane?.view.host.article ?? null;
   const colours = st.look === 'worn' && article ? lookColours(article) : PAPER;
@@ -516,7 +515,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
     };
     const box = (key: keyof BundleOptions, label: string, extra: { n?: number; as?: string }): HTMLElement => row({ k: `b:${key}`, pre: ck(o[key]), nm: label, what: label, ...extra, run: flip(key), tick: flip(key), go: o[key] ? 'leave out' : 'put in' });
     const notes = J.ticked.reduce((n, p) => n + notesFor(p).length, 0);
-    const dirty = J.ticked.filter((p) => storeOf(handle, p)?.snapshot().dirty === true).length;
+    const dirty = J.ticked.filter((p) => hasUnsavedAt(handle, p)).length;
     const size = J.ticked.reduce((n, p) => n + sizeOf(handle, p), 0);
     body.append(
       sec('In the bundle', `${kb(size)} before packing`),

@@ -53,6 +53,9 @@ pub struct BrowseEntry {
     /// Listed by the folder, but the system would not say what it is.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub no_access: bool,
+    /// A file kept online: its bytes are in the cloud and reading them would download them (see `kept_online`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub online_only: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -94,6 +97,66 @@ fn system_hidden(meta: &fs::Metadata) -> bool {
     }
 }
 
+/// Windows attributes that mean a file's bytes are not on the disk: offline, recall on open, recall on data access.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn windows_kept_online(attributes: u32) -> bool {
+    const OFFLINE: u32 = 0x1000;
+    const RECALL_ON_OPEN: u32 = 0x4_0000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
+    attributes & (OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) != 0
+}
+
+/// The macOS dataless flag (`SF_DATALESS`): the file is a placeholder whose bytes live in the cloud.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn macos_dataless(flags: u32) -> bool {
+    const SF_DATALESS: u32 = 0x4000_0000;
+    flags & SF_DATALESS != 0
+}
+
+/// Whether the regular file `meta` describes is kept online, so reading it would download it. Asked from the metadata
+/// alone, never by opening. Linux has no such mark. A folder is never flagged.
+pub(crate) fn kept_online(meta: &fs::Metadata) -> bool {
+    if !meta.is_file() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        windows_kept_online(meta.file_attributes())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        macos_dataless(meta.st_flags())
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        false
+    }
+}
+
+/// What decides whether a regular file's metadata says it is kept online: `kept_online`, or a test's own.
+pub(crate) type Online = fn(&fs::Metadata) -> bool;
+
+/// Opens `path` for a read on rest. On Windows the open carries `FILE_FLAG_OPEN_NO_RECALL`, so a placeholder is not
+/// recalled by the open itself, even one that became a placeholder after it was last looked at.
+fn open_rest(path: &Path) -> std::io::Result<fs::File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_OPEN_NO_RECALL: u32 = 0x0010_0000;
+        // Also what `scope::open_unblocked` does on Windows (no extra flag there), plus the one above.
+        fs::File::options()
+            .read(true)
+            .custom_flags(FILE_FLAG_OPEN_NO_RECALL)
+            .open(path)
+    }
+    #[cfg(not(windows))]
+    {
+        scope::open_unblocked(path)
+    }
+}
+
 /// Where the link at `child` (in `folder`) leads and what is there, with the metadata to list it by when that is known.
 fn link_of(folder: &Path, child: &Path) -> (LinkTo, Option<fs::Metadata>) {
     let said = fs::read_link(child).unwrap_or_default();
@@ -131,7 +194,7 @@ fn link_of(folder: &Path, child: &Path) -> (LinkTo, Option<fs::Metadata>) {
 }
 
 /// One entry of a listing.
-fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
+fn entry_of(folder: &Path, entry: &fs::DirEntry, online: Online) -> BrowseEntry {
     let name = entry.file_name().to_string_lossy().into_owned();
     let child = folder.join(entry.file_name());
     let path = child.to_string_lossy().into_owned();
@@ -147,12 +210,14 @@ fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
             link: None,
             left_out: None,
             no_access: true,
+            online_only: false,
         };
     };
     let hidden = dot || system_hidden(&own);
     if own.file_type().is_symlink() {
         let (link, followed) = link_of(folder, &child);
         let is_dir = link.leads == "folder";
+        let online_only = followed.as_ref().is_some_and(online);
         let (size, mtime) = match &followed {
             Some(m) if m.is_file() => (m.len(), mtime_ms(m)),
             _ => (0, mtime_ms(&own)),
@@ -167,6 +232,7 @@ fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
             link: Some(link),
             left_out: None,
             no_access: false,
+            online_only,
         };
     }
     let is_dir = own.is_dir();
@@ -189,11 +255,18 @@ fn entry_of(folder: &Path, entry: &fs::DirEntry) -> BrowseEntry {
         link: None,
         left_out,
         no_access: false,
+        online_only: online(&own),
     }
 }
 
-/// The listing of `canonical`, a judged folder; `dir` is how the caller named it.
-pub(crate) fn list_all(dir: &str, canonical: &Path, limit: usize) -> Result<Browsed, ShellError> {
+/// The listing of `canonical`, a judged folder; `dir` is how the caller named it. `online` decides which files are kept
+/// online (`kept_online`, or a test's own).
+pub(crate) fn list_all_with(
+    dir: &str,
+    canonical: &Path,
+    limit: usize,
+    online: Online,
+) -> Result<Browsed, ShellError> {
     let entries = fs::read_dir(canonical).map_err(|e| io_or_permission(dir, e))?;
     let mut out = Vec::new();
     let mut total = 0usize;
@@ -201,7 +274,7 @@ pub(crate) fn list_all(dir: &str, canonical: &Path, limit: usize) -> Result<Brow
     for entry in entries.flatten() {
         total += 1;
         if out.len() < limit {
-            out.push(entry_of(canonical, &entry));
+            out.push(entry_of(canonical, &entry, online));
         }
     }
     out.sort_by(|a, b| a.path.cmp(&b.path));
@@ -209,6 +282,10 @@ pub(crate) fn list_all(dir: &str, canonical: &Path, limit: usize) -> Result<Brow
         entries: out,
         total,
     })
+}
+
+fn not_regular(path: &str) -> ShellError {
+    ShellError::invalid(path, format!("{path}: not a regular file"))
 }
 
 fn io_or_permission(path: &str, e: std::io::Error) -> ShellError {
@@ -224,6 +301,15 @@ fn io_or_permission(path: &str, e: std::io::Error) -> ShellError {
 /// `browse_dir`'s body: a folder held for `Folder` (browsed, a place, an opened file's folder), held open and its handle
 /// judged while it is listed, as `read_dir` does.
 pub fn browse_dir_in(set: &RwLock<OpenedSet>, dir: &str) -> Result<Browsed, ShellError> {
+    browse_dir_with(set, dir, kept_online)
+}
+
+/// `browse_dir_in` with the decision on what is kept online given.
+pub(crate) fn browse_dir_with(
+    set: &RwLock<OpenedSet>,
+    dir: &str,
+    online: Online,
+) -> Result<Browsed, ShellError> {
     let canonical = scope::check(set, dir, Need::Folder)?;
     let folder = scope::open_held(&canonical).map_err(|e| io_or_permission(dir, e))?;
     if !scope::handle_is(&folder, &canonical) {
@@ -232,7 +318,7 @@ pub fn browse_dir_in(set: &RwLock<OpenedSet>, dir: &str) -> Result<Browsed, Shel
     if !folder.metadata().is_ok_and(|m| m.is_dir()) {
         return Err(ShellError::invalid(dir, format!("{dir}: not a folder")));
     }
-    let listed = list_all(dir, &canonical, MAX_BROWSE_ENTRIES);
+    let listed = list_all_with(dir, &canonical, MAX_BROWSE_ENTRIES, online);
     drop(folder);
     listed
 }
@@ -240,23 +326,41 @@ pub fn browse_dir_in(set: &RwLock<OpenedSet>, dir: &str) -> Result<Browsed, Shel
 /// `read_rest`'s body: at most `max` bytes (never past `MAX_REST_BYTES`) from the start of a regular file held for
 /// `Rest`. A link is judged by where it leads, and the handle opened must be on that very file and still held.
 pub fn read_rest_in(set: &RwLock<OpenedSet>, path: &str, max: u64) -> Result<Vec<u8>, ShellError> {
+    read_rest_with(set, path, max, kept_online)
+}
+
+/// `read_rest_in` with the decision on what is kept online given.
+pub(crate) fn read_rest_with(
+    set: &RwLock<OpenedSet>,
+    path: &str,
+    max: u64,
+    online: Online,
+) -> Result<Vec<u8>, ShellError> {
     let canonical = scope::check(set, path, Need::Rest)?;
-    // Asked before the open too: Windows refuses to open a folder this way, and the answer should say what it is.
-    if !fs::metadata(&canonical).is_ok_and(|m| m.is_file()) {
-        return Err(ShellError::invalid(
-            path,
-            format!("{path}: not a regular file"),
-        ));
+    // Asked before the open too: Windows refuses to open a folder this way, and the answer should say what it is. A
+    // file kept online is declined here too, from what the system already knows of it.
+    let Ok(seen) = fs::metadata(&canonical) else {
+        return Err(not_regular(path));
+    };
+    if !seen.is_file() {
+        return Err(not_regular(path));
     }
-    let file = scope::open_unblocked(&canonical).map_err(|e| io_or_permission(path, e))?;
+    if online(&seen) {
+        return Err(ShellError::online_only(path));
+    }
+    // The open itself must not recall one (Windows reports recall-on-open only to a listing, so the check above can miss it).
+    let file = open_rest(&canonical).map_err(|e| io_or_permission(path, e))?;
     if !scope::handle_in(set, &file, &canonical, Need::Rest) {
         return Err(ShellError::outside(path));
     }
-    if !file.metadata().is_ok_and(|m| m.is_file()) {
-        return Err(ShellError::invalid(
-            path,
-            format!("{path}: not a regular file"),
-        ));
+    let Ok(held) = file.metadata() else {
+        return Err(not_regular(path));
+    };
+    if !held.is_file() {
+        return Err(not_regular(path));
+    }
+    if online(&held) {
+        return Err(ShellError::online_only(path));
     }
     let mut out = Vec::new();
     file.take(max.min(MAX_REST_BYTES))

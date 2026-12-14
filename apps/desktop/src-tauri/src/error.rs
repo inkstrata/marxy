@@ -53,6 +53,16 @@ impl ShellError {
         }
     }
 
+    /// A file kept online (a cloud placeholder): reading it would download it, so a read on rest declines.
+    pub fn online_only(path: impl Into<String>) -> Self {
+        let path = path.into();
+        Self {
+            code: "online-only".into(),
+            message: format!("{path}: kept online, not read until it is opened"),
+            path: Some(path),
+        }
+    }
+
     pub fn permission(path: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
             code: "permission".into(),

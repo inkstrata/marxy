@@ -10,7 +10,7 @@ Ctrl on Windows and Linux and Cmd on macOS.
   A second launch hands its files to the running window.
 - **From inside**: Mod+O (the system's open dialog), the Line (Mod+P), Places, links in a page, the
   crumbs in the pane head, back and forward. `g ]` and `g [` (or Mod+Alt+] and Mod+Alt+[) open the next and
-  previous file in this file's folder, in the order the folder's page lists them, in the same tab. They do not
+  previous file in this file's folder, in the order the column page lists them, in the same tab. They do not
   wrap: at either end a notice says so. The file crumb's menu shows the keys beside the two neighbours.
 - **Without a file**: Mod+N opens an empty scratch document (`untitled`), written only by Save as; Mod+V
   in Read opens the clipboard as a scratch Markdown document.
@@ -48,7 +48,11 @@ Each pane shows its document in one of two modes.
 - **Read** shows the file as a page: Markdown typeset, data as a tree or table, code coloured, an HTML file as
   the sandboxed page a message's HTML part is drawn in (no scripts, nothing from the network until asked), logs,
   patches and sessions drawn for what they are, binary files in their viewer. Every element carries the
-  byte range it came from, so the cursor, copy and edits always name exact bytes.
+  byte range it came from, so the cursor, copy and edits always name exact bytes. Prose is set in a column
+  of the reader's measure; a file read as code or as a log has no measure and fills the pane from its left
+  edge, past the gutter, as Source does, whatever the column's place (`view/page-fill.ts` marks such a
+  page). The Outline, find and line marks work on it as on any page; with no margin beside it, a note sits
+  under its line, as in a narrow pane.
 - **Source** is a CodeMirror 6 editor over the file's exact text (`source/editor.ts`): line numbers and
   folding for code, wrapping for prose, the file's own line endings and indent, invisible characters
   and bytes that are not UTF-8 marked and kept. In a file whose lines end in both ways, a CR and its LF are one
@@ -56,6 +60,16 @@ Each pane shows its document in one of two modes.
   (`source/line-ending-guard.ts`). A frame around it shows the encoding, line endings,
   indent, size, the caret's line, column and byte, and marks for find hits and notes about the file.
   The column ruler shows only while the column guide is on. A binary file's Source is its hex view.
+
+**Where the page sits.** Read keeps text to its measure and places that column in the pane by the
+Column setting (`column`; Settings › Reading, or the Studio's Page tab). Offset, the default, leaves a
+margin before the text that grows with the room, a fifth of it from 2.5 em to 8 em (50 to 160 px at 20 px
+type), and gives the rest of the width to what runs after the text: margin notes, footnotes set in the
+margin, wide tables, code and logs. Left keeps 2.5 em before the text; Centred puts the column in the
+middle. The margin is on the side a line starts, so a page set right to left mirrors. Whatever the choice,
+the column never goes past the middle, so a narrow pane, or each of two side by side on a laptop,
+centres it; changing it moves the column and sets no line again. Pages of a fixed size (a PDF, a picture,
+a font, a video) stay centred, and Source fills its pane.
 
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
@@ -171,7 +185,7 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
 - Click shows a tab in the focused pane; Ctrl+click shows it beside; a double-click keeps a glance tab.
 - Middle-click, the close button, Alt+W or Delete closes it. A pane left with nothing closes; the last
   tab cannot be closed.
-- An unsaved document is marked on its close button; a file gone from disk is marked too.
+- An unsaved document is marked on its close button; a file gone from disk is marked too. Source text typed and not yet folded into the file counts as unsaved everywhere: the commands that show or discard the changes, Places, Versions and the tab cap, and Export and Transforms take it in first.
 - Tabs keep their own width while the row has room. Past that, one width is found and only the tabs
   wider than it are cut to it, down to 124 px at 13 px type; then the row scrolls (the wheel over it
   scrolls it sideways) and fades at an edge with tabs beyond it. A cut name keeps its extension, starts
@@ -258,7 +272,7 @@ Outline is drawn whole and follows the page the same way.
 
 | Panel | Shows | Verbs and controls |
 | --- | --- | --- |
-| Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open as a folder page, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
+| Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open it in columns, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
 | Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
 | Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
@@ -285,12 +299,12 @@ the limit it goes in as the text it is.
 
 - **Empty state.** A launch with no file and no saved layout shows one passage chosen at random from
   `apps/desktop/src/commonplace/pieces/`, typeset like a page with its source beneath it.
-- **Folder page.** A folder's files as rows, with how each would be read, its size and date. When most
-  entries are images, each row starts with a small picture (an image this system cannot draw shows its
-  extension) and says its pixel size, format and size under its name; pictures are drawn only for rows
-  near the view, and none past 64 megapixels. One line at the foot, "Search leaves out ... here", opens
-  to what search leaves out there and why; it keeps its own open state, unlike the reading pages' folds,
-  which open and close together. Opened from a folder crumb or a place.
+- **Folders in columns.** A folder opens as the column page, in a tab of its own: This computer, then a
+  column for each folder down to it, and a file's facts at the end. Opened from a folder crumb's menu
+  ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
+  page's own head. In a folder inside a place where most entries are images, each image's row starts with
+  a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
+  near the view, and none past 64 megapixels.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
   version's `~`, or the Line's `~` scope.
@@ -411,7 +425,8 @@ Everything goes through the system's save dialog.
 ## Looks
 
 Look, at the foot of the rail (Mod+Alt+T or `A`), opens the Studio, where the page's theme, tone, type,
-measure and code colours are chosen or made; `a` opens a small pop-over with the looks and the main
+measure and code colours are chosen or made (its Page tab also has the Column setting, which is the reader's and
+not the look's); `a` opens a small pop-over with the looks and the main
 dials. See [themes-and-type.md](themes-and-type.md).
 
 ## Settings
@@ -434,6 +449,7 @@ once. A changed row has a dot that resets it.
 | Appearance | Colour by language | `syntax` | table (each language's own colours) |
 | Reading | Text size | `size` | 15–50 px (20) |
 | Reading | Measure | `measure` | 45–80 characters (66) |
+| Reading | Column | `column` | Offset, Left, Centred (Offset) |
 | Reading | Typeset | `typeset` | on / off (on) |
 | Reading | Single-key verbs | `verbs` | on / off (on) |
 | Source | Line numbers | `line_numbers` | Per file, On, Off (Per file) |

@@ -12,7 +12,7 @@ import type { AppShell } from '../app.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { applySyntaxConfig } from './lang-colour.ts';
 import { applyWeightOffset, platformOf } from './offset.ts';
-import { applyReaderConfig, peekConfigRead, readReaderConfig, takeConfigNotices, takeConfigRead } from './reader-config.ts';
+import { applyColumn, applyReaderConfig, peekConfigRead, readReaderConfig, takeConfigNotices, takeConfigRead } from './reader-config.ts';
 import { adoptThemeDirectory, maybeThemeDocumentNotice } from './theme-document.ts';
 import { DEFAULT_THEME, themeMeant } from './bundled-themes.ts';
 import { applyBundledTheme, currentThemeName, inferHomeFromConfig, resolveThemeChoice, startUserTheme, type ThemeChoice, type UserThemeContext } from './user-theme.ts';
@@ -75,6 +75,7 @@ export interface AppConfig {
  */
 export function applyAppConfig(root: HTMLElement, config: Config): void {
   applyReaderConfig(root, config);
+  applyColumn(root, config.column);
   // `typeset = false`: the existing kill switch (--marxy-typeset: none) leaves every paragraph to the engine.
   if (config.typeset === false) root.style.setProperty('--marxy-typeset', 'none');
   else root.style.removeProperty('--marxy-typeset');

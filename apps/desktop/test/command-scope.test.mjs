@@ -5,6 +5,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
+import { computers } from './support/computers.mjs';
 import { openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
@@ -212,22 +213,20 @@ test('the folders above an opened text file are listed once the reader goes up t
     // Its own folder is listed for any kind of file, before anything else is chosen.
     assert.equal(await answer(page, 'readDir', '/home/proj/docs'), 'ok');
     assert.equal(await answer(page, 'readDir', '/home'), 'outside', 'nothing above is listed until the reader goes there');
-    const names = () => page.evaluate(() => [...document.querySelectorAll('.marxy-folderpage-name')].map((c) => c.textContent));
-    // The crumb's folder page, as a press on `home/` opens it.
-    await page.evaluate(async () => {
-      const { openFolderPage } = await import('/src/frame/folder-page.ts');
-      await openFolderPage(window.__marxyHandle, '/home');
-    });
-    await page.waitForFunction(() => document.querySelectorAll('.marxy-folderpage-name').length >= 2);
-    assert.deepEqual((await names()).sort(), ['other/', 'proj/']);
-    await page.locator('.marxy-folderpage-name', { hasText: 'other/' }).click();
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-folderpage-name')].some((c) => c.textContent === 'b.txt'));
-    assert.deepEqual(await names(), ['b.txt']);
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    const names = (dir) => page.evaluate((d) => [...document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"] .marxy-l-nm`)].map((c) => c.textContent), dir);
+    // The crumb's folder, as a press on `home/` opens it: the column page at that folder.
+    await page.evaluate(() => window.__marxyHandle.open('marxy:files:/home'));
+    await page.waitForSelector('[data-marxy-ex-col="/home"][data-marxy-ex-state="ready"] [role="option"]');
+    assert.deepEqual((await names('/home')).sort(), ['other', 'proj']);
+    await page.locator('[data-marxy-ex-col="/home"] [role="option"]', { hasText: 'other' }).click();
+    await page.waitForSelector('[data-marxy-ex-col="/home/other"][data-marxy-ex-state="ready"] [role="option"]');
+    assert.deepEqual(await names('/home/other'), ['b.txt']);
     assert.equal(await answer(page, 'writeFileAtomic', '/home/other/b.txt', 'bytes'), 'outside', 'going there lets the reader read it, not write it');
   });
 });
 
-test('an image folder the reader goes up to draws its pictures, and its files stay unwritable', async () => {
+test('an image folder the reader goes up to lists its pictures, and its files stay unwritable', async () => {
   await withPage(async (page) => {
     page.setDefaultTimeout(15_000);
     const tree = { '/shots/notes/a.txt': 'plain text below the photos\n' };
@@ -235,11 +234,9 @@ test('an image folder the reader goes up to draws its pictures, and its files st
     await start(page, tree, ['/shots/notes/a.txt'], []);
     assert.equal(await answer(page, 'imageFacts', '/shots/one.png'), 'ok');
     assert.equal(await page.evaluate(() => window.__marxyHandle.shell.imageFacts('/shots/one.png')), null, 'nothing is served before the reader goes there');
-    await page.evaluate(async () => {
-      const { openFolderPage } = await import('/src/frame/folder-page.ts');
-      await openFolderPage(window.__marxyHandle, '/shots');
-    });
-    await page.waitForFunction(() => document.querySelectorAll('.marxy-folderpage-pic canvas').length === 3);
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await page.evaluate(() => window.__marxyHandle.open('marxy:files:/shots'));
+    await page.waitForSelector('[data-marxy-ex-col="/shots"][data-marxy-ex-state="ready"] [role="option"]');
     assert.equal(await answer(page, 'writeFileAtomic', '/shots/one.png', 'bytes'), 'outside');
   });
 });

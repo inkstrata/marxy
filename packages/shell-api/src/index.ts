@@ -34,6 +34,8 @@ export interface BrowseEntry {
   readonly leftOut?: 'denied' | 'dot';
   /** Listed by its folder, but the system would not say what it is. */
   readonly noAccess?: boolean;
+  /** A file kept online (a cloud placeholder: Windows' recall or offline attributes, macOS's dataless flag; Linux has none): `readRest` refuses it, so resting on it never downloads it. */
+  readonly onlineOnly?: boolean;
 }
 
 /** A folder's entries for the explorer: at most 100,000, in path order, and `total`, the count of every one. */
@@ -399,8 +401,12 @@ export interface ClipboardMeta {
 }
 
 export type ShellError = {
-  /** `outside`: a path that is no file the reader opened, no folder they chose and none of Marxy's own (the shell's scope). */
-  readonly code: 'not-found' | 'permission' | 'io' | 'invalid' | 'unsupported' | 'refused' | 'exists' | 'changed' | 'outside';
+  /**
+   * `outside`: a path that is no file the reader opened, no folder they chose and none of Marxy's own (the shell's scope).
+   * `online-only`: a read on rest of a file kept online, which would download it (callers go by the listing's `onlineOnly`);
+   * opening it the ordinary way still fetches.
+   */
+  readonly code: 'not-found' | 'permission' | 'io' | 'invalid' | 'unsupported' | 'refused' | 'exists' | 'changed' | 'outside' | 'online-only';
   readonly message: string;
   readonly path?: string;
 };

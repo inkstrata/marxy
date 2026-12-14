@@ -5,7 +5,7 @@ import type { AppHandle } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import { applyAppConfig } from './app-config.ts';
 import { themeMeant } from './bundled-themes.ts';
-import { writeReaderKey, type ReaderKey } from './reader-config.ts';
+import { resetReaderKey, writeReaderKey, type ReaderKey } from './reader-config.ts';
 import { applyBundledTheme } from './user-theme.ts';
 
 export async function readConfigNow(handle: AppHandle): Promise<ReturnType<typeof parseConfig>['config'] | null> {
@@ -19,11 +19,14 @@ export async function readConfigNow(handle: AppHandle): Promise<ReturnType<typeo
   }
 }
 
-/** Writes `key = tomlValue` and applies config.toml; false, after a notice, when the file could not be written. */
-export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue: string): Promise<boolean> {
+/**
+ * Writes `key = tomlValue` (null takes the key out, so the setting follows its default) and applies config.toml; false, after
+ * a notice, when the file could not be written.
+ */
+export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue: string | null): Promise<boolean> {
   let bytes: Uint8Array | null;
   try {
-    bytes = await writeReaderKey(handle.shell, key, tomlValue);
+    bytes = tomlValue === null ? await resetReaderKey(handle.shell, key) : await writeReaderKey(handle.shell, key, tomlValue);
   } catch (e) {
     notify({ kind: 'error', text: `config.toml could not be updated · ${e instanceof Error ? e.message : String(e)} · nothing was changed` });
     return false;

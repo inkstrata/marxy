@@ -8,8 +8,6 @@ const ATTR = 'data-marxy-account-open';
 const KEY = 'marxy.account.open';
 /** Pages drawn inside a page (a fenced part, an entry previewed in an archive) carry no account of their own. */
 const INNER = '.marxy-part, .marxy-embed';
-/** A fold drawn with the account's key that holds its own open state (a folder page's left-out rules), not the switch. */
-const OWN = '.marxy-account-own';
 
 export function accountOpen(): boolean {
   return document.documentElement.hasAttribute(ATTR);
@@ -17,7 +15,7 @@ export function accountOpen(): boolean {
 
 function sync(): void {
   const open = accountOpen();
-  for (const b of document.querySelectorAll<HTMLButtonElement>(`.marxy-account-key:not(${OWN} > *)`)) b.setAttribute('aria-expanded', String(open));
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.marxy-account-key')) b.setAttribute('aria-expanded', String(open));
 }
 
 export function setAccountOpen(open: boolean): void {
@@ -130,7 +128,7 @@ export function installAccount(): () => void {
     'click',
     (e) => {
       const key = (e.target as Element | null)?.closest?.('.marxy-account-key');
-      if (!key || key.closest(OWN)) return;
+      if (!key) return;
       e.preventDefault();
       e.stopPropagation();
       setAccountOpen(!accountOpen());
@@ -140,7 +138,7 @@ export function installAccount(): () => void {
   // A key drawn after the last switch says the state the moment it is reached.
   document.addEventListener('focusin', (e) => {
     const t = e.target as Element | null;
-    if (t?.classList?.contains('marxy-account-key') && !t.closest(OWN)) t.setAttribute('aria-expanded', String(accountOpen()));
+    if (t?.classList?.contains('marxy-account-key')) t.setAttribute('aria-expanded', String(accountOpen()));
   }, { signal });
   return () => life.abort();
 }

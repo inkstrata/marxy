@@ -203,7 +203,7 @@ foot of the rail.
 | Tone | `tab-tone.ts` | tone pad (warmth by lightness), ink contrast dial, accent hue strip; the pad refuses tones where no ink reaches 7:1 |
 | Colours | `tab-colours.ts` | each pinned role as swatch, hex field and measured contrast; setting a colour pins it |
 | Type | `tab-type.ts` | face, size, leading, weights, heading scale, face, style and capitals |
-| Page | `tab-page.ts` | measure (45 to 80 characters), paragraphs (space or indent), alignment, figures |
+| Page | `tab-page.ts` | measure (45 to 80 characters), the Column setting (written to `config.toml`, never to the look), paragraphs (space or indent), alignment, figures |
 | Code | `tab-code.ts` | how much colour in code, one palette or one per language, per-role contrast |
 | Adapts | `tab-adapts.ts` | rule switches, a builder for the reader's own rules, how night is decided |
 | File | `tab-file.ts` | the look as its `.look.toml`, live, with Copy |
@@ -258,9 +258,15 @@ attaches it (`startTypeset`) to the rendered article.
   some letters hang by a fraction.
 - **Baseline grid** (`src/grid.ts`): the unit is half the body line box. Text blocks sit on it by
   CSS; `snapToGrid` pads tables, code blocks, images and display maths to whole units.
+- **Where the column sits** (`packages/theme/src/base.css`): `--marxy-free` is what the pane leaves beside the
+  column and its two gutters, and `--marxy-lead` the part of it before the column (`margin-inline-start`, so a
+  right-to-left page mirrors): `min(free / 2, clamp(2.5em, free × 0.2, 8em))` for Offset, `min(free / 2, 2.5em)`
+  for Left, `free / 2` for Centred, chosen by `data-marxy-column` on the root (`config.toml` `column`). Start-side
+  hangs (list markers, ordered numbers, footnotes, verse numbers) may use `--marxy-room-start`, the lead; wide
+  content uses `--marxy-room`, the rest. The column's width never changes with the place, so no line is set again.
 - **Wide content** (`packages/theme/src/base.css`, `render/wide-tables.ts` in the app): prose keeps its
-  measure, while tables, monospace blocks and diagrams start at the text's left edge and may run to the
-  pane's edge (less the gutter). A monospace line wraps there. A table wider than that runs through a
+  measure, while tables, monospace blocks and diagrams start at the text's start edge and may run to the
+  pane's far edge (less the gutter). A monospace line wraps there. A table wider than that runs through a
   column of words when at least 64 px of it shows, else ends at the last whole column; a column of figures (set to the end, or
   numbers, dates and sizes) is never cut through, and the side with more fades. A diagram keeps its drawn width and scrolls in its own box,
   its caption staying in view.

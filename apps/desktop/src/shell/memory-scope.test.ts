@@ -116,3 +116,31 @@ test('a listing flags hidden names, links with where they lead, folders search l
   await shell.markBrowsed('/r/locked');
   assert.equal(await code(shell.browseDir('/r/locked')), 'permission');
 });
+
+test('a file kept online is flagged in the listing and refused on rest, but the ordinary open still reads it', async () => {
+  const shell = createMemoryShell({ ...tree(), '/r/cloud.md': enc('# cloud\n') }, { scoped: true });
+  shell.keepOnline('/r/cloud.md');
+  shell.symlink('/r/via.md', '/r/cloud.md');
+  await shell.markBrowsed('/r');
+  const listed = await shell.browseDir('/r');
+  const at = (name: string) => listed.entries.find((e) => e.name === name)!;
+  assert.equal(at('cloud.md').onlineOnly, true);
+  assert.equal(at('.env').onlineOnly, undefined);
+  assert.equal(at('docs').onlineOnly, undefined, 'a folder is never flagged');
+  assert.equal(at('via.md').onlineOnly, true, 'a link to one is flagged too');
+  assert.equal(await code(shell.readRest('/r/cloud.md', 3)), 'online-only');
+  assert.equal(await code(shell.readRest('/r/via.md', 3)), 'online-only', 'a link is judged where it leads');
+  assert.deepEqual(await shell.readRest('/r/.env', 3), enc('KEY'));
+  await shell.markOpened('/r/cloud.md');
+  assert.deepEqual(await shell.readFile('/r/cloud.md'), enc('# cloud\n'), 'opening it still fetches it');
+});
+
+test('a file kept online stays so by any spelling on a case-insensitive disk, and a write or a removal ends it', async () => {
+  const shell = createMemoryShell({ '/r/Cloud.md': enc('# c\n') }, { scoped: true, caseInsensitive: true });
+  shell.keepOnline('/r/cloud.md');
+  await shell.markBrowsed('/r');
+  assert.equal((await shell.browseDir('/r')).entries[0]!.onlineOnly, true);
+  await shell.markOpened('/r/Cloud.md');
+  await shell.writeFileAtomic('/r/Cloud.md', enc('# d\n'));
+  assert.equal((await shell.browseDir('/r')).entries[0]!.onlineOnly, undefined, 'a rewritten file is whole on disk');
+});
