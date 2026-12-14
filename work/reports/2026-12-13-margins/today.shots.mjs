@@ -1,4 +1,5 @@
-// Today's page at the window's size, with the rail alone and with the drawer docked, and where the column sits.
+// Today's page at the window's size, with the Drawer docked (as a first window that has room opens) and folded to the
+// rail, and where the column sits.
 // From apps/desktop: node scripts/shots.mjs ../../work/reports/2026-12-13-margins/today.shots.mjs --size 1920x1080
 const geometry = (page) => page.evaluate(() => {
   const a = document.querySelector('.marxy-pane:not([hidden]) > .marxy-article:not([hidden])') ?? document.querySelector('.marxy-article');
@@ -24,8 +25,8 @@ export default async ({ boot, shot, open }) => {
   await shot(page, 'md');
   await page.keyboard.press('Alt+1');
   await page.waitForTimeout(600);
-  console.log('md+drawer', JSON.stringify(await geometry(page)));
-  await shot(page, 'md-drawer');
+  console.log('md-rail', JSON.stringify(await geometry(page)));
+  await shot(page, 'md-rail');
   await page.keyboard.press('Alt+1');
   await page.waitForTimeout(400);
   for (const [name, path] of [['code', '/demo/src/indexer.rs'], ['essay', '/demo/reading/on-the-measure.md']]) {
