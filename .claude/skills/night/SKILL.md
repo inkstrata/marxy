@@ -62,9 +62,10 @@ fix-main`), the one label the hold exempts; it still needs its own green `ci` an
 
 **Day mode: triage.** Read the newest nightly and device results (`status`, and `auto-state`'s `nights/`).
 Also read the newest nightly browser run, which runs in CI and not on Osiris
-(`gh run list --workflow browser-nightly --status completed --limit 1 --json databaseId,conclusion`; on failure
+(`gh run list --workflow browser-nightly --status completed --limit 1 --json databaseId,conclusion`; always
 `gh run download <id> -n browser-nightly-logs` and read `red-files.txt`, each red file marked `load` or `real`,
-then `gh run view <id> --log-failed` for the real ones).
+even when the run is green, since a `load` file does not fail it; then `gh run view <id> --log-failed` for the
+real ones).
 For each red: a load red (passes alone) is noted in the summary and nothing more. A real failure gets a scout
 (`scout` agent) to find the cause from the log and the tree. A small, clear cause becomes an S fix piece built
 in this run; anything else becomes a tracker row in a small `work/`-only pull request.
