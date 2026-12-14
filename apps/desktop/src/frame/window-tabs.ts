@@ -57,6 +57,9 @@ export class WindowTabs {
   private closed: ClosedTab[] = [];
   private readonly cap: number;
 
+  /** A path the cap must not close: one with unsaved changes (Close spares it too). */
+  spare: (path: string) => boolean = () => false;
+
   constructor(cap: number = WINDOW_TAB_CAP) {
     this.cap = cap;
   }
@@ -315,7 +318,7 @@ export class WindowTabs {
   private trim(): void {
     const shown = this.shownPaths();
     while (this.list.length > this.cap) {
-      const oldest = this.list.find((t) => !shown.has(t.path));
+      const oldest = this.list.find((t) => !shown.has(t.path) && !this.spare(t.path));
       if (!oldest) return;
       this.list = this.list.filter((t) => t !== oldest);
       this.closedByCap.push(oldest.path);

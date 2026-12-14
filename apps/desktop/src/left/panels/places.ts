@@ -25,6 +25,7 @@ import { proposalOn } from '../../proposals/state.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { inferHomeFromConfig } from '../../theme/user-theme.ts';
 import { KIND_GROUPS, census, kindCount, foldersTo, groupOf, isDot, nameOf, parseFilter, passes, relOf, sorter, treeOf, type KindGroup, type Order, type PlaceFile, type TreeDir } from '../places-model.ts';
+import { unsavedPaths } from '../../unsaved.ts';
 import type { PanelContext, PanelDef, RowEvent, RowOptions, Verb } from '../types.ts';
 import { ck, empty, fld, gh, h, mark, row, scrollWithin } from '../ui.ts';
 
@@ -217,7 +218,7 @@ const panel: PanelDef<PlacesState> = {
     const shown = all.filter(test);
     const narrowed = filter.any || st.kind !== null || st.onlyOpen;
     const by = sorter(st.order);
-    const dirty = new Set(handle.panes().panes.filter((p) => p.content.store()?.snapshot().dirty).map((p) => p.path()));
+    const dirty = unsavedPaths(handle);
 
     // A file to show: its place and folders open, and the cursor brought to it below. The first draw shows the file in
     // front, as the Library opened on its place.
