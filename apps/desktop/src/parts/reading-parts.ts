@@ -6,6 +6,7 @@ import { lineSpan } from '../selection/cursor.ts';
 import type { PartTree, PartUnit } from '../viewers/types.ts';
 import { treeParts } from './moves.ts';
 import { wholeRecords, withoutLineEnd } from './part-range.ts';
+import { logHead } from '@marxy/core/src/log/head.ts';
 import { notebookCellRanges } from '@marxy/core/src/reading/notebook.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
@@ -183,7 +184,11 @@ function columnOf(td: Element): string {
   return head?.textContent?.trim() || String(at + 1);
 }
 
-/** A log's or a patch's piece: each line its own part; a patch's lines are held by their hunks. */
+/**
+ * A log's or a patch's piece: a log's entry is its head line and the continuation lines under it (a stack, a wrapped
+ * message); a patch's lines are held by their hunks, and a hunk ends at the first line no hunk line can be (`diff --git`,
+ * `index`), so a file's header lines are parts of their own.
+ */
 function codeUnits(code: HTMLElement, i: ReadingPartsInputs, mk: (o: UnitInit) => PartUnit): PartUnit[] {
   const base = rangeOf(code);
   if (!base) return [];
@@ -194,6 +199,18 @@ function codeUnits(code: HTMLElement, i: ReadingPartsInputs, mk: (o: UnitInit) =
   const diff = code.closest('pre')?.classList.contains('language-diff') === true;
   const log = code.closest('pre')?.classList.contains('language-log') === true;
   let hunk: { head: HTMLElement; kids: PartUnit[]; start: number } | null = null;
+  let entry: { lines: { el: HTMLElement; range: Range }[] } | null = null;
+  const closeEntry = (): void => {
+    if (!entry) return;
+    const { lines: held } = entry;
+    entry = null;
+    const first = held[0]!;
+    if (held.length === 1) out.push(mk({ el: first.el, label: 'entry', range: first.range }));
+    else {
+      const kids = held.map((l) => mk({ el: l.el, label: 'line', range: l.range }));
+      out.push(mk({ el: first.el, label: 'entry', range: { start: first.range.start, end: held[held.length - 1]!.range.end }, children: kids }));
+    }
+  };
   const closeHunk = (end: number): void => {
     if (!hunk) return;
     const h = hunk;
@@ -205,16 +222,31 @@ function codeUnits(code: HTMLElement, i: ReadingPartsInputs, mk: (o: UnitInit) =
     while (end < base.end && bytes[end] !== 0x0a) end++;
     const next = end < base.end ? end + 1 : end;
     const textEnd = end > at && bytes[end - 1] === 0x0d ? end - 1 : end;
-    const unit = mk({ el: line, label: log ? 'entry' : 'line', range: { start: at, end: textEnd } });
+    const range = { start: at, end: textEnd };
+    if (log) {
+      if (entry && logHead(decode(bytes, range)) === null) entry.lines.push({ el: line, range });
+      else {
+        closeEntry();
+        entry = { lines: [{ el: line, range }] };
+      }
+      at = next;
+      if (at >= base.end) break;
+      continue;
+    }
+    const unit = mk({ el: line, label: 'line', range });
     if (diff && line.hasAttribute('data-marxy-hunk')) {
       closeHunk(at);
       hunk = { head: line, kids: [unit], start: at };
-    } else if (hunk) hunk.kids.push(unit);
-    else out.push(unit);
+    } else if (hunk && (textEnd === at || ' +-\\'.includes(String.fromCharCode(bytes[at]!)))) hunk.kids.push(unit);
+    else {
+      closeHunk(at);
+      out.push(unit);
+    }
     at = next;
     if (at >= base.end) break;
   }
   closeHunk(at);
+  closeEntry();
   return out;
 }
 
