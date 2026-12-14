@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 16:00 PT. Week of 2026-12-11.
+Updated Dec 13, 16:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -41,7 +41,7 @@ none
 - 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
 - 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
-- 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): PR #992 open (merge state is UNKNOWN, not CLEAN)
+- 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): not started
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): not started
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #992 fix(theme): keep the wheel inside the rail and its panels
 - #997 fix(unsaved): one owner for whether a file has unsaved changes
 - #1003 fix(core): a trailing backslash continues a terminal command only under shell prompts
 - #1005 feat(explorer): the column page replaces the folder page
@@ -155,7 +156,6 @@ none
 - #902 refactor(scheduler): move the remaining timer yield loops onto yieldToMain
 **2026-12-09**
 - #901 feat(kits): Notes, a kit behind its proposal: a rail button with a badge, every note by file, then the tray
-- #897 perf(core): an edit decodes only around itself, not the whole file
 - #900 fix(links): Within this file finds a heading by the id a click lands on
 - #899 refactor(kits): a kit's context, given to pages and kits' panels without the app handle
 
@@ -177,6 +177,6 @@ none
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 74% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
