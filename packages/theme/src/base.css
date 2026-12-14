@@ -406,6 +406,7 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
    this win over any rule that places the column, whatever selector that one uses. */
 #marxy-main .marxy-article[data-marxy-page="lines"] {
   --marxy-room: 0px;
+  --marxy-room-start: 0px;
   --marxy-lead: 0px;
   max-width: none;
   margin-inline: 0;
