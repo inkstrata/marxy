@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 16:30 PT. Week of 2026-12-11.
+Updated Dec 13, 17:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -36,7 +36,7 @@ none
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): not started
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
-- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): PR #991 open (merge state is UNKNOWN, not CLEAN)
+- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): not started
 - 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #991 fix(commands): d and Alt+arrows act on the whole section after a click on a heading
 - #992 fix(theme): keep the wheel inside the rail and its panels
 - #997 fix(unsaved): one owner for whether a file has unsaved changes
 - #1003 fix(core): a trailing backslash continues a terminal command only under shell prompts
@@ -149,7 +150,6 @@ none
 - #909 refactor(scale): bound 42 layout and query loops, batch two reads before writes
 - #907 docs(work): the explorer's column page ruled
 - #906 docs(work): the explorer: fifteen concepts, the owner's rulings and a build plan
-- #898 ci: a nightly red only for a real red, and a hung aesthetics render capped
 - #904 feat(kits): the tray and a file's reply as pages in a tab, the Side from a page, Export's notes feed
 - #905 Owner's Marxy boost, 10-15 Dec: uncapped weekly, 90% 5-hour line
 - #903 chore(scale): mark bounded loop queries, lower recorded counts
@@ -172,7 +172,7 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 10h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
