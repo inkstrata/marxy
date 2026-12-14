@@ -572,6 +572,18 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-apppage-lead { max-width: 640px; margin: 0 0 18px; font: 400 15px / 24px var(--marxy-face-chrome); color: var(--marxy-color-text-secondary); }
 .marxy-apppage-h2 { margin: 34px 0 10px; font: 600 17px / 24px var(--marxy-face-chrome); color: var(--marxy-color-text-strong); }
 
+/* Where Marxy's own pages put their column: where the reader's Column setting (`data-marxy-column` on the root) puts a
+   document's, the same lead on the start side worked out from the box's own room, since these boxes are not the article.
+   A box that takes part says how wide its border box may be (`--marxy-place-width`); the free room is its containing
+   block less that, never below nothing, so a narrow pane stays centred. With no setting the box centres, as it always
+   has. Fixed-size pages (PDF, pictures, slides, fonts, video) do not take part. */
+.marxy-placed { --marxy-place-free: max(0px, 100% - var(--marxy-place-width)); }
+:root[data-marxy-column="offset"] .marxy-placed { margin-inline: min(var(--marxy-place-free) / 2, clamp(2.5em, var(--marxy-place-free) * 0.2, 8em)) auto; }
+:root[data-marxy-column="left"] .marxy-placed { margin-inline: min(var(--marxy-place-free) / 2, 2.5em) auto; }
+:root[data-marxy-column="centred"] .marxy-placed { margin-inline: auto; }
+/* A page of the app's own (viewers/app-pages.ts) in its wide column: 980 px and 32 px of padding a side. */
+.marxy-apppage-wide.marxy-placed { --marxy-place-width: calc(980px + 2 * 32px); }
+
 /* The column page (explorer/page.ts): a head of crumbs and tools over columns that scroll sideways, then a file's facts. */
 .marxy-apppage-page.marxy-apppage-fill { overflow: hidden; }
 .marxy-apppage-column.marxy-apppage-fill { max-width: none; margin: 0; padding: 0; height: 100%; }
@@ -981,7 +993,7 @@ body[data-marxy-dropping]::after {
 /* The changes page's bar above its patch, and the tray's and a reply's pieces. */
 :where(.marxy-changes-bar, .marxy-page-bar, .marxy-pieces) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: default; text-align: inherit; }
 :where(.marxy-page-bar, .marxy-pieces) { font-family: var(--marxy-face-chrome); }
-.marxy-changes-bar { display: flex; flex-wrap: wrap; gap: 8px; max-width: var(--marxy-measure, 680px); margin: 16px auto 0; padding: 0 24px; font-family: var(--marxy-face-chrome); }
+.marxy-changes-bar { --marxy-place-width: calc(var(--marxy-measure, 680px) + 2 * 24px); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 8px; max-width: var(--marxy-place-width); margin: 16px auto 0; padding: 0 24px; font-family: var(--marxy-face-chrome); }
 .marxy-changes-bar[hidden] { display: none; }
 .marxy-page-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
 .marxy-pieces { display: flex; flex-direction: column; gap: 18px; }
