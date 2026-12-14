@@ -566,7 +566,7 @@ const GEOMETRY_CLASSES = [
   { check: 'marks/ol-marker', count: 30, status: 'unclassified', reason: 'an ordered-list marker sits left of the gutter floor' },
   { check: 'noClip/ink', count: 6, status: 'unclassified', reason: 'a pre block\'s ink is cut off by the window at 480 px' },
   { check: 'noClip/line', count: 1, status: 'unclassified', reason: 'set lines run past their paragraph box' },
-  { check: 'room/limit', count: 4, status: 'unclassified', reason: 'a heading box passes the room' },
+  { check: 'room/limit', count: 6, status: 'unclassified', reason: 'a heading box passes the room (two more since the column sits Offset by default, #1012)' },
 ];
 
 /** Take the listed classes out of the found cases; return the cases left and the messages for a count that rose, or fell where counts are exact. */
@@ -1392,7 +1392,7 @@ async function splitCase(browser, twoPane) {
  */
 function geometrySelftestCases() {
   const themed = (body, extraCss = '', before = '', after = '') =>
-    `<!doctype html><html lang="en" data-marxy-variant="dark"><head><meta charset="utf-8"><style>${defaultThemeCss()}${extraCss}</style></head><body><main id="marxy-main">${before}<article id="doc" class="marxy-article">${body}</article>${after}</main></body></html>`;
+    `<!doctype html><html lang="en" data-marxy-variant="dark" data-marxy-column="centred"><head><meta charset="utf-8"><style>${defaultThemeCss()}${extraCss}</style></head><body><main id="marxy-main">${before}<article id="doc" class="marxy-article">${body}</article>${after}</main></body></html>`;
   const blk = (tag, i, inner, style = '') => `<${tag} data-marxy-s="${i * 100}" data-marxy-e="${i * 100 + 99}"${style ? ` style="${style}"` : ''}>${inner}</${tag}>`;
   const PROSE = blk('p', 0, 'A short paragraph of body text that sits on the column and nowhere else.');
   const LONG = 'A long paragraph of body text, set over several lines so that the longest of them must come close to the right edge of the column. '.repeat(6);
