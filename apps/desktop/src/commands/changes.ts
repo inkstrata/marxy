@@ -14,7 +14,7 @@ import { notify } from '../notices/index.ts';
 import { beginNote } from '../notes/margin.ts';
 import { linesOf } from '../notes/anchor.ts';
 import { blockAt, isBlock, type Selection } from '../selection/selection.ts';
-import { lineSpan } from '../selection/cursor.ts';
+import { isSectionHeading, lineSpan } from '../selection/cursor.ts';
 import { pieceOf, pieceRef } from '../tray/markdown.ts';
 import { collect } from '../tray/tray.ts';
 import { verbsOn } from '../selection/verbs-on.ts';
@@ -52,6 +52,17 @@ function headingOf(sel: Selection): Heading | null {
   if (sel.kind === 'section') return sel.heading;
   if (sel.kind === 'node' && sel.node.type === 'heading') return sel.node as Heading;
   return null;
+}
+
+/** The heading whose section a remove or move takes: only a top-level heading stands for one (a nested heading is a part). */
+function sectionHeadingOf(ctx: AppContext): Heading | null {
+  const heading = headingOf(ctx.selection);
+  const doc = ctx.document?.snapshot().ast;
+  if (!heading || !doc) return null;
+  if (ctx.selection.kind === 'section') return heading;
+  // By position: the selection's node need not be the very object of the store's current tree.
+  const top = doc.children.find((c) => c.type === 'heading' && c.src.start === heading.src.start);
+  return top && isSectionHeading(doc, top) ? top : null;
 }
 
 /** Waits until the page shows the store's bytes now, so the cursor can be put on what the change landed. */
@@ -125,7 +136,7 @@ function movePartCommand(dir: -1 | 1): Command {
     // A chord, so the verbs setting is asked here: off, Alt+arrows still only select (selection-nav.ts).
     when: (ctx) => verbsOn() && hasPart(ctx) && changeable(ctx) && moveFromHere(),
     async run(ctx) {
-      const heading = ctx.selection.kind === 'section' ? ctx.selection.heading : null;
+      const heading = sectionHeadingOf(ctx);
       if (heading) return outline(ctx, heading, up ? 'move-up' : 'move-down');
       const run = blocksOf(ctx);
       const snap = ctx.document?.snapshot();
@@ -221,7 +232,8 @@ export function changesCommands(): readonly Command[] {
         const sel = ctx.selection;
         const snap = ctx.document?.snapshot();
         if (!snap) return;
-        if (sel.kind === 'section') return stage(ctx, removeRange(sectionRange(snap.ast, sel.heading)), 'Remove the section', 'Not removed');
+        const heading = sectionHeadingOf(ctx);
+        if (heading) return stage(ctx, removeRange(sectionRange(snap.ast, heading)), 'Remove the section', 'Not removed');
         const run = blocksOf(ctx);
         await stage(ctx, run ? removePart(snap.ast, snap.buffer.bytes, run.first, run.last) : null, 'Remove the part', 'Not removed: this part cannot be taken out on its own');
       },
