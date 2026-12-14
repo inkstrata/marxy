@@ -31,3 +31,11 @@ test('a short file is read whole, and a line past the bound is no peek', async (
   const flat = createMemoryShell({ '/r/flat.bin': new Uint8Array(PEEK_MAX_BYTES + 10).fill(65) });
   assert.equal(await textThroughLine(flat, '/r/flat.bin', 3), null);
 });
+
+test('a peek of a UTF-16 or Latin-1 file shows its text, not NULs or mojibake', async () => {
+  const utf16 = new Uint8Array(Buffer.from('\ufeffalpha\nbeta\ngamma', 'utf16le'));
+  const french = 'Le caf\u00e9 de la gar\u00e7on est ouvert \u00e0 l ete pr\u00e8s de l h\u00f4tel.\nok';
+  const shell = createMemoryShell({ '/r/w.txt': utf16, '/r/l.txt': new Uint8Array(Buffer.from(french, 'latin1')) });
+  assert.equal(await textThroughLine(shell, '/r/w.txt', 3), 'alpha\nbeta\ngamma');
+  assert.equal(await textThroughLine(shell, '/r/l.txt', 3), french);
+});

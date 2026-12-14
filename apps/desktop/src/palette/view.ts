@@ -4,6 +4,7 @@
 // scopes give rows of their own (`line/scopes-rows.ts`), and Tab keeps a result in the left panel that owns it.
 
 import { closeVerbMenu } from '../selection/verb-menu.ts';
+import { textOfHead } from '../document/encoding.ts';
 import { isSecretName } from '@marxy/core/src/kind/registry.ts';
 import { detectKind, fileTypeFor, type IndexEntry, type IndexHit } from '@marxy/core';
 import { invisibleHexLabel, invisibleSegments } from '@marxy/core/src/render/index.ts';
@@ -1487,7 +1488,8 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
       return { type: 'file', title: entry.title, chips: [], notice: `Could not read this file: ${err instanceof Error ? err.message : String(err)}` };
     }
     if (heading !== undefined) return sectionPreview(entry, heading, head);
-    return filePreview(entry, head);
+    // Section previews cut by the index's byte offsets, which are the file's own; only a whole-file preview reads the text.
+    return head === null ? filePreview(entry, null) : filePreview(entry, textOfHead(entry.path, head, head.length < entry.size), head.length < entry.size);
   };
   const loadCommand = async (cmd: Command): Promise<PreviewData> => {
     const { copyId } = selectionChords();

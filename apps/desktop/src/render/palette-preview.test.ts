@@ -263,3 +263,10 @@ test('an answer that arrives after the highlight moved on is dropped', async () 
     mock.timers.reset();
   }
 });
+
+test('a file preview of text that was decoded is not called partial for its length', () => {
+  const text = 'one two three';
+  const e = entry('/r/w.md', text, { size: 2 + text.length * 2 });
+  const p = filePreview(e, enc.encode(text), false);
+  assert.ok(p.chips.some((c) => c === '3 words'), JSON.stringify(p.chips));
+});

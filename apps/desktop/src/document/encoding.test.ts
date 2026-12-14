@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMemoryShell, type MemoryShell } from '../shell/memory.ts';
-import { chooseEncoding, clearEncodingChoices, encodedIo, encodingChoiceOf, encodingChoicesNow, forgetEncoding, bytesOnDisk, heldEncoding, restoreEncodingChoices, textForStore, textOfClosedBytes, textOfPath } from './encoding.ts';
+import { chooseEncoding, clearEncodingChoices, encodedIo, encodingChoiceOf, encodingChoicesNow, forgetEncoding, bytesOnDisk, heldEncoding, restoreEncodingChoices, textForStore, textOfClosedBytes, textOfHead, textOfPath } from './encoding.ts';
 import { openDocumentStore, type DocumentStore } from './store.ts';
 import { restoreCopy } from '../versions/restore.ts';
 import { documentCommands } from '../commands/document.ts';
@@ -364,4 +364,14 @@ test('an open file is its store text; its bytes on disk are the file as last rea
   store.close();
   forgetEncoding('/r/l.txt');
   clearEncodingChoices();
+});
+
+test('textOfHead decodes a head that is not UTF-8 without the shell, and leaves UTF-8 and binary alone', () => {
+  clearEncodingChoices();
+  const text = (b: Uint8Array): string => new TextDecoder().decode(b);
+  assert.equal(text(textOfHead('/r/a.md', utf16('# Title\nbody'), false)), '# Title\nbody');
+  const utf8 = new TextEncoder().encode('# plain é');
+  assert.equal(textOfHead('/r/b.md', utf8, true), utf8);
+  const binary = new Uint8Array([0x89, 0x50, 0x00, 0x01, 0x02]);
+  assert.equal(textOfHead('/r/c.bin', binary, false), binary);
 });

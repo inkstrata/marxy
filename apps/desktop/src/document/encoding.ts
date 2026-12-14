@@ -3,7 +3,7 @@
 // memory shell's port in the browser dev loop): the store holds the text as UTF-8, and what is held here takes a place
 // in it back to the file's bytes (`fileOffset`) and the text back to the file's encoding on a save (`encodedIo`).
 import { bufferOffsetOf, fileOffsetOf, type DecodedText, type EncodingFound, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
-import { bomOf, firstNotUtf8Offset } from '@marxy/core/src/encoding/decode.ts';
+import { bomOf, decodeBytes, firstNotUtf8Offset, headEncoding } from '@marxy/core/src/encoding/decode.ts';
 import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import type { AppShell } from '../app.ts';
@@ -386,6 +386,25 @@ export async function textOfPath(
 ): Promise<Uint8Array> {
   if (open) return open;
   return textOfClosedBytes(shell, path, await (shell.peekFile ?? shell.readFile).call(shell, path));
+}
+
+/**
+ * The text of the first bytes `head` of `path`, as the reader would see them: UTF-8 stays as it is, anything else (a
+ * byte-order mark that is not UTF-8's, bytes that are not UTF-8, or the encoding the reader chose) is decoded here, without
+ * the shell, so a list of files can preview each. `cut` says `head` stops before the file's end. Bytes that are not text are
+ * given back as they are.
+ */
+export function textOfHead(path: string, head: Uint8Array, cut: boolean): Uint8Array {
+  const chosen = encodingChoiceOf(path);
+  if (chosen === null) {
+    const how = headEncoding(head, cut);
+    if (how === null || how === 'utf-8' || how === 'utf-8-bom') return head;
+  }
+  try {
+    return decodeBytes(head, chosen).text;
+  } catch {
+    return head;
+  }
 }
 
 /** `path`'s bytes on disk as an open store last read or wrote them (`heldEncoding(path).raw`), else `fallback` (what the store or the disk gave). */

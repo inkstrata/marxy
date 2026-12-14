@@ -1,6 +1,7 @@
 // What a link peek reads: the file up to a few lines past the one it cites, never the whole file. The head first, then
 // windows of it until those lines are in, or a bound is reached.
 import type { AppShell } from '../app-types.ts';
+import { pageText, textOfHead } from '../document/encoding.ts';
 
 const HEAD_BYTES = 256 * 1024;
 /** readRange's own bound on Tauri (file_scheme.rs answers at most 4 MB). */
@@ -20,6 +21,7 @@ export async function textThroughLine(shell: Pick<AppShell, 'readHead' | 'readRa
   let cr = 0;
   let chunk = await shell.readHead(path, HEAD_BYTES);
   let asked = HEAD_BYTES;
+  let ended = false;
   for (;;) {
     parts.push(chunk);
     read += chunk.length;
@@ -27,7 +29,8 @@ export async function textThroughLine(shell: Pick<AppShell, 'readHead' | 'readRa
       if (b === 10) lf++;
       else if (b === 13) cr++;
     }
-    if (Math.max(lf, cr) >= through || chunk.length < asked) break;
+    ended = chunk.length < asked;
+    if (Math.max(lf, cr) >= through || ended) break;
     if (read >= PEEK_MAX_BYTES) return null;
     asked = Math.min(STEP_BYTES, PEEK_MAX_BYTES - read);
     try {
@@ -45,5 +48,5 @@ export async function textThroughLine(shell: Pick<AppShell, 'readHead' | 'readRa
     all.set(p, at);
     at += p.length;
   }
-  return new TextDecoder().decode(all);
+  return pageText(textOfHead(path, all, !ended));
 }
