@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 23:00 PT. Week of 2026-12-11.
+Updated Dec 13, 23:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #1010 refactor(theme): give the start side of the column its own room for hangs
 - #1011 feat(page): Marxy's own pages follow the Column setting
 - #1009 feat(page): code and log pages fill the pane from the gutter in Read
 - #1008 docs(work): where the column sits, a design for the left margin
@@ -155,7 +156,6 @@ none
 - #909 refactor(scale): bound 42 layout and query loops, batch two reads before writes
 - #907 docs(work): the explorer's column page ruled
 - #906 docs(work): the explorer: fifteen concepts, the owner's rulings and a build plan
-- #904 feat(kits): the tray and a file's reply as pages in a tab, the Side from a page, Export's notes feed
 - #905 Owner's Marxy boost, 10-15 Dec: uncapped weekly, 90% 5-hour line
 
 ## Waiting for you
@@ -169,7 +169,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 14m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 17h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
