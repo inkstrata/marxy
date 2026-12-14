@@ -20,7 +20,7 @@ import {
   commandPreview,
   createPreviewFollower,
   drawPreview,
-  filePreview,
+  filePreviewOfBytes,
   previewReadBytes,
   sizeLabel,
   sectionPreview,
@@ -1487,7 +1487,8 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
       return { type: 'file', title: entry.title, chips: [], notice: `Could not read this file: ${err instanceof Error ? err.message : String(err)}` };
     }
     if (heading !== undefined) return sectionPreview(entry, heading, head);
-    return filePreview(entry, head);
+    // Section previews cut by the index's byte offsets, which are the file's own; only a whole-file preview reads the text.
+    return filePreviewOfBytes(entry, head);
   };
   const loadCommand = async (cmd: Command): Promise<PreviewData> => {
     const { copyId } = selectionChords();

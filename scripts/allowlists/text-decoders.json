@@ -20,7 +20,6 @@
     "apps/desktop/src/left/panels/outline.ts": 1,
     "apps/desktop/src/left/panels/search.ts": 1,
     "apps/desktop/src/left/panels/transforms.ts": 1,
-    "apps/desktop/src/left/peek-read.ts": 1,
     "apps/desktop/src/left/search-model.ts": 1,
     "apps/desktop/src/left/transforms-model.ts": 1,
     "apps/desktop/src/line/scopes-rows.ts": 2,
