@@ -53,13 +53,20 @@ test('a Shift_JIS peek whose read ends inside a character is still Japanese, not
   }
 });
 
-test('a peek of a big file that is not UTF-8 decodes a bounded part of it', async () => {
-  const unit = Buffer.from('\ufeffline\n', 'utf16le').subarray(2);
-  const big = new Uint8Array(2 + unit.length * 3_000_000);
-  big.set([0xff, 0xfe]);
-  for (let i = 0; i < 3_000_000; i++) big.set(unit, 2 + i * unit.length);
+test('a Latin-1 file that is ASCII for its first 64 KB still shows its accents', async () => {
+  const ascii = 'plain english line\n'.repeat(5_000);
+  const french = 'caf\u00e9 gar\u00e7on h\u00f4tel\n'.repeat(2);
+  const shell = createMemoryShell({ '/r/l.txt': new Uint8Array(Buffer.from(ascii + french, 'latin1')) });
+  const text = await textThroughLine(shell, '/r/l.txt', 5_003);
+  assert.ok(text !== null && text.split('\n')[5_000] === 'caf\u00e9 gar\u00e7on h\u00f4tel', text?.split('\n')[5_000]);
+});
+
+test('past the decode bound a file that is not UTF-8 is too far for a peek, never another line under the number', async () => {
+  const lines = Array.from({ length: 600_000 }, (_, i) => `L${i + 1}`);
+  const big = new Uint8Array(Buffer.from('\ufeff' + lines.join('\n'), 'utf16le'));
+  assert.ok(big.length > 4 * 1024 * 1024);
   const shell = createMemoryShell({ '/r/big16.txt': big });
-  const text = await textThroughLine(shell, '/r/big16.txt', 2_900_000);
-  assert.ok(text !== null && text.startsWith('line\n'));
-  assert.ok(text.length < big.length / 2, 'only a bounded part was decoded');
+  assert.equal(await textThroughLine(shell, '/r/big16.txt', 500_000), null);
+  const near = await textThroughLine(shell, '/r/big16.txt', 40);
+  assert.ok(near !== null && near.split('\n')[39] === 'L40');
 });

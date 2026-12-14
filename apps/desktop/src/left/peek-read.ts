@@ -4,8 +4,7 @@ import type { AppShell } from '../app-types.ts';
 import { pageText, textOfHead } from '../document/encoding.ts';
 
 const HEAD_BYTES = 256 * 1024;
-/** What decides whether the text is UTF-8, and the most of a file that is not that a peek decodes (the decode is not linear-cheap). */
-const DETECT_BYTES = 64 * 1024;
+/** The most of a file that is not UTF-8 a peek decodes (the decode is not cheap); a line past it is too far in. */
 const DECODE_BYTES = 4 * 1024 * 1024;
 /** readRange's own bound on Tauri (file_scheme.rs answers at most 4 MB). */
 const STEP_BYTES = 4 * 1024 * 1024;
@@ -51,9 +50,14 @@ export async function textThroughLine(shell: Pick<AppShell, 'readHead' | 'readRa
     all.set(p, at);
     at += p.length;
   }
-  // The kind of text is found on the head; only text that is not UTF-8 goes through the slower decode, and only this far.
-  const probe = all.subarray(0, DETECT_BYTES);
-  if (textOfHead(path, probe, probe.length < all.length || !ended) === probe) return pageText(all);
+  // The kind of text is found on what was read, to the bound the decode keeps: UTF-8 stays as it is, anything else is decoded.
   const bounded = all.length > DECODE_BYTES ? all.subarray(0, DECODE_BYTES) : all;
-  return pageText(textOfHead(path, bounded, bounded.length < all.length || !ended));
+  const cut = bounded.length < all.length || !ended;
+  const decoded = textOfHead(path, bounded, cut);
+  if (decoded === bounded) return pageText(all);
+  const text = pageText(decoded);
+  if (bounded === all) return text;
+  // Past the bound only the start of the file is decoded; a peek that needs a line beyond it is too far in, never another line
+  // shown under its number. The last decoded line may be cut, so it does not count.
+  return text.split(/\r\n|\n|\r/).length > through ? text : null;
 }
