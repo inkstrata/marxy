@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 14, 00:00 PT. Week of 2026-12-11.
+Updated Dec 14, 00:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -53,6 +53,8 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
+**2026-12-14**
+- #1012 feat(page): the column sits Offset, with a Column setting
 **2026-12-13**
 - #1010 refactor(theme): give the start side of the column its own room for hangs
 - #1011 feat(page): Marxy's own pages follow the Column setting
@@ -156,7 +158,6 @@ none
 - #909 refactor(scale): bound 42 layout and query loops, batch two reads before writes
 - #907 docs(work): the explorer's column page ruled
 - #906 docs(work): the explorer: fifteen concepts, the owner's rulings and a build plan
-- #905 Owner's Marxy boost, 10-15 Dec: uncapped weekly, 90% 5-hour line
 
 ## Waiting for you
 - PR #1001 fix(render): a raw HTML block is a part of the page: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
@@ -169,7 +170,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 30m ago
+- main CI: in_progress, 25m ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 18h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
