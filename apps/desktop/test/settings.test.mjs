@@ -124,9 +124,9 @@ test('Mod+, opens Settings in the drawer beside the page (a hosted branch, `[dat
     assert.equal(state.inert, false);
     assert.deepEqual(state.groups, ['General', 'Appearance', 'Reading', 'Source', 'Content types', 'Accessibility', 'Privacy', 'Proposals', 'Advanced']);
     assert.equal(state.region, 'Settings');
-    // Each category shows only keys that exist: the Reading ones are the four of config.toml.
+    // Each category shows only keys that exist: the Reading ones are the five of config.toml.
     await category(page, 'reading');
-    assert.deepEqual(await rowKeys(page), ['size', 'measure', 'typeset', 'verbs']);
+    assert.deepEqual(await rowKeys(page), ['size', 'measure', 'column', 'typeset', 'verbs']);
     // The chord is the branch's own press: again goes back to the panel, and a third press draws it once.
     await page.keyboard.press('ControlOrMeta+Comma');
     await page.waitForFunction(() => document.querySelector('[data-marxy-settings]') === null && document.querySelector('.marxy-drawer')?.dataset.marxyLeft === 'places');

@@ -10,11 +10,16 @@ import { openPage, renderMarkdown } from './page.mjs';
 
 const css = readFileSync(new URL('../src/base.css', import.meta.url), 'utf8');
 
-test('--marxy-room uses container units, not viewport units', () => {
+test('the room beside the column uses container units, not viewport units', () => {
+  const free = css.match(/--marxy-free:\s*([^;]+);/);
+  assert.ok(free, '--marxy-free is declared');
+  assert.match(free[1], /100cqi/);
+  assert.doesNotMatch(free[1], /100vw/);
+  // Both rooms are what is free, split by the lead: nothing measures the window again.
   const room = css.match(/--marxy-room:\s*([^;]+);/);
   assert.ok(room, '--marxy-room is declared');
-  assert.match(room[1], /100cqi/);
-  assert.doesNotMatch(room[1], /100vw/);
+  assert.match(room[1], /var\(--marxy-free\)\s*-\s*var\(--marxy-lead\)/);
+  assert.match(css, /--marxy-room-start:\s*var\(--marxy-lead\);/);
 });
 
 test('#marxy-main is an inline-size container', () => {
@@ -29,12 +34,15 @@ test('the viewport gutter step is kept and a narrow container overrides it', () 
 });
 
 // Each side of the column has its own room: wide blocks run into the end side's (--marxy-room), a
-// hang reaches only into the start side's (--marxy-room-start). While the column is centred the two
-// are the same length.
+// hang reaches only into the start side's (--marxy-room-start). The start side's is the lead and the
+// end side's the rest, so while the column is centred (the lead half of what is free) the two are the same length.
 test('the start side has its own room, equal to the end side while the column is centred', () => {
   const value = (name) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
-  assert.ok(value('--marxy-room-start'), '--marxy-room-start is declared');
-  assert.equal(value('--marxy-room-start'), value('--marxy-room'));
+  assert.equal(value('--marxy-room-start'), 'var(--marxy-lead)');
+  assert.equal(value('--marxy-room'), 'max(0px, var(--marxy-free) - var(--marxy-lead))');
+  assert.equal(value('--marxy-lead'), 'var(--marxy-place-lead)');
+  assert.equal(value('--marxy-place-free'), 'var(--marxy-free)');
+  assert.match(css, /:root\[data-marxy-column="centred"\]\) :is\(\.marxy-article, \.marxy-placed\) \{ --marxy-place-lead: calc\(var\(--marxy-place-free\) \/ 2\); \}/);
   // A hang into the start margin (lists, footnotes, verse) never measures itself against the end side.
   const hangs = css.match(/padding-inline-start:[^;]*--marxy-room[^;]*;/g) ?? [];
   assert.ok(hangs.length >= 3, 'the list, footnote and verse hangs are bounded by a room');

@@ -150,6 +150,27 @@ export function sizeProperties(sizePx: number): Record<string, string> {
 export const CONTRAST_ATTRIBUTE = 'data-marxy-contrast';
 export const TRANSPARENCY_ATTRIBUTE = 'data-marxy-transparency';
 
+/** The root attribute that says where the column sits (`base.css` places it from this); always set, so the page never guesses. */
+export const COLUMN_ATTRIBUTE = 'data-marxy-column';
+
+const columnListeners = new Set<() => void>();
+
+/**
+ * Called after the column moves to another place. Nothing resizes when it does (the column keeps its width and the pane its
+ * own), so what is placed beside the column by measuring it (margin notes, notes set in the margin) listens here.
+ */
+export function onColumnPlaced(cb: () => void): () => void {
+  columnListeners.add(cb);
+  return () => columnListeners.delete(cb);
+}
+
+/** Where the column sits, from config.toml's `column`. It moves the column's box only: no line is set again. */
+export function applyColumn(root: HTMLElement, place: Config['column']): void {
+  if (root.getAttribute(COLUMN_ATTRIBUTE) === place) return;
+  root.setAttribute(COLUMN_ATTRIBUTE, place);
+  for (const cb of [...columnListeners]) cb();
+}
+
 let stopContrast: (() => void) | null = null;
 
 /**
@@ -272,7 +293,7 @@ let writes: Promise<void> = Promise.resolve();
  */
 export const READER_KEYS = [
   'variant', 'size', 'line_numbers', 'show_whitespace', 'column_guide', 'chrome_size', 'theme', 'contrast', 'reduce_transparency',
-  'measure', 'typeset', 'external_editor', 'copy_format', 'versions', 'verbs', 'review_changes', 'proposals', 'version_copies', 'rail',
+  'measure', 'column', 'typeset', 'external_editor', 'copy_format', 'versions', 'verbs', 'review_changes', 'proposals', 'version_copies', 'rail',
 ] as const;
 export type ReaderKey = (typeof READER_KEYS)[number];
 

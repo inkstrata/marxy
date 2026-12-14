@@ -188,7 +188,8 @@ test('task lists: the checkbox is centred on its first line box, including under
 });
 
 test('tables: a wrapped cell uses the code line box and one grid unit of vertical padding', async () => {
-  const page = await openPage(browser, renderCorpus('03-ai-plan.md'));
+  // Centred, so the table's room is the half that makes a cell wrap at this width.
+  const page = await openPage(browser, renderCorpus('03-ai-plan.md'), { column: 'centred' });
   const measured = await page.evaluate(() => {
     const article = document.getElementById('doc');
     const unit = parseFloat(getComputedStyle(article).lineHeight) / 2;

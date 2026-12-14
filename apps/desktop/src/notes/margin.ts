@@ -5,6 +5,7 @@
 import type { AppHandle } from '../app-types.ts';
 import type { Pane } from '../pane/index.ts';
 import { lineSpan } from '../selection/cursor.ts';
+import { onColumnPlaced } from '../theme/reader-config.ts';
 import { keepNote, openNote, sameSpot, type Note } from './anchor.ts';
 import { flushNotes, notesFor, onNotes, setNotes } from './store.ts';
 
@@ -258,10 +259,15 @@ export function installMarginNotes(handle: AppHandle): () => void {
     if (editing?.path === path) editing.note = standing(editing);
     for (const p of handle.panes().panes) if (p.content.store()?.snapshot().path === path) schedule(p);
   });
+  // The column moved within its pane (the Column setting): the room at its right changed, and nothing resized.
+  const offColumn = onColumnPlaced(() => {
+    for (const p of handle.panes().panes) schedule(p);
+  });
   watch();
   return () => {
     offPanes();
     offNotes();
+    offColumn();
     resized.disconnect();
     for (const mo of watched.values()) mo.disconnect();
     watched.clear();

@@ -297,11 +297,13 @@
   margin-bottom: calc(var(--marxy-root-line-box) / 2);
 }
 /* Wide enough, the label hangs left of the turn, on the turn's first line: the article takes the label's column as
-   padding on both sides, so the column stays centred and keeps its 66 characters and its own left edge; the label may run 8 px into the gutter; its line box is taken back off
+   padding on both sides, so the column sits where the Column setting puts it and keeps its 66 characters and its own left edge; the label may run 8 px into the gutter; its line box is taken back off
    the block below it, which then begins at the label's top. Narrower, the label stands above its turn. */
 @container (min-width: 42em) {
   [data-marxy-kind="transcript"] .marxy-article {
-    padding-inline: calc(var(--marxy-gutter) + 10 * var(--marxy-avg-char) * var(--marxy-size-body));
+    /* Named, so the room beside the column (base.css, --marxy-free) leaves the labels out of it. */
+    --marxy-label-col: calc(10 * var(--marxy-avg-char) * var(--marxy-size-body));
+    padding-inline: calc(var(--marxy-gutter) + var(--marxy-label-col));
   }
   [data-marxy-kind="transcript"] [data-marxy-speaker] {
     margin-inline-start: calc(-10 * var(--marxy-avg-char) * var(--marxy-size-body) - 8px);

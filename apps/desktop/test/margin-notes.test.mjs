@@ -76,7 +76,8 @@ test('Metadata’s Footnotes row says where the notes are as a resize moves them
 });
 
 test('a note opened under its line and then moved into the margin leaves its number no longer marked open', async () => {
-  await withFrame({ files: { '/docs/notes.md': page }, open: ['/docs/notes.md'], viewport: { width: 1000, height: 1000 } }, async (p) => {
+  // Centred, so a 1000 px window leaves no room for the notes at the column's right (Offset already would).
+  await withFrame({ files: { '/docs/notes.md': page }, open: ['/docs/notes.md'], config: 'column = "centred"\n', viewport: { width: 1000, height: 1000 } }, async (p) => {
     await p.waitForFunction(() => document.querySelector('.marxy-article sup.marxy-footnote-ref'));
     await p.click('sup.marxy-footnote-ref a');
     await p.waitForSelector('.marxy-note-here');

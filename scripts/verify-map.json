@@ -44,7 +44,7 @@
     "apps/desktop/src/startup": ["formula-tab-stop.test.mjs","source-mode-shell.test.mjs","lazy-chunks.test.mjs","release-csp.test.mjs"],
     "apps/desktop/src/studio": ["compare.test.mjs","studio-code-adapts-file.test.mjs","studio-compare-sheet-fit.test.mjs","studio-themes.test.mjs","studio-tone-type-page.test.mjs"],
     "apps/desktop/src/testing": [],
-    "apps/desktop/src/theme": ["bundled-themes.test.mjs","config-writers.test.mjs","contrast.test.mjs","kind-profiles.test.mjs","lang-scope.test.mjs","offset.test.mjs","reader-config.test.mjs","theme-config-paths.test.mjs","typeset-defaults.test.mjs","typeset-off.test.mjs","user-theme.test.mjs"],
+    "apps/desktop/src/theme": ["bundled-themes.test.mjs","config-writers.test.mjs","contrast.test.mjs","kind-profiles.test.mjs","lang-scope.test.mjs","offset.test.mjs","reader-config.test.mjs","theme-config-paths.test.mjs","typeset-defaults.test.mjs","typeset-off.test.mjs","user-theme.test.mjs","column-place.test.mjs"],
     "apps/desktop/src/transform": ["transform-clipboard.test.mjs","transform-sheet.test.mjs"],
     "apps/desktop/src/tray": ["page-states.test.mjs","notes-kit.test.mjs","tray-typing.test.mjs"],
     "apps/desktop/src/trust": ["save-trust.test.mjs","tauri-stale-write.test.mjs","trust-controller.test.mjs","trust.test.mjs"],
@@ -55,7 +55,7 @@
     "fixtures": [],
     "packages/core": ["images.test.mjs","operations-copy.test.mjs","operations-edit.test.mjs","paste-and-tidy-flow.test.mjs","plain-text-lines.test.mjs","post-passes.test.mjs","progressive.test.mjs","selection.test.mjs","undo-endings.test.mjs","import-cycles.test.mjs","reach-inputs.test.mjs"],
     "packages/shell-api": ["shell-boundary.test.mjs"],
-    "packages/theme": ["leave-source-layout.test.mjs","own-pages-column.test.mjs","bundled-themes.test.mjs","chrome-surfaces.test.mjs","look.test.mjs","reader-config.test.mjs","studio-themes.test.mjs","user-theme.test.mjs","variant-render.test.mjs","import-cycles.test.mjs","release-csp.test.mjs"],
+    "packages/theme": ["leave-source-layout.test.mjs","own-pages-column.test.mjs","column-place.test.mjs","bundled-themes.test.mjs","chrome-surfaces.test.mjs","look.test.mjs","reader-config.test.mjs","studio-themes.test.mjs","user-theme.test.mjs","variant-render.test.mjs","import-cycles.test.mjs","release-csp.test.mjs"],
     "packages/typeset": ["post-passes.test.mjs","typeset-defaults.test.mjs","typeset-idle.test.mjs","typeset-off.test.mjs","import-cycles.test.mjs"],
     "scripts": []
   }

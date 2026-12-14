@@ -4,6 +4,7 @@
 // the reader to the end of the page and back. Either is the page's own copy of the note: it holds no bytes of its own, and
 // the page set again (a reload, a relayout) drops it.
 import type { AppHandle } from '../app-types.ts';
+import { onColumnPlaced } from '../theme/reader-config.ts';
 import { onProposals, proposalOn } from './state.ts';
 import { appendAll } from '@marxy/core/src/util/spread.ts';
 
@@ -262,13 +263,17 @@ export function installNotesInPlace(handle: AppHandle): () => void {
   const queued = new Set<HTMLElement>();
   const sections = new WeakMap<Element, HTMLElement>();
   let frame = 0;
+  const flush = (): void => {
+    frame = 0;
+    for (const article of queued) if (article.isConnected) relayOut(article);
+    queued.clear();
+  };
+  const queue = (article: HTMLElement): void => {
+    queued.add(article);
+    frame ||= requestAnimationFrame(flush);
+  };
   const resized = new ResizeObserver((entries) => {
-    for (const entry of entries) queued.add(sections.get(entry.target) ?? (entry.target as HTMLElement));
-    frame ||= requestAnimationFrame(() => {
-      frame = 0;
-      for (const article of queued) if (article.isConnected) relayOut(article);
-      queued.clear();
-    });
+    for (const entry of entries) queue(sections.get(entry.target) ?? (entry.target as HTMLElement));
   });
   const articles = (): HTMLElement[] => handle.panes().panes.map((pane) => pane.view.host.article);
   // A drawer or the panel docking narrows the pane and moves the column without resizing it: the pane is watched too.
@@ -292,6 +297,10 @@ export function installNotesInPlace(handle: AppHandle): () => void {
   const offProposals = onProposals((now, before) => {
     if (now.notes_in_place !== before.notes_in_place) for (const article of articles()) placeMarginNotes(article);
   });
+  // The column moved within its pane (the Column setting): the margin after it is wider or narrower, and nothing resized.
+  const offColumn = onColumnPlaced(() => {
+    for (const article of articles()) queue(article);
+  });
   document.addEventListener('click', onClick, { capture: true });
   return () => {
     gone = true;
@@ -299,5 +308,6 @@ export function installNotesInPlace(handle: AppHandle): () => void {
     resized.disconnect();
     cancelAnimationFrame(frame);
     offProposals();
+    offColumn();
   };
 }

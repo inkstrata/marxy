@@ -24,7 +24,7 @@ export interface Category {
 export const CATEGORIES: readonly Category[] = [
   { id: 'general', title: 'General', blurb: 'How Marxy hands things to the rest of your Mac' },
   { id: 'appearance', title: 'Appearance', blurb: 'The theme, the variant and the size of the chrome' },
-  { id: 'reading', title: 'Reading', blurb: 'The text size, the measure and the line breaker' },
+  { id: 'reading', title: 'Reading', blurb: 'The text size, the measure, where the column sits and the line breaker' },
   { id: 'source', title: 'Source', blurb: 'What the Source editor draws' },
   { id: 'types', title: 'Content types', blurb: 'How folders are read and which tools a kind shows' },
   { id: 'collections', title: 'Collections', blurb: 'The folders Marxy searches' },
@@ -224,6 +224,25 @@ export const SETTINGS: readonly SettingRow[] = [
     coupling: {
       disabledWhen: { key: 'typeset', value: false, reason: 'Needs Typeset. With Typeset off, Marxy leaves each line to the browser and sets no measure.' },
     },
+    resettable: true,
+  },
+  {
+    key: 'column',
+    category: 'reading',
+    label: 'Column',
+    description: 'Where the text sits in a pane wider than it. Offset leaves a margin before the text that grows with the room, from 2.5 to 8 em, and gives the rest to margin notes and wide tables and code after it; Left keeps 2.5 em before the text; Centred puts it in the middle. A narrow pane centres it whichever you choose.',
+    words: ['margin', 'left', 'centre', 'center', 'centred', 'centered', 'offset', 'align', 'position', 'page', 'layout', 'width'],
+    control: {
+      kind: 'choice',
+      options: [
+        { value: 'offset', label: 'Offset', unset: true },
+        { value: 'left', label: 'Left' },
+        { value: 'centred', label: 'Centred' },
+      ],
+    },
+    default: 'offset',
+    defaultLabel: 'Offset',
+    read: (c) => c.column,
     resettable: true,
   },
   {

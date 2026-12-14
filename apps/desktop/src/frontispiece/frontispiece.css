@@ -77,8 +77,11 @@
   max-width: 100%;
   margin-inline: auto;
 }
+/* Two columns side by side are wider than the one the Column setting places: the pair stays centred. */
 .marxy-article:has(> .marxy-frontispiece .marxy-frontispiece-parallel) {
+  --marxy-lead: calc(var(--marxy-free) / 2);
   max-width: calc(var(--marxy-column) * 2 + var(--lb) * 2);
+  margin-inline: auto;
 }
 .marxy-frontispiece-parallel {
   display: grid;
