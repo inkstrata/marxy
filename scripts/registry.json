@@ -322,6 +322,7 @@
     "--marxy-place-width",
     "--marxy-quote-edge",
     "--marxy-room",
+    "--marxy-room-start",
     "--marxy-scroll-thumb",
     "--marxy-scroll-thumb-held",
     "--marxy-scroll-thumb-hover",
