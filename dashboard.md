@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 15:30 PT. Week of 2026-12-11.
+Updated Dec 13, 16:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -26,7 +26,7 @@ none
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
-- 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): PR #997 open (merge state is UNKNOWN, not CLEAN)
+- 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...)
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-13**
+- #997 fix(unsaved): one owner for whether a file has unsaved changes
 - #1003 fix(core): a trailing backslash continues a terminal command only under shell prompts
 - #1005 feat(explorer): the column page replaces the folder page
 - #1002 fix(viewer): short photo exposures that are not 1/n read as seconds
@@ -157,7 +158,6 @@ none
 - #897 perf(core): an edit decodes only around itself, not the whole file
 - #900 fix(links): Within this file finds a heading by the id a click lands on
 - #899 refactor(kits): a kit's context, given to pages and kits' panels without the app handle
-- #896 feat(pages): a marxy: address opens a page of the app's own, the hue test first
 
 ## Waiting for you
 - PR #1001 fix(render): a raw HTML block is a part of the page: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
@@ -172,11 +172,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 9h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 10h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 38m ago
+- last usage reading: 1h ago
 - automation this week: 74% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
