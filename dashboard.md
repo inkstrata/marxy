@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Dec 14, 00:30 PT. Week of 2026-12-11.
+Updated Dec 14, 00:46 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
+- night: night-20261214-0030: queue 14 unstarted, ready rows 6+, hunt yield n/a, stopped: queue worked within a light run (3 builders, owner at mach... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-night.md))
 - day: day-20261213-0849: queue 8 unstarted, ready rows several, hunt yield n/a, stopped: queue pieces blocked on open pull requests (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-day.md))
 - now: now-20261213-1917: queue 16 unstarted, ready rows 6, hunt yield 0 (none run), stopped: owner-light run closed after one build round (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (10d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
@@ -28,12 +28,12 @@ none
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
-- 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...)
+- 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (ci has not passed; waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index...)
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
 - 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
-- 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): not started
+- 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): PR #1014 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
@@ -42,7 +42,7 @@ none
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
 - 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
-- 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): not started
+- 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): PR #1013 open (waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....)
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): not started
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
@@ -160,6 +160,7 @@ none
 - #906 docs(work): the explorer: fifteen concepts, the owner's rulings and a build plan
 
 ## Waiting for you
+- PR #1013 docs(auto): browser-nightly 240 minutes; triage reads red-f...: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
 - PR #1001 fix(render): a raw HTML block is a part of the page: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - PR #993 fix(export): keep heading ids, the list of notes and the co...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
@@ -170,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 25m ago
+- main CI: in_progress, 41m ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 18h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 19h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 5h ago
+- last usage reading: 15m ago
 - automation this week: 74% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
