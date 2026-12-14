@@ -86,7 +86,7 @@ function drawBar(handle: AppHandle): void {
   // The same buttons are kept while they say the same: a press is never lost to a redraw.
   const says = `${dirty} ${source.snapshot().canUndo}`;
   if (barSays.get(bar) === says && bar.parentElement === pane.host && bar.nextElementSibling === pane.article) return;
-  bar.className = 'marxy-changes-bar';
+  bar.className = 'marxy-changes-bar marxy-placed';
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Changes');
   const parts: HTMLElement[] = [];

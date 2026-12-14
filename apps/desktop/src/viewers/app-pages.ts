@@ -2,7 +2,8 @@
 // has a tab, Back, a place beside and the pane's keys as any file has. A page has no bytes: nothing is read or saved,
 // and what it shows is gone when its tab closes. The pages are the hue test, the tray and a file's reply.
 // A page is given its column and the kit context (kits/context.ts), and nothing else: it reaches the app only through
-// what that context offers, never through the app handle. The column page fills its pane (`FILLS`); the others sit in a centred column.
+// what that context offers, never through the app handle. The column page fills its pane (`FILLS`); the others sit in a column placed
+// where the reader's Column setting puts a document's (`.marxy-placed`, frame.css).
 import { appPageName, appPageSubject } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
 import type { KitContext } from '../kits/context.ts';
@@ -51,7 +52,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
         const fills = FILLS.has(appPageName(path));
         page = el('div', fills ? 'marxy-apppage-page marxy-apppage-fill' : 'marxy-apppage-page');
         page.setAttribute('data-marxy-app-page', appPageName(path));
-        const column = el('div', fills ? 'marxy-apppage-column marxy-apppage-fill' : 'marxy-apppage-column marxy-apppage-wide');
+        const column = el('div', fills ? 'marxy-apppage-column marxy-apppage-fill' : 'marxy-apppage-column marxy-apppage-wide marxy-placed');
         page.append(column);
         void made(column, kit, appPageSubject(path))
           .then((off) => {
