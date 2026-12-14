@@ -346,6 +346,9 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
   /* How far wide content (code, tables) may run into the right margin: from the gutter to the edge of the box the article sits in (the window, or one pane of a split;
      100cqi falls back to the small viewport unit where no container exists). */
   --marxy-room: max(0px, (100cqi - var(--marxy-column)) / 2 - var(--marxy-gutter));
+  /* How far a hang (list markers, ordered numbers, footnote numbers, verse) may reach into the left
+     margin. Each side has its own room so the column can sit off centre; while it is centred the two are equal. */
+  --marxy-room-start: max(0px, (100cqi - var(--marxy-column)) / 2 - var(--marxy-gutter));
   box-sizing: content-box;
   max-width: var(--marxy-column);
   margin-inline: auto;
@@ -461,8 +464,8 @@ dt { --marxy-wght: calc(var(--marxy-weight-heading) + var(--marxy-weight-offset)
    all, and at 20 px type a bullet hangs fully from about 710 px, a number from about 750 px.
    Bullets (their ink is 1.15em) and checkboxes hang within 1.25em, ordered markers 2.25em (below). */
 ul, ol { padding-inline-start: 1.25em; }
-.marxy-article > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room)); }
-.marxy-article > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room)); }
+.marxy-article > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room-start)); }
+.marxy-article > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room-start)); }
 li { margin: 0; }
 li > :is(ul, ol) { margin-bottom: 0; }
 li::marker { color: var(--marxy-color-text-secondary); font-variant-numeric: tabular-nums; }
@@ -1699,7 +1702,7 @@ th[aria-sort="ascending"] .marxy-table-lens-arrow, th[aria-sort="descending"] .m
 /* Verse: every line where the file breaks it, a long one hanging under itself, a number every five in the margin. */
 /* Where the margin has no room for the numbers (a pane of two), the lines make way for them, as a list's markers do:
    a line's 10 was cut to 0 at the pane's edge. */
-.marxy-verse { font-size: var(--marxy-size-body); line-height: var(--lb); padding-inline-start: max(0em, 3em - var(--marxy-room, 0px) - var(--marxy-gutter, 0px)); }
+.marxy-verse { font-size: var(--marxy-size-body); line-height: var(--lb); padding-inline-start: max(0em, 3em - var(--marxy-room-start, 0px) - var(--marxy-gutter, 0px)); }
 .marxy-verse-title { margin: 0 0 var(--lb); }
 .marxy-stanza { margin: 0 0 var(--lb); }
 .marxy-verse-line { position: relative; padding-inline-start: calc(2em + var(--marxy-verse-indent, 0) * 1ch); text-indent: -2em; }

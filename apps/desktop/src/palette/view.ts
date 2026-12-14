@@ -507,6 +507,7 @@ function injectPaletteStyles(doc: Document): void {
       --lb: var(--marxy-line-box);
       --marxy-half: calc(var(--lb) / 2);
       --marxy-room: 0px;
+      --marxy-room-start: 0px;
       pointer-events: none;
       user-select: none;
       overflow-wrap: anywhere;
