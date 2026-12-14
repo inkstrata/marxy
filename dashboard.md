@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 14, 15:35 PT. Week of 2026-12-11.
+Updated Dec 14, 15:54 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261214-0030: queue 14 unstarted, ready rows 6+, hunt yield n/a, stopped: queue worked within a light run (3 builders, owner at mach... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-night.md))
 - day: day-20261214-0849: queue 7+ unstarted, ready rows n/a, hunt yield 0, stopped: owner at the machine (light-only), main red held the gate (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-day.md))
-- now: (empty summary) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-now.md))
+- now: now-20261214-1417: queue untouched, stopped: 5-hour hard line (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (10d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
@@ -171,12 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 1h ago
+- main CI: failure, 2h ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: no data yet
+- macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
+- last cleanup macos: 7d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 87% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
