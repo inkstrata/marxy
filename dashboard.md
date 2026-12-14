@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 13, 19:00 PT. Week of 2026-12-11.
+Updated Dec 13, 19:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
@@ -27,7 +27,7 @@ none
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
-- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
+- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...)
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): not started
@@ -170,13 +170,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 2h ago
+- main CI: success, 3h ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 4h ago
+- last usage reading: 12m ago
 - automation this week: 74% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
