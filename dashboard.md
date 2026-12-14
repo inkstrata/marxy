@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 14, 07:30 PT. Week of 2026-12-11.
+Updated Dec 14, 08:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261214-0030: queue 14 unstarted, ready rows 6+, hunt yield n/a, stopped: queue worked within a light run (3 builders, owner at mach... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-14**
+- #1015 fix(test): crafted pages pin the column centred (main red since #1012)
 - #1012 feat(page): the column sits Offset, with a Column setting
 **2026-12-13**
 - #1010 refactor(theme): give the start side of the column its own room for hangs
@@ -157,7 +158,6 @@ none
 - #912 feat(scale): scale classes, the long-line trigger and a once-only notice
 - #909 refactor(scale): bound 42 layout and query loops, batch two reads before writes
 - #907 docs(work): the explorer's column page ruled
-- #906 docs(work): the explorer: fifteen concepts, the owner's rulings and a build plan
 
 ## Waiting for you
 - PR #1013 docs(auto): browser-nightly 240 minutes; triage reads red-f...: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
@@ -171,7 +171,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 7h ago
+- main CI: in_progress, 29m ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 5h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
