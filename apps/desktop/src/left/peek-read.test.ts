@@ -39,3 +39,27 @@ test('a peek of a UTF-16 or Latin-1 file shows its text, not NULs or mojibake', 
   assert.equal(await textThroughLine(shell, '/r/w.txt', 3), 'alpha\nbeta\ngamma');
   assert.equal(await textThroughLine(shell, '/r/l.txt', 3), french);
 });
+
+test('a Shift_JIS peek whose read ends inside a character is still Japanese, not Western mojibake', async () => {
+  // The bytes of one Shift_JIS line, repeated; one extra leading byte moves the 256 KB cut off a character boundary.
+  const line = new Uint8Array([0x82, 0xa0, 0x82, 0xa2, 0x82, 0xa4, 0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea, 0x0a]);
+  for (const lead of [0, 1]) {
+    const bytes = new Uint8Array(lead + line.length * 25_000);
+    if (lead) bytes[0] = 0x78;
+    for (let i = 0; i < 25_000; i++) bytes.set(line, lead + i * line.length);
+    const shell = createMemoryShell({ '/r/j.txt': bytes });
+    const text = await textThroughLine(shell, '/r/j.txt', 3);
+    assert.ok(text !== null && text.includes('\u3042\u3044\u3046\u65e5\u672c\u8a9e'), `lead ${lead}: ${text?.slice(0, 30)}`);
+  }
+});
+
+test('a peek of a big file that is not UTF-8 decodes a bounded part of it', async () => {
+  const unit = Buffer.from('\ufeffline\n', 'utf16le').subarray(2);
+  const big = new Uint8Array(2 + unit.length * 3_000_000);
+  big.set([0xff, 0xfe]);
+  for (let i = 0; i < 3_000_000; i++) big.set(unit, 2 + i * unit.length);
+  const shell = createMemoryShell({ '/r/big16.txt': big });
+  const text = await textThroughLine(shell, '/r/big16.txt', 2_900_000);
+  assert.ok(text !== null && text.startsWith('line\n'));
+  assert.ok(text.length < big.length / 2, 'only a bounded part was decoded');
+});

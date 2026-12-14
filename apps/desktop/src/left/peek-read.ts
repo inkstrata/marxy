@@ -4,6 +4,9 @@ import type { AppShell } from '../app-types.ts';
 import { pageText, textOfHead } from '../document/encoding.ts';
 
 const HEAD_BYTES = 256 * 1024;
+/** What decides whether the text is UTF-8, and the most of a file that is not that a peek decodes (the decode is not linear-cheap). */
+const DETECT_BYTES = 64 * 1024;
+const DECODE_BYTES = 4 * 1024 * 1024;
 /** readRange's own bound on Tauri (file_scheme.rs answers at most 4 MB). */
 const STEP_BYTES = 4 * 1024 * 1024;
 /** How far into a file a peek reads before it gives up. */
@@ -48,5 +51,9 @@ export async function textThroughLine(shell: Pick<AppShell, 'readHead' | 'readRa
     all.set(p, at);
     at += p.length;
   }
-  return pageText(textOfHead(path, all, !ended));
+  // The kind of text is found on the head; only text that is not UTF-8 goes through the slower decode, and only this far.
+  const probe = all.subarray(0, DETECT_BYTES);
+  if (textOfHead(path, probe, probe.length < all.length || !ended) === probe) return pageText(all);
+  const bounded = all.length > DECODE_BYTES ? all.subarray(0, DECODE_BYTES) : all;
+  return pageText(textOfHead(path, bounded, bounded.length < all.length || !ended));
 }

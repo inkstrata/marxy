@@ -375,3 +375,15 @@ test('textOfHead decodes a head that is not UTF-8 without the shell, and leaves 
   const binary = new Uint8Array([0x89, 0x50, 0x00, 0x01, 0x02]);
   assert.equal(textOfHead('/r/c.bin', binary, false), binary);
 });
+
+test('textOfHead reads a Shift_JIS head cut inside a character as Japanese', () => {
+  clearEncodingChoices();
+  const line = [0x82, 0xa0, 0x82, 0xa2, 0x82, 0xa4, 0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea, 0x0a];
+  const bytes = new Uint8Array(1 + line.length * 40);
+  bytes[0] = 0x78;
+  for (let i = 0; i < 40; i++) bytes.set(line, 1 + i * line.length);
+  // Cut so the head ends after a lead byte.
+  const cut = bytes.subarray(0, 1 + line.length * 39 + 1);
+  const text = new TextDecoder().decode(textOfHead('/r/j.txt', cut, true));
+  assert.ok(text.includes('\u3042\u3044\u3046\u65e5\u672c\u8a9e'), text.slice(0, 20));
+});

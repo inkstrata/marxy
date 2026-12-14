@@ -401,7 +401,17 @@ export function textOfHead(path: string, head: Uint8Array, cut: boolean): Uint8A
     if (how === null || how === 'utf-8' || how === 'utf-8-bom') return head;
   }
   try {
-    return decodeBytes(head, chosen).text;
+    const whole = decodeBytes(head, chosen);
+    // A cut head that ends inside a double-byte character fails the detection and falls back to Western text for all of it:
+    // look again without the last, possibly incomplete, bytes, and read what is left by the label that finds.
+    if (cut && chosen === null && whole.found.how !== 'bom' && whole.found.label === 'windows-1252') {
+      for (let drop = 1; drop <= 3 && drop < head.length; drop++) {
+        const part = head.subarray(0, head.length - drop);
+        const label = decodeBytes(part).found.label;
+        if (label !== 'windows-1252') return decodeBytes(part, label).text;
+      }
+    }
+    return whole.text;
   } catch {
     return head;
   }
