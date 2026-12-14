@@ -302,6 +302,7 @@
     "--marxy-hex-per",
     "--marxy-indent",
     "--marxy-lang",
+    "--marxy-lead",
     "--marxy-line-h1",
     "--marxy-line-h2",
     "--marxy-log-above",
