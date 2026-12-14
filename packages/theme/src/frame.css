@@ -575,11 +575,10 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 /* Where Marxy's own pages put their column: where the reader's Column setting (`data-marxy-column` on the root) puts a
    document's, the same lead on the start side worked out from the box's own room, since these boxes are not the article.
    A box that takes part says how wide its border box may be (`--marxy-place-width`); the free room is its containing
-   block less that, never below nothing, so a narrow pane stays centred. With no setting the box centres, as it always
-   has. Fixed-size pages (PDF, pictures, slides, fonts, video) do not take part. */
+   block less that, never below nothing, so a narrow pane stays centred. The lead is the article's own rule
+   (`--marxy-place-lead`, base.css). With no setting the box centres, as it always has. Fixed-size pages (PDF, pictures, slides, fonts, video) do not take part. */
 .marxy-placed { --marxy-place-free: max(0px, 100% - var(--marxy-place-width)); }
-:root[data-marxy-column="offset"] .marxy-placed { margin-inline: min(var(--marxy-place-free) / 2, clamp(2.5em, var(--marxy-place-free) * 0.2, 8em)) auto; }
-:root[data-marxy-column="left"] .marxy-placed { margin-inline: min(var(--marxy-place-free) / 2, 2.5em) auto; }
+:root:is([data-marxy-column="offset"], [data-marxy-column="left"]) .marxy-placed { margin-inline: var(--marxy-place-lead) auto; }
 :root[data-marxy-column="centred"] .marxy-placed { margin-inline: auto; }
 /* A page of the app's own (viewers/app-pages.ts) in its wide column: 980 px and 32 px of padding a side. */
 .marxy-apppage-wide.marxy-placed { --marxy-place-width: calc(980px + 2 * 32px); }
@@ -886,7 +885,7 @@ body[data-marxy-frame] #marxy-main[data-marxy-split] .marxy-pane > .marxy-foot {
 .marxy-embed { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .marxy-embed-note { flex: none; margin: 10px 0 0; font-size: calc(12.5 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
 .marxy-embed-text { flex: 1 1 auto; padding: 14px 0 48px; background: var(--marxy-color-bg); color: var(--marxy-color-text); }
-.marxy-embed-text > .marxy-article { max-width: none; margin: 0; padding: 0; }
+.marxy-embed-text > .marxy-article { --marxy-lead: calc(var(--marxy-free) / 2); max-width: none; margin: 0; padding: 0; }
 .marxy-embed-viewer { position: relative; flex: 1 1 auto; min-height: 420px; margin-top: 10px; overflow: hidden; }
 .marxy-embed-mini { pointer-events: none; }
 .marxy-arch-link { color: var(--marxy-color-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

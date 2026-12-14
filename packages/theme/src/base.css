@@ -8,6 +8,10 @@
 /* The column, as an absolute length computed where the measure's em means the body size, so code,
    tables and anything else in another size can reach the same edges. */
 @property --marxy-column { syntax: '<length>'; inherits: true; initial-value: 0px; }
+/* Where the column sits, as absolute lengths computed on the article: what its pane leaves beside the column and its two
+   gutters, and the part of that before the column (the lead). Registered, so a block inside reads the article's values. */
+@property --marxy-free { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --marxy-lead { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
 :root {
   /* Role sizes derived from the scale; the contract lists only the base and the ratio. */
@@ -343,15 +347,23 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
      column's own width is what sets the margin, so the gutter only has to guarantee a floor —
      16px narrow, 24px on larger screens, widened below. */
   --marxy-gutter: 16px;
-  /* How far wide content (code, tables) may run into the right margin: from the gutter to the edge of the box the article sits in (the window, or one pane of a split;
-     100cqi falls back to the small viewport unit where no container exists). */
-  --marxy-room: max(0px, (100cqi - var(--marxy-column)) / 2 - var(--marxy-gutter));
-  /* How far a hang (list markers, ordered numbers, footnote numbers, verse) may reach into the left
-     margin. Each side has its own room so the column can sit off centre; while it is centred the two are equal. */
-  --marxy-room-start: max(0px, (100cqi - var(--marxy-column)) / 2 - var(--marxy-gutter));
+  /* Where the column sits (Reader Typography ch.4 "Margins": centred, or offset to leave room for margin notes). Free is what
+     the box the article sits in leaves beside the column and its gutters, and the label columns a kind adds to both sides
+     (`--marxy-label-col`, a transcript's speakers) (its pane, or the window; 100cqi falls back to the
+     small viewport unit where no container exists). Offset, the default: the lead before the column grows with the room, a
+     fifth of it from 2.5 em to 8 em, and never past centred, so a narrow pane looks as it would centred. The lead is on the
+     start side, so a right-to-left page mirrors. The rule for each place is below, shared with Marxy's own pages. Only the
+     box moves: the column's width, and so every line, is the same whichever is chosen. */
+  --marxy-free: max(0px, 100cqi - var(--marxy-column) - 2 * var(--marxy-gutter) - 2 * var(--marxy-label-col, 0px));
+  --marxy-place-free: var(--marxy-free);
+  --marxy-lead: var(--marxy-place-lead);
+  /* How far start-side hangs (list markers, ordered numbers, footnotes, verse) may reach into the margin before the column,
+     and how far wide content (code, tables) may run into the margin after it, from the gutter to the box's edge. */
+  --marxy-room-start: var(--marxy-lead);
+  --marxy-room: max(0px, var(--marxy-free) - var(--marxy-lead));
   box-sizing: content-box;
   max-width: var(--marxy-column);
-  margin-inline: auto;
+  margin-inline: var(--marxy-lead) auto;
   /* Top padding is one grid unit, not the three line-boxes that made an opened document read as
      vertically centered instead of starting near the top of the window. */
   padding: var(--marxy-half) var(--marxy-gutter) calc(var(--lb) * 5);
@@ -399,6 +411,15 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
 }
 /* The article's containing block is the container --marxy-room is measured against. */
 #marxy-main { container-type: inline-size; }
+/* The lead before a column, from the room its box leaves free (`--marxy-place-free`), by the reader's Column setting
+   (config.toml `column`, on the root as data-marxy-column): one rule for the article and for Marxy's own pages
+   (`.marxy-placed`, frame.css). Offset, the default, a fifth of the room from 2.5 em to 8 em; Left, 2.5 em; Centred, half the
+   room, as the page always was; never past centred. Unregistered, so its em and a box's percentage resolve where the lead
+   is used. The place rules have no specificity of their own, so a page that is always centred (a Studio sample, an embedded
+   text) keeps its rule. */
+:is(.marxy-article, .marxy-placed) { --marxy-place-lead: min(var(--marxy-place-free) / 2, clamp(2.5em, var(--marxy-place-free) * 0.2, 8em)); }
+:where(:root[data-marxy-column="left"]) :is(.marxy-article, .marxy-placed) { --marxy-place-lead: min(var(--marxy-place-free) / 2, 2.5em); }
+:where(:root[data-marxy-column="centred"]) :is(.marxy-article, .marxy-placed) { --marxy-place-lead: calc(var(--marxy-place-free) / 2); }
 /* A file read as code or as a log is one run of lines, and its view marks the page so (`view/page-fill.ts`; found by
    `:has()` it would be a match over thousands of pieces). It fills the pane from the gutter, as Source does, wherever
    the reader puts the column: the measure is for prose, and a line of code is as long as it was written. With no room

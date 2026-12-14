@@ -61,6 +61,16 @@ Each pane shows its document in one of two modes.
   indent, size, the caret's line, column and byte, and marks for find hits and notes about the file.
   The column ruler shows only while the column guide is on. A binary file's Source is its hex view.
 
+**Where the page sits.** Read keeps text to its measure and places that column in the pane by the
+Column setting (`column`; Settings › Reading, or the Studio's Page tab). Offset, the default, leaves a
+margin before the text that grows with the room, a fifth of it from 2.5 em to 8 em (50 to 160 px at 20 px
+type), and gives the rest of the width to what runs after the text: margin notes, footnotes set in the
+margin, wide tables, code and logs. Left keeps 2.5 em before the text; Centred puts the column in the
+middle. The margin is on the side a line starts, so a page set right to left mirrors. Whatever the choice,
+the column never goes past the middle, so a narrow pane, or each of two side by side on a laptop,
+centres it; changing it moves the column and sets no line again. Pages of a fixed size (a PDF, a picture,
+a font, a video) stay centred, and Source fills its pane.
+
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
 left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
@@ -415,7 +425,8 @@ Everything goes through the system's save dialog.
 ## Looks
 
 Look, at the foot of the rail (Mod+Alt+T or `A`), opens the Studio, where the page's theme, tone, type,
-measure and code colours are chosen or made; `a` opens a small pop-over with the looks and the main
+measure and code colours are chosen or made (its Page tab also has the Column setting, which is the reader's and
+not the look's); `a` opens a small pop-over with the looks and the main
 dials. See [themes-and-type.md](themes-and-type.md).
 
 ## Settings
@@ -438,6 +449,7 @@ once. A changed row has a dot that resets it.
 | Appearance | Colour by language | `syntax` | table (each language's own colours) |
 | Reading | Text size | `size` | 15–50 px (20) |
 | Reading | Measure | `measure` | 45–80 characters (66) |
+| Reading | Column | `column` | Offset, Left, Centred (Offset) |
 | Reading | Typeset | `typeset` | on / off (on) |
 | Reading | Single-key verbs | `verbs` | on / off (on) |
 | Source | Line numbers | `line_numbers` | Per file, On, Off (Per file) |

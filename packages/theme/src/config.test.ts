@@ -247,6 +247,23 @@ test('contrast: system by default; more and normal are kept; anything else falls
   }
 });
 
+test('column: offset by default; left and centred are kept; anything else falls back to offset with one notice', () => {
+  const read = (toml: string) => parseConfig(new TextEncoder().encode(toml));
+  assert.equal(read('size = 20\n').config.column, 'offset');
+  for (const v of ['offset', 'left', 'centred'] as const) {
+    const r = read(`column = "${v}"\n`);
+    assert.equal(r.config.column, v);
+    assert.deepEqual(r.warnings, []);
+    assert.deepEqual(r.unknownKeys, []);
+  }
+  for (const toml of ['column = "center"', 'column = "right"', 'column = true', 'column = 2']) {
+    const r = read(`${toml}\n`);
+    assert.equal(r.config.column, 'offset', toml);
+    assert.equal(r.warnings.length, 1, toml);
+    assert.match(r.warnings[0]!, /column was invalid \(offset, left, centred\); using offset/);
+  }
+});
+
 test('reduce_transparency: false by default; a boolean is kept; anything else is refused with one notice', () => {
   const read = (toml: string) => parseConfig(new TextEncoder().encode(toml));
   assert.equal(read('size = 20\n').config.reduceTransparency, false);

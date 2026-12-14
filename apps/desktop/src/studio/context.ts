@@ -2,7 +2,7 @@
 // canvas: the dock's tabs, the shelf, the why column, Compare, Fit and the specimen sheet. A piece is a function
 // `mount(host, ctx) => cleanup`; it draws into `host`, reads the look through `ctx`, changes it only through `ctx`, and
 // redraws what moves in `ctx.onPaint`.
-import type { Look, LookContext, LookState, LookTweaks, Over, Resolved, Scheme } from '@marxy/theme';
+import type { ColumnPlace, Look, LookContext, LookState, LookTweaks, Over, Resolved, Scheme } from '@marxy/theme';
 
 /** What the canvas shows: the reader's own prose (or the essay), or a specimen of another kind of text. */
 export type SpecimenKind = 'prose' | 'code' | 'data' | 'table' | 'log' | 'patch' | 'talk';
@@ -81,6 +81,10 @@ export interface StudioCtx {
   onPaint(cb: () => void): () => void;
   /** Rebuilds the stage (a piece that changed what it holds). */
   rebuild(): void;
+  /** Where the reader's column sits in the window (config.toml `column`): the reader's own, not the look's. */
+  column(): ColumnPlace;
+  /** Writes `column` to config.toml and applies it to the window (the default takes the key out). */
+  setColumn(place: ColumnPlace): void;
   /** The measure rule on the canvas's column edge, showing a count while a dial is held; null hides it. */
   showMeasure(chars: number | null): void;
   /** Says something short in the Studio's own line (a copy done, a look saved). */
