@@ -27,8 +27,8 @@ the pane for each picture.
   code starts 465 px into the pane at 1920 px.
 - **Nothing in the text changes.** The measure, the type and the line breaks stay the same. Only the column moves.
 - **Choosing the place is a reader setting** beside Measure: Offset, Left or Centred. Centred keeps today's page.
-- **Four pieces** (section 6). The first changes nothing the reader sees. **Five decisions** in section 7, each with a
-  recommended answer.
+- **Four pieces** (section 6), rows F53 to F56. The first changes nothing the reader sees. **Five decisions** in
+  section 7: all ruled as recommended on 13 December.
 
 ## 1. Today
 
@@ -248,5 +248,5 @@ Each is small. `base.css` is touched by most branches, so each goes after the br
    centred.
 5. **Fill, with no measure:** not now (recommended); or as the last stop on Measure.
 
-When these are ruled, the pieces go into the tracker as F rows. Row R28 in `work/todo.md` holds the question until
-then.
+**Ruled 13 December 2026:** the owner approved every recommended answer: Offset, code and log pages fill, the
+Column setting, Marxy's own pages follow, Fill not now. The four pieces are rows F53 to F56 in `work/todo.md`.
