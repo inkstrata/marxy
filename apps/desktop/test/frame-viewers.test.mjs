@@ -2,7 +2,7 @@
 // hex view a window at a time (a 2 GB file to its last byte), and the image page: fit, zoom, square pixels, the grid and
 // the readout, transparency over checks with grounds, EXIF with its location only on request, stepping through the folder
 // in the same tab with Back, the strip, a guess from the bytes, an SVG whose script never runs, HEIC falling to the card.
-// A folder of images as rows is folder-page.test.mjs.
+// A folder of images as rows is explorer-columns.test.mjs.
 // The files are the demo's (fixtures/demo, constructed samples). Playwright WebKit.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// The next and previous file in this file's folder, in the order the folder's page lists them, in the focused pane's
+// The next and previous file in this file's folder, in the order the column page lists them, in the focused pane's
 // tab. `g ]` and `g [` are page keys; the chords work from anywhere a pane chord does (pane/keys.ts runs them).
 import { besideIn } from '@marxy/core/src/index-model/folder-order.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';

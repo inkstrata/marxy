@@ -43,7 +43,7 @@ act. A held key runs its command once, so `d` held removes one part. Only what i
 | `x` / `X` | x-ray: the part as stored / reveal the markup the reading left out |
 | `z` / `Z` | fold the section / fold every section to its second level |
 | `v` | only this part on the page (again or Esc to show everything) |
-| `d` | remove the part (staged); a part alone in its quote or item takes the holder with it; neighbours that would join keep a blank line between them; refused ("Not changed") when the result would still not parse to the same blocks, on a footnote's lone paragraph (its references would be left as text) and on a table cell |
+| `d` | remove the part (staged); a top-level heading takes its whole section; a part alone in its quote or item takes the holder with it; neighbours that would join keep a blank line between them; refused ("Not changed") when the result would still not parse to the same blocks, on a footnote's lone paragraph (its references would be left as text) and on a table cell |
 | Alt+↑ / Alt+↓ | move the part past its neighbour (a section moves with its heading); neighbours that would join keep a blank line between them, numbered items keep their numbers in place and carry their continuation lines to a marker of another width; refused when the result would still not parse to the same blocks, and never on a table cell |
 | `<` / `>` | promote / demote a heading with its section |
 | `u` / `U` | undo / redo |
@@ -99,7 +99,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Shift+E / Mod+Shift+F / Mod+Alt+R / Mod+Alt+V | Places / Search / Transforms / Versions |
 | Mod+Alt+T / Mod+Alt+C / Mod+, | Look (the Studio) / Clip / Settings |
 | `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS) | next / previous tab |
-| `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the folder page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
+| `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
 | Alt+W | close the tab |
 | Mod+Shift+T | reopen the last tab closed |
 | Mod+= / Mod+- / Mod+0 | text larger / smaller / default |

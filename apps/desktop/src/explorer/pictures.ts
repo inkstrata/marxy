@@ -1,21 +1,25 @@
-// A folder that is mostly images (three or more, at least half its entries) lists each file as a row with a small
-// picture at its start. Pictures are drawn only for rows near the view, a few at a time, and each is kept as a bitmap the
-// size of its box, never the whole decoded photo: a folder of thousands opens at once and scrolls without holding every
-// photo. An image this system cannot draw shows its extension. Nothing is kept once the page closes.
+// In a folder of a place that is mostly images (three or more, at least half its entries), each image's row starts with a
+// small picture in place of its icon. Pictures are drawn only for rows near the view, a few at a time, and each is kept as a
+// bitmap the size of its box, never the whole decoded photo: a folder of thousands opens at once and scrolls without
+// holding every photo. An image this system cannot draw shows its extension. Nothing is kept once the column goes.
 import { viewerOf } from '@marxy/core/src/kind/registry.ts';
-import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
 import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
-import { orientedSize } from '@marxy/core/src/viewer/image.ts';
-import type { FileStat } from '@marxy/shell-api';
-import type { AppShell } from '../app-types.ts';
-import { formatName } from '../viewers/file.ts';
-import { el } from './dom.ts';
+import type { BrowseEntry, ImageFacts } from '@marxy/shell-api';
+import { el } from '../frame/dom.ts';
+
+/** What the pictures ask of the shell: an image's facts, and a URL the webview draws it from. */
+export interface PictureSource {
+  imageFacts(path: string): Promise<ImageFacts | null>;
+  fileUrl(path: string): string;
+}
+
+type FileStat = Pick<BrowseEntry, 'path' | 'isDir' | 'size'>;
 
 /** Extensions the webview draws itself; the rest wait for the shell to say it can decode them. */
 const WEBVIEW_DRAWS = new Set(['png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'bmp', 'ico', 'cur', 'svg']);
-/** The picture box, in CSS pixels (frame.css `.marxy-folderpage-pic`). */
-const BOX_W = 48;
-const BOX_H = 36;
+/** The picture box, in CSS pixels (frame.css `.marxy-ex-pic`). */
+const BOX_W = 22;
+const BOX_H = 22;
 /** Pictures decoding at once: more only queues work for rows a fast scroll has already passed. */
 const AT_ONCE = 4;
 /**
@@ -24,18 +28,13 @@ const AT_ONCE = 4;
  */
 const MAX_PIXELS = 64_000_000;
 
-const isImage = (s: FileStat): boolean => !s.isDir && viewerOf(s.path) === 'image';
+/** Whether `s` is a file of an image kind. */
+export const isImage = (s: FileStat): boolean => !s.isDir && viewerOf(s.path) === 'image';
 
 /** Whether a folder's entries are mostly images, so its rows carry pictures. */
 export function isImageFolder(entries: readonly FileStat[]): boolean {
   const images = entries.filter(isImage).length;
   return images >= 3 && images * 2 >= entries.length;
-}
-
-/** An image's facts line before its own bytes are read: format by name, and size. */
-export function imageWords(stat: FileStat): string {
-  const ext = extensionOf(stat.path);
-  return `${formatName(ext === 'jpg' ? 'jpeg' : ext)} · ${sizeWords(stat.size).split(' · ')[0]}`;
 }
 
 /**
@@ -92,36 +91,31 @@ async function drawSmall(src: string, box: HTMLElement, vector: boolean, live: (
 interface Pending {
   readonly stat: FileStat;
   readonly box: HTMLElement;
-  readonly facts: HTMLElement;
 }
 
 /**
- * The picture cells of one folder page. `cell` makes a row's first cell (empty for a file that is no image); pictures
- * load as their rows come within a screen of `scroller`'s view. `dispose` stops them all: nothing more is read or drawn.
+ * The pictures of one column. `box` makes the small picture a file's row starts with; pictures load as their rows
+ * come within a screen of `scroller`'s view. `dispose` stops them all: nothing more is read or drawn.
  */
-export function folderPictures(
-  shell: AppShell,
+export function columnPictures(
+  shell: PictureSource,
   scroller: Element | null,
-): { cell(stat: FileStat, facts: HTMLElement): HTMLTableCellElement; dispose(): void } {
+): { box(stat: FileStat): HTMLElement; dispose(): void } {
   const waiting = new Map<Element, Pending>();
   const near = new Set<Pending>();
   let running = 0;
   let disposed = false;
 
   const load = async (p: Pending): Promise<void> => {
-    const { stat, box, facts } = p;
+    const { stat, box } = p;
     const ext = extensionOf(stat.path);
     const named = (): void => {
-      box.replaceChildren(el('span', 'marxy-folderpage-ext', ext.toUpperCase() || '?'));
+      box.replaceChildren(el('span', 'marxy-ex-ext', ext.toUpperCase() || '?'));
     };
     const live = (): boolean => !disposed && box.isConnected;
     const f = await shell.imageFacts(stat.path).catch(() => null);
     if (!live()) return;
-    if (f) {
-      const up = orientedSize(f.width, f.height, f.orientation);
-      facts.textContent = `${up.w > 0 ? `${up.w.toLocaleString('en-GB')} × ${up.h.toLocaleString('en-GB')} · ` : ''}${formatName(f.format)} · ${sizeWords(stat.size).split(' · ')[0]}`;
-      if (/A$|Indexed/.test(f.channels ?? '') || f.format === 'svg') box.setAttribute('data-marxy-checks', '');
-    }
+    if (f && (/A$|Indexed/.test(f.channels ?? '') || f.format === 'svg')) box.setAttribute('data-marxy-checks', '');
     if (f?.show === 'none') return named();
     const decoded = f?.show === 'decoded';
     if (!WEBVIEW_DRAWS.has(ext) && !decoded) return named();
@@ -177,15 +171,12 @@ export function folderPictures(
       : null;
 
   return {
-    cell(stat, facts) {
-      const td = el('td', 'marxy-folderpage-piccell');
-      if (!isImage(stat)) return td;
-      const box = el('span', 'marxy-folderpage-pic');
-      td.append(box);
+    box(stat) {
+      const box = el('span', 'marxy-ex-pic');
       const ext = extensionOf(stat.path);
-      if (!WEBVIEW_DRAWS.has(ext)) box.append(el('span', 'marxy-folderpage-ext', ext.toUpperCase() || '?'));
-      const p = { stat, box, facts };
-      if (disposed) return td;
+      if (!WEBVIEW_DRAWS.has(ext)) box.append(el('span', 'marxy-ex-ext', ext.toUpperCase() || '?'));
+      if (disposed) return box;
+      const p = { stat, box };
       if (seen) {
         waiting.set(box, p);
         seen.observe(box);
@@ -193,7 +184,7 @@ export function folderPictures(
         near.add(p);
         queueMicrotask(pump);
       }
-      return td;
+      return box;
     },
     dispose() {
       disposed = true;

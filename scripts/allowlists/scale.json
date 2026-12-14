@@ -35,9 +35,6 @@
     "apps/desktop/src/frame/cards/file.ts": {
       "line-split": 1
     },
-    "apps/desktop/src/frame/folder-page.ts": {
-      "spread-call": 1
-    },
     "apps/desktop/src/frame/frame.ts": {
       "spread-call": 1
     },

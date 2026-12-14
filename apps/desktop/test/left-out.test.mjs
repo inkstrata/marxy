@@ -574,3 +574,73 @@ test('Backup: the copies setting writes config.toml; Clear older than… clears 
     assert.equal(await fileText(page, PG), `${PG_TEXT}a\nb\n`, 'the file is untouched');
   });
 });
+
+/** Types `text` at the end of the file in the focused pane's Source editor, not yet folded into the store. */
+const typeInSource = async (page, text) => {
+  const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
+  await page.keyboard.press(`${mod}+e`);
+  await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.mode === 'source');
+  await page.evaluate(async (t) => {
+    const { activeSourceEditor } = await import('/src/source/editor.ts');
+    const view = activeSourceEditor(window.__marxyHandle.panes().focused.parts.source).view;
+    view.dispatch({ changes: { from: view.state.doc.length, insert: t } });
+  }, text);
+};
+/** Stages a whole-file replacement in a file no pane shows, as a Search replace across files does. */
+const stageHeld = (page, path, text) =>
+  page.evaluate(async ([p, t]) => {
+    const { storeToStage } = await import('/src/left/held.ts');
+    const store = await storeToStage(window.__marxyHandle, p);
+    const snap = store.snapshot();
+    await store.apply({ range: { file: p, start: 0, end: snap.buffer.bytes.length }, replacement: t, label: 'test', baseVersion: snap.version });
+  }, [path, text]);
+
+test('Export writes the Source text typed and not yet folded', async () => {
+  await withFrame({ files: { ...FILES, '/r/typed.txt': 'one\ntwo\n' }, open: ['/r/typed.txt'] }, async (page) => {
+    const logs = [];
+    page.on('console', (m) => logs.push(m.text()));
+    page.on('pageerror', (e) => logs.push(String(e)));
+    await typeInSource(page, '\nTYPEDINSOURCE\n');
+    await show(page, 'export');
+    await click(page, 'a:raw');
+    await queueSave(page, '/out/typed.txt');
+    assert.ok(await button(page, 'Save '), 'the panel offers Save');
+    await written(page, '/out/typed.txt').catch(async (e) => assert.fail(`nothing was written: ${(await notices(page)).join(' | ')} / ${logs.slice(-5).join(' | ')} (${e.message})`));
+    assert.match(await fileText(page, '/out/typed.txt'), /TYPEDINSOURCE/);
+  });
+});
+
+test('a bundle carries the patch of a file staged by a replace that no pane shows', async () => {
+  await withFrame({ files: FILES, open: [PG] }, async (page) => {
+    await stageHeld(page, PLAN, `${PLAN_TEXT}Staged and not shown.\n`);
+    await tick(page, PG, PLAN);
+    await show(page, 'export');
+    await goRow(page, 'b:patches');
+    await page.keyboard.press(' ');
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="b:patches"] .marxy-l-ck.marxy-l-on'));
+    await queueSave(page, '/out/held.zip');
+    await button(page, 'Build ');
+    await written(page, '/out/held.zip');
+    const z = unzip(await bytesAt(page, '/out/held.zip'));
+    assert.ok(z.some((e) => e.name === 'patches/release-plan.md.patch'), `the staged file has its patch: ${z.map((e) => e.name)}`);
+  });
+});
+
+test('the tab row never closes the tab of a file with staged changes when it passes its cap', async () => {
+  const many = Object.fromEntries(Array.from({ length: 52 }, (_, i) => [`/r/n/f${i}.md`, `# F${i}\n`]));
+  await withFrame({ files: { ...FILES, ...many }, open: [PG] }, async (page) => {
+    await stageHeld(page, PLAN, `${PLAN_TEXT}Staged and not shown.\n`);
+    // The reader drags the staged file's tab to the front of the row, where the cap looks first.
+    await page.evaluate((p) => {
+      const tabs = window.__marxyHandle.frame().tabs;
+      tabs.model.move(tabs.model.byPath(p).id, 0);
+      tabs.render();
+    }, PLAN);
+    await page.evaluate(async () => {
+      for (let i = 0; i < 52; i++) await window.__marxyHandle.open(`/r/n/f${i}.md`);
+    });
+    const paths = await page.$$eval('.marxy-tabbar .marxy-tab', (els) => els.map((e) => e.dataset.marxyTabPath));
+    assert.ok(paths.length <= 49, `the row is capped: ${paths.length}`);
+    assert.ok(paths.includes(PLAN), 'the staged file keeps its tab');
+  });
+});

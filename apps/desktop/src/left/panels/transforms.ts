@@ -407,6 +407,10 @@ const panel: PanelDef<TransformsState> = {
     );
     if (sel) top.append(hint(sel.b - sel.a > 1 ? `On lines ${sel.a + 1} to ${sel.b}` : `On line ${sel.a + 1}`));
 
+    if (handle.panes().panes.some((p) => p.content.store() === doc.store && p.view.sourceHasUnfoldedEdits())) {
+      top.append(hint('Text typed in Source is not counted until it is in the file; a row folds it in first'));
+    }
+
     const fxKey = `${doc.path}|${doc.version}|${sel ? `${sel.a}-${sel.b}` : 'all'}`;
     if (st.fx.key !== fxKey) st.fx = { key: fxKey, map: new Map() };
     const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);

@@ -2102,8 +2102,16 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // Text typed in a block open in place is the same kind of thing: the store does not have it.
     if (blockEdit?.dirty()) return true;
     const buffer = bufferNow();
-    return buffer !== null && viewMode === 'source' && sourceEditor !== null && leaveSourceMode(buffer, sourceEditor.docText()).changed;
+    if (buffer === null || viewMode !== 'source' || sourceEditor === null) return false;
+    // The comparison reads the whole text: asked by every panel that draws, it is made once per buffer and editor state
+    // (both are immutable values, so the same pair is the same answer).
+    const doc = sourceEditor.view.state.doc;
+    if (unfoldedMemo?.buffer === buffer && unfoldedMemo.doc === doc) return unfoldedMemo.changed;
+    const changed = leaveSourceMode(buffer, sourceEditor.docText()).changed;
+    unfoldedMemo = { buffer, doc, changed };
+    return changed;
   }
+  let unfoldedMemo: { readonly buffer: unknown; readonly doc: unknown; readonly changed: boolean } | null = null;
 
   function settlePage(work: Promise<void>): void {
     supersedePage();

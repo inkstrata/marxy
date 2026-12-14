@@ -1613,11 +1613,6 @@ th[aria-sort="ascending"] .marxy-table-lens-arrow, th[aria-sort="descending"] .m
 :root[data-marxy-account-open] .marxy-account-body { display: block; }
 :root[data-marxy-account-open] .marxy-account-key::before { transform: translateY(-0.3em) rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .marxy-account-key::before { transition: none; } }
-/* A fold with the key's look and its own state (frame/account.ts OWN): its key's aria-expanded opens it, not the switch. */
-:root .marxy-account-own > .marxy-account-key[aria-expanded="false"] + .marxy-account-body { display: none; }
-:root .marxy-account-own > .marxy-account-key[aria-expanded="true"] + .marxy-account-body { display: block; }
-:root .marxy-account-own > .marxy-account-key[aria-expanded="false"]::before { transform: translateY(-0.12em) rotate(-45deg); }
-:root .marxy-account-own > .marxy-account-key[aria-expanded="true"]::before { transform: translateY(-0.3em) rotate(45deg); }
 /* An empty file says so where its text would be, and nothing else of a reading shows (view/rendered-view.ts sets it). */
 .marxy-article[data-marxy-empty] > * { display: none; }
 .marxy-article[data-marxy-empty]::before {

@@ -93,3 +93,16 @@ test('copy commands: every command, prompts stripped, one per line; copy output:
   // CRLF files give lines, not carriage returns.
   assert.equal(copyCommands('$ a\r\nout\r\n$ b\r\n'), 'a\nb');
 });
+
+test('a trailing backslash continues a command only under a $, % or # prompt, not under PowerShell or cmd', () => {
+  const ps = ['PS C:\\> dir C:\\Windows\\', 'Directory: C:\\Windows', 'PS C:\\> cd C:\\Users\\'];
+  assert.deepEqual(terminalLines(ps).map((l) => l.role), ['command', 'output', 'command']);
+  assert.deepEqual(terminalGroups(ps).groups.map((g) => g.command), ['dir C:\\Windows\\', 'cd C:\\Users\\']);
+  // A `>` console (cmd.exe style) has no backslash continuation either.
+  const cmd = ['> dir C:\\', 'Volume in drive C', '> cd C:\\Users\\'];
+  assert.deepEqual(terminalLines(cmd).map((l) => l.role), ['command', 'output', 'command']);
+  // A bare cmd prompt, `C:\\> dir`, is not read as a prompt, so the line is output and nothing continues.
+  assert.deepEqual(terminalLines(['C:\\> dir C:\\', 'x']).map((l) => l.role), ['output', 'output']);
+  // Under `$` the backslash still continues.
+  assert.deepEqual(terminalLines(['$ ls \\', '  -l', 'out']).map((l) => l.role), ['command', 'continuation', 'output']);
+});
