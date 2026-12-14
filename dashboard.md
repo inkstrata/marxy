@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 13, 19:30 PT. Week of 2026-12-11.
+Updated Dec 13, 19:48 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261213-0830: queue 9 unstarted, ready rows several, hunt yield n/a, stopped: carry-over done while main was still red (fix merged,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-night.md))
 - day: day-20261213-0849: queue 8 unstarted, ready rows several, hunt yield n/a, stopped: queue pieces blocked on open pull requests (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-day.md))
-- now: now-20261213-1058: queue 3 explorer pieces unstarted (wait on #1005 and #998) plus F32 (blocked locally), stopped: work in flight approved,... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-now.md))
+- now: now-20261213-1917: queue 16 unstarted, ready rows 6, hunt yield 0 (none run), stopped: owner-light run closed after one build round (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-13-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (9d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
@@ -15,7 +15,7 @@ none
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
-- 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (merge state is DIRTY, not CLEAN)
+- 4 Files kept online are flagged and never read on rest; after 3 (S): PR #998 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): not started
@@ -30,7 +30,7 @@ none
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...)
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
-- 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): not started
+- 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): PR #1007 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
 - 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): not started
@@ -172,11 +172,11 @@ none
 ## Health
 - main CI: success, 3h ago
 - windows: ok, verify failed, 4d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 12m ago
+- last usage reading: 31m ago
 - automation this week: 74% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
