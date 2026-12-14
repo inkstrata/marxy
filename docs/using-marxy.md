@@ -48,7 +48,11 @@ Each pane shows its document in one of two modes.
 - **Read** shows the file as a page: Markdown typeset, data as a tree or table, code coloured, an HTML file as
   the sandboxed page a message's HTML part is drawn in (no scripts, nothing from the network until asked), logs,
   patches and sessions drawn for what they are, binary files in their viewer. Every element carries the
-  byte range it came from, so the cursor, copy and edits always name exact bytes.
+  byte range it came from, so the cursor, copy and edits always name exact bytes. Prose is set in a column
+  of the reader's measure; a file read as code or as a log has no measure and fills the pane from its left
+  edge, past the gutter, as Source does, whatever the column's place (`view/page-fill.ts` marks such a
+  page). The Outline, find and line marks work on it as on any page; with no margin beside it, a note sits
+  under its line, as in a narrow pane.
 - **Source** is a CodeMirror 6 editor over the file's exact text (`source/editor.ts`): line numbers and
   folding for code, wrapping for prose, the file's own line endings and indent, invisible characters
   and bytes that are not UTF-8 marked and kept. In a file whose lines end in both ways, a CR and its LF are one

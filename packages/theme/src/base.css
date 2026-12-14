@@ -396,6 +396,17 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
 }
 /* The article's containing block is the container --marxy-room is measured against. */
 #marxy-main { container-type: inline-size; }
+/* A file read as code or as a log is one run of lines, and its view marks the page so (`view/page-fill.ts`; found by
+   `:has()` it would be a match over thousands of pieces). It fills the pane from the gutter, as Source does, wherever
+   the reader puts the column: the measure is for prose, and a line of code is as long as it was written. With no room
+   past the column, the pieces are the pane's width less the gutters, and a log's times sit inside them. The id makes
+   this win over any rule that places the column, whatever selector that one uses. */
+#marxy-main .marxy-article[data-marxy-page="lines"] {
+  --marxy-room: 0px;
+  --marxy-lead: 0px;
+  max-width: none;
+  margin-inline: 0;
+}
 
 /* Headings: hierarchy from size and weight only, in the strong ink (constraint 4); space belongs above (constraint 3).
    The named gaps are a line and a half above and half a line below (grid units); padding-bottom closes the heading

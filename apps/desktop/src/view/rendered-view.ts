@@ -11,6 +11,7 @@ import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
 import { installReadingSort } from './reading-sort.ts';
 import { mountRows, type RowsView } from './reading-rows.ts';
 import { mountLines, type LinesView } from './reading-lines.ts';
+import { markLinesPage, PAGE_ATTRIBUTE, readsAsLines } from './page-fill.ts';
 import { drawTreeFrom, installTreeWays, onTreeStart, treeStartOf } from './tree-from.ts';
 import type { ReadingPosition } from '@marxy/core/src/contracts/position.ts';
 import { attach, snapBlocks, snapInSlices, snapToGrid, type TypesetController } from '@marxy/typeset';
@@ -858,11 +859,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const paneHostNow = (): Element | null => doc.closest('[data-marxy-pane]');
   const readingFor = (snap: Pick<DocumentSnapshot, 'path' | 'buffer'>): Reading | null =>
     readingOf(snap.path, snap.buffer.bytes, kindNow(), treeStartOf(paneHostNow(), snap.path));
+  /** Marks the page as a file's lines when it is drawn as code or as a log, so that it fills the pane (`page-fill.ts`). */
+  const markPage = (path: string): void => markLinesPage(doc, readsAsLines(path, kindNow(), reading));
   /** The page's HTML for `snap`: its reading's, else the parse's, sanitised. Notes which it was. */
   const pageOf = (snap: Pick<DocumentSnapshot, 'path' | 'buffer' | 'ast'>): ReturnType<typeof renderDocumentSafeHtml> => {
     reading = readingFor(snap);
     // An empty file is said so (base.css): the page's own words, in no block, so find and copy pass over them.
     doc.toggleAttribute('data-marxy-empty', snap.buffer.bytes.length === 0);
+    markPage(snap.path);
     // A reading's HTML is made from escaped text alone: it has nothing for the allow-list to take out.
     if (reading) return { html: reading.html, removed: [], blockedImages: [] };
     return sanitisedPage(snap.ast, trust.policyFor(snap.path));
@@ -2029,6 +2033,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     blockEdit?.discard();
     blockEdit = null;
     doc.removeAttribute('data-marxy-empty');
+    doc.removeAttribute(PAGE_ATTRIBUTE);
     mount?.cancel();
     mount = null;
     derived?.destroy();
@@ -2998,7 +3003,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       slices = null;
       inert = undefined;
     }
-    if (slices) reading = null;
+    if (slices) {
+      reading = null;
+      markPage(file);
+    }
     const { html, removed, blockedImages } = slices ?? pageOf({ path: file, buffer, get ast() { return tree.ast; } });
     console.info(`marxy: sanitiser removed ${removed.length}`);
     const granted = trust.grantsFor(file).html;
