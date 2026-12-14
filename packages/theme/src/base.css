@@ -788,7 +788,7 @@ pre.language-log.marxy-run {
   --marxy-log-gap: 2.5ch;
   --marxy-log-col: calc(var(--marxy-log-t, 12) * 1ch + var(--marxy-log-gap));
   --marxy-log-lv: 7ch;
-  --marxy-log-lift: min(var(--marxy-log-col), var(--marxy-room));
+  --marxy-log-lift: min(var(--marxy-log-col), var(--marxy-room-start));
   margin-inline-start: calc(-1 * var(--marxy-log-lift));
   width: calc(100% + var(--marxy-room) + var(--marxy-log-lift));
   min-width: calc(100% + var(--marxy-log-lift));

@@ -41,6 +41,36 @@ test('the start side has its own room, equal to the end side while the column is
   for (const rule of hangs) assert.match(rule, /--marxy-room-start/, rule);
 });
 
+test('the end room is read only where content runs past the column\'s end edge', () => {
+  // Every declaration that reads the end room: a width that grows rightward, or a margin whose end
+  // side is the only one it moves. Anything that moves content toward the start (a hang, a lift, an
+  // inline-start offset) must read the start room instead.
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const uses = [...rules.matchAll(/([\w-]+)\s*:\s*([^;{}]*var\(--marxy-room[,)][^;{}]*);/g)];
+  assert.ok(uses.length >= 8, `the wide blocks read the end room (${uses.length} found)`);
+  for (const [decl, prop, value] of uses) {
+    if (prop === 'width' || prop === 'max-width' || prop === 'margin-inline-end') continue;
+    if (prop === 'margin') {
+      // The end room sits in the right-hand (end) slot; the left-hand slot stays clear of it.
+      const parts = [''];
+      let depth = 0;
+      for (const ch of value.trim()) {
+        if (ch === '(') depth += 1;
+        if (ch === ')') depth -= 1;
+        if (/\s/.test(ch) && depth === 0) {
+          if (parts.at(-1)) parts.push('');
+        } else parts[parts.length - 1] += ch;
+      }
+      assert.equal(parts.length, 4, decl);
+      assert.doesNotMatch(parts[3], /--marxy-room/, decl);
+      continue;
+    }
+    assert.fail(`${decl.trim()} reads the end room on a property that is not an end-side width or margin`);
+  }
+  // The log's time column lifts into the start margin, so it is bounded by the start room.
+  assert.match(css, /--marxy-log-lift:[^;]*var\(--marxy-room-start\)/);
+});
+
 const skip =
   !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
     ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
