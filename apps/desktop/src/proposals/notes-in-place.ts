@@ -99,6 +99,12 @@ function takeOut(article: HTMLElement): void {
 
 const marginListeners = new Set<() => void>();
 
+/**
+ * Watches a margin box's own size while the notes are installed: a box grows when the baseline grid pads it or its text
+ * is set again, with nothing resizing the article, and the notes below it must move down.
+ */
+let watchBox: ((box: HTMLElement) => void) | null = null;
+
 /** Told when an article's notes go into the margin or come out of it: the Notes card says which. */
 export function onNotesMargin(cb: () => void): () => void {
   marginListeners.add(cb);
@@ -190,6 +196,7 @@ function layOut(article: HTMLElement): void {
     for (const [i, box] of state.boxes.entries()) copies.set(box, wanted[i]!.note.innerHTML);
     if (state.boxes.length > 0) appendAll(article, state.boxes);
   }
+  if (watchBox) for (const box of state.boxes) watchBox(box);
   if (state.boxes.length === 0) return;
   for (const box of state.boxes) if (box.style.width !== `${width}px`) box.style.width = `${width}px`;
   const placed = wanted.map((w, i) => ({ box: state.boxes[i]!, link: w.link }));
@@ -273,8 +280,14 @@ export function installNotesInPlace(handle: AppHandle): () => void {
     frame ||= requestAnimationFrame(flush);
   };
   const resized = new ResizeObserver((entries) => {
-    for (const entry of entries) queue(sections.get(entry.target) ?? (entry.target as HTMLElement));
+    for (const entry of entries) {
+      const target = entry.target as HTMLElement;
+      const owner = target.classList.contains(MARGIN) ? target.parentElement : (sections.get(target) ?? target);
+      if (owner) queue(owner);
+    }
   });
+  // The border box: the baseline grid pads a box after it is placed, which leaves its content box as it was.
+  watchBox = (box) => resized.observe(box, { box: 'border-box' });
   const articles = (): HTMLElement[] => handle.panes().panes.map((pane) => pane.view.host.article);
   // A drawer or the panel docking narrows the pane and moves the column without resizing it: the pane is watched too.
   const observeAll = (): void => {
@@ -304,6 +317,7 @@ export function installNotesInPlace(handle: AppHandle): () => void {
   document.addEventListener('click', onClick, { capture: true });
   return () => {
     gone = true;
+    watchBox = null;
     document.removeEventListener('click', onClick, { capture: true });
     resized.disconnect();
     cancelAnimationFrame(frame);
