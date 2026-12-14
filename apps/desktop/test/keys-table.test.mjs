@@ -32,7 +32,7 @@ const MENU_OWNERS = { 'marxy-open-quickly': 'palette', 'marxy-open-file': 'docum
 
 /** The OS's own items and the key each answers (AppKit), with the registry command that owns the same chord, if any. */
 const NATIVE_ITEMS = [
-  { spec: 'Mod+H' }, { spec: 'Mod+Alt+H' }, { spec: 'Mod+X' }, { spec: 'Mod+C' }, { spec: 'Mod+A' }, { spec: 'Mod+M' },
+  { spec: 'Mod+H' }, { spec: 'Mod+Alt+H' }, { spec: 'Mod+X' }, { spec: 'Mod+C' }, { spec: 'Mod+A', owner: 'selection.select-all' }, { spec: 'Mod+M' },
   { spec: 'Mod+Z', owner: 'document.undo' }, { spec: 'Mod+Shift+Z', owner: 'document.redo' }, { spec: 'Mod+V', owner: 'paste.rendered' },
 ];
 
