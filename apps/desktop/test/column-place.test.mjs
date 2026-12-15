@@ -54,7 +54,7 @@ const NOTES = [
   '',
 ].join('\n');
 
-const RTL = readFileSync(new URL('../../../fixtures/corpus/08-rtl.md', import.meta.url), 'utf8');
+const RTL = `${readFileSync(new URL('../../../fixtures/corpus/08-rtl.md', import.meta.url), 'utf8')}\n\`\`\`js\nfoo();\n\`\`\`\n`;
 const FILES = { '/r/rtl.md': RTL, '/r/prose.md': PROSE, '/r/table.md': TABLE, '/r/notes.md': NOTES, '/r/other.md': PROSE };
 
 /** Where article `id`'s text sits in its pane: the gaps from the pane's edge (and from its content edge, past the spine's room). */
@@ -166,11 +166,15 @@ test('notes go beside the text, not under it, at a pane where Centred leaves no 
 });
 
 test('a right-to-left page mirrors: the lead is on its right and the room on its left', async () => {
+  let ltr;
   await withFrame({ files: FILES, open: ['/r/prose.md'], viewport: { width: 1920, height: 900 } }, async (page) => {
     await typesetIdle(page);
     await place(page, 'offset');
-    const ltr = await geometry(page);
-    await page.evaluate(() => document.getElementById('doc').setAttribute('dir', 'rtl'));
+    ltr = await geometry(page);
+  });
+  await withFrame({ files: FILES, open: ['/r/rtl.md'], viewport: { width: 1920, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    await place(page, 'offset');
     await page.waitForFunction(() => getComputedStyle(document.getElementById('doc')).direction === 'rtl');
     const rtl = await geometry(page);
     assert.ok(Math.abs(rtl.rightGap - ltr.leftGap) <= 1, `the right-to-left lead is the left-to-right one: ${JSON.stringify({ ltr, rtl })}`);
@@ -184,7 +188,16 @@ test('a page that begins right to left takes that direction as a whole, and the 
     await place(page, 'offset');
     assert.equal(await page.evaluate(() => document.getElementById('doc').getAttribute('dir')), 'rtl');
     const g = await geometry(page);
-    assert.ok(g.rightGap > g.leftGap, `the lead is on the right of a right-to-left page: ${JSON.stringify(g)}`);
+    assert.ok(g.rightGap < g.leftGap, `the lead is on the right of a right-to-left page: ${JSON.stringify(g)}`);
+    // Code keeps its own direction inside it.
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#doc pre')).direction), 'ltr');
+    // An edit that makes the first block left to right gives the page back its direction.
+    await page.evaluate(async () => {
+      await window.__marxyHandle.shell.writeFileAtomic('/r/rtl.md', new TextEncoder().encode('# English now\n\nשלום\n'));
+      window.__marxyHandle.shell.emit([{ kind: 'modified', path: '/r/rtl.md' }]);
+    });
+    await page.waitForFunction(() => document.querySelector('#doc h1')?.textContent === 'English now');
+    assert.equal(await page.evaluate(() => document.getElementById('doc').hasAttribute('dir')), false);
   });
   await withFrame({ files: FILES, open: ['/r/prose.md'], viewport: { width: 1920, height: 900 } }, async (page) => {
     await typesetIdle(page);

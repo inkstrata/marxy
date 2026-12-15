@@ -838,7 +838,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const openPathNow = (): string | null => store?.snapshot().path ?? null;
   const bufferNow = (): Buffer | null => store?.snapshot().buffer ?? null;
   const afterRender = (): void => {
-    markArticleDirection(doc);
+    markArticleDirection(doc, mount !== null && !reading && !derived && !plainText && !rowsView && !linesView);
     deps.selection?.()?.afterRender();
   };
 
