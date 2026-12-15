@@ -704,8 +704,35 @@ fn a_repository_with_an_include_or_alternates_is_refused_before_git_runs_and_one
     ));
     fs::remove_file(dot.join("config.worktree")).unwrap();
 
-    // objects borrowed from another folder, which may itself borrow from a share
+    // one byte that is not UTF-8 beside an include or an alternate: git reads the bytes, so the check must too
+    fs::write(
+        dot.join("config"),
+        b"# caf\xE9\n[include]\n\tpath = //10.255.255.1/x/y.cfg\n",
+    )
+    .unwrap();
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Includes, _)
+    ));
+    fs::write(dot.join("config"), "[core]\n").unwrap();
     let alt = dot.join("objects").join("info").join("alternates");
+    fs::write(&alt, b"# \xFF\n//10.255.255.1/x/objects\n").unwrap();
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Includes, _)
+    ));
+    // and a settings file that cannot be read at all is not "nothing found"
+    fs::remove_file(&alt).unwrap();
+    fs::remove_file(dot.join("config")).unwrap();
+    fs::create_dir(dot.join("config")).unwrap();
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Includes, _)
+    ));
+    fs::remove_dir(dot.join("config")).unwrap();
+    fs::write(dot.join("config"), "[core]\n").unwrap();
+
+    // objects borrowed from another folder, which may itself borrow from a share
     let other = root.join("other");
     fs::create_dir_all(other.join("info")).unwrap();
     fs::write(

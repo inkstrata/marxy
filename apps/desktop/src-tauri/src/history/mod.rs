@@ -580,26 +580,34 @@ fn preflight(git_dir: &Path, common: &Path) -> Option<Locate> {
         common.join("config.worktree"),
         git_dir.join("config.worktree"),
     ] {
-        match read_capped(&cfg, CAP) {
-            Ok(text) if text.len() as u64 >= CAP => {
+        match read_bytes(&cfg, CAP) {
+            Ok(bytes) if bytes.len() as u64 >= CAP => {
                 return refuse("its settings are too large to check")
             }
-            Ok(text) if config_has_include(&text) => {
+            Ok(bytes) if config_has_include(&String::from_utf8_lossy(&bytes)) => {
                 return refuse("its settings include another file")
             }
-            _ => {}
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            // anything else (a refusal to read, a folder in its place) is not "nothing found": git may read it
+            Err(_) => return refuse("its settings cannot be read to be checked"),
         }
     }
     let alternates = common.join("objects").join("info").join("alternates");
-    if let Ok(text) = read_capped(&alternates, CAP) {
-        let any = text.len() as u64 >= CAP
-            || text
-                .lines()
-                .map(str::trim)
-                .any(|l| !l.is_empty() && !l.starts_with('#'));
-        if any {
-            return refuse("its objects are borrowed from another folder (alternates)");
+    match read_bytes(&alternates, CAP) {
+        Ok(bytes) => {
+            let text = String::from_utf8_lossy(&bytes);
+            let any = bytes.len() as u64 >= CAP
+                || text
+                    .lines()
+                    .map(str::trim)
+                    .any(|l| !l.is_empty() && !l.starts_with('#'));
+            if any {
+                return refuse("its objects are borrowed from another folder (alternates)");
+            }
         }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => return refuse("its alternates cannot be read to be checked"),
     }
     None
 }
@@ -659,9 +667,15 @@ fn gitfile_points_back(dot_git: &Path) -> Option<PathBuf> {
 }
 
 fn read_capped(p: &Path, max: u64) -> std::io::Result<String> {
-    let mut s = String::new();
-    std::fs::File::open(p)?.take(max).read_to_string(&mut s)?;
-    Ok(s)
+    Ok(String::from_utf8_lossy(&read_bytes(p, max)?).into_owned())
+}
+
+/// The file's first `max` bytes, whatever they are: git reads settings and alternates as bytes, so a check of them must not
+/// stop at one that is not UTF-8.
+fn read_bytes(p: &Path, max: u64) -> std::io::Result<Vec<u8>> {
+    let mut v = Vec::new();
+    std::fs::File::open(p)?.take(max).read_to_end(&mut v)?;
+    Ok(v)
 }
 
 // ---- the reads --------------------------------------------------------------------------------------------------
