@@ -14,7 +14,8 @@ import { mountLines, type LinesView } from './reading-lines.ts';
 import { markLinesPage, PAGE_ATTRIBUTE, readsAsLines } from './page-fill.ts';
 import { drawTreeFrom, installTreeWays, onTreeStart, treeStartOf } from './tree-from.ts';
 import type { ReadingPosition } from '@marxy/core/src/contracts/position.ts';
-import { attach, snapBlocks, snapInSlices, snapToGrid, type TypesetController } from '@marxy/typeset';
+import { attach, idleScheduler, snapBlocks, snapInSlices, snapToGrid, type TypesetController } from '@marxy/typeset';
+import { yieldToMain } from '../scheduler/index.ts';
 import type { AppShell } from '../app.ts';
 import type { AppContext } from '../commands/registry.ts';
 import type { PieceSource } from '../frontispiece/pieces.ts';
@@ -2537,6 +2538,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       // Every restore here notes where it put the scroller (`onScrollerScroll` tells its own scrolls the same way).
       ownScroll: () => scroller.scrollTop === seen.scrollTop,
       hold: pageHidden,
+      // Where the engine has no idle callback, a chunk starts in the background lane's task, not a nested timer.
+      scheduler: idleScheduler({ yieldTask: () => yieldToMain('background') }),
       // An open find holds Ranges placed from its walk of the text nodes; set in new nodes, those would leave the page.
       inPlace: () => article.ownerDocument.querySelector('.marxy-find') !== null,
       onPass: (kind, set) => {

@@ -1,5 +1,7 @@
 // Idle-time chunks for the paragraphs outside the viewport.
-// WebKitGTK has no requestIdleCallback, so the fallback is a macrotask with an 8 ms budget.
+// WebKitGTK has no requestIdleCallback, so the fallback is a task with an 8 ms budget. The task is a timer here, since the
+// package takes nothing from an app; the app passes `yieldTask` (its `yieldToMain`, the one owner of giving the event
+// loop back) and the fallback runs on that.
 
 /**
  * A chunk of work: `remaining` is the milliseconds left in its chunk; `idle`, where the engine says, is what is left of the
@@ -19,7 +21,12 @@ export interface Scheduler {
 
 const CHUNK_MS = 8;
 
-export function idleScheduler(): Scheduler {
+export interface IdleSchedulerOptions {
+  /** Resolves in a task of its own: where there is no `requestIdleCallback`, a chunk starts there. Default: a timer. */
+  readonly yieldTask?: () => Promise<void>;
+}
+
+export function idleScheduler(opts: IdleSchedulerOptions = {}): Scheduler {
   const idle = (globalThis as { requestIdleCallback?: (cb: (d: { timeRemaining(): number }) => void) => number }).requestIdleCallback;
   return {
     schedule(work) {
@@ -27,10 +34,12 @@ export function idleScheduler(): Scheduler {
         idle((d) => work(() => Math.min(d.timeRemaining(), CHUNK_MS), () => d.timeRemaining()));
         return;
       }
-      setTimeout(() => {
+      const run = (): void => {
         const start = performance.now();
         work(() => CHUNK_MS - (performance.now() - start));
-      }, 0);
+      };
+      if (opts.yieldTask !== undefined) void opts.yieldTask().then(run);
+      else setTimeout(run, 0);
     },
     after(ms, work) {
       setTimeout(() => this.schedule(work), ms);
