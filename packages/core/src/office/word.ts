@@ -397,8 +397,20 @@ function readPara(ctx: Ctx, p: XmlElement): Para {
 /** The text of a paragraph read as code: runs and breaks as lines. */
 const codeText = (kids: readonly Inline[]): string => kids.map((k) => (k.t === 'br' ? '\n' : k.t === 'run' ? k.text : k.t === 'link' ? inlineText(k.kids) : '')).join('');
 
+/** Non-breaking spaces, so a nested item's indent survives the page's collapsing of spaces after a line break. */
+const INDENT = '\u00a0\u00a0';
+
+/** The number the next item of list `num` at level `lv` takes; Word counts a list across the whole document, cells included. */
+function nextCount(counters: Map<string, number[]>, num: string, lv: number, def: { readonly restart: ReadonlyMap<number, number> }, level: Level): number {
+  const count = counters.get(num) ?? [];
+  counters.set(num, count);
+  count[lv] = count[lv] === undefined ? (def.restart.get(lv) ?? level.start) : count[lv]! + 1;
+  count.length = lv + 1;
+  return count[lv]!;
+}
+
 /** A table's rows of cells; a cell's paragraphs are lines of it, and a table inside a cell is read into it the same way. */
-function readTable(ctx: Ctx, tbl: XmlElement, comments: string[], boxes: Block[]): Inline[][][] {
+function readTable(ctx: Ctx, tbl: XmlElement, comments: string[], boxes: Block[], counters: Map<string, number[]>): Inline[][][] {
   const rows: Inline[][][] = [];
   const rowsOf = (el: XmlElement): XmlElement[] => kidsOf(el).flatMap((k) => (k.name === 'tr' ? [k] : k.name === 'sdt' || k.name === 'customXml' ? rowsOf(kid(k, 'sdtContent') ?? k) : []));
   for (const tr of rowsOf(tbl)) {
@@ -409,8 +421,6 @@ function readTable(ctx: Ctx, tbl: XmlElement, comments: string[], boxes: Block[]
       const lineBreak = (): void => {
         if (out.length > 0) out.push({ t: 'br' });
       };
-      // Counts of the numbered items so far in this cell, by list and level.
-      const counts = new Map<string, number[]>();
       const fill = (el: XmlElement): void => {
         for (const k of kidsOf(el)) {
           if (k.name === 'p') {
@@ -424,16 +434,12 @@ function readTable(ctx: Ctx, tbl: XmlElement, comments: string[], boxes: Block[]
               const lv = Math.max(0, Math.min(8, para.list.level));
               const level = def?.levels[lv];
               if (level?.ordered && !level.none) {
-                const count = counts.get(para.list.num) ?? [];
-                counts.set(para.list.num, count);
-                count[lv] = count[lv] === undefined ? (def!.restart.get(lv) ?? level.start) : count[lv]! + 1;
-                count.length = lv + 1;
-                out.push(run(`${'  '.repeat(lv)}${count[lv]}. `));
-              } else out.push(run(`${'  '.repeat(lv)}${level?.none ? '' : '• '}`));
+                out.push(run(`${INDENT.repeat(lv)}${nextCount(counters, para.list.num, lv, def!, level)}. `));
+              } else out.push(run(`${INDENT.repeat(lv)}${level?.none ? '' : '• '}`));
             }
             pushAll(out, para.kids);
           } else if (k.name === 'tbl') {
-            for (const row of readTable(ctx, k, comments, boxes)) {
+            for (const row of readTable(ctx, k, comments, boxes, counters)) {
               lineBreak();
               row.forEach((c, i) => {
                 if (i > 0) out.push(run(' · '));
@@ -478,11 +484,8 @@ function bodyBlocks(ctx: Ctx, body: XmlElement, asides?: (ids: readonly string[]
     const def = ctx.numbering.nums.get(para.list!.num)!;
     const lv = Math.max(0, Math.min(8, para.list!.level));
     const level = def.levels[lv] ?? { ordered: true, start: 1, none: false };
-    const count = counters.get(para.list!.num) ?? [];
-    counters.set(para.list!.num, count);
-    if (count[lv] === undefined) count[lv] = def.restart.get(lv) ?? level.start;
-    else count[lv]! += 1;
-    count.length = lv + 1;
+    nextCount(counters, para.list!.num, lv, def, level);
+    const count = counters.get(para.list!.num)!;
     while (lists.length > 0 && lists[lists.length - 1]!.level > lv) lists.pop();
     let top = lists[lists.length - 1];
     if (top && top.level === lv && top.list.ordered !== level.ordered) {
@@ -528,7 +531,7 @@ function bodyBlocks(ctx: Ctx, body: XmlElement, asides?: (ids: readonly string[]
         closeLists();
         const comments: string[] = [];
         const boxes: Block[] = [];
-        const rows = readTable(ctx, k, comments, boxes);
+        const rows = readTable(ctx, k, comments, boxes, counters);
         if (rows.some((r) => r.some((c) => c.length > 0))) out.push({ t: 'table', rows });
         after(comments, boxes);
       } else if (k.name === 'sdt') each(kid(k, 'sdtContent') ?? k);

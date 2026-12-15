@@ -137,16 +137,18 @@ const cellTexts = (blocks: readonly import('./model.ts').Block[]): string[] => {
   return t.rows.flat().map(text);
 };
 
-test('lists and comments in a Word table cell read as written', async () => {
+test('numbered paragraphs in Word table cells are counted on from the list before them through every row, nested levels indented', async () => {
   const parts = wordParts();
   const para = (t: string, num: number, lvl = 0): string => `<w:p><w:pPr><w:numPr><w:ilvl w:val="${lvl}"/><w:numId w:val="${num}"/></w:numPr></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`;
-  const cellXml = `<w:tc>${para('Fit the shackle', 1)}${para('Check the pin', 1)}${para('Seize it', 1)}</w:tc>`;
-  const tbl = `<w:tbl><w:tr>${cellXml}<w:tc><w:p><w:r><w:t>plain</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`;
-  parts['word/document.xml'] = (parts['word/document.xml'] as string).replace('<w:sectPr>', `${tbl}<w:sectPr>`);
+  const row = (t: string): string => `<w:tr><w:tc>${para(t, 1)}</w:tc><w:tc><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc></w:tr>`;
+  const tbl1 = `<w:tbl>${row('first')}${row('second')}${row('third')}</w:tbl>`;
+  const tbl2 = `<w:tbl><w:tr><w:tc>${para('Fit', 1)}${para('Pin', 1, 1)}${para('Seize', 1)}</w:tc></w:tr></w:tbl>`;
+  parts['word/document.xml'] = (parts['word/document.xml'] as string).replace('<w:sectPr>', `${tbl1}${tbl2}<w:sectPr>`);
   const d = await readOffice('docx', partsReader(parts));
   const tables = d.doc.blocks.filter((b) => b.t === 'table');
-  const last = cellTexts([tables[tables.length - 1]!]);
-  assert.equal(last[0], '1. Fit the shackle\n2. Check the pin\n3. Seize it');
+  const rows = cellTexts([tables[tables.length - 2]!]);
+  assert.deepEqual([rows[0], rows[2], rows[4]], ['4. first', '5. second', '6. third']);
+  assert.equal(cellTexts([tables[tables.length - 1]!])[0], '7. Fit\n\u00a0\u00a0• Pin\n8. Seize');
 });
 
 test('lists and comments in an OpenDocument table cell read as written', async () => {

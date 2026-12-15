@@ -228,7 +228,7 @@ function listBlock(ctx: Ctx, list: XmlElement, styleName: string | undefined, le
 /** A list in a cell as lines: each item on its own, numbered as the list numbers it, nested items indented. */
 function cellListLines(list: Extract<Block, { t: 'list' }>, depth: number): Inline[][] {
   const lines: Inline[][] = [];
-  const pad = '  '.repeat(depth);
+  const pad = '\u00a0\u00a0'.repeat(depth);
   list.items.forEach((item, i) => {
     let first = true;
     for (const x of item) {
