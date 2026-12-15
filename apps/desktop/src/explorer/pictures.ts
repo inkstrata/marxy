@@ -1,9 +1,13 @@
-// In a folder of a place that is mostly images (three or more, at least half its entries), each image's row starts with a
+// In a folder that is mostly images (three or more, at least half its entries), each image's row starts with a
 // small picture in place of its icon. Pictures are drawn only for rows near the view, a few at a time, and each is kept as a
 // bitmap the size of its box, never the whole decoded photo: a folder of thousands opens at once and scrolls without
 // holding every photo. An image this system cannot draw shows its extension. Nothing is kept once the column goes.
+// Inside a place the webview draws a picture from the shell's served URL; anywhere else the picture's own bytes are read
+// on rest (a file of at most 2 MB, the shell's rule for a browsed folder), drawn from them and let go, so no folder is
+// served to the webview and a file kept online is never touched.
 import { viewerOf } from '@marxy/core/src/kind/registry.ts';
 import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
+import { imageSizeFromBytes } from '@marxy/core/src/render/images.ts';
 import type { BrowseEntry, ImageFacts } from '@marxy/shell-api';
 import { el } from '../frame/dom.ts';
 
@@ -11,9 +15,17 @@ import { el } from '../frame/dom.ts';
 export interface PictureSource {
   imageFacts(path: string): Promise<ImageFacts | null>;
   fileUrl(path: string): string;
+  /** The first `max` bytes of a file directly in a browsed folder; rejects when `signal` aborts. */
+  rest(path: string, max: number, signal?: AbortSignal): Promise<Uint8Array>;
 }
 
-type FileStat = Pick<BrowseEntry, 'path' | 'isDir' | 'size'>;
+/** Where a column's pictures come from: the shell's served URLs (a folder in a place) or the files' own bytes read on rest. */
+export type PictureHow = 'served' | 'rest';
+
+type FileStat = Pick<BrowseEntry, 'path' | 'isDir' | 'size'> & { readonly onlineOnly?: boolean };
+
+/** The most the shell reads on rest, and so the biggest file drawn from its bytes. */
+const REST_MAX = 2 * 1024 * 1024;
 
 /** Extensions the webview draws itself; the rest wait for the shell to say it can decode them. */
 const WEBVIEW_DRAWS = new Set(['png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'bmp', 'ico', 'cur', 'svg']);
@@ -100,13 +112,47 @@ interface Pending {
 export function columnPictures(
   shell: PictureSource,
   scroller: Element | null,
+  how: PictureHow = 'served',
 ): { box(stat: FileStat): HTMLElement; dispose(): void } {
   const waiting = new Map<Element, Pending>();
   const near = new Set<Pending>();
+  const reading = new Map<Element, AbortController>();
+  const kept: string[] = [];
   let running = 0;
   let disposed = false;
 
+  /** A picture drawn from the file's own bytes read on rest: bounded by the file's size, aborted when its row goes. */
+  const loadRest = async (p: Pending): Promise<void> => {
+    const { stat, box } = p;
+    const ext = extensionOf(stat.path);
+    const live = (): boolean => !disposed && box.isConnected;
+    const named = (): void => {
+      if (live()) box.replaceChildren(el('span', 'marxy-ex-ext', ext.toUpperCase() || '?'));
+    };
+    if (!WEBVIEW_DRAWS.has(ext) || stat.size <= 0 || stat.size > REST_MAX) return named();
+    const stop = new AbortController();
+    reading.set(box, stop);
+    let url = '';
+    let held = false;
+    try {
+      const bytes = await shell.rest(stat.path, stat.size, stop.signal);
+      if (!live()) return;
+      const vector = ext === 'svg';
+      const dim = imageSizeFromBytes(bytes);
+      if (!vector && (!dim || !(dim.width > 0) || dim.width * dim.height > MAX_PIXELS)) return named();
+      url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: vector ? 'image/svg+xml' : '' }));
+      held = await drawSmall(url, box, vector, live);
+      if (held) kept.push(url);
+    } catch {
+      named();
+    } finally {
+      reading.delete(box);
+      if (url && !held) URL.revokeObjectURL(url);
+    }
+  };
+
   const load = async (p: Pending): Promise<void> => {
+    if (how === 'rest') return loadRest(p);
     const { stat, box } = p;
     const ext = extensionOf(stat.path);
     const named = (): void => {
@@ -145,7 +191,7 @@ export function columnPictures(
       const p = near.values().next().value as Pending;
       near.delete(p);
       waiting.delete(p.box);
-      seen?.unobserve(p.box);
+      if (how === 'served') seen?.unobserve(p.box);
       running++;
       void load(p).finally(() => {
         running--;
@@ -159,6 +205,8 @@ export function columnPictures(
       ? new IntersectionObserver(
           (entries) => {
             for (const e of entries) {
+              // A read still going for a row the scroll has passed stops: nothing is read for what is not near.
+              if (!e.isIntersecting) reading.get(e.target)?.abort();
               const p = waiting.get(e.target);
               if (!p) continue;
               if (e.isIntersecting) near.add(p);
@@ -188,6 +236,10 @@ export function columnPictures(
     },
     dispose() {
       disposed = true;
+      for (const stop of reading.values()) stop.abort();
+      reading.clear();
+      for (const u of kept) URL.revokeObjectURL(u);
+      kept.length = 0;
       seen?.disconnect();
       waiting.clear();
       near.clear();

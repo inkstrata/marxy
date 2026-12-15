@@ -256,10 +256,36 @@ test('an address that is no absolute folder of this computer lists nothing and m
   });
 });
 
-test('a folder of pictures outside the places keeps its icons', async () => {
+const drawn = (p, dir) => p.evaluate((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] .marxy-ex-pic canvas`).length, dir);
+const allReads = (p) => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readRest').map((c) => c.args[0]));
+
+test('a folder of pictures outside the places draws them from reads on rest, and tells the shell of no folder', async () => {
   await withColumns(async (p) => {
     await at(p, 'marxy:files:/Users/ada/Elsewhere', '/Users/ada/Elsewhere');
-    assert.equal(await p.locator('.marxy-ex-pic').count(), 0, 'no picture is drawn for a folder outside the places');
+    await p.waitForFunction(() => new Set([...document.querySelectorAll('[data-marxy-ex-col="/Users/ada/Elsewhere"] .marxy-ex-pic canvas')].map((c) => c.closest('[data-marxy-ex-row]').dataset.marxyExRow)).size === 3);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'allowAssetScope').length), 0, 'no folder was served');
+    assert.deepEqual([...new Set(await allReads(p))].sort(), ['one', 'three', 'two'].map((n) => `/Users/ada/Elsewhere/${n}.png`));
+  });
+});
+
+test('a folder of 2,000 pictures outside the places reads only the rows near the view, and a picture kept online is never read', async () => {
+  await withColumns(async (p) => {
+    const dir = '/Users/ada/Shots';
+    await p.evaluate(({ dir, icon }) => {
+      const shell = window.__marxyHandle.shell;
+      const bytes = Uint8Array.from(atob(icon), (c) => c.charCodeAt(0));
+      shell.plant(`${dir}/a-cloud.png`, bytes);
+      shell.keepOnline(`${dir}/a-cloud.png`);
+      for (let i = 0; i < 2000; i++) shell.plant(`${dir}/p${String(i).padStart(4, '0')}.png`, bytes);
+    }, { dir, icon: ICON.toString('base64') });
+    await at(p, `marxy:files:${dir}`, dir);
+    await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-pic canvas`), dir);
+    await p.waitForTimeout(500);
+    const n = (await allReads(p)).length;
+    assert.ok(n > 0 && n < 80, `reads on opening: ${n}`);
+    assert.ok(!(await allReads(p)).includes(`${dir}/a-cloud.png`), 'the online picture is never read');
+    assert.equal(await p.locator(`${col(dir)} [role="option"]:has-text("a-cloud") .marxy-ex-pic`).count(), 0, 'the online row keeps its icon');
+    assert.ok((await drawn(p, dir)) > 0);
   });
 });
 
