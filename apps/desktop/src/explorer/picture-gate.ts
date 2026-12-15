@@ -6,8 +6,8 @@ import { rasterSizeFromBytes } from '@marxy/core/src/render/images.ts';
 const u16 = (b: Uint8Array, i: number): number => (b[i] ?? 0) | ((b[i + 1] ?? 0) << 8);
 
 /**
- * The largest pixel area a GIF can decode to: its logical screen, or its first frame (Chromium sizes the picture to the
- * frame when it is bigger than the screen). Null when no first frame is found in the bytes held.
+ * The largest pixel area a GIF can decode to: its logical screen, or its first frame placed at its offset (Chromium grows the picture to
+ * cover the frame), taken side by side. Null when no first frame is found in the bytes held.
  */
 function gifPixels(b: Uint8Array): number | null {
   const screen = rasterSizeFromBytes(b);
@@ -18,9 +18,9 @@ function gifPixels(b: Uint8Array): number | null {
     const tag = b[i];
     if (tag === 0x2c) {
       if (i + 10 > b.length) return null;
-      const w = u16(b, i + 5);
-      const h = u16(b, i + 7);
-      return Math.max(screen.width * screen.height, w * h);
+      const w = Math.max(screen.width, u16(b, i + 1) + u16(b, i + 5));
+      const h = Math.max(screen.height, u16(b, i + 3) + u16(b, i + 7));
+      return w * h;
     }
     if (tag !== 0x21) return null;
     // An extension: a label, then sub-blocks each led by its length, ended by a zero.
