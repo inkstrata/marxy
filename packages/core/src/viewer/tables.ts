@@ -542,7 +542,7 @@ export function bookAccount(formulas: boolean): string[] {
     formulas
       ? 'Formulas is on: a cell with a formula shows it as written; every other cell shows its value.'
       : 'A cell with a formula has a mark in its corner; Formulas shows them as written. Macros never run, and links to other files are never followed.',
-    'Numbers and dates are shown in the workbook’s own formats where Marxy reads them, so a shown value may be rounded. Fractions, conditional and elapsed-time formats are shown as General.',
+    'Numbers and dates are shown in the workbook’s own formats where Marxy reads them, so a shown value may be rounded. Fractions and conditional formats are shown as General.',
     'Hidden sheets are listed in the bar, marked.',
   ];
 }
@@ -573,8 +573,8 @@ export function drawCap(from: number, rows: number, per = SHEET_DRAW): { readonl
   };
 }
 
-// Number formats, where cheap: percent, fixed decimals, thousands, scientific, and dates and times. A format with a
-// condition, a fraction or an elapsed time is not applied, and the Cell card says so.
+// Number formats as Excel shows them: percent, decimals, thousands and scaling commas, scientific and engineering, digit
+// patterns, dates, times and elapsed time, text sections. A format with a condition or a fraction is not applied, and the Cell card says so.
 
 /** Excel's builtin short date (id 14) as calamine names it; it is the reader's locale in Excel, here ISO. */
 const LOCALE_DATE = 'mm-dd-yy';
@@ -614,37 +614,113 @@ interface Clock {
   h: number;
   mi: number;
   s: number;
+  /** Milliseconds into the second. */
+  ms: number;
+  /** A day Excel counts but the calendar does not (serial 0, and the 1900 leap day): no carry into a next day. */
+  fake?: boolean;
 }
 
 function clockOf(v: TableValue): Clock | null {
   if (v && v.k === 'date') {
     const m = /^(-?\d+)-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/.exec(v.iso);
-    if (m) return { y: +m[1]!, mo: +m[2]!, d: +m[3]!, h: +m[4]!, mi: +m[5]!, s: +m[6]! };
+    if (m) return { y: +m[1]!, mo: +m[2]!, d: +m[3]!, h: +m[4]!, mi: +m[5]!, s: +m[6]!, ms: 0 };
   }
   if (v && v.k === 'real' && v.v !== undefined) {
-    // The 1900 date system; a workbook on 1904 dates has its date cells as dates already.
-    const ms = Math.round((v.v - 25_569) * 86_400_000);
-    const t = new Date(ms);
+    // The 1900 date system, with its leap day that never was: serials 1 to 59 are a day later than the calendar's
+    // count from 1899-12-30, 60 is the 29th of February 1900. A workbook on 1904 dates has its date cells as dates already.
+    const whole = Math.floor(v.v);
+    const ms = Math.round((v.v - whole) * 86_400_000);
+    const clock = (t: Date): Clock => ({ y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes(), s: t.getUTCSeconds(), ms: t.getUTCMilliseconds() });
+    if (whole >= 0 && whole < 61) {
+      const t = clock(new Date(ms));
+      if (whole === 60) return { ...t, y: 1900, mo: 2, d: 29, fake: true };
+      if (whole === 0) return { ...t, y: 1900, mo: 1, d: 0, fake: true };
+      const day = new Date(Date.UTC(1899, 11, 31 + whole - 1 + 1));
+      return { ...t, y: day.getUTCFullYear(), mo: day.getUTCMonth() + 1, d: day.getUTCDate() };
+    }
+    const t = new Date((whole - 25_569) * 86_400_000 + ms);
     if (Number.isNaN(t.getTime())) return null;
-    return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes(), s: t.getUTCSeconds() };
+    return clock(t);
   }
   return null;
 }
 
-function formatDate(c: Clock, code: string): string | null {
-  if (code === LOCALE_DATE) return `${String(c.y).padStart(4, '0')}-${String(c.mo).padStart(2, '0')}-${String(c.d).padStart(2, '0')}`;
-  if (/\[h+\]|\[m+\]|\[s+\]/i.test(code)) return null;
+/** The days a date-kind cell stands for, as Excel's serial: how a duration the reader gave as a date is read back. */
+function serialOf(iso: string): number | null {
+  const m = /^(-?\d+)-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/.exec(iso);
+  if (!m) return null;
+  const t = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +m[6]!);
+  return (t - Date.UTC(1899, 11, 30)) / 86_400_000;
+}
+
+/** A serial as hours, minutes and seconds past the start, for `[h]`, `[m]` and `[s]`. */
+function elapsedOf(serial: number, code: string): Clock {
+  // Rounded to the fraction of a second the code shows, as a time of day is.
+  const places = Math.min(3, /\.(0+)/.exec(code)?.[1]!.length ?? 0);
+  const unit = 10 ** (3 - places);
+  const total = Math.round((Math.abs(serial) * 86_400_000) / unit) * unit;
+  const secs = Math.floor(total / 1000);
+  const ms = total % 1000;
+  if (/\[h+\]/i.test(code)) return { y: 1900, mo: 1, d: 0, h: Math.floor(secs / 3600), mi: Math.floor((secs % 3600) / 60), s: secs % 60, ms };
+  if (/\[m+\]/i.test(code)) return { y: 1900, mo: 1, d: 0, h: 0, mi: Math.floor(secs / 60), s: secs % 60, ms };
+  return { y: 1900, mo: 1, d: 0, h: 0, mi: 0, s: secs, ms };
+}
+
+const isElapsed = (code: string): boolean => /\[(h+|m+|s+)\]/i.test(code);
+
+/** The clock rounded to the fraction of a second the format shows, as Excel rounds it, not cut. */
+function roundedTo(c: Clock, places: number, showsSeconds: boolean): Clock {
+  if (!showsSeconds) return c;
+  const unit = 10 ** (3 - Math.min(places, 3));
+  const ms = Math.round(c.ms / unit) * unit;
+  if (ms < 1000) return { ...c, ms };
+  let { s, mi, h, y, mo, d } = c;
+  s++;
+  if (s === 60) {
+    s = 0;
+    mi++;
+    if (mi === 60) {
+      mi = 0;
+      h++;
+      if (h === 24 && !c.fake) {
+        h = 0;
+        const next = new Date(Date.UTC(y, mo - 1, d + 1));
+        y = next.getUTCFullYear();
+        mo = next.getUTCMonth() + 1;
+        d = next.getUTCDate();
+      }
+    }
+  }
+  return { ...c, y, mo, d, h, mi, s, ms: 0 };
+}
+
+function formatDate(clock: Clock, code: string): string | null {
+  if (code === LOCALE_DATE) return `${String(clock.y).padStart(4, '0')}-${String(clock.mo).padStart(2, '0')}-${String(clock.d).padStart(2, '0')}`;
   const ampm = /AM\/PM|A\/P/i.test(code);
   const tokens = code.match(/"[^"]*"|\\.|\[[^\]]*\]|AM\/PM|A\/P|y+|m+|d+|h+|s+|\.0+|[^"\\[ymdhsAa]+|./gi) ?? [];
+  const elapsed = isElapsed(code);
+  const places = tokens.reduce((n, t) => (/^\.0+$/.test(t) ? Math.max(n, t.length - 1) : n), 0);
+  const c = elapsed ? clock : roundedTo(clock, places, tokens.some((t) => /^s+$/i.test(t)));
   let out = '';
   const two = (n: number): string => String(n).padStart(2, '0');
+  // A bracket token that counts elapsed time stands for its letter when telling a minute from a month.
+  const letterOf = (x: string): string | null => {
+    const e = /^\[([hms])+\]$/i.exec(x);
+    if (e) return e[1]!.toLowerCase();
+    return /^[a-z]/i.test(x) && !/^(am\/pm|a\/p)$/i.test(x) ? x.toLowerCase() : null;
+  };
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]!;
     const lower = t.toLowerCase();
     if (t.startsWith('"')) out += t.slice(1, -1);
     else if (t.startsWith('\\')) out += t.slice(1);
-    else if (t.startsWith('[')) continue;
-    else if (/^am\/pm$/i.test(t)) out += c.h < 12 ? 'AM' : 'PM';
+    else if (t.startsWith('[')) {
+      const e = /^\[([hms])+\]$/i.exec(t);
+      if (e) {
+        const n = e[1]!.toLowerCase() === 'h' ? c.h : e[1]!.toLowerCase() === 'm' ? c.mi : c.s;
+        out += String(n).padStart(t.length - 2, '0');
+      }
+    } else if (/^am\/pm$/i.test(t)) out += c.h < 12 ? 'AM' : 'PM';
     else if (/^a\/p$/i.test(t)) out += c.h < 12 ? 'A' : 'P';
     else if (lower[0] === 'y') out += lower.length <= 2 ? two(c.y % 100) : String(c.y).padStart(4, '0');
     else if (lower[0] === 'd') out += lower.length === 1 ? String(c.d) : lower.length === 2 ? two(c.d) : lower.length === 3 ? DAYS[new Date(Date.UTC(c.y, c.mo - 1, c.d)).getUTCDay()]!.slice(0, 3) : DAYS[new Date(Date.UTC(c.y, c.mo - 1, c.d)).getUTCDay()]!;
@@ -652,12 +728,12 @@ function formatDate(c: Clock, code: string): string | null {
       const h = ampm ? ((c.h + 11) % 12) + 1 : c.h;
       out += lower.length === 1 ? String(h) : two(h);
     } else if (lower[0] === 's') out += lower.length === 1 ? String(c.s) : two(c.s);
-    else if (lower.startsWith('.0')) out += `.${'0'.repeat(lower.length - 1)}`;
+    else if (lower.startsWith('.0')) out += `.${String(c.ms).padStart(3, '0').padEnd(lower.length - 1, '0').slice(0, lower.length - 1)}`;
     else if (lower[0] === 'm') {
       // Minutes after an hour or before a second; a month otherwise.
-      const before = tokens.slice(0, i).reverse().find((x) => /^[a-z]/i.test(x) && !/^(am\/pm|a\/p)$/i.test(x));
-      const after = tokens.slice(i + 1).find((x) => /^[a-z]/i.test(x) && !/^(am\/pm|a\/p)$/i.test(x));
-      const minute = (before && /^h/i.test(before)) || (after && /^s/i.test(after));
+      const before = tokens.slice(0, i).reverse().map(letterOf).find((x) => x !== null);
+      const after = tokens.slice(i + 1).map(letterOf).find((x) => x !== null);
+      const minute = (before && before[0] === 'h') || (after && after[0] === 's');
       if (minute) out += lower.length === 1 ? String(c.mi) : two(c.mi);
       else out += lower.length === 1 ? String(c.mo) : lower.length === 2 ? two(c.mo) : lower.length === 3 ? MONTHS[c.mo - 1]!.slice(0, 3) : lower.length === 5 ? MONTHS[c.mo - 1]![0]! : MONTHS[c.mo - 1]!;
     } else out += t;
@@ -669,6 +745,74 @@ function formatDate(c: Clock, code: string): string | null {
 const MAX_FORMAT_CODE = 255;
 const MAX_DECIMALS = 30;
 const MAX_MIN_INT = 30;
+
+/** Adds one to a string of digits. */
+function bump(digits: string): string {
+  const out = digits.split('');
+  let i = out.length - 1;
+  while (i >= 0 && out[i] === '9') out[i--] = '0';
+  if (i < 0) return `1${out.join('')}`;
+  out[i] = String(Number(out[i]) + 1);
+  return out.join('');
+}
+
+/**
+ * A non-negative number as a decimal string rounded half up at `decimals`, the way Excel rounds: from the 15
+ * significant digits it keeps (so 1.005 is 1.01), with zeros after the 15th. `shift` moves the point right.
+ */
+function decimalOf(x: number, decimals: number, shift = 0): { i: string; d: string } {
+  const [m, e] = x.toExponential(14).split('e');
+  const digits = m!.replace('.', '');
+  const p = x === 0 ? 1 : Number(e) + 1 + shift;
+  let int: string;
+  let frac: string;
+  if (p <= 0) {
+    int = '0';
+    frac = '0'.repeat(-p) + digits;
+  } else if (p >= digits.length) {
+    int = digits + '0'.repeat(p - digits.length);
+    frac = '';
+  } else {
+    int = digits.slice(0, p);
+    frac = digits.slice(p);
+  }
+  frac = frac.padEnd(decimals + 1, '0');
+  const keep = frac.slice(0, decimals);
+  if (frac[decimals]! >= '5') {
+    const up = bump(int + keep);
+    int = up.slice(0, up.length - decimals);
+    return { i: int.replace(/^0+(?=\d)/, ''), d: up.slice(up.length - decimals) };
+  }
+  return { i: int.replace(/^0+(?=\d)/, ''), d: keep };
+}
+
+/** The format's number with its literals, for a pattern of digits (a social security number, a ZIP+4). */
+function pourDigits(lit: string, x: number): string | null {
+  const tokens = lit.match(/"[^"]*"|\\.|./g) ?? [];
+  const isHole = (t: string): boolean => t === '0' || t === '#' || t === '?';
+  const first = tokens.findIndex(isHole);
+  let last = -1;
+  for (let i = tokens.length - 1; i >= 0; i--) if (isHole(tokens[i]!)) { last = i; break; }
+  const mid = tokens.slice(first, last + 1);
+  if (!mid.some((t) => !isHole(t) && t !== ',') || mid.some((t) => t === '.' || /^[eE]$/.test(t))) return null;
+  const unq = (t: string): string => (t.startsWith('"') ? t.slice(1, -1) : t.startsWith('\\') ? t.slice(1) : t);
+  const digits = decimalOf(x, 0).i;
+  let at = digits.length;
+  const out: string[] = [];
+  for (let i = mid.length - 1; i >= 0; i--) {
+    const t = mid[i]!;
+    if (t === ',') continue;
+    if (!isHole(t)) {
+      out.push(unq(t));
+      continue;
+    }
+    if (at > 0) out.push(digits[--at]!);
+    else out.push(t === '0' ? '0' : t === '?' ? ' ' : '');
+  }
+  // What is left of the digits goes in front of the first hole.
+  const rest = at > 0 ? digits.slice(0, at) : '';
+  return tokens.slice(0, first).map(unq).join('') + rest + out.reverse().join('') + tokens.slice(last + 1).map(unq).join('');
+}
 
 function formatNumber(v: number, code: string): string | null {
   if (code.length > MAX_FORMAT_CODE) return null;
@@ -685,38 +829,69 @@ function formatNumber(v: number, code: string): string | null {
   const lit = section.replace(/\[\$([^\]-]*)[^\]]*\]/g, '"$1"').replace(/\[[^\]]*\]/g, '').replace(/_./g, ' ').replace(/\*./g, '');
   const body = bare(lit);
   const first = body.search(/[0#?]/);
-  if (first < 0) return lit.replace(/"([^"]*)"/g, '$1').replace(/\\(.)/g, '$1');
+  const unq = (s: string): string => s.replace(/"([^"]*)"/g, '$1').replace(/\\(.)/g, '$1');
+  if (first < 0) return unq(lit);
+  const sign = v < 0 && sections.length === 1 ? '-' : '';
   const pct = (body.match(/%/g) ?? []).length;
-  x *= 100 ** pct;
+  x = Math.abs(x) * 100 ** pct;
+  const poured = /[0#?][^0#?.eE]*[^0#?.,eE%\s][^.]*[0#?]/.test(body) ? pourDigits(lit, x) : null;
+  if (poured !== null) return `${sign}${poured}`;
   const numPart = /[0#?][0#?,.]*(?:[eE][+-][0#?]+)?/.exec(body)?.[0] ?? '0';
-  const [intPart = '', decPart = ''] = numPart.replace(/[eE][+-].*$/, '').split('.');
+  const [intRaw = '', decRaw = ''] = numPart.replace(/[eE][+-].*$/, '').split('.');
+  // A comma after the last digit place, before the point or at the end, divides by a thousand each.
+  const scaling = /,+$/.exec(decRaw.length > 0 || numPart.includes('.') ? decRaw : intRaw)?.[0].length ?? 0;
+  const midScaling = decRaw.length > 0 || !numPart.includes('.') ? 0 : /,+$/.exec(intRaw)?.[0].length ?? 0;
+  x /= 1000 ** (scaling + midScaling);
+  const intPart = intRaw.replace(/,+$/, '');
+  const decPart = decRaw.replace(/,+$/, '');
   const decimals = Math.min((decPart.match(/[0#?]/g) ?? []).length, MAX_DECIMALS);
   const minInt = Math.min((intPart.match(/0/g) ?? []).length, MAX_MIN_INT);
+  const spaces = (intPart.match(/\?/g) ?? []).length;
   const grouped = /[0#?],[0#?]/.test(intPart);
+  // Decimal places a `#` leaves off when they would be zeros, and a `?` leaves as a space.
+  const trimmable = /[#?]*$/.exec(decPart)?.[0] ?? '';
   let digits: string;
   const sci = /[eE][+-]/.exec(numPart);
   if (sci) {
     const expDigits = (numPart.slice(sci.index + 2).match(/0/g) ?? []).length || 1;
-    const [m, e] = x.toExponential(decimals).split('e');
-    const en = Number(e);
-    digits = `${m}E${en < 0 ? '-' : '+'}${String(Math.abs(en)).padStart(expDigits, '0')}`;
+    // Engineering form: with more than one digit place the exponent steps by that many.
+    const step = Math.max(1, (intPart.match(/[0#?]/g) ?? []).length);
+    const e10 = x === 0 ? 0 : Number(x.toExponential(14).split('e')[1]);
+    let en = step === 1 ? e10 : Math.floor(e10 / step) * step;
+    let r = decimalOf(x, decimals, -en);
+    if (r.i.length > Math.max(step, 1) && x !== 0) {
+      en += step;
+      r = decimalOf(x, decimals, -en);
+    }
+    const mant = r.i.padStart(minInt, '0');
+    digits = `${mant}${decimals > 0 ? `.${r.d}` : ''}E${en < 0 ? '-' : '+'}${String(Math.abs(en)).padStart(expDigits, '0')}`;
   } else {
-    const fixed = x.toFixed(decimals);
-    let [i = '0', d] = fixed.split('.');
-    const neg = i.startsWith('-');
-    if (neg) i = i.slice(1);
-    if (minInt === 0 && i === '0' && decimals > 0) i = '';
+    const r = decimalOf(x, decimals);
+    let i = r.i;
+    let d = r.d;
+    const chars = d.split('');
+    for (let k = decimals - 1; k >= decimals - trimmable.length && chars[k] === '0'; k--) chars[k] = trimmable[k - (decimals - trimmable.length)] === '?' ? ' ' : '';
+    d = chars.join('');
+    if (minInt === 0 && i === '0') i = '';
     i = i.padStart(minInt, '0');
+    if (i.length < minInt + spaces && spaces > 0) i = i.padStart(minInt + spaces, ' ');
     if (grouped) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    digits = `${neg ? '-' : ''}${i}${d !== undefined ? `.${d}` : ''}`;
+    digits = `${i}${decimals > 0 ? `.${d}` : ''}`;
   }
   // Put the digits where the number stood among the literals.
   const start = lit.search(/[0#?]/);
   const tail = lit.slice(start).replace(/^[0#?,.]*(?:[eE][+-][0#?]+)?/, '');
   const head = lit.slice(0, start);
-  const unq = (s: string): string => s.replace(/"([^"]*)"/g, '$1').replace(/\\(.)/g, '$1');
-  const sign = v < 0 && sections.length === 1 && !digits.startsWith('-') ? '-' : '';
-  return `${unq(head)}${sign}${digits}${unq(tail)}`;
+  return `${sign}${unq(head)}${digits}${unq(tail)}`;
+}
+
+/** A text cell in its format's text section: the fourth, or the only one that holds an `@`. */
+function formatText(text: string, code: string): string | null {
+  const sections = splitSections(code);
+  const section = sections.length >= 4 ? sections[3]! : sections.length === 1 && bare(sections[0]!).includes('@') ? sections[0]! : null;
+  if (section === null || !bare(section).includes('@')) return null;
+  const lit = section.replace(/\[[^\]]*\]/g, '').replace(/_./g, ' ').replace(/\*./g, '');
+  return (lit.match(/"[^"]*"|\\.|./g) ?? []).map((t) => (t === '@' ? text : t.startsWith('"') ? t.slice(1, -1) : t.startsWith('\\') ? t.slice(1) : t)).join('');
 }
 
 /** A number in Excel's General format: up to 11 significant digits. */
@@ -749,6 +924,18 @@ export function sheetValue(cell: SheetCell | undefined, formats: readonly string
   }
 }
 
+/** A date or a number as a date or time in the code's first section, or as elapsed time for `[h]`, `[m]` and `[s]`. */
+function dateText(v: TableValue, code: string): string | null {
+  const first = code === LOCALE_DATE ? code : splitSections(code)[0]!;
+  if (isElapsed(first)) {
+    const serial = v && v.k === 'date' ? serialOf(v.iso) : v && v.k === 'real' ? (v.v ?? null) : null;
+    // Excel fills a negative elapsed time with #; General is the honest reading here.
+    return serial === null || serial < 0 ? null : formatDate(elapsedOf(serial, first), first);
+  }
+  const c = clockOf(v);
+  return c ? formatDate(c, first) : null;
+}
+
 function sheetValueIn(cell: SheetCell | undefined, formats: readonly string[]): SheetShown {
   const v = cell?.v ?? null;
   const code = cell?.x === undefined ? null : (formats[cell.x] ?? null);
@@ -756,8 +943,10 @@ function sheetValueIn(cell: SheetCell | undefined, formats: readonly string[]): 
   switch (v.k) {
     case 'none':
       return { text: 'no saved value', kind: 'none', applied: true };
-    case 'text':
-      return { text: v.v, kind: 'text', applied: true, more: v.more };
+    case 'text': {
+      const shown = code && v.more === undefined ? formatText(v.v, code) : null;
+      return { text: shown ?? v.v, kind: 'text', applied: true, more: v.more };
+    }
     case 'bool':
       return { text: v.v ? 'TRUE' : 'FALSE', kind: 'bool', applied: true };
     case 'err':
@@ -765,8 +954,8 @@ function sheetValueIn(cell: SheetCell | undefined, formats: readonly string[]): 
     case 'iso':
       return { text: v.v.replace('T', ' '), kind: 'date', applied: true };
     case 'date': {
+      const usable = code && isDateCode(code) ? dateText(v, code) : null;
       const c = clockOf(v)!;
-      const usable = code && isDateCode(code) ? formatDate(c, code) : null;
       if (usable !== null) return { text: usable, kind: 'date', applied: true };
       const plain = c.h || c.mi || c.s ? formatDate(c, 'yyyy-mm-dd hh:mm') : formatDate(c, 'yyyy-mm-dd');
       return { text: plain ?? v.iso, kind: 'date', applied: code === null };
@@ -777,8 +966,7 @@ function sheetValueIn(cell: SheetCell | undefined, formats: readonly string[]): 
       if (n === undefined) return { text: v.k === 'real' ? (v.s ?? '') : '', kind: 'num', applied: true };
       if (!code) return { text: generalNumber(n), kind: 'num', applied: true };
       if (isDateCode(code)) {
-        const c = clockOf({ k: 'real', v: n });
-        const text = c ? formatDate(c, code) : null;
+        const text = dateText({ k: 'real', v: n }, code);
         return text === null ? { text: generalNumber(n), kind: 'num', applied: false } : { text, kind: 'date', applied: true };
       }
       const text = formatNumber(n, code);
