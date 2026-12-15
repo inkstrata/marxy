@@ -20,6 +20,13 @@ test('a path is held with forward slashes and no trailing one but a root’s', (
   assert.equal(plainPath('/a/b/'), '/a/b');
 });
 
+test('a lower-case drive letter finds its volume and its columns', () => {
+  assert.equal(plainPath('c:\\Users\\ada'), 'C:/Users/ada');
+  assert.equal(rootOf('c:/Users', win), 'C:/');
+  assert.deepEqual(chainOf('c:/Users/ada', win), ['C:/', 'C:/Users', 'C:/Users/ada']);
+  assert.deepEqual(chainOf('d:\\', win), ['D:/']);
+});
+
 test('the columns for a folder run from the volume root that holds it', () => {
   assert.deepEqual(chainOf('C:/Users/ada/Docs', win), ['C:/', 'C:/Users', 'C:/Users/ada', 'C:/Users/ada/Docs']);
   assert.deepEqual(chainOf('D:/', win), ['D:/']);
@@ -48,7 +55,7 @@ test('This computer lists Home, then each volume, and every one of them opens a 
   assert.ok(rows.every(opensColumn));
 });
 
-test('a listing is in the folder page’s order, hidden names are left out until asked for, and left-out folders are dim', () => {
+test('a listing is in the folder order, hidden names are left out until asked for, and left-out folders are dim', () => {
   const listing = {
     total: 5,
     entries: [entry('/d/b.md'), entry('/d/a.md'), entry('/d/.git', { isDir: true, hidden: true, leftOut: 'dot' }), entry('/d/node_modules', { isDir: true, leftOut: 'denied' }), entry('/d/img10.png')],

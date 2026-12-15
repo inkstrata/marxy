@@ -15,6 +15,7 @@ export function failedWhy(path: string, e: unknown): string {
     return 'Nothing is at this path now. It may have been moved, renamed or deleted, or its drive is not there.';
   // The shell's scope: an open that did not tell it first (a bug of Marxy's, not the reader's), said plainly.
   if (code === 'outside') return 'Marxy reads only the files you open and the folders you choose: open it from the Line or the file picker.';
+  if (code === 'online-only') return 'It is kept online and not on this computer yet: open it to download it.';
   if (code === 'permission' || /permission denied|access is denied|os error (5|13)\b|EACCES|EPERM/i.test(message))
     return 'The system did not let Marxy read it.';
   const said = message.startsWith(`${path}: `) ? message.slice(path.length + 2) : message;

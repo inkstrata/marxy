@@ -14,6 +14,7 @@ import { codeLanguageOf, detectKind, fileTypeFor, KIND_HEAD_BYTES, parseCode, pa
 import { countWords } from '@marxy/core/src/index-model/words.ts';
 import { carriesMarkdown } from '@marxy/core/src/reading/index.ts';
 import { renderDocumentSafeHtml, renderSafeHtml } from '@marxy/core/src/render/index.ts';
+import { textOfHead } from '../document/encoding.ts';
 import { applyInvisibleMarkers } from './invisibles-dom.ts';
 
 /** Lines of a file the column shows. */
@@ -189,11 +190,19 @@ function kindOf(entry: IndexEntry, head: Uint8Array): Kind {
 
 const decode = (bytes: Uint8Array): string => new TextDecoder('utf-8').decode(bytes);
 
+/** The preview of a whole file from its first bytes as they are on disk: read in the file's own encoding, then as `filePreview`. */
+export function filePreviewOfBytes(entry: IndexEntry, head: Uint8Array | null): FilePreview {
+  if (head === null) return filePreview(entry, null);
+  const cut = head.length < entry.size;
+  return filePreview(entry, textOfHead(entry.path, head, cut), cut);
+}
+
 /**
  * A file's preview from its first bytes. `head` is null for a file that was not read (over the large-file limit): the
- * preview then says what the index knows and "Too large to preview".
+ * preview then says what the index knows and "Too large to preview". `head` is text (UTF-8); `cut` says it stops before the file's end,
+ * which its length cannot say once a file in another encoding was decoded.
  */
-export function filePreview(entry: IndexEntry, head: Uint8Array | null): FilePreview {
+export function filePreview(entry: IndexEntry, head: Uint8Array | null, cut = head !== null && head.length < entry.size): FilePreview {
   const size = sizeLabel(entry.size);
   if (head === null) {
     const kind = kindOf(entry, new Uint8Array(0));
@@ -206,7 +215,7 @@ export function filePreview(entry: IndexEntry, head: Uint8Array | null): FilePre
   }
   const read = decode(head);
   const how = setAs(entry.path, kind, read);
-  const partial = head.length < entry.size;
+  const partial = cut;
   const chips: string[] = [kindLabel(kind)];
   if (how.as === 'markdown') {
     const words = countWords(read, { markdown: true });

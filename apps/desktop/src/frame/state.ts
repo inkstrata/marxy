@@ -56,6 +56,17 @@ export function firstLeftMode(width: number, column: number): LeftMode {
   return width < NARROW_W || width - RAIL_W - DRAWER_W >= column + 2 * PAGE_GUTTER ? 'open' : 'rail';
 }
 
+/** The page's measure in px as the reader's look sets it, read from a page laid out for no file and taken away at once. */
+export function pageColumn(): number {
+  const probe = document.createElement('article');
+  probe.className = 'marxy-article';
+  probe.style.cssText = 'position: absolute; visibility: hidden; inset: 0 auto auto 0;';
+  document.body.append(probe);
+  const column = Number.parseFloat(getComputedStyle(probe).getPropertyValue('--marxy-column'));
+  probe.remove();
+  return Number.isFinite(column) && column > 0 ? column : 680;
+}
+
 export interface FrameStore {
   readonly state: FrameState;
   /** No frame.json was there when it was read: true, false, or null before the read is in. */

@@ -4,6 +4,7 @@
 // the reader to the end of the page and back. Either is the page's own copy of the note: it holds no bytes of its own, and
 // the page set again (a reload, a relayout) drops it.
 import type { AppHandle } from '../app-types.ts';
+import { onColumnPlaced } from '../theme/reader-config.ts';
 import { onProposals, proposalOn } from './state.ts';
 import { appendAll } from '@marxy/core/src/util/spread.ts';
 
@@ -98,6 +99,12 @@ function takeOut(article: HTMLElement): void {
 
 const marginListeners = new Set<() => void>();
 
+/**
+ * Watches a margin box's own size while the notes are installed: a box grows when the baseline grid pads it or its text
+ * is set again, with nothing resizing the article, and the notes below it must move down.
+ */
+let watchBox: ((box: HTMLElement) => void) | null = null;
+
 /** Told when an article's notes go into the margin or come out of it: the Notes card says which. */
 export function onNotesMargin(cb: () => void): () => void {
   marginListeners.add(cb);
@@ -189,6 +196,7 @@ function layOut(article: HTMLElement): void {
     for (const [i, box] of state.boxes.entries()) copies.set(box, wanted[i]!.note.innerHTML);
     if (state.boxes.length > 0) appendAll(article, state.boxes);
   }
+  if (watchBox) for (const box of state.boxes) watchBox(box);
   if (state.boxes.length === 0) return;
   for (const box of state.boxes) if (box.style.width !== `${width}px`) box.style.width = `${width}px`;
   const placed = wanted.map((w, i) => ({ box: state.boxes[i]!, link: w.link }));
@@ -262,14 +270,24 @@ export function installNotesInPlace(handle: AppHandle): () => void {
   const queued = new Set<HTMLElement>();
   const sections = new WeakMap<Element, HTMLElement>();
   let frame = 0;
+  const flush = (): void => {
+    frame = 0;
+    for (const article of queued) if (article.isConnected) relayOut(article);
+    queued.clear();
+  };
+  const queue = (article: HTMLElement): void => {
+    queued.add(article);
+    frame ||= requestAnimationFrame(flush);
+  };
   const resized = new ResizeObserver((entries) => {
-    for (const entry of entries) queued.add(sections.get(entry.target) ?? (entry.target as HTMLElement));
-    frame ||= requestAnimationFrame(() => {
-      frame = 0;
-      for (const article of queued) if (article.isConnected) relayOut(article);
-      queued.clear();
-    });
+    for (const entry of entries) {
+      const target = entry.target as HTMLElement;
+      const owner = target.classList.contains(MARGIN) ? target.parentElement : (sections.get(target) ?? target);
+      if (owner) queue(owner);
+    }
   });
+  // The border box: the baseline grid pads a box after it is placed, which leaves its content box as it was.
+  watchBox = (box) => resized.observe(box, { box: 'border-box' });
   const articles = (): HTMLElement[] => handle.panes().panes.map((pane) => pane.view.host.article);
   // A drawer or the panel docking narrows the pane and moves the column without resizing it: the pane is watched too.
   const observeAll = (): void => {
@@ -292,12 +310,18 @@ export function installNotesInPlace(handle: AppHandle): () => void {
   const offProposals = onProposals((now, before) => {
     if (now.notes_in_place !== before.notes_in_place) for (const article of articles()) placeMarginNotes(article);
   });
+  // The column moved within its pane (the Column setting): the margin after it is wider or narrower, and nothing resized.
+  const offColumn = onColumnPlaced(() => {
+    for (const article of articles()) queue(article);
+  });
   document.addEventListener('click', onClick, { capture: true });
   return () => {
     gone = true;
+    watchBox = null;
     document.removeEventListener('click', onClick, { capture: true });
     resized.disconnect();
     cancelAnimationFrame(frame);
     offProposals();
+    offColumn();
   };
 }

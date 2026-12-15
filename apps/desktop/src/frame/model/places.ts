@@ -1,4 +1,4 @@
-// What the Library and a folder's page say about places and folders: why search leaves one out, how a file would be read
+// What the Library and the column page say about places and folders: why search leaves one out, how a file would be read
 // by its name, and the places in the reader's order. Pure.
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { fileTypeFor, searchSkipReason } from '@marxy/core/src/kind/registry.ts';

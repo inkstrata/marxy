@@ -8,6 +8,10 @@
 /* The column, as an absolute length computed where the measure's em means the body size, so code,
    tables and anything else in another size can reach the same edges. */
 @property --marxy-column { syntax: '<length>'; inherits: true; initial-value: 0px; }
+/* Where the column sits, as absolute lengths computed on the article: what its pane leaves beside the column and its two
+   gutters, and the part of that before the column (the lead). Registered, so a block inside reads the article's values. */
+@property --marxy-free { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --marxy-lead { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
 :root {
   /* Role sizes derived from the scale; the contract lists only the base and the ratio. */
@@ -343,12 +347,23 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
      column's own width is what sets the margin, so the gutter only has to guarantee a floor —
      16px narrow, 24px on larger screens, widened below. */
   --marxy-gutter: 16px;
-  /* How far wide content (code, tables) may run into the right margin: from the gutter to the edge of the box the article sits in (the window, or one pane of a split;
-     100cqi falls back to the small viewport unit where no container exists). */
-  --marxy-room: max(0px, (100cqi - var(--marxy-column)) / 2 - var(--marxy-gutter));
+  /* Where the column sits (Reader Typography ch.4 "Margins": centred, or offset to leave room for margin notes). Free is what
+     the box the article sits in leaves beside the column and its gutters, and the label columns a kind adds to both sides
+     (`--marxy-label-col`, a transcript's speakers) (its pane, or the window; 100cqi falls back to the
+     small viewport unit where no container exists). Offset, the default: the lead before the column grows with the room, a
+     fifth of it from 2.5 em to 8 em, and never past centred, so a narrow pane looks as it would centred. The lead is on the
+     start side, so a right-to-left page mirrors. The rule for each place is below, shared with Marxy's own pages. Only the
+     box moves: the column's width, and so every line, is the same whichever is chosen. */
+  --marxy-free: max(0px, 100cqi - var(--marxy-column) - 2 * var(--marxy-gutter) - 2 * var(--marxy-label-col, 0px));
+  --marxy-place-free: var(--marxy-free);
+  --marxy-lead: var(--marxy-place-lead);
+  /* How far start-side hangs (list markers, ordered numbers, footnotes, verse) may reach into the margin before the column,
+     and how far wide content (code, tables) may run into the margin after it, from the gutter to the box's edge. */
+  --marxy-room-start: var(--marxy-lead);
+  --marxy-room: max(0px, var(--marxy-free) - var(--marxy-lead));
   box-sizing: content-box;
   max-width: var(--marxy-column);
-  margin-inline: auto;
+  margin-inline: var(--marxy-lead) auto;
   /* Top padding is one grid unit, not the three line-boxes that made an opened document read as
      vertically centered instead of starting near the top of the window. */
   padding: var(--marxy-half) var(--marxy-gutter) calc(var(--lb) * 5);
@@ -396,6 +411,27 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
 }
 /* The article's containing block is the container --marxy-room is measured against. */
 #marxy-main { container-type: inline-size; }
+/* The lead before a column, from the room its box leaves free (`--marxy-place-free`), by the reader's Column setting
+   (config.toml `column`, on the root as data-marxy-column): one rule for the article and for Marxy's own pages
+   (`.marxy-placed`, frame.css). Offset, the default, a fifth of the room from 2.5 em to 8 em; Left, 2.5 em; Centred, half the
+   room, as the page always was; never past centred. Unregistered, so its em and a box's percentage resolve where the lead
+   is used. The place rules have no specificity of their own, so a page that is always centred (a Studio sample, an embedded
+   text) keeps its rule. */
+:is(.marxy-article, .marxy-placed) { --marxy-place-lead: min(var(--marxy-place-free) / 2, clamp(2.5em, var(--marxy-place-free) * 0.2, 8em)); }
+:where(:root[data-marxy-column="left"]) :is(.marxy-article, .marxy-placed) { --marxy-place-lead: min(var(--marxy-place-free) / 2, 2.5em); }
+:where(:root[data-marxy-column="centred"]) :is(.marxy-article, .marxy-placed) { --marxy-place-lead: calc(var(--marxy-place-free) / 2); }
+/* A file read as code or as a log is one run of lines, and its view marks the page so (`view/page-fill.ts`; found by
+   `:has()` it would be a match over thousands of pieces). It fills the pane from the gutter, as Source does, wherever
+   the reader puts the column: the measure is for prose, and a line of code is as long as it was written. With no room
+   past the column, the pieces are the pane's width less the gutters, and a log's times sit inside them. The id makes
+   this win over any rule that places the column, whatever selector that one uses. */
+#marxy-main .marxy-article[data-marxy-page="lines"] {
+  --marxy-room: 0px;
+  --marxy-room-start: 0px;
+  --marxy-lead: 0px;
+  max-width: none;
+  margin-inline: 0;
+}
 
 /* Headings: hierarchy from size and weight only, in the strong ink (constraint 4); space belongs above (constraint 3).
    The named gaps are a line and a half above and half a line below (grid units); padding-bottom closes the heading
@@ -450,8 +486,8 @@ dt { --marxy-wght: calc(var(--marxy-weight-heading) + var(--marxy-weight-offset)
    all, and at 20 px type a bullet hangs fully from about 710 px, a number from about 750 px.
    Bullets (their ink is 1.15em) and checkboxes hang within 1.25em, ordered markers 2.25em (below). */
 ul, ol { padding-inline-start: 1.25em; }
-.marxy-article > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room)); }
-.marxy-article > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room)); }
+.marxy-article > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room-start)); }
+.marxy-article > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room-start)); }
 li { margin: 0; }
 li > :is(ul, ol) { margin-bottom: 0; }
 li::marker { color: var(--marxy-color-text-secondary); font-variant-numeric: tabular-nums; }
@@ -774,7 +810,7 @@ pre.language-log.marxy-run {
   --marxy-log-gap: 2.5ch;
   --marxy-log-col: calc(var(--marxy-log-t, 12) * 1ch + var(--marxy-log-gap));
   --marxy-log-lv: 7ch;
-  --marxy-log-lift: min(var(--marxy-log-col), var(--marxy-room));
+  --marxy-log-lift: min(var(--marxy-log-col), var(--marxy-room-start));
   margin-inline-start: calc(-1 * var(--marxy-log-lift));
   width: calc(100% + var(--marxy-room) + var(--marxy-log-lift));
   min-width: calc(100% + var(--marxy-log-lift));
@@ -1613,11 +1649,6 @@ th[aria-sort="ascending"] .marxy-table-lens-arrow, th[aria-sort="descending"] .m
 :root[data-marxy-account-open] .marxy-account-body { display: block; }
 :root[data-marxy-account-open] .marxy-account-key::before { transform: translateY(-0.3em) rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .marxy-account-key::before { transition: none; } }
-/* A fold with the key's look and its own state (frame/account.ts OWN): its key's aria-expanded opens it, not the switch. */
-:root .marxy-account-own > .marxy-account-key[aria-expanded="false"] + .marxy-account-body { display: none; }
-:root .marxy-account-own > .marxy-account-key[aria-expanded="true"] + .marxy-account-body { display: block; }
-:root .marxy-account-own > .marxy-account-key[aria-expanded="false"]::before { transform: translateY(-0.12em) rotate(-45deg); }
-:root .marxy-account-own > .marxy-account-key[aria-expanded="true"]::before { transform: translateY(-0.3em) rotate(45deg); }
 /* An empty file says so where its text would be, and nothing else of a reading shows (view/rendered-view.ts sets it). */
 .marxy-article[data-marxy-empty] > * { display: none; }
 .marxy-article[data-marxy-empty]::before {
@@ -1693,7 +1724,7 @@ th[aria-sort="ascending"] .marxy-table-lens-arrow, th[aria-sort="descending"] .m
 /* Verse: every line where the file breaks it, a long one hanging under itself, a number every five in the margin. */
 /* Where the margin has no room for the numbers (a pane of two), the lines make way for them, as a list's markers do:
    a line's 10 was cut to 0 at the pane's edge. */
-.marxy-verse { font-size: var(--marxy-size-body); line-height: var(--lb); padding-inline-start: max(0em, 3em - var(--marxy-room, 0px) - var(--marxy-gutter, 0px)); }
+.marxy-verse { font-size: var(--marxy-size-body); line-height: var(--lb); padding-inline-start: max(0em, 3em - var(--marxy-room-start, 0px) - var(--marxy-gutter, 0px)); }
 .marxy-verse-title { margin: 0 0 var(--lb); }
 .marxy-stanza { margin: 0 0 var(--lb); }
 .marxy-verse-line { position: relative; padding-inline-start: calc(2em + var(--marxy-verse-indent, 0) * 1ch); text-indent: -2em; }

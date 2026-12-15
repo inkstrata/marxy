@@ -34,10 +34,11 @@ export const FACTS_WIDTH = 260;
 
 /**
  * A path as the page holds it: a Windows path (a drive letter) with forward slashes, no trailing slash but a root's. On
- * macOS and Linux a backslash is part of a name and stays.
+ * macOS and Linux a backslash is part of a name and stays. A drive letter is upper case (`c:/Users` is `C:/Users`), as the
+ * volumes name their roots.
  */
 export function plainPath(path: string): string {
-  const slashed = isWindowsPath(path) ? path.replace(/\\/g, '/') : path;
+  const slashed = isWindowsPath(path) ? path.replace(/\\/g, '/').replace(/^[a-z]:/, (d) => d.toUpperCase()) : path;
   return slashed.length > 1 && !/^[A-Za-z]:\/$/.test(slashed) ? slashed.replace(/\/+$/, '') || '/' : slashed;
 }
 
@@ -113,7 +114,7 @@ export function computerRows(computer: Computer): Row[] {
   return rows;
 }
 
-/** A listing's rows in the folder page's order; hidden names only when asked for. Nothing is read from a file. */
+/** A listing's rows in the folder order the columns use; hidden names only when asked for. Nothing is read from a file. */
 export function listingRows(listing: BrowseListing, showHidden: boolean): Row[] {
   const shown = showHidden ? listing.entries : listing.entries.filter((e) => !e.hidden);
   return folderOrder(shown).map((entry): Row => ({

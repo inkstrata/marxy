@@ -105,7 +105,8 @@
   line-height: var(--marxy-line-box);
 }
 .marxy-studio-scroll { position: absolute; inset: 0; overflow: auto; padding: 56px 0 64px; box-sizing: border-box; }
-.marxy-studio-leaf .marxy-article { margin-inline: auto; }
+/* A sample page in the Studio is centred whatever the reader's Column: it shows a look, not a window. */
+.marxy-studio-leaf .marxy-article { --marxy-lead: calc(var(--marxy-free) / 2); }
 
 /* The measure's rule and its handle. */
 .marxy-studio-measure { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--marxy-color-accent); opacity: 0.35; pointer-events: none; }

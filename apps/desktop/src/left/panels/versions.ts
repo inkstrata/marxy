@@ -27,6 +27,7 @@ import { resetReaderKey, writeReaderKey } from '../../theme/reader-config.ts';
 import { versionRecorder } from '../../versions/recorder.ts';
 import { hourMinute, stageCopy } from '../../versions/restore.ts';
 import { VERSIONS_PER_FILE, type ListedVersion, type Listing, type NotKept, type VersionEntry } from '../../versions/store.ts';
+import { hasUnsaved } from '../../unsaved.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { CLEAR_AGES, copiesWords, inAllWords, sizeWords, skippedWords, whenWords, whyWords } from '../versions-model.ts';
 import { btns, empty, h, kv, row, sec, sg } from '../ui.ts';
@@ -204,8 +205,9 @@ function render(ctx: Ctx, body: HTMLElement): void {
   // ---- Now
   body.append(sec('Now', `not written until ${chordText('Mod+S')}`, true));
   const snap = store?.snapshot() ?? null;
-  const c = snap?.dirty ? changesSummary(path) : null;
-  if (store && snap?.dirty) {
+  const unsaved = store !== null && hasUnsaved(handle, store);
+  const c = unsaved ? changesSummary(path) : null;
+  if (store && snap && unsaved) {
     const read = (): void => void openChangesPage(handle, store);
     const save = (): void => void saveOrReadChanges();
     const discard = (): void => void discardAll(store);
@@ -327,7 +329,10 @@ const panel: PanelDef<VersionsState> = {
     const path = ctx.doc()?.path;
     return path ? basename(path) : '';
   },
-  badge: (ctx) => (ctx.doc()?.store.snapshot().dirty ? { tone: 'accent', say: 'unsaved changes' } : null),
+  badge: (ctx) => {
+    const store = ctx.doc()?.store;
+    return store && hasUnsaved(ctx.handle, store) ? { tone: 'accent', say: 'unsaved changes' } : null;
+  },
   render,
 };
 

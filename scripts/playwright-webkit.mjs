@@ -1,6 +1,6 @@
 // Shared WebKit launch for gates and browser tests — headless by default so local precheck does
 // not flash a browser window. `MARXY_BROWSER_HEADED=1` opens a real window when you want to watch.
-import { webkit } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
 /** @param {import('playwright').LaunchOptions} [overrides] */
 export function launchOptions(overrides = {}) {
@@ -12,3 +12,19 @@ export function launchOptions(overrides = {}) {
 export async function launchWebkit(overrides = {}) {
   return webkit.launch(launchOptions(overrides));
 }
+
+/**
+ * Chromium, the engine of the app's real window: the system Edge, else Playwright's own Chromium. Throws when neither
+ * can start; a test that must skip then (`MARXY_BROWSER_TESTS_REQUIRED=1` makes that a failure) checks `noChromium(error)`.
+ * @param {import('playwright').LaunchOptions} [overrides]
+ */
+export async function launchChromium(overrides = {}) {
+  try {
+    return await chromium.launch(launchOptions({ channel: 'msedge', ...overrides }));
+  } catch {
+    return chromium.launch(launchOptions(overrides));
+  }
+}
+
+/** The reason to skip when `launchChromium` could not start a browser, or false where the run requires one. */
+export const noChromium = () => (process.env.MARXY_BROWSER_TESTS_REQUIRED === '1' ? false : 'neither a system Edge nor Playwright Chromium is here');

@@ -69,6 +69,8 @@ export interface Config {
   readonly measure: number;
   /** `measure` is in the file with a valid number: it then applies to every kind, over a kind's own. Absent, each kind keeps its own. */
   readonly measureSet: boolean;
+  /** Where the text's column sits in a pane wider than it: `COLUMN_PLACES`. The reader's own; a look does not set it. */
+  readonly column: ColumnPlace;
   readonly typeset: boolean;
   /** `undefined` when the key is absent or invalid: the per-path default stands (numbers on for code files). */
   readonly lineNumbers: boolean | undefined;
@@ -128,6 +130,7 @@ const DEFAULTS: Config = {
   reduceTransparency: false,
   measure: 66,
   measureSet: false,
+  column: 'offset',
   typeset: true,
   lineNumbers: undefined,
   showWhitespace: undefined,
@@ -159,6 +162,7 @@ export const KNOWN_KEYS: readonly string[] = [
   'contrast',
   'reduce_transparency',
   'measure',
+  'column',
   'typeset',
   'line_numbers',
   'show_whitespace',
@@ -178,6 +182,13 @@ export const KNOWN_KEYS: readonly string[] = [
 ];
 
 const KNOWN = new Set(KNOWN_KEYS);
+
+/**
+ * Where the column sits in a pane wider than it. `offset`: a lead on the start side that grows with the room, a fifth of it
+ * from 2.5 em to 8 em, never past centred, and the rest at the end; `left`: a lead of 2.5 em; `centred`: the room halved.
+ */
+export const COLUMN_PLACES = ['offset', 'left', 'centred'] as const;
+export type ColumnPlace = (typeof COLUMN_PLACES)[number];
 
 /** The ids `copy_format` takes: the Copy as targets (`apps/desktop/test/copy-as.test.mjs` holds this list equal to core's). */
 export const COPY_FORMATS: readonly string[] = ['markdown', 'plain', 'rich', 'html', 'slack', 'jira', 'json-string', 'quote'];
@@ -245,6 +256,10 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
     measureSet = true;
   } else if (raw.measure !== undefined) warnings.push('measure was invalid; using 66');
 
+  let column: ColumnPlace = DEFAULTS.column;
+  if ((COLUMN_PLACES as readonly unknown[]).includes(raw.column)) column = raw.column as ColumnPlace;
+  else if (raw.column !== undefined) warnings.push(`column was invalid (${COLUMN_PLACES.join(', ')}); using ${DEFAULTS.column}`);
+
   let typeset = DEFAULTS.typeset;
   if (typeof raw.typeset === 'boolean') typeset = raw.typeset;
   else if (raw.typeset !== undefined) warnings.push('typeset was invalid; using true');
@@ -310,6 +325,7 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
       reduceTransparency,
       measure,
       measureSet,
+      column,
       typeset,
       lineNumbers,
       showWhitespace,

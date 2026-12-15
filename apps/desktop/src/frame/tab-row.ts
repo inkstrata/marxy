@@ -16,6 +16,7 @@ import { splitSame } from '../commands/pane-split-same.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
 import { onHeld, saveHeld, unseenHeld } from '../left/held.ts';
+import { hasUnsavedAt } from '../unsaved.ts';
 import { GONE, goneMark } from '../notices/disk.ts';
 import { notify } from '../notices/index.ts';
 import { onProposals, proposalOn } from '../proposals/state.ts';
@@ -156,7 +157,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
 
   /** A file with unsaved changes no pane shows (a replace staged it, left/held.ts): its tab is marked unsaved too. */
   const heldAt = (path: string): DocumentStore | null => unseenHeld(handle).find((s) => s.snapshot().path === path) ?? null;
-  const dirtyPath = (path: string): boolean => panes().panes.some((p) => p.path() === path && p.content.hasUnsavedChanges()) || heldAt(path) !== null;
+  const dirtyPath = (path: string): boolean => hasUnsavedAt(handle, path);
+  model.spare = dirtyPath;
   const offHeld = onHeld(() => {
     model.adopt(unseenHeld(handle).map((s) => s.snapshot().path));
     render();
