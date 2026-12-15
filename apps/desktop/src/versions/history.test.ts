@@ -16,6 +16,7 @@ test('every listing that is not a list says why in a sentence, and a list says n
     { kind: 'refused', why: 'unc', detail: '' },
     { kind: 'refused', why: 'gitfile', detail: '' },
     { kind: 'refused', why: 'ownership', detail: '' },
+    { kind: 'refused', why: 'includes', detail: '' },
     { kind: 'refused', why: 'unreadable', detail: 'fatal: bad object' },
     { kind: 'error', message: 'boom' },
   ] as const) assert.match(historyNote(l) ?? '', /\w{4}/, l.kind);

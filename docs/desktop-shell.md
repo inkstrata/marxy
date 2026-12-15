@@ -427,12 +427,17 @@ programs a repository's settings and attributes name.
   is found by walking up for `.git`, and these are refused before git runs: a file on a network path (UNC, including the
   `\\?\UNC\` and `\\.\UNC\` forms, and any other `\\.\` or `\\?\` device path); a `.git` file whose folder does not
   name it back (only a linked worktree's does; a submodule's is refused too); a `.git` folder holding a `commondir`
-  file (it names another repository's folder); and a repository whose settings (`config`, `config.worktree`) have an
-  `include.path` or `includeIf` path on a network path, or whose `objects/info/alternates` lists one. The mailmap, which
+  file (it names another repository's folder); a path read from a repository file (a worktree's back-pointer or
+  `commondir`) that is on a network path, checked before anything is opened; and any repository whose settings
+  (`config`, `config.worktree`) have an `include` or `includeIf` section at all, or whose `objects/info/alternates` has
+  any entry. Those two are refused whole, not followed: an include can bring in a file that includes a share, and
+  alternates are followed through their own alternates, so what they name cannot be checked by reading the first
+  level. The settings are scanned for the word `include`, with quotes, backslashes and white space ignored, so a
+  repository that merely mentions it is refused too. The mailmap, which
   `log` reads whatever it prints, is switched off (`log.mailmap`, `mailmap.file`, `mailmap.blob`, `--no-mailmap`), and the
   log is pinned to UTF-8 output, because a repository can name a mailmap on a share or ask for UTF-16.
 - On Windows the real `mingw64\bin\git.exe` is run, not the `cmd\git.exe` that wraps it, and a call past 20 seconds or
-  past its output cap ends git's whole process tree.
+  past its output cap ends git's whole process tree (`taskkill` from the Windows folder's `System32`, not found through `PATH`).
 - Not guarded: `.git/info/grafts` and `.git/shallow` change the history git shows (a graft hides or joins commits), and
   renames are not followed, so a file's list stops where it was renamed.
 - `history/tests.rs` is the check that this holds: it builds hostile repositories (signed commits of all three kinds with

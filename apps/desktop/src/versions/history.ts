@@ -12,7 +12,7 @@ export interface HistoryCommit {
   readonly subject: string;
 }
 
-export type HistoryRefusal = 'unc' | 'gitfile' | 'ownership' | 'unreadable';
+export type HistoryRefusal = 'unc' | 'gitfile' | 'ownership' | 'includes' | 'unreadable';
 
 export type HistoryLog =
   /** Newest first; `more` says older commits were left out. */
@@ -51,6 +51,8 @@ export function historyNote(l: HistoryListing): string | null {
           return 'History is not read over a network path: git there would run what the share holds.';
         case 'gitfile':
           return 'This folder’s .git points at a repository that does not point back, so its history is not shown as this folder’s.';
+        case 'includes':
+          return 'History does not read a repository whose settings include another file, or whose objects are borrowed from another folder (alternates): what they name is not checked, and may be a network share.';
         case 'ownership':
           return 'Git says this repository belongs to another account, so Marxy does not read its history.';
         default:
@@ -68,6 +70,7 @@ export function historyReadWords(code: string | undefined, message: string, when
   if (code === 'not-found') return `The commit of ${when} does not hold this file.`;
   const large = /too-large:(\d+)/.exec(message);
   if (code === 'refused' && large) return `The version of ${when} is ${sizeWords(Number(large[1]))}, more than Marxy opens from history.`;
+  if (code === 'refused' && message.endsWith('includes')) return 'History does not read a repository whose settings include another file or whose objects are borrowed from another folder.';
   if (code === 'refused' && message.endsWith('ownership')) return 'Git says this repository belongs to another account, so Marxy does not read it.';
   return `The version of ${when} could not be read · ${message}`;
 }

@@ -67,6 +67,8 @@ pub enum Refusal {
     Gitfile,
     /// Git calls the repository another account's (`safe.directory`); never overridden.
     Ownership,
+    /// Settings with an `include`, or borrowed objects (`alternates`): what they name is not followed or checked.
+    Includes,
     /// Anything else git said, its first line.
     Unreadable,
 }
@@ -208,7 +210,9 @@ fn end(child: &mut std::process::Child) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let _ = Command::new("taskkill")
+        // by its absolute path from the Windows folder, never found through the app's folder or PATH
+        let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+        let _ = Command::new(Path::new(&root).join("System32").join("taskkill.exe"))
             .args(["/F", "/T", "/PID", &child.id().to_string()])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -463,48 +467,17 @@ pub fn is_unc(p: &str) -> bool {
     n.starts_with("//")
 }
 
-/// The first value of an `include.path` or `includeIf.<condition>.path` setting that names a network path.
-pub fn config_names_unc(text: &str) -> Option<String> {
-    let mut including = false;
-    for line in text.lines() {
-        let l = line.trim();
-        if let Some(head) = l.strip_prefix('[') {
-            let name = head
-                .split([' ', '\t', '"', ']'])
-                .next()
-                .unwrap_or("")
-                .to_ascii_lowercase();
-            including = name == "include" || name == "includeif";
-            // `[include] path = x` on one line
-            if including {
-                if let Some(rest) = head.split_once(']').map(|(_, r)| r.trim()) {
-                    if let Some(v) = path_value(rest) {
-                        if is_unc(&v) {
-                            return Some(v);
-                        }
-                    }
-                }
-            }
-            continue;
-        }
-        if including {
-            if let Some(v) = path_value(l) {
-                if is_unc(&v) {
-                    return Some(v);
-                }
-            }
-        }
-    }
-    None
-}
-
-fn path_value(l: &str) -> Option<String> {
-    let (k, v) = l.split_once('=')?;
-    if !k.trim().eq_ignore_ascii_case("path") {
-        return None;
-    }
-    let v = v.trim().trim_matches('"');
-    Some(v.replace("\\\\", "\\"))
+/// Whether a repository's settings text has any `include` or `includeIf` section. Not parsed as git parses it: quotes,
+/// backslashes and white space are dropped first, so a section split by a continuation or a quote still reads as one, and
+/// anything that merely contains the word refuses too. An include can name a file on a share, or a file that includes one,
+/// and the settings it brings in are applied by git before anything Marxy can check.
+pub fn config_has_include(text: &str) -> bool {
+    let squeezed: String = text
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '"' && *c != '\\')
+        .collect::<String>()
+        .to_ascii_lowercase();
+    squeezed.contains("include")
 }
 
 pub struct Located {
@@ -546,13 +519,13 @@ pub fn locate(file: &Path) -> Locate {
             }
             if meta.is_file() {
                 return match gitfile_points_back(&dot) {
-                    Some(git_dir) => {
-                        let common = common_dir(&git_dir);
-                        match preflight(&git_dir, &common) {
+                    Some(git_dir) => match common_dir(&git_dir) {
+                        Err(refused) => refused,
+                        Ok(common) => match preflight(&git_dir, &common) {
                             Some(refused) => refused,
                             None => finish(d, file),
-                        }
-                    }
+                        },
+                    },
                     None => Locate::Refused(
                         Refusal::Gitfile,
                         "its .git file names a folder that does not name it back".into(),
@@ -570,50 +543,62 @@ pub fn locate(file: &Path) -> Locate {
 }
 
 /// A linked worktree's folder of the main repository, from its `commondir` file; the git folder itself when it has none.
-fn common_dir(git_dir: &Path) -> PathBuf {
-    match read_capped(&git_dir.join("commondir"), 4096) {
-        Ok(t) if !t.trim().is_empty() => git_dir.join(t.trim()),
-        _ => git_dir.to_path_buf(),
+/// The value is checked for a network path before anything is joined or opened.
+fn common_dir(git_dir: &Path) -> Result<PathBuf, Locate> {
+    let Ok(text) = read_capped(&git_dir.join("commondir"), 4096) else {
+        return Ok(git_dir.to_path_buf());
+    };
+    let named = text.lines().next().unwrap_or("").trim();
+    if named.is_empty() {
+        return Ok(git_dir.to_path_buf());
     }
+    let joined = git_dir.join(named);
+    if is_unc(named) || is_unc(&joined.to_string_lossy()) {
+        return Err(Locate::Refused(
+            Refusal::Unc,
+            "its commondir names a network path".into(),
+        ));
+    }
+    Ok(joined)
 }
 
-/// What git would reach over the network from the repository's own data, read as data before git runs: a UNC path in an
-/// `include` of its settings (the share's text would be applied as settings), or in its alternates (the share's objects
-/// would be read as the repository's). The mailmap, the third way, is switched off in git's options instead.
+/// What git would reach, or take as the repository's, from files the repository names, refused before git runs and
+/// without following any of it: a settings file with an include (a share's text would be applied; so would a local file's
+/// that includes a share), and objects borrowed from another folder (`alternates`, which git follows through the
+/// alternates' own alternates). A repository with either is not read at all. The mailmap, the third way, is switched off
+/// in git's options instead.
 fn preflight(git_dir: &Path, common: &Path) -> Option<Locate> {
-    let unc = |what: &str, v: &str| {
+    let refuse = |why: &str| {
         Some(Locate::Refused(
-            Refusal::Unc,
-            format!(
-                "{what} names a network path ({})",
-                v.chars().take(80).collect::<String>()
-            ),
+            Refusal::Includes,
+            format!("{why}, and what they name is not checked"),
         ))
     };
+    const CAP: u64 = 1 << 20;
     for cfg in [
         common.join("config"),
         common.join("config.worktree"),
         git_dir.join("config.worktree"),
     ] {
-        if let Ok(text) = read_capped(&cfg, 1 << 20) {
-            if let Some(v) = config_names_unc(&text) {
-                return unc("the repository's settings include a file that", &v);
+        match read_capped(&cfg, CAP) {
+            Ok(text) if text.len() as u64 >= CAP => {
+                return refuse("its settings are too large to check")
             }
+            Ok(text) if config_has_include(&text) => {
+                return refuse("its settings include another file")
+            }
+            _ => {}
         }
     }
-    if let Ok(text) = read_capped(
-        &common.join("objects").join("info").join("alternates"),
-        1 << 20,
-    ) {
-        for line in text
-            .lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        {
-            let v = line.trim_matches('"').replace("\\\\", "\\");
-            if is_unc(&v) {
-                return unc("the repository's alternates list a folder that", &v);
-            }
+    let alternates = common.join("objects").join("info").join("alternates");
+    if let Ok(text) = read_capped(&alternates, CAP) {
+        let any = text.len() as u64 >= CAP
+            || text
+                .lines()
+                .map(str::trim)
+                .any(|l| !l.is_empty() && !l.starts_with('#'));
+        if any {
+            return refuse("its objects are borrowed from another folder (alternates)");
         }
     }
     None
@@ -661,7 +646,12 @@ fn gitfile_points_back(dot_git: &Path) -> Option<PathBuf> {
     let base = dot_git.parent().unwrap_or(Path::new("."));
     let folder = base.join(named);
     let back = read_capped(&folder.join("gitdir"), 4096).ok()?;
-    let back = Path::new(back.trim());
+    let back_text = back.lines().next().unwrap_or("").trim();
+    // before any open or canonicalise: Windows would contact the host a network path names
+    if is_unc(back_text) || is_unc(&folder.to_string_lossy()) {
+        return None;
+    }
+    let back = Path::new(back_text);
     match (dunce::canonicalize(back), dunce::canonicalize(dot_git)) {
         (Ok(a), Ok(b)) if a == b => Some(folder),
         _ => None,

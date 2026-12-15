@@ -636,58 +636,95 @@ fn an_untracked_file_a_new_repository_and_a_folder_with_none_say_so() {
 // ---- what the repository's own data can reach ---------------------------------------------------------------------
 
 #[test]
-fn an_include_that_names_a_share_is_found_in_the_settings_text() {
-    assert!(config_names_unc("[core]\n\tbare = false\n").is_none());
-    assert!(config_names_unc("[include]\n\tpath = ../shared.cfg\n").is_none());
-    assert_eq!(
-        config_names_unc("[include]\n\tpath = //10.0.0.1/x/y.cfg\n").as_deref(),
-        Some("//10.0.0.1/x/y.cfg")
-    );
-    assert!(config_names_unc(
-        "[includeIf \"gitdir:/x/\"]\n\tpath = \"\\\\\\\\server\\\\share\\\\a.cfg\"\n"
-    )
-    .is_some());
-    assert!(config_names_unc("[include] path = //s/x").is_some());
-    // a remote on a share is the reader's, and is not an include
-    assert!(config_names_unc("[remote \"origin\"]\n\turl = //nas/git/repo\n").is_none());
-    assert!(config_names_unc("[core]\n\tpath = //s/x\n").is_none());
+fn any_include_in_the_settings_text_is_found_however_it_is_written() {
+    assert!(!config_has_include(
+        "[core]\n\tbare = false\n[remote \"origin\"]\n\turl = //nas/git/repo\n"
+    ));
+    for text in [
+        "[include]\n\tpath = ../shared.cfg\n",
+        "[INCLUDE]\n\tpath = x\n",
+        "[includeIf \"gitdir:/x/\"]\n\tpath = y\n",
+        "[ include ]\n\tpath = y\n",
+        "[include] path = //s/x",
+        // a value continued on the next line, and a split quote, as the two ways round a hand-written reader
+        "[include]\n\tpath = \\\n//10.255.255.1/x\n",
+        "[include]\n\tpath = \"/\"/10.255.255.1/x\n",
+        "[inc\\\nlude]\n\tpath = x\n",
+        "[\"include\"]\n\tpath = x\n",
+    ] {
+        assert!(config_has_include(text), "{text:?}");
+    }
 }
 
-#[test]
-fn a_repository_whose_include_alternates_or_commondir_name_elsewhere_is_refused_before_git_runs() {
-    let root = scratch("data");
+/// A repository on disk with a `.git` folder and one file, for the checks that read only the repository's own files.
+fn bare_repo(root: &Path) -> (PathBuf, PathBuf) {
     let work = root.join("w");
     let dot = work.join(".git");
     fs::create_dir_all(dot.join("objects").join("info")).unwrap();
     fs::write(work.join("a.txt"), "x\n").unwrap();
-    let file = work.join("a.txt");
+    (work.join("a.txt"), dot)
+}
+
+#[test]
+fn a_repository_with_an_include_or_alternates_is_refused_before_git_runs_and_one_without_is_read() {
+    let root = scratch("data");
+    let (file, dot) = bare_repo(&root);
+    assert!(matches!(locate(&file), Locate::Found(_)));
+    fs::write(dot.join("config"), "[core]\n\tbare = false\n").unwrap();
     assert!(matches!(locate(&file), Locate::Found(_)));
 
+    // the four ways round a check of the include's own value
     fs::write(
-        dot.join("config"),
-        "[include]\n\tpath = //127.0.0.1/c$/share/x.cfg\n",
+        root.join("mid.cfg"),
+        "[include]\n\tpath = //10.255.255.1/x/y.cfg\n",
     )
     .unwrap();
-    assert!(matches!(locate(&file), Locate::Refused(Refusal::Unc, _)));
+    let started = std::time::Instant::now();
+    for text in [
+        format!("[include]\n\tpath = {}/mid.cfg\n", slash(&root)),
+        "[include]\n\tpath = \\\n//10.255.255.1/x\n".to_string(),
+        "[include]\n\tpath = \"/\"/10.255.255.1/x\n".to_string(),
+        "[includeIf \"onbranch:main\"]\n\tpath = //127.0.0.1/c$/x.cfg\n".to_string(),
+    ] {
+        fs::write(dot.join("config"), &text).unwrap();
+        assert!(
+            matches!(locate(&file), Locate::Refused(Refusal::Includes, _)),
+            "{text:?}"
+        );
+    }
     fs::write(dot.join("config"), "[core]\n").unwrap();
     fs::write(
         dot.join("config.worktree"),
-        "[includeIf \"onbranch:main\"]\n\tpath = //127.0.0.1/c$/x.cfg\n",
+        "[includeIf \"onbranch:main\"]\n\tpath = x\n",
     )
     .unwrap();
-    assert!(matches!(locate(&file), Locate::Refused(Refusal::Unc, _)));
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Includes, _)
+    ));
     fs::remove_file(dot.join("config.worktree")).unwrap();
 
+    // objects borrowed from another folder, which may itself borrow from a share
     let alt = dot.join("objects").join("info").join("alternates");
+    let other = root.join("other");
+    fs::create_dir_all(other.join("info")).unwrap();
     fs::write(
-        &alt,
-        "# note\n../../other/objects\n//127.0.0.1/c$/donor/.git/objects\n",
+        other.join("info").join("alternates"),
+        "//10.255.255.1/x/objects\n",
     )
     .unwrap();
-    assert!(matches!(locate(&file), Locate::Refused(Refusal::Unc, _)));
-    fs::write(&alt, "../../other/objects\n").unwrap();
+    fs::write(&alt, format!("{}\n", slash(&other))).unwrap();
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Includes, _)
+    ));
+    fs::write(&alt, "# nothing\n\n").unwrap();
     assert!(matches!(locate(&file), Locate::Found(_)));
     fs::remove_file(&alt).unwrap();
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "a refusal opens nothing on a share"
+    );
 
     // a .git folder that names another repository's folder shows that repository's past as this one's
     fs::write(dot.join("commondir"), "../../elsewhere/.git\n").unwrap();
@@ -695,6 +732,57 @@ fn a_repository_whose_include_alternates_or_commondir_name_elsewhere_is_refused_
         locate(&file),
         Locate::Refused(Refusal::Gitfile, _)
     ));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_path_a_repository_file_names_is_checked_for_a_share_before_anything_is_opened() {
+    let root = scratch("named");
+    let started = std::time::Instant::now();
+    // a linked worktree: its .git file names a folder, which names the .git back, and names the common folder
+    let work = root.join("wt");
+    let git_dir = root.join("main").join(".git").join("worktrees").join("wt");
+    fs::create_dir_all(&work).unwrap();
+    fs::create_dir_all(&git_dir).unwrap();
+    fs::write(work.join("a.txt"), "x\n").unwrap();
+    fs::write(work.join(".git"), format!("gitdir: {}\n", slash(&git_dir))).unwrap();
+    let file = work.join("a.txt");
+
+    // the back-pointer names a share: refused, not canonicalised (which would contact the host)
+    for back in [
+        "//10.255.255.1/x/.git",
+        "\\\\10.255.255.1\\x\\.git",
+        "\\\\.\\UNC\\10.255.255.1\\x\\.git",
+    ] {
+        fs::write(git_dir.join("gitdir"), format!("{back}\n")).unwrap();
+        assert!(
+            matches!(locate(&file), Locate::Refused(Refusal::Gitfile, _)),
+            "{back}"
+        );
+    }
+    // the folder it names back is right; the commondir value names a share: refused before its settings are read
+    fs::write(
+        git_dir.join("gitdir"),
+        format!("{}\n", slash(&work.join(".git"))),
+    )
+    .unwrap();
+    assert!(matches!(locate(&file), Locate::Found(_)));
+    for common in [
+        "//10.255.255.1/x/.git",
+        "\\\\10.255.255.1\\x\\.git",
+        "\\\\.\\UNC\\10.255.255.1\\x",
+    ] {
+        fs::write(git_dir.join("commondir"), format!("{common}\n")).unwrap();
+        assert!(
+            matches!(locate(&file), Locate::Refused(Refusal::Unc, _)),
+            "{common}"
+        );
+    }
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}",
+        started.elapsed()
+    );
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -729,6 +817,7 @@ fn a_mailmap_on_a_share_and_a_log_that_prints_utf_16_do_not_stop_the_log() {
     setup(&repo, &["add", "."], None);
     setup(&repo, &["commit", "-q", "-m", "one"], None);
     // git reads the mailmap on every log; an address on an unroutable host would hold it for the share's whole timeout
+    // (on Windows only: elsewhere `//10.255.255.1/x/y` is an ordinary missing path, so there this case cannot fail)
     setup(
         &repo,
         &["config", "mailmap.file", "//10.255.255.1/x/y"],

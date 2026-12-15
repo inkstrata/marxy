@@ -57,6 +57,7 @@ fn into_bytes(path: &str, read: HistoryRead) -> Result<Vec<u8>, ShellError> {
                 Refusal::Ownership => "ownership".to_string(),
                 Refusal::Unc => "unc".to_string(),
                 Refusal::Gitfile => "gitfile".to_string(),
+                Refusal::Includes => "includes".to_string(),
                 Refusal::Unreadable => format!("unreadable:{detail}"),
             },
         )),
