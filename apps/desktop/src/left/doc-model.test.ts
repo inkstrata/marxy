@@ -47,6 +47,13 @@ test('bytes tried: where UTF-8 gives up, how much reads as text, the head as hex
   assert.deepEqual(rows[0]!.filter((b) => b.marked).map((b) => b.hex), ['89', '50', '4e', '47']);
 });
 
+test('the outline: a heading named like a numbered key gets a key of its own', () => {
+  const h = (text: string, start: number) => ({ text, level: 2, start, end: start + 10, words: 5 });
+  const rows = sectionRows([h('Notes', 0), h('Notes', 10), h('Notes 2', 20), h('Notes 2', 30)]);
+  assert.deepEqual(rows.map((r) => r.key), ['notes', 'notes-2', 'notes-2-2', 'notes-2-3']);
+  assert.equal(new Set(rows.map((r) => r.key)).size, rows.length);
+});
+
 test('the outline: keys from the words, bars against the second level, siblings under one heading', () => {
   const rows = sectionRows([
     { text: 'Plan', level: 1, start: 0, end: 100, words: 400 },
