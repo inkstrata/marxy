@@ -271,3 +271,10 @@ test('a sheet shows the number Excel shows for the codes it gets wrong most', ()
   // A text cell takes its format's text section.
   assert.equal(sheetValue({ v: { k: 'text', v: 'abc' }, x: 0 }, ['0;0;0;"id: "@']).text, 'id: abc');
 });
+
+test('elapsed time rounds to the seconds shown, a negative one is left in General, and a ? decimal keeps its width', () => {
+  const f = (v: number, code: string): string => sheetValue({ v: { k: 'real', v }, x: 0 }, [code]).text;
+  assert.equal(f(1.5 + 0.6 / 86_400, '[h]:mm:ss'), '36:00:01');
+  assert.equal(f(-1.5, '[h]:mm'), '-1.5');
+  assert.equal(f(1.5, '0.0??'), '1.5  ');
+});

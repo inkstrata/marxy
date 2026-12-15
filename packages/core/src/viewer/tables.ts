@@ -542,7 +542,7 @@ export function bookAccount(formulas: boolean): string[] {
     formulas
       ? 'Formulas is on: a cell with a formula shows it as written; every other cell shows its value.'
       : 'A cell with a formula has a mark in its corner; Formulas shows them as written. Macros never run, and links to other files are never followed.',
-    'Numbers and dates are shown in the workbook’s own formats where Marxy reads them, so a shown value may be rounded. Fractions, conditional and elapsed-time formats are shown as General.',
+    'Numbers and dates are shown in the workbook’s own formats where Marxy reads them, so a shown value may be rounded. Fractions and conditional formats are shown as General.',
     'Hidden sheets are listed in the bar, marked.',
   ];
 }
@@ -655,7 +655,10 @@ function serialOf(iso: string): number | null {
 
 /** A serial as hours, minutes and seconds past the start, for `[h]`, `[m]` and `[s]`. */
 function elapsedOf(serial: number, code: string): Clock {
-  const total = Math.round(Math.abs(serial) * 86_400_000);
+  // Rounded to the fraction of a second the code shows, as a time of day is.
+  const places = Math.min(3, /\.(0+)/.exec(code)?.[1]!.length ?? 0);
+  const unit = 10 ** (3 - places);
+  const total = Math.round((Math.abs(serial) * 86_400_000) / unit) * unit;
   const secs = Math.floor(total / 1000);
   const ms = total % 1000;
   if (/\[h+\]/i.test(code)) return { y: 1900, mo: 1, d: 0, h: Math.floor(secs / 3600), mi: Math.floor((secs % 3600) / 60), s: secs % 60, ms };
@@ -866,7 +869,9 @@ function formatNumber(v: number, code: string): string | null {
     const r = decimalOf(x, decimals);
     let i = r.i;
     let d = r.d;
-    for (let k = 0; k < trimmable.length && d.endsWith('0'); k++) d = trimmable[trimmable.length - 1 - k] === '?' ? `${d.slice(0, -1)} ` : d.slice(0, -1);
+    const chars = d.split('');
+    for (let k = decimals - 1; k >= decimals - trimmable.length && chars[k] === '0'; k--) chars[k] = trimmable[k - (decimals - trimmable.length)] === '?' ? ' ' : '';
+    d = chars.join('');
     if (minInt === 0 && i === '0') i = '';
     i = i.padStart(minInt, '0');
     if (i.length < minInt + spaces && spaces > 0) i = i.padStart(minInt + spaces, ' ');
@@ -924,7 +929,8 @@ function dateText(v: TableValue, code: string): string | null {
   const first = code === LOCALE_DATE ? code : splitSections(code)[0]!;
   if (isElapsed(first)) {
     const serial = v && v.k === 'date' ? serialOf(v.iso) : v && v.k === 'real' ? (v.v ?? null) : null;
-    return serial === null ? null : formatDate(elapsedOf(serial, first), first);
+    // Excel fills a negative elapsed time with #; General is the honest reading here.
+    return serial === null || serial < 0 ? null : formatDate(elapsedOf(serial, first), first);
   }
   const c = clockOf(v);
   return c ? formatDate(c, first) : null;
