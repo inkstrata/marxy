@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 12:30 PT. Week of 2026-12-11.
+Updated Dec 15, 13:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -18,11 +18,11 @@ none
 - 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
-- 7 A file's first lines at the top of the facts column after a rest; aft... (S): not started
+- 7 A file's first lines at the top of the facts column after a rest; aft... (S): PR #1023 open (no approval of the current head; ci has not passed)
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): not started
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
-- 11 History, read-only: a file's commits in Versions through the three gi... (M): not started
+- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (no approval of the current head; ci has not passed)
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
@@ -32,10 +32,10 @@ none
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (no approval of the current head; ci has not passed)
+- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (no approval of the current head; waits for the owner: CODEOWNERS paths packages/core/src/...)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): merged #1021
-- 24 Lists and comments in Word and ODT table cells read as written: items... (M): PR #1020 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 24 Lists and comments in Word and ODT table cells read as written: items... (M): PR #1020 open (main is red: fix it first)
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): merged #1018
 - 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
@@ -160,6 +160,7 @@ none
 - #915 refactor(scale): read crumb widths once and mark 24 bounded loops in typeset, find and frame
 
 ## Waiting for you
+- PR #1022 feat(versions): History, a file's git commits read-only: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
 - PR #1013 docs(auto): browser-nightly 240 minutes; triage reads red-f...: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
 - PR #1001 fix(render): a raw HTML block is a part of the page: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - PR #993 fix(export): keep heading ids, the list of notes and the co...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...
@@ -171,13 +172,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: queued, 3h ago
+- main CI: failure, 3h ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 12h ago
 
 ## Budget
-- last usage reading: 7m ago
+- last usage reading: 8m ago
 - automation this week: 99% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
