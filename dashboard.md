@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 14, 19:31 PT. Week of 2026-12-11.
+Updated Dec 14, 19:54 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261214-0030: queue 14 unstarted, ready rows 6+, hunt yield n/a, stopped: queue worked within a light run (3 builders, owner at mach... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-night.md))
@@ -37,13 +37,13 @@ none
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
-- 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): not started
+- 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): PR #1018 open (main is red: fix it first)
 - 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
 - 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): PR #1013 open (waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....)
-- 32 One hung volume never holds This computer: each volume's size asked o... (S): not started
+- 32 One hung volume never holds This computer: each volume's size asked o... (S): PR #1019 open (ci has not passed; main is red: fix it first)
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): not started
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 7m ago
+- main CI: in_progress, 30m ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 17h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 7d ago
 
 ## Budget
-- last usage reading: 13m ago
+- last usage reading: 36m ago
 - automation this week: 87% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
