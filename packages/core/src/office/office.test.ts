@@ -129,6 +129,48 @@ test('OpenDocument text and presentations read through the same model', async ()
   assert.equal(p.asides.length, 1);
 });
 
+/** The text of the first table's cells, one string per cell, a break as a newline. */
+const cellTexts = (blocks: readonly import('./model.ts').Block[]): string[] => {
+  const t = blocks.find((b) => b.t === 'table');
+  if (!t || t.t !== 'table') return [];
+  const text = (kids: readonly import('./model.ts').Inline[]): string => kids.map((k) => (k.t === 'br' ? '\n' : k.t === 'run' ? k.text : k.t === 'link' ? text(k.kids) : '')).join('');
+  return t.rows.flat().map(text);
+};
+
+test('numbered paragraphs in Word table cells are counted on from the list before them through every row, nested levels indented', async () => {
+  const parts = wordParts();
+  const para = (t: string, num: number, lvl = 0): string => `<w:p><w:pPr><w:numPr><w:ilvl w:val="${lvl}"/><w:numId w:val="${num}"/></w:numPr></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`;
+  const row = (t: string): string => `<w:tr><w:tc>${para(t, 1)}</w:tc><w:tc><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc></w:tr>`;
+  const tbl1 = `<w:tbl>${row('first')}${row('second')}${row('third')}</w:tbl>`;
+  const tbl2 = `<w:tbl><w:tr><w:tc>${para('Fit', 1)}${para('Pin', 1, 1)}${para('Seize', 1)}</w:tc></w:tr></w:tbl>`;
+  parts['word/document.xml'] = (parts['word/document.xml'] as string).replace('<w:sectPr>', `${tbl1}${tbl2}<w:sectPr>`);
+  const d = await readOffice('docx', partsReader(parts));
+  const tables = d.doc.blocks.filter((b) => b.t === 'table');
+  const rows = cellTexts([tables[tables.length - 2]!]);
+  assert.deepEqual([rows[0], rows[2], rows[4]], ['4. first', '5. second', '6. third']);
+  assert.equal(cellTexts([tables[tables.length - 1]!])[0], '7. Fit\n\u00a0\u00a0• Pin\n8. Seize');
+});
+
+test('lists and comments in an OpenDocument table cell read as written', async () => {
+  const parts = odtParts();
+  const content = (parts['content.xml'] as string)
+    .replace('<text:list-style style:name="L1">', '<text:list-style style:name="L2"><text:list-level-style-bullet text:level="1" text:bullet-char="•"/></text:list-style><text:list-style style:name="L1">')
+    .replace(
+      '<table:table table:name="Buoys">',
+      '<text:list xml:id="a1" text:style-name="L1"><text:list-item><text:p>One</text:p></text:list-item><text:list-item><text:p>Two</text:p></text:list-item></text:list>' +
+        '<text:p>between</text:p><text:list text:style-name="L1" text:continue-list="a1"><text:list-item><text:p>Three</text:p></text:list-item></text:list>' +
+        '<table:table table:name="Cells"><table:table-row><table:table-cell><text:list text:style-name="L1"><text:list-item><text:p>Fit</text:p></text:list-item><text:list-item><text:p>Seize</text:p></text:list-item></text:list></table:table-cell>' +
+        '<table:table-cell><text:list text:style-name="L2"><text:list-item><text:p>Pin</text:p></text:list-item><text:list-item><text:p>Eye</text:p></text:list-item></text:list></table:table-cell>' +
+        '<table:table-cell><text:p>Worn<office:annotation><dc:creator>Tom Reyes</dc:creator><text:p>Replace it.</text:p></office:annotation></text:p></table:table-cell></table:table-row></table:table>' +
+        '<table:table table:name="Buoys">',
+    );
+  parts['content.xml'] = content;
+  const t = await readOffice('odt', partsReader(parts));
+  assert.deepEqual(cellTexts(t.doc.blocks), ['1. Fit\n2. Seize', '• Pin\n• Eye', 'Worn']);
+  assert.ok(t.asides.some((a) => a.who === 'Tom Reyes'), 'a comment in a cell is shown');
+  assert.match(t.markdown, /^3\) Three$/m, 'a continued list carries on from the one before');
+});
+
 test('a document’s text never becomes markup', () => {
   const hostile = [
     '<script>alert(1)</script>',
