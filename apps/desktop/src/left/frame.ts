@@ -641,6 +641,23 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   drawer.addEventListener('keydown', onKey);
   drawer.addEventListener('focusin', () => drawFoot());
   drawer.addEventListener('focusout', () => setTimeout(() => !gone && drawFoot(), 0));
+  // The drawer's head, panel title and foot are not scroll containers, so `overscroll-behavior` cannot keep a wheel
+  // there from the page: cancel any wheel that no box under the pointer can scroll that way (zoom is left alone).
+  drawer.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    const vertical = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+    const delta = vertical ? e.deltaY : e.deltaX;
+    if (delta === 0) return;
+    for (let n = e.target instanceof Element ? e.target : null; n && n !== drawer.parentElement; n = n.parentElement) {
+      const style = getComputedStyle(n); // scale: walks the pointer's ancestors up to the drawer, a handful of boxes
+      const mode = vertical ? style.overflowY : style.overflowX;
+      if (mode !== 'auto' && mode !== 'scroll') continue;
+      const room = vertical ? n.scrollHeight - n.clientHeight : n.scrollWidth - n.clientWidth; // scale: same bounded ancestor walk
+      const at = vertical ? n.scrollTop : n.scrollLeft;
+      if (delta > 0 ? at < room - 1 : at > 0) return;
+    }
+    e.preventDefault();
+  }, { passive: false, signal: listening.signal });
   // A press on a row keeps the keys in the panel; a field or a hosted control takes focus as usual.
   drawer.addEventListener('mousedown', (e) => {
     if (e.target instanceof Element && e.target.closest('.marxy-l-prow') && !e.target.closest('input, textarea, select, button')) {
