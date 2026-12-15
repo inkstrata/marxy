@@ -14,8 +14,8 @@ import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
-  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, iconKindOf, listingRows, longestName,
-  opensColumn, plainPath, volumeWords, type Row,
+  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
+  opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
 } from './model.ts';
 import { columnPictures, isImage, isImageFolder } from './pictures.ts';
 
@@ -312,7 +312,57 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   }
 
   // ---- the facts column ----
+  /** The rest timer and the read it starts: one at a time, both dropped the moment the cursor moves. */
+  let restTimer: ReturnType<typeof setTimeout> | null = null;
+  let restRead: AbortController | null = null;
+  /** The first lines already read, for the file they came from. */
+  let shown: { readonly stamp: string; readonly text: string } | null = null;
+
+  function dropRest(): void {
+    if (restTimer !== null) clearTimeout(restTimer);
+    restTimer = null;
+    restRead?.abort();
+    restRead = null;
+  }
+
+  function showHead(text: string): void {
+    const old = factsEl.querySelector('.marxy-ex-head-lines');
+    const pre = old ?? el('pre', 'marxy-ex-head-lines');
+    pre.textContent = text;
+    if (!old) factsEl.prepend(pre);
+  }
+
+  /** After the cursor has rested on a file, reads its first lines; moving on aborts the read. */
+  function restOn(row: Row): void {
+    dropRest();
+    if (!readsHead(row)) return;
+    const path = row.path;
+    // A file that changed since it was read is read again.
+    const stamp = `${path}|${row.entry?.size}|${row.entry?.mtimeMs}`;
+    if (shown?.stamp === stamp) {
+      showHead(shown.text);
+      return;
+    }
+    restTimer = setTimeout(() => {
+      restTimer = null;
+      const read = new AbortController();
+      restRead = read;
+      kit.files.rest(path, HEAD_BYTES, read.signal).then(
+        (bytes) => {
+          if (destroyed || read.signal.aborted) return;
+          restRead = null;
+          const text = headOf(path, bytes);
+          if (text === null) return;
+          shown = { stamp, text };
+          showHead(text);
+        },
+        () => { if (restRead === read) restRead = null; },
+      );
+    }, REST_MS);
+  }
+
   function drawFacts(): void {
+    dropRest();
     const last = cols[cols.length - 1]!;
     const row = last.cursor !== null && last.win ? last.rows[last.win.indexOf(last.cursor)] : undefined;
     if (!row || opensColumn(row)) {
@@ -327,6 +377,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       factsEl.append(line);
     }
     if (factsEl.parentElement !== scroller) scroller.append(factsEl);
+    restOn(row);
   }
 
   /** Scrolls sideways so the active column and the one after it (or its facts) are in view, its left edge whole. */
@@ -499,6 +550,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   return () => {
     destroyed = true;
+    dropRest();
     keys.abort();
     for (const c of cols) {
       c.abort.abort();
