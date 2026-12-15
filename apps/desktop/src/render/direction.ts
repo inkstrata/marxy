@@ -20,3 +20,32 @@ export function markBlockDirections(parsed: HTMLElement): void {
     if (notLatin(block.textContent ?? '')) block.setAttribute('lang', '');
   }
 }
+
+const RTL_SCRIPT = /^\p{Script=Hebrew}|^\p{Script=Arabic}|^\p{Script=Syriac}|^\p{Script=Thaana}|^\p{Script=Nko}|^\p{Script=Samaritan}|^\p{Script=Mandaic}/u;
+const FIRST_LETTER = /\p{L}/u;
+// scale: bounded, the first few blocks and the first characters of each, never the whole page
+const BLOCKS_LOOKED_AT = 12;
+const CHARS_LOOKED_AT = 400;
+
+/**
+ * The direction the article as a whole reads: that of its first block with a letter in it (a right-to-left script
+ * is `rtl`, any other letter `ltr`), looking at no more than the first few blocks. A page with no letter there stays
+ * left to right. The first strong block is the rule, not the majority, so the answer does not move as the page
+ * is edited far below, nor need the whole page walked on a change.
+ */
+export function articleDirection(article: HTMLElement): 'rtl' | 'ltr' {
+  let looked = 0;
+  for (let el = article.firstElementChild; el !== null && looked < BLOCKS_LOOKED_AT; el = el.nextElementSibling, looked++) {
+    const text = (el.textContent ?? '').slice(0, CHARS_LOOKED_AT);
+    const letter = FIRST_LETTER.exec(text)?.[0];
+    if (letter !== undefined) return RTL_SCRIPT.test(letter) ? 'rtl' : 'ltr';
+  }
+  return 'ltr';
+}
+
+/** Gives the article its direction; a left-to-right page carries no attribute, as before. */
+export function markArticleDirection(article: HTMLElement): void {
+  if (articleDirection(article) === 'rtl') {
+    if (article.getAttribute('dir') !== 'rtl') article.setAttribute('dir', 'rtl');
+  } else if (article.hasAttribute('dir')) article.removeAttribute('dir');
+}

@@ -29,7 +29,7 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
-import { markBlockDirections } from '../render/direction.ts';
+import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
 import { onPartChoice, readParts, type PartsPage } from '../render/parts.ts';
@@ -837,7 +837,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   const openPathNow = (): string | null => store?.snapshot().path ?? null;
   const bufferNow = (): Buffer | null => store?.snapshot().buffer ?? null;
-  const afterRender = (): void => deps.selection?.()?.afterRender();
+  const afterRender = (): void => {
+    markArticleDirection(doc);
+    deps.selection?.()?.afterRender();
+  };
 
   /**
    * The derived transcript view, when this document is a JSONL session read as a transcript: Read mounts

@@ -7,6 +7,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { typesetIdle } from './support/kit.mjs';
+import { readFileSync } from 'node:fs';
 import { skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -53,7 +54,8 @@ const NOTES = [
   '',
 ].join('\n');
 
-const FILES = { '/r/prose.md': PROSE, '/r/table.md': TABLE, '/r/notes.md': NOTES, '/r/other.md': PROSE };
+const RTL = readFileSync(new URL('../../../fixtures/corpus/08-rtl.md', import.meta.url), 'utf8');
+const FILES = { '/r/rtl.md': RTL, '/r/prose.md': PROSE, '/r/table.md': TABLE, '/r/notes.md': NOTES, '/r/other.md': PROSE };
 
 /** Where article `id`'s text sits in its pane: the gaps from the pane's edge (and from its content edge, past the spine's room). */
 const geometry = (page, id = 'doc') =>
@@ -173,6 +175,20 @@ test('a right-to-left page mirrors: the lead is on its right and the room on its
     const rtl = await geometry(page);
     assert.ok(Math.abs(rtl.rightGap - ltr.leftGap) <= 1, `the right-to-left lead is the left-to-right one: ${JSON.stringify({ ltr, rtl })}`);
     assert.ok(Math.abs(rtl.leftGap - ltr.rightGap) <= 1, `and the room changes sides: ${JSON.stringify({ ltr, rtl })}`);
+  });
+});
+
+test('a page that begins right to left takes that direction as a whole, and the lead mirrors with no help', async () => {
+  await withFrame({ files: FILES, open: ['/r/rtl.md'], viewport: { width: 1920, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    await place(page, 'offset');
+    assert.equal(await page.evaluate(() => document.getElementById('doc').getAttribute('dir')), 'rtl');
+    const g = await geometry(page);
+    assert.ok(g.rightGap > g.leftGap, `the lead is on the right of a right-to-left page: ${JSON.stringify(g)}`);
+  });
+  await withFrame({ files: FILES, open: ['/r/prose.md'], viewport: { width: 1920, height: 900 } }, async (page) => {
+    await typesetIdle(page);
+    assert.equal(await page.evaluate(() => document.getElementById('doc').hasAttribute('dir')), false);
   });
 });
 
