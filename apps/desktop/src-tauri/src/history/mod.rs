@@ -7,8 +7,7 @@
 //! no `%G` placeholder, no `--textconv` or `--filters`, because those start the programs a repository's settings and
 //! attributes name, and for the driver settings among them no override can be written ahead of time.
 //!
-//! What keeps the three reads quiet (work/reports/2026-12-09-git-spike, section 3; the partial clone, 2026-12-12-git-kit,
-//! section 8):
+//! What keeps the three reads quiet:
 //! - the child's environment is built from an empty one, so no `GIT_*` variable of the shell that started Marxy reaches
 //!   it, with `GIT_NO_LAZY_FETCH=1` and `GIT_ALLOW_PROTOCOL=none` (in a partial clone a read of an old file would
 //!   otherwise fetch it, over the network, and run the program `remote.<name>.uploadpack` names, or a remote that is
@@ -18,7 +17,14 @@
 //!   because a repository that sets `log.showSignature=true` makes `log` spawn the PGP, SSH and x509 programs it names;
 //! - `git` is found by file test, never through a shell and never `/usr/bin/git` on macOS (a stub there starts an
 //!   installer); `safe.directory` is never overridden, so a repository another account owns is refused as git refuses it;
-//! - a `.git` file is followed only when the folder it names points back, and a network path (UNC) is refused.
+//! - a `.git` file is followed only when the folder it names points back, and a `.git` folder that names another
+//!   repository's folder (`commondir`) is refused;
+//! - a network path (UNC) is refused where Marxy can see it and neutralised where only git would: the file's own path,
+//!   the repository's alternates and every `include` path in its settings are read as data before git runs (a UNC one
+//!   refuses the repository), and the mailmap, which git reads on every `log`, is switched off;
+//! - `log` is pinned to UTF-8 output (`i18n.logOutputEncoding` is the repository's to set), so what it prints can be read.
+//!
+//! Not guarded, and said so in the docs: a `.git/info/grafts` file and `.git/shallow` change the history git shows.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -174,8 +180,43 @@ pub fn find_git() -> Option<&'static Path> {
         })
         .into_iter()
         .find(|c| c.is_file())
+        .map(|c| real_git(&c))
     })
     .as_deref()
+}
+
+/// Git for Windows' `cmd\git.exe` only starts the real `mingw64\bin\git.exe` and waits for it, so ending it (a time limit)
+/// would leave the real one running: the real one is named instead when it is there.
+pub fn real_git(found: &Path) -> PathBuf {
+    let in_cmd = found
+        .parent()
+        .and_then(|p| p.file_name())
+        .is_some_and(|n| n.eq_ignore_ascii_case("cmd"));
+    if let (true, Some(root)) = (in_cmd, found.parent().and_then(Path::parent)) {
+        for sub in [["mingw64", "bin"], ["mingw32", "bin"]] {
+            let real = root.join(sub[0]).join(sub[1]).join("git.exe");
+            if real.is_file() {
+                return real;
+            }
+        }
+    }
+    found.to_path_buf()
+}
+
+/// Ends git and whatever it started: on Windows the whole tree, elsewhere the process.
+fn end(child: &mut std::process::Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &child.id().to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(0x0800_0000)
+            .status();
+    }
+    let _ = child.kill();
 }
 
 /// A folder that is always empty, for git's home, its config home and its hooks: made once, never written into.
@@ -245,6 +286,12 @@ pub fn global_args(root: &Path, empty: &Path) -> Vec<String> {
         ("core.hooksPath", empty.to_string_lossy().into_owned()),
         ("core.pager", "cat".to_string()),
         ("log.showSignature", "false".to_string()),
+        // `log` reads the mailmap whatever the placeholders; a repository can name a file on a share
+        ("log.mailmap", "false".to_string()),
+        ("mailmap.file", String::new()),
+        ("mailmap.blob", String::new()),
+        // a repository can set log output to UTF-16, which no record would parse from
+        ("i18n.logOutputEncoding", "UTF-8".to_string()),
         ("gpg.program", "false".to_string()),
         ("gpg.openpgp.program", "false".to_string()),
         ("gpg.ssh.program", "false".to_string()),
@@ -383,13 +430,13 @@ pub fn run(
     let (stdout, capped) = match rx.recv_timeout(TIME_LIMIT) {
         Ok(got) => got,
         Err(_) => {
-            let _ = child.kill();
+            end(&mut child);
             let _ = child.wait();
             return Err("git took too long".into());
         }
     };
     if capped {
-        let _ = child.kill();
+        end(&mut child);
     }
     let status = child.wait().map_err(|e| e.to_string())?.code();
     let stderr = erx.recv_timeout(Duration::from_secs(2)).unwrap_or_default();
@@ -403,16 +450,61 @@ pub fn run(
 
 // ---- where the repository is ------------------------------------------------------------------------------------
 
-/// A network path: `\\server\share` or `//server/share` (a verbatim `\\?\UNC\` one is, too).
+/// A network path: `\\server\share`, `//server/share`, `\\?\UNC\...` and `\\.\UNC\...`; and any other device path
+/// (`\\.\` or `\\?\` not followed by a drive letter), which can name one.
 pub fn is_unc(p: &str) -> bool {
-    let lower = p.to_ascii_lowercase();
-    if lower.starts_with("\\\\?\\unc\\") {
-        return true;
+    let n = p.replace('\\', "/").to_ascii_lowercase();
+    for device in ["//?/", "//./"] {
+        if let Some(rest) = n.strip_prefix(device) {
+            let b = rest.as_bytes();
+            return !(b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':');
+        }
     }
-    if lower.starts_with("\\\\?\\") || lower.starts_with("\\\\.\\") {
-        return false;
+    n.starts_with("//")
+}
+
+/// The first value of an `include.path` or `includeIf.<condition>.path` setting that names a network path.
+pub fn config_names_unc(text: &str) -> Option<String> {
+    let mut including = false;
+    for line in text.lines() {
+        let l = line.trim();
+        if let Some(head) = l.strip_prefix('[') {
+            let name = head
+                .split([' ', '\t', '"', ']'])
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            including = name == "include" || name == "includeif";
+            // `[include] path = x` on one line
+            if including {
+                if let Some(rest) = head.split_once(']').map(|(_, r)| r.trim()) {
+                    if let Some(v) = path_value(rest) {
+                        if is_unc(&v) {
+                            return Some(v);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        if including {
+            if let Some(v) = path_value(l) {
+                if is_unc(&v) {
+                    return Some(v);
+                }
+            }
+        }
     }
-    p.starts_with("\\\\") || p.starts_with("//")
+    None
+}
+
+fn path_value(l: &str) -> Option<String> {
+    let (k, v) = l.split_once('=')?;
+    if !k.trim().eq_ignore_ascii_case("path") {
+        return None;
+    }
+    let v = v.trim().trim_matches('"');
+    Some(v.replace("\\\\", "\\"))
 }
 
 pub struct Located {
@@ -440,12 +532,28 @@ pub fn locate(file: &Path) -> Locate {
         let dot = d.join(".git");
         if let Ok(meta) = std::fs::symlink_metadata(&dot) {
             if meta.is_dir() {
+                // A repository's own folder has no `commondir`; one that has names another repository's objects and refs.
+                if dot.join("commondir").exists() {
+                    return Locate::Refused(
+                        Refusal::Gitfile,
+                        "its .git folder names another repository's folder".into(),
+                    );
+                }
+                if let Some(refused) = preflight(&dot, &dot) {
+                    return refused;
+                }
                 return finish(d, file);
             }
             if meta.is_file() {
                 return match gitfile_points_back(&dot) {
-                    true => finish(d, file),
-                    false => Locate::Refused(
+                    Some(git_dir) => {
+                        let common = common_dir(&git_dir);
+                        match preflight(&git_dir, &common) {
+                            Some(refused) => refused,
+                            None => finish(d, file),
+                        }
+                    }
+                    None => Locate::Refused(
                         Refusal::Gitfile,
                         "its .git file names a folder that does not name it back".into(),
                     ),
@@ -459,6 +567,56 @@ pub fn locate(file: &Path) -> Locate {
         dir = d.parent();
     }
     Locate::NotRepository
+}
+
+/// A linked worktree's folder of the main repository, from its `commondir` file; the git folder itself when it has none.
+fn common_dir(git_dir: &Path) -> PathBuf {
+    match read_capped(&git_dir.join("commondir"), 4096) {
+        Ok(t) if !t.trim().is_empty() => git_dir.join(t.trim()),
+        _ => git_dir.to_path_buf(),
+    }
+}
+
+/// What git would reach over the network from the repository's own data, read as data before git runs: a UNC path in an
+/// `include` of its settings (the share's text would be applied as settings), or in its alternates (the share's objects
+/// would be read as the repository's). The mailmap, the third way, is switched off in git's options instead.
+fn preflight(git_dir: &Path, common: &Path) -> Option<Locate> {
+    let unc = |what: &str, v: &str| {
+        Some(Locate::Refused(
+            Refusal::Unc,
+            format!(
+                "{what} names a network path ({})",
+                v.chars().take(80).collect::<String>()
+            ),
+        ))
+    };
+    for cfg in [
+        common.join("config"),
+        common.join("config.worktree"),
+        git_dir.join("config.worktree"),
+    ] {
+        if let Ok(text) = read_capped(&cfg, 1 << 20) {
+            if let Some(v) = config_names_unc(&text) {
+                return unc("the repository's settings include a file that", &v);
+            }
+        }
+    }
+    if let Ok(text) = read_capped(
+        &common.join("objects").join("info").join("alternates"),
+        1 << 20,
+    ) {
+        for line in text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
+            let v = line.trim_matches('"').replace("\\\\", "\\");
+            if is_unc(&v) {
+                return unc("the repository's alternates list a folder that", &v);
+            }
+        }
+    }
+    None
 }
 
 fn finish(root: &Path, file: &Path) -> Locate {
@@ -489,38 +647,30 @@ fn finish(root: &Path, file: &Path) -> Locate {
     })
 }
 
-/// `.git` is a file reading `gitdir: <folder>`; true when `<folder>/gitdir` names this `.git` back.
-fn gitfile_points_back(dot_git: &Path) -> bool {
-    let Ok(text) = read_small(dot_git) else {
-        return false;
-    };
-    let Some(named) = text
+/// `.git` is a file reading `gitdir: <folder>`; the folder when `<folder>/gitdir` names this `.git` back.
+fn gitfile_points_back(dot_git: &Path) -> Option<PathBuf> {
+    let text = read_capped(dot_git, 4096).ok()?;
+    let named = text
         .lines()
         .next()
         .and_then(|l| l.strip_prefix("gitdir:"))
-        .map(str::trim)
-    else {
-        return false;
-    };
+        .map(str::trim)?;
     if named.is_empty() || is_unc(named) {
-        return false;
+        return None;
     }
     let base = dot_git.parent().unwrap_or(Path::new("."));
     let folder = base.join(named);
-    let Ok(back) = read_small(&folder.join("gitdir")) else {
-        return false;
-    };
+    let back = read_capped(&folder.join("gitdir"), 4096).ok()?;
     let back = Path::new(back.trim());
-    let same = |a: &Path, b: &Path| match (dunce::canonicalize(a), dunce::canonicalize(b)) {
-        (Ok(a), Ok(b)) => a == b,
-        _ => false,
-    };
-    same(back, dot_git)
+    match (dunce::canonicalize(back), dunce::canonicalize(dot_git)) {
+        (Ok(a), Ok(b)) if a == b => Some(folder),
+        _ => None,
+    }
 }
 
-fn read_small(p: &Path) -> std::io::Result<String> {
+fn read_capped(p: &Path, max: u64) -> std::io::Result<String> {
     let mut s = String::new();
-    std::fs::File::open(p)?.take(4096).read_to_string(&mut s)?;
+    std::fs::File::open(p)?.take(max).read_to_string(&mut s)?;
     Ok(s)
 }
 

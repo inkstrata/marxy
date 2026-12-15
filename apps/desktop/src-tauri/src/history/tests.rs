@@ -87,6 +87,10 @@ fn network_paths_are_refused() {
     assert!(is_unc("\\\\server\\share\\a.md"));
     assert!(is_unc("//server/share/a.md"));
     assert!(is_unc("\\\\?\\UNC\\server\\share\\a.md"));
+    assert!(is_unc("\\\\.\\UNC\\server\\share\\a.md"));
+    assert!(is_unc("//./UNC/server/share/a.md"));
+    assert!(is_unc("\\\\?\\GLOBALROOT\\Device\\Mup\\server"));
+    assert!(!is_unc("\\\\.\\C:\\a.md"));
     assert!(!is_unc("\\\\?\\C:\\a.md"));
     assert!(!is_unc("C:\\a.md"));
     assert!(!is_unc("/home/a.md"));
@@ -626,5 +630,125 @@ fn an_untracked_file_a_new_repository_and_a_folder_with_none_say_so() {
     setup(&repo, &["add", "."], None);
     setup(&repo, &["commit", "-q", "-m", "x"], None);
     assert_eq!(log_in(git, &repo, "untracked.txt"), HistoryLog::None);
+    let _ = fs::remove_dir_all(&root);
+}
+
+// ---- what the repository's own data can reach ---------------------------------------------------------------------
+
+#[test]
+fn an_include_that_names_a_share_is_found_in_the_settings_text() {
+    assert!(config_names_unc("[core]\n\tbare = false\n").is_none());
+    assert!(config_names_unc("[include]\n\tpath = ../shared.cfg\n").is_none());
+    assert_eq!(
+        config_names_unc("[include]\n\tpath = //10.0.0.1/x/y.cfg\n").as_deref(),
+        Some("//10.0.0.1/x/y.cfg")
+    );
+    assert!(config_names_unc(
+        "[includeIf \"gitdir:/x/\"]\n\tpath = \"\\\\\\\\server\\\\share\\\\a.cfg\"\n"
+    )
+    .is_some());
+    assert!(config_names_unc("[include] path = //s/x").is_some());
+    // a remote on a share is the reader's, and is not an include
+    assert!(config_names_unc("[remote \"origin\"]\n\turl = //nas/git/repo\n").is_none());
+    assert!(config_names_unc("[core]\n\tpath = //s/x\n").is_none());
+}
+
+#[test]
+fn a_repository_whose_include_alternates_or_commondir_name_elsewhere_is_refused_before_git_runs() {
+    let root = scratch("data");
+    let work = root.join("w");
+    let dot = work.join(".git");
+    fs::create_dir_all(dot.join("objects").join("info")).unwrap();
+    fs::write(work.join("a.txt"), "x\n").unwrap();
+    let file = work.join("a.txt");
+    assert!(matches!(locate(&file), Locate::Found(_)));
+
+    fs::write(
+        dot.join("config"),
+        "[include]\n\tpath = //127.0.0.1/c$/share/x.cfg\n",
+    )
+    .unwrap();
+    assert!(matches!(locate(&file), Locate::Refused(Refusal::Unc, _)));
+    fs::write(dot.join("config"), "[core]\n").unwrap();
+    fs::write(
+        dot.join("config.worktree"),
+        "[includeIf \"onbranch:main\"]\n\tpath = //127.0.0.1/c$/x.cfg\n",
+    )
+    .unwrap();
+    assert!(matches!(locate(&file), Locate::Refused(Refusal::Unc, _)));
+    fs::remove_file(dot.join("config.worktree")).unwrap();
+
+    let alt = dot.join("objects").join("info").join("alternates");
+    fs::write(
+        &alt,
+        "# note\n../../other/objects\n//127.0.0.1/c$/donor/.git/objects\n",
+    )
+    .unwrap();
+    assert!(matches!(locate(&file), Locate::Refused(Refusal::Unc, _)));
+    fs::write(&alt, "../../other/objects\n").unwrap();
+    assert!(matches!(locate(&file), Locate::Found(_)));
+    fs::remove_file(&alt).unwrap();
+
+    // a .git folder that names another repository's folder shows that repository's past as this one's
+    fs::write(dot.join("commondir"), "../../elsewhere/.git\n").unwrap();
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Gitfile, _)
+    ));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_real_git_is_named_where_git_for_windows_wraps_it() {
+    let root = scratch("realgit");
+    fs::create_dir_all(root.join("cmd")).unwrap();
+    fs::create_dir_all(root.join("mingw64").join("bin")).unwrap();
+    fs::write(root.join("cmd").join("git.exe"), "").unwrap();
+    assert_eq!(
+        real_git(&root.join("cmd").join("git.exe")),
+        root.join("cmd").join("git.exe")
+    );
+    fs::write(root.join("mingw64").join("bin").join("git.exe"), "").unwrap();
+    assert_eq!(
+        real_git(&root.join("cmd").join("git.exe")),
+        root.join("mingw64").join("bin").join("git.exe")
+    );
+    let plain = root.join("usr").join("bin").join("git");
+    assert_eq!(real_git(&plain), plain);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_mailmap_on_a_share_and_a_log_that_prints_utf_16_do_not_stop_the_log() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("mailmap");
+    let repo = root.join("repo");
+    fs::create_dir_all(&repo).unwrap();
+    setup(&repo, &["init", "-q", "-b", "main", "."], None);
+    fs::write(repo.join("a.txt"), "one\n").unwrap();
+    setup(&repo, &["add", "."], None);
+    setup(&repo, &["commit", "-q", "-m", "one"], None);
+    // git reads the mailmap on every log; an address on an unroutable host would hold it for the share's whole timeout
+    setup(
+        &repo,
+        &["config", "mailmap.file", "//10.255.255.1/x/y"],
+        None,
+    );
+    setup(
+        &repo,
+        &["config", "i18n.logOutputEncoding", "UTF-16LE"],
+        None,
+    );
+    let started = std::time::Instant::now();
+    let got = log_in(git, &repo, "a.txt");
+    assert!(
+        matches!(&got, HistoryLog::Commits { commits, .. } if commits.len() == 1 && commits[0].subject == "one"),
+        "{got:?}"
+    );
+    assert!(
+        started.elapsed() < Duration::from_secs(10),
+        "took {:?}",
+        started.elapsed()
+    );
     let _ = fs::remove_dir_all(&root);
 }

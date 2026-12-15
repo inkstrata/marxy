@@ -4,11 +4,10 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../../app-types.ts';
 import { writeCopy } from '../../commands/copy-write.ts';
-import { textOfFileBytes } from '../../document/encoding.ts';
 import { messageOf } from '../../frame/model/versions.ts';
 import { notify } from '../../notices/index.ts';
 import { buildAppContext } from '../../selection/bind.ts';
-import { commitWhen, historyNote, historyReadWords, shortId, type HistoryCommit, type HistoryListing } from '../../versions/history.ts';
+import { commitWhen, historyNote, historyReadWords, shortId, versionText, type HistoryCommit, type HistoryListing } from '../../versions/history.ts';
 import type { Verb } from '../types.ts';
 import { row, sec } from '../ui.ts';
 
@@ -42,7 +41,7 @@ async function openVersion(handle: AppHandle, path: string, c: HistoryCommit): P
   const when = commitWhen(c, Date.now());
   try {
     const bytes = await handle.shell.historyRead!(path, c.sha);
-    await handle.panes().openScratch(await textOfFileBytes(handle.shell, path, bytes), { label: `${basename(path)}, as of ${shortId(c.sha)}`, beside: true });
+    await handle.panes().openScratch(await versionText(handle.shell, path, bytes), { label: `${basename(path)}, as of ${shortId(c.sha)}`, beside: true });
   } catch (e) {
     const err = e as { code?: string; message?: string };
     notify({ kind: 'refused', text: historyReadWords(err.code, err.message ?? messageOf(e), when) });

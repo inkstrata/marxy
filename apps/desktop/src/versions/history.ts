@@ -1,6 +1,7 @@
 // History, read-only: a file's commits, as the Versions panel lists them after the copies Marxy kept. Pure: the types the
 // shell answers with (src-tauri/src/history) and the words for what it says. Nothing here runs git; the shell does, and
 // only with three fixed reads in an environment built from nothing (docs/desktop-shell.md, "History").
+import { textOfClosedBytes, type EncodingShell } from '../document/encoding.ts';
 import { whenWords, sizeWords } from '../left/versions-model.ts';
 
 export interface HistoryCommit {
@@ -70,3 +71,9 @@ export function historyReadWords(code: string | undefined, message: string, when
   if (code === 'refused' && message.endsWith('ownership')) return 'Git says this repository belongs to another account, so Marxy does not read it.';
   return `The version of ${when} could not be read · ${message}`;
 }
+
+/**
+ * A commit's bytes as text. A version is read as a closed file is (by what its own bytes say, or as the reader chose), never
+ * in the encoding the open file is held in now: a file that became UTF-16 has UTF-8 commits, and the other way round.
+ */
+export const versionText = (shell: EncodingShell, path: string, bytes: Uint8Array): Promise<Uint8Array> => textOfClosedBytes(shell, path, bytes);

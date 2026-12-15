@@ -385,8 +385,10 @@ Below the copies, History lists the commits of the file's git repository that to
 when, who, and the first line of the message. Opening one shows the file as that commit had it, in a scratch tab beside
 the file; History never writes, stages or fetches anything. It runs only git's three plain reads, in a clean
 environment, so a repository's own settings, signature programs and hooks are never started; a partial clone's
-missing version is said to be missing on this computer, and a repository another account owns, a network path or a
-folder whose `.git` points elsewhere is not read. Without git on the computer the section says so.
+missing version is said to be missing on this computer, and a repository another account owns, a file on a network
+path, a repository whose settings or alternates name a network path, a folder whose `.git` points elsewhere and a
+submodule are not read. A rename ends the list: earlier commits under the old name are not shown. Without git on the
+computer the section says so.
 
 ## Compare
 
