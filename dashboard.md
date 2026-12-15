@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 08:30 PT. Week of 2026-12-11.
+Updated Dec 15, 09:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -32,7 +32,7 @@ none
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
+- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (no approval of the current head; ci has not passed)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
@@ -172,13 +172,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 7h ago
+- main CI: success, 8h ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 9h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 10h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 8h ago
 
 ## Budget
-- last usage reading: 8h ago
+- last usage reading: 9m ago
 - automation this week: 96% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
