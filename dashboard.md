@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 01:00 PT. Week of 2026-12-11.
+Updated Dec 15, 01:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -13,7 +13,7 @@ none
 
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): not started
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
 - 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
@@ -33,7 +33,7 @@ none
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
 - 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
-- 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): PR #1014 open (merge state is UNKNOWN, not CLEAN)
+- 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-15**
+- #1014 fix(parts): a log entry holds its stack, a hunk ends at the next file header
 - #1019 fix(shell): a hung volume no longer holds This computer
 **2026-12-14**
 - #1018 fix(outline): unique row keys for headings named like numbered ones
@@ -90,7 +91,6 @@ none
 - #969 fix(source): every writer of a whole store folds every pane's Source first
 - #961 fix(encoding): Compare and Export read a path's text and bytes through one owner
 - #938 test(browser): hosted Windows budgets and Chromium for the full-suite run
-- #911 feat(shell): browsed folders, the explorer's listing and the read on rest
 - #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
@@ -172,13 +172,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 13m ago
+- last cleanup macos: 43m ago
 
 ## Budget
-- last usage reading: 29m ago
+- last usage reading: 59m ago
 - automation this week: 96% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
