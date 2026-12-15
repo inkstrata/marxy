@@ -7,9 +7,9 @@
 // served to the webview and a file kept online is never touched.
 import { viewerOf } from '@marxy/core/src/kind/registry.ts';
 import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
-import { imageSizeFromBytes } from '@marxy/core/src/render/images.ts';
 import type { BrowseEntry, ImageFacts } from '@marxy/shell-api';
 import { el } from '../frame/dom.ts';
+import { rasterPixels } from './picture-gate.ts';
 
 /** What the pictures ask of the shell: an image's facts, and a URL the webview draws it from. */
 export interface PictureSource {
@@ -22,10 +22,19 @@ export interface PictureSource {
 /** Where a column's pictures come from: the shell's served URLs (a folder in a place) or the files' own bytes read on rest. */
 export type PictureHow = 'served' | 'rest';
 
-type FileStat = Pick<BrowseEntry, 'path' | 'isDir' | 'size'> & { readonly onlineOnly?: boolean };
+type FileStat = Pick<BrowseEntry, 'path' | 'isDir' | 'size' | 'mtimeMs'> & { readonly onlineOnly?: boolean };
 
 /** The most the shell reads on rest, and so the biggest file drawn from its bytes. */
 const REST_MAX = 2 * 1024 * 1024;
+/** Finished pictures a column keeps, so a row that scrolls back is not read again: by count, and for drawings by bytes. */
+const KEEP_PICTURES = 300;
+const KEEP_DRAWING_BYTES = 8 * 1024 * 1024;
+
+/** What a finished picture is: a small bitmap, a drawing (kept as the object URL its bytes are served from), or nothing to draw. */
+type Small = { readonly canvas: HTMLCanvasElement } | { readonly url: string; readonly bytes: number } | null;
+
+/** Where `drawSmall` puts what it makes when no row is waiting for it. */
+type Holder = Pick<HTMLElement, 'isConnected'> & { replaceChildren(node: Node): void };
 
 /** Extensions the webview draws itself; the rest wait for the shell to say it can decode them. */
 const WEBVIEW_DRAWS = new Set(['png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'bmp', 'ico', 'cur', 'svg']);
@@ -53,7 +62,7 @@ export function isImageFolder(entries: readonly FileStat[]): boolean {
  * Draws `src` into `box` as a bitmap no bigger than the box at this screen's density. True when the image itself was
  * put in the box instead (an SVG), so its URL must stay good.
  */
-async function drawSmall(src: string, box: HTMLElement, vector: boolean, live: () => boolean): Promise<boolean> {
+async function drawSmall(src: string, box: Holder, vector: boolean, live: () => boolean): Promise<boolean> {
   const img = new Image();
   img.decoding = 'async';
   img.src = src;
@@ -116,38 +125,138 @@ export function columnPictures(
 ): { box(stat: FileStat): HTMLElement; dispose(): void } {
   const waiting = new Map<Element, Pending>();
   const near = new Set<Pending>();
-  const reading = new Map<Element, AbortController>();
-  const kept: string[] = [];
+  // The reads of the rest path: one for each file, shared by every row waiting on it, and dropped when the last one leaves.
+  interface Fetch {
+    readonly stop: AbortController;
+    readonly waiters: Set<Element>;
+    readonly done: Promise<Small | undefined>;
+  }
+  const fetching = new Map<string, Fetch>();
+  const kept = new Map<string, Small>();
+  let keptBytes = 0;
   let running = 0;
   let disposed = false;
 
-  /** A picture drawn from the file's own bytes read on rest: bounded by the file's size, aborted when its row goes. */
+  const forget = (key: string): void => {
+    const s = kept.get(key);
+    kept.delete(key);
+    if (s && 'url' in s) {
+      URL.revokeObjectURL(s.url);
+      keptBytes -= s.bytes;
+    }
+  };
+  const keep = (key: string, s: Small): void => {
+    kept.set(key, s);
+    if (s && 'url' in s) keptBytes += s.bytes;
+    for (const old of kept.keys()) {
+      if (kept.size <= KEEP_PICTURES && keptBytes <= KEEP_DRAWING_BYTES) break;
+      if (old !== key) forget(old);
+    }
+  };
+
+  /** A row went (scrolled away or rebuilt): a read nobody else waits on stops. */
+  const left = (box: Element): void => {
+    for (const [key, f] of fetching) {
+      if (f.waiters.delete(box) && f.waiters.size === 0) {
+        f.stop.abort();
+        fetching.delete(key);
+      }
+    }
+  };
+
+  /**
+   * Reads one file's bytes on rest and makes its small picture. The shell's read itself cannot be cancelled: an abort
+   * drops its answer, and the read runs to its end (at most 2 MB), so a fast scroll can leave a few finishing behind it.
+   */
+  const produce = async (stat: FileStat, signal: AbortSignal): Promise<Small | undefined> => {
+    const ext = extensionOf(stat.path);
+    if (!WEBVIEW_DRAWS.has(ext) || stat.size <= 0 || stat.size > REST_MAX) return null;
+    let url = '';
+    try {
+      const bytes = await shell.rest(stat.path, stat.size, signal);
+      if (signal.aborted || disposed) return undefined;
+      const vector = ext === 'svg';
+      if (bytes.length === 0) return null;
+      if (!vector) {
+        const px = rasterPixels(bytes);
+        if (px === null || px > MAX_PIXELS) return null;
+      }
+      url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: vector ? 'image/svg+xml' : '' }));
+      let made: Node | null = null;
+      const holder: Holder = { isConnected: true, replaceChildren: (n) => void (made = n) };
+      const drawing = await drawSmall(url, holder, vector, () => !signal.aborted && !disposed);
+      if (signal.aborted || disposed) return undefined;
+      if (drawing) {
+        const mine = url;
+        url = '';
+        return { url: mine, bytes: bytes.length };
+      }
+      return made ? { canvas: made as HTMLCanvasElement } : null;
+    } catch {
+      return signal.aborted || disposed ? undefined : null;
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+    }
+  };
+
+  /** Puts a finished picture in a row's box: a copy of the bitmap, or the drawing from its kept URL. */
+  const place = (box: HTMLElement, ext: string, s: Small): void => {
+    if (!box.isConnected) return;
+    if (!s) return box.replaceChildren(el('span', 'marxy-ex-ext', ext.toUpperCase() || '?'));
+    if ('url' in s) {
+      const img = el('img');
+      img.alt = '';
+      img.src = s.url;
+      return box.replaceChildren(img);
+    }
+    const copy = el('canvas');
+    copy.width = s.canvas.width;
+    copy.height = s.canvas.height;
+    copy.getContext('2d')?.drawImage(s.canvas, 0, 0);
+    box.replaceChildren(copy);
+  };
+
   const loadRest = async (p: Pending): Promise<void> => {
     const { stat, box } = p;
-    const ext = extensionOf(stat.path);
-    const live = (): boolean => !disposed && box.isConnected;
-    const named = (): void => {
-      if (live()) box.replaceChildren(el('span', 'marxy-ex-ext', ext.toUpperCase() || '?'));
-    };
-    if (!WEBVIEW_DRAWS.has(ext) || stat.size <= 0 || stat.size > REST_MAX) return named();
-    const stop = new AbortController();
-    reading.set(box, stop);
-    let url = '';
-    let held = false;
+    const key = `${stat.path}|${stat.size}|${stat.mtimeMs}`;
     try {
-      const bytes = await shell.rest(stat.path, stat.size, stop.signal);
-      if (!live()) return;
-      const vector = ext === 'svg';
-      const dim = imageSizeFromBytes(bytes);
-      if (!vector && (!dim || !(dim.width > 0) || dim.width * dim.height > MAX_PIXELS)) return named();
-      url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: vector ? 'image/svg+xml' : '' }));
-      held = await drawSmall(url, box, vector, live);
-      if (held) kept.push(url);
-    } catch {
-      named();
+      if (kept.has(key)) {
+        const s = kept.get(key) as Small;
+        // Most recently used last: the oldest is the one let go.
+        kept.delete(key);
+        kept.set(key, s);
+        return place(box, extensionOf(stat.path), s);
+      }
+      let f = fetching.get(key);
+      if (!f) {
+        const stop = new AbortController();
+        const made: Fetch = {
+          stop,
+          waiters: new Set(),
+          done: produce(stat, stop.signal).then((s) => {
+            if (fetching.get(key) === made) {
+              fetching.delete(key);
+              if (s !== undefined && !disposed) keep(key, s);
+            }
+            return s;
+          }),
+        };
+        fetching.set(key, made);
+        f = made;
+      }
+      f.waiters.add(box);
+      const s = await f.done;
+      f.waiters.delete(box);
+      if (s !== undefined && !disposed) place(box, extensionOf(stat.path), kept.get(key) ?? s);
+      else if (!disposed && box.isConnected && seen) {
+        // Its read was stopped when the row left the view, but the row is still here: ask again when it is seen next.
+        waiting.set(box, p);
+        seen.unobserve(box);
+        seen.observe(box);
+        return;
+      }
     } finally {
-      reading.delete(box);
-      if (url && !held) URL.revokeObjectURL(url);
+      if (!waiting.has(box)) seen?.unobserve(box);
     }
   };
 
@@ -205,9 +314,17 @@ export function columnPictures(
       ? new IntersectionObserver(
           (entries) => {
             for (const e of entries) {
+              const gone = !e.target.isConnected;
               // A read still going for a row the scroll has passed stops: nothing is read for what is not near.
-              if (!e.isIntersecting) reading.get(e.target)?.abort();
+              if (!e.isIntersecting || gone) left(e.target);
               const p = waiting.get(e.target);
+              if (gone) {
+                // A row the window dropped: it is watched no longer, whether or not its picture was ever asked for.
+                seen?.unobserve(e.target);
+                waiting.delete(e.target);
+                if (p) near.delete(p);
+                continue;
+              }
               if (!p) continue;
               if (e.isIntersecting) near.add(p);
               else near.delete(p);
@@ -236,10 +353,9 @@ export function columnPictures(
     },
     dispose() {
       disposed = true;
-      for (const stop of reading.values()) stop.abort();
-      reading.clear();
-      for (const u of kept) URL.revokeObjectURL(u);
-      kept.length = 0;
+      for (const f of fetching.values()) f.stop.abort();
+      fetching.clear();
+      for (const key of [...kept.keys()]) forget(key);
       seen?.disconnect();
       waiting.clear();
       near.clear();
