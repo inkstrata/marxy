@@ -16,7 +16,8 @@ import { collectTokens, type Token } from './runs.ts';
 import { idleScheduler, type Scheduler } from './scheduler.ts';
 
 export { snapBlocks, snapInSlices, snapToGrid } from './grid.ts';
-export type { Scheduler } from './scheduler.ts';
+export { idleScheduler } from './scheduler.ts';
+export type { IdleSchedulerOptions, Scheduler } from './scheduler.ts';
 
 export interface TypesetOptions {
   /** px; from --marxy-line-box. */
