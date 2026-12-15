@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 13:30 PT. Week of 2026-12-11.
+Updated Dec 15, 14:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -18,11 +18,11 @@ none
 - 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
-- 7 A file's first lines at the top of the facts column after a rest; aft... (S): PR #1023 open (no approval of the current head; ci has not passed)
+- 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): not started
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
-- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (no approval of the current head; ci has not passed)
+- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (ci has not passed; waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilit...)
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-15**
+- #1023 feat(explorer): first lines in the facts column
 - #1020 fix(office): read lists and comments in Word and ODT table cells as written
 - #1021 fix(sheets): number and date formats show what Excel shows
 - #1014 fix(parts): a log entry holds its stack, a hunk ends at the next file header
@@ -129,7 +130,6 @@ none
 - #954 fix(tabs): Close the tabs to the right keeps the tabs to its left
 - #947 fix(nightly): Windows reds: proposal count, sh check, prose growth timing
 - #948 fix(copy): Copy as markdown of a whole file leaves the byte-order mark out
-- #914 docs(work): bug hunt 08: 69 findings, 25 rows
 **2026-12-11**
 - #919 test(browser): links and undo-endings pass on hosted Windows
 - #921 test(browser): three hosted-Windows reds, log, long-line and block-cache
@@ -174,11 +174,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 15h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 13h ago
 
 ## Budget
-- last usage reading: 39m ago
+- last usage reading: 1h ago
 - automation this week: 99% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
