@@ -644,7 +644,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   // The drawer's head, panel title and foot are not scroll containers, so `overscroll-behavior` cannot keep a wheel
   // there from the page: cancel any wheel that no box under the pointer can scroll that way (zoom is left alone).
   drawer.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || e.metaKey) return;
+    if (e.ctrlKey || e.metaKey || (e.target instanceof Element && e.target.closest('.marxy-l-body'))) return; // a panel body keeps its own wheel (overscroll-behavior: contain)
     const vertical = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
     const delta = vertical ? e.deltaY : e.deltaX;
     if (delta === 0) return;

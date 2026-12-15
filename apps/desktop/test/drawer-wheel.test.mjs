@@ -44,3 +44,16 @@ for (const sel of ['.marxy-drawer .marxy-l-head', '.marxy-drawer .marxy-l-top', 
     });
   });
 }
+
+test('a wheel over a panel with room scrolls the panel, not the page', async () => {
+  await frame({ files: { [DOC]: md }, open: [DOC] }, async (page) => {
+    await showPanel(page, 'outline');
+    await page.evaluate(() => { document.scrollingElement.scrollTop = 0; document.querySelector('.marxy-drawer .marxy-l-body').scrollTop = 0; });
+    assert.ok((await page.evaluate(() => { const b = document.querySelector('.marxy-drawer .marxy-l-body'); return b.scrollHeight - b.clientHeight; })) > 100, 'Outline scrolls');
+    const [x, y] = await page.evaluate(() => { const r = document.querySelector('.marxy-drawer .marxy-l-body').getBoundingClientRect(); return [r.left + r.width / 2, r.top + Math.min(r.height / 2, 200)]; });
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 300);
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-body').scrollTop > 0);
+    assert.equal(await scrollTop(page), 0, 'the page stays put');
+  });
+});
