@@ -217,7 +217,8 @@ fn volumes() -> Vec<Volume> {
         };
         roots.push((root, kind, wide));
     }
-    let jobs: Vec<Box<dyn FnOnce() -> (bool, u64, u64, String) + Send>> = roots
+    type DriveJob = Box<dyn FnOnce() -> (bool, u64, u64, String) + Send>;
+    let jobs: Vec<DriveJob> = roots
         .iter()
         .map(|(_, _, wide)| {
             let wide = wide.clone();
@@ -293,7 +294,7 @@ fn sizes(at: &str) -> (u64, u64) {
 }
 
 /// The sizes of several volumes at once, (0, 0) for one that would not answer in time.
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn sized_all(places: Vec<String>) -> Vec<(u64, u64)> {
     let jobs: Vec<Box<dyn FnOnce() -> (u64, u64) + Send>> = places
         .into_iter()
