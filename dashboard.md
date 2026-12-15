@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 15:00 PT. Week of 2026-12-11.
+Updated Dec 15, 15:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -22,7 +22,7 @@ none
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): PR #1027 open (main is red: fix it first)
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
-- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (ci has not passed; waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilit...)
+- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; main...)
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
@@ -172,13 +172,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: queued, 30m ago
+- main CI: failure, 1h ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 16h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 14h ago
+- last cleanup macos: 15h ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 99% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
