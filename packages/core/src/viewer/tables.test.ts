@@ -229,3 +229,45 @@ test('decimals and leading zeros in a format code stop at Excel’s limit', () =
   assert.equal(sheetValue(cell, ['0.' + '0'.repeat(40)]).text, `1.5${'0'.repeat(29)}`);
   assert.equal(sheetValue(cell, ['0'.repeat(50)]).text, `${'0'.repeat(29)}2`);
 });
+
+test('a sheet shows the number Excel shows for the codes it gets wrong most', () => {
+  const f = (v: number, code: string): string => sheetValue({ v: { k: 'real', v }, x: 0 }, [code]).text;
+  // Commas after the last digit place scale by a thousand each.
+  assert.equal(f(1234567, '0.0,,"M"'), '1.2M');
+  assert.equal(f(1234567, '#,##0,'), '1,235');
+  // Optional decimals are left off, required ones kept.
+  assert.equal(f(1.5, '0.##'), '1.5');
+  assert.equal(f(1.25, '0.0#'), '1.25');
+  assert.equal(f(2, '0.0#'), '2.0');
+  // A text section after a date section does not show.
+  assert.equal(f(46326, 'yyyy-mm-dd;@'), '2026-10-31');
+  // Serials before March 1900 follow Excel's counting.
+  assert.equal(f(1, 'yyyy-mm-dd'), '1900-01-01');
+  assert.equal(f(59, 'yyyy-mm-dd'), '1900-02-28');
+  assert.equal(f(60, 'yyyy-mm-dd'), '1900-02-29');
+  assert.equal(f(61, 'yyyy-mm-dd'), '1900-03-01');
+  // Decimals round from the decimal value, not the binary one.
+  assert.equal(f(1.005, '0.00'), '1.01');
+  assert.equal(f(2.675, '0.00'), '2.68');
+  assert.equal(f(0.285, '0.0%'), '28.5%');
+  // Digit patterns pour right to left.
+  assert.equal(f(123456789, '000-00-0000'), '123-45-6789');
+  assert.equal(f(123456789, '00000-0000'), '12345-6789');
+  assert.equal(f(12345, '000-00-0000'), '000-01-2345');
+  // The Accounting zero, and the minus before a currency.
+  assert.equal(f(0, '_($* #,##0.00_);_($* (#,##0.00);_($* "-"??_);_(@_)').trim(), '$-');
+  assert.equal(f(-5, '"$"#,##0.00'), '-$5.00');
+  assert.equal(f(-5, '(0.0)'), '-(5.0)');
+  // Seconds round to what is shown.
+  assert.equal(f(0.5 + 0.6 / 86_400, 'h:mm:ss'), '12:00:01');
+  assert.equal(f(0.5 + 0.25 / 86_400, 'h:mm:ss.00'), '12:00:00.25');
+  // Elapsed time is not a calendar date, whether the reader gave a number or a date.
+  assert.equal(f(1.5, '[h]:mm'), '36:00');
+  assert.equal(sheetValue({ v: { k: 'date', v: 1.5, iso: '1899-12-31T12:00:00' }, x: 0 }, ['[h]:mm']).text, '36:00');
+  // Digits past the 15th are zeros; engineering exponents step by the digit places.
+  assert.equal(f(1234567890123456789, '0'), '1234567890123460000');
+  assert.equal(f(12345, '##0.0E+0'), '12.3E+3');
+  assert.equal(f(0.00012345, '##0.0E+0'), '123.5E-6');
+  // A text cell takes its format's text section.
+  assert.equal(sheetValue({ v: { k: 'text', v: 'abc' }, x: 0 }, ['0;0;0;"id: "@']).text, 'id: abc');
+});
