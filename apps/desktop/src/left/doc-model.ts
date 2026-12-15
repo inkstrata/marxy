@@ -179,11 +179,16 @@ export function sectionRows(heads: readonly { readonly text: string; readonly le
   const two = shown.filter((h) => h.level === base + 1);
   const max = maxOf((two.length ? two : shown).map((h) => h.words), 1);
   const seen = new Map<string, number>();
+  const used = new Set<string>();
   const rows: SectionRow[] = [];
   shown.forEach((h, i) => {
     const slug = slugOf(h.text) || 'section';
-    const n = (seen.get(slug) ?? 0) + 1;
+    // Like the heading slugger: a numbered key that another heading already holds is numbered on.
+    let n = (seen.get(slug) ?? 0) + 1;
+    while (used.has(n === 1 ? slug : `${slug}-${n}`)) n++;
     seen.set(slug, n);
+    const key = n === 1 ? slug : `${slug}-${n}`;
+    used.add(key);
     let parent = -1;
     for (let j = heads.indexOf(h) - 1; j >= 0; j--)
       if (heads[j]!.level < h.level) {
@@ -191,7 +196,7 @@ export function sectionRows(heads: readonly { readonly text: string; readonly le
         break;
       }
     const next = shown[i + 1];
-    rows.push({ key: n === 1 ? slug : `${slug}-${n}`, text: h.text, level: h.level, depth: h.level - base, start: h.start, end: h.end, words: h.words, bar: Math.min(1, h.words / max), kids: !!next && next.level > h.level, parent });
+    rows.push({ key, text: h.text, level: h.level, depth: h.level - base, start: h.start, end: h.end, words: h.words, bar: Math.min(1, h.words / max), kids: !!next && next.level > h.level, parent });
   });
   return rows;
 }
