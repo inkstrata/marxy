@@ -88,7 +88,7 @@ function check(engine, costs) {
   }
 }
 
-nodeTest('one element inserted beside a 2 MB prose reading restyles in bounded time (Chromium, system Edge)', { timeout: 240_000 }, async (t) => {
+nodeTest('one element inserted beside a 2 MB prose reading restyles in bounded time (Chromium)', { timeout: 240_000 }, async (t) => {
   const browser = await launchChromiumOrSkip(t);
   if (!browser) return;
   try {
@@ -154,7 +154,7 @@ async function paragraphInsertion(browser, page) {
   return { blocks, restyled: counts[Math.floor(counts.length / 2)] ?? 0, recalcs: counts.length };
 }
 
-nodeTest('one span inserted into a paragraph of a long technical Markdown page restyles a few elements, not the page (Chromium, system Edge)', { timeout: 240_000 }, async (t) => {
+nodeTest('one span inserted into a paragraph of a long technical Markdown page restyles a few elements, not the page (Chromium)', { timeout: 240_000 }, async (t) => {
   const browser = await launchChromiumOrSkip(t);
   if (!browser) return;
   try {
