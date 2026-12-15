@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 15, 09:30 PT. Week of 2026-12-11.
+Updated Dec 15, 09:31 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
-- day: day-20261214-0849: queue 7+ unstarted, ready rows n/a, hunt yield 0, stopped: owner at the machine (light-only), main red held the gate (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-day.md))
+- day: day-20261215-0849: queue 13 unstarted (2 started, 1 skipped), ready rows 6, hunt yield none (not run), stopped: pieces done, light-only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-day.md))
 - now: now-20261215-0317: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed, stopped: queue paced (two pieces, owner at the machine, boost) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (11d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
@@ -34,7 +34,7 @@ none
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
 - 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (no approval of the current head; ci has not passed)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
-- 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): PR #1021 open (no approval of the current head; ci has not passed)
+- 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): PR #1021 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): PR #1020 open (ci has not passed; failed checks: macos, ci)
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): merged #1018
@@ -179,6 +179,6 @@ none
 - last cleanup macos: 9h ago
 
 ## Budget
-- last usage reading: 39m ago
+- last usage reading: 40m ago
 - automation this week: 96% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
