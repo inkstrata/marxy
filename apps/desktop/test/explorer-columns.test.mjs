@@ -283,6 +283,7 @@ test('resting on a file reads its first lines once and shows them large over the
     await plantHead(p, 3);
     await at(p, `marxy:files:${HEAD}`, HEAD);
     await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowDown');
     await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines')?.textContent?.includes('first line 1'));
     assert.match(await headLines(p), /first line 1\nsecond/);
     assert.ok(await p.evaluate(() => document.querySelector('.marxy-ex-facts').firstElementChild.classList.contains('marxy-ex-head-lines')));
@@ -295,19 +296,24 @@ test('arrowing through 50 files reads none of the passed ones, and a file kept o
   await withColumns(async (p) => {
     await plantHead(p, 50);
     await at(p, `marxy:files:${HEAD}`, HEAD);
-    for (let i = 0; i < 49; i++) await p.keyboard.press('ArrowDown');
+    // The first press lands on f000: f049 is the 50th.
+    for (let i = 0; i < 50; i++) await p.keyboard.press('ArrowDown');
     await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines')?.textContent?.includes('first line 49'));
     assert.deepEqual(await reads(p), [`${HEAD}/f049.txt`], 'only the file the cursor came to rest on');
+    // Sorted order after the numbered files: zz-cloud, zz-nul, zz-pic.
     await p.keyboard.press('ArrowDown');
     await p.waitForTimeout(500);
+    assert.equal(await cursor(p, HEAD), 'zz-cloud.txt');
+    assert.match(await p.textContent('.marxy-ex-facts'), /Kept online/);
+    assert.equal(await headLines(p), null, 'the online file shows no lines');
+    await p.keyboard.press('ArrowDown');
+    await p.waitForTimeout(500);
+    assert.equal(await cursor(p, HEAD), 'zz-nul.txt');
     assert.equal(await headLines(p), null, 'the NUL file shows no lines');
     await p.keyboard.press('ArrowDown');
     await p.waitForTimeout(500);
+    assert.equal(await cursor(p, HEAD), 'zz-pic.png');
     assert.equal(await headLines(p), null, 'a picture shows no lines');
-    await p.keyboard.press('ArrowDown');
-    await p.waitForTimeout(500);
-    assert.match(await p.textContent('.marxy-ex-facts'), /Kept online/);
-    assert.equal(await headLines(p), null);
     assert.ok(!(await reads(p)).includes(`${HEAD}/zz-cloud.txt`), 'the online file is never read');
     assert.ok(!(await reads(p)).includes(`${HEAD}/zz-pic.png`), 'a picture is never read');
   });

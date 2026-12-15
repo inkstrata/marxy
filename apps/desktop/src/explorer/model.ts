@@ -211,12 +211,14 @@ export function readsHead(row: Row): boolean {
 
 /** The first lines of the bytes read from a file's start; null when they are not text (a NUL byte) or hold no words. */
 export function headOf(path: string, bytes: Uint8Array): string | null {
-  if (bytes.includes(0)) return null;
   // A cut inside a multi-byte character leaves a replacement mark at the end: drop it.
   const text = pageText(textOfHead(path, bytes, true)).replace(/\uFFFD$/, '').replace(/\r\n?/g, '\n');
+  // Not text: a NUL left after decoding (a UTF-16 file has none). Leading blank lines do not count toward the cut.
+  if (text.includes('\0')) return null;
+  const body = text.replace(/^(?:[ \t]*\n)+/, '');
   // Walk to the end of the last line kept; the text is at most HEAD_BYTES long.
   let end = 0;
-  for (let n = 0; n < HEAD_LINES && end !== -1; n++) end = text.indexOf('\n', end + 1);
-  const lines = (end === -1 ? text : text.slice(0, end)).slice(0, HEAD_CHARS).trimEnd();
+  for (let n = 0; n < HEAD_LINES && end !== -1; n++) end = body.indexOf('\n', end + 1);
+  const lines = (end === -1 ? body : body.slice(0, end)).slice(0, HEAD_CHARS).trimEnd();
   return lines.trim() === '' ? null : lines;
 }

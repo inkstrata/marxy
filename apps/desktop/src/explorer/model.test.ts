@@ -120,3 +120,10 @@ test('a file kept online says so in its facts', () => {
   const r = { key: '/a/b.txt', name: 'b.txt', path: '/a/b.txt', kind: 'file' as const, dim: false, entry: entry('/a/b.txt', { onlineOnly: true }) };
   assert.ok(factsOf(r, []).facts.some((f) => f.label === 'Online'));
 });
+
+test('the head skips leading blank lines and reads UTF-16 text', () => {
+  const enc = new TextEncoder();
+  assert.equal(headOf('/a/b.txt', enc.encode(`${'\n'.repeat(20)}hello\nthere`)), 'hello\nthere');
+  const utf16 = new Uint8Array([0xff, 0xfe, ...[...'hi\nyou'].flatMap((c) => [c.charCodeAt(0), 0])]);
+  assert.equal(headOf('/a/u.txt', utf16), 'hi\nyou');
+});

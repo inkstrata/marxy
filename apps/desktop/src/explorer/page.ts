@@ -316,7 +316,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   let restTimer: ReturnType<typeof setTimeout> | null = null;
   let restRead: AbortController | null = null;
   /** The first lines already read, for the file they came from. */
-  let shown: { readonly path: string; readonly text: string } | null = null;
+  let shown: { readonly stamp: string; readonly text: string } | null = null;
 
   function dropRest(): void {
     if (restTimer !== null) clearTimeout(restTimer);
@@ -337,7 +337,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     dropRest();
     if (!readsHead(row)) return;
     const path = row.path;
-    if (shown?.path === path) {
+    // A file that changed since it was read is read again.
+    const stamp = `${path}|${row.entry?.size}|${row.entry?.mtimeMs}`;
+    if (shown?.stamp === stamp) {
       showHead(shown.text);
       return;
     }
@@ -351,7 +353,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           restRead = null;
           const text = headOf(path, bytes);
           if (text === null) return;
-          shown = { path, text };
+          shown = { stamp, text };
           showHead(text);
         },
         () => { if (restRead === read) restRead = null; },
