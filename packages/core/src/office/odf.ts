@@ -84,6 +84,8 @@ interface Ctx {
   readonly leftOut: Set<string>;
   readonly notes: OfficeNote[];
   readonly comments: Block[];
+  /** The number a list's next item takes, by the list's id and by its style, for lists that continue another. */
+  readonly nextNumber: Map<string, number>;
   readonly from: string;
   counted: { comments: number; footnotes: number; endnotes: number };
 }
@@ -212,12 +214,37 @@ function listBlock(ctx: Ctx, list: XmlElement, styleName: string | undefined, le
     }
     if (item.length > 0) items.push(item);
   }
-  const start = Number(kidsOf(list)[0]?.attrs['start-value'] ?? 1) || 1;
+  const id = list.full['xml:id'];
+  const key = `style:${name ?? ''}`;
+  const from = list.attrs['continue-list'];
+  const continued = from !== undefined ? ctx.nextNumber.get(`id:${from}`) : list.attrs['continue-numbering'] === 'true' ? ctx.nextNumber.get(key) : undefined;
+  const start = continued ?? (Number(kidsOf(list)[0]?.attrs['start-value'] ?? 1) || 1);
+  const next = start + items.length;
+  ctx.nextNumber.set(key, next);
+  if (id) ctx.nextNumber.set(`id:${id}`, next);
   return items.length > 0 ? { t: 'list', ordered, start, items } : null;
+}
+
+/** A list in a cell as lines: each item on its own, numbered as the list numbers it, nested items indented. */
+function cellListLines(list: Extract<Block, { t: 'list' }>, depth: number): Inline[][] {
+  const lines: Inline[][] = [];
+  const pad = '  '.repeat(depth);
+  list.items.forEach((item, i) => {
+    let first = true;
+    for (const x of item) {
+      if (x.t === 'list') pushAll(lines, cellListLines(x, depth + 1));
+      else if (x.t === 'para' || x.t === 'heading') {
+        lines.push(first ? [run(`${pad}${list.ordered ? `${list.start + i}. ` : '• '}`), ...x.kids] : [run(pad), ...x.kids]);
+        first = false;
+      }
+    }
+  });
+  return lines;
 }
 
 function tableBlock(ctx: Ctx, table: XmlElement): Block | null {
   const rows: Inline[][][] = [];
+  const asides: Block[] = [];
   const rowsOf = (el: XmlElement): XmlElement[] => kidsOf(el).flatMap((k) => (k.name === 'table-row' ? [k] : /^table-(header-)?rows$|^table-row-group$/.test(k.name) ? rowsOf(k) : []));
   for (const tr of rowsOf(table)) {
     const cells: Inline[][] = [];
@@ -229,15 +256,23 @@ function tableBlock(ctx: Ctx, table: XmlElement): Block | null {
       if (tc.name !== 'table-cell') continue;
       const out: Inline[] = [];
       for (const b of blocksOf(ctx, tc)) {
-        const words = b.t === 'para' || b.t === 'heading' ? b.kids : b.t === 'list' ? b.items.flatMap((i) => i.flatMap((x) => (x.t === 'para' ? [run('• '), ...x.kids] : []))) : [];
-        if (words.length === 0) continue;
-        if (out.length > 0) out.push({ t: 'br' });
-        pushAll(out, words);
+        // A comment in a cell is shown after the table, as one in a paragraph is shown after it.
+        if (b.t === 'aside') {
+          asides.push(b);
+          continue;
+        }
+        const lines = b.t === 'para' || b.t === 'heading' ? [b.kids] : b.t === 'list' ? cellListLines(b, 0) : [];
+        for (const words of lines) {
+          if (words.length === 0) continue;
+          if (out.length > 0) out.push({ t: 'br' });
+          pushAll(out, words);
+        }
       }
       cells.push(out);
     }
     if (cells.length > 0) rows.push(cells);
   }
+  pushAll(ctx.comments, asides);
   return rows.some((r) => r.some((c) => c.length > 0)) ? { t: 'table', rows } : null;
 }
 
@@ -291,6 +326,7 @@ function pageBlocks(ctx: Ctx, page: XmlElement, n: number): { blocks: Block[]; n
       if (table) {
         const t = tableBlock(ctx, table);
         if (t) body.push(t);
+        pushAll(body, ctx.comments.splice(0));
         continue;
       }
       if (box) {
@@ -318,7 +354,7 @@ export async function readOdf(format: OfficeFormat, read: PartRead): Promise<Off
   if (!content) throw new OfficeError('The file holds no content.xml: it is a zip, but not an OpenDocument file Marxy can read.');
   const styles: Styles = { text: new Map(), para: new Map(), lists: new Map() };
   readStyles([await pkg.xml('styles.xml').catch(() => null), content], styles);
-  const ctx: Ctx = { styles, images: [], leftOut: new Set(), notes: [], comments: [], from: 'content.xml', counted: { comments: 0, footnotes: 0, endnotes: 0 } };
+  const ctx: Ctx = { styles, images: [], leftOut: new Set(), notes: [], comments: [], nextNumber: new Map(), from: 'content.xml', counted: { comments: 0, footnotes: 0, endnotes: 0 } };
   const body = kid(content, 'body');
   const counts = { comments: 0, footnotes: 0, endnotes: 0, slides: 0, hiddenSlides: 0, speakerNotes: 0 };
   let blocks: Block[] = [];

@@ -409,6 +409,8 @@ function readTable(ctx: Ctx, tbl: XmlElement, comments: string[], boxes: Block[]
       const lineBreak = (): void => {
         if (out.length > 0) out.push({ t: 'br' });
       };
+      // Counts of the numbered items so far in this cell, by list and level.
+      const counts = new Map<string, number[]>();
       const fill = (el: XmlElement): void => {
         for (const k of kidsOf(el)) {
           if (k.name === 'p') {
@@ -417,7 +419,18 @@ function readTable(ctx: Ctx, tbl: XmlElement, comments: string[], boxes: Block[]
             pushAll(boxes, para.boxes);
             if (para.kids.length === 0) continue;
             lineBreak();
-            if (para.list) out.push(run(ctx.numbering.nums.get(para.list.num)?.levels[para.list.level]?.ordered ? '' : '• '));
+            if (para.list) {
+              const def = ctx.numbering.nums.get(para.list.num);
+              const lv = Math.max(0, Math.min(8, para.list.level));
+              const level = def?.levels[lv];
+              if (level?.ordered && !level.none) {
+                const count = counts.get(para.list.num) ?? [];
+                counts.set(para.list.num, count);
+                count[lv] = count[lv] === undefined ? (def!.restart.get(lv) ?? level.start) : count[lv]! + 1;
+                count.length = lv + 1;
+                out.push(run(`${'  '.repeat(lv)}${count[lv]}. `));
+              } else out.push(run(`${'  '.repeat(lv)}${level?.none ? '' : '• '}`));
+            }
             pushAll(out, para.kids);
           } else if (k.name === 'tbl') {
             for (const row of readTable(ctx, k, comments, boxes)) {
