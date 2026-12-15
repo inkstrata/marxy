@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 00:45 PT. Week of 2026-12-11.
+Updated Dec 15, 01:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -33,7 +33,7 @@ none
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
 - 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...)
-- 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): PR #1014 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): PR #1014 open (merge state is UNKNOWN, not CLEAN)
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): not started
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): not started
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
@@ -43,7 +43,7 @@ none
 - 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): PR #1013 open (waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....)
-- 32 One hung volume never holds This computer: each volume's size asked o... (S): PR #1019 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): not started
@@ -53,6 +53,8 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
+**2026-12-15**
+- #1019 fix(shell): a hung volume no longer holds This computer
 **2026-12-14**
 - #1018 fix(outline): unique row keys for headings named like numbered ones
 - #1017 fix(notes): margin notes move down when the note above grows after placement
@@ -148,7 +150,6 @@ none
 - #933 refactor(archive): split the archive viewer into modules
 - #931 feat(view): the holds keep the place the geometry table last saw; a link followed during an open wins
 - #929 chore(viewers): mark the bounded queue loops
-- #910 refactor(core): one owner each for a file's extension and a text's lines
 - #918 feat(view): a Markdown page's geometry table mounts its blocks and answers the reader's place
 - #926 feat(core): a JSON node index with lazy expansion and leaf decoding on demand
 - #924 test(browser): hosted-Windows reds in compare, plain-text-large, single-instance and outline-rows
@@ -171,13 +172,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 4h ago
+- main CI: in_progress, 0m ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 7d ago
+- last cleanup macos: 13m ago
 
 ## Budget
-- last usage reading: 14m ago
-- automation this week: 94% of the weekly limit
+- last usage reading: 29m ago
+- automation this week: 96% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
