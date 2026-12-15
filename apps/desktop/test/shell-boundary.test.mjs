@@ -127,7 +127,7 @@ function handlerCommandNames(mainText) {
   const names = [];
   for (const part of block.split(',')) {
     const token = part.trim().replace(/\s+/g, ' ');
-    const scoped = /(?:commands::(?:fs|image|os|search|chars|run|archive|tables|font|media|recent|browse|computer)|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
+    const scoped = /(?:commands::(?:fs|image|os|search|chars|run|archive|tables|font|history|media|recent|browse|computer)|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
     if (scoped) names.push(scoped[1]);
     else if (/^[a-z][a-z0-9_]*$/.test(token)) names.push(token);
   }
@@ -165,7 +165,7 @@ test('build.rs declares an app manifest of exactly the commands in generate_hand
   const main = readFileSync(join(srcTauri, 'src', 'main.rs'), 'utf8');
   assert.match(build, /AppManifest::new\(\)\.commands\(COMMANDS\)/);
   const declared = manifestCommandNames(build);
-  assert.equal(declared.length, 61);
+  assert.equal(declared.length, 63);
   assert.deepEqual([...declared].sort(), [...handlerCommandNames(main)].sort());
 });
 

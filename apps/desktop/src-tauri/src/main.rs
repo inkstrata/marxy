@@ -13,6 +13,7 @@ mod error;
 mod facts;
 mod file_scheme;
 mod font;
+mod history;
 mod legacy_office;
 mod outlook;
 mod pasteboard;
@@ -1667,6 +1668,8 @@ fn main() {
             remote::fetch_remote_image,
             commands::font::font_facts,
             commands::font::font_glyph,
+            commands::history::history_log,
+            commands::history::history_read,
             commands::media::media_facts,
             commands::media::media_envelope,
             encoding::commands::decode_text,

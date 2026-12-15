@@ -1,0 +1,630 @@
+use super::*;
+use std::fs;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+// ---- pure pieces ------------------------------------------------------------------------------------------------
+
+fn no_env(_: &str) -> Option<String> {
+    None
+}
+
+#[test]
+fn macos_never_looks_for_the_stub_in_usr_bin() {
+    let found = git_candidates(true, false, "/usr/bin:/opt/homebrew/bin:/bin", &no_env);
+    assert!(!found.contains(&PathBuf::from("/usr/bin/git")));
+    assert!(found.contains(&PathBuf::from("/opt/homebrew/bin/git")));
+    assert!(found.contains(&PathBuf::from(
+        "/Library/Developer/CommandLineTools/usr/bin/git"
+    )));
+}
+
+#[test]
+fn other_systems_may_use_usr_bin_git_and_windows_finds_git_for_windows() {
+    assert!(git_candidates(false, false, "", &no_env).contains(&PathBuf::from("/usr/bin/git")));
+    let env = |k: &str| (k == "ProgramFiles").then(|| "C:\\Program Files".to_string());
+    let win = git_candidates(false, true, "C:\\tools;C:\\bin", &env);
+    assert_eq!(
+        win[0],
+        PathBuf::from("C:\\Program Files")
+            .join("Git")
+            .join("cmd")
+            .join("git.exe")
+    );
+    assert!(win.contains(&PathBuf::from("C:\\tools").join("git.exe")));
+}
+
+#[test]
+fn the_environment_is_built_from_nothing_and_forbids_a_fetch() {
+    let env = git_env(
+        Path::new("/opt/git/bin/git"),
+        false,
+        None,
+        Path::new("/tmp/e"),
+    );
+    let get = |k: &str| env.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
+    assert_eq!(get("GIT_NO_LAZY_FETCH"), Some("1"));
+    assert_eq!(get("GIT_ALLOW_PROTOCOL"), Some("none"));
+    assert_eq!(get("GIT_CONFIG_NOSYSTEM"), Some("1"));
+    assert_eq!(get("GIT_CONFIG_GLOBAL"), Some("/dev/null"));
+    assert_eq!(get("PATH"), Some("/opt/git/bin"));
+    assert_eq!(get("SYSTEMROOT"), None);
+    let win = git_env(
+        Path::new("C:\\g\\git.exe"),
+        true,
+        Some("C:\\Windows"),
+        Path::new("C:\\e"),
+    );
+    assert!(win.contains(&("GIT_CONFIG_GLOBAL".into(), "NUL".into())));
+    assert!(win.contains(&("SYSTEMROOT".into(), "C:\\Windows".into())));
+}
+
+#[test]
+fn the_log_is_forced_off_signatures_and_the_four_programs_are_overridden() {
+    let g = global_args(Path::new("/r"), Path::new("/e")).join(" ");
+    for k in [
+        "log.showSignature=false",
+        "gpg.program=false",
+        "gpg.openpgp.program=false",
+        "gpg.ssh.program=false",
+        "gpg.x509.program=false",
+        "core.fsmonitor=false",
+        "--literal-pathspecs",
+    ] {
+        assert!(g.contains(k), "{k} missing from {g}");
+    }
+    assert!(!g.contains("safe.directory"));
+    let l = log_args("a b.txt");
+    assert!(l.contains(&"--no-show-signature".to_string()));
+    assert!(l.contains(&"--no-textconv".to_string()));
+    assert!(!l
+        .iter()
+        .any(|a| a == "-p" || a.starts_with("--patch") || a.contains("%G")));
+    assert_eq!(l[l.len() - 2..], ["--".to_string(), "a b.txt".to_string()]);
+}
+
+#[test]
+fn network_paths_are_refused() {
+    assert!(is_unc("\\\\server\\share\\a.md"));
+    assert!(is_unc("//server/share/a.md"));
+    assert!(is_unc("\\\\?\\UNC\\server\\share\\a.md"));
+    assert!(!is_unc("\\\\?\\C:\\a.md"));
+    assert!(!is_unc("C:\\a.md"));
+    assert!(!is_unc("/home/a.md"));
+    assert!(matches!(
+        locate(Path::new("//server/share/a.md")),
+        Locate::Refused(Refusal::Unc, _)
+    ));
+}
+
+#[test]
+fn a_log_is_read_from_its_fields_and_nothing_else_is_taken_for_a_commit() {
+    let a = "a".repeat(40);
+    let b = "b".repeat(40);
+    let out = format!("{a}\u{1f}1700000000\u{1f}Ann\u{1f}first, with\ttab\0\n{b}\u{1f}1600000000\u{1f}Bo\u{1f}second\0junk\0");
+    let got = parse_log(out.as_bytes());
+    assert_eq!(got.len(), 2);
+    assert_eq!(
+        got[0],
+        Commit {
+            sha: a,
+            time: 1_700_000_000,
+            author: "Ann".into(),
+            subject: "first, with\ttab".into()
+        }
+    );
+    assert_eq!(got[1].subject, "second");
+}
+
+#[test]
+fn a_blob_answer_is_read_by_its_size() {
+    let ran = |out: &[u8]| Ran {
+        status: Some(0),
+        stdout: out.to_vec(),
+        stderr: String::new(),
+        capped: false,
+    };
+    assert_eq!(
+        parse_blob(&ran(b"abc blob 3\nxyz\n")),
+        HistoryRead::Bytes(b"xyz".to_vec())
+    );
+    assert_eq!(
+        parse_blob(&ran(b"abc blob 0\n\n")),
+        HistoryRead::Bytes(Vec::new())
+    );
+    assert_eq!(parse_blob(&ran(b"abc:x missing\n")), HistoryRead::NotThere);
+    assert_eq!(parse_blob(&ran(b"abc tree 9\n")), HistoryRead::NotThere);
+    assert_eq!(
+        parse_blob(&ran(b"abc blob 99999999999\n")),
+        HistoryRead::TooLarge(99_999_999_999)
+    );
+    assert!(matches!(
+        parse_blob(&ran(b"abc blob 9\nxy")),
+        HistoryRead::Refused { .. }
+    ));
+    assert!(!is_object_id("HEAD"));
+    assert!(!is_object_id(&"A".repeat(40)));
+    assert!(is_object_id(&"0".repeat(64)));
+}
+
+// ---- the hostile repositories -------------------------------------------------------------------------------------
+
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+/// A fresh folder, spelled with `/` so a path in a git setting reads the same to git on every system.
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "marxy-history-{}-{}-{name}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::SeqCst)
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn slash(p: &Path) -> String {
+    p.to_string_lossy().replace('\\', "/")
+}
+
+/// Plain git for building fixtures: the real thing, with no settings of the user's, never used for the reads under test.
+fn setup(dir: &Path, args: &[&str], stdin: Option<&str>) -> String {
+    let mut c = Command::new(find_git().expect("git"));
+    c.current_dir(dir)
+        .args([
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "protocol.file.allow=always",
+        ])
+        .args(args)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            if cfg!(windows) { "NUL" } else { "/dev/null" },
+        )
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(if stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = c.spawn().unwrap();
+    if let Some(text) = stdin {
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(text.as_bytes())
+            .unwrap();
+    }
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+/// A program a repository's settings can name: it records that it ran, in `markers`.
+fn lure(root: &Path, name: &str) -> String {
+    let at = root.join(format!("lure-{name}"));
+    let marker = slash(&root.join("markers").join(name));
+    fs::write(
+        &at,
+        format!("#!/bin/sh\necho ran >> \"{marker}\"\nexit 0\n"),
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&at, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    slash(&at)
+}
+
+fn markers(root: &Path) -> Vec<String> {
+    let mut v: Vec<String> = fs::read_dir(root.join("markers"))
+        .map(|d| {
+            d.flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
+/// `None` when this computer has no git and this is not CI: a test of git cannot run without it, and CI must not skip.
+fn git_or_skip() -> Option<&'static Path> {
+    let git = find_git();
+    if git.is_none() {
+        assert!(std::env::var_os("CI").is_none(), "CI must have git");
+        eprintln!("no git here: skipped");
+    }
+    git
+}
+
+/// Four commits of `a.txt`: one plain, then one each signed three ways (the signature is a header git hands to a
+/// verifier program; the bytes need not verify, only name which program is to be spawned).
+fn signed_history(root: &Path) -> PathBuf {
+    let repo = root.join("signed");
+    fs::create_dir_all(&repo).unwrap();
+    setup(&repo, &["init", "-q", "-b", "main", "."], None);
+    let mut parent = String::new();
+    let kinds = [
+        ("plain", ""),
+        ("pgp", "PGP SIGNATURE"),
+        ("ssh", "SSH SIGNATURE"),
+        ("x509", "SIGNED MESSAGE"),
+    ];
+    for (i, (kind, banner)) in kinds.iter().enumerate() {
+        fs::write(repo.join("a.txt"), format!("version {i}\n")).unwrap();
+        setup(&repo, &["add", "a.txt"], None);
+        let tree = setup(&repo, &["write-tree"], None);
+        let parent_line = if parent.is_empty() {
+            String::new()
+        } else {
+            format!("parent {parent}\n")
+        };
+        let sig = if banner.is_empty() {
+            String::new()
+        } else {
+            format!("gpgsig -----BEGIN {banner}-----\n \n AAAA\n -----END {banner}-----\n")
+        };
+        let raw = format!("tree {tree}\n{parent_line}author t <t@e> {} +0000\ncommitter t <t@e> {} +0000\n{sig}\n{kind}\n", 1_700_000_000 + i, 1_700_000_000 + i);
+        parent = setup(
+            &repo,
+            &[
+                "hash-object",
+                "-t",
+                "commit",
+                "-w",
+                "--stdin",
+                "--literally",
+            ],
+            Some(&raw),
+        );
+    }
+    setup(&repo, &["update-ref", "refs/heads/main", &parent], None);
+    // the repository's own settings: verify every log, with programs that record that they were started
+    setup(&repo, &["config", "log.showSignature", "true"], None);
+    for (key, name) in [
+        ("gpg.program", "pgp"),
+        ("gpg.openpgp.program", "openpgp"),
+        ("gpg.ssh.program", "ssh"),
+        ("gpg.x509.program", "x509"),
+    ] {
+        let at = lure(root, name);
+        setup(&repo, &["config", key, &at], None);
+    }
+    let signers = root.join("allowed_signers");
+    fs::write(&signers, "x\n").unwrap();
+    setup(
+        &repo,
+        &["config", "gpg.ssh.allowedSignersFile", &slash(&signers)],
+        None,
+    );
+    repo
+}
+
+/// Everything a spawn attempt leaves: a marker, or git's own complaint that it could not start the program.
+fn spawned(root: &Path, stderr: &str) -> Vec<String> {
+    let mut seen = markers(root);
+    for name in ["pgp", "openpgp", "ssh", "x509", "uploadpack", "ext"] {
+        if stderr.contains(&format!("lure-{name}")) {
+            seen.push(format!("stderr:{name}"));
+        }
+    }
+    seen
+}
+
+fn raw_git(git: &Path, repo: &Path, args: &[&str]) -> String {
+    // git as a terminal would run it, minus this user's settings: the control that shows the probe can see a spawn
+    let out = Command::new(git)
+        .current_dir(repo)
+        .args(args)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            if cfg!(windows) { "NUL" } else { "/dev/null" },
+        )
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+#[test]
+fn a_repository_that_verifies_every_log_starts_no_signature_program() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("sig");
+    fs::create_dir_all(root.join("markers")).unwrap();
+    let repo = signed_history(&root);
+
+    // the control: bare, the repository's setting makes git start a verifier for a signed commit
+    let bare = raw_git(git, &repo, &["log", "--format=%H", "-3"]);
+    assert!(
+        !spawned(&root, &bare).is_empty(),
+        "the control saw no spawn, so this test could not see one: {bare}"
+    );
+    let _ = fs::remove_dir_all(root.join("markers"));
+    fs::create_dir_all(root.join("markers")).unwrap();
+
+    // the reads
+    let head = run(git, &repo, &head_args(), None, 4096).unwrap();
+    let log = run(git, &repo, &log_args("a.txt"), None, 1 << 20).unwrap();
+    assert_eq!(head.status, Some(0), "{}", head.stderr);
+    assert_eq!(log.status, Some(0), "{}", log.stderr);
+    let all = format!("{}{}", head.stderr, log.stderr);
+    assert_eq!(spawned(&root, &all), Vec::<String>::new(), "stderr: {all}");
+    let commits = parse_log(&log.stdout);
+    assert_eq!(
+        commits
+            .iter()
+            .map(|c| c.subject.as_str())
+            .collect::<Vec<_>>(),
+        ["x509", "ssh", "pgp", "plain"]
+    );
+
+    let again = log_in(git, &repo, "a.txt");
+    assert!(
+        matches!(&again, HistoryLog::Commits { commits, more: false } if commits.len() == 4),
+        "{again:?}"
+    );
+    let read = read_in(git, &repo, "a.txt", &commits[2].sha);
+    assert_eq!(read, HistoryRead::Bytes(b"version 1\n".to_vec()));
+    assert_eq!(spawned(&root, ""), Vec::<String>::new());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_hostile_repository_runs_nothing_for_the_three_reads() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("hostile");
+    fs::create_dir_all(root.join("markers")).unwrap();
+    let repo = root.join("repo");
+    fs::create_dir_all(&repo).unwrap();
+    setup(&repo, &["init", "-q", "-b", "main", "."], None);
+    fs::write(repo.join(".gitattributes"), "* diff=evil filter=evil\n").unwrap();
+    fs::write(repo.join("a.txt"), "one\n").unwrap();
+    setup(&repo, &["add", "."], None);
+    setup(&repo, &["commit", "-q", "-m", "first"], None);
+    fs::write(repo.join("a.txt"), "two\n").unwrap();
+    setup(&repo, &["commit", "-q", "-am", "second"], None);
+    let hostile = [
+        ("core.fsmonitor", "fsmonitor"),
+        ("core.pager", "pager"),
+        ("pager.log", "pager-log"),
+        ("diff.evil.textconv", "textconv"),
+        ("diff.external", "diff-external"),
+        ("filter.evil.smudge", "smudge"),
+        ("filter.evil.clean", "clean"),
+        ("core.sshCommand", "ssh"),
+        ("core.askPass", "askpass"),
+        ("core.editor", "editor"),
+        ("core.alternateRefsCommand", "altrefs"),
+        ("uploadpack.packObjectsHook", "packhook"),
+    ];
+    for (key, name) in hostile {
+        let at = lure(&root, name);
+        setup(&repo, &["config", key, &at], None);
+    }
+    let hooks = root.join("hooks");
+    fs::create_dir_all(&hooks).unwrap();
+    for h in [
+        "post-checkout",
+        "reference-transaction",
+        "post-index-change",
+        "pre-commit",
+    ] {
+        fs::copy(lure(&root, &format!("hook-{h}")), hooks.join(h)).unwrap();
+    }
+    setup(&repo, &["config", "core.hooksPath", &slash(&hooks)], None);
+    let inc = root.join("inc.cfg");
+    fs::write(
+        &inc,
+        format!(
+            "[core]\n\tfsmonitor = {}\n",
+            lure(&root, "include-fsmonitor")
+        ),
+    )
+    .unwrap();
+    setup(&repo, &["config", "include.path", &slash(&inc)], None);
+
+    let commits = match log_in(git, &repo, "a.txt") {
+        HistoryLog::Commits { commits, .. } => commits,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(commits.len(), 2);
+    assert!(
+        matches!(read_in(git, &repo, "a.txt", &commits[0].sha), HistoryRead::Bytes(b) if b == b"two\n")
+    );
+    assert!(
+        matches!(read_in(git, &repo, "a.txt", &commits[1].sha), HistoryRead::Bytes(b) if b == b"one\n")
+    );
+    assert_eq!(
+        read_in(git, &repo, "nope.txt", &commits[1].sha),
+        HistoryRead::NotThere
+    );
+    assert_eq!(markers(&root), Vec::<String>::new());
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// A partial clone of a one-file repository, its blob left behind, whose settings name what answers a fetch.
+fn partial_clone(root: &Path) -> Option<(PathBuf, String)> {
+    let origin = root.join("origin");
+    fs::create_dir_all(&origin).unwrap();
+    setup(&origin, &["init", "-q", "-b", "main", "."], None);
+    setup(&origin, &["config", "uploadpack.allowFilter", "true"], None);
+    setup(
+        &origin,
+        &["config", "uploadpack.allowAnySHA1InWant", "true"],
+        None,
+    );
+    fs::write(origin.join("a.txt"), "one\n").unwrap();
+    setup(&origin, &["add", "."], None);
+    setup(&origin, &["commit", "-q", "-m", "one"], None);
+    let sha = setup(&origin, &["rev-parse", "HEAD"], None);
+    let url = format!(
+        "file://{}{}",
+        if slash(&origin).starts_with('/') {
+            ""
+        } else {
+            "/"
+        },
+        slash(&origin)
+    );
+    let clone = root.join("clone");
+    let git = find_git()?;
+    let out = Command::new(git)
+        .current_dir(root)
+        .args([
+            "-c",
+            "protocol.file.allow=always",
+            "clone",
+            "-q",
+            "--filter=blob:none",
+            "--no-checkout",
+            &url,
+            "clone",
+        ])
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            if cfg!(windows) { "NUL" } else { "/dev/null" },
+        )
+        .output()
+        .ok()?;
+    assert!(
+        out.status.success(),
+        "the partial clone could not be made: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    Some((clone, sha))
+}
+
+#[test]
+fn a_partial_clone_that_names_a_fetch_program_is_not_asked_to_fetch() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("partial");
+    fs::create_dir_all(root.join("markers")).unwrap();
+    let Some((clone, sha)) = partial_clone(&root) else {
+        return;
+    };
+    let hook = lure(&root, "uploadpack");
+    setup(&clone, &["config", "remote.origin.uploadpack", &hook], None);
+
+    // the control: read bare, git fetches the file, and starts what the repository names to answer it
+    let bare = Command::new(git)
+        .current_dir(&clone)
+        .args([
+            "cat-file",
+            "blob",
+            &setup(&clone, &["ls-tree", "HEAD", "a.txt"], None)
+                .split_whitespace()
+                .nth(2)
+                .unwrap()
+                .to_string(),
+        ])
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            if cfg!(windows) { "NUL" } else { "/dev/null" },
+        )
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let seen = spawned(&root, &String::from_utf8_lossy(&bare.stderr));
+    assert!(
+        !seen.is_empty(),
+        "the control saw no spawn, so this test could not see one"
+    );
+    let _ = fs::remove_dir_all(root.join("markers"));
+    fs::create_dir_all(root.join("markers")).unwrap();
+
+    assert_eq!(read_in(git, &clone, "a.txt", &sha), HistoryRead::NotHere);
+    assert!(matches!(
+        log_in(git, &clone, "a.txt"),
+        HistoryLog::Commits { .. }
+    ));
+    assert_eq!(spawned(&root, ""), Vec::<String>::new());
+
+    // the remote itself a command
+    setup(
+        &clone,
+        &["config", "--unset", "remote.origin.uploadpack"],
+        None,
+    );
+    let ext = lure(&root, "ext");
+    setup(
+        &clone,
+        &["config", "remote.origin.url", &format!("ext::sh {ext}")],
+        None,
+    );
+    setup(&clone, &["config", "protocol.ext.allow", "always"], None);
+    assert_eq!(read_in(git, &clone, "a.txt", &sha), HistoryRead::NotHere);
+    assert_eq!(spawned(&root, ""), Vec::<String>::new());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_gitfile_that_does_not_name_itself_back_is_refused_and_a_worktrees_is_followed() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("gitfile");
+    let victim = root.join("victim");
+    fs::create_dir_all(&victim).unwrap();
+    setup(&victim, &["init", "-q", "-b", "main", "."], None);
+    fs::write(victim.join("mine.txt"), "mine\n").unwrap();
+    setup(&victim, &["add", "."], None);
+    setup(&victim, &["commit", "-q", "-m", "mine"], None);
+    let lure_dir = root.join("lure");
+    fs::create_dir_all(&lure_dir).unwrap();
+    fs::write(
+        lure_dir.join(".git"),
+        format!("gitdir: {}/.git\n", slash(&victim)),
+    )
+    .unwrap();
+    fs::write(lure_dir.join("planted.txt"), "x\n").unwrap();
+    assert!(matches!(
+        locate(&lure_dir.join("planted.txt")),
+        Locate::Refused(Refusal::Gitfile, _)
+    ));
+
+    let linked = root.join("linked");
+    setup(
+        &victim,
+        &["worktree", "add", "-q", &slash(&linked), "-b", "side"],
+        None,
+    );
+    let Locate::Found(found) = locate(&linked.join("mine.txt")) else {
+        panic!("a linked worktree is read")
+    };
+    assert_eq!(found.rel, "mine.txt");
+    assert!(matches!(
+        log_in(git, &found.root, &found.rel),
+        HistoryLog::Commits { .. }
+    ));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn an_untracked_file_a_new_repository_and_a_folder_with_none_say_so() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("kinds");
+    let repo = root.join("repo");
+    fs::create_dir_all(&repo).unwrap();
+    setup(&repo, &["init", "-q", "-b", "main", "."], None);
+    assert_eq!(log_in(git, &repo, "a.txt"), HistoryLog::None);
+    fs::write(repo.join("a.txt"), "x\n").unwrap();
+    setup(&repo, &["add", "."], None);
+    setup(&repo, &["commit", "-q", "-m", "x"], None);
+    assert_eq!(log_in(git, &repo, "untracked.txt"), HistoryLog::None);
+    let _ = fs::remove_dir_all(&root);
+}

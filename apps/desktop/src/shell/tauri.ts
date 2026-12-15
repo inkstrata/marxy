@@ -20,6 +20,7 @@ import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Compu
 import { clipboard } from './clipboard.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import type { CommandRun } from '../app-types.ts';
+import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
@@ -352,6 +353,9 @@ export const shell: Pick<
   /** A character's Unicode name from the table compiled into the app (commands/chars.rs); null when it has none. */
   charName(code: number): Promise<string | null>;
   runCommand(id: string, input: Uint8Array, cwd: string | null): Promise<CommandRun>;
+  /** commands/history.rs: a file's commits, and its bytes as one commit held them. */
+  historyLog(path: string): Promise<HistoryLog>;
+  historyRead(path: string, commit: string): Promise<Uint8Array>;
   /** commands/font.rs and commands/media.rs: only for a file the page opened. */
   fontFacts(path: string, inArchive?: ArchiveEntryRef): Promise<FontFacts | null>;
   fontGlyph(path: string, face: number, code: number, inArchive?: ArchiveEntryRef): Promise<GlyphFacts | null>;
@@ -402,6 +406,22 @@ export const shell: Pick<
     }
   },
   charName: (code) => invoke<string | null>('char_name', { code }),
+  historyLog: async (path) => {
+    onDiskOnly(path);
+    try {
+      return await invoke<HistoryLog>('history_log', { path });
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
+  historyRead: async (path, commit) => {
+    onDiskOnly(path);
+    try {
+      return new Uint8Array(await invoke<ArrayBuffer>('history_read', { path, commit }));
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
   fontFacts: async (path, inArchive) => {
     try {
       return await invoke<FontFacts | null>('font_facts', { path, inArchive: inArchive ?? null });
