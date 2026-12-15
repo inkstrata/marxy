@@ -262,3 +262,53 @@ test('a folder of pictures outside the places keeps its icons', async () => {
     assert.equal(await p.locator('.marxy-ex-pic').count(), 0, 'no picture is drawn for a folder outside the places');
   });
 });
+
+const reads = (p) => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readRest').map((c) => c.args[0]));
+const headLines = (p) => p.evaluate(() => document.querySelector('.marxy-ex-head-lines')?.textContent ?? null);
+const HEAD = '/Users/ada/Head';
+
+/** Plants a folder of `count` text files, one binary-named file, one text file with a NUL and one kept online. */
+const plantHead = (p, count) =>
+  p.evaluate(({ dir, count }) => {
+    const shell = window.__marxyHandle.shell;
+    for (let i = 0; i < count; i++) shell.plant(`${dir}/f${String(i).padStart(3, '0')}.txt`, new TextEncoder().encode(`first line ${i}\nsecond\n`));
+    shell.plant(`${dir}/zz-nul.txt`, new Uint8Array([97, 0, 98]));
+    shell.plant(`${dir}/zz-pic.png`, new Uint8Array([137, 80, 78, 71]));
+    shell.plant(`${dir}/zz-cloud.txt`, new TextEncoder().encode('remote words\n'));
+    shell.keepOnline(`${dir}/zz-cloud.txt`);
+  }, { dir: HEAD, count });
+
+test('resting on a file reads its first lines once and shows them large over the facts', async () => {
+  await withColumns(async (p) => {
+    await plantHead(p, 3);
+    await at(p, `marxy:files:${HEAD}`, HEAD);
+    await p.keyboard.press('ArrowDown');
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines')?.textContent?.includes('first line 1'));
+    assert.match(await headLines(p), /first line 1\nsecond/);
+    assert.ok(await p.evaluate(() => document.querySelector('.marxy-ex-facts').firstElementChild.classList.contains('marxy-ex-head-lines')));
+    await p.waitForTimeout(400);
+    assert.deepEqual(await reads(p), [`${HEAD}/f001.txt`], 'one read for the file rested on');
+  });
+});
+
+test('arrowing through 50 files reads none of the passed ones, and a file kept online, a picture or a NUL file is not shown', async () => {
+  await withColumns(async (p) => {
+    await plantHead(p, 50);
+    await at(p, `marxy:files:${HEAD}`, HEAD);
+    for (let i = 0; i < 49; i++) await p.keyboard.press('ArrowDown');
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines')?.textContent?.includes('first line 49'));
+    assert.deepEqual(await reads(p), [`${HEAD}/f049.txt`], 'only the file the cursor came to rest on');
+    await p.keyboard.press('ArrowDown');
+    await p.waitForTimeout(500);
+    assert.equal(await headLines(p), null, 'the NUL file shows no lines');
+    await p.keyboard.press('ArrowDown');
+    await p.waitForTimeout(500);
+    assert.equal(await headLines(p), null, 'a picture shows no lines');
+    await p.keyboard.press('ArrowDown');
+    await p.waitForTimeout(500);
+    assert.match(await p.textContent('.marxy-ex-facts'), /Kept online/);
+    assert.equal(await headLines(p), null);
+    assert.ok(!(await reads(p)).includes(`${HEAD}/zz-cloud.txt`), 'the online file is never read');
+    assert.ok(!(await reads(p)).includes(`${HEAD}/zz-pic.png`), 'a picture is never read');
+  });
+});
