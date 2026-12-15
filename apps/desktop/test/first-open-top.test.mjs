@@ -3,26 +3,27 @@
 // still lands there; so does a session transcript, which is drawn by its own view. The memory shell, the page scrolling
 // as the window, run on WebKit and on Chromium (the Windows window's engine; the bug shows in Chromium only).
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test as nodeTest } from 'node:test';
-import { chromium, } from 'playwright';
 import { createServer } from './support/shared-vite.mjs';
-import { launchOptions, launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { launchChromium, launchWebkit, noChromium } from '../../../scripts/playwright-webkit.mjs';
 import { fileURLToPath } from 'node:url';
-import { skip } from './support/kit.mjs';
 
-async function launchChromium() {
+class NoChromium extends Error {}
+async function launchChromiumOrThrow() {
   try {
-    return await chromium.launch(launchOptions({ channel: 'msedge' }));
-  } catch {
-    return chromium.launch(launchOptions());
+    return await launchChromium();
+  } catch (e) {
+    throw noChromium() ? new NoChromium(String(e)) : e;
   }
 }
-const noChromium = !existsSync(chromium.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1' ? 'neither a system Edge nor Playwright Chromium is here' : false;
-const engines = [['WebKit', launchWebkit, skip], ['Chromium', launchChromium, noChromium]];
+const engines = [['WebKit', launchWebkit], ['Chromium', launchChromiumOrThrow]];
 const test = (name, fn) => {
-  for (const [engine, launch, why] of engines) nodeTest(`${name} (${engine})`, { skip: why, timeout: 120_000 }, () => fn(launch));
+  for (const [engine, launch] of engines) {
+    nodeTest(`${name} (${engine})`, { timeout: 120_000 }, async (t) => {
+      try { await fn(launch); } catch (e) { if (e instanceof NoChromium) t.skip(noChromium()); else throw e; }
+    });
+  }
 };
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));

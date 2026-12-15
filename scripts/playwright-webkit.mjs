@@ -28,3 +28,20 @@ export async function launchChromium(overrides = {}) {
 
 /** The reason to skip when `launchChromium` could not start a browser, or false where the run requires one. */
 export const noChromium = () => (process.env.MARXY_BROWSER_TESTS_REQUIRED === '1' ? false : 'neither a system Edge nor Playwright Chromium is here');
+
+/**
+ * `launchChromium` for a test that skips when no browser can start: the browser, or null after `t.skip(...)`. Where the run
+ * requires a browser (`MARXY_BROWSER_TESTS_REQUIRED=1`) the launch error is thrown.
+ * @param {import('node:test').TestContext} t
+ * @param {import('playwright').LaunchOptions} [overrides]
+ */
+export async function launchChromiumOrSkip(t, overrides = {}) {
+  try {
+    return await launchChromium(overrides);
+  } catch (e) {
+    const why = noChromium();
+    if (!why) throw e;
+    t.skip(why);
+    return null;
+  }
+}
