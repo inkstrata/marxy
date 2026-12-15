@@ -173,3 +173,38 @@ test('margin notes follow their lines when the page above them changes height', 
     for (const { note, line } of after) assert.ok(Math.abs(note - line) <= 1, `a note still sits beside its line (${note} against ${line})`);
   });
 });
+
+test('a margin note moves down when the note above it grows after it was placed, as the baseline grid padding does', async () => {
+  const stacked = [
+    '# Notes',
+    '',
+    'First line.[^1]',
+    '',
+    'Second line.[^2]',
+    '',
+    `[^1]: ${'The first note runs on, long enough to take several lines in the margin at its width. '.repeat(3)}`,
+    '[^2]: The second note, short.',
+    '',
+  ].join('\n');
+  await withFrame({ files: { '/docs/stacked.md': stacked }, open: ['/docs/stacked.md'], viewport: { width: 1700, height: 1000 } }, async (p) => {
+    await p.waitForFunction(() => document.querySelectorAll('.marxy-article > .marxy-note-margin').length === 2);
+    const gap = () =>
+      p.evaluate(() => {
+        const [a, b] = [...document.querySelectorAll('.marxy-article > .marxy-note-margin')].map((el) => el.getBoundingClientRect());
+        return b.top - a.bottom;
+      });
+    await p.waitForFunction(() => {
+      const [a, b] = [...document.querySelectorAll('.marxy-article > .marxy-note-margin')].map((el) => el.getBoundingClientRect());
+      return b.top >= a.bottom;
+    });
+    // Padding is not part of the content box: a watcher of the content box would not see it.
+    await p.evaluate(() => {
+      document.querySelector('.marxy-article > .marxy-note-margin').style.paddingBottom = '60px';
+    });
+    await p.waitForFunction(() => {
+      const [a, b] = [...document.querySelectorAll('.marxy-article > .marxy-note-margin')].map((el) => el.getBoundingClientRect());
+      return b.top >= a.bottom;
+    });
+    assert.ok((await gap()) >= 0, 'the second note is below the first');
+  });
+});
