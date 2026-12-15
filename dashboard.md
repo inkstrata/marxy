@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 14:00 PT. Week of 2026-12-11.
+Updated Dec 15, 14:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -19,10 +19,10 @@ none
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
-- 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): not started
+- 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): PR #1027 open (no approval of the current head; merge state is UNKNOWN, not CLEAN)
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
-- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (ci has not passed; waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilit...)
+- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (ci has not passed; failed checks: macos, ci)
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-15**
+- #1025 refactor(typeset): idle scheduler fallback runs on yieldToMain
 - #1023 feat(explorer): first lines in the facts column
 - #1020 fix(office): read lists and comments in Word and ODT table cells as written
 - #1021 fix(sheets): number and date formats show what Excel shows
@@ -157,7 +158,6 @@ none
 - #924 test(browser): hosted-Windows reds in compare, plain-text-large, single-instance and outline-rows
 - #925 test(timing): make timing-sensitive unit tests robust on a loaded runner
 - #917 test(browser): third slice, 26 more browser test files wait on conditions
-- #915 refactor(scale): read crumb widths once and mark 24 bounded loops in typeset, find and frame
 
 ## Waiting for you
 - PR #1022 feat(versions): History, a file's git commits read-only: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
@@ -176,9 +176,9 @@ none
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: ok, 15h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup macos: 13h ago
+- last cleanup macos: 14h ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 99% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
