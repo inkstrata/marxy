@@ -4,7 +4,7 @@ Updated Dec 14, 19:54 PT. Week of 2026-12-11.
 ## Last runs
 - night: night-20261214-0030: queue 14 unstarted, ready rows 6+, hunt yield n/a, stopped: queue worked within a light run (3 builders, owner at mach... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-night.md))
 - day: day-20261214-0849: queue 7+ unstarted, ready rows n/a, hunt yield 0, stopped: owner at the machine (light-only), main red held the gate (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-day.md))
-- now: now-20261214-1417: queue untouched, stopped: 5-hour hard line (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-now.md))
+- now: now-20261215-0317: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed, stopped: queue paced (two pieces, owner at the machine, boost) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-14-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (10d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
 
@@ -178,6 +178,6 @@ none
 - last cleanup macos: 7d ago
 
 ## Budget
-- last usage reading: 36m ago
+- last usage reading: 37m ago
 - automation this week: 87% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
