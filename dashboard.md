@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 15, 09:31 PT. Week of 2026-12-11.
+Updated Dec 15, 10:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -34,7 +34,7 @@ none
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
 - 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (no approval of the current head; ci has not passed)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
-- 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): PR #1021 open (ci has not passed; merge state is BLOCKED, not CLEAN)
+- 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): merged #1021
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): PR #1020 open (ci has not passed; failed checks: macos, ci)
 - 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): merged #1018
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-15**
+- #1021 fix(sheets): number and date formats show what Excel shows
 - #1014 fix(parts): a log entry holds its stack, a hunk ends at the next file header
 - #1019 fix(shell): a hung volume no longer holds This computer
 **2026-12-14**
@@ -157,8 +158,6 @@ none
 - #917 test(browser): third slice, 26 more browser test files wait on conditions
 - #913 test(browser): waits on conditions instead of sleeps in 33 browser test files
 - #915 refactor(scale): read crumb widths once and mark 24 bounded loops in typeset, find and frame
-**2026-12-10**
-- #912 feat(scale): scale classes, the long-line trigger and a once-only notice
 
 ## Waiting for you
 - PR #1013 docs(auto): browser-nightly 240 minutes; triage reads red-f...: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
@@ -172,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 8h ago
+- main CI: queued, 0m ago
 - windows: ok, verify failed, 5d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: ok, 10h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 11h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 9h ago
 
 ## Budget
-- last usage reading: 40m ago
-- automation this week: 96% of the weekly limit
+- last usage reading: 1h ago
+- automation this week: 99% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
