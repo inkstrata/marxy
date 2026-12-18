@@ -12,8 +12,10 @@ use std::path::Path;
 use std::sync::RwLock;
 
 /// The most bytes read from a stream or an attribute.
+#[cfg(any(windows, target_os = "macos", test))]
 const MAX_STREAM: usize = 4096;
 /// The longest address kept, in characters.
+#[cfg(any(windows, target_os = "macos", test))]
 const MAX_URL: usize = 1024;
 /// The most addresses `kMDItemWhereFroms` gives back.
 #[cfg(any(target_os = "macos", test))]
@@ -49,11 +51,13 @@ impl FileOrigin {
 }
 
 /// Bidirectional controls and zero-width characters: they can make an address read as another one.
+#[cfg(any(windows, target_os = "macos", test))]
 fn hides_order(c: char) -> bool {
     matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200B}'..='\u{200F}' | '\u{FEFF}')
 }
 
 /// Text from outside, kept short and without control characters (which could forge a line in the facts).
+#[cfg(any(windows, target_os = "macos", test))]
 fn tidy(text: &str) -> String {
     text.chars()
         .filter(|c| !c.is_control() && !hides_order(*c))
