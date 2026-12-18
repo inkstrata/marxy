@@ -446,6 +446,8 @@ programs a repository's settings and attributes name.
 - Renames are followed: `log` runs with `--follow --name-only -z`, each commit's path is taken from it, and a version is
   read at the path its commit had. The page's `history_read` names a commit only; the shell takes the path by running the
   log again and finding the commit in it, so a commit that is not of this file's history is not read.
+  Where `--follow` fails (a partial clone does not hold the old blobs it must read to score a rename with edits, and
+  Marxy never fetches them) the log is read again without it: the list then ends at the rename.
 - A `.git` file is followed when the folder it names names it back in either way git writes: a linked worktree's
   `gitdir` file (named back to the `.git` file) or a submodule's `core.worktree` (named back to the folder holding it,
   read from `config` as data), either one absolute or relative to that folder (`worktree.useRelativePaths`). Each is

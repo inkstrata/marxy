@@ -73,7 +73,7 @@ fn the_log_is_forced_off_signatures_and_the_four_programs_are_overridden() {
         assert!(g.contains(k), "{k} missing from {g}");
     }
     assert!(!g.contains("safe.directory"));
-    let l = log_args("a b.txt");
+    let l = log_args("a b.txt", true);
     assert!(l.contains(&"--no-show-signature".to_string()));
     assert!(l.contains(&"--no-textconv".to_string()));
     assert!(!l
@@ -365,7 +365,7 @@ fn a_repository_that_verifies_every_log_starts_no_signature_program() {
 
     // the reads
     let head = run(git, &repo, &head_args(), None, 4096).unwrap();
-    let log = run(git, &repo, &log_args("a.txt"), None, 1 << 20).unwrap();
+    let log = run(git, &repo, &log_args("a.txt", true), None, 1 << 20).unwrap();
     assert_eq!(head.status, Some(0), "{}", head.stderr);
     assert_eq!(log.status, Some(0), "{}", log.stderr);
     let all = format!("{}{}", head.stderr, log.stderr);
@@ -1101,5 +1101,35 @@ fn a_grafts_file_refuses_the_repository_and_a_shallow_one_says_so() {
         "{got:?}"
     );
     let _ = git;
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_blobless_clone_whose_file_was_renamed_with_edits_still_lists_its_commits() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("blobless-rename");
+    let origin = fresh_repo(&root, "origin");
+    setup(&origin, &["config", "uploadpack.allowFilter", "true"], None);
+    setup(&origin, &["config", "uploadpack.allowAnySHA1InWant", "true"], None);
+    let body: String = (0..40).map(|i| format!("line number {i}\n")).collect();
+    fs::write(origin.join("old.txt"), &body).unwrap();
+    commit_all(&origin, "one");
+    setup(&origin, &["mv", "old.txt", "new.txt"], None);
+    fs::write(origin.join("new.txt"), format!("{body}added\nmore\n")).unwrap();
+    commit_all(&origin, "two");
+    fs::write(origin.join("new.txt"), format!("{body}added\nmore\nand more\n")).unwrap();
+    commit_all(&origin, "three");
+    let url = format!("file:///{}", slash(&origin).trim_start_matches('/'));
+    setup(
+        &root,
+        &["clone", "-q", "--filter=blob:none", "--no-checkout", &url, "clone"],
+        None,
+    );
+    let clone = root.join("clone");
+    let got = log_in(git, &clone, "new.txt");
+    assert!(
+        matches!(&got, HistoryLog::Commits { commits, .. } if commits.len() >= 2),
+        "{got:?}"
+    );
     let _ = fs::remove_dir_all(&root);
 }

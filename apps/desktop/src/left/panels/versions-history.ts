@@ -26,7 +26,7 @@ export const HISTORY_STALE_MS = 10_000;
 const ABOUT = 'read from git, never written';
 
 /** Reads `key`'s log once, off the draw; `redraw` runs when it is in. */
-function load(st: HistoryState, handle: AppHandle, path: string, key: string, redraw: () => void): void {
+export function load(st: HistoryState, handle: AppHandle, path: string, key: string, redraw: () => void): void {
   if (st.reading.has(key)) return;
   st.reading.add(key);
   void (async () => {
@@ -37,8 +37,12 @@ function load(st: HistoryState, handle: AppHandle, path: string, key: string, re
       listing = { kind: 'error', message: messageOf(e) };
     }
     st.reading.delete(key);
-    // dropped by the shell because another file's log was asked for after it: nothing to show, and nothing to redraw
-    if (listing.kind === 'superseded' || st.path !== path) return;
+    // dropped by the shell because another log was asked for after it, or the panel moved on: nothing to show. When the
+    // panel is on this file again (A, B, A before A's dropped read came back) the draw must start a fresh read.
+    if (listing.kind === 'superseded' || st.path !== path) {
+      if (st.path === path) redraw();
+      return;
+    }
     st.list = { key, listing, at: Date.now() };
     redraw();
   })();

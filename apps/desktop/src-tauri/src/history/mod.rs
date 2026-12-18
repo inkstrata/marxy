@@ -331,19 +331,21 @@ pub fn head_args() -> Vec<String> {
 
 /// `log`: the file's commits, following renames, one record each: the fields (separated by the unit separator) end with a
 /// NUL, and `--name-only -z` adds the file's path in that commit, newline first and NUL last.
-pub fn log_args(rel: &str) -> Vec<String> {
+pub fn log_args(rel: &str, follow: bool) -> Vec<String> {
     let mut a: Vec<String> = [
         "log",
         "--no-show-signature",
         "--no-ext-diff",
         "--no-textconv",
-        "--follow",
         "--name-only",
         "-z",
     ]
     .iter()
     .map(|s| s.to_string())
     .collect();
+    if follow {
+        a.push("--follow".into());
+    }
     a.push(format!("--max-count={}", MAX_COMMITS + 1));
     a.push("--format=%H%x1f%at%x1f%an%x1f%s".into());
     a.push("HEAD".into());
@@ -765,7 +767,8 @@ fn gitfile_points_back(dot_git: &Path) -> Option<PathBuf> {
     }
 }
 
-/// `core.worktree` from a git folder's `config`, read as data: the last `worktree` key of a `[core]` section, quotes
+/// `core.worktree` from a git folder's `config` only, read as data (git also lets `config.worktree` override it under
+/// `extensions.worktreeConfig`; that file is not read here, and the folder must still point back through `config`): the last `worktree` key of a `[core]` section, quotes
 /// dropped. Not git's whole syntax (a value with escapes or a continuation reads as something that will not point back,
 /// which refuses the folder).
 fn core_worktree(git_dir: &Path) -> Option<String> {
@@ -962,15 +965,29 @@ fn follow(
     }
     let mut spelled = rel.to_string();
     for attempt in 0..2 {
-        let log = run_until(
+        let mut log = run_until(
             git,
             root,
-            &log_args(&spelled),
+            &log_args(&spelled, true),
             None,
             16 * 1024 * 1024,
             cancelled,
         )
         .map_err(refused)?;
+        if log.status != Some(0) {
+            // `--follow` reads old blobs to score a rename with edits, which a partial clone does not hold and Marxy never
+            // fetches: git dies. Read the log again without it: the list then ends at the rename, as a file that was never
+            // renamed would.
+            log = run_until(
+                git,
+                root,
+                &log_args(&spelled, false),
+                None,
+                16 * 1024 * 1024,
+                cancelled,
+            )
+            .map_err(refused)?;
+        }
         if log.status != Some(0) {
             return Err(classify(&log.stderr));
         }
