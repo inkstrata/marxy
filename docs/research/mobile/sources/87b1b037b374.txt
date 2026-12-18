@@ -1,0 +1,1679 @@
+Langsung ke konten utama
+
+Essentials
+
+Membangun pengalaman AI
+
+Membangun aplikasi Android yang didukung AI dengan Gemini API dan lainnya.
+
+Mulai
+
+Mulai
+
+Buat aplikasi pertama Anda. Gunakan Compose untuk UI dan pengembangan aplikasi adaptif guna mendukung beberapa faktor bentuk perangkat.
+
+Halo dunia!
+
+Aplikasi adaptif
+
+Compose untuk UI
+
+IDE berteknologi AI
+
+Monetisasi dengan Play ↗️
+
+Verifikasi Developer
+
+App Store Terdaftar
+
+Mengoptimalkan menurut faktor bentuk
+
+Buat aplikasi yang mengoptimalkan pengalaman pengguna di ponsel, tablet, perangkat foldable, mobil, XR, dan lainnya.
+
+Ponsel, tablet, perangkat foldable
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Membangun aplikasi menurut kategori
+
+Pelajari cara membangun aplikasi untuk kasus penggunaan Anda dengan mengikuti panduan tegas dan preskriptif dari Google.
+
+Game
+
+Kamera & media
+
+Media sosial & fitur pesan
+
+Kesehatan & kebugaran
+
+Produktivitas
+
+Aplikasi perusahaan
+
+Dapatkan info terbaru
+
+Terus dapatkan info terkait rilis terbaru sepanjang tahun, gabung dengan program pratinjau kami, dan beri kami masukan Anda.
+
+Info terbaru
+
+Update eksperimental
+
+Pratinjau Android Studio
+
+Library Jetpack & Compose
+
+Rilis Wear OS
+
+Privacy Sandbox ↗️
+
+Desain & Rencana
+
+Pengalaman yang Luar Biasa
+
+Bangun pengalaman terbaik untuk pengguna terbaik Anda.
+
+Pelajari lebih lanjut
+
+Desain UI
+
+Mendesain antarmuka pengguna yang menarik menggunakan praktik terbaik Android.
+
+Desain untuk Android
+
+Seluler
+
+Pengalaman desktop
+
+Headset XR & Kacamata XR
+
+Kacamata AI
+
+Widget
+
+Wear OS
+
+Android TV
+
+Android untuk Mobil
+
+Arsitektur
+
+Mendesain logika dan layanan aplikasi yang tangguh, mudah diuji, dan mudah dikelola.
+
+Pengantar
+
+Library
+
+Navigasi
+
+Modularisasi
+
+Pengujian
+
+Multiplatform Kotlin
+
+Kualitas
+
+Membuat rencana untuk menjaga kualitas aplikasi yang selaras dengan pedoman Play Store.
+
+Ringkasan
+
+Nilai inti
+
+Pengalaman pengguna
+
+Aksesibilitas
+
+Kualitas teknis
+
+Pengalaman yang Luar Biasa
+
+Keamanan
+
+Melindungi pengguna dari ancaman dan memastikan pengalaman Android yang aman.
+
+Ringkasan
+
+Privasi
+
+Izin
+
+Identitas
+
+Pencegahan penipuan
+
+Mengembangkan aplikasi
+
+Bangun aplikasi lebih banyak dengan agen di Android
+
+Kembangkan aplikasi Android cukup dengan memberikan perintah kepada agen AI favorit Anda.
+
+Pelajari lebih lanjut
+
+Dapatkan Android CLI
+
+Area inti
+
+Dapatkan contoh dan dokumen untuk fitur yang Anda perlukan.
+
+Contoh
+
+Dukungan multiperangkat
+
+Antarmuka pengguna
+
+Pekerjaan latar belakang
+
+Data dan file
+
+Konektivitas
+
+Semua area inti ⤵️
+
+Alat dan alur kerja
+
+Gunakan IDE untuk menulis dan membangun aplikasi, atau membuat pipeline Anda sendiri.
+
+Menulis dan men-debug kode
+
+Membuat project
+
+Menguji aplikasi
+
+Performa
+
+Alat command line
+
+API plugin Gradle
+
+Android Bench
+
+Bangun aplikasi dengan agen
+
+Teknologi perangkat
+
+Menulis kode untuk faktor bentuk. Menghubungkan perangkat dan membagikan data.
+
+Ponsel, tablet, perangkat foldable
+
+Googlebook
+
+ChromeOS
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+Semua perangkat ⤵️
+
+Library
+
+Jelajahi dokumentasi referensi API beserta semua detailnya.
+
+Platform Android
+
+Library Jetpack
+
+Library Compose
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Google Play
+
+Konsol Play
+
+Publikasikan aplikasi atau game Anda dan kembangkan bisnis Anda di Google Play.
+
+Pelajari lebih lanjut ↗️
+
+Buka Konsol Play
+
+Dasar-dasar
+
+Pelajari cara berinteraksi dengan pengguna, memonetisasi, dan mengamankan aplikasi Anda.
+
+Monetisasi Google Play
+
+Play Integrity
+
+Android vitals
+
+Kebijakan Play
+
+Program Google Play ↗️
+
+Pusat Developer Game
+
+Kembangkan dan kirimkan game. Dapatkan alat, hasil download, dan contoh.
+
+Ringkasan
+
+Play Asset Delivery
+
+Layanan Play Games
+
+Play Game di PC
+
+Panduan Level Up
+
+Semua panduan Google Play ⤵️
+
+Library
+
+Jelajahi dokumentasi referensi API beserta semua detailnya.
+
+Play Feature Delivery
+
+Update Dalam Aplikasi Google Play
+
+Ulasan Dalam Aplikasi Google Play
+
+Perujuk Instal Google Play
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Semua library Google Play ⤵️
+
+Fitur & resource
+
+Alat untuk memublikasikan, mempromosikan, dan mengelola aplikasi Anda.
+
+Android App Bundle
+
+Merek & pemasaran
+
+API Konsol Play ↗️
+
+Blog
+
+Blog Android Developers
+
+Baca info terbaru
+
+Jelajahi penulis →
+
+Jelajahi kategori
+
+Berita Produk
+
+Terus dapatkan info terbaru tentang update, rilis fitur, dan cuplikan di balik layar tentang perkembangan kami.
+
+Komunitas
+
+Temukan berbagai cerita dari pengguna kami, fitur sorotan, serta project kolaborasi yang menyatukan kita semua.
+
+Petunjuk
+
+Mulai dari tips singkat hingga tutorial dengan pembahasan mendalam, panduan langkah demi langkah ini dirancang untuk membantu Anda bekerja lebih cerdas dan lebih cepat.
+
+Studi Kasus
+
+Hasil nyata dari para pengguna langsung. Jelajahi bagaimana berbagai tim menggunakan alat kami untuk mencapai tujuan mereka.
+
+Acara & Program
+
+Dapatkan detail tentang webinar, workshop, pertemuan, dan inisiatif khusus mendatang yang dirancang untuk membantu Anda berkembang.
+
+Dokumentasi
+
+Akses panduan mendetail, referensi API, dan spesifikasi teknis untuk membantu Anda membangun dan melakukan integrasi dengan percaya diri.
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Android Studio
+
+Masuk
+
+Essentials
+
+Lainnya
+
+Desain & Rencana
+
+Lainnya
+
+Mengembangkan aplikasi
+
+Lainnya
+
+Google Play
+
+Lainnya
+
+Blog
+
+Lainnya
+
+Android Studio
+
+Mengembangkan tata letak aplikasi
+
+Tentang tata letak
+
+Membuat desain responsif/adaptif dengan tampilan
+
+Tata letak kanonis
+
+Menggunakan class ukuran jendela
+
+Mendukung mode multi-aplikasi
+
+Buat UI responsif dengan ConstraintLayout
+
+Membuat navigasi responsif
+
+Membuat daftar dinamis dengan RecyclerView
+
+Menyesuaikan daftar dinamis
+
+Membuat tata letak berbasis kartu
+
+Membuat tata letak dua panel
+
+Membuat tata letak linear
+
+Mengisi tata letak dengan data
+
+Membuat tata letak relatif
+
+Penyematan aktivitas
+
+Meningkatkan performa tata letak
+
+Tentang performa tata letak
+
+Mengoptimalkan hierarki tata letak
+
+Menggunakan kembali tata letak dengan <include>
+
+Memuat tampilan on demand
+
+Membuat komponen tampilan kustom
+
+Tentang komponen tampilan kustom
+
+Cara Android menggambar tampilan
+
+Membuat class tampilan kustom
+
+Mengimplementasikan gambar kustom
+
+Membuat tampilan kustom menjadi interaktif
+
+Mengoptimalkan tampilan kustom
+
+Menggunakan inset dan potongan jendela
+
+Menempatkan aplikasi dalam inset jendela
+
+Menampilkan konten layar penuh
+
+Menerapkan sudut membulat
+
+Menyembunyikan kolom sistem untuk mode imersif
+
+Mendukung potongan layar
+
+Mengontrol dan menganimasikan keyboard virtual
+
+Menambahkan konten berbasis web ke aplikasi
+
+Menggunakan konten web di aplikasi
+
+Menyematkan konten web ke aplikasi
+
+Penjelajahan dalam aplikasi menggunakan web tersemat
+
+Mengembangkan aplikasi web di WebView
+
+Menerapkan WebView dengan Jetpack Webkit
+
+Ringkasan Tab Khusus Android
+
+Ringkasan Aktivitas Web Tepercaya
+
+Panduan untuk Aktivitas Web Tepercaya
+
+Mengoptimalkan performa dan memori WebView
+
+Mengoptimalkan startup WebView
+
+Mengelola objek WebView
+
+Mengelola memori WebView
+
+Memuat konten lokal
+
+Menggelapkan konten web
+
+Mendukung layar yang berbeda-beda di aplikasi web
+
+Memahami inset jendela
+
+Mengelola status WebView
+
+Mengakses API native dengan JSBridge
+
+Pemuatan spekulatif di WebView
+
+Navigasi halaman yang ditingkatkan
+
+Men-debug aplikasi web
+
+Ringkasan
+
+Mengakses server pengembangan lokal
+
+Men-debug menggunakan log konsol JavaScript
+
+Melakukan debug menggunakan Chrome DevTools
+
+Men-debug menggunakan aplikasi WebView DevTools
+
+Melacak performa WebView
+
+Menangani penghentian WebView
+
+Menerapkan praktik terbaik
+
+Privasi pengguna di pelaporan error WebView
+
+Program Beta
+
+Mengeksekusi JavaScript dan WebAssembly
+
+Menambahkan dukungan PDF ke aplikasi Anda
+
+Ringkasan
+
+Menerapkan penampil PDF
+
+Menerapkan tema
+
+Tentang tema
+
+Menggunakan warna perangkat (Warna Dinamis)
+
+Memilih warna dengan library palet
+
+Menggunakan Desain Material sebagai panduan
+
+Mengimplementasikan tema gelap
+
+Membuat bayangan dan tampilan klip
+
+Menambahkan komponen
+
+Menambahkan komponen inti
+
+Tombol tindakan mengambang (FAB)
+
+Tombol
+
+Kotak centang
+
+Tombol pilihan
+
+Tombol
+
+Alat Pilih
+
+Tooltip
+
+Dialog
+
+Menu
+
+Menambahkan komponen panel aplikasi
+
+Tentang panel aplikasi
+
+Menyiapkan panel aplikasi
+
+Menambahkan dan menangani tindakan
+
+Menambahkan tindakan naik
+
+Menggunakan tampilan tindakan dan penyedia tindakan
+
+Menambahkan komponen setelan
+
+Tentang setelan
+
+Mengatur setelan Anda
+
+Menyesuaikan setelan Anda
+
+Menggunakan nilai yang disimpan
+
+Membuat hierarki dalam kode
+
+Menangani ukuran perangkat lainnya
+
+Menerapkan praktik terbaik preferensi
+
+Mengintegrasikan komponen penelusuran Android
+
+Opsi penelusuran
+
+Membuat UI penelusuran
+
+Menambahkan hasil penelusuran dari kueri terbaru
+
+Menambahkan hasil penelusuran khusus
+
+Menyediakan konfigurasi penelusuran
+
+Menggunakan AppSearch
+
+Menambahkan fungsi penelusuran
+
+Tentang fungsi penelusuran
+
+Menyiapkan UI penelusuran
+
+Menyimpan dan menelusuri data
+
+Mempertahankan kompatibilitas mundur dengan Penelusuran
+
+Menggunakan teks dan emoji
+
+Mengubah ukuran tampilan teks secara otomatis
+
+Mendownload font dengan cepat
+
+Menambahkan font sebagai resource XML
+
+Menambahkan dukungan emoji
+
+Menambahkan dukungan untuk emoji modern
+
+Menggunakan Pemilih Emoji
+
+Memperbesar teks
+
+Menggunakan span untuk menata gaya teks
+
+Menampilkan grafik dan video
+
+Gambar statis
+
+Tentang gambar statis
+
+Gambar vektor
+
+Bitmap
+
+Mengurangi ukuran gambar
+
+Memperbaiki masalah gambar kustom
+
+Menambahkan kontrol pemutaran media
+
+Menggunakan picture-in-picture (PiP)
+
+Menggunakan gambar dan grafik lanjutan
+
+Menggambar dengan shader AGSL
+
+Tentang shader AGSL
+
+Tentang AGSL versus GLSL
+
+Menggunakan AGSL di aplikasi
+
+Referensi cepat AGSL
+
+Menggunakan OpenGL ES untuk grafik
+
+Menampilkan grafik dengan Open GL ES
+
+Mempelajari cara menggunakan Open GL ES dengan grafik
+
+Tentang Open GL
+
+Membangun lingkungan Open GL ES
+
+Menentukan bentuk
+
+Menggambar bentuk
+
+Menerapkan tampilan kamera dan proyeksi
+
+Menambahkan gerakan
+
+Merespons peristiwa sentuh
+
+Membuat APK untuk tekstur GL yang berbeda-beda
+
+Menggunakan WebGPU untuk grafis
+
+Tentang WebGPU
+
+Memulai
+
+Renderscript
+
+Tentang Renderscript
+
+RenderScript Lanjutan
+
+Bermigrasi dari RenderScript
+
+Ringkasan
+
+Memigrasikan skrip ke OpenGL ES 3.1
+
+Memigrasikan skrip ke Vulkan
+
+Referensi API Waktu Proses
+
+Tentang Runtime API
+
+Tipe numerik
+
+Jenis objek
+
+Fungsi konversi
+
+Fungsi dan konstanta matematis
+
+Fungsi matematika vektor
+
+Fungsi matriks
+
+Fungsi kuaternion
+
+Fungsi pembaruan atomik
+
+Tipe dan fungsi waktu
+
+Fungsi akses data alokasi
+
+Fungsi karakteristik objek
+
+Tipe dan fungsi pemanggilan kernel
+
+Fungsi input/output
+
+Fungsi proses debug
+
+Tipe dan fungsi grafis
+
+Indeks
+
+Menggunakan animasi dan transisi
+
+Dalam panduan ini
+
+Tentang animasi di Android
+
+Tentang animasi properti
+
+Menganimasikan grafik drawable
+
+Menganimasikan tampilan
+
+Membuat gambar di antara keyframe dalam animasi
+
+Menampilkan atau menyembunyikan tampilan
+
+Menggerakkan tampilan menggunakan animasi
+
+Menggerakkan tampilan menggunakan animasi fling
+
+Memperbesar tampilan menggunakan animasi zoom
+
+Menganimasikan gerakan menggunakan fisika pegas
+
+Menganimasikan perubahan tata letak secara otomatis
+
+Menganimasikan perubahan tata letak menggunakan transisi
+
+Membuat animasi transisi kustom
+
+Memulai aktivitas menggunakan animasi
+
+MotionLayout
+
+Mengelola animasi gerakan dan widget
+
+Menambahkan carousel
+
+Contoh MotionLayout
+
+Bergeser antar-fragmen
+
+Menggunakan ViewPager2 untuk bergeser antar-fragmen
+
+Menggunakan ViewPager untuk bergeser antar-fragmen
+
+Bermigrasi dari ViewPager ke ViewPager2
+
+Mengoptimalkan kecepatan frame dengan kecepatan refresh adaptif
+
+Menggunakan resource animasi tambahan
+
+Menambahkan dukungan untuk sentuhan dan input
+
+Dalam panduan ini
+
+Tentang peristiwa input
+
+Menggunakan gestur sentuhan
+
+Tentang gestur
+
+Mendeteksi gestur umum
+
+Melacak sentuhan dan gerakan pointer
+
+Menangani gestur scroll
+
+Menambahkan dukungan untuk gestur navigasi
+
+Mendeteksi gestur multi-kontrol
+
+Menambahkan dukungan untuk tarik dan skalakan
+
+Mengelola peristiwa sentuh pada ViewGroup
+
+Menambahkan dukungan geser untuk refresh
+
+Tentang geser untuk refresh
+
+Menambahkan geser untuk refresh ke aplikasi
+
+Merespons permintaan refresh
+
+Menangani input keyboard
+
+Tentang keyboard
+
+Menentukan jenis metode input
+
+Menangani visibilitas metode input
+
+Mendukung navigasi keyboard
+
+Menangani tindakan keyboard
+
+Menangani input stilus
+
+Tentang stilus
+
+Input stilus di kolom teks
+
+Editor teks kustom
+
+Fitur stilus lanjutan
+
+Aplikasi pencatatan
+
+API Tinta
+
+Tentang Ink API
+
+Menambahkan dependensi
+
+Memilih modul
+
+Menentukan kuas
+
+Menggambar goresan
+
+Membuat alat interaktif dengan Geometry API
+
+Mengelola status dan penyimpanan
+
+Memilih epsilon dan sistem koordinat Anda
+
+Menggunakan salin dan tempel di seluruh aplikasi
+
+Mengaktifkan tarik lalu lepas
+
+Ringkasan
+
+Konsep Utama
+
+DropHelper untuk tarik lalu lepas sederhana
+
+Mengimplementasikan tarik lalu lepas dengan tampilan
+
+Tarik lalu lepas pada mode multi-aplikasi
+
+Menerima konten lengkap dari sumber mana pun
+
+Mengimplementasikan respons taktil (haptic)
+
+Tentang haptic
+
+Prinsip desain haptic
+
+Menambahkan respons haptic ke peristiwa
+
+Menganalisis bentuk gelombang getaran
+
+Membuat efek haptic kustom
+
+Menambahkan masukan multisensori
+
+Referensi Haptics API
+
+Format File Haptic Android
+
+Menggunakan editor metode input (IME)
+
+Membuat metode input
+
+Menambahkan dukungan keyboard gambar
+
+Mengimplementasikan pemeriksa ejaan
+
+Menyediakan kompatibilitas input di perangkat layar besar
+
+Menambahkan notifikasi ke aplikasi
+
+Tentang notifikasi
+
+Membuat notifikasi
+
+Notifikasi mendesak
+
+Notifikasi gaya metrik
+
+Notifikasi kustom
+
+Membuat grup notifikasi
+
+Memulai aktivitas dari notifikasi
+
+Menambahkan percakapan
+
+Tentang percakapan
+
+Mengubah badge
+
+Menampilkan pesan pop-up
+
+Tentang pop-up
+
+Membuat dan menampilkan pesan pop-up
+
+Menambahkan tindakan ke pesan
+
+Menyesuaikan peluncuran aplikasi
+
+Menambahkan layar pembuka
+
+Menambahkan layar pembuka ke aplikasi baru
+
+Memigrasikan layar pembuka yang ada ke API baru
+
+Menambahkan konten aplikasi ke layar utama atau peluncur
+
+Membuat kartu Setelan Cepat kustom
+
+Membuat widget aplikasi
+
+Tentang widget aplikasi
+
+Membuat widget dasar
+
+Meningkatkan kualitas widget Anda
+
+Membuat widget lanjutan
+
+Menambahkan pratinjau ke alat pilih widget
+
+Menggunakan koleksi widget
+
+Mengubah ukuran widget
+
+Mengaktifkan konfigurasi widget
+
+Visibilitas widget
+
+Membangun host widget
+
+Mengintegrasikan konten dengan saluran layar utama ⍈
+
+Mengontrol perangkat eksternal
+
+Membuat UI yang memiliki kompatibilitas mundur
+
+Tentang UI yang memiliki kompatibilitas mundur
+
+API abstrak yang lebih baru
+
+Membuat proxy ke API yang lebih baru
+
+Membuat implementasi dengan API lama
+
+Menggunakan komponen berbasis versi
+
+Membangun pengalaman AI
+
+Mulai
+
+Mulai
+
+Halo dunia!
+
+Aplikasi adaptif
+
+Compose untuk UI
+
+IDE berteknologi AI
+
+Monetisasi dengan Play ↗️
+
+Verifikasi Developer
+
+App Store Terdaftar
+
+Mengoptimalkan menurut faktor bentuk
+
+Ponsel, tablet, perangkat foldable
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Membangun aplikasi menurut kategori
+
+Game
+
+Kamera & media
+
+Media sosial & fitur pesan
+
+Kesehatan & kebugaran
+
+Produktivitas
+
+Aplikasi perusahaan
+
+Dapatkan info terbaru
+
+Info terbaru
+
+Update eksperimental
+
+Pratinjau Android Studio
+
+Library Jetpack & Compose
+
+Rilis Wear OS
+
+Privacy Sandbox ↗️
+
+Pengalaman yang Luar Biasa
+
+Pelajari lebih lanjut
+
+Desain UI
+
+Desain untuk Android
+
+Seluler
+
+Pengalaman desktop
+
+Headset XR & Kacamata XR
+
+Kacamata AI
+
+Widget
+
+Wear OS
+
+Android TV
+
+Android untuk Mobil
+
+Arsitektur
+
+Pengantar
+
+Library
+
+Navigasi
+
+Modularisasi
+
+Pengujian
+
+Multiplatform Kotlin
+
+Kualitas
+
+Ringkasan
+
+Nilai inti
+
+Pengalaman pengguna
+
+Aksesibilitas
+
+Kualitas teknis
+
+Pengalaman yang Luar Biasa
+
+Keamanan
+
+Ringkasan
+
+Privasi
+
+Izin
+
+Identitas
+
+Pencegahan penipuan
+
+Bangun aplikasi lebih banyak dengan agen di Android
+
+Pelajari lebih lanjut
+
+Dapatkan Android CLI
+
+Area inti
+
+Contoh
+
+Dukungan multiperangkat
+
+Antarmuka pengguna
+
+Pekerjaan latar belakang
+
+Data dan file
+
+Konektivitas
+
+Semua area inti ⤵️
+
+Alat dan alur kerja
+
+Menulis dan men-debug kode
+
+Membuat project
+
+Menguji aplikasi
+
+Performa
+
+Alat command line
+
+API plugin Gradle
+
+Android Bench
+
+Bangun aplikasi dengan agen
+
+Teknologi perangkat
+
+Ponsel, tablet, perangkat foldable
+
+Googlebook
+
+ChromeOS
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+Semua perangkat ⤵️
+
+Library
+
+Platform Android
+
+Library Jetpack
+
+Library Compose
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Konsol Play
+
+Pelajari lebih lanjut ↗️
+
+Buka Konsol Play
+
+Dasar-dasar
+
+Monetisasi Google Play
+
+Play Integrity
+
+Android vitals
+
+Kebijakan Play
+
+Program Google Play ↗️
+
+Pusat Developer Game
+
+Ringkasan
+
+Play Asset Delivery
+
+Layanan Play Games
+
+Play Game di PC
+
+Panduan Level Up
+
+Semua panduan Google Play ⤵️
+
+Library
+
+Play Feature Delivery
+
+Update Dalam Aplikasi Google Play
+
+Ulasan Dalam Aplikasi Google Play
+
+Perujuk Instal Google Play
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Semua library Google Play ⤵️
+
+Fitur & resource
+
+Android App Bundle
+
+Merek & pemasaran
+
+API Konsol Play ↗️
+
+Blog Android Developers
+
+Baca info terbaru
+
+Jelajahi penulis →
+
+Jelajahi kategori
+
+Berita Produk
+
+Komunitas
+
+Petunjuk
+
+Studi Kasus
+
+Acara & Program
+
+Dokumentasi
+
+Google menggunakan teknologi AI untuk menerjemahkan konten ke dalam bahasa pilihan Anda. Terjemahan AI mungkin mengandung kesalahan.
+
+Mengembangkan aplikasi
+
+Memahami inset jendela di WebView
+
+Tetap teratur dengan koleksi
+
+Simpan dan kategorikan konten berdasarkan preferensi Anda.
+
+WebView mengelola perataan konten menggunakan dua area pandang: area pandang tata letak
+(ukuran halaman) dan area pandang visual (bagian halaman yang
+benar-benar dilihat pengguna). Meskipun area pandang tata letak umumnya statis, area pandang
+visual berubah secara dinamis saat pengguna memperbesar, men-scroll, atau saat elemen UI sistem
+(seperti keyboard virtual) muncul.
+
+Kompatibilitas fitur
+
+Dukungan WebView untuk inset jendela telah berkembang seiring waktu untuk menyelaraskan perilaku konten web
+dengan ekspektasi aplikasi Android native:
+
+Milestone
+Fitur ditambahkan
+Cakupan
+
+M136
+Dukungan displayCutout() dan systemBars() melalui safe-area-insets CSS.
+Hanya WebView layar penuh.
+
+M139
+Dukungan ime() (editor metode input, yang merupakan keyboard) melalui pengubahan ukuran area pandang visual.
+Semua WebView.
+
+M144
+Dukungan displayCutout() dan systemBars().
+Semua WebView (terlepas dari status layar penuh).
+
+Untuk informasi selengkapnya, lihat WindowInsetsCompat.
+
+Mekanisme inti
+
+WebView menangani inset melalui dua mekanisme utama:
+
+Area aman (displayCutout, systemBars): WebView meneruskan dimensi ini ke konten web melalui variabel safe-area-inset-* CSS. Hal ini
+memungkinkan developer mencegah elemen interaktif mereka sendiri (seperti menu
+navigasi) terhalang oleh notch atau status bar.
+
+Pengubahan ukuran area pandang visual menggunakan editor metode input (IME): Mulai
+M139, editor metode input (IME) langsung mengubah ukuran area pandang visual. Mekanisme
+pengubahan ukuran ini juga didasarkan pada persimpangan WebView-Jendela. Misalnya, dalam mode multitasking Android, jika bagian bawah WebView meluas
+200 dp di bawah bagian bawah jendela, area pandang visual akan berukuran 200 dp lebih kecil
+daripada ukuran WebView. Pengubahan ukuran area pandang visual ini (untuk IME dan
+perpotongan WebView-Jendela) hanya diterapkan ke bagian bawah WebView.
+Mekanisme ini tidak mendukung pengubahan ukuran untuk tumpang-tindih kiri, kanan, atau atas. Artinya,
+keyboard terpasang yang muncul di tepi tersebut tidak memicu pengubahan ukuran
+area pandang visual.
+
+Sebelumnya, area pandang visual tetap, sering kali menyembunyikan kolom input di belakang
+keyboard. Dengan mengubah ukuran area pandang, bagian halaman yang terlihat akan dapat di-scroll secara default, sehingga pengguna dapat menjangkau konten yang tersembunyi.
+
+Logika batas dan tumpang-tindih
+
+WebView hanya akan menerima nilai inset bukan nol jika elemen UI sistem (panel,
+potongan layar, atau keyboard) langsung tumpang-tindih dengan batas layar
+WebView. Jika WebView tidak tumpang-tindih dengan elemen UI ini (misalnya, jika
+WebView berada di tengah layar dan tidak menyentuh kolom sistem), WebView akan
+menerima inset tersebut sebagai nol.
+
+Untuk mengganti logika default ini dan memberikan dimensi sistem lengkap ke konten web terlepas dari tumpang-tindih, gunakan metode setOnApplyWindowInsetsListener dan tampilkan objek windowInsets asli yang tidak diubah dari pemroses. Memberikan dimensi sistem yang lengkap
+dapat membantu memastikan konsistensi desain dengan memungkinkan konten web selaras dengan
+hardware perangkat, terlepas dari posisi WebView saat ini. Hal ini memastikan
+transisi yang lancar saat WebView berpindah atau meluas hingga menyentuh tepi layar.
+
+Kotlin
+
+ViewCompat.setOnApplyWindowInsetsListener(myWebView) { _, windowInsets ->
+// By returning the original windowInsets object, we override the default
+// behavior that zeroes out system insets (like system bars or display
+// cutouts) when they don't directly overlap the WebView's screen bounds.
+windowInsets
+}
+UnderstandWindowInsets.kt
+
+Java
+
+ViewCompat.setOnApplyWindowInsetsListener(myWebView, (v, windowInsets) -> {
+// By returning the original windowInsets object, we override the default
+// behavior that zeroes out system insets (like system bars or display
+// cutouts) when they don't directly overlap the WebView's screen bounds.
+return windowInsets;
+});
+UnderstandWindowInsetsJava.java
+
+Perhatian: Menampilkan objek windowInsets asli akan mengganti pemeriksaan batas default WebView, tetapi dapat menyebabkan padding ganda jika UI native Anda juga menerapkan padding berdasarkan inset jendela. Untuk mengetahui cara menghindarinya, lihat
+Mengimplementasikan penanganan inset.
+
+Mengelola peristiwa pengubahan ukuran
+
+Karena visibilitas keyboard kini memicu pengubahan ukuran area pandang visual, kode web
+mungkin akan melihat peristiwa pengubahan ukuran yang lebih sering. Developer harus memastikan kode mereka tidak
+bereaksi terhadap peristiwa pengubahan ukuran ini dengan menghapus fokus elemen. Tindakan ini akan membuat loop
+kehilangan fokus dan penutupan keyboard yang mencegah input pengguna:
+
+Pengguna berfokus pada elemen input.
+
+Keyboard muncul, yang memicu peristiwa pengubahan ukuran.
+
+Kode situs menghapus fokus sebagai respons terhadap pengubahan ukuran.
+
+Keyboard disembunyikan karena fokus hilang.
+
+Untuk mengurangi perilaku ini, tinjau pemroses sisi web untuk memastikan bahwa perubahan area pandang tidak secara tidak sengaja memicu fungsi JavaScript blur() atau perilaku penghapusan fokus.
+
+Menerapkan penanganan inset
+
+Setelan default WebView berfungsi secara otomatis untuk sebagian besar aplikasi. Namun, jika
+aplikasi Anda menggunakan tata letak kustom (misalnya, jika Anda menambahkan padding sendiri untuk memperhitungkan
+status bar atau keyboard), Anda dapat menggunakan pendekatan berikut untuk meningkatkan cara
+konten web dan UI native bekerja sama. Jika UI native Anda menerapkan padding
+ke penampung berdasarkan WindowInsets, Anda harus mengelola inset ini
+dengan benar sebelum mencapai WebView untuk menghindari padding ganda.
+
+Padding ganda adalah situasi saat tata letak native dan konten web menerapkan
+dimensi inset yang sama, sehingga menghasilkan spasi yang berlebihan. Misalnya, bayangkan
+ponsel dengan status bar 40 px. Tampilan native dan WebView melihat
+inset 40 px. Keduanya menambahkan padding 40 piksel, sehingga pengguna melihat celah 80 piksel
+di bagian atas.
+
+Pendekatan Zeroing
+
+Untuk mencegah padding ganda, Anda harus memastikan bahwa setelah tampilan native menggunakan
+dimensi inset untuk padding, Anda mereset dimensi tersebut ke nol menggunakan
+Insets.NONE pada objek WindowInsets baru sebelum meneruskan objek yang diubah
+ke hierarki tampilan ke WebView.
+
+Saat menerapkan padding ke tampilan induk, Anda biasanya harus menggunakan pendekatan pengosongan dengan menetapkan Insets.NONE, bukan WindowInsetsCompat.CONSUMED.
+Menampilkan WindowInsetsCompat.CONSUMED mungkin berfungsi dalam situasi tertentu.
+Namun, hal ini dapat mengalami masalah jika pengendali aplikasi Anda mengubah inset atau menambahkan padding-nya sendiri. Pendekatan penolakan tidak memiliki batasan ini.
+
+Menghindari padding hantu dengan mengosongkan inset
+
+Jika Anda menggunakan inset saat aplikasi sebelumnya telah meneruskan inset yang tidak digunakan, atau jika inset berubah (seperti keyboard yang disembunyikan), penggunaan inset tersebut akan mencegah WebView menerima notifikasi update yang diperlukan. Hal ini dapat
+menyebabkan WebView mempertahankan padding hantu dari status sebelumnya (misalnya,
+mempertahankan padding keyboard setelah keyboard disembunyikan).
+
+Contoh berikut menunjukkan interaksi yang rusak antara aplikasi dan WebView:
+
+Status awal: Aplikasi awalnya meneruskan inset yang tidak digunakan (misalnya,
+displayCutout() atau systemBars()) ke WebView, yang secara internal menerapkan
+padding ke konten web.
+
+Perubahan status dan error: Jika aplikasi berubah status (misalnya, keyboard disembunyikan) dan aplikasi memilih untuk menangani inset yang dihasilkan dengan
+menampilkan WindowInsetsCompat.CONSUMED.
+
+Notifikasi diblokir: Menggunakan inset akan mencegah sistem Android
+mengirimkan notifikasi update yang diperlukan ke hierarki tampilan ke
+WebView.
+
+Padding hantu: Karena WebView tidak menerima update, WebView akan mempertahankan
+padding dari status sebelumnya, sehingga menyebabkan padding hantu (misalnya,
+mempertahankan padding keyboard setelah keyboard disembunyikan).
+
+Sebagai gantinya, gunakan WindowInsetsCompat.Builder untuk menetapkan jenis yang ditangani ke
+nol sebelum meneruskan objek ke tampilan turunan. Hal ini memberi tahu WebView bahwa
+inset tertentu tersebut telah diperhitungkan saat mengaktifkan
+notifikasi untuk melanjutkan ke hierarki tampilan.
+
+Kotlin
+
+ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, windowInsets ->
+// 1. Identify the inset types you want to handle natively
+val types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+
+// 2. Extract the dimensions and apply them as padding to the native container
+val insets = windowInsets.getInsets(types)
+view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+
+// 3. Return a new WindowInsets object with the handled types set to NONE (zeroed).
+// This informs the WebView that these areas are already padded, preventing
+// double-padding while still allowing the WebView to update its internal state.
+WindowInsetsCompat.Builder(windowInsets)
+.setInsets(types, Insets.NONE)
+.build()
+}
+UnderstandWindowInsets.kt
+
+Java
+
+ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, windowInsets) -> {
+// 1. Identify the inset types you want to handle natively
+int types = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+
+// 2. Extract the dimensions and apply them as padding to the native container
+Insets insets = windowInsets.getInsets(types);
+rootView.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+
+// 3. Return a new Insets object with the handled types set to NONE (zeroed).
+// This informs the WebView that these areas are already padded, preventing
+// double-padding while still allowing the WebView to update its internal
+// state.
+return new WindowInsetsCompat.Builder(windowInsets)
+.setInsets(types, Insets.NONE)
+.build();
+});
+UnderstandWindowInsetsJava.java
+
+Cara menonaktifkan setelan ini
+
+Untuk menonaktifkan perilaku modern ini dan kembali ke penanganan area pandang lama, lakukan
+hal berikut:
+
+Mengintersepsi inset: Gunakan setOnApplyWindowInsetsListener atau ganti
+onApplyWindowInsets di subclass WebView.
+
+Hapus inset: Menampilkan kumpulan inset yang digunakan (misalnya,
+WindowInsetsCompat.CONSUMED) dari awal. Tindakan ini mencegah notifikasi inset
+disebarkan ke WebView sepenuhnya, sehingga secara efektif
+menonaktifkan pengubahan ukuran area pandang modern dan memaksa WebView mempertahankan
+ukuran area pandang visual awalnya.
+
+Catatan: Jika memilih tidak ikut, Anda harus mengelola pengubahan ukuran tata letak secara manual. Jika tidak,
+fungsi JavaScript scrollIntoView() mungkin tidak berfungsi
+dengan benar, sehingga keyboard menutupi kolom input yang aktif.
+
+Kecuali dinyatakan lain, konten di halaman ini dilisensikan berdasarkan Lisensi Creative Commons Attribution 4.0, sedangkan contoh kode dilisensikan berdasarkan Lisensi Apache 2.0. Untuk mengetahui informasi selengkapnya, lihat Kebijakan Situs Google Developers. Java adalah merek dagang terdaftar dari Oracle dan/atau afiliasinya.
+
+Terakhir diperbarui pada 2026-12-17 UTC.
+
+X
+
+Ikuti @AndroidDev tentang X
+
+YouTube
+
+Lihat Developer Android di YouTube
+
+LinkedIn
+
+Terhubung dengan komunitas Developer Android di LinkedIn
+
+Selengkapnya tentang Android
+
+Android
+
+Android untuk Perusahaan
+
+Keamanan
+
+Source
+
+Berita
+
+Blog
+
+Podcast
+
+Temukan
+
+Game
+
+Machine Learning
+
+Kesehatan & Kebugaran
+
+Kamera & Media
+
+Privasi
+
+5G
+
+Perangkat Android
+
+Layar besar
+
+Wear OS
+
+Perangkat ChromeOS
+
+Android untuk mobil
+
+Android TV
+
+Rilis
+
+Android 17
+
+Android 16
+
+Android 15
+
+Android 14
+
+Android 13
+
+Android 12
+
+Android 11
+
+Dokumentasi dan Hasil Download
+
+Panduan Android Studio
+
+Panduan developer
+
+Referensi API
+
+Download Studio
+
+Android NDK
+
+Dukungan
+
+Laporkan bug platform
+
+Laporkan bug dokumentasi
+
+Google Play support
+
+Bergabung dengan studi riset
+
+Android
+
+Chrome
+
+Firebase
+
+Google Cloud Platform
+
+Semua produk
+
+Privasi
+
+Lisensi
+
+Pedoman brand
+
+Manage cookies
+
+Dapatkan berita dan tips melalui email
+
+Berlangganan
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

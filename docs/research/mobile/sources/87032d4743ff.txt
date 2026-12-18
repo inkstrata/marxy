@@ -1,0 +1,1094 @@
+View in English
+
+Apple Developer
+
+Get Started
+
+Explore Get Started
+
+Overview
+
+Learn
+
+Apple Developer Program
+
+Stay Updated
+
+Latest News
+
+Hello Developer
+
+Platforms
+
+Explore Platforms
+
+Apple Platforms
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Featured
+
+Design
+
+Distribution
+
+Games
+
+Accessories
+
+Web
+
+Home
+
+CarPlay
+
+Technologies
+
+Explore Technologies
+
+Overview
+
+Xcode
+
+Swift
+
+SwiftUI
+
+Featured
+
+Accessibility
+
+AI & Machine Learning
+
+App Intents
+
+Apple Intelligence
+
+Games
+
+Security
+
+Xcode Cloud
+
+Community
+
+Explore Community
+
+Overview
+
+Meet with Apple events
+
+Community events
+
+Developer Forums
+
+Open Source
+
+Featured
+
+WWDC
+
+Swift Student Challenge
+
+Developer Stories
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Centers
+
+Documentation
+
+Explore Documentation
+
+Documentation Library
+
+Technology Overviews
+
+Sample Code
+
+Human Interface Guidelines
+
+Videos
+
+Release Notes
+
+Featured Updates
+
+iOS
+
+iPadOS
+
+macOS
+
+watchOS
+
+visionOS
+
+tvOS
+
+Xcode
+
+Downloads
+
+Explore Downloads
+
+All Downloads
+
+Operating Systems
+
+Applications
+
+Design Resources
+
+Featured
+
+Xcode
+
+TestFlight
+
+Fonts
+
+SF Symbols
+
+Icon Composer
+
+Support
+
+Explore Support
+
+Overview
+
+Help Guides
+
+Developer Forums
+
+Feedback Assistant
+
+Contact Us
+
+Featured
+
+Account Help
+
+App Review Guidelines
+
+App Review Help
+
+App Store Connect Help
+
+Upcoming Requirements
+
+Agreements and Guidelines
+
+System Status
+
+Quick Links
+
+Events
+
+News
+
+Forums
+
+Sample Code
+
+Videos
+
+Search
+
+Search Reset
+
+Release notes
+
+Release notes
+
+Developer account overview
+
+Basics
+
+Account landing page
+
+Basics
+
+Developer profile
+
+Basics
+
+Programs overview
+
+Membership
+
+Program enrollment
+
+Membership
+
+Enrolling in the app
+
+Membership
+
+Identity verification
+
+Membership
+
+D-U-N-S
+
+Membership
+
+Fee waivers
+
+Membership
+
+Renewal
+
+Membership
+
+Updating your account information
+
+Membership
+
+Sign in to your developer account
+
+Access
+
+Invite team members
+
+Access
+
+Automatic Signing Controls
+
+Access
+
+Roles and access
+
+Access
+
+Change team member roles
+
+Access
+
+Delete team members
+
+Access
+
+Leave a team
+
+Access
+
+Transfer the Account Holder role
+
+Access
+
+Resolving access issues
+
+Access
+
+Certificates overview
+
+Certificates
+
+Cloud-managed certificates
+
+Certificates
+
+Developer ID certificates
+
+Certificates
+
+Replacing Developer ID certificates issued from the previous Sub-CA
+
+Certificates
+
+Create enterprise distribution certificates
+
+Certificates
+
+Create app license delivery certificates
+
+Certificates
+
+Create WatchKit services certificates
+
+Certificates
+
+Create VoIP services certificates
+
+Certificates
+
+Create a certificate signing request
+
+Certificates
+
+Revoke a certificate
+
+Certificates
+
+MDM Vendor CSR Signing Certificate
+
+Certificates
+
+WWDR intermediate certificates
+
+Certificates
+
+Create a private key to access a service
+
+Keys
+
+Get a key identifier
+
+Keys
+
+Revoke, edit, and download keys
+
+Keys
+
+Enterprise Program API
+
+Keys
+
+Register an App ID
+
+Identifiers
+
+Register an App ID for App Clips
+
+Identifiers
+
+Register a Services ID
+
+Identifiers
+
+Enable app services
+
+Identifiers
+
+Enable app capabilities
+
+Identifiers
+
+Delete an App ID
+
+Identifiers
+
+Register an app group
+
+Identifiers
+
+Create an iCloud container
+
+Identifiers
+
+Capabilities overview
+
+Capabilities
+
+Capability requests
+
+Capabilities
+
+Configure Apple Pay
+
+Capabilities
+
+Configure Apple Pay on the web
+
+Capabilities
+
+Create a DeviceCheck private key
+
+Capabilities
+
+Create a ClassKit Catalog key
+
+Capabilities
+
+Create a Maps identifier and private key
+
+Capabilities
+
+Create a media identifier and private key
+
+Capabilities
+
+Communicate with APNs using authentication tokens
+
+Capabilities
+
+Communicate with APNs using a TLS certificate
+
+Capabilities
+
+Send push notifications from your web server
+
+Capabilities
+
+About Sign in with Apple
+
+Capabilities
+
+Enabling server-to-server notifications
+
+Capabilities
+
+Group apps for Sign in with Apple
+
+Capabilities
+
+Create a Sign in with Apple private key
+
+Capabilities
+
+Configure Sign in with Apple for the web
+
+Capabilities
+
+Configure private email relay service
+
+Capabilities
+
+Create Wallet identifiers and certificates
+
+Capabilities
+
+Create a Mac version of an iPad app
+
+Capabilities
+
+Create a services identifier and private key for WeatherKit
+
+Capabilities
+
+Create order type identifiers and certificates
+
+Capabilities
+
+ShazamKit
+
+Services
+
+MusicKit
+
+Services
+
+WeatherKit
+
+Services
+
+Account and organizational data sharing
+
+Service Configurations
+
+Apple Music Feed
+
+Service Configurations
+
+Configure the Apps and Books for Organizations API
+
+Service Configurations
+
+Creator Studio Document Exporting
+
+Service Configurations
+
+Maps tokens
+
+Service Configurations
+
+Devices overview
+
+Devices
+
+Register a single device
+
+Devices
+
+Register multiple devices
+
+Devices
+
+Disable or enable a device
+
+Devices
+
+Removing devices for membership expiration
+
+Devices
+
+Provisioning profile updates
+
+Provisioning Profiles
+
+Create a development provisioning profile
+
+Provisioning Profiles
+
+Create an ad hoc provisioning profile (iOS, tvOS, watchOS)
+
+Provisioning Profiles
+
+Create an App Store Connect provisioning profile
+
+Provisioning Profiles
+
+Create a DriverKit development provisioning profile
+
+Provisioning Profiles
+
+Edit, download, or delete provisioning profiles
+
+Provisioning Profiles
+
+Revoking privileges
+
+Reference
+
+Supported capabilities (iOS)
+
+Reference
+
+Supported capabilities (macOS)
+
+Reference
+
+Supported capabilities (tvOS)
+
+Reference
+
+Supported capabilities (visionOS)
+
+Reference
+
+Supported capabilities (watchOS)
+
+Reference
+
+Provisioning with capabilities
+
+Reference
+
+Capability and entitlement updates
+
+Reference
+
+Device registration updates
+
+Reference
+
+No results
+
+If you have any questions about membership, your account, or App Store Connect, please review developer support.
+
+Account Help
+
+Account
+/
+
+Basics
+/
+
+Developer account overview
+
+Filter ⌘K
+
+Release notes
+
+Basics
+
+Developer account overview
+
+Account landing page
+
+Developer profile
+
+Membership
+
+Programs overview
+
+Program enrollment
+
+Enrolling in the app
+
+Identity verification
+
+D-U-N-S
+
+Fee waivers
+
+Renewal
+
+Updating your account information
+
+Access
+
+Sign in to your developer account
+
+Invite team members
+
+Automatic Signing Controls
+
+Roles and access
+
+Change team member roles
+
+Delete team members
+
+Leave a team
+
+Transfer the Account Holder role
+
+Resolving access issues
+
+Certificates
+
+Certificates overview
+
+Cloud-managed certificates
+
+Developer ID certificates
+
+Replacing Developer ID certificates issued from the previous Sub-CA
+
+Create enterprise distribution certificates
+
+Create app license delivery certificates
+
+Create WatchKit services certificates
+
+Create VoIP services certificates
+
+Create a certificate signing request
+
+Revoke a certificate
+
+MDM Vendor CSR Signing Certificate
+
+WWDR intermediate certificates
+
+Keys
+
+Create a private key to access a service
+
+Get a key identifier
+
+Revoke, edit, and download keys
+
+Enterprise Program API
+
+Identifiers
+
+Register an App ID
+
+Register an App ID for App Clips
+
+Register a Services ID
+
+Enable app services
+
+Enable app capabilities
+
+Delete an App ID
+
+Register an app group
+
+Create an iCloud container
+
+Capabilities
+
+Capabilities overview
+
+Capability requests
+
+Configure Apple Pay
+
+Configure Apple Pay on the web
+
+Create a DeviceCheck private key
+
+Create a ClassKit Catalog key
+
+Create a Maps identifier and private key
+
+Create a media identifier and private key
+
+Communicate with APNs using authentication tokens
+
+Communicate with APNs using a TLS certificate
+
+Send push notifications from your web server
+
+About Sign in with Apple
+
+Enabling server-to-server notifications
+
+Group apps for Sign in with Apple
+
+Create a Sign in with Apple private key
+
+Configure Sign in with Apple for the web
+
+Configure private email relay service
+
+Create Wallet identifiers and certificates
+
+Create a Mac version of an iPad app
+
+Create a services identifier and private key for WeatherKit
+
+Create order type identifiers and certificates
+
+Services
+
+ShazamKit
+
+MusicKit
+
+WeatherKit
+
+Service Configurations
+
+Account and organizational data sharing
+
+Apple Music Feed
+
+Configure the Apps and Books for Organizations API
+
+Creator Studio Document Exporting
+
+Maps tokens
+
+Devices
+
+Devices overview
+
+Register a single device
+
+Register multiple devices
+
+Disable or enable a device
+
+Removing devices for membership expiration
+
+Provisioning Profiles
+
+Provisioning profile updates
+
+Create a development provisioning profile
+
+Create an ad hoc provisioning profile (iOS, tvOS, watchOS)
+
+Create an App Store Connect provisioning profile
+
+Create a DriverKit development provisioning profile
+
+Edit, download, or delete provisioning profiles
+
+Reference
+
+Revoking privileges
+
+Supported capabilities (iOS)
+
+Supported capabilities (macOS)
+
+Supported capabilities (tvOS)
+
+Supported capabilities (visionOS)
+
+Supported capabilities (watchOS)
+
+Provisioning with capabilities
+
+Capability and entitlement updates
+
+Device registration updates
+
+Filter ⌘K
+
+Basics
+
+Developer account overview
+
+You don’t need an account in order to access the majority of the Apple Developer website — including a comprehensive set of documentation, sample code, videos, and more. To access additional resources, such as beta versions of Xcode and operating systems, all you need to do is register for free with your Apple Account. To build more advanced app capabilities and distribute apps, you’ll need to be an Apple Developer Program member or Apple Developer Enterprise Program member.
+
+Register as an Apple developer
+
+If you sign in to your Apple Account on the Apple Developer website or in the Apple Developer app, you’ll be prompted to register with Apple Developer and accept the Apple Developer Agreement. Once you’ve agreed, you’ll be able to:
+
+Download beta versions of Xcode and operating systems.
+
+Create a profile to get personalized content based on your interests.
+
+Sign up for emails about developer news, activities, and more.
+
+Post on the Apple Developer Forums.
+
+Report bugs and provide feedback.
+
+Join a team enrolled in a developer program.
+
+Enable a personal team in Xcode
+
+To install and test your apps on a personal device, you’ll need to sign in to your Apple Account in Xcode. If your account is not associated with a developer program membership, Xcode will indicate it’s a Personal Team. Your account’s App IDs, devices, certificates, and provisioning profiles are managed directly in Xcode, and you’ll be required to reprovision your apps to a device periodically.
+
+You can register up to 10 App IDs, which expire after 7 days.
+
+You can register up to 3 devices, which expire after 7 days.
+
+You can install up to 3 apps per device. Provisioning profiles that enable apps to be installed on a device will expire 7 days from issuance. You’ll need to rebuild and reinstall your app to your device after expiration.
+
+Become a developer program member
+
+Enroll in the Apple Developer Program
+
+To build and test more advanced capabilities and services, join the Apple Developer Program using your Apple Account. Once you’re enrolled, you’ll be able to access additional resources, like Certificates, Identifiers & Profiles and App Store Connect — a suite of tools that allows you to submit and manage your apps for beta testing and distribution, view analytics, and more. You can enroll as an individual or enroll your organization.
+
+Enroll your organization in the Apple Developer Enterprise Program
+
+Organizations that require private distribution directly to employees through a secure internal system or a Mobile Device Management solution may be eligible to enroll in the Apple Developer Enterprise Program.
+
+Join a team
+
+Organizations enrolled in a developer program can invite additional registered Apple developers to join their team and give them access to development and distribution resources for the team. The invitation is sent by email, and if the recipient isn’t registered, they’ll be asked to register during the acceptance process.
+
+If you’ve been added to a team, the roles you’ve been assigned determine which of team’s resources you can access, such as certificates, provisioning profiles, and app details. You can be part of multiple teams (for example if you’re a contractor for multiple companies) using the same Apple Account and leave a team any time.
+
+Feature
+Registered for free
+Apple Developer Program member
+Apple Developer Enterprise Program member
+
+Beta Xcode and OS releases
+
+On-device testing using Xcode
+
+Apple Developer Forums
+
+Feedback Assistant
+
+Meet with Apple activities
+
+Code-level support
+
+Certificates, Identifiers & Profiles
+
+Mac software notarization
+
+App Store Connect
+
+TestFlight
+
+Xcode Cloud
+
+Related
+Signing in to your account
+Membership Programs Overview
+
+Submit your
+feedback
+
+Ask questions on the forums
+
+Contact Apple Developer Support
+
+Developer Footer
+
+Help
+
+Account
+
+Basics
+
+Developer account overview
+
+Platforms
+
+Open Menu
+Close Menu
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Tools
+
+Open Menu
+Close Menu
+
+Swift
+
+SwiftUI
+
+Swift Playground
+
+TestFlight
+
+Xcode
+
+Xcode Cloud
+
+Icon Composer
+
+SF Symbols
+
+Technologies
+
+Open Menu
+Close Menu
+
+Accessibility
+
+Accessories
+
+AI & Machine Learning
+
+Apple In-App Purchase
+
+Apple Intelligence
+
+Audio & Video
+
+Augmented Reality
+
+Business
+
+Design
+
+Distribution
+
+Education
+
+Games
+
+Health & Fitness
+
+Localization
+
+Maps & Location
+
+Security
+
+Safari & Web
+
+Resources
+
+Open Menu
+Close Menu
+
+Documentation
+
+Downloads
+
+Sample Code
+
+Videos
+
+Documentation Archive
+
+Support
+
+Open Menu
+Close Menu
+
+Help Guides & Articles
+
+Contact Us
+
+Forums
+
+Feedback & Bug Reporting
+
+System Status
+
+Account
+
+Open Menu
+Close Menu
+
+Apple Developer
+
+App Store Connect
+
+Certificates, IDs, & Profiles
+
+Feedback Assistant
+
+Programs
+
+Open Menu
+Close Menu
+
+Apple Developer Program
+
+Apple Developer Enterprise Program
+
+App Store Small Business Program
+
+MFi Program
+
+Mini Apps Partner Program
+
+News Partner Program
+
+Video Partner Program
+
+Security Bounty Program
+
+Security Research Device Program
+
+Events
+
+Open Menu
+Close Menu
+
+Meet with Apple
+
+Apple Developer Centers
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Academies
+
+WWDC
+
+Read the latest news.
+
+Get the Apple Developer app.
+Follow us on bilibili, LinkedIn, WeChat, and YouTube.
+
+Light
+
+Dark
+
+Auto
+
+Copyright © 2026 Apple Inc. All rights reserved.
+
+Terms of Use
+Privacy Policy
+Agreements and Guidelines

@@ -1,0 +1,105 @@
+{
+ "chapter": "07-distribution.md",
+ "pass": 3,
+ "stamped": "2026-12-18",
+ "findings": {
+  "DST-01": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "bec3bd925055"
+  },
+  "DST-02": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "67aa628401db"
+  },
+  "DST-03": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "1028327d9cba"
+  },
+  "DST-04": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "c0854c2d4496"
+  },
+  "DST-05": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "3a3c440bc374"
+  },
+  "DST-06": {
+   "tags": [
+    "confirmed",
+    "absence"
+   ],
+   "hash": "ab07e0ee77d8"
+  },
+  "DST-07": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "a395a5016188"
+  },
+  "DST-08": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "8170bb6276ee"
+  },
+  "DST-09": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "99e8e0cad979"
+  },
+  "DST-10": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "bc56f4b20518"
+  },
+  "DST-11": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "0c4bb0f54aac"
+  },
+  "DST-12": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "433052373810"
+  },
+  "DST-13": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "fcd80dc94170"
+  },
+  "DST-14": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "053defe37d56"
+  },
+  "DST-15": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "4a3221ed7ac1"
+  },
+  "DST-16": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "ff14efdb07a3"
+  }
+ }
+}

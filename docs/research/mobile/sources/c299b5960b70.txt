@@ -1,0 +1,163 @@
+<!--
+{
+  "availability" : [
+    "iOS: 8.0.0 -",
+    "iPadOS: 8.0.0 -",
+    "macCatalyst: 13.1.0 -",
+    "visionOS: 1.0.0 -"
+  ],
+  "documentType" : "symbol",
+  "framework" : "UIKit",
+  "identifier" : "/documentation/UIKit/UIDocumentPickerViewController",
+  "metadataVersion" : "0.1.0",
+  "role" : "Class",
+  "symbol" : {
+    "kind" : "Class",
+    "modules" : [
+      "UIKit"
+    ],
+    "preciseIdentifier" : "c:objc(cs)UIDocumentPickerViewController"
+  },
+  "title" : "UIDocumentPickerViewController"
+}
+-->
+
+# UIDocumentPickerViewController
+
+A view controller that provides access to documents or destinations outside your app’s sandbox.
+
+```
+@MainActor class UIDocumentPickerViewController
+```
+
+## Overview
+
+Use a document picker view controller to select a document to open or export, and optionally copy. Don’t copy the document if you can avoid it. The document picker operates in two modes:
+
+- Open a document. The user selects a document. The document picker provides access to the document, and the user can edit the document in place. Optionally, you can specify that the document picker makes a copy of the document, leaving the original unchanged.
+- Export a local document. The user selects a destination. The document picker moves the document, and the user can access it and edit it in place. Optionally, you can specify that the document picker makes a copy of the document, leaving the original unchanged.
+
+### Work with external documents
+
+Both the open and export operations grant access to documents outside your app’s sandbox. This access gives users an unprecedented amount of flexibility when working with their documents. However, it also adds a layer of complexity to your file handling. External documents have the following additional requirements:
+
+- The open and move operations provide security-scoped URLs for all external documents. Call the <doc://com.apple.documentation/documentation/Foundation/NSURL/startAccessingSecurityScopedResource()> method to access or bookmark these documents, and the <doc://com.apple.documentation/documentation/Foundation/NSURL/stopAccessingSecurityScopedResource()> method to release them. If you’re using a `UIDocument` subclass to manage your document, it automatically manages the security-scoped URL for you.
+- Always use file coordinators (see <doc://com.apple.documentation/documentation/Foundation/NSFileCoordinator>) to read and write to external documents.
+- Always use a file presenter (see <doc://com.apple.documentation/documentation/Foundation/NSFilePresenter>) when displaying the contents of an external document.
+- Don’t save URLs that the open and move operations provide. You can, however, save a bookmark to these URLs after calling <doc://com.apple.documentation/documentation/Foundation/NSURL/startAccessingSecurityScopedResource()> to ensure you have access. Call the <doc://com.apple.documentation/documentation/Foundation/NSURL/bookmarkData(options:includingResourceValuesForKeys:relativeTo:)> method and pass in the <doc://com.apple.documentation/documentation/Foundation/NSURL/BookmarkCreationOptions/withSecurityScope> option, creating a bookmark that contains a security-scoped URL.
+
+For more information about working with external documents, see [Providing access to directories](/documentation/UIKit/providing-access-to-directories) and [Adding a document browser to your app](/documentation/UIKit/adding-a-document-browser-to-your-app).
+
+## Topics
+
+### Creating a document picker
+
+[`init?(coder: NSCoder)`](/documentation/UIKit/UIDocumentPickerViewController/init(coder:))
+
+Returns an initialized object from data in a specified unarchiver.
+
+[`convenience init(forExporting: [URL])`](/documentation/UIKit/UIDocumentPickerViewController/init(forExporting:))
+
+Creates and returns a document picker that can export the types of documents you specify.
+
+[`init(forExporting: [URL], asCopy: Bool)`](/documentation/UIKit/UIDocumentPickerViewController/init(forExporting:asCopy:))
+
+Creates and returns a document picker that can export or copy the types of documents you specify.
+
+[`convenience init(forOpeningContentTypes: [UTType])`](/documentation/UIKit/UIDocumentPickerViewController/init(forOpeningContentTypes:))
+
+Creates and returns a document picker that can open the types of documents you specify.
+
+[`init(forOpeningContentTypes: [UTType], asCopy: Bool)`](/documentation/UIKit/UIDocumentPickerViewController/init(forOpeningContentTypes:asCopy:))
+
+Creates and returns a document picker that can open or copy the types of documents you specify.
+
+### Getting the user-selected document
+
+[`var delegate: (any UIDocumentPickerDelegate)?`](/documentation/UIKit/UIDocumentPickerViewController/delegate)
+
+An object that acts as the delegate of the view controller.
+
+[`protocol UIDocumentPickerDelegate`](/documentation/UIKit/UIDocumentPickerDelegate)
+
+A set of methods for tracking when the user selects a document or destination, or cancels the operation.
+
+[`var allowsMultipleSelection: Bool`](/documentation/UIKit/UIDocumentPickerViewController/allowsMultipleSelection)
+
+A Boolean value that determines whether the user can select more than one document at a time.
+
+[`var directoryURL: URL?`](/documentation/UIKit/UIDocumentPickerViewController/directoryURL)
+
+The initial directory that the document picker displays.
+
+### Configuring a document picker
+
+[`var shouldShowFileExtensions: Bool`](/documentation/UIKit/UIDocumentPickerViewController/shouldShowFileExtensions)
+
+A Boolean value that determines whether the browser always shows file extensions.
+
+### Deprecated
+
+[Deprecated symbols](/documentation/UIKit/uidocumentpickerviewcontroller-deprecated-symbols)
+
+Review symbols that are no longer in active development, and their recommended replacements.
+
+### Initializers
+
+[`convenience init(forExportingURLs: [URL])`](/documentation/UIKit/UIDocumentPickerViewController/init(forExportingURLs:))
+
+[`init(forExportingURLs: [URL], asCopy: Bool)`](/documentation/UIKit/UIDocumentPickerViewController/init(forExportingURLs:asCopy:))
+
+## Relationships
+
+### Conforms To
+
+[`SendableMetatype`](/documentation/Swift/SendableMetatype)
+
+[`UITraitEnvironment`](/documentation/UIKit/UITraitEnvironment)
+
+[`UIActivityItemsConfigurationProviding`](/documentation/UIKit/UIActivityItemsConfigurationProviding)
+
+[`CustomDebugStringConvertible`](/documentation/Swift/CustomDebugStringConvertible)
+
+[`Hashable`](/documentation/Swift/Hashable)
+
+[`Equatable`](/documentation/Swift/Equatable)
+
+[`NSExtensionRequestHandling`](/documentation/Foundation/NSExtensionRequestHandling)
+
+[`UIResponderStandardEditActions`](/documentation/UIKit/UIResponderStandardEditActions)
+
+[`UIUserActivityRestoring`](/documentation/UIKit/UIUserActivityRestoring)
+
+[`UIAppearanceContainer`](/documentation/UIKit/UIAppearanceContainer)
+
+[`NSObjectProtocol`](/documentation/ObjectiveC/NSObjectProtocol)
+
+[`UIContentContainer`](/documentation/UIKit/UIContentContainer)
+
+[`CVarArg`](/documentation/Swift/CVarArg)
+
+[`NSTouchBarProvider`](/documentation/AppKit/NSTouchBarProvider)
+
+[`Sendable`](/documentation/Swift/Sendable)
+
+[`UIPasteConfigurationSupporting`](/documentation/UIKit/UIPasteConfigurationSupporting)
+
+[`UIFocusEnvironment`](/documentation/UIKit/UIFocusEnvironment)
+
+[`UITraitChangeObservable-67e94`](/documentation/UIKit/UITraitChangeObservable-67e94)
+
+[`CustomStringConvertible`](/documentation/Swift/CustomStringConvertible)
+
+[`UIStateRestoring`](/documentation/UIKit/UIStateRestoring)
+
+[`NSCoding`](/documentation/Foundation/NSCoding)
+
+### Inherits From
+
+[`UIViewController`](/documentation/UIKit/UIViewController)
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

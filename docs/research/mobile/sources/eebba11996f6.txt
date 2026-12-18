@@ -1,0 +1,234 @@
+Open Side Menu
+
+Skip to content
+
+Tech CommunityCommunity Hubs
+
+Products
+
+Topics
+
+Blogs
+
+Events
+
+Skills Hub
+
+Community
+
+RegisterSign In
+
+Microsoft Community Hub
+
+CommunitiesProducts
+
+OneDrive
+
+OneDrive
+
+Forum Discussion
+
+depth42
+
+Copper Contributor
+
+Jul 29, 2025
+
+iOS File Provider: Never getting file updates
+
+In my iOS app, I am using UIDocumentPickerViewController to pick a file from a OnDrive file provider. I am using startAccessingSecurityScopedResource on the url I receive and register an NSFilePresenter for this url to get change notifications. When I read the contents of the file, I am using file coordination. Reading the initial content is working fine. When now however the file is changed on some other machine, I expect a change notification from the file presenter and I should be able to read the fresh data from the updated file. This is however not working. I am only getting fresh data, when I terminate my app and re-pick the file with the UIDocumentPickerViewController.
+
+Is this a fundamental limitation of the OneDrive file provider under iOS or is there some secret on how to get fresh data while the app is running?
+
+files
+
+mobile
+
+Sync
+
+Like
+
+0
+
+Reply
+
+2 Replies
+
+Replies sorted by Newest
+
+MrCharlesJenkins
+
+MCT
+
+Jul 30, 2025
+
+While your implementation using UIDocumentPickerViewController, startAccessingSecurityScopedResource, and NSFilePresenter is technically correct, third-party file providers like OneDrive often do not fully support live updates or change notifications through NSFilePresenter. As a result, updates made on other devices do not automatically trigger refreshes in your app while it's running. The only reliable way to get the latest file version is to re-open the file through the picker, effectively reloading it. This seems to be a known limitation rather than a bug in your implementation.
+
+------------------------------------
+Don't forget to mark as solution if my answer suits you
+
+Like
+
+Reply
+
+depth42
+
+Copper Contributor
+
+to MrCharlesJenkins
+
+Aug 12, 2025
+
+Thanks. Do you know if this limitation is documented somewhere? I searched for it and could not find anything.
+
+Like
+
+0
+
+Reply
+
+Sign in to reply
+
+Share this page
+
+LinkedIn
+
+Facebook
+
+X
+
+Reddit
+
+Bluesky
+
+RSS
+
+Email
+
+What's new
+
+Surface Laptop Ultra
+
+Surface Pro
+
+Surface Laptop
+
+Surface RTX Spark Dev Box
+
+Explore Copilot
+
+Explore Microsoft products
+
+Windows 11 apps
+
+Microsoft Store
+
+Account profile
+
+Download Center
+
+Microsoft Store support
+
+Returns
+
+Order tracking
+
+Certified Refurbished
+
+Flexible Payments
+
+Education
+
+Microsoft in education
+
+Devices for education
+
+Microsoft Teams for Education
+
+Microsoft 365 Education
+
+How to buy for your school
+
+Educator training and development
+
+Deals for students and parents
+
+AI for education
+
+Business
+
+Microsoft AI
+
+Microsoft Security
+
+Dynamics 365
+
+Microsoft 365
+
+Microsoft Power Platform
+
+Microsoft Teams
+
+Microsoft Copilot
+
+Small Business
+
+Developer & IT
+
+Azure
+
+Microsoft Developer
+
+Microsoft Learn
+
+Support for AI marketplace apps
+
+Microsoft Tech Community
+
+Microsoft Marketplace
+
+Software companies
+
+Visual Studio
+
+Company
+
+Careers
+
+About Microsoft
+
+Company news
+
+Privacy at Microsoft
+
+Investors
+
+Diversity and inclusion
+
+Accessibility
+
+Sustainability
+
+Your Privacy ChoicesConsumer Health Privacy
+
+Sitemap
+
+Contact Microsoft
+
+Privacy
+
+Manage cookies
+
+Terms of use
+
+Trademarks
+
+Safety & eco
+
+Recycling
+
+About our ads
+
+© Microsoft
+
+Share this page Share on LinkedIn Share on Facebook Share on X Share on Reddit Share on Bluesky Subscribe via RSS Share via email

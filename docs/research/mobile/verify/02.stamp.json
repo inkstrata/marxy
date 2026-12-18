@@ -1,0 +1,97 @@
+{
+ "chapter": "02-ios-files.md",
+ "pass": 3,
+ "stamped": "2026-12-18",
+ "findings": {
+  "IOF-01": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "dab9f969af90"
+  },
+  "IOF-02": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "5e915c72ef88"
+  },
+  "IOF-03": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "4daeb35e459f"
+  },
+  "IOF-04": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "5d0ea1494f5e"
+  },
+  "IOF-05": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "52af33e7a597"
+  },
+  "IOF-06": {
+   "tags": [
+    "confirmed",
+    "absence"
+   ],
+   "hash": "531f3dede229"
+  },
+  "IOF-07": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "704e137c5b7a"
+  },
+  "IOF-08": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "04f9ebc90f58"
+  },
+  "IOF-09": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "c777efe7a773"
+  },
+  "IOF-10": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "595be3a2b54f"
+  },
+  "IOF-11": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "6b1bc5a01ff0"
+  },
+  "IOF-12": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "d63ee9df04ea"
+  },
+  "IOF-13": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "36d5464bf9f3"
+  },
+  "IOF-14": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "d1b40b27e43c"
+  }
+ }
+}

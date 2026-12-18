@@ -1,0 +1,673 @@
+Docs.rs
+
+tauri-plugin-android-fs-28.0.0
+
+Platform
+
+aarch64-apple-darwin
+
+i686-pc-windows-msvc
+
+x86_64-pc-windows-msvc
+
+x86_64-unknown-linux-gnu
+
+Feature flags
+
+docs.rs
+
+About docs.rs
+
+Badges
+
+Builds
+
+Metadata
+
+Shorthand URLs
+
+Download
+
+Rustdoc JSON
+
+Build queue
+
+Privacy policy
+
+Rust
+
+Rust website
+
+The Book
+
+Standard Library API Reference
+
+Rust by Example
+
+The Cargo Guide
+
+Clippy Documentation
+
+tauri-plugin-android-fs 28.0.0
+
+Android file system API for Tauri.
+
+Crate
+
+Source
+
+Builds
+
+Feature flags
+
+Documentation
+
+Hide files
+
+android
+
+api
+
+permissions
+
+src
+
+.cargo_vcs_info.json
+
+.gitignore
+
+build.rs
+
+Cargo.lock
+
+Cargo.toml
+
+Cargo.toml.orig
+
+LICENSE-APACHE.txt
+
+LICENSE-MIT.txt
+
+README.md
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+270
+271
+272
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+
+Note: **I’m using a translation tool, so there may be some inappropriate expressions.**
+
+# Overview
+
+The Android file system is strict and complex. This plugin was created to provide practical file operations. By default (default-feature), this does not use any options that require additional permissions or review, so you can submit your app for Google Play review with peace of mind.
+
+# Setup
+Register this plugin in your Tauri project:
+
+`src-tauri/src/lib.rs`
+
+```rust
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+tauri::Builder::default()
+.plugin(tauri_plugin_android_fs::init()) // This
+.run(tauri::generate_context!())
+.expect("error while running tauri application");
+}
+```
+
+# Usage
+This section explains how to use this plugin on the Rust side. If you need JavaScript bindings on the frontend, please see [this page](https://www.npmjs.com/package/tauri-plugin-android-fs-api?activeTab=readme).
+
+### 1. Dialog
+
+Opens the file/folder picker to read and write user-selected entries.
+
+```rust
+use tauri_plugin_android_fs::{AndroidFsExt, ImageFormat, Result, Size};
+
+async fn file_picker_example(&app: tauri::AppHandle<impl tauri::Runtime>) -> Result<()> {
+let api = app.android_fs_async();
+
+// Pick files to read and write
+let selected_files = api
+.file_picker()
+.pick_files(
+None, // Initial location
+&["*/*"], // Target MIME types
+false, // If true, only files on local device
+)
+.await?;
+
+if selected_files.is_empty() {
+// Handle cancel
+}
+else {
+for uri in selected_files {
+// Converts a URI into a path usable by Tauri's official FS plugin.
+//
+// This is FilePath::Url(..)
+// Not FilePath::Path(..)
+let file_path: tauri_plugin_fs::FilePath = uri.clone().into();
+
+let file_type = api.get_mime_type(&uri).await?;
+let file_name = api.get_name(&uri).await?;
+let file_thumbnail = api.get_thumbnail(
+&uri,
+Size { width: 200, height: 200},
+ImageFormat::Jpeg
+).await?;
+
+{
+// Handle readonly file.
+let file: std::fs::File = api.open_file_readable(&uri).await?;
+}
+}
+}
+Ok(())
+}
+```
+
+```rust
+use tauri_plugin_android_fs::{AndroidFsExt, PublicImageDir, Result};
+
+async fn file_saver_example(app: &tauri::AppHandle<impl tauri::Runtime>) -> Result<()> {
+let api = app.android_fs_async();
+
+// Directory on file picker launch
+//
+// ~/Pictures/MyApp/2025-10-22/
+let initial_location = api
+.public_storage()
+.resolve_initial_location(
+None, // Storage volume (e.g. internal storage, SD card). If none, primary one
+PublicImageDir::Pictures, // Base directory
+"MyApp/2025-10-22", // Relative path
+true // Create direcotries if missing
+).await?;
+
+// Pick/create file to save contents
+let selected_file = api
+.file_picker()
+.save_file(
+Some(&initial_location), // Initial location
+"my-image.jpg", // Initial file name
+Some("image/jpeg"), // MIME type
+false, // If true, only files on local device
+)
+.await?;
+
+if let Some(uri) = selected_file {
+
+// Handle writeonly file.
+//
+// NOTE:
+// This truncate existing contents
+let file: std::fs::File = api.open_file_writable(&uri).await?;
+}
+else {
+// Handle cancel
+}
+
+Ok(())
+}
+```
+
+```rust
+use tauri_plugin_android_fs::{AndroidFsExt, Entry, Result};
+
+async fn dir_picker_example(app: &tauri::AppHandle<impl tauri::Runtime>) -> Result<()> {
+let api = app.android_fs_async();
+
+// Pick directory to read and write
+let selected = api
+.file_picker()
+.pick_dir(
+None, // Initial location
+false, // If true, only directory on local device
+)
+.await?;
+
+if let Some(dir_uri) = selected {
+// Persist access permission across app/device restarts.
+api.file_picker().persist_uri_permission(&dir_uri).await?;
+
+// Read the directory
+for entry in api.read_dir(&dir_uri).await? {
+match entry {
+Entry::File { uri, name, .. } => {
+// Handle a file
+},
+Entry::Dir { uri, name, .. } => {
+// Handle a directory
+},
+}
+}
+
+// Create a new file in the directory.
+// The parent directories will be created recursively.
+let file_uri = api
+.create_new_file(
+&dir_uri,
+"MyApp/2025-1021/file.txt",
+Some("text/plain")
+)
+.await?;
+}
+else {
+// Handle cancel
+}
+
+Ok(())
+}
+```
+
+### 2. Public Storage
+File storage that is available to other applications and users.
+For Android 9 (API level 29) or lower, please enable `legacy_storage_permission` feature.
+
+```rust
+use tauri_plugin_android_fs::{AndroidFsExt, Error, PublicGeneralPurposeDir, PublicImageDir, Result};
+
+async fn example(app: &tauri::AppHandle<impl tauri::Runtime>) -> Result<()> {
+let api = app.android_fs_async();
+
+// Request permission for PublicStorage
+//
+// NOTE:
+// Please enable 'legacy_storage_permission' feature,
+// for Android 9 or lower.
+if !api.public_storage().request_permission().await? {
+return Err(Error::with("Permission denied by user"))
+}
+
+// Save to new file.
+//
+// Destination:
+// ~/Pictures/MyApp/my-image.png
+api.public_storage().write_new(
+// Storage volume (e.g. internal storage, SD card).
+// If None, use primary storage volume
+None,
+
+// Base directory.
+// One of: PublicImageDir, PublicVideoDir, PublicAudioDir, PublicGeneralPurposeDir
+PublicImageDir::Pictures,
+
+// Relative file path.
+// The parent directories will be created recursively.
+"MyApp/my-image.png",
+
+// Mime type.
+Some("image/png"),
+
+// Contents to save
+&[]
+).await?;
+
+// Get any available volume other than the primary one if possible.
+// e.g. SD card, USB drive
+let volume = api
+.public_storage()
+.get_volumes().await?
+.into_iter()
+.find(|v| !v.is_primary && !v.is_readonly);
+
+// Create an empty file
+// and mark it pending (hidden from other apps).
+let uri = api
+.public_storage()
+.create_new_file_with_pending(
+volume.as_ref().map(|v| &v.id),
+PublicGeneralPurposeDir::Documents,
+"MyApp/2025-9-14/data.txt",
+Some("text/plain")
+).await?;
+
+let mut file: std::fs::File = api.open_file_writable(&uri).await?;
+
+// Write content in blocking thread
+let result = tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+use std::io::Write;
+
+// Write content
+file.write_all(&[])?;
+
+Ok(())
+}).await.map_err(Into::into).and_then(|r| r);
+
+// Handle error
+if let Err(err) = result {
+api.remove_file(&uri).await.ok();
+return Err(err)
+}
+
+// Clear pending state
+api.public_storage().set_pending(&uri, false).await?;
+
+// Register with Gallery
+api.public_storage().scan(&uri).await?;
+
+Ok(())
+}
+```
+
+### 3. Private Storage
+File storage intended for the app’s use only.
+
+```rust
+use tauri_plugin_android_fs::{AndroidFsExt, PrivateDir, Result};
+
+async fn example(app: tauri::AppHandle<impl tauri::Runtime>) -> Result<()> {
+let ps = app
+.android_fs_async()
+.private_storage();
+
+// Get the absolute path.
+// Apps can fully manage entries within those directories with 'std::fs'.
+let cache_dir_path: std::path::PathBuf = ps.resolve_path(PrivateDir::Cache).await?;
+let data_dir_path: std::path::PathBuf = ps.resolve_path(PrivateDir::Data).await?;
+
+// Since these locations may contain files created by other Tauri plugins or webview systems,
+// it is recommended to add a subdirectory with a unique name.
+let cache_dir_path = cache_dir_path.join("01K6049FVCD4SAGMAB6X20SA5S");
+let data_dir_path = data_dir_path.join("01K6049FVCD4SAGMAB6X20SA5S");
+
+Ok(())
+}
+```
+
+# License
+This project is licensed under either of
+
+* MIT license
+* Apache License (Version 2.0)
+
+at your option.

@@ -1,0 +1,1124 @@
+Skip to main content
+
+Essentials
+
+Build AI experiences
+
+Build AI-powered Android apps with Gemini APIs and more.
+
+Get started
+
+Get started
+
+Create your first app. Use Compose for UI and adaptive app development to support multiple device form factors.
+
+Hello, world!
+
+Adaptive apps
+
+Compose for UI
+
+AI-powered IDE
+
+Monetization with Play ↗️
+
+Developer Verification
+
+Registered App Stores
+
+Optimize by form factor
+
+Build apps that optimize the user experience on phones, tablets, foldables, cars, XR, and more.
+
+Phones, tablets, foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Build by category
+
+Learn to build for your use case by following Google's prescriptive and opinionated guidance.
+
+Games
+
+Camera & media
+
+Social & messaging
+
+Health & fitness
+
+Productivity
+
+Enterprise apps
+
+Get the latest
+
+Stay in touch with the latest releases throughout the year, join our preview programs, and give us your feedback.
+
+Latest updates
+
+Experimental updates
+
+Android Studio preview
+
+Jetpack & Compose libraries
+
+Wear OS releases
+
+Privacy Sandbox ↗️
+
+Design & Plan
+
+Excellent Experiences
+
+Build the best experiences for your best users.
+
+Learn more
+
+UI Design
+
+Design a beautiful user interface using Android best practices.
+
+Design for Android
+
+Mobile
+
+Desktop experiences
+
+XR Headsets & XR Glasses
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architecture
+
+Design robust, testable, and maintainable app logic and services.
+
+Introduction
+
+Libraries
+
+Navigation
+
+Modularization
+
+Testing
+
+Kotlin Multiplatform
+
+Quality
+
+Plan for app quality and align with Play store guidelines.
+
+Overview
+
+Core value
+
+User experience
+
+Accessibility
+
+Technical quality
+
+Excellent Experiences
+
+Security
+
+Safeguard users against threats and ensure a secure Android experience.
+
+Overview
+
+Privacy
+
+Permissions
+
+Identity
+
+Fraud prevention
+
+Develop
+
+Build more with agents in Android
+
+Turn prompts into real Android experiences using your favorite agents.
+
+Learn more
+
+Get Android CLI
+
+Core areas
+
+Get the samples and docs for the features you need.
+
+Samples
+
+Multidevice support
+
+User interfaces
+
+Background work
+
+Data and files
+
+Connectivity
+
+All core areas ⤵️
+
+Tools and workflow
+
+Use the IDE to write and build your app, or create your own pipeline.
+
+Write and debug code
+
+Build projects
+
+Test your app
+
+Performance
+
+Command-line tools
+
+Gradle plugin API
+
+Android Bench
+
+Build with agents
+
+Device tech
+
+Write code for form factors. Connect devices and share data.
+
+Phones, tablets, foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+All devices ⤵️
+
+Libraries
+
+Browse API reference documentation with all the details.
+
+Android platform
+
+Jetpack libraries
+
+Compose libraries
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+Google Play
+
+Play Console
+
+Publish your app or game and grow your business on Google Play.
+
+Learn more ↗️
+
+Go to Play Console
+
+Fundamentals
+
+Learn how to engage users, monitize, and secure your app.
+
+Play Monetization
+
+Play Integrity
+
+Android vitals
+
+Play Policies
+
+Play Programs ↗️
+
+Games Dev Center
+
+Develop and deliver games. Get tools, downloads, and samples.
+
+Overview
+
+Play Asset Delivery
+
+Play Games Services
+
+Play Games on PC
+
+Level Up guidelines
+
+All Play guides ⤵️
+
+Libraries
+
+Browse API reference documentation with all the details.
+
+Play Feature Delivery
+
+Play In-app Updates
+
+Play In-app Reviews
+
+Play Install Referrer
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+All Play libraries ⤵️
+
+Tools & resources
+
+Tools for publishing, promoting, and managing your app.
+
+Android App Bundles
+
+Brand & marketing
+
+Play Console APIs ↗️
+
+Blog
+
+the Android Developer's Blog
+
+Read the latest
+
+Explore the authors →
+
+Explore categories
+
+Product News
+
+Stay in the loop with the latest updates, feature releases, and behind-the-scenes looks at how we’re evolving.
+
+Community
+
+Discover stories from our users, spotlight features, and the collaborative projects that bring us all together.
+
+How-tos
+
+From quick tips to deep-dive tutorials, these step-by-step guides are designed to help you work smarter and faster.
+
+Case Studies
+
+Real-world results from real-world users. Explore how different teams use our tools to achieve their goals.
+
+Events & Programs
+
+Get the details on upcoming webinars, workshops, meetups, and special initiatives designed to help you grow.
+
+Documentation
+
+Access detailed manuals, API references, and technical specifications to help you build and integrate with confidence.
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Android Studio
+
+Sign in
+
+Develop
+
+Core areas
+
+App data and files
+
+Essentials
+
+More
+
+Design & Plan
+
+More
+
+Develop
+
+More
+
+Google Play
+
+More
+
+Blog
+
+More
+
+Android Studio
+
+All core areas ⍈
+
+App data and files
+
+About storing app data and files
+
+Save to app-specific storage
+
+Save to shared storage
+
+About shared storage
+
+Media
+
+Documents and other files
+
+Datasets
+
+Photo picker
+
+About the photo picker
+
+Integrate the standard photo picker
+
+Integrate the embedded photo picker
+
+Filter and constrain selectable media
+
+Highlight albums and search results
+
+Customize appearance and launch behavior
+
+Manage all files on a storage device
+
+Save key-value data
+
+Save data in a local database
+
+About the local database
+
+Define data using entities
+
+Access data using DAOs
+
+Relationships
+
+Choose relationships between objects
+
+One-to-one relationships
+
+One-to-many relationships
+
+Many-to-many relationships
+
+Nested relationships
+
+Write asynchronous DAO queries
+
+Create views into a database
+
+Prepopulate your database
+
+Migrate your database
+
+Test and debug your database
+
+Reference complex data
+
+Migrate from SQLite to Room
+
+Migrate from Room 2.x to Room 3.0
+
+Legacy Room 2.x Documentation
+
+Save data using SQLite
+
+Storage use cases and best practices
+
+Sharing simple data ⍈
+
+Sharing files
+
+Overview
+
+Setting up file sharing
+
+Sharing a file
+
+Requesting a shared file
+
+Retrieving file information
+
+Printing files
+
+About printing
+
+Printing photos
+
+Printing HTML documents
+
+Printing custom documents
+
+Content providers
+
+About content providers
+
+Content provider basics
+
+Creating a content provider
+
+Open files using storage access framework
+
+Create a custom document provider
+
+Create a cloud media provider
+
+App install location
+
+Build AI experiences
+
+Get started
+
+Get started
+
+Hello, world!
+
+Adaptive apps
+
+Compose for UI
+
+AI-powered IDE
+
+Monetization with Play ↗️
+
+Developer Verification
+
+Registered App Stores
+
+Optimize by form factor
+
+Phones, tablets, foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Build by category
+
+Games
+
+Camera & media
+
+Social & messaging
+
+Health & fitness
+
+Productivity
+
+Enterprise apps
+
+Get the latest
+
+Latest updates
+
+Experimental updates
+
+Android Studio preview
+
+Jetpack & Compose libraries
+
+Wear OS releases
+
+Privacy Sandbox ↗️
+
+Excellent Experiences
+
+Learn more
+
+UI Design
+
+Design for Android
+
+Mobile
+
+Desktop experiences
+
+XR Headsets & XR Glasses
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architecture
+
+Introduction
+
+Libraries
+
+Navigation
+
+Modularization
+
+Testing
+
+Kotlin Multiplatform
+
+Quality
+
+Overview
+
+Core value
+
+User experience
+
+Accessibility
+
+Technical quality
+
+Excellent Experiences
+
+Security
+
+Overview
+
+Privacy
+
+Permissions
+
+Identity
+
+Fraud prevention
+
+Build more with agents in Android
+
+Learn more
+
+Get Android CLI
+
+Core areas
+
+Samples
+
+Multidevice support
+
+User interfaces
+
+Background work
+
+Data and files
+
+Connectivity
+
+All core areas ⤵️
+
+Tools and workflow
+
+Write and debug code
+
+Build projects
+
+Test your app
+
+Performance
+
+Command-line tools
+
+Gradle plugin API
+
+Android Bench
+
+Build with agents
+
+Device tech
+
+Phones, tablets, foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+All devices ⤵️
+
+Libraries
+
+Android platform
+
+Jetpack libraries
+
+Compose libraries
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+Play Console
+
+Learn more ↗️
+
+Go to Play Console
+
+Fundamentals
+
+Play Monetization
+
+Play Integrity
+
+Android vitals
+
+Play Policies
+
+Play Programs ↗️
+
+Games Dev Center
+
+Overview
+
+Play Asset Delivery
+
+Play Games Services
+
+Play Games on PC
+
+Level Up guidelines
+
+All Play guides ⤵️
+
+Libraries
+
+Play Feature Delivery
+
+Play In-app Updates
+
+Play In-app Reviews
+
+Play Install Referrer
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+All Play libraries ⤵️
+
+Tools & resources
+
+Android App Bundles
+
+Brand & marketing
+
+Play Console APIs ↗️
+
+the Android Developer's Blog
+
+Read the latest
+
+Explore the authors →
+
+Explore categories
+
+Product News
+
+Community
+
+How-tos
+
+Case Studies
+
+Events & Programs
+
+Documentation
+
+Android Developers
+
+Develop
+
+Core areas
+
+App data and files
+
+Manage all files on a storage device
+
+Stay organized with collections
+
+Save and categorize content based on your preferences.
+
+The majority of apps that require shared storage access can follow the best
+practices for sharing media
+files and sharing non-media
+files. However, some
+apps have a core use case that requires broad access to files on a device, but
+can't access them efficiently using the privacy-friendly storage best practices.
+Android provides a special app access called all-files access for these
+situations.
+
+For example, an anti-virus app's primary use case might require regular scanning
+of many files across different directories. If this scanning requires repeated
+user interactions to select directories using the system file picker, it
+provides a poor user experience. Other use cases—such as file manager
+apps, backup and restore apps, and document management apps—require
+similar considerations.
+
+Request all-files access
+
+An app can request all-files access from the user by doing the following:
+
+Declare the
+MANAGE_EXTERNAL_STORAGE
+permission in the manifest.
+
+Use the
+ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
+intent action to direct users to a system settings page where they can enable
+the following option for your app: Allow access to manage all files.
+
+To determine whether your app has been granted the MANAGE_EXTERNAL_STORAGE
+permission, call
+Environment.isExternalStorageManager().
+
+Operations permitted by MANAGE_EXTERNAL_STORAGE
+
+The MANAGE_EXTERNAL_STORAGE permission grants the following:
+
+Read and write access to all files within shared
+storage.
+
+Note: The /sdcard/Android/media⁠ directory is part of shared storage.
+
+Access to the contents of the
+MediaStore.Files table.
+
+Access to the root directory of both the USB on-the-go (OTG) drive and the SD
+card.
+
+Write access to all internal storage directories⁠ except
+/Android/data/, /sdcard/Android, and most subdirectories of
+/sdcard/Android. This write access includes direct file
+path access.
+
+Apps that are granted this permission still can't access the app-specific
+directories that belong to other apps,
+because these directories appear as subdirectories of Android/data/ on a
+storage volume.
+
+When an app has the MANAGE_EXTERNAL_STORAGE permission, it can access these
+additional files and directories using either the
+MediaStore API or direct file
+paths. When you use the
+Storage Access Framework,
+however, you can only access a file or directory if you can do so without
+having the MANAGE_EXTERNAL_STORAGE permission.
+
+Invoke another app's storage management activity
+
+On Android 12 (API level 31) and higher, apps that have both the
+MANAGE_EXTERNAL_STORAGE
+permission and the
+QUERY_ALL_PACKAGES
+permission—such as file management apps—can use the
+getManageSpaceActivityIntent()
+to send users to another app's custom space management
+activity.
+
+The getManageSpaceActivityIntent() method takes in a package name and a
+request code, and it returns one of the following:
+
+A PendingIntent, if the app with the
+specified package name has defined a custom "manage space" activity. The file
+management app that called the getManageSpaceActivityIntent() method can then
+invoke the returned intent to send users to the custom activity.
+
+null, if the app with the specified package name doesn't define a "manage
+space" activity.
+
+Enable MANAGE_EXTERNAL_STORAGE for testing
+
+To explore how the MANAGE_EXTERNAL_STORAGE permission affects your app, you
+can enable the permission for testing. To do so, run the following
+command on the machine that's connected to your test device:
+
+adb shell appops set --uid PACKAGE_NAME MANAGE_EXTERNAL_STORAGE allow
+
+Google Play notice
+
+This section provides a notice for developers who publish apps on Google Play.
+
+To limit broad access to shared storage, the Google Play store has updated its
+policy
+to evaluate apps that target Android 11 (API level 30) or higher and request
+all-files access through the MANAGE_EXTERNAL_STORAGE permission. This policy
+is in effect as of May 2021.
+
+When your app targets Android 11 or higher and it declares the
+MANAGE_EXTERNAL_STORAGE permission, Android Studio shows the lint warning that
+appears in figure 1. This warning reminds you that the Google Play store has a
+policy that limits usage of the permission.
+
+Figure 1. Lint warning in Android Studio that reminds you about the
+Google Play policy regarding the MANAGE_EXTERNAL_STORAGE
+permission.
+
+Request the MANAGE_EXTERNAL_STORAGE permission only when your app can't
+effectively make use of the more privacy-friendly APIs, such as the
+Storage Access Framework or the Media Store API. Your app's usage
+of the permission must fall within permitted uses and must be directly tied to
+the core functionality of the app. If your app includes a use case
+similar to any of the following, it's likely that it can request the
+MANAGE_EXTERNAL_STORAGE permission:
+
+File managers
+
+Backup and restore apps
+
+Anti-virus apps
+
+Document management apps
+
+On-device file search
+
+Disk and file encryption
+
+Device-to-device data migration
+
+Content and code samples on this page are subject to the licenses described in the Content License. Java and OpenJDK are trademarks or registered trademarks of Oracle and/or its affiliates.
+
+Last updated 2026-12-16 UTC.
+
+X
+
+Follow @AndroidDev on X
+
+YouTube
+
+Check out Android Developers on YouTube
+
+LinkedIn
+
+Connect with the Android Developers community on LinkedIn
+
+More Android
+
+Android
+
+Android for Enterprise
+
+Security
+
+Source
+
+News
+
+Blog
+
+Podcasts
+
+Discover
+
+Gaming
+
+Machine Learning
+
+Health & Fitness
+
+Camera & Media
+
+Privacy
+
+5G
+
+Android Devices
+
+Large screens
+
+Wear OS
+
+ChromeOS devices
+
+Android for cars
+
+Android TV
+
+Releases
+
+Android 17
+
+Android 16
+
+Android 15
+
+Android 14
+
+Android 13
+
+Android 12
+
+Android 11
+
+Documentation and Downloads
+
+Android Studio guide
+
+Developers guides
+
+API reference
+
+Download Studio
+
+Android NDK
+
+Support
+
+Report platform bug
+
+Report documentation bug
+
+Google Play support
+
+Join research studies
+
+Android
+
+Chrome
+
+Firebase
+
+Google Cloud Platform
+
+All products
+
+Privacy
+
+License
+
+Brand guidelines
+
+Manage cookies
+
+Get news and tips by email
+
+Subscribe
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

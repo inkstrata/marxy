@@ -1,0 +1,98 @@
+{
+ "chapter": "08-alternatives.md",
+ "pass": 2,
+ "stamped": "2026-12-18",
+ "findings": {
+  "ALT-01": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "a23974dcb764"
+  },
+  "ALT-02": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "b36039f61b6e"
+  },
+  "ALT-03": {
+   "tags": [
+    "absence"
+   ],
+   "hash": "2d66e1f4a2c5"
+  },
+  "ALT-04": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "7f63fb94d175"
+  },
+  "ALT-05": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "4ef0c8dbab50"
+  },
+  "ALT-06": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "ee41d0df0c4d"
+  },
+  "ALT-07": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "42c77e9e5f49"
+  },
+  "ALT-08": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "4352ac508b24"
+  },
+  "ALT-09": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "541ce1638066"
+  },
+  "ALT-10": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "f8a002261972"
+  },
+  "ALT-11": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "1433db48beb9"
+  },
+  "ALT-12": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "285c3ff95b5c"
+  },
+  "ALT-13": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "06e0b83db4ed"
+  },
+  "ALT-14": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "1ae38357a7e7"
+  },
+  "ALT-15": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "7b230f972a5d"
+  }
+ }
+}
