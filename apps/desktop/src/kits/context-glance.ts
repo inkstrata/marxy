@@ -45,8 +45,6 @@ interface Up {
   readonly home: Pane;
   /** The Side's path before the first glance; null when the glance made the Side. */
   readonly earlier: string | null;
-  path: string;
-  about: GlanceAbout;
 }
 
 /** Whether `path` is the address of a glance. */
@@ -54,6 +52,8 @@ const isGlance = (path: string | null): boolean => path !== null && isAppPage(pa
 
 export function glanceOf(handle: AppHandle): KitGlance {
   let up: Up | null = null;
+  /** The file last asked for and what the explorer said of it: set before its page is opened, which reads it as it draws. */
+  let asked: { readonly path: string; readonly about: GlanceAbout } | null = null;
   /** Shows and closes run one after the other: a rest that follows a rest must see the Side the first one left. */
   let queue: Promise<unknown> = Promise.resolve();
   const after = <T>(work: () => Promise<T>): Promise<T> => {
@@ -78,10 +78,11 @@ export function glanceOf(handle: AppHandle): KitGlance {
       if (!u) {
         const home = panes.focused;
         const side = panes.panes.find((p) => p !== home);
-        u = { home, earlier: side?.path() ?? null, path, about };
+        u = { home, earlier: side?.path() ?? null };
       }
       const slot = u.home.slot === 0 ? 1 : 0;
       const address = glancePageOf(path);
+      asked = { path, about };
       const opened = await panes.openIn(slot, address, {
         // The tab this lands in is the window's one glance tab, whichever way the window's tabs are set to open.
         onCommitted: () => {
@@ -90,11 +91,10 @@ export function glanceOf(handle: AppHandle): KitGlance {
         },
       });
       if (opened === null) {
+        asked = null;
         if (fresh) notify({ kind: 'info', fades: true, text: 'There is no room beside this page for a glance · make the window wider' });
         return false;
       }
-      u.path = path;
-      u.about = about;
       up = u;
       return true;
     }),
@@ -102,6 +102,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
     close: () => after(async () => {
       const u = current();
       up = null;
+      asked = null;
       if (!u) return;
       const panes = handle.panes();
       const side = sideOf(u);
@@ -125,14 +126,10 @@ export function glanceOf(handle: AppHandle): KitGlance {
 
     isOpen: () => current() !== null,
 
-    about: (path: string) => {
-      const u = current();
-      return u && u.path === path ? u.about : null;
-    },
+    about: (path: string) => (asked !== null && asked.path === path ? asked.about : null),
 
     async handOver(path: string, how: 'open' | 'reveal') {
-      const u = current();
-      if (!u || u.path !== path) return;
+      if (current() === null || asked?.path !== path) return;
       const shell = handle.shell;
       if (!shell.openInSystem) {
         notify({ kind: 'info', text: 'This build cannot hand a file to another program: the desktop app can.' });

@@ -209,8 +209,8 @@ test('a glance address that names no plain absolute path asks the shell for noth
 
 test('a file the system would not let be read says No access in the glance', async () => {
   await withGlance(async (p) => {
-    await p.evaluate((dir) => window.__marxyHandle.shell.deny(`${dir}/c.txt`), DIR);
     await atGlance(p);
+    await p.evaluate((dir) => window.__marxyHandle.shell.deny(`${dir}/c.txt`), DIR);
     await on(p, 'c.txt');
     await p.keyboard.press('Space');
     await p.waitForFunction(() => document.querySelector('[data-marxy-glance="denied"]'));
