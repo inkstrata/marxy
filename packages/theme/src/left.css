@@ -62,6 +62,7 @@ body[data-marxy-frame="folded"][data-marxy-peek="left"] .marxy-drawer:is([data-m
 }
 .marxy-l-hb .marxy-icon { width: 14px; height: 14px; }
 .marxy-l-hb:hover { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
+.marxy-l-hb[aria-pressed="true"] { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-accent); }
 .marxy-l-top { flex: none; box-shadow: inset -1px 0 0 var(--marxy-frame-hair); }
 .marxy-l-body {
   flex: 1 1 auto; min-height: 0; overflow: hidden auto; padding-bottom: 14px; box-shadow: inset -1px 0 0 var(--marxy-frame-hair);

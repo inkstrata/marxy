@@ -19,6 +19,8 @@ export interface HeadButton {
   readonly label: string;
   readonly icon?: IconName;
   readonly title: string;
+  /** A button that says whether something is showing: drawn pressed while it is. */
+  readonly pressed?: boolean;
   run(e: MouseEvent): void;
 }
 
