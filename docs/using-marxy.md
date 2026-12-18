@@ -167,7 +167,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot; a right-click arranges it in Kits | `left/frame.ts`, `kits/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch arranges the rail in Kits | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
@@ -550,7 +550,16 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the keys; items are disabled, never hidden, when their command cannot run. Windows and Linux have no
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
-  (right-click or Shift+F10). Every one has the same shape: a head that names what it acts on (a long path is
+  (right-click or Shift+F10).
+- In the left section a right-click works on every panel's rows, heads and feet, on Kits', Clip's and Settings' rows
+  and on the rail. A panel's row becomes the cursor row, as arrowing to it would (nothing opens), and its verbs open in
+  groups: the same menu Enter, the foot's *all* and the menu key open. A panel's head, and its empty body, open the
+  head's own menu (what its ⋯ or + button opens; Places adds its order and grouping) and then *The rail alone*, *Hide
+  the left section* and *Arrange the rail…*; its foot opens the cursor row's menu. A Kits row's menu holds what its
+  keys do (Open; Up and Down, a rule above, off the rail, switch off; Marxy's order); a Clip row's, Copy; a setting's,
+  *Back to Marxy's value* (its dot), *Copy its name in config.toml* and *Edit config.toml*. A rail button's menu opens
+  its kit (its key beside it), takes it off the rail and arranges the rail; Look's holds the Studio, day or night,
+  bigger, smaller and reset; Settings' opens it or config.toml in Source. Every one has the same shape: a head that names what it acts on (a long path is
   cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then
   the thing's own verbs; the same thing opened elsewhere; what can be copied; where else it is; what changes
   something; the view's own arrangement), a thin rule between two groups; and *All actions…* last. A menu shows

@@ -17,7 +17,8 @@ chord asks it. Three listeners hear the keys, in this order:
 
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
-tab's, a table lens cell's, a transcript's turn's, and anywhere else the page's selection's.
+tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, and anywhere
+else the page's selection's.
 
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
@@ -145,12 +146,14 @@ The block editor (`e`) opens with the caret at the end of the block's text, afte
 Tab on the page hands the keys to the open panel; Tab or Esc gives them back. In a panel: `j` `k` and
 the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens the row's verb menu, `O` opens
 beside, Space ticks, `/` goes to the field, and each row's own single-letter verbs are shown in the
-panel's foot ([using-marxy.md](using-marxy.md#panels)).
+panel's foot ([using-marxy.md](using-marxy.md#panels)). The menu key or Shift+F10 opens the cursor row's menu, the
+one Enter opens; a right-click on a row makes it the cursor row and opens the same menu.
 
 In Kits (a right-click on the rail, or "Kits" in the Line): `j` `k` and the arrows move, Home and End go
 to the ends, Enter or `l` opens a row and `h` folds it, Alt+↑ and Alt+↓ move the kit on the rail, `-` puts a
 rule above it, Space takes it off the rail or puts it back, `s` switches an optional kit, `0` puts Marxy's
-order back, Esc folds an open row and then gives the keys back. Kits has no chord of its own.
+order back, Esc folds an open row and then gives the keys back. The menu key, Shift+F10 or a right-click on a row
+opens the row's menu: these keys as rows, each with its key. Kits has no chord of its own.
 
 ## Viewers
 
@@ -168,8 +171,10 @@ order back, Esc folds an open row and then gives the keys back. Kits has no chor
 ## Menus and notices
 
 The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
-transcript's turn's; elsewhere the verbs of the page's selection, under the selection, the same menu Enter opens. A
-right-click opens the same menus at the pointer, and the rail's. Each row shows its key from the keymap.
+transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's; elsewhere the verbs of the page's
+selection, under the selection, the same menu Enter opens. A right-click opens the same menus at the pointer, and those
+of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, and the rail's empty stretch. Each row shows its
+key from the keymap, or a panel row's letter as its foot shows it.
 
 In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a
 row such as *Copy as…* or *Sort by…* opened in the first one's place) ← or Backspace goes back to the first; Esc closes
