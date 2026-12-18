@@ -1,10 +1,13 @@
 // The window's one row of tabs: every open document once, in the reader's order, and each
 // pane a view onto it with its own back and forward. Pure: the row and the heads reconcile it with what each pane
 // actually landed on, so a refused open (unsaved edits, a read that failed) never leaves a tab behind.
+import { appPageName, isAppPage } from '../document/page-address.ts';
 import { isTransient } from './tabs.ts';
 
 /** The most tabs the window holds; one more closes the oldest that no pane shows. */
 export const WINDOW_TAB_CAP = 48;
+/** Whether `path` is the column page (`marxy:files…`). */
+const isColumns = (path: string): boolean => isAppPage(path) && appPageName(path) === 'files';
 /** The most steps a pane's history keeps. */
 const HISTORY_CAP = 60;
 /** The most closed tabs the row remembers for Reopen. */
@@ -279,7 +282,8 @@ export class WindowTabs {
   }
 
   private push(view: PaneHistory, path: string, here: boolean): void {
-    const kept = view.steps.slice(0, view.at + 1).filter((s, i, all) => !isTransient(s.path) || (i === all.length - 1 && !here));
+    // The column page is a place the reader went to, so each of its steps is kept; any other page of the app's own is only the step just left.
+    const kept = view.steps.slice(0, view.at + 1).filter((s, i, all) => !isTransient(s.path) || isColumns(s.path) || (i === all.length - 1 && !here));
     if (kept[kept.length - 1]?.path !== path) kept.push({ path, here });
     view.steps = kept.slice(-HISTORY_CAP);
     view.at = view.steps.length - 1;

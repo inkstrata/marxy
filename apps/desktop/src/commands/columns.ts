@@ -41,5 +41,18 @@ export function columnsCommands(): readonly Command[] {
         if (handle) await showInColumns(handle);
       },
     },
+    {
+      id: 'view.go-to-folder',
+      title: 'Go to folder',
+      key: 'Mod+Shift+G',
+      group: 'view',
+      // Only where there is a path to type into: the column page's head.
+      when: () => isColumnsPage(appHandle()?.currentPath()),
+      run: async (ctx) => {
+        ctx.closePalette();
+        const pane = appHandle()?.panes().focused;
+        pane?.content.viewer()?.goTo?.();
+      },
+    },
   ];
 }

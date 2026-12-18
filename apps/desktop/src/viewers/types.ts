@@ -80,6 +80,8 @@ export interface PaneViewer {
   exports?(mode: ViewMode): readonly ViewerExport[];
   /** A page of the app's own with a cursor of its own (the explorer's): what Metadata is about now, asked before the pane's file; null for none. */
   subject?(): ViewerSubject | null;
+  /** *Go to folder* on a page that can go to one (the explorer's): turns its path into a field. False when it has nothing to do. */
+  goTo?(): boolean;
   /** The page's parts in `mode`, for the cursor; null when the page has none to walk now. */
   parts?(mode: ViewMode): PartTree | null;
   /** The bytes floor: whether the file card and its bytes show in place of the page, and the switch (the Reading card's). */
