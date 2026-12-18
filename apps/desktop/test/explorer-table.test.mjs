@@ -23,12 +23,12 @@ const files = {
 const withTable = (fn) => withFrame({ files, open: [`${T}/a.txt`] }, fn);
 
 const ready = (p, dir) => p.waitForSelector(`[data-marxy-ex-col="${dir}"][data-marxy-ex-state="ready"] [role="option"], [data-marxy-ex-col="${dir}"][data-marxy-ex-state="ready"] [role="row"]`);
-const tableReady = (p) => p.waitForSelector('.marxy-ex-tcol[data-marxy-ex-state="ready"] .marxy-ex-trow');
-const tableNames = (p) => p.evaluate(() => [...document.querySelectorAll('.marxy-ex-tcol .marxy-ex-trow .marxy-l-nm')].map((e) => e.textContent));
+const tableReady = (p) => p.waitForSelector('.marxy-ex-tcol[data-marxy-ex-state="ready"] [role="row"].marxy-ex-trow');
+const tableNames = (p) => p.evaluate(() => [...document.querySelectorAll('.marxy-ex-tcol [role="row"].marxy-ex-trow .marxy-l-nm')].map((e) => e.textContent));
 const tableCursor = (p) => p.evaluate(() => document.querySelector('.marxy-ex-tcol .marxy-l-cur .marxy-l-nm')?.textContent ?? null);
 const cells = (p, name) =>
   p.evaluate((n) => {
-    const row = [...document.querySelectorAll('.marxy-ex-tcol .marxy-ex-trow')].find((r) => r.querySelector('.marxy-l-nm').textContent === n);
+    const row = [...document.querySelectorAll('.marxy-ex-tcol [role="row"].marxy-ex-trow')].find((r) => r.querySelector('.marxy-l-nm').textContent === n);
     return row ? [...row.querySelectorAll('.marxy-ex-tc')].map((c) => c.textContent) : null;
   }, name);
 const sortOf = (p) => p.evaluate(() => [...document.querySelectorAll('.marxy-ex-th')].map((b) => `${b.textContent.replace(/[▴▾]/g, '')}:${b.getAttribute('aria-sort')}`));
@@ -174,7 +174,7 @@ test('a folder of 100,000 names is a table that keeps a few dozen rows in the pa
     await at(p, '/big');
     await p.keyboard.press('v');
     await tableReady(p);
-    const drawn = () => p.evaluate(() => document.querySelectorAll('.marxy-ex-tcol .marxy-ex-trow').length);
+    const drawn = () => p.evaluate(() => document.querySelectorAll('.marxy-ex-tcol [role="row"].marxy-ex-trow').length);
     assert.ok((await drawn()) > 0 && (await drawn()) < 120, `rows in the page: ${await drawn()}`);
     await click(p, 'size');
     assert.ok((await drawn()) < 120, `rows after a sort: ${await drawn()}`);
@@ -197,7 +197,7 @@ test('hard names: a very long one, right-to-left, combining marks and case twins
     await tableReady(p);
     assert.deepEqual((await tableNames(p)).slice().sort(), hard.slice().sort());
     const geometry = await p.evaluate(() => {
-      const rows = [...document.querySelectorAll('.marxy-ex-tcol .marxy-ex-trow')];
+      const rows = [...document.querySelectorAll('.marxy-ex-tcol [role="row"].marxy-ex-trow')];
       const edge = rows[0].getBoundingClientRect();
       return {
         heights: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().height))).size,
