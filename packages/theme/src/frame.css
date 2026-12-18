@@ -641,6 +641,13 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-ex-col.marxy-ex-active .marxy-l-cur { background: var(--marxy-color-accent-wash); box-shadow: inset 3px 0 0 var(--marxy-color-accent); }
 .marxy-ex-measure { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
 .marxy-ex-facts { flex: none; box-sizing: border-box; width: 260px; padding: 14px 16px; overflow-y: auto; font-size: calc(11.5 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
+/* A window too narrow for the Side: one column of tall rows (the active one), and the glance a sheet over the page. */
+.marxy-ex-narrow .marxy-ex-col:not(.marxy-ex-active) { display: none; }
+.marxy-ex-narrow .marxy-ex-col { flex: 1 1 100%; min-width: 0; }
+.marxy-ex-narrow .marxy-ex-div, .marxy-ex-narrow .marxy-ex-facts { display: none; }
+.marxy-ex-narrow .marxy-ex-col .marxy-l-row { min-height: 44px; }
+.marxy-ex-narrow .marxy-ex-tc-kind, .marxy-ex-narrow .marxy-ex-th-kind, .marxy-ex-narrow .marxy-ex-tc-changed, .marxy-ex-narrow .marxy-ex-th-changed { display: none; }
+.marxy-ex-sheet { position: absolute; inset: 0; z-index: 2; background: var(--marxy-frame-chrome); overflow: hidden; }
 /* The table view: the folder the page is on as one wide column with a header to sort by (explorer/table-model.ts). */
 .marxy-ex-tabular .marxy-ex-col:not(.marxy-ex-tcol) { display: none; }
 .marxy-ex-tcol { flex: 1 1 auto; min-width: 0; }
