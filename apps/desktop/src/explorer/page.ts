@@ -21,6 +21,7 @@ import {
 import { viewerChanged } from '../viewers/signal.ts';
 import type { AppPageHandle } from '../viewers/app-pages.ts';
 import { explorerSubject } from './subject.ts';
+import { mountGlance } from './glance-page.ts';
 import { createGoTo, type GoTo } from './goto.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
 import { changedCell, DEFAULT_SORT, HEADERS, keepView, kindCell, nextSort, sizeCell, sortRows, viewOf, type Sort, type SortKey } from './table-model.ts';
@@ -159,10 +160,51 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     { signal: pageLife.signal },
   );
 
+  // ---- a narrow window ----
+  /** The window has no room for a Side: one column shows at a time, in tall rows, and the glance is a sheet over the page. */
+  let narrow = false;
+  function fitNarrow(): void {
+    const now = !kit.glance.room();
+    if (now === narrow) return;
+    narrow = now;
+    root.classList.toggle('marxy-ex-narrow', narrow);
+    for (const c of cols) setWidth(c);
+    // The sheet belongs to the narrow window: once there is room the glance is asked for again, in the Side.
+    if (!narrow && sheetHandle) closeGlance();
+    if (narrow) reveal();
+  }
+
+  /** The glance's sheet: the glance page drawn over the columns; Esc or Space lowers it. */
+  const sheetEl = el('div', 'marxy-ex-sheet');
+  let sheetHandle: AppPageHandle | null = null;
+  let sheetPath: string | null = null;
+  function raiseSheet(path: string): void {
+    if (sheetPath === path) return;
+    sheetHandle?.destroy();
+    sheetPath = path;
+    sheetHandle = null;
+    if (sheetEl.parentElement !== scroller) scroller.append(sheetEl);
+    void mountGlance(sheetEl, kit, path).then((h) => {
+      if (destroyed || sheetPath !== path) h.destroy();
+      else sheetHandle = h;
+    });
+  }
+  function lowerSheet(): void {
+    sheetHandle?.destroy();
+    sheetHandle = null;
+    sheetPath = null;
+    sheetEl.remove();
+  }
+  /** The glance is given up, wherever it is drawn: the Side is given back, or the sheet lowered. */
+  function closeGlance(): Promise<void> {
+    lowerSheet();
+    return kit.glance.close();
+  }
+
   // ---- columns ----
   const widthOf = (c: Col): number => c.manual ?? c.fit;
   const setWidth = (c: Col): void => {
-    c.el.style.width = c.tabular ? '' : `${widthOf(c)}px`;
+    c.el.style.width = c.tabular || narrow ? '' : `${widthOf(c)}px`;
   };
 
   /** The column's width for its longest name, measured once on that one name. */
@@ -211,6 +253,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     node.addEventListener('click', () => {
       choose(cols.indexOf(c), r);
       c.body.focus({ preventScroll: true });
+      // One column shows at a time: a folder opens as it is chosen, and its column is the one in view.
+      if (narrow && opensColumn(r) && !c.tabular) into(cols.indexOf(c));
     });
     node.addEventListener('dblclick', () => activate(cols.indexOf(c), r));
     return node;
@@ -330,7 +374,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const r = pick ? c.rows.find((row) => basename(row.path) === pick) : undefined;
       if (r) {
         choose(cols.indexOf(c), r);
-        c.body.focus({ preventScroll: true });
+        focusCol(cols.indexOf(c));
       }
     }
     if (firstIn === c) {
@@ -338,7 +382,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const first = c.rows[0];
       if (first) {
         choose(cols.indexOf(c), first);
-        c.body.focus({ preventScroll: true });
+        focusCol(cols.indexOf(c));
       }
     }
     drawFacts();
@@ -540,7 +584,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   /** Whether the glance is up (or being raised): the facts column then gives its room to the columns. */
   function glancing(): boolean {
-    if (glanceWanted && !glanceOpening && !kit.glance.isOpen()) glanceWanted = false;
+    if (glanceWanted && !glanceOpening && !kit.glance.isOpen()) {
+      glanceWanted = false;
+      lowerSheet();
+    }
     return glanceWanted;
   }
 
@@ -555,6 +602,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     const shown = await kit.glance.show(row.path, { line: glanceLine(row), onlineOnly: e.onlineOnly === true, size: e.size });
     glanceOpening = false;
     if (destroyed) return;
+    if (shown && kit.glance.sheeted()) raiseSheet(row.path);
     if (!shown && first) {
       glanceWanted = false;
       drawFacts();
@@ -565,7 +613,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   function toggleGlance(row: Row | undefined, c: Col): void {
     if (glancing()) {
       glanceWanted = false;
-      void kit.glance.close().then(() => {
+      void closeGlance().then(() => {
         if (!destroyed) c.body.focus({ preventScroll: true });
       });
       drawFacts();
@@ -651,6 +699,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (!c) return;
     active = i;
     aboutMoved();
+    // The active column is the one drawn in a narrow window, and a column that is not drawn cannot take the focus.
+    cols.forEach((k, at) => k.el.classList.toggle('marxy-ex-active', at === i));
     c.body.focus({ preventScroll: true });
     reveal();
   }
@@ -685,7 +735,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       // A real tab in this pane, read whole; the glance has done its looking, so the Side is given back first.
       if (glancing()) {
         glanceWanted = false;
-        void kit.glance.close().then(() => kit.open(r.path));
+        void closeGlance().then(() => kit.open(r.path));
       } else void kit.open(r.path);
     }
   }
@@ -835,6 +885,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   });
 
   // ---- start: This computer, then the columns down to the address ----
+  fitNarrow();
+  const sizes = new ResizeObserver(fitNarrow);
+  sizes.observe(root);
   const first = makeCol(null);
   first.state = 'ready';
   first.rows = computerRows(computer);
@@ -859,7 +912,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   const destroy = (): void => {
     destroyed = true;
-    if (glanceWanted) void kit.glance.close();
+    if (glanceWanted) void closeGlance();
+    sizes.disconnect();
     dropRest();
     keys.abort();
     pageLife.abort();
