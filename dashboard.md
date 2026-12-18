@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 18:00 PT. Week of 2026-12-11.
+Updated Dec 17, 18:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -161,6 +161,7 @@ none
 - #925 test(timing): make timing-sensitive unit tests robust on a loaded runner
 
 ## Waiting for you
+- PR #1031 revert(render): a raw HTML block is a part of the page (#10...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
@@ -169,9 +170,9 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 47m ago
+- main CI: failure, 1h ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 1h ago, inconclusive: slept
+- macos: inconclusive (slept), 2h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
