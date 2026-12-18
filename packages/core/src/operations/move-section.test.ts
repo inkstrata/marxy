@@ -138,7 +138,7 @@ test('moving up and then down puts back the exact bytes, with a final line endin
     '# A\n\na\n\n# B\n\nb',
     '# A\na\n## A1\nx\n# B\nb\n',
     '﻿# A\r\n\r\na\r\n\r\n# B\r\n\r\nb',
-    cr('# A\n\na\n\n# B\n\nb\n\n\n'),
+    cr('# A\n\n\na\n\n\n# B\n\nb\n\n'),
     mixedAllEndings('# A\n\na\n\n# B\n\nb\n\n# C\nc', 5),
   ];
   for (const source of sources) {
@@ -312,6 +312,12 @@ test('differential: every move over a thousand random documents is the reference
           merged++;
           continue;
         }
+        // A last section with more line endings than the one it traded with is swapped plainly; the move back then reads the shorter
+        // one as the file's end and is not its inverse (it is a different, valid move), so the round trip is not asked of it.
+        const sw = sectionSwapOf(doc, heads[at]!, direction)!;
+        const secondText = input.text.slice(textIndexOf(input.text, sw.split - sw.range.start));
+        const firstText = input.text.slice(0, textIndexOf(input.text, sw.split - sw.range.start));
+        if (sw.range.end === doc.src.end && /[\r\n]+$/.exec(secondText)?.[0].length! > (/[\r\n]+$/.exec(firstText)?.[0].length ?? 0)) continue;
         const to = direction === 'up' ? sectionIndexAfterUp(gen, at) : sectionIndexAfterDown(gen, at);
         const back = moved(got, to, direction === 'up' ? 'down' : 'up');
         assert.equal(back, text, `the opposite move restores the bytes: ${where}`);
@@ -381,6 +387,8 @@ test('corpus: every section of every fixture moves up and down as a splice insid
           // Outside the two sections nothing is read or written; and the two sections' own bytes are in it whole, one after the other.
           const second = direction === 'up' ? input.text.slice(swap.split - swap.range.start === 0 ? 0 : textIndexOf(input.text, swap.split - swap.range.start)) : '';
           if (direction === 'up') assert.ok(replacement.startsWith(second.replace(/[\r\n]+$/, '')), where);
+          // The two sections still end the way they did: with a line ending or without one.
+          assert.equal(/[\r\n]$/.test(replacement), /[\r\n]$/.test(input.text), where);
           applied++;
         }
       }
@@ -413,4 +421,8 @@ test('a last section with one line ending trades places with a section that has 
   // Not the last section: its own bytes are kept, nothing is moved between.
   assert.equal(moved('# A\n\na\n\n# B\nb\n# C\nc\n', 1, 'up'), '# B\nb\n# A\n\na\n\n# C\nc\n');
   assert.deepEqual(swapSections('a\n\n', 'b\n', true), { text: 'b\n\na\n', firstAt: 3 });
+});
+
+test('a last section with more line endings than the first is swapped plainly: its text does not run into a setext heading', () => {
+  assert.equal(moved('A\n===\na\n# B\nb\n\n', 1, 'up'), '# B\nb\n\nA\n===\na\n');
 });

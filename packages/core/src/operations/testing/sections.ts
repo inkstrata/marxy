@@ -123,8 +123,9 @@ export function reference(text: string, gen: Gen, at: number, direction: MoveDir
   const bom = text.startsWith('﻿') ? '﻿' : '';
   const prefix = bom + bytesOf(gen.head) + bytesOf(before);
   const second = bytesOf(secondLines);
-  // The join: when the second section ends the file, the first one's trailing endings come between the two and the file ends
-  // with the second's own, so the file ends as it did; the same when the second ends without a line ending, wherever it is.
+  // The join: when the second section ends the file with fewer line endings than the first (or none), the first one's trailing
+  // endings come between the two and the file ends with the second's own, so the file ends as it did; the same when the second
+  // ends without a line ending, wherever it is.
   const lastLine = secondLines[secondLines.length - 1]!;
   if (lastLine.eol === '' || after.length === 0) {
     const split = (lines: readonly Line[]): { body: string; tail: string } => {
@@ -135,7 +136,7 @@ export function reference(text: string, gen: Gen, at: number, direction: MoveDir
     };
     const f = split(firstLines);
     const t = split(secondLines);
-    return prefix + t.body + f.tail + f.body + t.tail + bytesOf(after);
+    if (t.tail === '' || t.tail.length < f.tail.length) return prefix + t.body + f.tail + f.body + t.tail + bytesOf(after);
   }
   return prefix + second + bytesOf(firstLines) + bytesOf(after);
 }

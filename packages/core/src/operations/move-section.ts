@@ -119,7 +119,7 @@ export function swapSections(first: string, second: string, endsFile = false): S
   const end = trailingBreaks(second);
   // The second ends the file and has fewer line endings than the first (none, or one against a blank line): the first's go
   // between the two, so the blank line stays between the sections and the file ends as it did.
-  if (tail !== '' && (end === '' || endsFile)) {
+  if (tail !== '' && (end === '' || (endsFile && end.length < tail.length))) {
     const body = first.slice(0, first.length - tail.length);
     const head = second.slice(0, second.length - end.length);
     return { text: head + tail + body + end, firstAt: head.length + tail.length };
