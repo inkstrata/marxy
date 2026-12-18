@@ -118,6 +118,8 @@ test('another kit asking while a panel is up changes the panel and keeps the Sid
     await show(p, 'two', 'Second');
     assert.equal(await layers(p), 1);
     assert.equal(await p.textContent('.marxy-sidepanel-title'), 'Second');
+    assert.equal(await p.evaluate(() => window.__kit.side.id()), 'two', 'the panel now up is named');
+    assert.equal(await holder(p), 'two');
     assert.equal(await p.evaluate(() => window.__left), 1, 'the first panel was let go of');
     assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes.length), 2);
     await p.evaluate(() => window.__kit.side.close());
@@ -169,4 +171,44 @@ test('the drawer’s placement counts the Side: where one pane leaves it docked,
     await p.evaluate(() => window.__kit.side.close());
     await p.waitForFunction(() => document.body.getAttribute('data-marxy-drawer') === 'docked');
   }, { viewport: { width: 1300, height: 900 } });
+});
+
+test('a press in the panel leaves the document in front the focused one: undo and kit.doc() act on it, not on the one covered', async () => {
+  await withPanel(async (p, { mod }) => {
+    await p.evaluate((f) => window.__marxyHandle.open(f, { target: 'other', focus: 'stay' }), BESIDE);
+    await p.waitForFunction((f) => window.__marxyHandle.panes().panes[1]?.path() === f, BESIDE);
+    await p.evaluate(async () => {
+      const h = window.__marxyHandle;
+      h.panes().focus(h.panes().panes[1]);
+      const snap = h.document().snapshot();
+      await h.dispatch({ type: 'apply', range: { file: snap.path, start: 0, end: 0 }, replacement: 'EDIT ', label: 'edit', baseVersion: snap.version });
+      h.panes().focus(h.panes().panes[0]);
+    });
+    await show(p);
+    await p.click('.marxy-sidepanel-body button');
+    await p.click('.marxy-sidepanel-head');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().focused.slot), 0, 'the pane in front stays the focused one');
+    assert.equal(await p.evaluate(() => window.__kit.doc()?.path), HOME);
+    await p.keyboard.press(`${mod}+z`);
+    await p.keyboard.press(`${mod}+s`);
+    await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].content.hasUnsavedChanges()), true, 'the covered document still has its edit');
+    assert.match(await p.evaluate(() => window.__marxyHandle.panes().panes[1].article.textContent), /EDIT/);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method)).length), 0, 'nothing was saved');
+  });
+});
+
+test('what the covered pane draws after the panel opened is out of the keyboard\'s reach too', async () => {
+  await withPanel(async (p) => {
+    await show(p);
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2);
+    await p.evaluate(() => {
+      const d = document.createElement('div');
+      d.id = 'late';
+      window.__marxyHandle.panes().panes[1].host.append(d);
+    });
+    await p.waitForFunction(() => document.getElementById('late')?.hasAttribute('inert'));
+    await p.evaluate(() => window.__kit.side.close());
+    await p.waitForFunction(() => !document.getElementById('late')?.hasAttribute('inert'));
+  });
 });

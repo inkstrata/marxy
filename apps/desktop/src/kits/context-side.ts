@@ -51,7 +51,7 @@ export const SIDE_WIDTH = { start: 340, min: 300, max: 560 } as const;
 type Pane = AppPanes['panes'][number];
 
 interface Up {
-  readonly id: string;
+  id: string;
   readonly home: Pane;
   readonly side: Pane;
   /** The panel's column made the Side: closing the panel closes the pane too. */
@@ -62,7 +62,9 @@ interface Up {
   readonly body: HTMLElement;
   readonly stop: AbortController;
   /** The children of the Side pane the panel made unreachable (inert), to be made reachable again. */
-  readonly covered: readonly HTMLElement[];
+  readonly covered: Set<HTMLElement>;
+  /** Marks what the pane adds later inert too. */
+  readonly watch: MutationObserver;
   letGo: (() => void) | null;
   title: string;
 }
@@ -102,6 +104,7 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       console.warn('marxy: a side panel threw as it left', e);
     }
     u.layer.remove();
+    u.watch.disconnect();
     for (const child of u.covered) child.removeAttribute('inert');
     const closing = u.made && panes.panes.includes(u.side) && u.side.path() === SIDE_PAGE;
     if (closing) await panes.close(u.side);
@@ -146,6 +149,9 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
           console.warn('marxy: a side panel threw as it changed', e);
         }
         u.letGo = null;
+        owner.rename(u.id, id);
+        u.id = id;
+        u.layer.setAttribute('data-marxy-side-panel', id);
         const shown = await mountInto(u, panel);
         if (!shown) await leave();
         else u.layer.focus({ preventScroll: true });
@@ -183,9 +189,20 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
         if (width > 0) panes.setRatio(clampToMain(main, side.slot === 0 ? px / width : 1 - px / width));
       }
       // Everything the pane held is covered and made unreachable by the keyboard; none of it is changed.
-      const covered = [...host.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.matches('.marxy-head'));
-      for (const child of covered) child.setAttribute('inert', '');
       const layer = el('section', 'marxy-sidepanel');
+      const covered = new Set<HTMLElement>();
+      const cover = (): void => {
+        for (const c of host.children) {
+          if (c instanceof HTMLElement && c !== layer && !c.matches('.marxy-head') && !covered.has(c)) {
+            covered.add(c);
+            c.setAttribute('inert', '');
+          }
+        }
+      };
+      cover();
+      // What the covered pane draws later (a reload, a mode drawn for the first time) is out of the keyboard's reach too.
+      const watch = new MutationObserver(cover);
+      watch.observe(host, { childList: true });
       layer.setAttribute('data-marxy-side-panel', id);
       layer.tabIndex = -1;
       const head = el('header', 'marxy-sidepanel-head');
@@ -201,7 +218,7 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       const body = el('div', 'marxy-sidepanel-body');
       layer.append(head, body);
       const stop = new AbortController();
-      const u: Up = { id, home, side, made, ratio, layer, body, stop, covered, letGo: null, title: panel.title };
+      const u: Up = { id, home, side, made, ratio, layer, body, stop, covered, watch, letGo: null, title: panel.title };
       layer.setAttribute('role', 'region');
       leaveButton.addEventListener('click', () => void after(leave), { signal: stop.signal });
       layer.addEventListener('keydown', (e) => {

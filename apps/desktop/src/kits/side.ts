@@ -17,6 +17,8 @@ export interface SideOwner {
   take(holder: SideHolder): Promise<void>;
   /** `id` no longer holds the Side (a holder that is not `id` is left alone). */
   free(id: string): void;
+  /** The holder `from` is now called `to` (a kit's panel changing for another kit's, the Side staying). */
+  rename(from: string, to: string): void;
   /** Who holds it, or null. */
   held(): string | null;
 }
@@ -37,8 +39,14 @@ export function sideOwnerOf(handle: AppHandle): SideOwner {
       const run = queue.then(async () => {
         if (holder && holder.id !== next.id) {
           const previous = holder;
-          await previous.give();
-          if (holder === previous) holder = null;
+          try {
+            await previous.give();
+          } catch (e) {
+            // A holder that cannot give the Side back must not lock it for the window's life: it is let go, and the reader's ask goes on.
+            console.warn(`marxy: ${previous.id} could not give the Side back`, e);
+          } finally {
+            if (holder === previous) holder = null;
+          }
         }
         holder = next;
       });
@@ -47,6 +55,9 @@ export function sideOwnerOf(handle: AppHandle): SideOwner {
     },
     free(id: string): void {
       if (holder?.id === id) holder = null;
+    },
+    rename(from: string, to: string): void {
+      if (holder?.id === from) holder = { ...holder, id: to };
     },
     held: () => holder?.id ?? null,
   });

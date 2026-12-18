@@ -58,3 +58,27 @@ test('two askers at once are served one after the other, each seeing the Side th
   assert.deepEqual(log, ['a gives start', 'a gives end', 'b gives start', 'b gives end']);
   assert.equal(owner.held(), 'c');
 });
+
+test('a holder that throws as it gives the Side back is let go: the Side is not locked, and the next ask goes on', async () => {
+  const owner = sideOwnerOf(handle());
+  const warn = console.warn;
+  console.warn = () => undefined;
+  try {
+    await owner.take({ id: 'bad', give: () => Promise.reject(new Error('could not close')) });
+    await owner.take({ id: 'look', give: async () => undefined });
+    assert.equal(owner.held(), 'look');
+    await owner.take({ id: 'glance', give: async () => undefined });
+    assert.equal(owner.held(), 'glance');
+  } finally {
+    console.warn = warn;
+  }
+});
+
+test('a holder renamed keeps the Side under its new name', async () => {
+  const owner = sideOwnerOf(handle());
+  await owner.take({ id: 'one', give: async () => undefined });
+  owner.rename('one', 'two');
+  assert.equal(owner.held(), 'two');
+  owner.rename('nobody', 'three');
+  assert.equal(owner.held(), 'two');
+});
