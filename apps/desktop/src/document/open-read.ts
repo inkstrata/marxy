@@ -24,7 +24,7 @@ import { editsOnlyInSource, entryGone, entrySignals, heldEntry, isArchiveEntry, 
 import type { OpenOptions } from './open.ts';
 import { TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { viewerMemory } from './open-viewer.ts';
-import { glanceStore, readGlance, sayCut } from './open-glance.ts';
+import { glanceStore, readGlance, sayCut, type GlanceFacts } from './open-glance.ts';
 
 /** A document of at least this many bytes is read in slices while another pane is on screen; below it the work is a frame or less. */
 const SLICED_BYTES = 64 * 1024;
@@ -81,6 +81,7 @@ export function createReading(c: OpenCtx) {
     }
     let bytes: Uint8Array;
     let glanceCut: string | null = null;
+    let glanceFacts: GlanceFacts = { size: null, cut: false, words: '' };
     if (glance) {
       // A glance reads the head on rest, nothing more: a name that says binary is the viewer's, as it is for any open.
       if (fileTypeFor(file).kind === 'binary') {
@@ -89,9 +90,10 @@ export function createReading(c: OpenCtx) {
       }
       const kit = deps.kit?.() ?? null;
       if (!kit) throw new Error('A glance needs the explorer’s read on rest.');
-      const read = await readGlance(kit, file, glance.max);
+      const read = await readGlance(kit, file, glance);
       bytes = await textForStore(shell, file, read.bytes, null);
       glanceCut = read.cut ? read.words : null;
+      glanceFacts = { size: read.size, cut: read.cut, words: read.words };
       // Bytes that are not text are the viewer's card, not a page of text.
       if (textTest(bytes.subarray(0, 8192)).nul > 0) {
         await applying;
@@ -261,7 +263,7 @@ export function createReading(c: OpenCtx) {
       if (untitled) return openUntitledStore(io, file, bytes);
       const made = openDocumentStore(io, file, bytes, preparsed, { lazy: opensInSource || derivedRead || plainLazy, chosen });
       if (isArchiveEntry(file)) return readOnlyStore(made, (text) => notify({ kind: 'refused', text }, { pane: paneOf(doc) }));
-      if (glance) return glanceStore(made, doc);
+      if (glance) return glanceStore(made, doc, glanceFacts);
       return asLines && bytes.length >= LINES_READ_ONLY_FROM ? editsOnlyInSource(made, () => notify({ kind: 'refused', text: LINES_READ_ONLY_WORDS, transient: true }, { pane: paneOf(doc) })) : made;
     };
     // A glance's store is never the registry's: a pane asking for the whole file must not be handed a cut one.

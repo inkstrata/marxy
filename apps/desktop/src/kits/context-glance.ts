@@ -95,7 +95,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
     }
     // The glance's tab leaves the row once no pane shows it.
     const gone = tabs.model.byPath(address);
-    if (gone?.glance && !panes.panes.some((p) => p.path() === address)) {
+    if (gone && !panes.panes.some((p) => p.path() === address)) {
       tabs.model.remove(gone.id);
       tabs.render();
     }
@@ -132,7 +132,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
       asked = { path, about };
       shownAs = [...shownAs, address];
       const opened = await panes.openIn(slot, address, {
-        glance: plain ? undefined : { max: GLANCE_MAX },
+        glance: plain ? undefined : { max: GLANCE_MAX, size: about.size },
         // The tab this lands in is the window's one glance tab, whichever way the window's tabs are set to open.
         onCommitted: () => {
           const pane = panes.panes[slot];

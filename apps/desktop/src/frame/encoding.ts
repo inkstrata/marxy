@@ -6,6 +6,7 @@ import type { EncodingFound, EncodingReadings } from '@marxy/core/src/encoding/b
 import type { AppHandle } from '../app.ts';
 import { adoptReread, chooseEncoding, encodingChoiceOf, fileOffset, heldEncoding, onEncodingChoice, readingsFor, stageReread } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
+import { wholeStoreFor } from '../document/open-glance.ts';
 import { notify, paneOf } from '../notices/index.ts';
 import { el } from './dom.ts';
 import type { FramePane } from './types.ts';
@@ -212,7 +213,7 @@ const readingsCache = new WeakMap<Uint8Array, Promise<EncodingReadings | null>>(
 export function encodingSection(handle: AppHandle, path: string, redraw: () => void): HTMLElement {
   const h = heldEncoding(path);
   const found = h?.found ?? null;
-  const store = handle.panes().panes.find((p) => p.path() === path)?.content.store() ?? null;
+  const store = wholeStoreFor(handle.panes().panes, path);
   const raw = h?.raw ?? store?.snapshot().disk ?? null;
   const root = el('section', 'marxy-dsec marxy-encodings');
   const head = el('div', 'marxy-dlab');
