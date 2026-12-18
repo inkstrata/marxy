@@ -270,3 +270,20 @@ test('the cap closes the oldest tab nothing shows, but never one with unsaved ch
   assert.deepEqual(row(t), ['/a.md', '/c.md', '*/d.md']);
   assert.deepEqual(t.takeClosedByCap(), ['/b.md']);
 });
+
+test('jumps in the column page are each a step of Back and Forward in one tab, while another page of the app’s own is only the step just left', () => {
+  const t = new WindowTabs();
+  t.landed(0, '/a.md');
+  for (const dir of ['marxy:files:/x', 'marxy:files:/y', 'marxy:files:/z']) t.landed(0, dir, 'here');
+  assert.deepEqual(row(t), ['*marxy:files:/z'], 'one tab: the page took the place of the one it left');
+  assert.equal(t.step(0, -1), 'marxy:files:/y');
+  t.landed(0, 'marxy:files:/y', 'back');
+  assert.equal(t.step(0, -1), 'marxy:files:/x');
+  t.landed(0, 'marxy:files:/x', 'back');
+  assert.equal(t.step(0, -1), '/a.md');
+  assert.ok(t.canForward(0));
+  const u = new WindowTabs();
+  u.landed(0, '/a.md');
+  for (const page of ['marxy:tray', 'marxy:hue-test', 'marxy:reply:/a.md']) u.landed(0, page, 'here');
+  assert.equal(u.step(0, -1), '/a.md', 'a page that is not the columns leaves one step only when it is the last');
+});

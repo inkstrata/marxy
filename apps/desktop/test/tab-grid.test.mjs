@@ -6,7 +6,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { openBrowser, skip, stable, until } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -25,15 +25,24 @@ async function withRow(fn, { width = 1280, height = 900, only = paths, store = f
     await bootTwoPanes(page, { files: store, open: [only[0]] });
     await page.evaluate(() => window.__marxyHandle.frame().unfold());
     for (const p of only.slice(1)) {
-      await page.evaluate((p) => window.__marxyHandle.open(p), p);
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 40)));
+      await openTab(page, p);
     }
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 200)));
+    await tabLefts(page);
     await fn(page);
   } finally {
     await browser.close();
   }
 }
+
+/** Opens `path` and waits until its tab is the selected one. */
+const openTab = async (page, path) => {
+  await page.evaluate((p) => window.__marxyHandle.open(p), path);
+  await until(page, (p) => document.querySelector('.marxy-tab[aria-selected="true"]')?.title.startsWith(p) === true, path);
+};
+
+/** Every tab's left edge and width once the row stopped refitting. */
+const tabLefts = (page) =>
+  stable(page, () => [...document.querySelectorAll('.marxy-tabbar .marxy-tab')].map((t) => [t.offsetLeft, t.offsetWidth]));
 
 /** Every tab's boxes, and the row's, as drawn. */
 const measure = (page) =>
@@ -67,7 +76,7 @@ const measure = (page) =>
 const tabOpen = (path) => `.marxy-tabbar .marxy-tab[title^="${path}"] .marxy-tab-open`;
 const hover = (page, path) => page.hover(tabOpen(path));
 /** Left edges within the row's content (the row's own scroll is not a move). */
-const lefts = async (page) => (await measure(page)).tabs.map((t) => t.x);
+const lefts = async (page) => (await tabLefts(page)).map(([x]) => x);
 
 test('no close button touches its neighbour, and every close slot is one width', async () => {
   await withRow(async (page) => {
@@ -105,15 +114,13 @@ test('hovering or activating a tab moves no other tab\'s left edge', async () =>
     const rest = await lefts(page);
     for (let i = 0; i < paths.length; i++) {
       await hover(page, paths[i]);
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 60)));
       const now = await lefts(page);
       for (let j = 0; j < now.length; j++) assert.ok(Math.abs(now[j] - rest[j]) < 0.01, `hovering ${paths[i]} moved tab ${j} by ${now[j] - rest[j]}px`);
     }
     // Activating: the active tab's own weight must not move its neighbours either.
     await page.mouse.move(5, 400);
     for (const p of [paths[0], paths[6], paths[11]]) {
-      await page.evaluate((p) => window.__marxyHandle.open(p), p);
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 120)));
+      await openTab(page, p);
       await page.mouse.move(5, 400);
       const now = await lefts(page);
       for (let j = 0; j < now.length; j++) assert.ok(Math.abs(now[j] - rest[j]) < 0.01, `activating ${p} moved tab ${j} by ${now[j] - rest[j]}px`);
@@ -148,8 +155,7 @@ test('activating a tab whose name is short and whole moves no other tab either (
     // Under the tab's 220px ceiling: a tab now keeps room for its dirty dot, so these are a little wider than they were.
     assert.ok(widths.every((w) => w < 220), 'the names fit whole');
     for (const p of short) {
-      await page.evaluate((p) => window.__marxyHandle.open(p), p);
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 120)));
+      await openTab(page, p);
       const now = await lefts(page);
       for (let j = 0; j < now.length; j++) assert.ok(Math.abs(now[j] - rest[j]) < 0.01, `activating ${p} moved tab ${j} by ${now[j] - rest[j]}px`);
     }

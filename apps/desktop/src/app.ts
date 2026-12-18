@@ -11,6 +11,8 @@ import { openScratchIn } from './document/scratch.ts';
 import { pathsForDocument } from './render/images.ts';
 import { resetDismissedNotices } from './notices/blocked.ts';
 import { commands as appCommands } from './commands/index.ts';
+import { keymapOf, type Keymap } from './keys/keymap.ts';
+import { onRail } from './kits/rail.ts';
 import { wireTrustRevokeCommands } from './commands/trust.ts';
 import { createTrustController } from './trust/controller.ts';
 import { createAppConfig, launchReaderKinds } from './theme/app-config.ts';
@@ -52,6 +54,13 @@ export async function startApp(
 ): Promise<AppHandle> {
   // The instance this one replaces in the page (the tests start several): nothing of it keeps running.
   appHandle()?.destroy();
+  // The keymap of this registry, made when first asked and kept until the rail changes: a button's Alt+N is its command's
+  // key, and nothing else moves a chord. A hover or a drawing reads it without building the commands again.
+  let keymapNow: Keymap | null = null;
+  const offRailKeys = onRail(() => {
+    keymapNow = null;
+  });
+  const keymap = (): Keymap => (keymapNow ??= keymapOf(appCommands()));
   // This instance's lifetime: what it listens for on the window goes with `destroy`.
   const life = new AbortController();
   let resizing = 0;
@@ -106,6 +115,7 @@ export async function startApp(
       assetRoots: new Set<string>(),
       measure,
       rootFor: (path) => index.rootFor(path),
+      keymap,
     },
     open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => kitRef },
     selection: () => selection,
@@ -166,6 +176,7 @@ export async function startApp(
       }
     },
     commands() { return appCommands(); },
+    keymap,
     shell,
     // The layout is waited for only briefly: `ready` is about the document, and never hangs on a stuck read.
     ready: measure.ready.then(() => Promise.race([layoutRestored, new Promise<void>((r) => setTimeout(r, 5000))])),
@@ -240,6 +251,7 @@ export async function startApp(
       frameStore.destroy();
       renderedSelection.destroy();
       offPaneMode();
+      offRailKeys();
       offTabRemoved();
       layout.stop();
       panes.destroy();

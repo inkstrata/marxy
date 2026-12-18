@@ -1,9 +1,11 @@
-// The rail written out a second time, on purpose: the order, the rules between groups, the names, the tips, the chords
-// and the command ids the kit table gives. A change to any of them is a change the reader sees, and is made here too.
+// The rail written out a second time, on purpose: the order, the rules between groups, the names, the tips, the command
+// ids the kit table gives, and the chords the keymap gives those commands. A change to any of them is a change the reader sees, and is made here too.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEFT_PANELS } from '@marxy/core/src/layout/frame-storage.ts';
-import { kitKey, railKey } from './rail.ts';
+import { railKey } from './rail.ts';
+import { frameCommands } from '../commands/frame.ts';
+import { keymapOf } from '../keys/keymap.ts';
 import { KITS, kitName, railKits } from './registry.ts';
 import type { KitDef } from './types.ts';
 
@@ -53,7 +55,11 @@ test('names, and the tip\'s second line', () => {
 
 test('commands and chords: Alt+1 to Alt+8 by the rail, the kept chords, and Look, Clip and Settings\' own', () => {
   assert.deepEqual(
-    rows.map((m) => [m.command, kitKey(m) ?? null, m.keys ?? []]),
+    rows.map((m) => {
+      const keymap = keymapOf(frameCommands());
+      const shown = keymap.shown(m.command) ?? null;
+      return [m.command, shown, keymap.chords(m.command).filter((c) => c !== shown)];
+    }),
     [
       ['left.places', 'Alt+1', ['Mod+Shift+E']],
       ['left.metadata', 'Alt+2', []],

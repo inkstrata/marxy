@@ -6,7 +6,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
 import { harnessBase, routeSkeleton } from './support/two-pane.mjs';
-import { frames, openBrowser, quiet, skip } from './support/kit.mjs';
+import { elapsed, frames, openBrowser, quiet, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 400_000 }, fn);
 
@@ -195,14 +195,19 @@ test('opening another document leaves the paragraphs it replaces as they were se
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await openMarkdown(page, { '/r/long.md': markdown(300), '/r/other.md': '# Other\n\nA short page.\n' }, '/r/long.md');
-    const r = await page.evaluate(async () => {
+    await page.evaluate(async () => {
       const article = document.getElementById('doc');
       const set = article.querySelectorAll('.marxy-set').length;
       const records = [];
       const observer = new MutationObserver((list) => records.push(...list));
       observer.observe(article, { subtree: true, childList: true, characterData: true, attributes: true });
       await window.__marxyHandle.open('/r/other.md');
-      await new Promise((res) => setTimeout(res, 300));
+      window.__typesetProbe = { article, set, records, observer };
+    });
+    // The span in which the old page would have been put back, paragraph by paragraph.
+    await elapsed(page, 300);
+    const r = await page.evaluate(() => {
+      const { article, set, records, observer } = window.__typesetProbe;
       records.push(...observer.takeRecords());
       observer.disconnect();
       return { set, inside: records.filter((rec) => rec.target !== article).length, title: article.querySelector('h1')?.textContent ?? null };

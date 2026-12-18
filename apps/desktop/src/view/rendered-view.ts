@@ -18,6 +18,7 @@ import { attach, idleScheduler, snapBlocks, snapInSlices, snapToGrid, type Types
 import { yieldToMain } from '../scheduler/index.ts';
 import type { AppShell } from '../app.ts';
 import type { AppContext } from '../commands/registry.ts';
+import type { Keymap } from '../keys/keymap.ts';
 import type { PieceSource } from '../frontispiece/pieces.ts';
 import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
@@ -132,6 +133,8 @@ export interface RenderedViewDeps {
   selection?(): RenderedSelection | null;
   /** The registry context commands on this article run in (the task click, the harness hooks). */
   context?(): AppContext;
+  /** Which chord runs which command: a derived page names the chords it offers (a transcript's Open in Source). */
+  keymap?(): Keymap;
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -2569,7 +2572,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     await controller.ready;
     const { viewportMs, hyphenationLoadMs, typeset: set } = controller.stats;
     await shell.mark('typeset_viewport', Date.now(), `ms=${viewportMs.toFixed(1)} hyphenation_load_ms=${hyphenationLoadMs.toFixed(1)} set=${set}`);
-    // `typeset_done`: every paragraph of the whole document considered. Never awaited, so first
+    // `typeset_done`: every paragraph the background was to set has been (on a page too dense to set whole, that is the
+    // paragraphs within its reach, and the rest wait until scrolled to). Never awaited, so first
     // text and `ready` do not wait for it. A large document's later chunks reopen `done` as they are
     // adopted, so this follows the mount to its last chunk, then `done` to its last promise. A cancelled
     // mount or a destroyed controller (another document) emits nothing.
@@ -2696,6 +2700,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       },
       jumpToSource: (start, end) => jumpToSourceRange(start, end),
       openSource: () => requestSwitchTo('source'),
+      keymap: deps.keymap,
     });
     if (!pageHidden()) shown.blocks = derived.blocks();
   }

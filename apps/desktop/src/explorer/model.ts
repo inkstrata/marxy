@@ -222,3 +222,122 @@ export function headOf(path: string, bytes: Uint8Array): string | null {
   const lines = (end === -1 ? body : body.slice(0, end)).slice(0, HEAD_CHARS).trimEnd();
   return lines.trim() === '' ? null : lines;
 }
+
+/** The facts as the one line in the glance's head: what it reads as, how big, when it changed. Nothing is read from the file. */
+export function glanceLine(row: Row): string {
+  const e = row.entry;
+  if (!e || e.isDir) return row.name;
+  const parts = [readAsWords(e.path).words, sizeWords(e.size)];
+  if (e.mtimeMs) parts.push(modifiedWords(e.mtimeMs));
+  if (e.onlineOnly) parts.push('kept online');
+  return parts.join(' · ');
+}
+
+/** Whether the glance can be put on `row`: a file, not a folder, a drive or an entry the system would not describe. */
+export const glances = (row: Row): boolean => row.kind === 'file' && row.entry !== undefined && !row.entry.isDir;
+
+/** What the head's field holds once typed: a name to jump to in the cursor's column, a path to go to, or why it is neither. */
+export type Typed =
+  | { readonly kind: 'name'; readonly name: string }
+  | { readonly kind: 'path'; readonly path: string }
+  | { readonly kind: 'refused'; readonly why: string };
+
+const SEPARATOR = /[\\/]/;
+
+/**
+ * Reads what the reader typed in the head's field. It only spells the text: whether the folder is there, and whether the
+ * window may browse it, are the shell's to say (`files.mark`), so nothing here is a second scope check. A path is absolute
+ * (a drive letter and a separator, or a root) or starts with `~` for the home folder, and only at its start; a share, a
+ * `\\?\` path, a drive-relative `C:foo`, a `.` or `..` part, a stream (`C:\a:b`) and control characters are refused.
+ */
+export function readTyped(text: string, home: string | undefined): Typed {
+  let t = text.trim();
+  if (t.length > 1 && t.startsWith('"') && t.endsWith('"')) t = t.slice(1, -1).trim();
+  if (t === '') return { kind: 'refused', why: 'Type a name in this column, or a path' };
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(t)) return { kind: 'refused', why: 'A path has no control characters' };
+  if (/^(\/\/|\\\\)/.test(t)) return { kind: 'refused', why: 'A network share or a \\\\?\\ path is not gone to here: use the drive it is mapped to' };
+  if (/^[A-Za-z]:(?![\\/])/.test(t)) return { kind: 'refused', why: 'Write the drive with its separator, like C:\\folder' };
+  if (!SEPARATOR.test(t) && t !== '~' && !/^[A-Za-z]:/.test(t)) {
+    if (t === '.' || t === '..') return { kind: 'refused', why: 'There is no . or .. to go to: use ← for the folder above' };
+    return { kind: 'name', name: t };
+  }
+  if (t === '~' || /^~[\\/]/.test(t)) {
+    if (home === undefined) return { kind: 'refused', why: 'This computer names no home folder' };
+    t = plainPath(home) + t.slice(1);
+  }
+  if (/^[A-Za-z]:/.test(t) && t.indexOf(':', 2) !== -1) return { kind: 'refused', why: 'A colon after the drive is not a folder name' };
+  if (!isPlainAbsolute(t)) return { kind: 'refused', why: 'Type a full path, or ~/ for home, with no . or .. in it' };
+  const path = plainPath(t).replace(/\/{2,}/g, '/');
+  return { kind: 'path', path };
+}
+
+/** A folder to list and the start of a name in it, from what is typed so far; null when no folder is named yet. */
+export interface Completion {
+  /** The folder's path (as `readTyped` makes it). */
+  readonly dir: string;
+  /** What the typed name starts with. */
+  readonly stem: string;
+  /** The typed text up to and with its last separator: what a completion keeps. */
+  readonly head: string;
+}
+
+export function completionOf(text: string, home: string | undefined): Completion | null {
+  const t = text.trimStart();
+  const at = Math.max(t.lastIndexOf('/'), t.lastIndexOf('\\'));
+  const head = t === '~' ? '~/' : at < 0 ? '' : t.slice(0, at + 1);
+  if (head === '') return null;
+  const dir = readTyped(head, home);
+  if (dir.kind !== 'path') return null;
+  return { dir: dir.path, stem: t === '~' ? '' : t.slice(at + 1), head };
+}
+
+/**
+ * The text Tab fills in: the one folder a stem leads to, with its separator, or the start the folders that match share.
+ * Case does not matter in the match (volumes mostly ignore it) and the first match's spelling is kept. Null when nothing
+ * matches or nothing more can be said. One pass over the names.
+ */
+export function completed(c: Completion, folders: readonly string[]): { readonly text: string; readonly matches: number } | null {
+  const lower = c.stem.toLowerCase();
+  let common: string | null = null;
+  let matches = 0;
+  for (const name of folders) {
+    if (name.length < lower.length || name.slice(0, lower.length).toLowerCase() !== lower) continue;
+    matches++;
+    if (common === null) {
+      common = name;
+      continue;
+    }
+    let n = 0;
+    while (n < common.length && n < name.length && common[n]!.toLowerCase() === name[n]!.toLowerCase()) n++;
+    common = common.slice(0, n);
+  }
+  if (common === null || matches === 0) return null;
+  const sep = c.head.endsWith('\\') ? '\\' : '/';
+  const text = `${c.head}${common}${matches === 1 ? sep : ''}`;
+  return text.length > `${c.head}${c.stem}`.length || matches === 1 ? { text, matches } : null;
+}
+
+/** The row of `rows` a typed name jumps to: the first named exactly, else the first that starts with it, ignoring case. */
+export function jumpTo(rows: readonly Row[], name: string): Row | undefined {
+  const lower = name.toLowerCase();
+  let prefix: Row | undefined;
+  for (const r of rows) {
+    if (r.name.length < lower.length) continue;
+    const head = r.name.slice(0, lower.length).toLowerCase();
+    if (head !== lower) continue;
+    if (r.name.length === lower.length) return r;
+    prefix ??= r;
+  }
+  return prefix;
+}
+
+/** The folder that holds `path` (as `plainPath` spells it); null for a root, which nothing holds. */
+export function parentOf(path: string): string | null {
+  const at = plainPath(path);
+  if (at === '/' || /^[A-Za-z]:\/$/.test(at)) return null;
+  const i = at.lastIndexOf('/');
+  if (i < 0) return null;
+  const head = at.slice(0, i);
+  return head === '' ? '/' : /^[A-Za-z]:$/.test(head) ? `${head}/` : head;
+}

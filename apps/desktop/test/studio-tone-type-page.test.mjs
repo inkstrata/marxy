@@ -297,12 +297,17 @@ test('a measure drag the system cancels lets go of the measure, as a release doe
 test('an image in a Studio page is not asked for', async () => {
   await withFrame({ files: FILES, open: ['/r/notes/on-margins.md'] }, async (page) => {
     await page.evaluate(() => performance.setResourceTimingBufferSize(10_000));
-    const got = await page.evaluate(async () => {
+    await page.evaluate(async () => {
       const { fillStudioPage } = await import('/src/render/studio-pages.ts');
       const article = document.createElement('article');
       document.body.append(article);
       await fillStudioPage(article, 'A chart: ![a chart](./studio-only-chart.png)\n');
-      await new Promise((r) => setTimeout(r, 300));
+      window.__studioArticle = article;
+    });
+    // The span in which an image the page named would have been asked for.
+    await elapsed(page, 300);
+    const got = await page.evaluate(() => {
+      const article = window.__studioArticle;
       return {
         imgs: [...article.querySelectorAll('img')].filter((i) => i.getAttribute('src')).length,
         asked: performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /studio-only-chart/.test(n)),

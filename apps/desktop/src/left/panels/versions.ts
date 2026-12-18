@@ -17,7 +17,7 @@ import { isUntitled } from '../../document/untitled.ts';
 import { copyZipPath } from '../../export/model.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, uniquePaths, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
-import { chordText } from '../../frame/branch-info.ts';
+import { commandChordText } from '../../frame/branch-info.ts';
 import { anchorBelow, openMenu } from '../../frame/menu.ts';
 import { failureWords, listingNote, messageOf, notKeptWords } from '../../frame/model/versions.ts';
 import { notify } from '../../notices/index.ts';
@@ -128,7 +128,7 @@ async function restore(ctx: Ctx, store: DocumentStore | null, path: string, v: L
   }
   const bytes = await bytesOf(path, v);
   if (!bytes) return;
-  await stageCopy(store, bytes, v.time, ctx.handle.shell);
+  await stageCopy(store, bytes, v.time, ctx.handle.shell, ctx.handle.keymap());
   ctx.redraw();
 }
 
@@ -205,7 +205,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const recorder = versionRecorder();
 
   // ---- Now
-  body.append(sec('Now', `not written until ${chordText('Mod+S')}`, true));
+  body.append(sec('Now', `not written until ${commandChordText(handle.keymap(), 'document.save')}`, true));
   const snap = store?.snapshot() ?? null;
   const unsaved = store !== null && hasUnsaved(handle, store);
   const c = unsaved ? changesSummary(path) : null;

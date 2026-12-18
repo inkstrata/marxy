@@ -39,7 +39,7 @@ import { createBoot } from './open-boot.ts';
  * How a document is opened (`AppHandle.open`, `PaneSet.openIn`, a pane's `open` and `replace`): `at` is a
  * byte held at the reading line; `onLanded` runs once the document is on screen in the pane it was opened
  * in, never when the open is refused or the reader dismisses the unsaved-edits prompt.
- * `onCommitted` (a pane's `open` only) runs once the open goes ahead, before anything is read or shown, and
+ * `onCommitted` (a pane's `open`, and `PaneSet.openIn`) runs once the open goes ahead, before anything is read or shown, and
  * on the same terms (never on a Dismiss): state that must not lag the page across its awaits, such as a link
  * history, is set there.
  * `reread` asks for the file to be read again even when it is the settled, clean document on screen: a choice that changes how

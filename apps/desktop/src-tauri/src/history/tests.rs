@@ -73,7 +73,7 @@ fn the_log_is_forced_off_signatures_and_the_four_programs_are_overridden() {
         assert!(g.contains(k), "{k} missing from {g}");
     }
     assert!(!g.contains("safe.directory"));
-    let l = log_args("a b.txt");
+    let l = log_args("a b.txt", true);
     assert!(l.contains(&"--no-show-signature".to_string()));
     assert!(l.contains(&"--no-textconv".to_string()));
     assert!(!l
@@ -104,8 +104,8 @@ fn network_paths_are_refused() {
 fn a_log_is_read_from_its_fields_and_nothing_else_is_taken_for_a_commit() {
     let a = "a".repeat(40);
     let b = "b".repeat(40);
-    let out = format!("{a}\u{1f}1700000000\u{1f}Ann\u{1f}first, with\ttab\0\n{b}\u{1f}1600000000\u{1f}Bo\u{1f}second\0junk\0");
-    let got = parse_log(out.as_bytes());
+    let out = format!("{a}\u{1f}1700000000\u{1f}Ann\u{1f}first, with\ttab\0\nnew name.txt\0{b}\u{1f}1600000000\u{1f}Bo\u{1f}second\0\nold name.txt\0junk\0");
+    let got = parse_log(out.as_bytes(), "x");
     assert_eq!(got.len(), 2);
     assert_eq!(
         got[0],
@@ -113,10 +113,12 @@ fn a_log_is_read_from_its_fields_and_nothing_else_is_taken_for_a_commit() {
             sha: a,
             time: 1_700_000_000,
             author: "Ann".into(),
-            subject: "first, with\ttab".into()
+            subject: "first, with\ttab".into(),
+            path: "new name.txt".into()
         }
     );
     assert_eq!(got[1].subject, "second");
+    assert_eq!(got[1].path, "old name.txt");
 }
 
 #[test]
@@ -363,12 +365,12 @@ fn a_repository_that_verifies_every_log_starts_no_signature_program() {
 
     // the reads
     let head = run(git, &repo, &head_args(), None, 4096).unwrap();
-    let log = run(git, &repo, &log_args("a.txt"), None, 1 << 20).unwrap();
+    let log = run(git, &repo, &log_args("a.txt", true), None, 1 << 20).unwrap();
     assert_eq!(head.status, Some(0), "{}", head.stderr);
     assert_eq!(log.status, Some(0), "{}", log.stderr);
     let all = format!("{}{}", head.stderr, log.stderr);
     assert_eq!(spawned(&root, &all), Vec::<String>::new(), "stderr: {all}");
-    let commits = parse_log(&log.stdout);
+    let commits = parse_log(&log.stdout, "a.txt");
     assert_eq!(
         commits
             .iter()
@@ -379,7 +381,7 @@ fn a_repository_that_verifies_every_log_starts_no_signature_program() {
 
     let again = log_in(git, &repo, "a.txt");
     assert!(
-        matches!(&again, HistoryLog::Commits { commits, more: false } if commits.len() == 4),
+        matches!(&again, HistoryLog::Commits { commits, more: false, .. } if commits.len() == 4),
         "{again:?}"
     );
     let read = read_in(git, &repo, "a.txt", &commits[2].sha);
@@ -865,6 +867,312 @@ fn a_mailmap_on_a_share_and_a_log_that_prints_utf_16_do_not_stop_the_log() {
         started.elapsed() < Duration::from_secs(10),
         "took {:?}",
         started.elapsed()
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+// ---- renames, submodules, relative pointers, grafts, shallow, case, superseded reads ------------------------------------
+
+fn commit_all(repo: &Path, msg: &str) {
+    setup(repo, &["add", "-A"], None);
+    setup(repo, &["commit", "-q", "-m", msg], None);
+}
+
+fn fresh_repo(root: &Path, name: &str) -> PathBuf {
+    let repo = root.join(name);
+    fs::create_dir_all(&repo).unwrap();
+    setup(&repo, &["init", "-q", "-b", "main", "."], None);
+    repo
+}
+
+#[test]
+fn the_list_follows_a_rename_and_each_version_is_read_at_the_name_it_had() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("rename");
+    let repo = fresh_repo(&root, "repo");
+    let body = "the same long enough body\nline two\nline three\nline four\n";
+    fs::write(repo.join("old name.txt"), body).unwrap();
+    commit_all(&repo, "one");
+    setup(&repo, &["mv", "old name.txt", "new é.txt"], None);
+    commit_all(&repo, "two");
+    fs::write(repo.join("new é.txt"), format!("{body}five\n")).unwrap();
+    commit_all(&repo, "three");
+    let HistoryLog::Commits { commits, .. } = log_in(git, &repo, "new é.txt") else {
+        panic!("a list")
+    };
+    let subjects: Vec<&str> = commits.iter().map(|c| c.subject.as_str()).collect();
+    assert_eq!(subjects, ["three", "two", "one"]);
+    assert_eq!(commits[2].path, "old name.txt");
+    assert_eq!(commits[0].path, "new é.txt");
+    // the oldest commit holds the file only under the old name
+    assert_eq!(
+        read_in(git, &repo, "new é.txt", &commits[2].sha),
+        HistoryRead::Bytes(body.as_bytes().to_vec())
+    );
+    assert_eq!(
+        read_in(git, &repo, "new é.txt", &commits[0].sha),
+        HistoryRead::Bytes(format!("{body}five\n").into_bytes())
+    );
+    // a commit that is not of this file's history is not read, whatever it holds
+    fs::write(repo.join("other.txt"), "other\n").unwrap();
+    commit_all(&repo, "four");
+    let head = setup(&repo, &["rev-parse", "HEAD"], None);
+    assert_eq!(
+        read_in(git, &repo, "new é.txt", &head),
+        HistoryRead::NotThere
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_file_spelled_in_another_case_than_it_is_tracked_has_its_history_where_case_does_not_matter() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("case");
+    let repo = fresh_repo(&root, "repo");
+    fs::create_dir_all(repo.join("Sub")).unwrap();
+    fs::write(repo.join("Sub").join("Read Me.txt"), "x\n").unwrap();
+    commit_all(&repo, "one");
+    let want =
+        |l: HistoryLog| matches!(l, HistoryLog::Commits { ref commits, .. } if commits.len() == 1);
+    let spelled = "sub/READ me.txt";
+    assert_eq!(
+        log_until(git, &repo, spelled, false, &|| false),
+        HistoryLog::None
+    );
+    assert!(want(log_until(git, &repo, spelled, true, &|| false)));
+    let sha = setup(&repo, &["rev-parse", "HEAD"], None);
+    assert_eq!(
+        read_until(git, &repo, spelled, &sha, true),
+        HistoryRead::Bytes(b"x\n".to_vec())
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_log_read_that_was_superseded_runs_no_git_and_is_dropped() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("superseded");
+    let repo = fresh_repo(&root, "repo");
+    fs::write(repo.join("a.txt"), "x\n").unwrap();
+    commit_all(&repo, "one");
+    assert_eq!(
+        log_until(git, &repo, "a.txt", false, &|| true),
+        HistoryLog::Superseded
+    );
+    assert!(matches!(
+        log_until(git, &repo, "a.txt", false, &|| false),
+        HistoryLog::Commits { .. }
+    ));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_submodule_and_a_worktree_that_name_each_other_by_relative_paths_are_read() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("relative");
+    let inner = fresh_repo(&root, "inner");
+    fs::write(inner.join("lib.txt"), "lib\n").unwrap();
+    commit_all(&inner, "lib one");
+    let outer = fresh_repo(&root, "outer");
+    fs::write(outer.join("a.txt"), "a\n").unwrap();
+    commit_all(&outer, "outer one");
+    setup(
+        &outer,
+        &["submodule", "add", "-q", &slash(&inner), "sub"],
+        None,
+    );
+    let file = outer.join("sub").join("lib.txt");
+    let Locate::Found(found) = locate(&file) else {
+        panic!("a submodule is read")
+    };
+    assert_eq!(found.rel, "lib.txt");
+    assert!(matches!(
+        log_in(git, &found.root, &found.rel),
+        HistoryLog::Commits { .. }
+    ));
+
+    // a linked worktree whose two pointers are written relative (what `worktree.useRelativePaths` does)
+    let linked = root.join("linked");
+    setup(
+        &outer,
+        &["worktree", "add", "-q", &slash(&linked), "-b", "side"],
+        None,
+    );
+    let wt_git = outer.join(".git").join("worktrees").join("linked");
+    fs::write(
+        linked.join(".git"),
+        "gitdir: ../outer/.git/worktrees/linked\n",
+    )
+    .unwrap();
+    fs::write(wt_git.join("gitdir"), "../../../../linked/.git\n").unwrap();
+    assert!(matches!(locate(&linked.join("a.txt")), Locate::Found(_)));
+    // the same pointer, naming another folder: refused
+    fs::write(wt_git.join("gitdir"), "../../../../outer/.git\n").unwrap();
+    assert!(matches!(
+        locate(&linked.join("a.txt")),
+        Locate::Refused(Refusal::Gitfile, _)
+    ));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_submodule_setting_that_names_another_folder_a_share_or_nothing_is_refused() {
+    let root = scratch("subhostile");
+    let sub = root.join("sub");
+    let git_dir = root.join("super").join(".git").join("modules").join("sub");
+    fs::create_dir_all(&sub).unwrap();
+    fs::create_dir_all(&git_dir).unwrap();
+    fs::write(sub.join("f.txt"), "x\n").unwrap();
+    fs::write(sub.join(".git"), "gitdir: ../super/.git/modules/sub\n").unwrap();
+    let file = sub.join("f.txt");
+    let cfg = |value: &str| {
+        fs::write(
+            git_dir.join("config"),
+            format!("[core]\n\tworktree = {value}\n"),
+        )
+        .unwrap()
+    };
+    // no setting at all: the folder does not name this one back
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Gitfile, _)
+    ));
+    cfg("../../../../sub");
+    assert!(matches!(locate(&file), Locate::Found(_)));
+    for value in [
+        "../../../../super",
+        "../../../../sub/..",
+        "../../../../../../../../../../../../etc",
+        "//10.255.255.1/x",
+        "\\\\10.255.255.1\\x",
+        "",
+    ] {
+        cfg(value);
+        assert!(
+            matches!(locate(&file), Locate::Refused(Refusal::Gitfile, _)),
+            "{value:?}"
+        );
+    }
+    // a setting in another section is not the setting
+    fs::write(
+        git_dir.join("config"),
+        "[other]\n\tworktree = ../../../../sub\n[core]\n\tbare = false\n",
+    )
+    .unwrap();
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Gitfile, _)
+    ));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_grafts_file_refuses_the_repository_and_a_shallow_one_says_so() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("grafts");
+    let repo = fresh_repo(&root, "repo");
+    fs::write(repo.join("a.txt"), "1\n").unwrap();
+    commit_all(&repo, "one");
+    fs::write(repo.join("a.txt"), "2\n").unwrap();
+    commit_all(&repo, "two");
+    let file = repo.join("a.txt");
+    assert!(matches!(
+        locate(&file),
+        Locate::Found(Located { shallow: false, .. })
+    ));
+
+    // an empty or commented grafts file grafts nothing
+    let info = repo.join(".git").join("info");
+    fs::create_dir_all(&info).unwrap();
+    fs::write(info.join("grafts"), "# nothing\n\n").unwrap();
+    assert!(matches!(locate(&file), Locate::Found(_)));
+    let head = setup(&repo, &["rev-parse", "HEAD"], None);
+    fs::write(info.join("grafts"), format!("{head}\n")).unwrap();
+    assert!(matches!(locate(&file), Locate::Refused(Refusal::Grafts, _)));
+    // a linked worktree reads its common folder's
+    let linked = root.join("linked");
+    fs::remove_file(info.join("grafts")).unwrap();
+    setup(
+        &repo,
+        &["worktree", "add", "-q", &slash(&linked), "-b", "side"],
+        None,
+    );
+    assert!(matches!(locate(&linked.join("a.txt")), Locate::Found(_)));
+    fs::write(info.join("grafts"), format!("{head}\n")).unwrap();
+    assert!(matches!(
+        locate(&linked.join("a.txt")),
+        Locate::Refused(Refusal::Grafts, _)
+    ));
+    fs::remove_file(info.join("grafts")).unwrap();
+
+    // a shallow clone lists what it has and says it is shallow
+    let shallow = root.join("shallow");
+    setup(
+        &root,
+        &[
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            &format!("file:///{}", slash(&repo).trim_start_matches('/')),
+            "shallow",
+        ],
+        None,
+    );
+    let Locate::Found(found) = locate(&shallow.join("a.txt")) else {
+        panic!("found")
+    };
+    assert!(found.shallow);
+    let got = log_of(&shallow.join("a.txt"), &|| false);
+    assert!(
+        matches!(&got, HistoryLog::Commits { commits, shallow: true, .. } if commits.len() == 1),
+        "{got:?}"
+    );
+    let _ = git;
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_blobless_clone_whose_file_was_renamed_with_edits_still_lists_its_commits() {
+    let Some(git) = git_or_skip() else { return };
+    let root = scratch("blobless-rename");
+    let origin = fresh_repo(&root, "origin");
+    setup(&origin, &["config", "uploadpack.allowFilter", "true"], None);
+    setup(
+        &origin,
+        &["config", "uploadpack.allowAnySHA1InWant", "true"],
+        None,
+    );
+    let body: String = (0..40).map(|i| format!("line number {i}\n")).collect();
+    fs::write(origin.join("old.txt"), &body).unwrap();
+    commit_all(&origin, "one");
+    setup(&origin, &["mv", "old.txt", "new.txt"], None);
+    fs::write(origin.join("new.txt"), format!("{body}added\nmore\n")).unwrap();
+    commit_all(&origin, "two");
+    fs::write(
+        origin.join("new.txt"),
+        format!("{body}added\nmore\nand more\n"),
+    )
+    .unwrap();
+    commit_all(&origin, "three");
+    let url = format!("file:///{}", slash(&origin).trim_start_matches('/'));
+    setup(
+        &root,
+        &[
+            "clone",
+            "-q",
+            "--filter=blob:none",
+            "--no-checkout",
+            &url,
+            "clone",
+        ],
+        None,
+    );
+    let clone = root.join("clone");
+    let got = log_in(git, &clone, "new.txt");
+    assert!(
+        matches!(&got, HistoryLog::Commits { commits, .. } if commits.len() >= 2),
+        "{got:?}"
     );
     let _ = fs::remove_dir_all(&root);
 }

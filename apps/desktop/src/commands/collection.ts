@@ -33,7 +33,7 @@ async function addChosenFolder(): Promise<void> {
 }
 
 /** Appends `folder` to collection.toml as a place, creating the file if absent. */
-async function addRoot(folder: string): Promise<void> {
+export async function addRoot(folder: string): Promise<void> {
   const handle = appHandle();
   if (!handle) return;
   const shell = handle.shell;

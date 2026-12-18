@@ -617,9 +617,13 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-ex-crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--marxy-color-text-secondary); }
 .marxy-ex-crumb { flex: none; padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; border-radius: 4px; cursor: pointer; }
 .marxy-ex-crumb:hover { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
-.marxy-ex-here { cursor: default; color: var(--marxy-color-text-strong); }
+.marxy-ex-here { cursor: text; color: var(--marxy-color-text-strong); }
 .marxy-ex-here:hover { background: none; }
 .marxy-ex-sep { flex: none; color: var(--marxy-color-text-faint); }
+.marxy-ex-crumbs { cursor: text; }
+.marxy-ex-crumbs.marxy-ex-editing { flex: 1; overflow: visible; }
+.marxy-ex-path { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--marxy-color-rule); border-radius: 4px; background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); font: 400 calc(13 * var(--marxy-c)) / 1.4 var(--marxy-face-mono); outline: none; }
+.marxy-ex-path:focus-visible { border-color: var(--marxy-color-accent); }
 .marxy-ex-tools { flex: none; display: flex; gap: 6px; }
 .marxy-ex-cols { position: relative; flex: 1 1 auto; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; }
 .marxy-ex-col { position: relative; flex: none; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; box-shadow: inset -1px 0 0 var(--marxy-frame-hair-2); }
@@ -637,6 +641,29 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-ex-col.marxy-ex-active .marxy-l-cur { background: var(--marxy-color-accent-wash); box-shadow: inset 3px 0 0 var(--marxy-color-accent); }
 .marxy-ex-measure { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
 .marxy-ex-facts { flex: none; box-sizing: border-box; width: 260px; padding: 14px 16px; overflow-y: auto; font-size: calc(11.5 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
+/* A window too narrow for the Side: one column of tall rows (the active one), and the glance a sheet over the page. */
+.marxy-ex-narrow .marxy-ex-col:not(.marxy-ex-active) { display: none; }
+.marxy-ex-narrow .marxy-ex-col { flex: 1 1 100%; min-width: 0; }
+.marxy-ex-narrow .marxy-ex-div, .marxy-ex-narrow .marxy-ex-facts { display: none; }
+.marxy-ex-narrow .marxy-ex-col .marxy-l-row { min-height: 44px; }
+.marxy-ex-narrow .marxy-ex-tc-kind, .marxy-ex-narrow .marxy-ex-th-kind, .marxy-ex-narrow .marxy-ex-tc-changed, .marxy-ex-narrow .marxy-ex-th-changed { display: none; }
+.marxy-ex-sheet { position: absolute; inset: 0; z-index: 2; background: var(--marxy-frame-chrome); overflow: hidden; }
+/* The table view: the folder the page is on as one wide column with a header to sort by (explorer/table-model.ts). */
+.marxy-ex-tabular .marxy-ex-col:not(.marxy-ex-tcol) { display: none; }
+.marxy-ex-tcol { flex: 1 1 auto; min-width: 0; }
+.marxy-ex-tcol .marxy-ex-div { display: none; }
+.marxy-ex-thead { flex: none; display: flex; align-items: center; padding-left: 12px; box-shadow: 0 1px 0 var(--marxy-frame-hair); }
+.marxy-ex-th { box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; border: 0; background: none; font: inherit; font-size: calc(10.5 * var(--marxy-c)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--marxy-color-text-faint); cursor: pointer; text-align: start; }
+.marxy-ex-th:hover { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
+.marxy-ex-th[aria-sort="ascending"], .marxy-ex-th[aria-sort="descending"] { color: var(--marxy-color-text-strong); }
+.marxy-ex-th-name { flex: 1 1 auto; min-width: 0; }
+.marxy-ex-th-size { justify-content: flex-end; }
+.marxy-ex-trow .marxy-l-nm { min-width: 0; unicode-bidi: isolate; }
+.marxy-ex-tc { box-sizing: border-box; flex: none; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--marxy-color-text-secondary); font-variant-numeric: tabular-nums; }
+.marxy-ex-tc-kind, .marxy-ex-th-kind { width: 150px; }
+.marxy-ex-tc-size, .marxy-ex-th-size { width: 88px; }
+.marxy-ex-tc-size { text-align: end; }
+.marxy-ex-tc-changed, .marxy-ex-th-changed { width: 150px; }
 .marxy-ex-head-lines { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--marxy-frame-hair); font: 400 calc(13 * var(--marxy-c)) / 1.5 var(--marxy-face-mono); color: var(--marxy-color-text-strong); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50%; overflow: hidden; }
 .marxy-ex-ft { margin: 0 0 10px; font: 600 calc(13.5 * var(--marxy-c)) / 1.35 var(--marxy-face-chrome); color: var(--marxy-color-text-strong); overflow-wrap: anywhere; }
 .marxy-ex-fact { display: flex; flex-direction: column; margin-bottom: 8px; }
@@ -650,6 +677,27 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 :root[data-marxy-variant="light"] .marxy-ex-pic[data-marxy-checks] { background: repeating-conic-gradient(#cfcfcf 0 25%, #ffffff 0 50%) 0 0 / 8px 8px; }
 .marxy-ex-pic :is(canvas, img) { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 .marxy-ex-ext { font-size: 7px; font-weight: 650; letter-spacing: 0.02em; }
+/* The glance in the Side (explorer/glance-page.ts): a head with the file's name, its facts as one line and the cut mark, then
+   the text as it is, or a note and the file card's facts. */
+.marxy-gl { display: flex; flex-direction: column; height: 100%; min-width: 0; font: 400 calc(12.5 * var(--marxy-c)) / 1.4 var(--marxy-face-chrome); color: var(--marxy-color-text); }
+.marxy-gl-head { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 10px 16px; box-shadow: 0 1px 0 var(--marxy-color-rule); }
+.marxy-gl-name { margin: 0; font: 600 calc(13.5 * var(--marxy-c)) / 1.35 var(--marxy-face-chrome); color: var(--marxy-color-text-strong); overflow-wrap: anywhere; }
+.marxy-gl-line { color: var(--marxy-color-text-secondary); font-size: calc(11.5 * var(--marxy-c)); }
+.marxy-gl-cut { padding: 1px 6px; border-radius: 4px; background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-secondary); font-size: calc(11 * var(--marxy-c)); }
+.marxy-gl-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 16px; outline: none; }
+.marxy-gl-text { margin: 0; font: 400 calc(13 * var(--marxy-c)) / 1.55 var(--marxy-face-mono); color: var(--marxy-color-text-strong); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.marxy-gl-say { margin: 0 0 6px; color: var(--marxy-color-text-secondary); }
+/* A kit's panel in the Side: a layer over the whole pane, whatever the pane holds (kits/context-side.ts). */
+.marxy-pane > .marxy-sidepanel { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; min-width: 0; background: var(--marxy-color-bg); color: var(--marxy-color-text); font: 400 calc(12.5 * var(--marxy-c)) / 1.4 var(--marxy-face-chrome); outline: none; }
+.marxy-sidepanel-head { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 10px 16px; box-shadow: 0 1px 0 var(--marxy-color-rule); }
+.marxy-sidepanel-title { margin: 0; font: 600 calc(13.5 * var(--marxy-c)) / 1.35 var(--marxy-face-chrome); color: var(--marxy-color-text-strong); }
+.marxy-sidepanel-head .marxy-btn { margin-inline-start: auto; }
+.marxy-sidepanel-under { flex: 1 0 100%; margin: 0; color: var(--marxy-color-text-secondary); font-size: calc(11.5 * var(--marxy-c)); overflow-wrap: anywhere; }
+.marxy-sidepanel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 16px; }
+.marxy-gl-why { margin: 0 0 12px; max-width: 46ch; font-size: calc(11.5 * var(--marxy-c)); color: var(--marxy-color-text-faint); }
+.marxy-gl-card { margin: 10px 0; max-width: 60ch; }
+.marxy-gl-card .marxy-fact { grid-template-columns: 90px minmax(0, 1fr); margin-bottom: 4px; }
+.marxy-gl-acts { display: flex; gap: 8px; margin-top: 10px; }
 .marxy-ditem-page { flex: none; display: inline-flex; margin-left: 6px; opacity: 0; }
 .marxy-ditem:is(:hover, :focus-visible) .marxy-ditem-page { opacity: 1; }
 .marxy-ditem-page:hover .marxy-icon { color: var(--marxy-color-text-strong); }

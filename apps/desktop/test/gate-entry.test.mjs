@@ -169,7 +169,7 @@ test('a second open while the first document\'s chunks are pending marks typeset
     const r = await page.evaluate(async ({ large, technical }) => {
       const { stats } = await window.marxyGate.render(large, { variant: 'dark', width: 960, size: 20, reopen: technical });
       // Long enough for the first document's typesetter to reach its last paragraph, had it lived on.
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await new Promise((done) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 1500 ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       const marks = window.marxyGate.calls().filter((c) => c.method === 'mark').map((c) => ({ name: c.args[0], data: c.args[2] ?? null }));
       return { stats, marks, heading: document.querySelector('#doc h1')?.textContent?.trim() ?? '' };
     }, { large, technical });
@@ -201,7 +201,7 @@ test('a second open while the first document is still being set marks typeset_do
     await page.waitForFunction(() => typeof window.marxyGate?.render === 'function');
     const r = await page.evaluate(async ({ many, technical }) => {
       await window.marxyGate.render(many, { variant: 'dark', width: 960, size: 20, reopen: technical });
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await new Promise((done) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 1500 ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       return window.marxyGate.calls().filter((c) => c.method === 'mark').map((c) => ({ name: c.args[0], data: c.args[2] ?? null }));
     }, { many, technical });
     const names = markNames(r);

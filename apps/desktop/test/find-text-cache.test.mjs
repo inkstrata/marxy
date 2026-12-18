@@ -5,15 +5,11 @@
 // the cache is made in slices that stop when the page's text changes. Booted on the shipped skeleton over the memory
 // shell (test/support/two-pane.mjs), WebKit.
 import { strict as assert } from 'node:assert';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { holdMount, openBrowser, skip } from './support/kit.mjs';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 after(() => closeHarness());
 
@@ -40,22 +36,11 @@ function longDocument(size) {
 const files = { ...FIXTURES, '/r/long.md': longDocument(900_000) };
 
 async function withPage(open, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     // The page is held part-mounted, on screen, until `window.__holdMount` is cleared (as find-copy-mounting does).
-    await page.addInitScript(() => {
-      window.__holdMount = true;
-      document.addEventListener('DOMContentLoaded', () => {
-        const doc = document.getElementById('doc');
-        if (!doc) return;
-        Object.defineProperty(doc, 'hidden', {
-          configurable: true,
-          get() { return window.__holdMount === true || this.hasAttribute('hidden'); },
-          set(v) { this.toggleAttribute('hidden', Boolean(v)); },
-        });
-      });
-    });
+    await holdMount(page);
     await bootTwoPanes(page, { files, open: [open] });
     const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
     await fn(page, mod);

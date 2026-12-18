@@ -30,6 +30,10 @@ import { KIND_GROUPS, census, kindCount, foldersTo, groupOf, isDot, nameOf, pars
 import { unsavedPaths } from '../../unsaved.ts';
 import type { PanelContext, PanelDef, RowEvent, RowOptions, Verb } from '../types.ts';
 import { ck, empty, fld, gh, h, mark, row, scrollWithin } from '../ui.ts';
+import { commandChordText } from '../../frame/branch-info.ts';
+
+/** The Columns button's title: its chord in brackets when Show in columns has one. */
+const showInColumnsTitle = (chord: string): string => (chord === '' ? 'Show in columns' : `Show in columns (${chord})`);
 
 type Show = 'folders' | 'flat' | 'kind';
 
@@ -143,7 +147,7 @@ function addMenu(ctx: PanelContext<PlacesState>, at: Element): void {
   const frame = handle.frame();
   const front = ctx.pane()?.path() ?? null;
   openMenu(anchorBelow(at), 'Add to Places', [
-    { title: 'Open a file…', chord: 'Mod+O', run: () => void runCommand(handle, 'document.open') },
+    { title: 'Open a file…', chord: handle.keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') },
     { title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') },
     ...(proposalOn('sets') ? [{ title: 'Save the open tabs as a set', run: () => saveSet(handle, frame) }] : []),
     ...(front && !isTransient(front) ? [{ title: 'Pin the open file here', run: () => togglePin(ctx, front) }] : []),
@@ -206,7 +210,7 @@ const panel: PanelDef<PlacesState> = {
         icon: 'columns',
         // Pressed while a column tab is open, so the head says whether the columns are showing; a press brings them up.
         pressed: columns !== null,
-        title: columns ? 'The columns are open: show them' : 'Show in columns (Mod+Shift+O)',
+        title: columns ? 'The columns are open: show them' : showInColumnsTitle(commandChordText(ctx.handle.keymap(), 'view.show-in-columns')),
         run: () => void (columns ? ctx.handle.frame().tabs.show(columns.id) : showInColumns(ctx.handle)),
       },
       { label: '+', icon: 'plus', title: 'Open a file, add a folder, save a set', run: (e) => addMenu(ctx, e.currentTarget as Element) },
@@ -379,6 +383,9 @@ const panel: PanelDef<PlacesState> = {
       );
       if (isOpen) fill();
     };
+
+    // This computer heads Places: the columns from its first column, where every place and every drive is reached.
+    if (!narrowed) add(row({ k: 'computer', d: 0, tw: '', nm: 'This computer', title: 'Every drive and folder, in columns', go: 'open it in columns', run: () => void handle.open(filesPageOf(null)) }));
 
     const pins = (palette()?.session.pinned ?? []).filter((p) => !narrowed || (known.has(p) && test(known.get(p)!)));
     if (pins.length > 0)

@@ -324,7 +324,34 @@ the limit it goes in as the text it is.
   no file. There is one column tab at a time: shown again from another file, it moves there. The Columns
   button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
-  near the view, and none past 64 megapixels.
+  near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
+  focus kept in the columns, its name and its facts as one line at its head, and it follows the cursor once that rests on a
+  file (about 150 ms). Of a file longer than 2 MB it shows the first 2 MB and says so; a file kept online says so and offers
+  *Fetch* (it is never read to glance at it); a file Marxy does not read shows its card, with *Open in default app*. **Space or
+  Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
+  in the columns' own pane, read whole. In a window too narrow to split, the columns are one column of tall rows and Space raises the glance as a sheet over the page instead, which Esc or Space lowers. A Side holding unsaved edits or no file says so and the glance shows nothing (it never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
+  as plain text; it is not rendered as the Read view would draw it. **Metadata follows the cursor** in the columns: it names the
+  row under it and gives what the listing knows (kind, size, when it changed, its place, a link), reading nothing from the file;
+  with the glance focused it gives the glance's own account (kind, size, and how much of the file is shown: the whole file or
+  its first 2 MB, as plain text).
+  **v** (or the *Table* switch in the head) turns the folder the columns end in into a table, and turns it back with
+  the cursor on the same row: Name, Kind, Size and Changed, in the explorer's own order (folders first, names by number
+  and without regard to case) until a header is clicked. A click on a header sorts by it and a second click turns the
+  order round; sizes and dates start with the biggest and newest. Folders stay first, and a size or date the system did
+  not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
+  it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
+  on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
+  **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
+  field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
+  case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
+  and may name a file, in which case its folder is listed with the cursor on the file. A path that is not there, is not allowed,
+  or is not spelled as a plain absolute path (a network share, `\\?\`, a drive without its separator such as `C:foo`, a path
+  with `.` or `..` in it) is refused with a short notice and the page stays where it was. **Tab** completes the folder name
+  typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).
+  **Esc** gives the crumbs back. Each jump, like a crumb or a place, is a step of Back and Forward; the cursor's own steps are
+  not. **+** (or *Add as a place* in the head) adds the folder the path names to Places, never a whole drive; **c** copies the
+  path under the cursor, **f** finds in the column's folder when it is in a place, and **~** compares the file under the cursor
+  with the file beside. *This computer* is the first row of Places.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
   version's `~`, or the Line's `~` scope.
@@ -407,9 +434,11 @@ the file; History never writes, stages or fetches anything. It runs only git's t
 environment, so a repository's own settings, signature programs and hooks are never started; a partial clone's
 missing version is said to be missing on this computer, and a repository another account owns, a file on a network
 path, a repository whose settings include another file or whose objects are borrowed from another folder (alternates:
-what they name is not checked, and may be a share), a folder whose `.git` points elsewhere and a
-submodule are not read. A rename ends the list: earlier commits under the old name are not shown. Without git on the
-computer the section says so.
+what they name is not checked, and may be a share), a repository with a `.git/info/grafts` file (it rewrites the
+history) and a folder whose `.git` points elsewhere are not read; a submodule and a linked worktree are. The list
+follows a file through renames, and opening an older commit shows the file under the name it had then. A shallow
+repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
+it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
 ## Compare
 

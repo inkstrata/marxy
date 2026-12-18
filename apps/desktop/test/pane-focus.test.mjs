@@ -19,22 +19,21 @@ const files = {
 
 /**
  * Idle typesetting re-sets each pane's paragraphs after the page is shown and moves what is under the pointer; a split
- * window does not scroll, so each article's height is waited on: still across ten 100 ms samples (test/settle.mjs).
+ * window does not scroll, so each article's height is waited on: still across sixty painted frames.
  */
 const reflowDone = (page) =>
-  page.evaluate(async () => {
+  page.evaluate(() => new Promise((done) => {
     let last = '';
     let still = 0;
-    while (still < 10) {
-      await new Promise((r) => setTimeout(r, 100));
+    const tick = () => {
       const now = [...document.querySelectorAll('#marxy-main .marxy-article')].map((a) => a.getBoundingClientRect().height).join();
       if (now === last) still++;
-      else {
-        still = 0;
-        last = now;
-      }
-    }
-  });
+      else { still = 0; last = now; }
+      if (still >= 60) done();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
 
 async function withTwoPanes(fn) {
   const browser = await openBrowser();

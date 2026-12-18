@@ -1,4 +1,5 @@
-// Every pane chord in one table, and the one listener that runs them.
+// Every pane chord in one table, and the one listener that hears them. The table says how a chord is heard, not what it
+// runs: which command a chord runs is the keymap's (keys/keymap.ts), from the commands' own `key` and `keys`.
 // The chords match physical keys (`event.code`): `Mod+Shift+\` arrives as `event.key ===
 // '|'` on a US layout, and `Mod+Alt+1` as `'¡'` on a Mac, where the registry's own dispatcher compares
 // `event.key`. The listener is on `window` in the capture phase, so it runs before anything on the page,
@@ -7,6 +8,7 @@
 
 import { closeVerbMenu } from '../selection/verb-menu.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
+import { keymapOf, type Keymap } from '../keys/keymap.ts';
 import { railNth } from '../kits/rail.ts';
 
 export interface PaneChord {
@@ -16,49 +18,63 @@ export interface PaneChord {
   readonly alt?: boolean;
   /** The Control key as well as `Mod`: a chord of its own on a Mac, with no spelling elsewhere. */
   readonly ctrl?: boolean;
-  /** The registry command it runs. */
-  readonly command?: string;
-  /** Or the command of the rail's `button`th button, whatever the rail holds when the key is pressed (`Alt+N`). */
+  /** The command of the rail's `button`th button, whatever the rail holds when the key is pressed (`Alt+N`). */
   readonly button?: number;
   /** Left to a Source editor or a text field, where the chord is the editor's own (Mod+B is Bold there). */
   readonly notInEditor?: boolean;
+  /**
+   * Heard while a dialog is open too, and from its field: open beside is pressed from the Line's query. In any other field
+   * it waits for focus outside one (Mod+Alt+\ is CodeMirror's indent-selection, and a text field's own).
+   */
+  readonly overDialog?: boolean;
   /** Pressed without `Mod`: Alt+W closes a tab. */
   readonly bare?: boolean;
 }
 
 /**
- * Every pane chord, `Mod` held for each. `Mod+\` folds and unfolds the workspace (it is listed
- * here for the physical key, not because it is a pane's); `Mod+Alt+\` is `view.open-beside` (moved there)
- * and `view.close-pane` is listed now so the table is whole; until the command is registered the chord does nothing. `Alt+Arrow`
- * without `Mod` is history (palette/keys.ts), not a pane chord. `Mod+Alt+N` focuses the newest notice, from Source too. No `Mod+W`: the native menu's Close Window
- * quits.
+ * Every pane chord, `Mod` held for each unless `bare`. `Mod+\` folds and unfolds the workspace (it is listed here for the
+ * physical key, not because it is a pane's); `Mod+Alt+\` opens beside and `Mod+Shift+\` closes the pane. A row no command
+ * carries does nothing. `Alt+Arrow` without `Mod` is history (palette/keys.ts), not a pane chord.
+ * `Mod+Alt+N` focuses the newest notice, from Source too. No `Mod+W`: the native menu's Close Window quits.
  */
 export const PANE_CHORDS: readonly PaneChord[] = [
-  { code: 'Backslash', command: 'view.toggle-workspace' },
-  { code: 'Backslash', alt: true, command: 'view.open-beside' },
-  { code: 'Backslash', shift: true, command: 'view.close-pane' },
-  { code: 'ArrowLeft', alt: true, command: 'view.focus-left' },
-  { code: 'ArrowRight', alt: true, command: 'view.focus-right' },
-  { code: 'KeyB', command: 'view.toggle-drawer', notInEditor: true },
-  { code: 'KeyB', alt: true, command: 'view.toggle-panel' },
-  { code: 'KeyE', shift: true, command: 'left.places' },
-  { code: 'KeyF', shift: true, command: 'left.search' },
-  { code: 'KeyC', alt: true, command: 'branch.clip' },
-  { code: 'KeyR', alt: true, command: 'left.transforms' },
-  { code: 'KeyT', alt: true, command: 'branch.look' },
-  { code: 'KeyV', alt: true, command: 'left.versions' },
+  { code: 'Backslash' },
+  { code: 'Backslash', alt: true, overDialog: true },
+  { code: 'Backslash', shift: true },
+  { code: 'ArrowLeft', alt: true },
+  { code: 'ArrowRight', alt: true },
+  { code: 'KeyB', notInEditor: true },
+  { code: 'KeyB', alt: true },
+  { code: 'KeyE', shift: true },
+  { code: 'KeyF', shift: true },
+  { code: 'KeyC', alt: true },
+  { code: 'KeyR', alt: true },
+  { code: 'KeyT', alt: true },
+  { code: 'KeyV', alt: true },
   // The rail's buttons, Alt+1 to Alt+9 without Mod: the Nth button, whatever config.toml's `rail` put there.
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): PaneChord => ({ code: `Digit${n}`, alt: true, bare: true, button: n })),
-  { code: 'KeyW', alt: true, bare: true, command: 'tab.close' },
+  { code: 'KeyW', alt: true, bare: true },
   // A Source editor keeps these: Cmd+Alt+[ and ] are its fold keys on a Mac.
-  { code: 'BracketRight', alt: true, command: 'nav.beside-next', notInEditor: true },
-  { code: 'BracketLeft', alt: true, command: 'nav.beside-previous', notInEditor: true },
-  { code: 'KeyN', alt: true, command: 'notices.focus' },
+  { code: 'BracketRight', alt: true, notInEditor: true },
+  { code: 'BracketLeft', alt: true, notInEditor: true },
+  { code: 'KeyN', alt: true },
 ];
 
-/** The registry command `chord` runs now: its own, or the rail button's; null for a button the rail does not have. */
-export function chordCommand(chord: PaneChord): string | null {
-  return chord.button === undefined ? (chord.command ?? null) : (railNth(chord.button)?.command ?? null);
+const KEY_OF_CODE: Readonly<Record<string, string>> = { Backslash: '\\', BracketLeft: '[', BracketRight: ']' };
+
+/** The chord as the registry spells it (`Mod+Shift+E`, `Alt+W`): what the keymap is asked. */
+export function paneSpec(chord: PaneChord): string {
+  const key = KEY_OF_CODE[chord.code] ?? chord.code.replace(/^(?:Key|Digit)/, '');
+  return [chord.bare ? null : 'Mod', chord.ctrl ? 'Ctrl' : null, chord.alt ? 'Alt' : null, chord.shift ? 'Shift' : null, key].filter((p) => p !== null).join('+');
+}
+
+/**
+ * The registry command `chord` runs now: the rail button's, or the one the keymap says carries its spec (outside an editor,
+ * for a chord left to one); null for a button the rail does not have, or a chord no command carries.
+ */
+export function chordCommand(chord: PaneChord, keymap: Keymap): string | null {
+  if (chord.button !== undefined) return railNth(chord.button)?.command ?? null;
+  return keymap.runs(paneSpec(chord), chord.notInEditor === true) ?? null;
 }
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey'> & {
@@ -131,9 +147,9 @@ export interface PaneKeysDeps {
 }
 
 /**
- * Runs a pane chord's command: looked up by id in the registry, skipped when it is not registered (yet)
+ * Runs a pane chord's command: the keymap's for its chord, skipped when no command carries it (yet)
  * or its `when` does not hold, and held (stopped, not run) while a dialog is open (the palette, the
- * outline) except `Mod+Alt+\` (open beside), and every one of them under Export's dialog. An open verb menu (a `div[role=menu]`, not a dialog) is closed first, so focus lands in the
+ * outline) except one heard over a dialog (open beside), and every one of them under Export's dialog. An open verb menu (a `div[role=menu]`, not a dialog) is closed first, so focus lands in the
  * target pane and not on `body`. Editable targets are not skipped, save a bare chord on a Mac. Returns what takes the listener off.
  */
 let running: PaneChord | null = null;
@@ -145,7 +161,7 @@ export function installPaneKeys(deps: PaneKeysDeps): () => void {
   const onKey = (event: KeyboardEvent): void => {
     const chord = paneChordFor(event, deps.mac());
     if (!chord) return;
-    if (pageModalOpen() || (chord.command !== 'view.open-beside' && document.querySelector('dialog[open]') !== null)) {
+    if (pageModalOpen() || (!chord.overDialog && document.querySelector('dialog[open]') !== null)) {
       // An open dialog (the outline, the palette) owns the keyboard and is bound to the pane it opened
       // from: moving focus under it would split the overlay from the selection. The chord is held here,
       // at the key, and stopped so the registry's bubble-phase dispatcher does not run it by `event.key`;
@@ -154,14 +170,14 @@ export function installPaneKeys(deps: PaneKeysDeps): () => void {
       event.stopPropagation();
       return;
     }
-    // Mod+Alt+\ is CodeMirror's indent-selection in a Source editor, and a text field's own: open beside waits
-    // for focus outside one. The palette's query is the exception: it is open beside's own place to be pressed.
-    if (chord.command === 'view.open-beside' && inEditable(event.target) && !(event.target as Element).closest('dialog[open]')) return;
+    // A chord heard over a dialog is pressed from the dialog's field (open beside from the Line's query), and left to any other.
+    if (chord.overDialog && inEditable(event.target) && !(event.target as Element).closest('dialog[open]')) return;
     if (chord.notInEditor && inEditable(event.target)) return;
     // Option is the Mac's character key: in a field a bare Option chord types its character (German Option+7 is `|`).
     if (chord.bare && deps.mac() && inEditable(event.target)) return;
-    const id = chordCommand(chord);
-    const command = id === null ? undefined : deps.commands().find((c) => c.id === id);
+    const registered = deps.commands();
+    const id = chordCommand(chord, keymapOf(registered));
+    const command = id === null ? undefined : registered.find((c) => c.id === id);
     if (!command) return;
     // A held chord would strobe what it toggles (the workspace, a panel's drawer): only the first press counts and the
     // repeats are swallowed, unless the command says it wants them, as the selection's keys do.

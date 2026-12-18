@@ -15,10 +15,16 @@ import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
-  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
-  opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
+  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
+  jumpTo, opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
 } from './model.ts';
+import { viewerChanged } from '../viewers/signal.ts';
+import type { AppPageHandle } from '../viewers/app-pages.ts';
+import { explorerSubject } from './subject.ts';
+import { mountGlance } from './glance-page.ts';
+import { createGoTo, type GoTo } from './goto.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
+import { changedCell, DEFAULT_SORT, HEADERS, keepView, kindCell, nextSort, sizeCell, sortRows, viewOf, type Sort, type SortKey } from './table-model.ts';
 
 const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
 const DRIVE = '<rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 9h.01" stroke-width="2.4"/>';
@@ -52,6 +58,8 @@ interface Col {
   readonly abort: AbortController;
   state: 'reading' | 'ready' | 'denied' | 'failed';
   listing: BrowseListing | null;
+  /** The listing's rows in folder order under the hidden-names setting: made once per listing or setting, so a sort starts from it. */
+  base: readonly Row[];
   rows: readonly Row[];
   win: RowWindow | null;
   /** The key of the row the cursor is on; null before any. */
@@ -62,9 +70,13 @@ interface Col {
   pictures: ReturnType<typeof columnPictures> | null;
   /** Whether this column is a folder of images: its image rows carry pictures, served inside a place and read on rest elsewhere. */
   pictured: PictureHow | null;
+  /** Drawn as the table (the last column, in table view) rather than as a column. */
+  tabular: boolean;
+  /** The table's header, above the body; null for a column. */
+  thead: HTMLElement | null;
 }
 
-export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
+export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<AppPageHandle> {
   const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
   // Show in columns from an open file names the file: its folder is listed with the cursor on it.
   const named = filesSubjectOf(subject);
@@ -84,12 +96,18 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   column.append(root);
 
   let destroyed = false;
+  /** Every listener the page puts on its own elements is removed with this. */
+  const pageLife = new AbortController();
   let showHidden = false;
   let active = 0;
   let dirs: string[] = [];
   const cols: Col[] = [];
   /** A column to put the cursor on its first row in, once it has listed (→ into a folder that was still reading). */
   let firstIn: Col | null = null;
+  // The view this page was left in, if it was: a table or columns, and the table's sort.
+  const saved = viewOf(subject);
+  let sort: Sort = saved?.sort ?? DEFAULT_SORT;
+  let table = false;
   /** The column whose row for `pick` takes the cursor once it has listed. */
   let pickIn: Col | null = null;
 
@@ -99,16 +117,23 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   hiddenTool.setAttribute('aria-pressed', 'false');
   hiddenTool.title = 'Show or hide hidden names (.)';
   hiddenTool.addEventListener('click', () => toggleHidden());
-  const later = (label: string, why: string): HTMLButtonElement => {
-    const b = el('button', 'marxy-btn', label);
-    b.type = 'button';
-    b.disabled = true;
-    b.title = why;
-    return b;
-  };
-  tools.append(hiddenTool, later('Columns', 'Columns or a table: the table comes later'), later('Add as a place', 'Adding a folder as a place comes later'));
+  const placeTool = el('button', 'marxy-btn', 'Add as a place');
+  placeTool.type = 'button';
+  placeTool.title = 'Add this folder to Places (+)';
+  placeTool.addEventListener('click', () => addHere());
+  const tableTool = el('button', 'marxy-btn', 'Table');
+  tableTool.type = 'button';
+  tableTool.setAttribute('aria-pressed', 'false');
+  tableTool.title = 'Columns or a table (v)';
+  tableTool.addEventListener('click', () => setTable(!table));
+  tools.append(hiddenTool, tableTool, placeTool);
+
+  /** The path as a field: *Go to folder*, `/` and a click on the path (path-field.ts); set up once the columns exist. */
+  let goto: GoTo | null = null;
 
   function drawCrumbs(): void {
+    // The field holds the head while it is open; the crumbs come back when it closes.
+    if (goto?.isOpen()) return;
     const list = crumbsOf(dirs, computer.volumes);
     crumbs.replaceChildren();
     list.forEach((c, i) => {
@@ -121,15 +146,67 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       }
       const b = el('button', 'marxy-ex-crumb', c.label);
       b.type = 'button';
-      b.addEventListener('click', () => void kit.open(c.address));
+      b.addEventListener('click', () => void kit.open(c.address, { here: true }));
       crumbs.append(b);
     });
+  }
+
+  // A click on the path itself (the folder the page is on, or the room beside the crumbs) edits it; a crumb is a step.
+  crumbs.addEventListener(
+    'click',
+    (e) => {
+      const hit = e.target instanceof Element ? e.target : null;
+      if (hit && (hit.closest('button.marxy-ex-crumb') || hit.closest('input'))) return;
+      goto?.open();
+    },
+    { signal: pageLife.signal },
+  );
+
+  // ---- a narrow window ----
+  /** The window has no room for a Side: one column shows at a time, in tall rows, and the glance is a sheet over the page. */
+  let narrow = false;
+  function fitNarrow(): void {
+    const now = !kit.glance.room();
+    if (now === narrow) return;
+    narrow = now;
+    root.classList.toggle('marxy-ex-narrow', narrow);
+    for (const c of cols) setWidth(c);
+    // The sheet belongs to the narrow window: once there is room the glance is asked for again, in the Side.
+    if (!narrow && sheetPath !== null) closeGlance();
+    if (narrow) reveal();
+  }
+
+  /** The glance's sheet: the glance page drawn over the columns; Esc or Space lowers it. */
+  const sheetEl = el('div', 'marxy-ex-sheet');
+  let sheetHandle: AppPageHandle | null = null;
+  let sheetPath: string | null = null;
+  function raiseSheet(path: string): void {
+    if (sheetPath === path) return;
+    sheetHandle?.destroy();
+    sheetPath = path;
+    sheetHandle = null;
+    if (sheetEl.parentElement !== scroller) scroller.append(sheetEl);
+    void mountGlance(sheetEl, kit, path).then((h) => {
+      if (destroyed || sheetPath !== path) h.destroy();
+      else sheetHandle = h;
+    });
+  }
+  function lowerSheet(): void {
+    sheetHandle?.destroy();
+    sheetHandle = null;
+    sheetPath = null;
+    sheetEl.remove();
+  }
+  /** The glance is given up, wherever it is drawn: the Side is given back, or the sheet lowered. */
+  function closeGlance(): Promise<void> {
+    lowerSheet();
+    return kit.glance.close();
   }
 
   // ---- columns ----
   const widthOf = (c: Col): number => c.manual ?? c.fit;
   const setWidth = (c: Col): void => {
-    c.el.style.width = `${widthOf(c)}px`;
+    c.el.style.width = c.tabular || narrow ? '' : `${widthOf(c)}px`;
   };
 
   /** The column's width for its longest name, measured once on that one name. */
@@ -163,18 +240,71 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       post.append(chev);
     }
     const pre = c.pictures && r.entry && isImage(r.entry) && !r.entry.onlineOnly ? c.pictures.box(r.entry) : iconOf(r);
-    const node = drawRow({ nm: r.name, pre, post, cls: r.dim ? 'dim' : '' });
+    const node = drawRow({ nm: r.name, pre, post, cls: r.dim ? 'dim' : '', ...(c.tabular ? { title: r.name } : {}) });
     node.classList.add('marxy-l-prow', 'marxy-ex-row');
+    if (c.tabular) {
+      node.classList.add('marxy-ex-trow');
+      node.querySelector('.marxy-l-nm')?.setAttribute('role', 'gridcell');
+      for (const [cls, text] of [['kind', kindCell(r)], ['size', sizeCell(r)], ['changed', changedCell(r)]] as const) {
+        const cell = el('span', `marxy-ex-tc marxy-ex-tc-${cls}`, text);
+        cell.setAttribute('role', 'gridcell');
+        node.append(cell);
+      }
+    }
     node.dataset.marxyExRow = r.key;
     node.addEventListener('click', () => {
       choose(cols.indexOf(c), r);
       c.body.focus({ preventScroll: true });
+      // One column shows at a time: a folder opens as it is chosen, and its column is the one in view.
+      if (narrow && opensColumn(r) && !c.tabular) into(cols.indexOf(c));
     });
     node.addEventListener('dblclick', () => activate(cols.indexOf(c), r));
     return node;
   }
 
+  /** Whether `c` is drawn as the table: table view, and the column that lists the folder the page is on. */
+  const isTable = (c: Col): boolean => table && cols.length > 1 && c === cols[cols.length - 1];
+
+  /** A column's rows in folder order, or in the table's order when it is the table. A header click or the view's switch sorts
+   * the kept folder order; only a new listing or the hidden-names setting makes it again (`rebase`). */
+  const rowsOf = (c: Col): readonly Row[] => (isTable(c) ? sortRows(c.base, sort) : c.base);
+  const rebase = (c: Col): void => {
+    c.base = listingRows(c.listing!, showHidden);
+  };
+
+  let headSerial = 0;
+  function headOfTable(c: Col): HTMLElement {
+    const bar = el('div', 'marxy-ex-thead');
+    bar.id = `marxy-ex-th-${++headSerial}`;
+    bar.setAttribute('role', 'row');
+    for (const hd of HEADERS) {
+      const b = el('button', `marxy-ex-th marxy-ex-th-${hd.key}`, hd.label);
+      b.type = 'button';
+      b.setAttribute('role', 'columnheader');
+      const on = sort.key === hd.key;
+      b.setAttribute('aria-sort', on ? (sort.desc ? 'descending' : 'ascending') : 'none');
+      if (on) b.append(el('span', 'marxy-ex-arrow', sort.desc ? '\u25BE' : '\u25B4'));
+      b.addEventListener('click', () => sortBy(c, hd.key));
+      bar.append(b);
+    }
+    return bar;
+  }
+
+  function sortBy(c: Col, key: SortKey): void {
+    sort = nextSort(sort, key);
+    keepView(subject, { table, sort });
+    c.rows = rowsOf(c);
+    paint(c);
+    bringCursor(c);
+    c.body.focus({ preventScroll: true });
+  }
+
   function paint(c: Col): void {
+    c.tabular = isTable(c);
+    c.thead?.remove();
+    c.thead = null;
+    c.body.setAttribute('role', c.tabular ? 'grid' : 'listbox');
+    c.body.removeAttribute('aria-owns');
     c.win = null;
     c.pictures?.dispose();
     c.pictures = null;
@@ -189,15 +319,23 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const rows = c.rows;
       // A folder of images starts each image's row with its picture, drawn small and only near the view.
       if (c.pictured) c.pictures = columnPictures(kit.files, c.body, c.pictured);
+      if (c.tabular) {
+        c.thead = headOfTable(c);
+        c.el.insertBefore(c.thead, c.body);
+        c.body.setAttribute('aria-owns', c.thead.id);
+      }
       c.win = windowRows(c.body, {
         keys: rows.map((r) => r.key),
         depths: rows.map(() => 0),
         make: (i) => rowEl(c, rows[i]!),
-        describe: (node, nests) => describeRow(node, nests),
+        describe: (node, nests) => {
+          describeRow(node, nests);
+          if (c.tabular) node.setAttribute('role', 'row');
+        },
       });
       if (c.cursor !== null) c.win.mark('marxy-l-cur', c.cursor, true);
     }
-    fit(c);
+    if (!c.tabular) fit(c);
     setWidth(c);
   }
 
@@ -218,7 +356,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const listing = await kit.files.list(dir, c.abort.signal);
       if (destroyed || c.abort.signal.aborted) return;
       c.listing = listing;
-      c.rows = listingRows(listing, showHidden);
+      rebase(c);
+      c.rows = rowsOf(c);
       const images = isImageFolder(c.rows.flatMap((r) => (r.entry ? [r.entry] : [])));
       c.pictured = !images ? null : inPlace(dir, kit.places()) ? 'served' : 'rest';
       // The shell serves a picture only from a folder it was told of: tell it before any is asked for. A folder outside the
@@ -239,7 +378,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const r = pick ? c.rows.find((row) => basename(row.path) === pick) : undefined;
       if (r) {
         choose(cols.indexOf(c), r);
-        c.body.focus({ preventScroll: true });
+        focusCol(cols.indexOf(c));
       }
     }
     if (firstIn === c) {
@@ -247,7 +386,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const first = c.rows[0];
       if (first) {
         choose(cols.indexOf(c), first);
-        c.body.focus({ preventScroll: true });
+        focusCol(cols.indexOf(c));
       }
     }
     drawFacts();
@@ -267,7 +406,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -320,12 +459,75 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (i < cols.length - 1 || chosen !== null) setCursor(c, chosen);
     }
     if (active >= cols.length) active = cols.length - 1;
+    applyMode();
     drawCrumbs();
+  }
+
+  /** Draws each column as a column or as the table, as the view says: only a column whose form changed is drawn again. */
+  function applyMode(): void {
+    if (cols.length < 2) table = false;
+    root.classList.toggle('marxy-ex-tabular', table);
+    tableTool.setAttribute('aria-pressed', String(table));
+    for (const c of cols) {
+      const want = isTable(c);
+      c.el.classList.toggle('marxy-ex-tcol', want);
+      if (c.tabular === want) continue;
+      c.tabular = want;
+      if (c.state === 'ready' && c.listing) c.rows = rowsOf(c);
+      paint(c);
+    }
+  }
+
+  /** `v` and the head's switch: the folder under the cursor as a table, or back to columns, the cursor kept. */
+  function setTable(next: boolean): void {
+    if (next && cols.length < 2) {
+      kit.say('The table lists a folder; open one first.');
+      return;
+    }
+    table = next;
+    keepView(subject, { table, sort });
+    applyMode();
+    const last = cols.length - 1;
+    drawFacts();
+    focusCol(last);
+    bringCursor(cols[last]!);
+  }
+
+  /** Table view: into the folder `r` on its first entry (its listing may still be reading; the cursor goes there once it has listed). */
+  function enterFolder(r: Row): void {
+    sync([...dirs, r.path]);
+    firstIn = cols[cols.length - 1]!;
+    focusCol(cols.length - 1);
+  }
+
+  /** Table view: up to the folder that holds this one, the cursor on the folder left; from a root, back to columns. */
+  function goUp(): void {
+    if (dirs.length <= 1) {
+      setTable(false);
+      return;
+    }
+    sync(dirs.slice(0, -1));
+    const last = cols.length - 1;
+    drawFacts();
+    focusCol(last);
+    bringCursor(cols[last]!);
+  }
+
+  /** Metadata follows the cursor: told once a turn however many columns moved, never reading a file. */
+  let aboutQueued = false;
+  function aboutMoved(): void {
+    if (aboutQueued || destroyed) return;
+    aboutQueued = true;
+    queueMicrotask(() => {
+      aboutQueued = false;
+      if (!destroyed) viewerChanged();
+    });
   }
 
   function setCursor(c: Col, key: string | null): void {
     c.cursor = key;
     c.win?.mark('marxy-l-cur', key, true);
+    aboutMoved();
   }
 
   // ---- the facts column ----
@@ -378,12 +580,71 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }, REST_MS);
   }
 
+  // ---- the glance ----
+  /** The reader asked for the glance and it has not been given up: Space opened it and nothing has closed it since. */
+  let glanceWanted = false;
+  /** The first show is under way: the Side is not yet the glance's. */
+  let glanceOpening = false;
+
+  /** Whether the glance is up (or being raised): the facts column then gives its room to the columns. */
+  function glancing(): boolean {
+    if (glanceWanted && !glanceOpening && !kit.glance.isOpen()) {
+      glanceWanted = false;
+      lowerSheet();
+    }
+    return glanceWanted;
+  }
+
+  /** The glance goes to the file under the cursor; asked while it is up, the Side's page is replaced (the newest wins). */
+  async function glanceOn(row: Row): Promise<void> {
+    const e = row.entry;
+    if (!e || kit.glance.about(row.path) !== null) {
+      glanceOpening = false;
+      return;
+    }
+    const first = !kit.glance.isOpen();
+    const shown = await kit.glance.show(row.path, { line: glanceLine(row), onlineOnly: e.onlineOnly === true, size: e.size });
+    glanceOpening = false;
+    if (destroyed) return;
+    if (shown && kit.glance.sheeted()) raiseSheet(row.path);
+    if (!shown && first) {
+      glanceWanted = false;
+      drawFacts();
+    }
+  }
+
+  /** Space: the glance on the file under the cursor, or given back when it is up. */
+  function toggleGlance(row: Row | undefined, c: Col): void {
+    if (glancing()) {
+      glanceWanted = false;
+      void closeGlance().then(() => {
+        if (!destroyed) c.body.focus({ preventScroll: true });
+      });
+      drawFacts();
+      return;
+    }
+    if (!row || !glances(row)) {
+      kit.say('Space glances at a file; this is not one.');
+      return;
+    }
+    glanceWanted = true;
+    glanceOpening = true;
+    drawFacts();
+    void glanceOn(row);
+  }
+
   function drawFacts(): void {
     dropRest();
     const last = cols[cols.length - 1]!;
     const row = last.cursor !== null && last.win ? last.rows[last.win.indexOf(last.cursor)] : undefined;
-    if (!row || opensColumn(row)) {
+    if (!row || (opensColumn(row) && !last.tabular)) {
       factsEl.remove();
+      return;
+    }
+    // The glance is up: it follows the cursor once it rests on a file, and the facts are its head's line.
+    if (glancing()) {
+      factsEl.remove();
+      if (glances(row)) restTimer = setTimeout(() => { restTimer = null; void glanceOn(row); }, REST_MS);
       return;
     }
     const { title, facts } = factsOf(row, kit.places());
@@ -400,7 +661,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** Scrolls sideways so the active column and the one after it (or its facts) are in view, its left edge whole. */
   function reveal(): void {
     const c = cols[active];
-    if (!c) return;
+    if (!c || table) return;
     const next = cols[active + 1]?.el ?? (active === cols.length - 1 && factsEl.parentElement === scroller ? factsEl : null);
     const right = (next ?? c.el).offsetLeft + (next ?? c.el).offsetWidth;
     if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth;
@@ -421,6 +682,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     const c = cols[i]!;
     setCursor(c, r.key);
     bringCursor(c);
+    // In the table a folder is only a row: it opens when asked (→, Enter), not when the cursor reaches it.
+    if (c.tabular) {
+      drawFacts();
+      return;
+    }
     if (opensColumn(r)) {
       if (r.kind === 'home') sync(chainOf(r.path, computer.volumes) ?? dirs.slice(0, i));
       else sync([...dirs.slice(0, i), r.path]);
@@ -436,12 +702,20 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     const c = cols[i];
     if (!c) return;
     active = i;
+    aboutMoved();
+    // The active column is the one drawn in a narrow window, and a column that is not drawn cannot take the focus.
+    cols.forEach((k, at) => k.el.classList.toggle('marxy-ex-active', at === i));
     c.body.focus({ preventScroll: true });
     reveal();
   }
 
   /** Into the folder under the cursor, on its first entry; the next column may still be reading, then it is put there once listed. */
   function into(i: number): void {
+    if (cols[i]!.tabular) {
+      const r = rowUnder(i);
+      if (r?.kind === 'folder') enterFolder(r);
+      return;
+    }
     const next = cols[i + 1];
     if (!next) return;
     if (next.state === 'ready' && next.rows[0]) {
@@ -462,8 +736,44 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (cols[i]!.cursor !== r.key) choose(i, r);
       into(i);
     } else if (r.kind === 'file') {
-      void kit.open(r.path);
+      // A real tab in this pane, read whole; the glance has done its looking, so the Side is given back first.
+      if (glancing()) {
+        glanceWanted = false;
+        void closeGlance().then(() => kit.open(r.path));
+      } else void kit.open(r.path);
     }
+  }
+
+  // ---- getting there ----
+  /** A name typed in the field: the cursor goes to that row of the active column (a jump, not a step of Back). */
+  function jumpName(name: string): boolean {
+    const c = cols[active];
+    const r = c && c.state === 'ready' ? jumpTo(c.rows, name) : undefined;
+    if (!c || !r) return false;
+    choose(active, r);
+    focusCol(active);
+    return true;
+  }
+
+  /** `+`: the folder the head names becomes a place. A drive's root never does (the add itself refuses a whole disk). */
+  function addHere(): void {
+    const folder = dirs[dirs.length - 1];
+    if (folder === undefined) {
+      kit.say('Open a folder first: + adds the folder the path names');
+      return;
+    }
+    if (dirs.length <= 1) {
+      kit.say('A whole drive is never a place · open a folder in it and press +');
+      return;
+    }
+    void kit.folder.addPlace(folder);
+  }
+
+  /** `c`: the path of the row under the cursor in this column, else of the column's own folder. */
+  function copyHere(i: number): void {
+    const text = rowUnder(i)?.path ?? cols[i]?.dir ?? null;
+    if (text === null) kit.say('There is no path to copy here');
+    else void kit.copy(text, 'Copied its path');
   }
 
   function toggleHidden(): void {
@@ -471,7 +781,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
     for (const c of cols) {
       if (c.state !== 'ready' || !c.listing) continue;
-      c.rows = listingRows(c.listing, showHidden);
+      rebase(c);
+      c.rows = rowsOf(c);
       paint(c);
     }
     drawFacts();
@@ -510,7 +821,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           else if (opensColumn(r)) into(i);
           break;
         }
-        case 'ArrowLeft': if (i > 0) focusCol(i - 1); break;
+        case 'ArrowLeft':
+          if (c.tabular) goUp();
+          else if (i > 0) focusCol(i - 1);
+          break;
         case 'Enter':
         case 'o': {
           const r = rowUnder(i);
@@ -523,7 +837,26 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           else if (r) kit.say('O opens a file beside; this is not a file.');
           break;
         }
+        case ' ': toggleGlance(rowUnder(i), c); break;
+        case 'Escape':
+          if (glancing()) toggleGlance(undefined, c);
+          else handled = false;
+          break;
         case '.': toggleHidden(); break;
+        case 'v': setTable(!table); break;
+        case '/': goto?.open(); break;
+        case '+': addHere(); break;
+        case 'c': copyHere(i); break;
+        case 'f':
+          if (c.dir === null) kit.say('Find looks in a folder: open one first');
+          else kit.folder.findIn(c.dir);
+          break;
+        case '~': {
+          const r = rowUnder(i);
+          if (r?.kind === 'file') void kit.folder.compareBeside(r.path);
+          else kit.say('~ compares a file with the one beside; this is not a file.');
+          break;
+        }
         default: handled = false;
       }
       if (handled) {
@@ -539,15 +872,31 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const at = cols.findIndex((c) => c.el.contains(e.target as Node));
       if (at < 0) return;
       active = at;
+      aboutMoved();
       cols.forEach((c, k) => c.el.classList.toggle('marxy-ex-active', k === at));
     },
     { signal: keys.signal },
   );
 
+  goto = createGoTo({
+    crumbs,
+    kit,
+    home: computer.home,
+    current: () => dirs[dirs.length - 1] ?? '',
+    jumpName,
+    restore: drawCrumbs,
+    focusColumns: () => cols[active]?.body.focus({ preventScroll: true }),
+    destroyed: () => destroyed,
+  });
+
   // ---- start: This computer, then the columns down to the address ----
+  fitNarrow();
+  const sizes = new ResizeObserver(fitNarrow);
+  sizes.observe(root);
   const first = makeCol(null);
   first.state = 'ready';
   first.rows = computerRows(computer);
+  first.base = first.rows;
   cols.push(first);
   scroller.append(first.el);
   paint(first);
@@ -558,6 +907,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     first.note.hidden = false;
   }
   setCursor(first, start[0] ?? null);
+  table = saved?.table === true && start.length > 0;
   sync(start);
   active = cols.length - 1;
   cols[active]!.el.classList.add('marxy-ex-active');
@@ -566,14 +916,26 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();
 
-  return () => {
+  const destroy = (): void => {
     destroyed = true;
+    if (glanceWanted) void closeGlance();
+    sizes.disconnect();
     dropRest();
     keys.abort();
+    pageLife.abort();
+    goto?.dispose();
     for (const c of cols) {
       c.abort.abort();
       c.win?.stop();
       c.pictures?.dispose();
     }
+  };
+  return {
+    destroy,
+    goTo: () => goto?.open(),
+    subject: () => {
+      const c = cols[active];
+      return explorerSubject(c && c.win && c.cursor !== null ? c.rows[c.win.indexOf(c.cursor)] : undefined, c?.dir ?? null, kit.places());
+    },
   };
 }

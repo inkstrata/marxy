@@ -262,7 +262,8 @@ export function keptWhen(time: number, now: number = Date.now()): string {
  */
 export async function showVersionChanges(snap: DocumentSnapshot, copy: Uint8Array, time: number, say: Say = sayByNotice): Promise<void> {
   const path = snap.path;
-  const shell = appHandle()?.shell ?? {};
+  const handle = appHandle();
+  const shell = handle?.shell ?? {};
   const before = await textOfFileBytes(shell, path, copy);
   const label = `${basename(path)}, the copy of ${hourMinute(time)}`;
   return show(say, snap, before, snap.buffer.bytes, `the copy from ${dateWords(time)} (the − lines) against the file as it is now (the + lines)`, snap.dirty, {
@@ -274,7 +275,7 @@ export async function showVersionChanges(snap: DocumentSnapshot, copy: Uint8Arra
         title: 'Restore the copy',
         run: () => {
           const store = storeFor(path);
-          if (store) void stageCopy(store, copy, time, shell);
+          if (store && handle) void stageCopy(store, copy, time, shell, handle.keymap());
           else notify({ kind: 'refused', text: `${basename(path)} is no longer open · open it to restore the copy over it` });
         },
       },

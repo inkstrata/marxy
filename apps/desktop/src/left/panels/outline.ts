@@ -837,7 +837,7 @@ const panel: PanelDef<OutlineState> = {
           for (const r of rows) if (r.level === min && r.kids) ctx.st.shut.add(`${path}#${r.key}`);
           ctx.redraw();
         } },
-        { title: 'Fold the page to its second-level headings', chord: 'Shift+Z', run: () => void foldPage(ctx, pane, '2') },
+        { title: 'Fold the page to its second-level headings', chord: ctx.handle.keymap().shown('depths.fold-all'), run: () => void foldPage(ctx, pane, '2') },
       ]);
     } }];
   },

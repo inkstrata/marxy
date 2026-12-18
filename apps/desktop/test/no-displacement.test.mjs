@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { TRANSFORMS } from '../../../packages/core/src/index.ts';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { openBrowser, skip, stable } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -256,7 +256,7 @@ export const SURFACES = [
  * client rect), the article's box, and every scroller's position.
  */
 const measure = (page) =>
-  page.evaluate(() => {
+  stable(page, () => {
     const article = document.getElementById('doc');
     const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
     let line = null;
@@ -279,7 +279,7 @@ const measure = (page) =>
       scrollX: window.scrollX,
       paneScrollTop: document.querySelector('.marxy-pane')?.scrollTop ?? 0,
     };
-  });
+  }, null, { still: 30 });
 
 async function withApp(fn, { split = false, doc = DOC } = {}) {
   const browser = await openBrowser();
@@ -299,26 +299,23 @@ async function withApp(fn, { split = false, doc = DOC } = {}) {
   }
 }
 
-const settle = (page) => page.evaluate(() => new Promise((r) => setTimeout(r, 250)));
-
 /**
  * Idle typesetting goes on re-setting paragraphs below the screen after the page is shown (test/settle.mjs), and in a
- * split the window does not scroll, so the article's own height is what is waited on: still across ten 100 ms samples.
+ * split the window does not scroll, so the article's own height is what is waited on: still across sixty painted frames.
  */
 const settled = (page) =>
-  page.evaluate(async () => {
+  page.evaluate(() => new Promise((done) => {
     let last = -1;
     let still = 0;
-    while (still < 10) {
-      await new Promise((r) => setTimeout(r, 100));
+    const tick = () => {
       const h = document.getElementById('doc').getBoundingClientRect().height;
       if (h === last) still++;
-      else {
-        still = 0;
-        last = h;
-      }
-    }
-  });
+      else { still = 0; last = h; }
+      if (still >= 60) done();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
 
 /** The window as the reader has it: folded (the column alone), or unfolded (the workspace around it). */
 const WINDOWS = ['folded', 'unfolded', 'split'];
@@ -338,10 +335,8 @@ for (const windowState of WINDOWS) {
         assert.ok(before.line, 'a line of text is visible');
         assert.ok(before.scrollY > 0 || before.paneScrollTop > 0, 'the article is scrolled');
         await surface.open(page, s);
-        await settle(page);
         assert.deepEqual(await measure(page), before, `${surface.name} open`);
         await surface.close(page, s);
-        await settle(page);
         assert.deepEqual(await measure(page), before, `${surface.name} closed`);
       }, { split: windowState === 'split' });
     });
