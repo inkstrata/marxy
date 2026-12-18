@@ -130,6 +130,7 @@ const NOT_IN_MENU = [
   [/^nav\.beside-/, "the folder's next and previous file: the page's g ] and g [, and a pane chord"],
   [/^(notices\.focus|edit\.block|document\.open-in-editor)$/, 'not on the card'],
   [/^view\.show-in-columns$/, "Show in columns (Mod+Shift+O): the column page's door, from Places and the crumbs; not on the card"],
+  [/^view\.go-to-folder$/, "Go to folder (Mod+Shift+G): only on the column page, where its head is the field it opens"],
   [/^view\.full-screen$/, "F11, the window's own key; macOS keeps F11 for the system"],
   [/^(branch|tab|left)\./, "the left section's panels and branches (Alt+1 to Alt+8, Look, Clip) and the tab keys: the frame's own, said on the rail's buttons"],
   [/^cursor\./, "the cursor's single keys: the page's own, said on the verb bar; no accelerator is a bare letter"],
