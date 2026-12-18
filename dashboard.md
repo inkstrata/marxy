@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 17:00 PT. Week of 2026-12-11.
+Updated Dec 17, 17:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -19,7 +19,7 @@ none
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
-- 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): PR #1027 open (merge state is UNKNOWN, not CLEAN)
+- 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
@@ -42,7 +42,7 @@ none
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
 - 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
-- 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): PR #1013 open (merge state is DIRTY, not CLEAN)
+- 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): merged #1013
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
@@ -54,6 +54,8 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1013 docs(auto): browser-nightly 240 minutes; triage reads red-files on a green run
+- #1027 feat(explorer): pictures in rows of any image folder
 - #1028 fix(left): a wheel over the drawer's head, title or foot stays off the page
 - #1001 fix(render): a raw HTML block is a part of the page
 - #993 fix(export): keep heading ids, the list of notes and the container of an inner run
@@ -137,7 +139,6 @@ none
 - #947 fix(nightly): Windows reds: proposal count, sh check, prose growth timing
 - #948 fix(copy): Copy as markdown of a whole file leaves the byte-order mark out
 **2026-12-11**
-- #923 docs(work): bug hunt 09: 103 findings, 47 rows
 - #927 refactor(scale): mark bounded layout reads and queries in typeset, book viewer, memory shell
 - #945 test(scale): the transform growth checks hold on a loaded Windows runner
 - #928 perf(core): offset table with checkpoints, no per-unit tables
@@ -157,7 +158,6 @@ none
 - #931 feat(view): the holds keep the place the geometry table last saw; a link followed during an open wins
 - #929 chore(viewers): mark the bounded queue loops
 - #926 feat(core): a JSON node index with lazy expansion and leaf decoding on demand
-- #924 test(browser): hosted-Windows reds in compare, plain-text-large, single-instance and outline-rows
 - #925 test(timing): make timing-sensitive unit tests robust on a loaded runner
 
 ## Waiting for you
@@ -169,13 +169,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: pending, 17m ago
 - windows: ok, verify failed, 7d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 0m ago, inconclusive: slept
+- macos: inconclusive (slept), 30m ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 39m ago
+- last usage reading: 1h ago
 - automation this week: 105% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
