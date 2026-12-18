@@ -44,7 +44,7 @@ async function setup(opts: { read: () => Promise<Uint8Array>; configPaths?: () =
     },
     configPaths: opts.configPaths ?? (async () => ({ data: '/data' })),
   };
-  const panes = (opts.docs ?? []).map((d) => ({ content: { store: () => d.store } }));
+  const panes = (opts.docs ?? []).map((d) => ({ path: () => d.store.snapshot().path, content: { store: () => d.store } }));
   const handle = { shell, panes: () => ({ panes, onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
   const offWatch = installChangesWatch(handle);
   const offNotes = mod.installNotesStore(handle);
