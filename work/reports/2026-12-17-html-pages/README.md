@@ -124,7 +124,8 @@ sends nothing but the remote images you allow, and a page you put online makes i
 checking the caller's origin; and WebView2 runs the scripts a host injects in every frame, not only the top one.
 Whether a sealed frame on a scheme of Marxy's can reach a command must be tried on WebView2 and WebKit before
 anything ships. If it can, the page runs in a webview of its own with no capabilities instead (Tauri's
-multi-webview, behind its `unstable` flag), or in a window of its own.
+multi-webview, behind its `unstable` flag), or in a window of its own. Tried on WebView2 on 17 December: it cannot,
+as long as the frame never keeps its origin (`../2026-12-17-run-spike/README.md`); WebKit is still to try.
 
 **Cost:** the spike (S), Run (M) and Run online (M), all touching Rust and the capabilities: yours to merge.
 **Gives:** the 16 blank pages draw, and a page that truly needs a service can reach it. **Leaves:** no home for the
