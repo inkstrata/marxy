@@ -105,6 +105,7 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
     state('text');
     mark.hidden = !shown.cut;
     mark.textContent = shown.cut ? CUT_WORDS : '';
+    mark.title = 'A long file is drawn as it is scrolled: select all copies only what is drawn';
     if (shown.text === '') {
       say('Empty');
       return;
@@ -119,15 +120,19 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
     let at = 0;
     const next = (): void => {
       if (at >= text.length) return;
-      const nl = text.indexOf('\n', Math.min(text.length, at + CHUNK));
-      const end = nl < 0 ? text.length : nl + 1;
+      // At most CHUNK characters, ending at a line break when one is near, else wherever (a minified file has none) but never
+      // between the halves of a surrogate pair.
+      const limit = Math.min(text.length, at + CHUNK);
+      const nl = text.lastIndexOf('\n', limit - 1);
+      let end = nl >= at + CHUNK / 2 && limit < text.length ? nl + 1 : limit;
+      if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1]!)) end--;
       pre.append(text.slice(at, end));
       at = end;
     };
     next();
     body.addEventListener('scroll', () => {
       while (at < text.length && body.scrollTop + body.clientHeight >= body.scrollHeight - NEAR_END) next();
-    });
+    }, { signal: read.signal });
   };
 
   const failed = (e: unknown): void => {

@@ -17,6 +17,7 @@ const files = {
   [`${DIR}/b.txt`]: 'bravo text\nsecond\n',
   [`${DIR}/c.txt`]: 'charlie\n',
   [`${DIR}/d-big.txt`]: BIG,
+  [`${DIR}/g-line.txt`]: Buffer.from('x'.repeat(2 * 1024 * 1024)),
   [`${DIR}/e.bin`]: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]),
   [`${DIR}/f-cloud.txt`]: 'remote words\n',
   [`${DIR}/sub/inner.txt`]: 'deeper\n',
@@ -253,6 +254,27 @@ test('a Side with unsaved edits is never glanced over: no prompt, no save, the s
     assert.equal(await writes(), before, 'nothing was saved');
     await p.keyboard.press('Escape');
     assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].content.hasUnsavedChanges()), true);
+  });
+});
+
+test('a 2 MB file of one line draws a bounded first chunk too', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'g-line.txt');
+    await p.keyboard.press('Space');
+    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
+    const first = await p.evaluate(() => document.querySelector('.marxy-gl-text').textContent.length);
+    assert.ok(first <= 70_000, `first draw: ${first} characters`);
+    const ms = await p.evaluate(() => {
+      const pre = document.querySelector('.marxy-gl-text');
+      const text = pre.textContent;
+      const t0 = performance.now();
+      pre.textContent = text;
+      pre.getBoundingClientRect();
+      return performance.now() - t0;
+    });
+    console.log(`glance first draw of a one-line 2 MB file: ${ms.toFixed(1)} ms`);
+    assert.ok(ms < 100, `${ms} ms`);
   });
 });
 
