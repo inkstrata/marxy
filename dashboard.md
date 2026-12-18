@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 00:00 PT. Week of 2026-12-11.
+Updated Dec 18, 00:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -21,7 +21,7 @@ none
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
-- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): PR #1048 open (no approval of the current head; ci has not passed)
+- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
@@ -50,10 +50,11 @@ none
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
 - 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
-- 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
+- 39 What is left of the geometry table over the byte model; after 16 (sam... (L): not started
 
 ## Changelog
 **2026-12-18**
+- #1048 feat(explorer): the table view
 - #1050 feat(kits): a kit's panel in the Side
 **2026-12-17**
 - #1049 feat(explorer): Metadata follows the explorer's cursor
@@ -159,7 +160,6 @@ none
 - #945 test(scale): the transform growth checks hold on a loaded Windows runner
 - #944 test(scale): timing checks hold on a loaded runner
 - #943 perf(save): the save check hashes with the CPU's SHA instructions
-- #942 perf(view): a Markdown page builds its whole block list only when the table cannot answer
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -174,11 +174,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 7h ago, inconclusive: slept
+- macos: inconclusive (slept), 8h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 3h ago
+- last usage reading: 4h ago
 - automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
