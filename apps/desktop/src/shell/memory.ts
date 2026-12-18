@@ -18,6 +18,7 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
+import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;
 
@@ -172,6 +173,10 @@ export type MemoryShell = Pick<
   mailFromMsg(bytes: Uint8Array): Promise<OutlookMail>;
   /** The Rust reader's answer for the demo's Word 97-2003 document and deck; refused for any other. */
   officeFromOle(bytes: Uint8Array): Promise<LegacyOffice>;
+  /** As the desktop shell's `history_log`: the log the harness gave the path in `options.history`, else "not in a repository". */
+  historyLog(path: string): Promise<HistoryLog>;
+  /** As `history_read`: the bytes the harness gave that commit, `not-here` where it said the object is not on this computer. */
+  historyRead(path: string, commit: string): Promise<Uint8Array>;
 };
 
 /**
@@ -359,6 +364,8 @@ export function createMemoryShell(
      * its harness turn it on, so a flow that reads before it tells the shell fails in the browser tests too.
      */
     readonly scoped?: boolean;
+    /** What History answers (harness), by path: its log, and each commit's bytes or `'not-here'`. A path not named is in no repository. */
+    readonly history?: Readonly<Record<string, { readonly log: HistoryLog; readonly versions?: Readonly<Record<string, Uint8Array | 'not-here'>> }>>;
   } = {},
 ): MemoryShell {
   const store = new Map<string, Uint8Array>();
@@ -613,6 +620,17 @@ export function createMemoryShell(
       const office = standInOffice(bytes);
       if (!office) throw shellError('unsupported', 'This build reads only the demo’s own Word 97-2003 document and deck: the desktop app reads any.');
       return office;
+    },
+    async historyLog(path) {
+      record('historyLog', [path]);
+      return options.history?.[path]?.log ?? { kind: 'not-repository' };
+    },
+    async historyRead(path, commit) {
+      record('historyRead', [path, commit]);
+      const got = options.history?.[path]?.versions?.[commit];
+      if (got === undefined) throw shellError('not-found', 'that commit does not hold this file');
+      if (got === 'not-here') throw shellError('unsupported', 'not-here');
+      return got.slice();
     },
     async realPath(path) {
       record('realPath', [path]);

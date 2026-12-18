@@ -56,6 +56,8 @@ const COMMANDS: &[&str] = &[
     "fetch_remote_image",
     "font_facts",
     "font_glyph",
+    "history_log",
+    "history_read",
     "media_facts",
     "media_envelope",
     "decode_text",
