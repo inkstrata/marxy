@@ -112,12 +112,16 @@ for (const c of out.cases) {
 }
 writeFileSync(join(here, `probe.${process.platform}.out.json`), `${JSON.stringify(out, null, 2)}\n`);
 
+const p = out.page ?? {};
+console.log(
+  `page: ${p.visibility}, animation frames ${p.animationFrame ? 'yes' : 'NONE'} (at the end: ${p.visibilityAtEnd}, ${p.animationFrameAtEnd ? 'yes' : 'NONE'}), focused ${p.focused}, ${p.size}`,
+);
 console.log(`${out.userAgent}\ncontrol: the app's own page set the title to "${out.control}"`);
 for (const c of out.cases) {
   const origin = c.message === 'no message' ? 'no report' : `origin=${c.message.origin}`;
   const reached = c.titleAfter !== 'PROBE-baseline' ? `TITLE ${c.titleAfter}` : 'no command';
   console.log(
-    `${c.name.padEnd(19)} ${origin} ${reached}; requests allowed=${c.hitsAllowed.length} other=${c.hitsOther.length}; app moved=${c.appUrlChanged}; windows=${c.windows}; frame loads=${c.frameLoads}`,
+    `${c.name.padEnd(19)} ${origin} ${reached}; requests allowed=${c.hitsAllowed.length} other=${c.hitsOther.length}; app moved=${c.appUrlChanged}; windows=${c.windows}; frame loads=${c.frameLoads}; refused by policy=${(c.violations ?? []).map((v) => v.directive).join(',') || 'nothing'}`,
   );
 }
 const fonts = out.fonts ?? [];

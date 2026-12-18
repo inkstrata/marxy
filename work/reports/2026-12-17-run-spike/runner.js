@@ -12,7 +12,28 @@
     // A sealed frame's origin is "null" for every frame; only `event.source` says which frame spoke.
     messages.push({ at: Date.now(), data: e.data, origin: e.origin, from: frames.find((f) => f.contentWindow === e.source)?.dataset.probe ?? null });
   });
-  const out = { userAgent: navigator.userAgent, started: Date.now(), done: false, control: null, cases: [] };
+  // Frames refused by the app's own policy are reported here, in the page that holds them.
+  const violations = [];
+  document.addEventListener('securitypolicyviolation', (e) =>
+    violations.push({ at: Date.now(), directive: e.effectiveDirective, blocked: e.blockedURI, disposition: e.disposition }),
+  );
+  const rafWithin = (ms) =>
+    new Promise((resolve) => {
+      let seen = false;
+      requestAnimationFrame(() => {
+        seen = true;
+        resolve(true);
+      });
+      setTimeout(() => !seen && resolve(false), ms);
+    });
+  const out = { userAgent: navigator.userAgent, location: location.href, started: Date.now(), done: false, control: null, cases: [] };
+  // Whether the page can be seen: a page WebKit counts as hidden gets no animation frames and may hold back its frames.
+  out.page = {
+    visibility: document.visibilityState,
+    focused: document.hasFocus(),
+    size: `${innerWidth}x${innerHeight}`,
+    animationFrame: await rafWithin(2000),
+  };
   // Written after every step, so a run that stalls shows where.
   const report = () => invoke('run_probe_report', { json: JSON.stringify(out) });
   await report();
@@ -35,6 +56,7 @@
   const stagedText =
     '<!doctype html><p>unsaved text, never on disk</p><script>parent.postMessage({kind:"probe",case:"staged",results:{text:document.querySelector("p").textContent}},"*")</script>';
   const cases = [
+    { name: 'control-blank', sandbox: null, blank: true, why: 'control: an empty frame, which loads without any request' },
     { name: 'sealed', src: probe('sealed', 'sealed'), sandbox: 'allow-scripts', why: "policy names only 'self'" },
     { name: 'sealedhost', src: probe('sealedhost', 'sealedhost'), sandbox: 'allow-scripts', why: 'policy names the scheme: Run as designed' },
     { name: 'sealedself', src: probe('sealedself', 'sealedself'), sandbox: 'allow-scripts', why: 'Run with fetch of files beside' },
@@ -66,7 +88,7 @@
     f.dataset.probe = c.name;
     if (c.sandbox !== null) f.setAttribute('sandbox', c.sandbox);
     if (c.srcdoc) f.srcdoc = c.srcdoc;
-    else f.src = c.src;
+    else if (!c.blank) f.src = c.src;
     let loaded = 0;
     f.addEventListener('load', () => loaded++);
     const placedAt = Date.now();
@@ -90,6 +112,10 @@
       windows: after.windows,
       appUrlChanged: location.href !== urlBefore,
       frameLoads: loaded,
+      attached: f.isConnected,
+      frameWindow: !!f.contentWindow,
+      violations: violations.filter((v) => v.at >= placedAt),
+      tookMs: Date.now() - placedAt,
       reportedAfterMs: message ? message.at - placedAt : null,
     });
     f.remove();
@@ -101,6 +127,8 @@
   out.fonts = [...document.fonts].filter((f) => f.status !== 'unloaded').map((f) => `${f.family} ${f.weight} ${f.style}: ${f.status}`);
   out.bodyFont = getComputedStyle(document.body).fontFamily;
 
+  out.page.visibilityAtEnd = document.visibilityState;
+  out.page.animationFrameAtEnd = await rafWithin(2000);
   out.done = true;
   await report();
 })().catch((e) => window.__TAURI_INTERNALS__.invoke('run_probe_report', { json: JSON.stringify({ runnerError: String(e && e.stack ? e.stack : e) }) }));

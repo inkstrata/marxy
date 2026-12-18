@@ -1,9 +1,28 @@
 {
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
-  "started": 1797568955171,
+  "location": "http://tauri.localhost/",
+  "started": 1797569361357,
   "done": true,
   "control": "PROBE-control",
   "cases": [
+    {
+      "name": "control-blank",
+      "why": "control: an empty frame, which loads without any request",
+      "sandbox": null,
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 11843,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
     {
       "name": "sealed",
       "why": "policy names only 'self'",
@@ -71,7 +90,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 5434,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 6925,
+      "reportedAfterMs": 5415,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -142,7 +165,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 5376,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 7004,
+      "reportedAfterMs": 5344,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -213,7 +240,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 5388,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 6903,
+      "reportedAfterMs": 5350,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -284,7 +315,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 5384,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 6926,
+      "reportedAfterMs": 5360,
       "hitsAllowed": [
         {
           "path": "/hit/online/fetch",
@@ -371,7 +406,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 391,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2024,
+      "reportedAfterMs": 347,
       "hitsAllowed": [
         {
           "path": "/hit/open/fetch",
@@ -479,7 +518,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 377,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2023,
+      "reportedAfterMs": 347,
       "hitsAllowed": [
         {
           "path": "/hit/nopolicy/fetch",
@@ -587,7 +630,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 496,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2031,
+      "reportedAfterMs": 455,
       "hitsAllowed": [
         {
           "path": "/hit/control-sameorigin/fetch",
@@ -695,7 +742,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 382,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2014,
+      "reportedAfterMs": 349,
       "hitsAllowed": [
         {
           "path": "/hit/control-nosandbox/fetch",
@@ -746,6 +797,10 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 11728,
       "reportedAfterMs": null,
       "hitsAllowed": [],
       "hitsOther": []
@@ -766,7 +821,11 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 68,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1768,
+      "reportedAfterMs": 46,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -800,11 +859,23 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
-      "reportedAfterMs": 19,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1776,
+      "reportedAfterMs": 17,
       "hitsAllowed": [],
       "hitsOther": []
     }
   ],
+  "page": {
+    "visibility": "visible",
+    "focused": true,
+    "size": "960x760",
+    "animationFrame": true,
+    "visibilityAtEnd": "visible",
+    "animationFrameAtEnd": true
+  },
   "fonts": [
     "Atkinson Hyperlegible Next 200 800 normal: loaded",
     "JetBrains Mono 100 800 normal: loaded"
