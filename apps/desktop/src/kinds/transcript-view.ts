@@ -473,7 +473,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       rows.push({ command: null, key: 'transcript.copy-prompts', group: 'copy', title: 'Copy prompts', run: copyPrompts });
       rows.push({ command: null, key: 'transcript.jump', group: 'find', title: 'Jump to source', run: () => jump(turn.src.start, turn.src.end) });
     } else return null;
-    rows.push({ command: null, key: 'transcript.open-source', group: 'elsewhere', title: 'Open in Source', chord: opts.keymap?.().shown('view.toggle-mode'), run: () => opts.openSource() });
+    rows.push({ command: null, key: 'transcript.open-source', group: 'view', title: 'Open in Source', chord: opts.keymap?.().shown('view.toggle-mode'), run: () => opts.openSource() });
     return { label: target.tool ? 'Tool' : 'Turn', rows, at, context: ctx() };
   }
 

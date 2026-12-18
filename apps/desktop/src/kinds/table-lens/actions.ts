@@ -161,7 +161,7 @@ export function installActions(m: Core): Actions {
     } else {
       rows.push({ command: null, key: 'table.jump', group: 'find', title: 'Jump to source', run: () => fn.jumpToSource(m.scan.records.start.data[r]!, m.scan.records.end.data[r]!) });
     }
-    rows.push({ command: null, key: 'table.open-source', group: 'elsewhere', title: 'Open in Source', run: () => m.lens.close() });
+    rows.push({ command: null, key: 'table.open-source', group: 'view', title: 'Open in Source', run: () => m.lens.close() });
     rows.push({ command: null, key: 'table.column-stats', group: 'view', title: m.statsOn ? 'Hide column stats' : 'Column stats', run: () => m.lens.setStats() });
     rows.push({ command: null, key: 'table.sort', group: 'view', title: 'Sort by…', run: () => openSortBy(col, at) });
     return { label: 'Cell', rows, at, context: buildAppContext(appHandle()) };
