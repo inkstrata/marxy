@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 07:00 PT. Week of 2026-12-11.
+Updated Dec 18, 07:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -12,7 +12,7 @@ Updated Dec 18, 07:00 PT. Week of 2026-12-11.
 none
 
 ## Next up
-- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
+- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): not started
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): not started
 - 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
 - 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
@@ -46,7 +46,7 @@ none
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): merged #1049
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): merged #1052
-- 35 The explorer in a narrow window: one column of tall rows, the glance... (S): PR #1054 open (ready to merge)
+- 35 The explorer in a narrow window: one column of tall rows, the glance... (S): merged #1054
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
 - 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1054 feat(explorer): one column and a glance sheet in a narrow window
 - #1053 perf(explorer): sort the table from the kept folder order
 - #1035 feat(history): renames, submodules, grafts, shallow, stale reads
 - #1041 test(browser): sixth slice of timer waits off 40 files
@@ -157,11 +158,11 @@ none
 - #964 fix(parse): dollar amounts and shell variables stay text, not inline maths
 - #962 fix(tray): a note being typed keeps its field when the tray changes
 - #954 fix(tabs): Close the tabs to the right keeps the tabs to its left
-- #947 fix(nightly): Windows reds: proposal count, sh check, prose growth timing
 - #948 fix(copy): Copy as markdown of a whole file leaves the byte-order mark out
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
+- PR #1057 feat(metadata): say where a file came from, from its Mark o...: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
 - PR #1033 plan(week): 2026-12-18: plan has no intake
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
@@ -171,13 +172,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 35m ago
-- windows: skipped (Marxy is running), verify failed, 1h ago
-- macos: inconclusive (slept), 14h ago, inconclusive: slept
+- main CI: queued, 0m ago
+- windows: skipped (Marxy is running), verify failed, 2h ago
+- macos: inconclusive (slept), 15h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 6h ago
+- last usage reading: 7h ago
 - automation this week: 129% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
