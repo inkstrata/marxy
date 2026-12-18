@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1065 feat(menu): right-click in the left section: a panel's rows, head, empty body and foot, Kits', Clip's and Settings' rows, the rail's buttons
 - #1063 docs(work): hunt 10's rows ready to build
 - #1060 docs(work): bug hunt 10: 58 findings, 22 rows
 - #1062 fix(selection): Select all then Copy of a windowed reading table copies every row
@@ -129,7 +130,6 @@ none
 - #990 feat(shell): this computer lists Home and the volumes
 - #995 chore(auto): the owner's boost runs to the Friday 18 December reset
 - #960 docs(work): the Git kit, a design: what changed, a commit of the ticked files, git never writing a file, with a prototype
-- #959 docs(work): History's row holds the two settings that stop git fetching a missing file
 - #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 1m ago
+- main CI: pending, 0m ago
 - windows: skipped (Marxy is running), verify failed, 10h ago
 - macos: inconclusive (slept), 23h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 0m ago
+- last usage reading: 1m ago
 - automation this week: 141% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
