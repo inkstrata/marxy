@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BrowseEntry, ComputerVolume } from '@marxy/shell-api';
 import {
-  chainOf, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, headOf, listingRows, readsHead, opensColumn, plainPath, rootOf,
+  chainOf, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, readsHead, opensColumn, plainPath, rootOf,
 } from './model.ts';
 
 const GB = 1_000_000_000;
@@ -126,4 +126,20 @@ test('the head skips leading blank lines and reads UTF-16 text', () => {
   assert.equal(headOf('/a/b.txt', enc.encode(`${'\n'.repeat(20)}hello\nthere`)), 'hello\nthere');
   const utf16 = new Uint8Array([0xff, 0xfe, ...[...'hi\nyou'].flatMap((c) => [c.charCodeAt(0), 0])]);
   assert.equal(headOf('/a/u.txt', utf16), 'hi\nyou');
+});
+
+test('the glance line says what the file reads as, how big and when, and that it is kept online', () => {
+  const row = (path: string, o: Partial<BrowseEntry> = {}) => ({ key: path, name: path, path, kind: 'file' as const, dim: false, entry: entry(path, o) });
+  const line = glanceLine(row('/a/b.md', { size: 2048, mtimeMs: Date.UTC(2026, 11, 1) }));
+  assert.match(line, /2\.0 KB/);
+  assert.ok(line.split(' · ').length >= 3, line);
+  assert.match(glanceLine(row('/a/b.md', { onlineOnly: true })), /kept online$/);
+});
+
+test('only a file is glanced at, not a folder, a drive or an entry the system would not describe', () => {
+  const file = { key: '/a/b.md', name: 'b.md', path: '/a/b.md', kind: 'file' as const, dim: false, entry: entry('/a/b.md') };
+  assert.equal(glances(file), true);
+  assert.equal(glances({ ...file, kind: 'folder' as const, entry: entry('/a/b', { isDir: true }) }), false);
+  assert.equal(glances({ ...file, kind: 'noaccess' as const }), false);
+  assert.equal(glances({ ...file, kind: 'volume' as const, entry: undefined }), false);
 });

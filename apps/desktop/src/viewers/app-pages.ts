@@ -8,13 +8,19 @@ import { appPageName, appPageSubject } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
 import type { KitContext } from '../kits/context.ts';
 import { nextViewerId } from './signal.ts';
-import type { PaneViewer } from './types.ts';
+import type { PaneViewer, ViewerSubject } from './types.ts';
 
 /**
  * Draws each page into `column`, an empty element the viewer owns, given `kit` and what the page is about (the address
  * after its name); the names are page-address.ts's. A page that listens to something gives back what lets go of it.
  */
-export type AppPage = (column: HTMLElement, kit: KitContext, subject: string | null) => Promise<void | (() => void)>;
+export type AppPage = (column: HTMLElement, kit: KitContext, subject: string | null) => Promise<void | (() => void) | AppPageHandle>;
+
+/** A page that has a cursor of its own gives back more than what lets go: what Metadata is about (`PaneViewer.subject`). */
+export interface AppPageHandle {
+  destroy(): void;
+  subject(): ViewerSubject | null;
+}
 
 const PAGES: Readonly<Record<string, AppPage>> = {
   // The hue test is the page alone: it asks nothing of the app.
@@ -23,11 +29,13 @@ const PAGES: Readonly<Record<string, AppPage>> = {
   tray: async (column, kit) => (await import('../tray/page.ts')).mountTray(column, kit),
   // The column page: This computer and the folders on a path, as columns (explorer/page.ts).
   files: async (column, kit, subject) => (await import('../explorer/page.ts')).mountColumns(column, kit, subject),
+  // The glance: one file read beside the explorer, read-only (explorer/glance-page.ts).
+  glance: async (column, kit, subject) => (await import('../explorer/glance-page.ts')).mountGlance(column, kit, subject),
   reply: async (column, kit, subject) => (subject ? (await import('../tray/page.ts')).mountReply(column, kit, subject) : undefined),
 };
 
 /** The pages that fill the pane instead of sitting in a centred column. */
-const FILLS: ReadonlySet<string> = new Set(['files']);
+const FILLS: ReadonlySet<string> = new Set(['files', 'glance']);
 
 export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
   const { path, kit } = o;
@@ -37,6 +45,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
   const id = nextViewerId();
   let page: HTMLElement | null = null;
   let letGo: (() => void) | null = null;
+  let aboutNow: (() => ViewerSubject | null) | null = null;
   let destroyed = false;
 
   return {
@@ -55,17 +64,22 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
         const column = el('div', fills ? 'marxy-apppage-column marxy-apppage-fill' : 'marxy-apppage-column marxy-apppage-wide marxy-placed');
         page.append(column);
         void made(column, kit, appPageSubject(path))
-          .then((off) => {
-            if (!off) return;
+          .then((made) => {
+            if (!made) return;
+            const off = typeof made === 'function' ? made : () => made.destroy();
             // Closed before it was drawn: what it listens to is let go of at once.
             if (destroyed) off();
-            else letGo = off;
+            else {
+              letGo = off;
+              if (typeof made !== 'function') aboutNow = () => made.subject();
+            }
           })
           .catch((e: unknown) => column.replaceChildren(el('p', '', `This page could not be drawn · ${e instanceof Error ? e.message : String(e)}`)));
       }
       host.replaceChildren(page);
     },
     hide() {},
+    subject: () => aboutNow?.() ?? null,
     cards: () => ({}),
     passing: () => [],
     headSay: () => null,
@@ -75,6 +89,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
       destroyed = true;
       letGo?.();
       letGo = null;
+      aboutNow = null;
       page?.remove();
       page = null;
     },

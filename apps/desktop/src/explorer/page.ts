@@ -15,9 +15,12 @@ import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
-  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
+  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
   opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
 } from './model.ts';
+import { viewerChanged } from '../viewers/signal.ts';
+import type { AppPageHandle } from '../viewers/app-pages.ts';
+import { explorerSubject } from './subject.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
 
 const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
@@ -64,7 +67,7 @@ interface Col {
   pictured: PictureHow | null;
 }
 
-export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
+export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<AppPageHandle> {
   const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
   // Show in columns from an open file names the file: its folder is listed with the cursor on it.
   const named = filesSubjectOf(subject);
@@ -323,9 +326,21 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     drawCrumbs();
   }
 
+  /** Metadata follows the cursor: told once a turn however many columns moved, never reading a file. */
+  let aboutQueued = false;
+  function aboutMoved(): void {
+    if (aboutQueued || destroyed) return;
+    aboutQueued = true;
+    queueMicrotask(() => {
+      aboutQueued = false;
+      if (!destroyed) viewerChanged();
+    });
+  }
+
   function setCursor(c: Col, key: string | null): void {
     c.cursor = key;
     c.win?.mark('marxy-l-cur', key, true);
+    aboutMoved();
   }
 
   // ---- the facts column ----
@@ -378,12 +393,67 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }, REST_MS);
   }
 
+  // ---- the glance ----
+  /** The reader asked for the glance and it has not been given up: Space opened it and nothing has closed it since. */
+  let glanceWanted = false;
+  /** The first show is under way: the Side is not yet the glance's. */
+  let glanceOpening = false;
+
+  /** Whether the glance is up (or being raised): the facts column then gives its room to the columns. */
+  function glancing(): boolean {
+    if (glanceWanted && !glanceOpening && !kit.glance.isOpen()) glanceWanted = false;
+    return glanceWanted;
+  }
+
+  /** The glance goes to the file under the cursor; asked while it is up, the Side's page is replaced (the newest wins). */
+  async function glanceOn(row: Row): Promise<void> {
+    const e = row.entry;
+    if (!e || kit.glance.about(row.path) !== null) {
+      glanceOpening = false;
+      return;
+    }
+    const first = !kit.glance.isOpen();
+    const shown = await kit.glance.show(row.path, { line: glanceLine(row), onlineOnly: e.onlineOnly === true, size: e.size });
+    glanceOpening = false;
+    if (destroyed) return;
+    if (!shown && first) {
+      glanceWanted = false;
+      drawFacts();
+    }
+  }
+
+  /** Space: the glance on the file under the cursor, or given back when it is up. */
+  function toggleGlance(row: Row | undefined, c: Col): void {
+    if (glancing()) {
+      glanceWanted = false;
+      void kit.glance.close().then(() => {
+        if (!destroyed) c.body.focus({ preventScroll: true });
+      });
+      drawFacts();
+      return;
+    }
+    if (!row || !glances(row)) {
+      kit.say('Space glances at a file; this is not one.');
+      return;
+    }
+    glanceWanted = true;
+    glanceOpening = true;
+    drawFacts();
+    void glanceOn(row);
+  }
+
   function drawFacts(): void {
     dropRest();
     const last = cols[cols.length - 1]!;
     const row = last.cursor !== null && last.win ? last.rows[last.win.indexOf(last.cursor)] : undefined;
     if (!row || opensColumn(row)) {
       factsEl.remove();
+      return;
+    }
+    // The glance is up: it follows the cursor once it rests on a file, and the facts are its head's line.
+    if (glancing()) {
+      factsEl.remove();
+      if (glances(row)) restTimer = setTimeout(() => { restTimer = null; void glanceOn(row); }, REST_MS);
       return;
     }
     const { title, facts } = factsOf(row, kit.places());
@@ -436,6 +506,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     const c = cols[i];
     if (!c) return;
     active = i;
+    aboutMoved();
     c.body.focus({ preventScroll: true });
     reveal();
   }
@@ -462,7 +533,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (cols[i]!.cursor !== r.key) choose(i, r);
       into(i);
     } else if (r.kind === 'file') {
-      void kit.open(r.path);
+      // A real tab in this pane, read whole; the glance has done its looking, so the Side is given back first.
+      if (glancing()) {
+        glanceWanted = false;
+        void kit.glance.close().then(() => kit.open(r.path));
+      } else void kit.open(r.path);
     }
   }
 
@@ -523,6 +598,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           else if (r) kit.say('O opens a file beside; this is not a file.');
           break;
         }
+        case ' ': toggleGlance(rowUnder(i), c); break;
+        case 'Escape':
+          if (glancing()) toggleGlance(undefined, c);
+          else handled = false;
+          break;
         case '.': toggleHidden(); break;
         default: handled = false;
       }
@@ -539,6 +619,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const at = cols.findIndex((c) => c.el.contains(e.target as Node));
       if (at < 0) return;
       active = at;
+      aboutMoved();
       cols.forEach((c, k) => c.el.classList.toggle('marxy-ex-active', k === at));
     },
     { signal: keys.signal },
@@ -566,8 +647,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();
 
-  return () => {
+  const destroy = (): void => {
     destroyed = true;
+    if (glanceWanted) void kit.glance.close();
     dropRest();
     keys.abort();
     for (const c of cols) {
@@ -575,5 +657,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       c.win?.stop();
       c.pictures?.dispose();
     }
+  };
+  return {
+    destroy,
+    subject: () => {
+      const c = cols[active];
+      return explorerSubject(c && c.win && c.cursor !== null ? c.rows[c.win.indexOf(c.cursor)] : undefined, c?.dir ?? null, kit.places());
+    },
   };
 }
