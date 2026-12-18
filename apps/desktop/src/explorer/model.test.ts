@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BrowseEntry, ComputerVolume } from '@marxy/shell-api';
 import {
-  chainOf, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, readsHead, opensColumn, plainPath, rootOf,
+  chainOf, completed, completionOf, jumpTo, parentOf, readTyped, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, readsHead, opensColumn, plainPath, rootOf,
 } from './model.ts';
 
 const GB = 1_000_000_000;
@@ -142,4 +142,63 @@ test('only a file is glanced at, not a folder, a drive or an entry the system wo
   assert.equal(glances({ ...file, kind: 'folder' as const, entry: entry('/a/b', { isDir: true }) }), false);
   assert.equal(glances({ ...file, kind: 'noaccess' as const }), false);
   assert.equal(glances({ ...file, kind: 'volume' as const, entry: undefined }), false);
+});
+
+// ---- what the head's field is given ----
+const HOME = 'C:/Users/ada';
+
+test('a name with no separator is a name, and a drive path or a home path is a path', () => {
+  assert.deepEqual(readTyped('notes', HOME), { kind: 'name', name: 'notes' });
+  assert.deepEqual(readTyped('  ~notes ', HOME), { kind: 'name', name: '~notes' });
+  assert.deepEqual(readTyped('C:\\Users\\ada\\Documents\\', HOME), { kind: 'path', path: 'C:/Users/ada/Documents' });
+  assert.deepEqual(readTyped('c:/users//ada///', HOME), { kind: 'path', path: 'C:/users/ada' });
+  assert.deepEqual(readTyped('"D:\\Data"', HOME), { kind: 'path', path: 'D:/Data' });
+  assert.deepEqual(readTyped('/Users/ada/', '/Users/ada'), { kind: 'path', path: '/Users/ada' });
+});
+
+test('~ is home only at the start, and only as the whole or before a separator', () => {
+  assert.deepEqual(readTyped('~', HOME), { kind: 'path', path: HOME });
+  assert.deepEqual(readTyped('~/Documents', HOME), { kind: 'path', path: `${HOME}/Documents` });
+  assert.deepEqual(readTyped('~\\Documents', HOME), { kind: 'path', path: `${HOME}/Documents` });
+  assert.equal(readTyped('C:/a/~/b', HOME).kind, 'path');
+  assert.deepEqual(readTyped('C:/a/~/b', HOME), { kind: 'path', path: 'C:/a/~/b' });
+  assert.equal(readTyped('~ada/x', HOME).kind, 'refused');
+  assert.equal(readTyped('~', undefined).kind, 'refused');
+});
+
+test('hostile paths are refused: a share, \\\\?\\, a drive-relative path, . and .., a stream, a relative path, control characters', () => {
+  for (const bad of ['\\\\server\\share', '//server/share', '\\\\?\\C:\\Windows', '\\\\.\\COM1', 'C:foo', 'C:', 'C:\\a\\..\\b', 'C:/a/./b', '/a/../etc', 'C:\\a:stream', 'sub/dir', '..\\x', '.', '..', 'a\u0000b', '', '   ']) {
+    assert.equal(readTyped(bad, HOME).kind, 'refused', JSON.stringify(bad));
+  }
+});
+
+test('completion names the folder to list and the start of the name, and a stem completes to its folder', () => {
+  assert.deepEqual(completionOf('C:\\Users\\ad', HOME), { dir: 'C:/Users', stem: 'ad', head: 'C:\\Users\\' });
+  assert.deepEqual(completionOf('~/Doc', HOME), { dir: `${HOME}`, stem: 'Doc', head: '~/' });
+  assert.deepEqual(completionOf('~', HOME), { dir: HOME, stem: '', head: '~/' });
+  assert.equal(completionOf('notes', HOME), null);
+  assert.equal(completionOf('\\\\srv\\sh', HOME), null);
+  assert.equal(completionOf('C:/a/../b', HOME), null);
+  const c = completionOf('C:/Users/ad', HOME)!;
+  assert.deepEqual(completed(c, ['Public', 'ada', 'Adam']), { text: 'C:/Users/ada', matches: 2 }, 'two that match: what they share');
+  assert.deepEqual(completed(c, ['Public', 'ada']), { text: 'C:/Users/ada/', matches: 1 });
+  assert.equal(completed(completionOf('/a/Do', undefined)!, ['Documents', 'Downloads', 'x']), null, 'two that share no more than was typed');
+  assert.deepEqual(completed(completionOf('/a/Do', undefined)!, ['Documents', 'Docs']), { text: '/a/Doc', matches: 2 });
+  assert.equal(completed(completionOf('/a/Zz', undefined)!, ['Documents']), null);
+});
+
+test('a typed name jumps to the row named exactly, else the first that starts with it, ignoring case', () => {
+  const rows = ['alpha', 'Beta', 'beta2', 'BETA'].map((name) => ({ key: name, path: `/${name}`, name, kind: 'file' as const, dim: false }));
+  assert.equal(jumpTo(rows, 'be')?.name, 'Beta');
+  assert.equal(jumpTo(rows, 'BETA2')?.name, 'beta2');
+  assert.equal(jumpTo(rows, 'beta')?.name, 'Beta');
+  assert.equal(jumpTo(rows, 'zeta'), undefined);
+});
+
+test('the folder that holds a path, and nothing for a root', () => {
+  assert.equal(parentOf('C:/Users/ada'), 'C:/Users');
+  assert.equal(parentOf('C:/Users'), 'C:/');
+  assert.equal(parentOf('C:/'), null);
+  assert.equal(parentOf('/Users'), '/');
+  assert.equal(parentOf('/'), null);
 });

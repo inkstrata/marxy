@@ -617,9 +617,13 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-ex-crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--marxy-color-text-secondary); }
 .marxy-ex-crumb { flex: none; padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; border-radius: 4px; cursor: pointer; }
 .marxy-ex-crumb:hover { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
-.marxy-ex-here { cursor: default; color: var(--marxy-color-text-strong); }
+.marxy-ex-here { cursor: text; color: var(--marxy-color-text-strong); }
 .marxy-ex-here:hover { background: none; }
 .marxy-ex-sep { flex: none; color: var(--marxy-color-text-faint); }
+.marxy-ex-crumbs { cursor: text; }
+.marxy-ex-crumbs.marxy-ex-editing { flex: 1; overflow: visible; }
+.marxy-ex-path { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--marxy-color-rule); border-radius: 4px; background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); font: 400 calc(13 * var(--marxy-c)) / 1.4 var(--marxy-face-mono); outline: none; }
+.marxy-ex-path:focus-visible { border-color: var(--marxy-color-accent); }
 .marxy-ex-tools { flex: none; display: flex; gap: 6px; }
 .marxy-ex-cols { position: relative; flex: 1 1 auto; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; }
 .marxy-ex-col { position: relative; flex: none; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; box-shadow: inset -1px 0 0 var(--marxy-frame-hair-2); }

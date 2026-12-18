@@ -20,6 +20,8 @@ export type AppPage = (column: HTMLElement, kit: KitContext, subject: string | n
 export interface AppPageHandle {
   destroy(): void;
   subject(): ViewerSubject | null;
+  /** Go to folder (Mod+Shift+G): the page's path becomes a field to type into. */
+  goTo?(): void;
 }
 
 const PAGES: Readonly<Record<string, AppPage>> = {
@@ -46,6 +48,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
   let page: HTMLElement | null = null;
   let letGo: (() => void) | null = null;
   let aboutNow: (() => ViewerSubject | null) | null = null;
+  let goNow: (() => void) | null = null;
   let destroyed = false;
 
   return {
@@ -71,7 +74,10 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
             if (destroyed) off();
             else {
               letGo = off;
-              if (typeof made !== 'function') aboutNow = () => made.subject();
+              if (typeof made !== 'function') {
+                aboutNow = () => made.subject();
+                if (made.goTo) goNow = () => made.goTo!();
+              }
             }
           })
           .catch((e: unknown) => column.replaceChildren(el('p', '', `This page could not be drawn · ${e instanceof Error ? e.message : String(e)}`)));
@@ -80,6 +86,11 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
     },
     hide() {},
     subject: () => aboutNow?.() ?? null,
+    goTo: () => {
+      if (!goNow) return false;
+      goNow();
+      return true;
+    },
     cards: () => ({}),
     passing: () => [],
     headSay: () => null,
@@ -90,6 +101,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
       letGo?.();
       letGo = null;
       aboutNow = null;
+      goNow = null;
       page?.remove();
       page = null;
     },

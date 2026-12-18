@@ -341,6 +341,17 @@ the limit it goes in as the text it is.
   not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
   it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
   on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
+  **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
+  field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
+  case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
+  and may name a file, in which case its folder is listed with the cursor on the file. A path that is not there, is not allowed,
+  or is not spelled as a plain absolute path (a network share, `\\?\`, a drive without its separator such as `C:foo`, a path
+  with `.` or `..` in it) is refused with a short notice and the page stays where it was. **Tab** completes the folder name
+  typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).
+  **Esc** gives the crumbs back. Each jump, like a crumb or a place, is a step of Back and Forward; the cursor's own steps are
+  not. **+** (or *Add as a place* in the head) adds the folder the path names to Places, never a whole drive; **c** copies the
+  path under the cursor, **f** finds in the column's folder when it is in a place, and **~** compares the file under the cursor
+  with the file beside. *This computer* is the first row of Places.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
   version's `~`, or the Line's `~` scope.

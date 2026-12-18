@@ -1,4 +1,4 @@
-// The kit context is all a kit gets: its ten members and nothing that leads back to the app handle, for a page and for a
+// The kit context is all a kit gets: its eleven members and nothing that leads back to the app handle, for a page and for a
 // kit's panel alike. The type-level half is checked by `tsc` (the `@ts-expect-error` lines fail it if they stop erring).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
+import { KIT_FOLDER_KEYS } from './context-folder.ts';
 import { KIT_GLANCE_KEYS } from './context-glance.ts';
 import { inPlace, KIT_CONTEXT_KEYS, KIT_FILES_KEYS, kitContextOf, type KitContext } from './context.ts';
 
@@ -47,7 +48,7 @@ function reachable(root: object, depth = 3): unknown[] {
   return out;
 }
 
-test('the kit context has its ten members, is frozen, and holds nothing that is the app handle', () => {
+test('the kit context has its eleven members, is frozen, and holds nothing that is the app handle', () => {
   const { handle } = fakeHandle();
   const kit = kitContextOf(handle);
   assert.deepEqual(Object.keys(kit).sort(), [...KIT_CONTEXT_KEYS].sort());
@@ -56,6 +57,8 @@ test('the kit context has its ten members, is frozen, and holds nothing that is 
   assert.ok(Object.isFrozen(kit.files));
   assert.deepEqual(Object.keys(kit.glance).sort(), [...KIT_GLANCE_KEYS].sort(), 'the glance’s calls, and no others');
   assert.ok(Object.isFrozen(kit.glance));
+  assert.deepEqual(Object.keys(kit.folder).sort(), [...KIT_FOLDER_KEYS].sort(), 'the folder’s acts, and no others');
+  assert.ok(Object.isFrozen(kit.folder));
   assert.ok(!reachable(kit).includes(handle), 'the handle is not reachable from the context');
 });
 

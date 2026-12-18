@@ -16,11 +16,12 @@ import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
-  opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
+  jumpTo, opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
 } from './model.ts';
 import { viewerChanged } from '../viewers/signal.ts';
 import type { AppPageHandle } from '../viewers/app-pages.ts';
 import { explorerSubject } from './subject.ts';
+import { createGoTo, type GoTo } from './goto.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
 import { changedCell, DEFAULT_SORT, HEADERS, keepView, kindCell, nextSort, sizeCell, sortRows, viewOf, type Sort, type SortKey } from './table-model.ts';
 
@@ -92,6 +93,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   column.append(root);
 
   let destroyed = false;
+  /** Every listener the page puts on its own elements is removed with this. */
+  const pageLife = new AbortController();
   let showHidden = false;
   let active = 0;
   let dirs: string[] = [];
@@ -111,21 +114,23 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   hiddenTool.setAttribute('aria-pressed', 'false');
   hiddenTool.title = 'Show or hide hidden names (.)';
   hiddenTool.addEventListener('click', () => toggleHidden());
-  const later = (label: string, why: string): HTMLButtonElement => {
-    const b = el('button', 'marxy-btn', label);
-    b.type = 'button';
-    b.disabled = true;
-    b.title = why;
-    return b;
-  };
+  const placeTool = el('button', 'marxy-btn', 'Add as a place');
+  placeTool.type = 'button';
+  placeTool.title = 'Add this folder to Places (+)';
+  placeTool.addEventListener('click', () => addHere());
   const tableTool = el('button', 'marxy-btn', 'Table');
   tableTool.type = 'button';
   tableTool.setAttribute('aria-pressed', 'false');
   tableTool.title = 'Columns or a table (v)';
   tableTool.addEventListener('click', () => setTable(!table));
-  tools.append(hiddenTool, tableTool, later('Add as a place', 'Adding a folder as a place comes later'));
+  tools.append(hiddenTool, tableTool, placeTool);
+
+  /** The path as a field: *Go to folder*, `/` and a click on the path (path-field.ts); set up once the columns exist. */
+  let goto: GoTo | null = null;
 
   function drawCrumbs(): void {
+    // The field holds the head while it is open; the crumbs come back when it closes.
+    if (goto?.isOpen()) return;
     const list = crumbsOf(dirs, computer.volumes);
     crumbs.replaceChildren();
     list.forEach((c, i) => {
@@ -142,6 +147,17 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       crumbs.append(b);
     });
   }
+
+  // A click on the path itself (the folder the page is on, or the room beside the crumbs) edits it; a crumb is a step.
+  crumbs.addEventListener(
+    'click',
+    (e) => {
+      const hit = e.target instanceof Element ? e.target : null;
+      if (hit && (hit.closest('button.marxy-ex-crumb') || hit.closest('input'))) return;
+      goto?.open();
+    },
+    { signal: pageLife.signal },
+  );
 
   // ---- columns ----
   const widthOf = (c: Col): number => c.manual ?? c.fit;
@@ -674,6 +690,38 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
   }
 
+  // ---- getting there ----
+  /** A name typed in the field: the cursor goes to that row of the active column (a jump, not a step of Back). */
+  function jumpName(name: string): boolean {
+    const c = cols[active];
+    const r = c && c.state === 'ready' ? jumpTo(c.rows, name) : undefined;
+    if (!c || !r) return false;
+    choose(active, r);
+    focusCol(active);
+    return true;
+  }
+
+  /** `+`: the folder the head names becomes a place. A drive's root never does (the add itself refuses a whole disk). */
+  function addHere(): void {
+    const folder = dirs[dirs.length - 1];
+    if (folder === undefined) {
+      kit.say('Open a folder first: + adds the folder the path names');
+      return;
+    }
+    if (dirs.length <= 1) {
+      kit.say('A whole drive is never a place · open a folder in it and press +');
+      return;
+    }
+    void kit.folder.addPlace(folder);
+  }
+
+  /** `c`: the path of the row under the cursor in this column, else of the column's own folder. */
+  function copyHere(i: number): void {
+    const text = rowUnder(i)?.path ?? cols[i]?.dir ?? null;
+    if (text === null) kit.say('There is no path to copy here');
+    else void kit.copy(text, 'Copied its path');
+  }
+
   function toggleHidden(): void {
     showHidden = !showHidden;
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
@@ -741,6 +789,19 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           break;
         case '.': toggleHidden(); break;
         case 'v': setTable(!table); break;
+        case '/': goto?.open(); break;
+        case '+': addHere(); break;
+        case 'c': copyHere(i); break;
+        case 'f':
+          if (c.dir === null) kit.say('Find looks in a folder: open one first');
+          else kit.folder.findIn(c.dir);
+          break;
+        case '~': {
+          const r = rowUnder(i);
+          if (r?.kind === 'file') void kit.folder.compareBeside(r.path);
+          else kit.say('~ compares a file with the one beside; this is not a file.');
+          break;
+        }
         default: handled = false;
       }
       if (handled) {
@@ -761,6 +822,17 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     },
     { signal: keys.signal },
   );
+
+  goto = createGoTo({
+    crumbs,
+    kit,
+    home: computer.home,
+    current: () => dirs[dirs.length - 1] ?? '',
+    jumpName,
+    restore: drawCrumbs,
+    focusColumns: () => cols[active]?.body.focus({ preventScroll: true }),
+    destroyed: () => destroyed,
+  });
 
   // ---- start: This computer, then the columns down to the address ----
   const first = makeCol(null);
@@ -790,6 +862,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (glanceWanted) void kit.glance.close();
     dropRest();
     keys.abort();
+    pageLife.abort();
+    goto?.dispose();
     for (const c of cols) {
       c.abort.abort();
       c.win?.stop();
@@ -798,6 +872,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   };
   return {
     destroy,
+    goTo: () => goto?.open(),
     subject: () => {
       const c = cols[active];
       return explorerSubject(c && c.win && c.cursor !== null ? c.rows[c.win.indexOf(c.cursor)] : undefined, c?.dir ?? null, kit.places());

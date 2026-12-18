@@ -13,6 +13,7 @@ import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
 import { notify } from '../notices/index.ts';
 import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { folderOf, type KitFolder } from './context-folder.ts';
 import { glanceOf, type KitGlance } from './context-glance.ts';
 import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
 
@@ -77,10 +78,12 @@ export interface KitContext {
   readonly files: KitFiles;
   /** The explorer's glance in the Side (`KitGlance`): shown, followed and given back, with the Side as it was. */
   readonly glance: KitGlance;
+  /** What the explorer does with the folder it is in: add it as a place, find in it, compare a file with the one beside (`KitFolder`). */
+  readonly folder: KitFolder;
 }
 
 /** The context's members, all of them: a test holds the context to these, so a new one is a decision made here. */
-export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance'] as const satisfies readonly (keyof KitContext)[];
+export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder'] as const satisfies readonly (keyof KitContext)[];
 
 /** The byte line `line` (1-based) of `path` starts at, read from the pane that holds it; null when none does yet. */
 function byteAt(path: string, line: number): number | null {
@@ -149,6 +152,7 @@ export function kitContextOf(handle: AppHandle): KitContext {
   return Object.freeze({
     files: filesOf(handle),
     glance: glanceOf(handle),
+    folder: folderOf(handle, (folder) => inPlace(folder, handle.index.roots())),
     async open(path: string, o?: KitOpen) {
       const where = o?.beside ? { target: 'other' as const } : {};
       if (o?.line === undefined) return handle.open(path, where);

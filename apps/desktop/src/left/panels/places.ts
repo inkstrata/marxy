@@ -380,6 +380,9 @@ const panel: PanelDef<PlacesState> = {
       if (isOpen) fill();
     };
 
+    // This computer heads Places: the columns from its first column, where every place and every drive is reached.
+    if (!narrowed) add(row({ k: 'computer', d: 0, tw: '', nm: 'This computer', title: 'Every drive and folder, in columns', go: 'open it in columns', run: () => void handle.open(filesPageOf(null)) }));
+
     const pins = (palette()?.session.pinned ?? []).filter((p) => !narrowed || (known.has(p) && test(known.get(p)!)));
     if (pins.length > 0)
       group('pinned', 'Pinned', '', pins.length, () => {
