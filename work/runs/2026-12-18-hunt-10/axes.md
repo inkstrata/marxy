@@ -84,6 +84,38 @@ read), #1055 (geometry table splice), #1047 (file words), #1006 (Source open sta
 - Start in: apps/desktop/src/notes/anchor.ts, apps/desktop/src/source/line-ending-guard.ts, packages/core/src/buffer/, apps/desktop/src/position/, apps/desktop/src/document/open-read.ts, apps/desktop/src/frame/window-tabs.ts, apps/desktop/src/changes/
 - Model: sonnet
 
+### HTX · every transform and copy-out against raw HTML, entities, ids and link destinations
+- Round: 2
+- Type: pattern
+- Source: round 1 NBR-02, NBR-03, NBR-04, NBR-06, NBR-07, NBR-09 (6 confirmed, all alone, one cause: `mapProse` and its callers hand markup to the transform as prose); hunt-09 TRF (5 confirmed, spec at 07294f2f); `packages/core/src/transforms/prose.ts:196-274`
+- Lens: Assume every transform and Copy as that NBR did not run treats markup as prose the way Uppercase and Smart punctuation do: Lowercase, Title and Sentence case, the dash and ellipsis rewrites, the cleaning transforms, wrap, the conversions (to Slack, Jira, plain) and Copy as Markdown, Plain text, Slack and Jira wiki. Feed each raw inline and block HTML, `<!-- comments -->`, named and numeric entities, `{#id .class}` attributes, autolinks `<http://...>`, link destinations and titles, reference definitions, footnote labels, front matter and setext headings, and find each output whose bytes change markup, or whose render loses a link, id, entity or picture. Leave out the six NBR sites above (Uppercase on tags, entities, `{#id}`, `<script>`; Smart punctuation in tags; the heading transforms on setext) and B142.
+- Start in: packages/core/src/transforms/prose.ts, packages/core/src/transforms/markup.ts, packages/core/src/transforms/case.ts, packages/core/src/transforms/clean.ts, packages/core/src/transforms/convert.ts, packages/core/src/transforms/wrap.ts, packages/core/src/transforms/registry.ts, apps/desktop/src/commands/copy-as.ts
+- Model: sonnet
+
+### SNP · a whole-document reader that takes the store's bytes while typed Source is not folded
+- Round: 2
+- Type: pattern
+- Source: round 1 UNO-03 (Compare an earlier copy reads `store.snapshot()` with no fold); catchers' note that many panels read `store.snapshot().buffer`; hunt-08 FLD (4 confirmed, the writers' half, B88) and UNF (B89, the `dirty`-only readers); `docs/using-marxy.md:204`; about 40 non-test files under `apps/desktop/src` read `snapshot().buffer`
+- Lens: Assume each reader of `store.snapshot()` that does not fold typed Source first shows, copies, exports, counts or searches the bytes before the typing: Export, Copy as on the whole document, Metadata's counts, the Outline, Links, Notes, the Line's go rows, a kit's context, the frame's head and cards, the table lens, the log commands, a transform's preview, the depths lens. Type in Source (not folded), then use each, and find each one whose result leaves out what the editor shows. Leave out the readers B89 names (tab mark, Versions badge, `pane/narrow.ts:117`, `read-as/show-rendered.ts:33`, `left/panels/search.ts:467` and `:729`), UNO-03's two callers and B88's writers.
+- Start in: apps/desktop/src/unsaved.ts, apps/desktop/src/left/panels/export.ts, apps/desktop/src/left/panels/metadata.ts, apps/desktop/src/left/panels/outline.ts, apps/desktop/src/left/panels/links.ts, apps/desktop/src/kits/context.ts, apps/desktop/src/frame/head.ts, apps/desktop/src/frame/cards/index.ts, apps/desktop/src/commands/copy-as.ts, apps/desktop/src/line/go.ts
+- Model: sonnet
+
+### CHD · a key heard or shown by its own rule, outside the keymap
+- Round: 2
+- Type: pattern
+- Source: round 1 KEY-01 to KEY-05 (4 confirmed, 1 plausible, all alone: `keyLabel` printing Ctrl and Mod alike, the Line's chords matching `event.key` with an exact Shift, no `event.repeat` check, Mac Control falling through); 36 non-test files under `apps/desktop/src` match `key ===` on an event; `docs/keys.md` ("A held key runs its command once", "Single-character keys")
+- Lens: Assume every keydown handler that is not the keymap's repeats one of round 1's causes: a character matched by `event.key` with an exact Shift (`?`, `/`, `+`, `[`, `]`, `<` on a German or French layout), a held key that toggles or repeats a one-shot action, a Mac Control+letter or an AltGr character taken for a bare key, a key heard while focus is in a field the handler should leave alone; and every tip, button title or menu row that prints a chord by its own string or `keyLabel` names a chord the handler does not hear. Dispatch synthetic events with `key`, `code`, modifiers and `repeat` in the browser build on the viewers' own keys, the explorer page, the replace and transform sheets, the verb bar and menu, the transcript view and dialogs. Leave out KEY-01 to KEY-05's sites (`palette/chords.ts`, `palette/early-chords.ts`, `chordMatches`, the Source `Ctrl` rows, `tab.next`) and the menu's rows (#1059).
+- Start in: apps/desktop/src/keys/keymap.ts, apps/desktop/src/palette/commands.ts, apps/desktop/src/explorer/page.ts, apps/desktop/src/source/replace-sheet.ts, apps/desktop/src/transform/sheet.ts, apps/desktop/src/selection/verb-bar.ts, apps/desktop/src/selection/verb-menu.ts, apps/desktop/src/kinds/transcript-view.ts, apps/desktop/src/viewers/
+- Model: sonnet
+
+### BAK · state a page holds that its tab's address does not, lost on Back, reopen or a move
+- Round: 2
+- Type: pattern
+- Source: round 1 XPL-02, XPL-03 (confirmed, alone: the column page's folder and cursor live in the page, `enterFolder` and `goUp` never tell the tab, the kept view holds only table and sort); hunt-08 PLC (3 confirmed, for file pages); new pages since hunt 09: HTML pages (#1043, #1046), History's commit view (#1022), the Kits and Keys pages (#1037), the Look kit's preview (#1050)
+- Lens: Assume each page whose reader moves within it without a jump keeps that state only in the page: the column page's folder outside the table (columns, Go up, a crumb), an HTML page's scroll and fragment, a Compare or Changes scratch's place, History's chosen commit, a `marxy:` page's section or filter, the Keys page's chosen keyboard. Move within it, then take Back and Forward, Reopen closed tab, a split and unsplit, moving the tab to the other pane, and a restart, and find each that brings the page back at its opening state or at another page's. Leave out XPL-02 and XPL-03 themselves, file pages' places (hunt 08 PLC, NBE) and the glance (#1056).
+- Start in: apps/desktop/src/explorer/page.ts, apps/desktop/src/explorer/table-model.ts, apps/desktop/src/document/page-address.ts, apps/desktop/src/viewers/app-pages.ts, apps/desktop/src/viewers/html-page.ts, apps/desktop/src/frame/window-tabs.ts, apps/desktop/src/commands/navigation.ts, apps/desktop/src/position/
+- Model: sonnet
+
 ## Cut
 
 - **GIT** (History never writes or starts a repository's programs, #1022, #1035): S1 if broken, but `history/mod.rs` builds the environment from empty with 1,178 lines of Rust tests, the memory shell has no History, and catchers cannot run the real window; next hunt, as its own axis with `cargo test`.
@@ -93,3 +125,25 @@ read), #1055 (geometry table splice), #1047 (file words), #1006 (Source open sta
 - **WIN**, sleep and resume, the real WebView2: catchers may not run `check:tauri`; WebKit is taken by COL's lens.
 - **Number words since hunt 09**: B104 and B158 hold the cause, and #1047 rewrites the file words.
 - **CAC**, **LKY**, **CRX**, **XLS**, **YLD**, **POS**, **UNT**: CAC's caches sit under #1055 and L26; LKY is 14 days old over ground hunt 03 swept; CRX's Source ground converged in hunt 08; XLS is beside B49 and #1021 (the reader meets it late); YLD folds into LND, POS into hunt 09 LOC, UNT into WRD. SEP folds into NBR, STO and SPL into NBE, PTH and WIN's spellings into BRW.
+
+## Round 2 notes
+
+Every round-1 axis found bugs alone (20 of 21 findings alone, precision 67% to 100%), so none is dropped; round 2
+extends each one's confirmed cause into its sibling area under a new prefix: HTX takes NBR's cause (markup handed to a
+transform as prose) to every other transform and Copy as; SNP takes UNO-03's (a reader of `store.snapshot()` that
+does not fold typed Source) to the readers B89 does not name; CHD takes KEY's (a key heard or shown by its own rule) to
+the handlers outside the keymap; BAK takes XPL-02 and XPL-03's (page state the tab's address does not hold) to the
+other pages a reader moves within. Ranked HTX, SNP, CHD, BAK: HTX and SNP have the largest families (the transform
+registry; about 40 readers) and S2 outputs, CHD's sites are many but mostly S3, BAK's are fewer and newer.
+
+Cut for round 2: the six that waited stay waiting. NBE is the next strongest (NBR's lens on the editing fixes) and
+goes first in a round 3; BIG needs measurement time a light-only hunt cannot spend; LND and COL want the real window
+or WebKit to be worth their cost; BRW's path half needs Windows paths the memory shell does not list (XPL-04 showed
+it); STL partly overlaps BAK and UNO-01's cause. A narrower UNO (an open awaited at a question, then acted on, as in
+UNO-01) was folded out: UNO-01 is S3 and ASK in hunt 08 covered the cause. UNO-02 is by design and goes to the owner,
+so no axis repeats it.
+
+Converged: none yet. Round 1's four axes read disjoint areas; the one area two of them met (Show in columns, XPL and
+UNO) found bugs, not clean ground. The README lists what was not reached (the narrow window's table, a real
+10,000-entry image folder, Mac Option and AltGr in real events, quitting with the new surfaces up, select-all copy
+over folds and windowed readings, the Outline); those want the real window or a Mac, not another cheap round.
