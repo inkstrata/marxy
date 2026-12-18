@@ -45,7 +45,7 @@ read), #1055 (geometry table splice), #1047 (file words), #1006 (Source open sta
 - Model: sonnet
 
 ### LND · a landing started while the page mounts or sets ends where the newest asked
-- Round:
+- Round: 3
 - Type: invariant
 - Source: proposed LND (now-20261210-2202, #919 review); proposed YLD (hunt-08 axes, unrun); hunt-03 NAV-03 (L8), hunt-07 HIS-02, HIS-05 (B64), hunt-08 PLC (3 confirmed); #1039 (a jump's target set on demand), #977, #974, #957, #1025
 - Lens: Assume a jump made while a long page is still mounting or typesetting by distance lands on a block that then moves, or loses to an older request: an Outline row, a link, Back and Forward, `:N`, a find step, a restored place, each started mid-restore and followed by a second one. Check where the page ends and the reading line's byte against the newest request, and that leaving the tab stops the queued setting (a write to a gone view, a queue that keeps running). Leave out the geometry table's splice (#1055).
@@ -61,7 +61,7 @@ read), #1055 (geometry table splice), #1047 (file words), #1006 (Source open sta
 - Model: sonnet
 
 ### BRW · a browsed folder gives names and first bytes, never more; typed paths and two spellings
-- Round:
+- Round: 3
 - Type: invariant
 - Source: `docs/desktop-shell.md:296-320`, `:345-353` (browsed folders; a file kept online never read on rest); `docs/using-marxy.md:343-350` (Go to folder's path rules); proposed PTH (now-20261217-1846, #1052 review); hunt-08 proposed WIN (two spellings, PLC-04); #911, #998, #1052, #1057, #1023, #1027; hunt-09 SAN (2 confirmed, the scope at an earlier commit)
 - Lens: Assume something reaches past the browsed rule: a file one folder down read, a `read_file`, `read_head`, search or watch on a browsed (not placed) folder, a picture or first lines fetched for a file kept online (the memory shell's `keepOnline`), Mark of the Web read on a browsed or online file, a link leading out of the folder followed. And assume Go to folder and the other fields that take a path accept a spelling the guide refuses (`C:foo`, `\\?\`, a share, `.` and `..`, mixed separators, trailing dots and spaces, `~user`) or treat one folder as two (drive-letter case, a trailing separator) in the browsed set, Places and the column tab. Spy on the shell's calls in the browser build and read the Rust scope; find each call or spelling the rule does not allow.
@@ -69,7 +69,7 @@ read), #1055 (geometry table splice), #1047 (file words), #1006 (Source open sta
 - Model: sonnet
 
 ### STL · a row or target picked, acted on after its list was rebuilt
-- Round:
+- Round: 3
 - Type: pattern
 - Source: hunt-08 IDN (5 of 5 confirmed), ASK (3 confirmed), proposed TAB (hunt-08 axes, unrun); hunt-05 TWO (4 confirmed); new lists since: History's list read again after ten seconds (#1022, #1035), Kits' arrangement (#1037), the explorer's sort from the kept order (#1053), the right-click making a row the cursor row (#1058), the Outline's row keys (#1018)
 - Lens: Assume a list rebuilt between picking and acting matches the old pick by `===`, index or position: a History row opened after the list was read again, a Kits row dragged while a kit is switched off, a Places or tab row whose menu-key action lands after the row moved, an explorer row acted on after the folder changed on disk, the same key pressed twice before the first action lands. Drive the rebuild between the pick and the action and find an action that hits another item or does nothing while saying it worked. Leave out the explorer's table order itself (XPL).
@@ -77,7 +77,7 @@ read), #1055 (geometry table splice), #1047 (file words), #1006 (Source open sta
 - Model: sonnet
 
 ### NBE · the case beside each editing and place fix since hunt 09
-- Round:
+- Round: 3
 - Type: pattern
 - Source: hunt-07 HIS (the lens's yield); proposed STO (now-20261212-1658, #977 review); proposed SPL (hunt-08 axes, unrun); fixes #950, #958, #962, #1017 (notes), #977, #974, #957 (places), #953 (stray bytes), #946 (CRLF split), #954 (close right), #976 (history keys), #973, #963 (part moves), #952, #984 (state files)
 - Lens: Assume each fix holds only for its test's case: a note followed through a reorder (#950) also through a section move from the Outline and a Transform; the CRLF split (#946) for a CR-only and a mixed file; undo after stray bytes (#953) for a lone continuation byte at a splice's end and for redo; a place kept for every page that scrolls (#977) for store-path pages (HTML, `.eml`, converted documents) and the other options a file open passes; Close to the right (#954) with pinned and app-page tabs; a damaged state file (#952, #984) for the files those fixes did not name. Find the neighbour each fix missed.

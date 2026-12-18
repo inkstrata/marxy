@@ -1,0 +1,11 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/SNP/all.verify.mjs"
+SNP-02 copy-output {"offered":true,"unf":true,"copied":"clean\na b"}
+SNP-03 go :5 and :14 {"editorLines":9,"ok14":false,"ok2":true,"caretLine":"t2","unf":true}
+SNP-04 readAs bytes {"chosen":true,"mode":"source","unf":true,"notices":[]}
+SNP-05 clip section {"leaf":["as Source holds it","10 bytes"],"copied":"# H\n\nbody\n","editor":"# H\n\nbody\n\nTYPEDPARA\n"}
+shots: TypeError: scenario.default is not a function
+    at main (file:///D:/Dev/marxy-wt/hunt-10/apps/desktop/scripts/shots.mjs:216:27)
+    at async file:///D:/Dev/marxy-wt/hunt-10/apps/desktop/scripts/shots.mjs:239:36
+D:\Dev\marxy-wt\hunt-10\apps\desktop:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @marxy/desktop@0.2.0 shots: `node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/SNP/all.verify.mjs"`
+Exit status 1

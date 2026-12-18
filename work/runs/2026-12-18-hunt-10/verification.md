@@ -148,3 +148,192 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S1 data loss if the doc's rule is judged wrong (narrow window: typing during a slow read after "Open without saving"); otherwise none
 - Fix hint: if the owner rules the doc wrong, drop the `answered` skip and compare Source text/change count with the count at the answer, not at open start; update architecture.md:254.
 - Checked by: verifier UNO-S1, 2026-12-18
+
+### HTX-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/HTX/htx-b.verify.mts (output htx-b.verify.out): `[r](file_2020-2021.pdf)` becomes `file_2020–2021.pdf`, `<http://x.com/a...b>` becomes `a…b`, `<!-- see 1-2 -->` becomes `1–2`. Not a duplicate of NBR-06 (quotes in tags); no doc says destinations may change.
+- Severity: S2 wrong result
+- Fix hint: have smartPunct step around link destinations, autolinks, HTML comments and tags, as case.ts does with LOCATOR.
+- Checked by: verifier HTX-B, 2026-12-18
+
+### HTX-06 verdict
+- Verdict: CONFIRMED
+- Proof: htx-b.verify.out: `wiki/Foo–Bar` becomes `Foo-Bar` and `<https://x.com/a…b>` becomes `a...b`, while prose quotes change as meant.
+- Severity: S2 wrong result
+- Fix hint: same protected-span fix as HTX-05, shared by both punctuation transforms.
+- Checked by: verifier HTX-B, 2026-12-18
+
+### HTX-07 verdict
+- Verdict: CONFIRMED
+- Proof: htx-b.verify.out: Title case gives `# Fish &Amp; Chips {#My-id}`; Sentence case gives `{#setup}` while `[x](#Setup)` stays. Same family as NBR-03 and NBR-04 but a different transform (headingText in case.ts), so not a duplicate; one fix in case.ts could cover all.
+- Severity: S2 wrong result
+- Fix hint: in headingText skip entities and the trailing `{#id}`.
+- Checked by: verifier HTX-B, 2026-12-18
+
+### HTX-08 verdict
+- Verdict: CONFIRMED
+- Proof: htx-b.verify.out: `<pre>` with three blank lines becomes one blank line; a fenced code block with the same lines is kept, so only the raw HTML block is unprotected. A CommonMark type-1 HTML block runs to `</pre>` blank lines included, so they render.
+- Severity: S3 wrong result
+- Fix hint: treat html nodes for pre, script, style and textarea as protected spans in collapseBlank.
+- Checked by: verifier HTX-B, 2026-12-18
+
+### HTX-09 verdict
+- Verdict: CONFIRMED
+- Proof: htx-b.verify.out: Strip bold gives `http://x.com/abc` and `title="x"`; Strip citations gives `href="x"` and `![alt](u)` (the alt text is prose, so only the href is wrong); Strip emoji gives `{#-x}` and `http://x/`.
+- Severity: S3 wrong result
+- Fix hint: run the three through the same destination, attribute and id guard as HTX-05.
+- Checked by: verifier HTX-B, 2026-12-18
+
+### HTX-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/HTX/htxA.verify.mts (output htxA.verify.out): Slack gives `&lt;!-- TODO: private note --&gt;` and `More &lt;!-- inline secret --&gt; text`; Jira gives `{noformat}<!-- TODO: private note -->{noformat}`; HTML and plain copies omit the comment. No doc says comments are meant to be sent. Not in todo or other findings.
+- Severity: S2 wrong result (private notes leak into a shared message)
+- Fix hint: in markup.ts, have `inlineHtml` and `raw` return '' for a value that is only a comment (`/^<!--[\s\S]*-->$/`), so Slack and Jira treat it as to-html does.
+- Checked by: verifier HTX-A, 2026-12-18
+
+### HTX-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/HTX/htxA.verify.mts: plain copy of `<details><summary>Hi</summary>` + Body text + `<div align="center"><b>Centered</b> title</div>` gives only `Body text`; `<p align="center">Title Words</p>` gives nothing; HTML copy of the same keeps the words. `plain-text.ts:64` returns '' for every `htmlBlock`; inline `<img alt>` leaves a double space. No doc or test says this is meant.
+- Severity: S2 wrong result
+- Fix hint: for an `htmlBlock`, take its visible text (strip tags and comments, decode entities, as to-html's clean path does), instead of ''.
+- Checked by: verifier HTX-A, 2026-12-18
+
+### HTX-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/HTX/htxA.verify.mts: Jira copy of `line<br>two` gives `linetwo`; a table cell `x<br>y` gives `|xy|z|`. Slack gives `line&lt;br&gt;two` in a paragraph. `JIRA.inlineHtml` returns '' for every tag (markup.ts:96), and the comment on the Dialect says only that tags are dropped, which does not cover joining words.
+- Severity: S3 wrong text
+- Fix hint: in the inline walker, map `<br>` to the dialect's line break (Jira `\\`, Slack newline) before calling `inlineHtml`.
+- Checked by: verifier HTX-A, 2026-12-18
+
+### HTX-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/HTX/htxA.verify.mts: Jira copy of `<a href="https://x.com">site</a> <img src="p.png" alt="pic">` gives `site ` (link and picture gone); Slack gives the tags as escaped text. The dropping of tags is stated in the Dialect comment (markup.ts:20) but no doc in docs/ promises or excuses it, so BY-DESIGN does not hold; it is a limitation more than a defect.
+- Severity: S3 wrong result
+- Fix hint: map a simple `<a href>` and `<img>` inline node to `d.link` / `d.image`; leave other tags as now.
+- Checked by: verifier HTX-A, 2026-12-18
+
+### HTX-10 verdict
+- Verdict: CONFIRMED
+- Proof: probes/HTX/htxA.verify.mts: path `/docs/C# notes 100%.md` gives `(/docs/C#%20notes%20100%.md)`, so `#` starts a fragment and the lone `%` is invalid; title `<b>e` / `&amp;` come out as `a_b c d & e` (the label is rendered text, so `<`, `*`, `_` in a title that is literal text would be unescaped; `label` at copy-as.ts:87 escapes only `[ ] \`). The `<T>` example from the finding shows `Array generics` (title already drops the raw tag), so the label half only bites for text with `*`, `_`, backtick or `<` that reaches the title as literal; the path half is solid.
+- Severity: S3 wrong result
+- Fix hint: `destination` should percent-encode `#`, `%`, `?`, `<`, `>` as well as space and parentheses; `label` should escape `*`, `_`, backtick, `<`, `&`.
+- Checked by: verifier HTX-A, 2026-12-18
+
+### BAK-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/BAK/hidden.verify.mjs (+ .out): pressed=true after `.`; after another tab and return to the same address pressed=false (also true again only when pressed again). `showHidden` is page-local (page.ts:101) and the kept view holds only table and sort.
+- Severity: S3 wrong but with a workaround
+- Fix hint: keep showHidden in the kept view beside table and sort.
+- Checked by: verifier BAK, 2026-12-18
+
+### BAK-02 verdict
+- Verdict: DUPLICATE of XPL-03
+- Proof: probes/BAK/cols.verify.mjs (+ .out): the columns tab is transient, so after clicking the note's tab it leaves the strip (tabs=pg16 only) and cannot be clicked back to; the repro's tab-click step does not exist. The page is remade from the opened address only via Back or a re-open, which is XPL-03's cause (sync never tells the tab its address; XPL-03 itself says the same holds for columns). Stale tab title `demo` while crumbs read `demo > data` is the same unrecorded-address cause.
+- Severity: S2 wrong result
+- Fix hint: same repair as XPL-03: record the folder the page stands in as the tab's address.
+- Checked by: verifier BAK, 2026-12-18
+
+### BAK-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/BAK/zoom.verify.mjs (+ .out): image in slot 1 zoomed to 300 %, close left pane, zoom reads 100 % with slots=0. Key is `${pane.slot}:${tab.id}` (tab-state.ts:66) and paneClosed (window-tabs.ts:276) moves history without re-keying. Only the zoom was driven; remote images and mail part share the code path.
+- Severity: S3 wrong but with a workaround
+- Fix hint: key state by tab id alone, or re-key byTab entries when a pane closes.
+- Checked by: verifier BAK, 2026-12-18
+
+### BAK-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/BAK/html.verify.mjs (+ .out), fresh files per case: no keys in Source keeps 2000/7028; one PageDown in Source returns to Read at 0/7028.
+- Severity: S3 wrong but with a workaround
+- Fix hint: keep the page's fraction apart from Source's place, or do not overwrite it with a non-scroll stamp.
+- Checked by: verifier BAK, 2026-12-18
+
+### CHD-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CHD/held-keys.verify.mjs (output held-keys.verify.out) holds a real d with Playwright keyboard.down repeated: 5 pieces become 1 after 4 events. tray/page.ts:136-138 has no e.repeat check; docs/keys.md:25 says a held d removes one part, so this is a violation, not design
+- Severity: S1 (was S2): collected pieces and their typed notes are lost with no undo, data loss by format.md
+- Fix hint: return early on e.repeat for d (and any destructive verb) in the tray column handler; same check in left/frame.ts verb rows; test: hold d on a focused piece, one piece goes
+- Checked by: verifier CHD-S1, 2026-12-18
+
+### CHD-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CHD/held-keys.verify.mjs (output held-keys.verify.out): 5 tabs, a real held Delete of 3 events leaves 2. tab-row.ts:658-669 has no e.repeat check; docs/keys.md:25 says a held key runs once
+- Severity: S3 (agrees); clean tabs only, reopenable
+- Fix hint: ignore e.repeat for Delete (and Enter/Space) in the tab strip keydown handler; test holds Delete on the tab row and counts tabs
+- Checked by: verifier CHD-S1, 2026-12-18
+
+### CHD-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CHD/held-keys.verify.mjs (output held-keys.verify.out): a real held "." flips Show hidden once per event: after holds of 1,2,3,4 events the state is true,true,false,false. explorer/page.ts:798 checks modifiers and isComposing, never e.repeat
+- Severity: S3 (agrees)
+- Fix hint: return on e.repeat for the toggle keys (. v Space c + o f) in the columns keydown; navigation keys may keep repeating
+- Checked by: verifier CHD-S1, 2026-12-18
+
+### CHD-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CHD/fit.verify.mjs (output fit.verify.out): keydown 1 and 2 with repeat:true advance "Comparison 1 of 3" to 2 then 3; Ctrl+1 and Meta+1 each answer a round. Alt+2 did not visibly advance. Synthetic events on .marxy-studio; keyOwner (fit.ts:363-392, studio.ts:564) checks only e.key
+- Severity: S3 (agrees)
+- Fix hint: in the key owner return false on e.repeat and on ctrl/meta/alt; test: browser test that sends a repeat 1 and a Ctrl+1 and asserts the step is unchanged
+- Checked by: verifier CHD, 2026-12-18
+
+### CHD-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CHD/altgr.verify.mjs (output altgr.verify.out): in the columns body keydown "~" with shift is prevented (heard), the same key with ctrlKey+altKey (how Windows Chromium reports AltGr) is not. Code: explorer/page.ts:798 returns on ctrl/meta/alt before case '~'. Real German keyboard not used. Not a duplicate of KEY-04 (Mod+/ in the Line) or KEY-05 (Mac Control)
+- Severity: S3 (agrees)
+- Fix hint: let AltGr text through using isAltGraphText from pane/keys.ts instead of the blanket modifier return; test: ctrl+alt "~" keydown runs compare
+- Checked by: verifier CHD, 2026-12-18
+
+### CHD-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CHD/verbmenu.verify.mjs (output verbmenu.verify.out): with the menu open, a repeat Enter, Ctrl+Enter, Alt+Enter and Meta+Space each close it and run the first row (notice "Copied code"). Synthetic events on window; a real held Enter was not driven but the repeat flag is the only difference. verb-menu.ts:309-312 reads no repeat or modifier
+- Severity: S3 (agrees)
+- Fix hint: in onKey ignore ev.repeat for Enter/Space and treat a modifier chord as "not the menu's key"; test: open the menu, send repeat Enter, menu still open
+- Checked by: verifier CHD, 2026-12-18
+
+### CHD-07 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CHD/linepin.verify.mjs (output linepin.verify.out): Line open on "pg16", Ctrl+. pins the file; repeat 1 unpins it; repeat 2 pins again (session.pinned toggles per repeat). This is the typed-hits branch (view.ts:1903-1915); the content-phase branch at :1892 has the same missing check but was not driven. The Ctrl+Shift+. probe toggled the pin too, so the missing Shift/Alt check is also real
+- Severity: S3 (agrees)
+- Fix hint: return early on event.repeat and require no shift/alt in both branches; test: repeat Ctrl+. leaves pinned unchanged
+- Checked by: verifier CHD, 2026-12-18
+
+### CHD-08 verdict
+- Verdict: PLAUSIBLE
+- Proof: code read: left/frame.ts:559 `if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.isComposing) return;` precedes verb lookup, and an AltGr event has ctrlKey true (shape shown for CHD-03 in probes/CHD/altgr.verify.out). Not driven in a Versions or Places panel; would need a German/Spanish/Italian layout in the real window, or a synthetic ctrl+alt "~" keydown on a focused Versions row. Same cause as CHD-03 at a second site; not a duplicate of KEY-04
+- Severity: S3 (agrees)
+- Fix hint: shared AltGr test (isAltGraphText) in onKey, fixed together with CHD-03
+- Checked by: verifier CHD, 2026-12-18
+
+### SNP-01 verdict
+- Verdict: CONFIRMED
+- Proof: Code at kind-tools.ts:50-58 reads snapshot() with no fold; catcher probe probes/SNP/kind.out shows copied 1.0.0 with 2.0.0 typed in Source, unfolded edits true. Not a duplicate of UNO-03 or B89 (different command).
+- Severity: S3 wrong result
+- Fix hint: Fold the store (foldWholeStore) at the start of the copy commands, or read the editor text; same fix as SNP-02.
+- Checked by: verifier SNP, 2026-12-18
+
+### SNP-02 verdict
+- Verdict: CONFIRMED
+- Proof: kind-tools.ts:14-20 takes store.snapshot().buffer.text. Own probe probes/SNP/all.verify.mjs (all.verify.out): terminal.copy-output offered in Source, unfolded true, copied 'clean\na b' with the typed command's output missing; kind.out shows Copy commands the same. Same cause as SNP-01 but a separate code path.
+- Severity: S3 wrong result
+- Fix hint: Fold before reading in focusedTerminal and focusedChangelog together.
+- Checked by: verifier SNP, 2026-12-18
+
+### SNP-03 verdict
+- Verdict: CONFIRMED
+- Proof: go.ts:18-22 paneText reads store bytes. Catcher probe line.out: landAtLine(5) leaves the caret on editor line 4 with unfolded true. Own probe (all.verify.out): after typing 5 lines above a 3-line file, landAtLine(14) is refused (false) though the editor has 9 lines and 14 is checked against the store; the in-range line 2 only lands right by coincidence.
+- Severity: S3 wrong result
+- Fix hint: Fold the store in landAtLine/scopeRows when the pane is in Source with unfolded edits, or count lines from the editor.
+- Checked by: verifier SNP, 2026-12-18
+
+### SNP-04 verdict
+- Verdict: CONFIRMED
+- Proof: ladder.ts:149-173 records setBytesChosen before reopen, and open.ts:353 returns only on hasUnsavedChanges (false while Source is unfolded). Own probe (all.verify.out): readAs(bytes) with typed Source gives chosen true, mode still source, unfolded true, no notices. Sibling of B89 (show-rendered), not the same site.
+- Severity: S3 wrong state
+- Fix hint: Fold first or refuse with the unsaved notice before setBytesChosen/setArchiveChosen; route through src/unsaved.ts as B89 plans.
+- Checked by: verifier SNP, 2026-12-18
+
+### SNP-05 verdict
+- Verdict: CONFIRMED
+- Proof: clip.ts:78-81 uses store.snapshot().buffer. Own probe (all.verify.out): Source with typed paragraph, labels 'as Source holds it' and '10 bytes', copied text '# H\n\nbody\n' without the typed paragraph. The section-position half was not probed.
+- Severity: S3 wrong result
+- Fix hint: Fold the store when the Clip panel is drawn or read the editor text for the This file and This section rows.
+- Checked by: verifier SNP, 2026-12-18

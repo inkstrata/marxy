@@ -29,7 +29,7 @@ landed since hunt 09 (11 Dec): 119 commits on origin/main.
    menu and keymap, the Keys and Kits kits, the Look kit, Git kit fixes. Weigh those.
 
 **Proposals.** Read the axes proposed in the last 14 days (`bug-catch`, "Proposed axes"): the `## Axes proposed`
-sections of `C:\Users\i\.local\state\fleet\marxy\auto-state\nights\*.md` and of hunts 07-09's READMEs. Rank them
+sections of `C:/Users/<user>\.local\state\fleet\marxy\auto-state\nights\*.md` and of hunts 07-09's READMEs. Rank them
 with the coverage rule and take the best first.
 
 **Coverage.** Read `work/hunt-coverage.md` and apply the rule in `bug-catch` ("Coverage ledger"): do not propose an

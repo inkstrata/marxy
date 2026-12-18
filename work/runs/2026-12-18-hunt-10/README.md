@@ -35,3 +35,44 @@ owner as a question, since the reader loses text. NBR-05 is superseded by NBR-06
 | Round | Axes | Findings | Found by one axis alone (confirmed or plausible) |
 | --- | --- | --- | --- |
 | 1 | 4 | 21 | 20 |
+
+## Round 2
+
+**Axes.** The planner, sent again with round 1's yield, chose four that carry a confirmed round-1 cause into new
+ground: HTX (every transform and copy out against raw HTML, from NBR), SNP (whole-document readers of unfolded
+Source, from UNO-03), CHD (keys heard by their own rule, from KEY), BAK (page state the tab's address does not hold,
+from XPL-02 and XPL-03). Four Sonnet catchers, each batch verified as it came in.
+
+**Catch.** 27 findings: HTX 10 (S2 5, S3 5), SNP 5 (S3 5), CHD 8 (S2 1, S3 7), BAK 4 (S2 1, S3 3).
+
+**Verify.** 24 confirmed, 2 plausible (CHD-08 not driven in a panel), 1 duplicate (BAK-02 of XPL-03). CHD-04
+(a held `d` on the Tray removes piece after piece) was raised to S1 data loss: its probe took 5 pieces to 1 in one
+hold, and `docs/keys.md` says a held key runs its command once; the orchestrator read the output.
+
+### Yield after round 2
+
+| Axis | Round | Findings | Confirmed | Plausible | Alone | Shared | Dup. of known | Dup. of another axis | Not reproduced, by design, no verdict | Precision |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HTX · every transform and copy-out against raw HTML, entities, ids and link destinations | 2 | 10 | 10 | 0 | 10 | 0 | 0 | 0 | 0 | 100% |
+| NBR · the case beside each reading fix since hunt 09 | 1 | 9 | 9 | 0 | 9 | 0 | 0 | 0 | 0 | 100% |
+| CHD · a key heard or shown by its own rule, outside the keymap | 2 | 8 | 7 | 1 | 8 | 0 | 0 | 0 | 0 | 100% |
+| KEY · one keymap: every chord, where the reader presses it | 1 | 5 | 4 | 1 | 5 | 0 | 0 | 0 | 0 | 100% |
+| SNP · a whole-document reader that takes the store's bytes while typed Source is not folded | 2 | 5 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 100% |
+| BAK · state a page holds that its tab's address does not, lost on Back, reopen or a move | 2 | 4 | 3 | 0 | 3 | 0 | 0 | 1 | 0 | 75% |
+| XPL · the column page and its table against what the guide promises | 1 | 4 | 3 | 1 | 3 | 1 | 0 | 0 | 0 | 100% |
+| UNO · unsaved work is never left behind, through the one owner and the new surfaces | 1 | 3 | 2 | 0 | 2 | 0 | 0 | 0 | 1 | 67% |
+
+| Round | Axes | Findings | Found by one axis alone (confirmed or plausible) |
+| --- | --- | --- | --- |
+| 1 | 4 | 21 | 19 |
+| 2 | 4 | 27 | 26 |
+
+Overlaps (one finding, several axes):
+- XPL-03: also BAK
+
+## Round 3
+
+Round 2 confirmed far more than two, and the gate allowed it (5-hour 31%, weekly 67%), so a third and last round
+runs. No planner this time: round 3 takes the planner's ranked waiting axes in its order, minus BIG (long
+measurement runs while the owner is at the machine, `lightOnly`) and COL (WebKit runs, same reason): NBE, LND, STL,
+BRW.
