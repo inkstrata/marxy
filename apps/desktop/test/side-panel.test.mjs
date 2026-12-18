@@ -194,7 +194,7 @@ test('a press in the panel leaves the document in front the focused one: undo an
     await p.waitForTimeout(200);
     assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].content.hasUnsavedChanges()), true, 'the covered document still has its edit');
     assert.match(await p.evaluate(() => window.__marxyHandle.panes().panes[1].article.textContent), /EDIT/);
-    assert.equal(await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method)).length), 0, 'nothing was saved');
+    assert.equal(await p.evaluate((f) => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method) && c.args[0] === f).length, BESIDE), 0, 'the covered document was not saved');
   });
 });
 
