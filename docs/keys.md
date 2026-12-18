@@ -33,7 +33,7 @@ act. A held key runs its command once, so `d` held removes one part. Only what i
 | `J` / `K` | grow / shrink a run of parts |
 | `]` / `[` | next / previous top-level heading |
 | `g g` / `G` | first / last part |
-| `Enter` | the verb menu for the part (or for any selection); it names every verb the verb bar does |
+| `Enter` | the verb menu for the part (or for any selection), the one a right-click opens; it names every verb the verb bar does |
 | `Esc` | leave "only this" or a lens, then clear the cursor |
 | Alt+Shift+↓ / Alt+Shift+↑ | extend to the next block / select the parent block |
 
@@ -168,9 +168,11 @@ order back, Esc folds an open row and then gives the keys back. Kits has no chor
 ## Menus and notices
 
 The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
-transcript's turn's; elsewhere the verbs of the page's selection, under the selection. A right-click opens the same
-menus at the pointer, and the rail's.
+transcript's turn's; elsewhere the verbs of the page's selection, under the selection, the same menu Enter opens. A
+right-click opens the same menus at the pointer, and the rail's. Each row shows its key from the keymap.
 
-In a verb menu: ↑ ↓ Home End move, Enter or Space run, Esc or Tab close. A focused notice: Esc dismisses,
+In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a
+row such as *Copy as…* or *Sort by…* opened in the first one's place) ← or Backspace goes back to the first; Esc closes
+both. Any other key closes the menu and does its own work. A focused notice: Esc dismisses,
 Tab and the arrows step through its buttons. The tray and the reply page are tabs: Back (Alt+←) returns to the document they replaced, and a piece's source button opens its file beside, at its lines. In them `j` and `k`
 move, and in the tray Alt+↑/↓ reorder, `d` removes and `n` edits the note.

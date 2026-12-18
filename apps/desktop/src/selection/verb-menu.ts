@@ -6,7 +6,8 @@
 //
 // Every menu has one shape (`shapeMenu`): a head that names what it acts on; its rows in groups, always in one order
 // (`MENU_GROUPS`), a rule between two groups; a row whose command cannot run now left out, never drawn grey; at most
-// `MENU_ROW_LIMIT` rows, the rows a surface marks as able to wait moving behind "All actions…" first. A menu opened by a
+// `MENU_ROW_LIMIT` rows, the rows a surface marks as able to wait moving behind "All actions…" first (the Line, where
+// those rows are commands it lists; else a second menu of them). A menu opened by a
 // row of another (Copy as…, Read as…, Sort by…) opens in that one's place, its head led by a back mark, and ← or
 // Backspace goes back to it.
 
@@ -110,22 +111,16 @@ export function shapeMenu(rows: readonly VerbMenuRow[], ctx: AppContext): Shaped
   const rank = (row: VerbMenuRow): number => MENU_GROUPS.indexOf(row.group ?? 'do');
   // Stable: rows of one group keep the order the surface wrote them in.
   const ordered = kept.map((row, i) => ({ row, i })).sort((a, b) => rank(a.row) - rank(b.row) || a.i - b.i).map((x) => x.row);
-  const waiting: VerbMenuRow[] = [];
-  const count = (): number => ordered.length + (all !== null || waiting.length > 0 ? 1 : 0);
-  while (count() > MENU_ROW_LIMIT) {
-    let at = -1;
-    for (let i = ordered.length - 1; i >= 0; i--) {
-      if (ordered[i]!.wait === true && (ordered[i]!.group ?? 'do') !== 'do') {
-        at = i;
-        break;
-      }
-    }
-    if (at < 0) break;
-    waiting.unshift(...ordered.splice(at, 1));
+  // From the end of the menu up, each row that can wait goes, until the menu fits ("All actions…" counted once it is there).
+  const moved = new Set<number>();
+  const count = (): number => ordered.length - moved.size + (all !== null || moved.size > 0 ? 1 : 0);
+  for (let i = ordered.length - 1; i >= 0 && count() > MENU_ROW_LIMIT; i--) {
+    if (ordered[i]!.wait === true && (ordered[i]!.group ?? 'do') !== 'do') moved.add(i);
   }
+  const waiting = ordered.filter((_, i) => moved.has(i));
   const groups: VerbMenuRow[][] = [];
   for (const group of MENU_GROUPS) {
-    const these = ordered.filter((row) => (row.group ?? 'do') === group);
+    const these = ordered.filter((row, i) => !moved.has(i) && (row.group ?? 'do') === group);
     if (these.length > 0) groups.push(these);
   }
   if (all !== null || waiting.length > 0) groups.push([all ?? { command: null, title: ALL_ACTIONS_TITLE }]);
@@ -382,8 +377,9 @@ function runRow(row: VerbMenuRow, waiting: readonly VerbMenuRow[]): void {
   if (row.note || !menu) return;
   const parent = parentOf(menu);
   const { ctx, opts } = menu;
-  if (isAllActionsRow(row) && waiting.length > 0) {
-    // The rows that waited, in this menu's place; the Line's own row after them, when the menu has one.
+  // "All actions…" is the Line on its actions when the menu has one and every row that waited is a command the Line
+  // lists; otherwise it lists the rows that waited, in this menu's place.
+  if (isAllActionsRow(row) && waiting.length > 0 && (!opts.allActions || waiting.some((r) => r.command === null))) {
     closeVerbMenu();
     const rows = opts.allActions ? [...waiting.map((r) => ({ ...r, wait: false })), { command: null, title: ALL_ACTIONS_TITLE }] : waiting;
     show(parent.corner, ctx, { registered: [], rows, label: 'All actions', ...(opts.allActions ? { allActions: opts.allActions } : {}) }, parent, parent.returnFocus);

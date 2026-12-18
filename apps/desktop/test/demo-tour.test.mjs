@@ -100,7 +100,7 @@ test('a fence that opens with a prompt reads as a session part; the Reading card
     await page.click(session, { button: 'right' });
     const readPart = '.marxy-verb-menu-item[data-row-key="view.read-part"]';
     await page.waitForSelector(readPart);
-    assert.match(await page.textContent(readPart), /Read this part another way\s*terminal session/);
+    assert.match(await page.textContent(readPart), /Read as…\s*terminal session/);
     await page.click(readPart);
     await page.click('.marxy-verb-menu-item[data-row-key="part.read-as.written"]');
     await page.waitForSelector('.marxy-article pre[data-marxy-part="written"]');
