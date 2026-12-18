@@ -678,7 +678,8 @@ for (const where of ['pane', 'window']) {
       const short = () => root.scrollHeight - root.clientHeight - root.scrollTop;
       const startShort = short();
       const set0 = doc.querySelectorAll('.marxy-set').length;
-      run(4);
+      // A jump to a target far above sets the paragraphs round it in one batch.
+      controller.typesetThrough(doc.querySelector('p[data-marxy-s]'));
       const set = doc.querySelectorAll('.marxy-set').length - set0;
       const r = last.getBoundingClientRect();
       const endShort = short();

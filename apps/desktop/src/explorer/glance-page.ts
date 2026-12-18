@@ -9,9 +9,13 @@ import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { modifiedWords } from '../frame/model/metadata.ts';
 import type { KitContext } from '../kits/context.ts';
+import type { AppPageHandle } from '../viewers/app-pages.ts';
+import { viewerChanged } from '../viewers/signal.ts';
 import { isProgram } from '../viewers/file.ts';
 import { cardBytes, cardKind, CUT_WORDS, GLANCE_MAX, glanceBody } from './glance-model.ts';
+import { readAsWords } from '../frame/model/places.ts';
 import { isPlainAbsolute } from './model.ts';
+import { glanceSubject } from './subject.ts';
 
 /** The text drawn at a time, and how near the end of what is drawn the next chunk is added. */
 const CHUNK = 64 * 1024;
@@ -20,7 +24,7 @@ const NEAR_END = 1500;
 /** A file's size and time as the shell's stat gives them; null when it would not. */
 type Stat = { readonly size: number; readonly mtimeMs: number } | null;
 
-export async function mountGlance(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
+export async function mountGlance(column: HTMLElement, kit: KitContext, subject: string | null): Promise<AppPageHandle> {
   column.replaceChildren();
   const root = el('div', 'marxy-gl');
   const head = el('div', 'marxy-gl-head');
@@ -44,7 +48,7 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
     name.textContent = path ? basename(path) || path : 'No file';
     state('refused');
     say('This is not a file the glance can read', 'It reads a file directly in a folder you went into, named by its full path.');
-    return () => undefined;
+    return { destroy: () => undefined, subject: () => glanceSubject(path ?? '', [], 'not a file the glance can read') };
   }
   const file: string = path;
   name.textContent = basename(file) || file;
@@ -53,6 +57,12 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
   if (about) line.textContent = about.line;
   const read = new AbortController();
   let destroyed = false;
+  // What Metadata is told: the facts the listing and the stat gave, and how much of the file is drawn. No second read.
+  let account: { stat: Stat; shown: string } = { stat: null, shown: 'being read' };
+  const told = (stat: Stat, shown: string): void => {
+    account = { stat, shown };
+    viewerChanged();
+  };
 
   const online = (): void => {
     state('online');
@@ -89,9 +99,23 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
   };
 
   state('reading');
+  const handle = (): AppPageHandle => ({
+    destroy() {
+      destroyed = true;
+      read.abort();
+    },
+    subject: () => {
+      const facts = [{ label: 'Kind', value: readAsWords(file).words }, { label: 'Where', value: dirname(file) }];
+      if (account.stat) facts.push({ label: 'Size', value: sizeWords(account.stat.size) }, { label: 'Changed', value: modifiedWords(account.stat.mtimeMs) });
+      else if (about?.line) facts.push({ label: 'Facts', value: about.line });
+      facts.push({ label: 'Shown', value: account.shown });
+      return glanceSubject(file, facts, 'the glance’s own account: plain text, read-only');
+    },
+  });
   if (about?.onlineOnly) {
     online();
-    return () => undefined;
+    account = { stat: null, shown: 'nothing: kept online, not read here' };
+    return handle();
   }
   say('Reading…');
 
@@ -100,12 +124,14 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
     const shown = glanceBody(file, bytes, stat?.size ?? null);
     if (shown.kind === 'card') {
       card(stat, shown.head);
+      told(stat, 'nothing as text: not text, so the file card is shown');
       return;
     }
     state('text');
     mark.hidden = !shown.cut;
     mark.textContent = shown.cut ? CUT_WORDS : '';
     mark.title = 'A long file is drawn as it is scrolled: select all copies only what is drawn';
+    told(stat, shown.cut ? `${CUT_WORDS}, as plain text` : 'the whole file, as plain text');
     if (shown.text === '') {
       say('Empty');
       return;
@@ -138,13 +164,17 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
 
   const failed = (e: unknown): void => {
     const code = (e as { code?: unknown } | null)?.code;
-    if (code === 'online-only') online();
-    else if (code === 'permission') {
+    if (code === 'online-only') {
+      online();
+      told(null, 'nothing: kept online, not read here');
+    } else if (code === 'permission') {
       state('denied');
       say('No access', e instanceof Error ? e.message : undefined);
+      told(null, 'nothing: no access');
     } else {
       state('failed');
       say('Could not be read', e instanceof Error ? e.message : String(e));
+      told(null, 'nothing: it could not be read');
     }
   };
 
@@ -164,8 +194,5 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
       );
     });
 
-  return () => {
-    destroyed = true;
-    read.abort();
-  };
+  return handle();
 }
