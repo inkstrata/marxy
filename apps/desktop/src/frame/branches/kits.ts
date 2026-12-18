@@ -245,7 +245,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
       clear();
       const all = rows();
       const at = all.find((x) => {
-        const box = x.getBoundingClientRect();
+        const box = x.getBoundingClientRect(); // scale: one row per kit on the rail, nine today
         return ev.clientY < box.top + box.height / 2;
       });
       before = at?.dataset.marxyKit ?? null;
