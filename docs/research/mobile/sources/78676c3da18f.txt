@@ -1,0 +1,1319 @@
+Skip to content
+
+Navigation Menu
+
+Sign in
+
+Products
+
+Platform
+
+GitHubRepository hosting, code review, and collaboration
+
+CopilotAI coding agent for tasks, projects, and automated work
+
+Build & Ship
+
+ActionsCI/CD and automation
+
+Code QualityQuality analysis, fixes, and enforcement
+
+CodespacesCloud development environments
+
+Secure
+
+Code SecurityVulnerability detection and remediation
+
+Secret ProtectionSecret scanning and leak prevention
+
+All Features
+
+Developers
+
+Learn
+
+Documentation
+
+Training
+
+Certifications
+
+Build
+
+Build with Copilot
+
+Customize Copilot
+
+Integrations
+
+Explore
+
+Trending repos
+
+GitHub Sponsors
+
+Developer articles
+
+Changelog
+
+Changelog Your source for the latest features, improvements, and fixes across GitHub products, all in one place.
+
+Businesses
+
+By Stage
+
+Enterprises
+
+Small and medium teams
+
+Startups
+
+Nonprofits
+
+By Industry
+
+Healthcare
+
+Financial services
+
+Manufacturing
+
+Government
+
+See all industries
+
+Evaluate GitHub
+
+Why GitHub
+
+Customer Stories
+
+Business insights
+
+Trust Center
+
+Add-ons
+
+GitHub Advanced SecurityEnterprise-grade code security
+
+Copilot for businessEnterprise-grade AI features
+
+Premium SupportEnterprise-grade 24/7 support
+
+Resources
+
+Learn & Connect
+
+Documentation
+
+Resource center
+
+Blog
+
+Events & webinars
+
+Community Forum
+
+Customer Stories
+
+Integrations
+
+Support
+
+Customer support
+
+Training
+
+GitHub Status
+
+Company
+
+About
+
+Partners
+
+Changelog
+
+GitHub Universe
+
+GitHub Universe The event for developers, by developers — talks, workshops, and what’s next for GitHub.
+
+Pricing
+
+Search/
+
+Sign in
+Sign up
+Appearance settings
+
+You signed in with another tab or window. Reload to refresh your session.
+You signed out in another tab or window. Reload to refresh your session.
+You switched accounts on another tab or window. Reload to refresh your session.
+
+Dismiss alert
+
+tauri-apps
+
+tauri
+
+Repository navigation
+
+Code
+
+Issues1.3k ( 1.3k )
+
+Pull requests200 ( 200 )
+
+Discussions
+
+Actions
+
+Projects
+
+Security and quality9 ( 9 )
+
+Insights
+
+More items
+
+feat(mobile): multi-window support - # 14484
+# 14484
+
+Merged
+
+FabianLars merged 41 commits into
+devtauri-apps/tauri:devfrom
+feat/mobile-multi-windowtauri-apps/tauri:feat/mobile-multi-window Copy head branch name
+
+Mar 23, 2026
+
+Conversation Commits41 ( 41 ) Checks Files changed
+
+Merged
+
+feat(mobile): multi-window support# 14484
+
+FabianLars merged 41 commits into
+devtauri-apps/tauri:devfrom
+feat/mobile-multi-windowtauri-apps/tauri:feat/mobile-multi-window Copy head branch name
+
+Conversation
+
+lucasfernog
+
+commented
+
+Nov 17, 2025
+
+Copy link
+
+Copy Markdown
+
+Member
+
+Leverages scenes on iOS and Activity embedding on Android.
+
+All window APIs are now exposed on mobile too. Some of them are still ignored though (like setting a title).
+
+iOS
+
+Added RunEvent::SceneRequested (on iPad the user can request a new window to be open - e.g. by long pressing the app icon and selecting "New window")
+
+Android
+
+Added builder methods to determine the activity to be created. System determines what to do with the activity (new stack, next to another one.. based on the embedding rules)
+
+needs tauri-apps/tao#1154 and tauri-apps/wry#1633
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+👍
+4
+anniso, 8beeeaaat, ximing-xu, and andre-digiexam reacted with thumbs up emoji
+
+All reactions
+
+👍
+4 reactions
+
+lucasfernog
+
+added 24 commits
+October 22, 2025 14:52
+
+feat(android): prepare for multi-window support
+
+57f9d56
+
+add android multiwindow apis
+
+a71c707
+
+activity_name getter, JS API, auto inherit from manager on builder::new
+
+f12df40
+
+refactor(core): improve iOS log messages from stdout/stderr
+
+…
+
+c389ba4
+
+move the stdout/stderr forward logic to Swift so it does not consume a Rust thread and never deadlocks on the simulator
+
+I had to work on this because i'm facing #12172 again on latest Xcode (26.1)
+
+patch
+
+9e0bbff
+
+Merge branch 'dev' into feat/mobile-multi-window
+
+067ef61
+
+Merge branch 'refactor/ios-stdout-stderr-log' into feat/mobile-multi-…
+
+…
+
+6854f8b
+
+…window
+
+use context (created_by_activity_name) from caller on TS API
+
+b5d874d
+
+add scene identifier getter and setter
+
+bcc25c0
+
+expose apis
+
+e4ccc32
+
+fix desktop build
+
+9a360af
+
+Merge remote-tracking branch 'origin/dev' into feat/mobile-multi-window
+
+c5dbb02
+
+fix window from config
+
+6b94116
+
+update lock
+
+a602008
+
+size is now respected on iOS, so default to None
+
+eb51b13
+
+add SceneRequested event
+
+f5f9b3d
+
+Merge remote-tracking branch 'origin/dev' into feat/mobile-multi-window
+
+220cc2a
+
+update features
+
+6eb2dee
+
+fix default size
+
+bfc74a7
+
+Revert "fix default size"
+
+…
+
+e97e2e5
+
+This reverts commit bfc74a7.
+
+ignore size from config
+
+11fc78b
+
+lint
+
+e5f65a6
+
+Merge remote-tracking branch 'origin/dev' into feat/mobile-multi-window
+
+1702b27
+
+use git
+
+2172252
+
+lucasfernog
+
+requested a review
+from a team
+as a code owner
+
+November 17, 2025 11:50
+
+github-actions
+Bot
+
+commented
+
+Nov 17, 2025
+
+•
+
+edited
+
+Loading
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+Copy link
+
+Copy Markdown
+
+Contributor
+
+Package Changes Through 865dced
+
+There are 9 changes which include tauri-macos-sign with patch, tauri-build with patch, tauri with minor, tauri-bundler with patch, tauri-cli with patch, @tauri-apps/cli with patch, tauri-runtime-wry with minor, tauri-runtime with minor, tauri-utils with minor
+
+Planned Package Versions
+
+The following package releases are the planned based on the context of changes in this pull request.
+
+package
+current
+next
+
+tauri-utils
+2.8.3
+2.9.0
+
+tauri-macos-sign
+2.3.3
+2.3.4
+
+tauri-bundler
+2.8.1
+2.8.2
+
+tauri-runtime
+2.10.1
+2.11.0
+
+tauri-runtime-wry
+2.10.1
+2.11.0
+
+tauri-codegen
+2.5.5
+2.5.6
+
+tauri-macros
+2.5.5
+2.5.6
+
+tauri-plugin
+2.5.4
+2.5.5
+
+tauri-build
+2.5.6
+2.5.7
+
+tauri
+2.10.3
+2.11.0
+
+@tauri-apps/cli
+2.10.1
+2.10.2
+
+tauri-cli
+2.10.1
+2.10.2
+
+Add another change file through the GitHub UI by following this link.
+
+Read about change files or the docs at github.com/jbolda/covector
+
+All reactions
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+change file
+
+7f953fc
+
+lucasfernog
+
+commented
+
+Nov 17, 2025
+
+Copy link
+
+Copy Markdown
+
+Member
+
+Author
+
+here's an example: https://github.com/lucasfernog/tauri-mobile-multi-window-example
+
+All reactions
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+lucasfernog
+
+mentioned this pull request
+
+Nov 17, 2025
+
+feat(mobile): add file association support
+#14486
+
+Merged
+
+velocitysystems
+
+reviewed
+
+Nov 25, 2025
+
+View reviewed changes
+
+velocitysystems
+
+left a comment
+
+Copy link
+
+Copy Markdown
+
+Contributor
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+We're very excited about this feature @lucasfernog. I've left comments on #1154 and #1633. Here are some additional general questions:
+
+Platforms & Compatibility
+
+How will this affect Tauri's minimum supported versions?(i.e. Requires iOS 13+ and Android 12L)
+
+What is the fallback behavior for unsupported platforms?
+
+Which features of the Window API are available vs not available on mobile?
+
+Performance & Resource Management
+
+How do we intend to handle app lifecycle events? e.g. sleep/resume
+
+How can we optimize multi-window support so as not to affect battery life?
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+All reactions
+
+Comment thread
+
+crates/tauri/src/webview/plugin.rs
+
+#[cfg(feature = "unstable")]
+
+#[command(root = "crate")]
+
+pub async fn create_webview<R: Runtime>(
+
+velocitysystems
+
+Nov 25, 2025
+
+Copy link
+
+Copy Markdown
+
+Contributor
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+While we may not wish to enforce this (since it is device-specific) there is a theoretical limit to the number of web-views which can be created based on the available memory.
+
+If the app begins to use too much memory the OS may mark it for termination particularly if it doesn't respond to memory warnings and attempt to free memory.
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+All reactions
+
+lucasfernog
+
+Dec 2, 2025
+
+Copy link
+
+Copy Markdown
+
+Member
+
+Author
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+right, that's not something we're worried - otherwise we would need to implement such check for all platforms
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+👍
+1
+velocitysystems reacted with thumbs up emoji
+
+All reactions
+
+👍
+1 reaction
+
+Comment thread
+
+crates/tauri/src/webview/plugin.rs
+
+#[cfg(feature = "unstable")]
+
+#[command(root = "crate")]
+
+pub async fn create_webview<R: Runtime>(
+
+velocitysystems
+
+Nov 25, 2025
+
+Copy link
+
+Copy Markdown
+
+Contributor
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+WebViews are full browser engines that continue consuming significant CPU, GPU, and battery resources (15-25% per hour) even when the app is backgrounded, unless explicitly paused through lifecycle event handlers (onPause/onResume on Android or scene lifecycle hooks on iOS).
+
+This can reduce background drain to 1-3% per hour—a critical requirement for app store approval and acceptable user experience.
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+All reactions
+
+lucasfernog
+
+Dec 2, 2025
+
+Copy link
+
+Copy Markdown
+
+Member
+
+Author
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+for Android the system pauses the activity automatically when it moves to the background.. I would expect iOS to do the same
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+All reactions
+
+velocitysystems
+
+Dec 3, 2025
+
+Copy link
+
+Copy Markdown
+
+Contributor
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+@lucasfernog Unlike iOS I don't believe Android automatically pauses the WebView's internal threads or JS timers when the Activity's onPause(..) is called. The Android WebView has explicit methods onPause(..) and pauseTimer(..).
+
+See this SO discussion for further discussion.
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+All reactions
+
+lucasfernog
+
+Dec 3, 2025
+
+Copy link
+
+Copy Markdown
+
+Member
+
+Author
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+I've implemented that but it didn't help much tauri-apps/wry@0904dc9 (#1633)
+
+i think pauseTimer is something that each user should decide if they want to call or not - they can do so in their TauriActivity subclass.
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+All reactions
+
+Comment thread
+
+crates/tauri/src/webview/plugin.rs
+
+}
+
+#[cfg(desktop)]
+
+mod desktop_commands {
+
+velocitysystems
+
+Nov 25, 2025
+
+Copy link
+
+Copy Markdown
+
+Contributor
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+Apps can't currently detect if multi-window is available. Should we add an API like this? e.g.
+
+Typescript
+
+if (await app.supportsMultiWindow()) {
+// Create new window
+} else {
+// Ignore
+}
+
+Rust
+
+pub fn supports_multi_window() -> bool {
+#[cfg(target_os = "iOS")]
+{
+ios_version() >= 13.0
+}
+#[cfg(target_os = "android")]
+{
+android_api_level() >= 32 // Android 12L
+}
+#[cfg(desktop)]
+{
+true
+}
+}
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+All reactions
+
+lucasfernog
+
+Dec 2, 2025
+
+Copy link
+
+Copy Markdown
+
+Member
+
+Author
+
+There was a problem hiding this comment.
+
+Choose a reason for hiding this comment
+
+The reason will be displayed to describe this comment to others. Learn more.
+
+Choose a reason
+
+Spam
+Abuse
+Off Topic
+Outdated
+Duplicate
+Resolved
+Low Quality
+
+Hide comment
+
+good idea 7f02cf5
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+👍
+1
+velocitysystems reacted with thumbs up emoji
+
+All reactions
+
+👍
+1 reaction
+
+19 hidden items
+
+Load more…
+
+FabianLars
+
+added 12 commits
+March 18, 2026 11:21
+
+Merge remote-tracking branch 'origin/dev' into feat/mobile-multi-window
+
+b793363
+
+update lockfile
+
+5ffb144
+
+compile error
+
+38b28ba
+
+update tao
+
+d9ba0d4
+
+update tao again
+
+bb064d6
+
+ios
+
+4058801
+
+ios mock runtime
+
+d34a185
+
+android mock runtime
+
+3fecd4e
+
+Merge branch 'dev' into feat/mobile-multi-window
+
+bf04230
+
+wry and tao from dev branch
+
+abd327d
+
+tao/wry cratesio
+
+d96f1cc
+
+dbus docs
+
+865dced
+
+velocitysystems
+
+commented
+
+Mar 23, 2026
+
+Copy link
+
+Copy Markdown
+
+Contributor
+
+Would the approach used in this series of PRs also be suitable for having (potentially mutliple) Tauri view's embedded within a single native view hierarchy? e.g. Using things like iOS/Android native bottom tabs, bottom sheets, or stack navigation views and having Tauri/Wry views within those.
+
+The current implementation doesn't support embedding Tauri/Wry views within native view hierarchies like tabs, bottom sheets, or navigation stacks. That would require a different architectural approach at the TAO and WRY layers. This PR enables multiple independent full-screen windows, each with their own webview.
+
+It's worth noting that Tauri's mobile architecture is webview-centric more broadly — there's currently no supported way to embed native UI components alongside the webview. Plugins can access native platform APIs (Swift/Kotlin), but not modify the view hierarchy. There's some discussion around this in #10993.
+
+All reactions
+
+Sorry, something went wrong.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+FabianLars
+
+approved these changes
+
+Mar 23, 2026
+
+View reviewed changes
+
+Hide details
+View details
+
+FabianLars
+
+merged commit 093e2b4
+into
+
+dev
+
+Mar 23, 2026
+
+36 of 37 checks passed
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+FabianLars
+
+deleted the
+
+feat/mobile-multi-window
+
+branch
+
+March 23, 2026 16:32
+
+github-actions
+Bot
+
+mentioned this pull request
+
+Mar 23, 2026
+
+Apply Version Updates From Current Changes
+#15041
+
+Merged
+
+velocitysystems
+
+mentioned this pull request
+
+Apr 2, 2026
+
+Fix(macos/ios): Add handler for web content process termination (fix #14371)
+#14523
+
+Merged
+
+lucasfernog
+
+added a commit
+to tauri-apps/tauri-docs
+that referenced
+this pull request
+
+Apr 14, 2026
+
+feat: add documentation for 2.11 features
+
+…
+
+2e8fe6e
+
+mobile multi-window: tauri-apps/tauri#14484
+
+file association: tauri-apps/tauri#14486
+
+This was referenced Apr 14, 2026
+
+feat: add documentation for 2.11 features
+tauri-apps/tauri-docs#3786
+
+Merged
+
+feat(core): add android activityEmbedding config
+#15255
+
+Merged
+
+chore(cli): enable iOS scenes lifecycle by default
+#15254
+
+Draft
+
+razein97
+
+pushed a commit
+to razein97/tauri
+that referenced
+this pull request
+
+Apr 30, 2026
+
+feat(mobile): multi-window support (tauri-apps#14484)
+
+…
+
+6b0bdf2
+
+Co-authored-by: FabianLars <30730186+FabianLars@users.noreply.github.com>
+
+This was referenced Apr 30, 2026
+
+[feat] Add multi-window support for iOS
+#12142
+
+Closed
+
+[feat] Add multi-window support for Android
+#12140
+
+Closed
+
+razein97
+
+pushed a commit
+to razein97/tauri
+that referenced
+this pull request
+
+Apr 30, 2026
+
+feat(mobile): multi-window support (tauri-apps#14484)
+
+…
+
+05c4098
+
+Co-authored-by: FabianLars <30730186+FabianLars@users.noreply.github.com>
+
+lucasfernog
+
+mentioned this pull request
+
+May 4, 2026
+
+fix(core): requestPermission crash regression on Android, closes #15323
+#15336
+
+Merged
+
+lucasfernog
+
+added a commit
+that referenced
+this pull request
+
+May 4, 2026
+
+fix(core): requestPermission crash regression on Android, closes #15323…
+
+…
+
+5f479c0
+
+… (#15336)
+
+* fix(core): requestPermission crash regression on Android, closes #15323
+
+regression from #14484
+
+PluginManager::onActivityCreate is never called, this fixes it
+
+* tag
+
+* super
+
+Legend-Master
+
+reviewed
+
+Jun 16, 2026
+
+View reviewed changes
+
+Comment thread
+
+crates/tauri/mobile/android/src/main/java/app/tauri/plugin/PluginManager.kt
+
+Resolved
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+coderabbitai
+Bot
+
+mentioned this pull request
+
+Jun 20, 2026
+
+docs: Phone Sync engine research & stack recommendation
+porthex/portcode#27
+
+Closed
+
+Sign up for free
+to join this conversation on GitHub.
+Already have an account?
+Sign in to comment
+
+Reviewers
+
+Legend-Master
+
+Legend-Master left review comments
+
+FabianLars
+
+FabianLars approved these changes
+
++1 more reviewer
+
+velocitysystems
+
+velocitysystems left review comments
+
+Reviewers whose approvals may not affect merge requirements
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+Assignees
+
+No one assigned
+
+Labels
+
+None yet
+
+Projects
+
+None yet
+
+Milestone
+
+No milestone
+
+Development
+
+Successfully merging this pull request may close these issues.
+
+Uh oh!
+
+There was an error while loading. Please reload this page.
+
+5 participants
+
+Add this suggestion to a batch that can be applied as a single commit.This suggestion is invalid because no changes were made to the code.Suggestions cannot be applied while the pull request is closed.Suggestions cannot be applied while viewing a subset of changes.Only one suggestion per line can be applied in a batch.Add this suggestion to a batch that can be applied as a single commit.Applying suggestions on deleted lines is not supported.You must change the existing code in this line in order to create a valid suggestion.Outdated suggestions cannot be applied.This suggestion has been applied or marked resolved.Suggestions cannot be applied from pending reviews.Suggestions cannot be applied on multi-line comments.Suggestions cannot be applied while the pull request is queued to merge.Suggestion cannot be applied right now. Please check back later.
+
+Footer
+
+© 2026 GitHub, Inc.
+
+Footer navigation
+
+Terms
+
+Privacy
+
+Security
+
+Status
+
+Community
+
+Docs
+
+Contact
+
+Manage cookies
+
+Do not share my personal information
+
+You can’t perform that action at this time.

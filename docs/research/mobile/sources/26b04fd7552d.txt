@@ -1,0 +1,134 @@
+Skip to main content
+
+Android Accessibility Help
+
+Sign in
+
+Google Help
+
+Help Center
+
+Android Accessibility
+
+Privacy Policy
+
+Terms of Service
+
+Submit feedback
+
+Send feedback on...
+
+This help content & information
+
+General Help Center experience
+
+CloseNext
+
+Android Accessibility
+
+Touch target size
+
+Any on-screen element that someone can click, touch, or otherwise interact with should be large enough for reliable interaction. Consider making sure these elements have a width and height of at least 48dp, as described in the Material Design Accessibility guidelines.
+
+Implementation
+
+View
+
+When you implement clickable or touchable elements in a layout, consider using dimensions that meet or exceed the recommended size for touch targets.
+
+If these controls are sized dynamically, or resize based on the size of their content, consider using android:minWidth and android:minHeight to set a lower bound on their dimensions.
+
+To retain the original size of a View while expanding its touchable region, consider using a TouchDelegate, which allows a parent layout to handle touch events on behalf of the descendant View.
+
+Tip: Accessibility Scanner can detect and account for the use of TouchDelegate only when running on Android 10 and later. On earlier Android versions, touch target size results may appear even when this API is used to enlarge touch targets to an appropriate size.
+
+Compose
+
+When you implement clickable or touchable elements in a composable, consider using dimensions that meet or exceed the recommended size for touch targets.
+
+If these controls are sized dynamically, or resize based on the size of their content, consider using Modifier.sizeIn to set a lower bound on their dimensions.
+
+To retain the original size of a composable while expanding its touchable region, consider making an ancestor clickable or use Modifier.mergeDescendants, which allow accessibility services to focus only a larger ancestor composable and send it click events.
+
+Design
+
+Touch targets include the area that responds to user input. Touch targets extend beyond the visual bounds of an element: An element like an icon may appear to be 24x24dp but the padding surrounding it comprises the full 48x48dp touch target. In Jetpack Compose, Material components like Checkbox or Switch automatically add padding to make sure they’re at least 48x48dp. In some cases, such as very small and close-together buttons, elements can’t be expanded without causing touchable regions to overlap.
+
+Consider making touch targets at least 48x48dp, separated by 8dp of space or more, to ensure balanced information density and usability. A touch target of 48x48dp results in a physical size of about 9mm, regardless of screen size. The recommended target size for touchscreen objects is 7-10mm.
+
+For examples, refer to the Material Design Accessibility guidelines.
+
+Testing
+
+To manually verify that an app's user interface doesn't contain small touch targets:
+
+Open the app.
+
+Identify all clickable, touchable, or interactable elements within the interface.
+
+Ensure that each of those elements is 48x48dp in size, or approximately 9mm in each dimension.
+
+Android's automated testing tools can detect small touch targets. Consider using Accessibility Scanner for Android for manual testing of your app on-device. For automated tests, turn on accessibility checking in Espresso and Robolectric.
+
+true
+
+Accessibility Scanner
+
+1 of 2
+Get started with Accessibility Scanner
+
+2 of 2
+Accessibility Scanner results
+
+©2026 Google
+
+Privacy Policy
+
+Terms of Service
+
+Language català&lrm;dansk&lrm;Deutsch&lrm;English (United Kingdom)&lrm;español&lrm;español (Latinoamérica)&lrm;Filipino&lrm;français&lrm;hrvatski&lrm;Indonesia&lrm;italiano&lrm;latviešu&lrm;lietuvių&lrm;magyar&lrm;Melayu&lrm;Nederlands&lrm;norsk&lrm;polski&lrm;português&lrm;português (Brasil)&lrm;română&lrm;slovenčina&lrm;slovenščina&lrm;suomi&lrm;svenska&lrm;Tiếng Việt&lrm;Türkçe&lrm;čeština&lrm;Ελληνικά&lrm;български&lrm;русский&lrm;српски&lrm;українська&lrm;&rlm;עברית&rlm;العربيةमराठी&lrm;हिन्दी&lrm;বাংলা&lrm;ไทย&lrm;中文（简体）&lrm;中文（繁體）&lrm;日本語&lrm;한국어&lrm; English&lrm;
+
+Enable Dark Mode
+
+Send feedback on...
+This help content & information General Help Center experience
+
+Search
+
+Clear search
+
+Close search
+
+Google apps
+
+Main menu
+
+3129263935094417898
+
+true
+
+Search Help Center
+
+false
+
+true
+
+true
+
+true
+
+true
+
+true
+
+717068
+
+false
+
+false
+
+false
+
+false
+
+false

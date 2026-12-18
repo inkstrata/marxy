@@ -1,0 +1,99 @@
+<!--
+{
+  "availability" : [
+    "iOS: 4.0.0 -",
+    "iPadOS: 4.0.0 -",
+    "macCatalyst: 13.1.0 -",
+    "macOS: 10.6.0 -",
+    "tvOS: 9.0.0 -",
+    "visionOS: 1.0.0 -",
+    "watchOS: 2.0.0 -"
+  ],
+  "documentType" : "symbol",
+  "framework" : "Foundation",
+  "identifier" : "/documentation/Foundation/NSURL/BookmarkCreationOptions",
+  "metadataVersion" : "0.1.0",
+  "role" : "Structure",
+  "symbol" : {
+    "kind" : "Structure",
+    "modules" : [
+      "Foundation"
+    ],
+    "preciseIdentifier" : "c:@E@NSURLBookmarkCreationOptions"
+  },
+  "title" : "NSURL.BookmarkCreationOptions"
+}
+-->
+
+# NSURL.BookmarkCreationOptions
+
+Options used when creating bookmark data.
+
+```
+struct BookmarkCreationOptions
+```
+
+## Overview
+
+When creating a bookmark, use bitwise `OR` operators to combine the options you want to specify, and provide them to the `options` parameter of the [`bookmarkData(options:includingResourceValuesForKeys:relativeTo:)`](/documentation/Foundation/NSURL/bookmarkData(options:includingResourceValuesForKeys:relativeTo:)) method.
+
+> Note:
+> Security-scoped bookmarks aren’t available in versions of macOS prior to 10.7.3.
+
+## Topics
+
+### Creating a bookmark creation option
+
+[`init(rawValue: UInt)`](/documentation/Foundation/NSURL/BookmarkCreationOptions/init(rawValue:))
+
+Initializes a new bookmark creation options structure.
+
+### Options
+
+[`static var minimalBookmark: NSURL.BookmarkCreationOptions`](/documentation/Foundation/NSURL/BookmarkCreationOptions/minimalBookmark)
+
+Specifies that when creating a bookmark, it includes minimal information.
+
+[`static var suitableForBookmarkFile: NSURL.BookmarkCreationOptions`](/documentation/Foundation/NSURL/BookmarkCreationOptions/suitableForBookmarkFile)
+
+Specifies that the bookmark data includes the required properties for creating Finder alias files.
+
+[`static var withSecurityScope: NSURL.BookmarkCreationOptions`](/documentation/Foundation/NSURL/BookmarkCreationOptions/withSecurityScope)
+
+Specifies that when creating a security-scoped bookmark, upon resolution, it provides a security-scoped URL allowing read/write access to a file-system resource.
+
+[`static var securityScopeAllowOnlyReadAccess: NSURL.BookmarkCreationOptions`](/documentation/Foundation/NSURL/BookmarkCreationOptions/securityScopeAllowOnlyReadAccess)
+
+Specifies that when creating a security-scoped bookmark, upon resolution, it provides a security-scoped URL allowing read-only access to a file-system resource.
+
+[`static var withoutImplicitSecurityScope: NSURL.BookmarkCreationOptions`](/documentation/Foundation/NSURL/BookmarkCreationOptions/withoutImplicitSecurityScope)
+
+Prevents inclusion of a bookmark’s implicit ephemeral security scope, when creating one without security scope.
+
+[`static var preferFileIDResolution: NSURL.BookmarkCreationOptions`](/documentation/Foundation/NSURL/BookmarkCreationOptions/preferFileIDResolution)
+
+Specifies that when creating a bookmark, upon resolution, its embedded file ID takes precedence over other sources of information (file system path, for example) when there’s a conflict.
+
+## Relationships
+
+### Conforms To
+
+[`SetAlgebra`](/documentation/Swift/SetAlgebra)
+
+[`SendableMetatype`](/documentation/Swift/SendableMetatype)
+
+[`BitwiseCopyable`](/documentation/Swift/BitwiseCopyable)
+
+[`Equatable`](/documentation/Swift/Equatable)
+
+[`OptionSet`](/documentation/Swift/OptionSet)
+
+[`Sendable`](/documentation/Swift/Sendable)
+
+[`RawRepresentable`](/documentation/Swift/RawRepresentable)
+
+[`ExpressibleByArrayLiteral`](/documentation/Swift/ExpressibleByArrayLiteral)
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

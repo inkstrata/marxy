@@ -1,0 +1,193 @@
+Home
+
+News
+
+Compare browsers
+
+About
+
+March 5, 2026 - New feature: Lazy loading via attribute for video & audio
+
+Can I use
+
+Search
+
+?
+
+Settings
+
+CSS hanging-punctuation
+
+- CR
+
+Global usage
+
+15%
++
+1.04%
+=
+16.04%
+
+Allows some punctuation characters from start (or the end) of text elements to be placed "outside" of the box in order to preserve the reading flow.
+
+Chrome
+
+❌ 4 - 158: Not supported
+
+❌ 159: Not supported
+
+❌ 160 - 162: Not supported
+
+Edge
+
+❌ 12 - 158: Not supported
+
+❌ 159: Not supported
+
+Safari
+
+❌ 3.1 - 9.1: Not supported
+
+◐ 10 - 17.3: Partial support
+
+✅ 17.4 - 27.2: Supported
+
+✅ 27.3: Supported
+
+✅ 27.4 - TP: Supported
+
+Firefox
+
+❌ 2 - 161: Not supported
+
+❌ 162: Not supported
+
+❌ 163 - 165: Not supported
+
+Opera
+
+❌ 9 - 141: Not supported
+
+❌ 142: Not supported
+
+IE
+
+❌ 5.5 - 10: Not supported
+
+❌ 11: Not supported
+
+Chrome for Android
+
+❌ 159: Not supported
+
+Safari on iOS
+
+❌ 3.2 - 9.3: Not supported
+
+◐ 10 - 17.3: Partial support
+
+✅ 17.4 - 27.2: Supported
+
+✅ 27.3: Supported
+
+Samsung Internet
+
+❌ 4 - 30: Not supported
+
+❌ 31: Not supported
+
+Opera Mini
+
+❌ all: Not supported
+
+Opera Mobile
+
+❌ 10 - 12.1: Not supported
+
+❌ 80: Not supported
+
+UC Browser for Android
+
+❌ 15.5: Not supported
+
+Android Browser
+
+❌ 2.1 - 4.4.4: Not supported
+
+❌ 159: Not supported
+
+Firefox for Android
+
+❌ 162: Not supported
+
+QQ Browser
+
+❌ 14.9: Not supported
+
+Baidu Browser
+
+❌ 13.52: Not supported
+
+KaiOS Browser
+
+❌ 2.5: Not supported
+
+❌ 3: Not supported
+
+Resources:
+
+Firefox bug #1253615
+
+CSS tricks article
+
+Chrome bug #41491716
+
+Can I use...
+
+Browser support tables for modern web technologies
+
+Created & maintained by @Fyrd, design by @Lensco.
+
+Support data contributions by the GitHub community.
+
+Usage share statistics by StatCounter GlobalStats for November, 2026
+
+Location detection provided by ipinfo.io.
+
+Browser testing done via
+
+Support via Patreon
+
+Become a caniuse Patron to support the site and disable ads for only $1/month!
+
+or Log in
+
+Site links
+
+Home
+
+Feature index
+
+Browser usage table
+
+Feature suggestion list
+
+Caniuse data on GitHub
+
+Legend
+
+Green
+✅
+= Supported
+
+Red
+❌
+= Not supported
+
+Greenish yellow
+◐
+= Partial support
+
+Gray
+﹖
+= Support unknown

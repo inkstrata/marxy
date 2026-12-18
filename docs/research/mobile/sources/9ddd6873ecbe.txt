@@ -1,0 +1,820 @@
+Skip to content
+
+Tauri
+
+GuidesReferencesBlogReleases
+
+SearchCtrlK
+Cancel
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+Menu
+
+Guides
+
+References
+
+Blog
+
+Quick Start
+
+What is Tauri?
+
+Prerequisites
+
+Create a Project
+
+Project Structure
+
+Frontend Configuration
+
+Overview
+
+Leptos
+
+Next.js
+
+Nuxt
+
+Qwik
+
+SvelteKit
+
+Trunk
+
+Vite
+
+Upgrade & Migrate
+
+Overview
+
+Upgrade from Tauri 1.0
+
+Upgrade from Tauri 2.0 Beta
+
+Core Concepts
+
+Overview
+
+Tauri Architecture
+
+Process Model
+
+App Size
+
+Inter-Process Communication
+
+Overview
+
+Brownfield Pattern
+
+Isolation Pattern
+
+Security
+
+Overview
+
+Permissions
+
+Command Scopes
+
+Capabilities
+
+Asset protocol scope
+
+Content Security Policy (CSP)
+
+HTTP Headers
+
+Tauri Ecosystem Security
+
+Application Lifecycle Threats
+
+Future Work
+
+Runtime Authority
+
+Develop
+
+Overview
+
+Configuration Files
+
+Calling Rust from the Frontend
+
+Calling the Frontend from Rust
+
+Embedding Additional Files
+
+Embedding External Binaries
+
+State Management
+
+Updating Dependencies
+
+App Icons
+
+Debug
+
+Overview
+
+CrabNebula DevToolsNew
+
+Linux Graphics Issues
+
+Debug in Neovim
+
+Debug in JetBrains IDEs
+
+Debug in VS Code
+
+Plugins
+
+Overview
+
+Mobile Plugin Development
+
+Tests
+
+Overview
+
+Mock Tauri APIs
+
+WebDriver
+
+Overview
+
+Manual setup
+
+Continuous Integration
+
+Example
+
+Selenium
+
+WebdriverIO
+
+Distribute
+
+Overview
+
+App Store
+
+AppImage
+
+AUR
+
+CrabNebula Cloud
+
+Debian
+
+DMG
+
+Flathub
+
+Google Play
+
+macOS Application Bundle
+
+Microsoft Store
+
+RPM
+
+Snapcraft
+
+Windows Installer
+
+Sign
+
+macOS
+
+Windows
+
+Linux
+
+iOS
+
+Android
+
+Pipelines
+
+CrabNebula Cloud
+
+GitHub
+
+Learn
+
+Overview
+
+Node.js as a sidecar
+
+Splashscreen
+
+System Tray
+
+Window Customization
+
+Multi-Window on Mobile
+
+File Associations on Mobile
+
+Security
+
+Using Plugin Permissions
+
+Capabilities for Different Windows and Platforms
+
+Writing Plugin Permissions
+
+Window Menu
+
+Plugins
+
+Overview
+
+Autostart
+
+Barcode Scanner
+
+Biometric
+
+Command Line Interface (CLI)
+
+Clipboard
+
+Deep Linking
+
+Dialog
+
+File System
+
+Geolocation
+
+Global Shortcut
+
+Haptics
+
+HTTP Client
+
+Localhost
+
+Logging
+
+NFC
+
+Notifications
+
+Opener
+
+OS Information
+
+Persisted Scope
+
+Positioner
+
+Process
+
+Shell
+
+Single Instance
+
+SQL
+
+Store
+
+Stronghold
+
+Updater
+
+Upload
+
+Websocket
+
+Window State
+
+About
+
+About Tauri
+
+The Tauri Book
+
+Tauri Governance
+
+Tauri Philosophy
+
+Trademark Guidelines
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+On this page
+
+Overview
+
+Shared Setup
+
+Capabilities
+
+Android
+
+Add Dependencies
+
+Create a New Activity
+
+Update AndroidManifest.xml
+
+Create the Split Initializer
+
+Define Split Rules
+
+iOS
+
+Enable Scene Support
+
+Handle Scene Requests
+
+Creating Windows
+
+Window Instance APIs
+
+On this page
+
+Overview
+
+Shared Setup
+
+Capabilities
+
+Android
+
+Add Dependencies
+
+Create a New Activity
+
+Update AndroidManifest.xml
+
+Create the Split Initializer
+
+Define Split Rules
+
+iOS
+
+Enable Scene Support
+
+Handle Scene Requests
+
+Creating Windows
+
+Window Instance APIs
+
+Multi-Window on Mobile
+
+Tauri supports multiple windows on Android and iOS, allowing your app to display content side-by-side on tablets or in separate scenes on iPad.
+
+On Android, multi-window is implemented using Activity Embedding, which lets the system display two activities side by side on large screens.
+
+On iOS, multi-window uses the UIScene API, which allows iPad users to open multiple instances of your app in separate windows.
+
+On phones, the system usually does not lay out two windows side by side. On Android, creating another window still launches a separate activity, but on handset-sized displays it is typically pushed onto the activity back stack—so Back returns to the previous activity instead of closing a split. On iOS (especially iPhone), opening or creating another window often replaces the current UI with the new scene’s content rather than keeping both visible at once; true concurrent windows remain an iPad (and Stage Manager) experience.
+
+Note
+
+Multi-window requires Android 12L (API 32)+ and iOS 13+. You can use the [app.supportsMultipleWindows] API to check availability at runtime.
+
+Shared Setup
+Section titled “Shared Setup”
+
+Both platforms require a capability permission to create new windows from the frontend.
+
+Capabilities
+Section titled “Capabilities”
+
+Add the core:webview:allow-create-webview-window permission to your capability file so your frontend can create new windows.
+
+If you are creating multiple windows, use a wildcard or list every window label in the windows array:
+
+src-tauri/capabilities/default.json
+
+{
+
+"$schema": "../gen/schemas/desktop-schema.json",
+
+"identifier": "default",
+
+"description": "Capability for the main window",
+
+"windows": ["main"],
+
+"permissions": ["core:default", "core:webview:allow-create-webview-window"]
+
+}
+
+Android
+Section titled “Android”
+
+Android multi-window uses Activity Embedding to split activities side by side on large screens (tablets, foldables). You need to create an Android Activity for each window type, configure split rules, and register an initializer.
+
+Add Dependencies
+Section titled “Add Dependencies”
+
+Add the required AndroidX libraries to your build.gradle.kts:
+
+src-tauri/gen/android/app/build.gradle.kts
+
+dependencies {
+
+// ... existing dependencies
+
+implementation("androidx.window:window:1.5.0")
+
+implementation("androidx.startup:startup-runtime:1.2.0")
+
+}
+
+Create a New Activity
+Section titled “Create a New Activity”
+
+Create a Kotlin class for each additional window type. Each activity must extend TauriActivity:
+
+src-tauri/gen/android/app/src/main/java/com/example/app/DetailActivity.kt
+
+package com.example.app
+
+import android.os.Bundle
+
+import android.os.PersistableBundle
+
+class DetailActivity: TauriActivity() {
+
+override fun onCreate(savedInstanceState: Bundle?) {
+
+super.onCreate(savedInstanceState)
+
+}
+
+}
+
+Update AndroidManifest.xml
+Section titled “Update AndroidManifest.xml”
+
+Register the new activity and enable activity embedding by adding the tools namespace and the embedding property:
+
+src-tauri/gen/android/app/src/main/AndroidManifest.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+
+xmlns:tools="http://schemas.android.com/tools">
+
+<application ...>
+
+<property
+
+android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+
+android:value="true" />
+
+<!-- Existing MainActivity -->
+
+<activity
+
+android:name=".MainActivity"
+
+android:exported="true"
+
+...>
+
+...
+
+</activity>
+
+<!-- New activity for the detail window -->
+
+<activity android:name=".DetailActivity" android:exported="true" />
+
+<!-- Register the split initializer -->
+
+<provider android:name="androidx.startup.InitializationProvider"
+
+android:authorities="${applicationId}.androidx-startup"
+
+android:exported="false"
+
+tools:node="merge">
+
+<meta-data android:name="${applicationId}.SplitInitializer"
+
+android:value="androidx.startup" />
+
+</provider>
+
+</application>
+
+</manifest>
+
+     ...        ">
+
+Create the Split Initializer
+Section titled “Create the Split Initializer”
+
+The initializer loads the split pair rules at app startup:
+
+src-tauri/gen/android/app/src/main/java/com/example/app/SplitInitializer.kt
+
+package com.example.app
+
+import android.content.Context
+
+import androidx.startup.Initializer
+
+import androidx.window.core.ExperimentalWindowApi
+
+import androidx.window.embedding.RuleController
+
+@OptIn(ExperimentalWindowApi::class)
+
+class SplitInitializer : Initializer<RuleController> {
+
+override fun create(context: Context): RuleController {
+
+return RuleController.getInstance(context).apply {
+
+setRules(RuleController.parseRules(context, R.xml.main_split_config))
+
+}
+
+}
+
+override fun dependencies(): List<Class<out Initializer<*>>> {
+
+return emptyList()
+
+}
+
+}
+
+{ override fun create(context: Context): RuleController { return RuleController.getInstance(context).apply { setRules(RuleController.parseRules(context, R.xml.main_split_config)) } } override fun dependencies(): List>> { return emptyList() }}">
+
+Define Split Rules
+Section titled “Define Split Rules”
+
+Create an XML resource that tells the system how to pair activities and split the screen:
+
+src-tauri/gen/android/app/src/main/res/xml/main_split_config.xml
+
+<resources
+
+xmlns:window="http://schemas.android.com/apk/res-auto">
+
+<SplitPairRule
+
+window:splitRatio="0.33"
+
+window:splitLayoutDirection="locale"
+
+window:splitMinWidthDp="840"
+
+window:splitMaxAspectRatioInPortrait="alwaysAllow"
+
+window:finishPrimaryWithSecondary="never"
+
+window:finishSecondaryWithPrimary="never"
+
+window:clearTop="false">
+
+<SplitPairFilter
+
+window:primaryActivityName=".MainActivity"
+
+window:secondaryActivityName=".DetailActivity"/>
+
+</SplitPairRule>
+
+</resources>
+
+   ">
+
+Key attributes:
+
+splitRatio — how the screen is divided (0.33 gives the primary activity one-third)
+
+splitMinWidthDp — minimum screen width to activate the split (840dp targets tablets)
+
+splitMaxAspectRatioInPortrait — set to alwaysAllow to enable split in portrait mode
+
+primaryActivityName / secondaryActivityName — which activity pair triggers the split
+
+iOS
+Section titled “iOS”
+
+On iOS, multi-window uses the UIScene API. iPad users can open new windows by long-pressing the app icon and selecting “New window”, or your app can create them programmatically.
+
+Enable Scene Support
+Section titled “Enable Scene Support”
+
+Create an Info.ios.plist file in your src-tauri directory to declare scene support:
+
+src-tauri/Info.ios.plist
+
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+
+"http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+
+<plist version="1.0">
+
+<dict>
+
+<key>UIApplicationSceneManifest</key>
+
+<dict>
+
+<key>UIApplicationSupportsMultipleScenes</key>
+
+<true/>
+
+<key>UISceneConfigurations</key>
+
+<dict/>
+
+</dict>
+
+</dict>
+
+</plist>
+
+ UIApplicationSceneManifest  UIApplicationSupportsMultipleScenes  UISceneConfigurations  ">
+
+Handle Scene Requests
+Section titled “Handle Scene Requests”
+
+When a user requests a new window on iPad (for example by long-pressing the app icon), Tauri emits a RunEvent::SceneRequested event. Handle it to create a new window:
+
+src-tauri/src/lib.rs
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+
+pub fn run() {
+
+#[cfg(target_os = "ios")]
+
+let mut counter = 0;
+
+tauri::Builder::default()
+
+.setup(|app| {
+
+tauri::WebviewWindowBuilder::new(
+
+app, "main", tauri::WebviewUrl::default()
+
+).build()?;
+
+Ok(())
+
+})
+
+.build(tauri::generate_context!())
+
+.expect("error while running tauri application")
+
+.run(move |app, event| {
+
+#[cfg(target_os = "ios")]
+
+if let tauri::RunEvent::SceneRequested { .. } = event {
+
+counter += 1;
+
+tauri::WebviewWindowBuilder::new(
+
+app,
+
+format!("main-{counter}"),
+
+tauri::WebviewUrl::default(),
+
+)
+
+.build()
+
+.unwrap();
+
+}
+
+#[cfg(not(target_os = "ios"))]
+
+let _ = (app, event);
+
+});
+
+}
+
+Note
+
+Since scene-requested windows use dynamic labels like main-1, main-2, etc., make sure your capabilities file includes a wildcard pattern to cover them — e.g. "windows": ["main", "main-*"].
+
+Creating Windows
+Section titled “Creating Windows”
+
+You can create additional windows from both Rust and the frontend JavaScript API. The WebviewWindowBuilder (Rust) and WebviewWindow (JavaScript) accept platform-specific options:
+
+Android options:
+
+activityName — the name of the Android Activity class to create for this window.
+
+createdByActivityName — the name of the Activity that is creating this window. This determines which activity stack the new activity belongs to, which is important for the split rules to work correctly. When not set, it is automatically inherited from the manager (e.g. when building from a Window or Webview handle).
+
+iOS options:
+
+requestedBySceneIdentifier — sets the identifier of the UIScene that is requesting the creation of this new scene, establishing a relationship between the two scenes. By default the system uses the foreground scene. When not set, it is automatically inherited from the manager.
+
+JavaScript
+
+Rust
+
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
+
+function openDetail(id) {
+
+const webview = new WebviewWindow(`detail-${id}`, {
+
+url: `detail/${id}`,
+
+activityName: 'DetailActivity',
+
+});
+
+webview.once('tauri://created', () => {
+
+console.log('window created');
+
+});
+
+webview.once('tauri://error', (e) => {
+
+console.error(e);
+
+});
+
+}
+
+{ console.log('window created'); }); webview.once('tauri://error', (e) => { console.error(e); });}">
+
+use tauri::Manager;
+
+let main_window = app.get_webview_window("main").unwrap();
+
+// use the main_window instance so the relationships are determined automatically
+
+let builder = tauri::WebviewWindowBuilder::new(&main_window, "detail", tauri::WebviewUrl::App("detail/1".into()));
+
+#[cfg(target_os = "android")]
+
+let builder = builder.activity_name("DetailActivity");
+
+let window = builder.build()?;
+
+Tip
+
+If you are using a frontend router, use a browser-history based router (e.g. createBrowserRouter in React Router) instead of a hash router so each window can navigate to a distinct URL path.
+
+Window Instance APIs
+Section titled “Window Instance APIs”
+
+Once a window has been created, you can retrieve its platform-specific identifier:
+
+JavaScript
+
+Rust
+
+import { getCurrentWindow } from '@tauri-apps/api/window';
+
+const appWindow = getCurrentWindow();
+
+const activityName = await appWindow.activityName();
+
+const sceneId = await appWindow.sceneIdentifier();
+
+#[cfg(target_os = "android")]
+
+let activity = window.activity_name()?;
+
+#[cfg(target_os = "ios")]
+
+let scene_id = window.scene_identifier()?;
+
+These getters are useful for referencing a window’s identity when creating related windows. For example, you can read a window’s activityName to pass as createdByActivityName on a new window, or read sceneIdentifier to pass as requestedBySceneIdentifier.
+
+Edit page
+Last updated: Nov 25, 2026
+
+PreviousWindow Customization NextFile Associations on Mobile
+
+Support on Open CollectiveSponsor on GitHub
+
+© 2026 Tauri Contributors. CC-BY / MIT

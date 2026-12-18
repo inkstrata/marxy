@@ -1,0 +1,1716 @@
+Skip to main content
+
+Essentials
+
+Build AI experiences
+
+Build AI-powered Android apps with Gemini APIs and more.
+
+Get started
+
+Get started
+
+Create your first app. Use Compose for UI and adaptive app development to support multiple device form factors.
+
+Hello, world!
+
+Adaptive apps
+
+Compose for UI
+
+AI-powered IDE
+
+Monetization with Play ↗️
+
+Developer Verification
+
+Registered App Stores
+
+Optimize by form factor
+
+Build apps that optimize the user experience on phones, tablets, foldables, cars, XR, and more.
+
+Phones, tablets, foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Build by category
+
+Learn to build for your use case by following Google's prescriptive and opinionated guidance.
+
+Games
+
+Camera & media
+
+Social & messaging
+
+Health & fitness
+
+Productivity
+
+Enterprise apps
+
+Get the latest
+
+Stay in touch with the latest releases throughout the year, join our preview programs, and give us your feedback.
+
+Latest updates
+
+Experimental updates
+
+Android Studio preview
+
+Jetpack & Compose libraries
+
+Wear OS releases
+
+Privacy Sandbox ↗️
+
+Design & Plan
+
+Excellent Experiences
+
+Build the best experiences for your best users.
+
+Learn more
+
+UI Design
+
+Design a beautiful user interface using Android best practices.
+
+Design for Android
+
+Mobile
+
+Desktop experiences
+
+XR Headsets & XR Glasses
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architecture
+
+Design robust, testable, and maintainable app logic and services.
+
+Introduction
+
+Libraries
+
+Navigation
+
+Modularization
+
+Testing
+
+Kotlin Multiplatform
+
+Quality
+
+Plan for app quality and align with Play store guidelines.
+
+Overview
+
+Core value
+
+User experience
+
+Accessibility
+
+Technical quality
+
+Excellent Experiences
+
+Security
+
+Safeguard users against threats and ensure a secure Android experience.
+
+Overview
+
+Privacy
+
+Permissions
+
+Identity
+
+Fraud prevention
+
+Develop
+
+Build more with agents in Android
+
+Turn prompts into real Android experiences using your favorite agents.
+
+Learn more
+
+Get Android CLI
+
+Core areas
+
+Get the samples and docs for the features you need.
+
+Samples
+
+Multidevice support
+
+User interfaces
+
+Background work
+
+Data and files
+
+Connectivity
+
+All core areas ⤵️
+
+Tools and workflow
+
+Use the IDE to write and build your app, or create your own pipeline.
+
+Write and debug code
+
+Build projects
+
+Test your app
+
+Performance
+
+Command-line tools
+
+Gradle plugin API
+
+Android Bench
+
+Build with agents
+
+Device tech
+
+Write code for form factors. Connect devices and share data.
+
+Phones, tablets, foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+All devices ⤵️
+
+Libraries
+
+Browse API reference documentation with all the details.
+
+Android platform
+
+Jetpack libraries
+
+Compose libraries
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+Google Play
+
+Play Console
+
+Publish your app or game and grow your business on Google Play.
+
+Learn more ↗️
+
+Go to Play Console
+
+Fundamentals
+
+Learn how to engage users, monitize, and secure your app.
+
+Play Monetization
+
+Play Integrity
+
+Android vitals
+
+Play Policies
+
+Play Programs ↗️
+
+Games Dev Center
+
+Develop and deliver games. Get tools, downloads, and samples.
+
+Overview
+
+Play Asset Delivery
+
+Play Games Services
+
+Play Games on PC
+
+Level Up guidelines
+
+All Play guides ⤵️
+
+Libraries
+
+Browse API reference documentation with all the details.
+
+Play Feature Delivery
+
+Play In-app Updates
+
+Play In-app Reviews
+
+Play Install Referrer
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+All Play libraries ⤵️
+
+Tools & resources
+
+Tools for publishing, promoting, and managing your app.
+
+Android App Bundles
+
+Brand & marketing
+
+Play Console APIs ↗️
+
+Blog
+
+the Android Developer's Blog
+
+Read the latest
+
+Explore the authors →
+
+Explore categories
+
+Product News
+
+Stay in the loop with the latest updates, feature releases, and behind-the-scenes looks at how we’re evolving.
+
+Community
+
+Discover stories from our users, spotlight features, and the collaborative projects that bring us all together.
+
+How-tos
+
+From quick tips to deep-dive tutorials, these step-by-step guides are designed to help you work smarter and faster.
+
+Case Studies
+
+Real-world results from real-world users. Explore how different teams use our tools to achieve their goals.
+
+Events & Programs
+
+Get the details on upcoming webinars, workshops, meetups, and special initiatives designed to help you grow.
+
+Documentation
+
+Access detailed manuals, API references, and technical specifications to help you build and integrate with confidence.
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Android Studio
+
+Sign in
+
+Develop
+
+Core areas
+
+App data and files
+
+Essentials
+
+More
+
+Design & Plan
+
+More
+
+Develop
+
+More
+
+Google Play
+
+More
+
+Blog
+
+More
+
+Android Studio
+
+All core areas ⍈
+
+App data and files
+
+About storing app data and files
+
+Save to app-specific storage
+
+Save to shared storage
+
+About shared storage
+
+Media
+
+Documents and other files
+
+Datasets
+
+Photo picker
+
+About the photo picker
+
+Integrate the standard photo picker
+
+Integrate the embedded photo picker
+
+Filter and constrain selectable media
+
+Highlight albums and search results
+
+Customize appearance and launch behavior
+
+Manage all files on a storage device
+
+Save key-value data
+
+Save data in a local database
+
+About the local database
+
+Define data using entities
+
+Access data using DAOs
+
+Relationships
+
+Choose relationships between objects
+
+One-to-one relationships
+
+One-to-many relationships
+
+Many-to-many relationships
+
+Nested relationships
+
+Write asynchronous DAO queries
+
+Create views into a database
+
+Prepopulate your database
+
+Migrate your database
+
+Test and debug your database
+
+Reference complex data
+
+Migrate from SQLite to Room
+
+Migrate from Room 2.x to Room 3.0
+
+Legacy Room 2.x Documentation
+
+Save data using SQLite
+
+Storage use cases and best practices
+
+Sharing simple data ⍈
+
+Sharing files
+
+Overview
+
+Setting up file sharing
+
+Sharing a file
+
+Requesting a shared file
+
+Retrieving file information
+
+Printing files
+
+About printing
+
+Printing photos
+
+Printing HTML documents
+
+Printing custom documents
+
+Content providers
+
+About content providers
+
+Content provider basics
+
+Creating a content provider
+
+Open files using storage access framework
+
+Create a custom document provider
+
+Create a cloud media provider
+
+App install location
+
+Build AI experiences
+
+Get started
+
+Get started
+
+Hello, world!
+
+Adaptive apps
+
+Compose for UI
+
+AI-powered IDE
+
+Monetization with Play ↗️
+
+Developer Verification
+
+Registered App Stores
+
+Optimize by form factor
+
+Phones, tablets, foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Build by category
+
+Games
+
+Camera & media
+
+Social & messaging
+
+Health & fitness
+
+Productivity
+
+Enterprise apps
+
+Get the latest
+
+Latest updates
+
+Experimental updates
+
+Android Studio preview
+
+Jetpack & Compose libraries
+
+Wear OS releases
+
+Privacy Sandbox ↗️
+
+Excellent Experiences
+
+Learn more
+
+UI Design
+
+Design for Android
+
+Mobile
+
+Desktop experiences
+
+XR Headsets & XR Glasses
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architecture
+
+Introduction
+
+Libraries
+
+Navigation
+
+Modularization
+
+Testing
+
+Kotlin Multiplatform
+
+Quality
+
+Overview
+
+Core value
+
+User experience
+
+Accessibility
+
+Technical quality
+
+Excellent Experiences
+
+Security
+
+Overview
+
+Privacy
+
+Permissions
+
+Identity
+
+Fraud prevention
+
+Build more with agents in Android
+
+Learn more
+
+Get Android CLI
+
+Core areas
+
+Samples
+
+Multidevice support
+
+User interfaces
+
+Background work
+
+Data and files
+
+Connectivity
+
+All core areas ⤵️
+
+Tools and workflow
+
+Write and debug code
+
+Build projects
+
+Test your app
+
+Performance
+
+Command-line tools
+
+Gradle plugin API
+
+Android Bench
+
+Build with agents
+
+Device tech
+
+Phones, tablets, foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+All devices ⤵️
+
+Libraries
+
+Android platform
+
+Jetpack libraries
+
+Compose libraries
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+Play Console
+
+Learn more ↗️
+
+Go to Play Console
+
+Fundamentals
+
+Play Monetization
+
+Play Integrity
+
+Android vitals
+
+Play Policies
+
+Play Programs ↗️
+
+Games Dev Center
+
+Overview
+
+Play Asset Delivery
+
+Play Games Services
+
+Play Games on PC
+
+Level Up guidelines
+
+All Play guides ⤵️
+
+Libraries
+
+Play Feature Delivery
+
+Play In-app Updates
+
+Play In-app Reviews
+
+Play Install Referrer
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+All Play libraries ⤵️
+
+Tools & resources
+
+Android App Bundles
+
+Brand & marketing
+
+Play Console APIs ↗️
+
+the Android Developer's Blog
+
+Read the latest
+
+Explore the authors →
+
+Explore categories
+
+Product News
+
+Community
+
+How-tos
+
+Case Studies
+
+Events & Programs
+
+Documentation
+
+Android Developers
+
+Develop
+
+Core areas
+
+App data and files
+
+Create a custom document provider
+
+Stay organized with collections
+
+Save and categorize content based on your preferences.
+
+If you're developing an app that provides storage services for files (such as
+a cloud save service), you can make your files available through the
+Storage Access Framework (SAF) by writing a custom document provider.
+This page describes how to create a custom document provider.
+
+For more information about how the Storage Access Framework works, see the
+Storage Access Framework overview.
+
+Manifest
+
+To implement a custom document provider, add the following to your application's
+manifest:
+
+A target of API level 19 or higher.
+
+A <provider> element that declares your custom storage
+provider.
+
+The attribute android:name set to the name of your
+DocumentsProvider subclass,
+which is its class name, including package name:
+
+com.example.android.storageprovider.MyCloudProvider.
+
+The attribute android:authority attribute,
+which is your package name (in this example,
+com.example.android.storageprovider)
+plus the type of content provider
+(documents).
+
+The attribute android:exported set to "true".
+You must export your provider so that other apps can see it.
+
+The attribute android:grantUriPermissions set to
+"true". This setting allows the system to grant other apps access
+to content in your provider. For a discussion about how these other apps can
+persist their access to content from your provider, see
+Persist
+permissions.
+
+The MANAGE_DOCUMENTS permission. By default a provider is available
+to everyone. Adding this permission restricts your provider to the system.
+This restriction is important for security.
+
+An intent filter that includes the
+android.content.action.DOCUMENTS_PROVIDER action, so that your provider
+appears in the picker when the system searches for providers.
+
+Here are excerpts from a sample manifest that includes a provider:
+
+<manifest... >
+...
+<uses-sdk
+android:minSdkVersion="19"
+android:targetSdkVersion="19" />
+....
+<provider
+android:name="com.example.android.storageprovider.MyCloudProvider"
+android:authorities="com.example.android.storageprovider.documents"
+android:grantUriPermissions="true"
+android:exported="true"
+android:permission="android.permission.MANAGE_DOCUMENTS">
+<intent-filter>
+<action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+</intent-filter>
+</provider>
+</application>
+
+</manifest>
+
+Supporting devices running Android 4.3 and lower
+
+The
+ACTION_OPEN_DOCUMENT intent is only available
+on devices running Android 4.4 and higher.
+If you want your application to support ACTION_GET_CONTENT
+to accommodate devices that are running Android 4.3 and lower, you should
+disable the ACTION_GET_CONTENT intent filter in
+your manifest for devices running Android 4.4 or higher. A
+document provider and ACTION_GET_CONTENT should be considered
+mutually exclusive. If you support both of them simultaneously, your app
+appears twice in the system picker UI, offering two different ways of accessing
+your stored data. This is confusing for users.
+
+Here is the recommended way of disabling the
+ACTION_GET_CONTENT intent filter for devices
+running Android version 4.4 or higher:
+
+In your bool.xml resources file under res/values/, add
+this line:
+
+<bool name="atMostJellyBeanMR2">true</bool>
+
+In your bool.xml resources file under res/values-v19/, add
+this line:
+
+<bool name="atMostJellyBeanMR2">false</bool>
+
+Add an
+activity
+alias to disable the ACTION_GET_CONTENT intent
+filter for versions 4.4 (API level 19) and higher. For example:
+
+<!-- This activity alias is added so that GET_CONTENT intent-filter
+can be disabled for builds on API level 19 and higher. -->
+<activity-alias android:name="com.android.example.app.MyPicker"
+android:targetActivity="com.android.example.app.MyActivity"
+...
+android:enabled="@bool/atMostJellyBeanMR2">
+<intent-filter>
+<action android:name="android.intent.action.GET_CONTENT" />
+<category android:name="android.intent.category.OPENABLE" />
+<category android:name="android.intent.category.DEFAULT" />
+<data android:mimeType="image/*" />
+<data android:mimeType="video/*" />
+</intent-filter>
+</activity-alias>
+
+Contracts
+
+Usually when you write a custom content provider, one of the tasks is
+implementing contract classes, as described in the
+
+Content providers developers guide. A contract class is a public final class
+that contains constant definitions for the URIs, column names, MIME types, and
+other metadata that pertain to the provider. The SAF
+provides these contract classes for you, so you don't need to write your
+own:
+
+DocumentsContract.Document
+
+DocumentsContract.Root
+
+For example, here are the columns you might return in a cursor when
+your document provider is queried for documents or the root:
+
+private val DEFAULT_ROOT_PROJECTION: Array<String> = arrayOf(
+DocumentsContract.Root.COLUMN_ROOT_ID,
+DocumentsContract.Root.COLUMN_MIME_TYPES,
+DocumentsContract.Root.COLUMN_FLAGS,
+DocumentsContract.Root.COLUMN_ICON,
+DocumentsContract.Root.COLUMN_TITLE,
+DocumentsContract.Root.COLUMN_SUMMARY,
+DocumentsContract.Root.COLUMN_DOCUMENT_ID,
+DocumentsContract.Root.COLUMN_AVAILABLE_BYTES
+)
+private val DEFAULT_DOCUMENT_PROJECTION: Array<String> = arrayOf(
+DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+DocumentsContract.Document.COLUMN_MIME_TYPE,
+DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+DocumentsContract.Document.COLUMN_FLAGS,
+DocumentsContract.Document.COLUMN_SIZE
+)
+CreateDocumentProvider.kt
+
+Your cursor for the root needs to include certain required columns.
+These columns are:
+
+COLUMN_ROOT_ID
+
+COLUMN_ICON
+
+COLUMN_TITLE
+
+COLUMN_FLAGS
+
+COLUMN_DOCUMENT_ID
+
+The cursor for documents needs to include the following required columns:
+
+COLUMN_DOCUMENT_ID
+
+COLUMN_DISPLAY_NAME
+
+COLUMN_MIME_TYPE
+
+COLUMN_FLAGS
+
+COLUMN_SIZE
+
+COLUMN_LAST_MODIFIED
+
+Create a subclass of DocumentsProvider
+
+The next step in writing a custom document provider is to subclass the
+abstract class DocumentsProvider. At minimum, you must
+implement the following methods:
+
+queryRoots()
+
+queryChildDocuments()
+
+queryDocument()
+
+openDocument()
+
+These are the only methods you are strictly required to implement, but there
+are many more you might want to. See DocumentsProvider
+for details.
+
+Define a root
+
+Your implementation of queryRoots() needs to return a Cursor pointing to all
+the root directories of your document provider, using columns defined in
+DocumentsContract.Root.
+
+In the following snippet, the projection parameter represents the
+specific fields the caller wants to get back. The snippet creates a new cursor
+and adds one row to it—one root, a top level directory, like
+Downloads or Images. Most providers only have one root. You might have more than one,
+for example, in the case of multiple user accounts. In that case, just add a
+second row to the cursor.
+
+override fun queryRoots(projection: Array<out String>?): Cursor {
+// Use a MatrixCursor to build a cursor
+// with either the requested fields, or the default
+// projection if "projection" is null.
+val result = MatrixCursor(resolveRootProjection(projection))
+
+// If user is not logged in, return an empty root cursor. This removes our
+// provider from the list entirely.
+if (!isUserLoggedIn()) {
+return result
+}
+
+// It's possible to have multiple roots (e.g. for multiple accounts in the
+// same app) -- just add multiple cursor rows.
+result.newRow().apply {
+add(DocumentsContract.Root.COLUMN_ROOT_ID, ROOT)
+
+// You can provide an optional summary, which helps distinguish roots
+// with the same title. You can also use this field for displaying an
+// user account name.
+add(DocumentsContract.Root.COLUMN_SUMMARY, requireContext().getString(R.string.root_summary))
+
+// FLAG_SUPPORTS_CREATE means at least one directory under the root supports
+// creating documents. FLAG_SUPPORTS_RECENTS means your application's most
+// recently used documents will show up in the "Recents" category.
+// FLAG_SUPPORTS_SEARCH allows users to search all documents the application
+// shares.
+add(
+DocumentsContract.Root.COLUMN_FLAGS,
+DocumentsContract.Root.FLAG_SUPPORTS_CREATE or
+DocumentsContract.Root.FLAG_SUPPORTS_RECENTS or
+DocumentsContract.Root.FLAG_SUPPORTS_SEARCH
+)
+
+// COLUMN_TITLE is the root title (e.g. Gallery, Drive).
+add(DocumentsContract.Root.COLUMN_TITLE, requireContext().getString(R.string.title))
+
+// This document id cannot change after it's shared.
+add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, getDocIdForFile(baseDir))
+
+// The child MIME types are used to filter the roots and only present to the
+// user those roots that contain the desired type somewhere in their file hierarchy.
+add(DocumentsContract.Root.COLUMN_MIME_TYPES, getChildMimeTypes(baseDir))
+add(DocumentsContract.Root.COLUMN_AVAILABLE_BYTES, baseDir.freeSpace)
+add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_cloud)
+}
+
+return result
+}
+CreateDocumentProvider.kt
+
+If your document provider connects to a dynamic set of roots—for example, to a USB
+device that might be disconnected or an account that the user can sign out from—you
+can update the document UI to stay in sync with those changes using the
+ContentResolver.notifyChange() method, as shown in the following code snippet.
+
+val rootsUri: Uri = DocumentsContract.buildRootsUri(BuildConfig.DOCUMENTS_AUTHORITY)
+context.contentResolver.notifyChange(rootsUri, null)
+CreateDocumentProvider.kt
+
+List documents in the provider
+
+Your implementation of
+queryChildDocuments()
+must return a Cursor that points to all the files in
+the specified directory, using columns defined in
+DocumentsContract.Document.
+
+This method gets called when the user chooses your root in the picker UI.
+The method retrieves the children of the document ID specified by
+COLUMN_DOCUMENT_ID.
+The system then calls this method any time the user selects a
+subdirectory within your documents provider.
+
+This snippet makes a new cursor with the requested columns, then adds
+information about every immediate child in the parent directory to the cursor.
+A child can be an image, another directory—any file:
+
+override fun queryChildDocuments(
+parentDocumentId: String?,
+projection: Array<out String>?,
+sortOrder: String?
+): Cursor {
+return MatrixCursor(resolveDocumentProjection(projection)).apply {
+val parent: File = getFileForDocId(parentDocumentId)
+parent.listFiles()
+.forEach { file ->
+includeFile(this, null, file)
+}
+}
+}
+CreateDocumentProvider.kt
+
+Get document information
+
+Your implementation of
+queryDocument()
+must return a Cursor that points to the specified file,
+using columns defined in DocumentsContract.Document.
+
+The queryDocument()
+method returns the same information that was passed in
+queryChildDocuments(),
+but for a specific file:
+
+override fun queryDocument(documentId: String?, projection: Array<out String>?): Cursor {
+// Create a cursor with the requested projection, or the default projection.
+return MatrixCursor(resolveDocumentProjection(projection)).apply {
+includeFile(this, documentId, null)
+}
+}
+CreateDocumentProvider.kt
+
+Your document provider can also provide thumbnails for a document by
+overriding the
+DocumentsProvider.openDocumentThumbnail() method and adding the
+FLAG_SUPPORTS_THUMBNAIL
+flag to the supported files.
+The following code snippet provides an example of how to implement the
+DocumentsProvider.openDocumentThumbnail().
+
+override fun openDocumentThumbnail(
+documentId: String?,
+sizeHint: Point?,
+signal: CancellationSignal?
+): AssetFileDescriptor {
+val file = getThumbnailFileForDocId(documentId)
+val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+return AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+}
+CreateDocumentProvider.kt
+
+Caution:
+A document provider should not return thumbnail images more than double
+the size specified by the sizeHint parameter.
+
+Open a document
+
+You must implement openDocument() to return a ParcelFileDescriptor representing
+the specified file. Other apps can use the returned ParcelFileDescriptor
+to stream data. The system calls this method after the user selects a file,
+and the client app requests access to it by calling
+openFileDescriptor().
+For example:
+
+override fun openDocument(
+documentId: String,
+mode: String,
+signal: CancellationSignal?
+): ParcelFileDescriptor {
+Log.v(TAG, "openDocument, mode: $mode")
+// It's OK to do network operations in this method to download the document,
+// as long as you periodically check the CancellationSignal. If you have an
+// extremely large file to transfer from the network, a better solution may
+// be pipes or sockets (see ParcelFileDescriptor for helper methods).
+
+val file: File = getFileForDocId(documentId)
+val accessMode: Int = ParcelFileDescriptor.parseMode(mode)
+
+val isWrite: Boolean = mode.contains("w")
+return if (isWrite) {
+val handler = Handler(requireContext().mainLooper)
+// Attach a close listener if the document is opened in write mode.
+try {
+ParcelFileDescriptor.open(file, accessMode, handler) {
+// Update the file with the cloud server. The client is done writing.
+Log.i(TAG, "A file with id $documentId has been closed! Time to update the server.")
+}
+} catch (e: IOException) {
+throw FileNotFoundException(
+"Failed to open document with id $documentId and mode $mode"
+)
+}
+} else {
+ParcelFileDescriptor.open(file, accessMode)
+}
+}
+CreateDocumentProvider.kt
+
+If your document provider streams files or handles complicated
+data structures, consider implementing the
+createReliablePipe()
+or
+createReliableSocketPair() methods.
+Those methods allow you to create a pair of
+ParcelFileDescriptor objects, where you can return one
+and send the other via an
+ParcelFileDescriptor.AutoCloseOutputStream
+or
+ParcelFileDescriptor.AutoCloseInputStream.
+
+Support recent documents and search
+
+You can provide a list of recently modified documents under the root of your
+document provider by overriding the
+queryRecentDocuments() method and returning
+FLAG_SUPPORTS_RECENTS,
+The following code snippet shows an example of how to implement the
+queryRecentDocuments() methods.
+
+override fun queryRecentDocuments(rootId: String?, projection: Array<out String>?): Cursor {
+// This example implementation walks a
+// local file structure to find the most recently
+// modified files. Other implementations might
+// include making a network call to query a
+// server.
+
+// Create a cursor with the requested projection, or the default projection.
+val result = MatrixCursor(resolveDocumentProjection(projection))
+
+val parent: File = getFileForDocId(rootId)
+
+// Create a queue to store the most recent documents,
+// which orders by last modified.
+val lastModifiedFiles = PriorityQueue(
+5,
+Comparator<File> { i, j ->
+i.lastModified().compareTo(j.lastModified())
+}
+)
+
+// Iterate through all files and directories
+// in the file structure under the root. If
+// the file is more recent than the least
+// recently modified, add it to the queue,
+// limiting the number of results.
+val pending: MutableList<File> = mutableListOf()
+
+// Start by adding the parent to the list of files to be processed.
+pending.add(parent)
+
+// Do while we still have unexamined files.
+while (pending.isNotEmpty()) {
+// Take a file from the list of unprocessed files.
+val file: File = pending.removeAt(0)
+if (file.isDirectory) {
+// If it's a directory, add all its children to the unprocessed list.
+pending += file.listFiles()
+} else {
+// If it's a file, add it to the ordered queue.
+lastModifiedFiles.add(file)
+}
+}
+
+// Add the most recent files to the cursor,
+// not exceeding the max number of results.
+for (i in 0 until Math.min(MAX_LAST_MODIFIED + 1, lastModifiedFiles.size)) {
+val file: File = lastModifiedFiles.remove()
+includeFile(result, null, file)
+}
+return result
+}
+CreateDocumentProvider.kt
+
+You can get the complete code for the snippet above by downloading the
+StorageProvider
+code sample.
+
+Support document creation
+
+You can allow client apps to create files within your document provider.
+If a client app sends an ACTION_CREATE_DOCUMENT
+intent, your document provider can allow that client app to create
+new documents within the document provider.
+
+To support document creation, your root needs to have the
+FLAG_SUPPORTS_CREATE flag.
+Directories that allow new files to be created within them need to have the
+FLAG_DIR_SUPPORTS_CREATE
+flag.
+
+Your document provider also needs to implement the
+createDocument() method. When a user selects a directory within your
+document provider to save a new file, the document provider receives a call to
+createDocument(). Inside the implementation of the
+createDocument() method, you return a new
+COLUMN_DOCUMENT_ID for the
+file. The client app can then use that ID to get a handle for the file
+and, ultimately, call
+openDocument() to write to the new file.
+
+The following code snippet demonstrates how to create a new file within
+a document provider.
+
+override fun createDocument(documentId: String?, mimeType: String?, displayName: String?): String {
+val parent: File = getFileForDocId(documentId)
+val file: File = try {
+File(parent.path, displayName).apply {
+createNewFile()
+setWritable(true)
+setReadable(true)
+}
+} catch (e: IOException) {
+throw FileNotFoundException(
+"Failed to create document with name $displayName and documentId $documentId"
+)
+}
+
+return getDocIdForFile(file)
+}
+CreateDocumentProvider.kt
+
+You can get the complete code for the snippet above by downloading the
+StorageProvider
+code sample.
+
+Support document management features
+
+In addition to opening, creating, and viewing files, your document provider
+can also allow client apps the ability to rename, copy, move, and delete
+files. To add document management functionality to
+your document provider, add a flag to the document's
+COLUMN_FLAGS column
+to indicate the supported functionality. You also need to implement
+the corresponding method of the DocumentsProvider
+class.
+
+The following table provides the
+COLUMN_FLAGS flag
+and DocumentsProvider method that a documents
+provider needs to implement to expose specific features.
+
+Feature
+
+Flag
+
+Method
+
+Delete a file
+
+FLAG_SUPPORTS_DELETE
+
+deleteDocument()
+
+Rename a file
+
+FLAG_SUPPORTS_RENAME
+
+renameDocument()
+
+Copy a file to a new parent directory within the document provider
+
+FLAG_SUPPORTS_COPY
+
+copyDocument()
+
+Move a file from one directory to another within the document provider
+
+FLAG_SUPPORTS_MOVE
+
+moveDocument()
+
+Remove a file from its parent directory
+
+FLAG_SUPPORTS_REMOVE
+
+removeDocument()
+
+Support virtual files and alternate file formats
+
+Virtual files,
+a feature introduced in Android 7.0 (API level 24), allows document providers
+to provide viewing access to files that do not have a
+direct bytecode representation. To enable other apps to view virtual files,
+your document provider needs to produce an alternative openable file
+representation for the virtual files.
+
+For example, imagine a document provider contains a file
+format that other apps cannot directly open, essentially a virtual file.
+When a client app sends an ACTION_VIEW intent
+without the CATEGORY_OPENABLE category,
+then users can select these virtual files within the document provider
+for viewing. The document provider then returns the virtual file
+in a different, but openable, file format like an image.
+The client app can then open the virtual file for the user to view.
+
+To declare that a document in the provider is virtual, you need to add the
+FLAG_VIRTUAL_DOCUMENT
+flag to the file returned by the
+queryDocument()
+method. This flag alerts client apps that the file does not have a direct
+bytecode representation and cannot be directly opened.
+
+If you declare that a file in your document provider is virtual,
+it is strongly recommended that you make it available in another
+MIME type like an image or a PDF. The document provider
+declares the alternate MIME types that it
+supports for viewing a virtual file by overriding the
+getDocumentStreamTypes()
+method. When client apps call the
+getStreamTypes(android.net.Uri, java.lang.String)
+method, the system calls the
+getDocumentStreamTypes()
+method of the document provider. The
+getDocumentStreamTypes()
+method then returns an array of alternate MIME types that the
+document provider supports for the file.
+
+After the client determines
+that the document provider can produce the document in a viewable file
+format, the client app calls the
+openTypedAssetFileDescriptor()
+method, which internally calls the document provider's
+openTypedDocument()
+method. The document provider returns the file to the client app in
+the requested file format.
+
+The following code snippet demonstrates a simple implementation of the
+getDocumentStreamTypes()
+and
+openTypedDocument()
+methods.
+
+var SUPPORTED_MIME_TYPES: Array<String> = arrayOf("image/png", "image/jpg")
+override fun openTypedDocument(
+documentId: String?,
+mimeTypeFilter: String,
+opts: Bundle?,
+signal: CancellationSignal?
+): AssetFileDescriptor? {
+return try {
+// Determine which supported MIME type the client app requested.
+when (mimeTypeFilter) {
+"image/jpg" -> openJpgDocument(documentId)
+"image/png", "image/*", "*/*" -> openPngDocument(documentId)
+else -> throw IllegalArgumentException("Invalid mimeTypeFilter $mimeTypeFilter")
+}
+} catch (ex: Exception) {
+Log.e(TAG, ex.message.orEmpty())
+null
+}
+}
+
+override fun getDocumentStreamTypes(documentId: String, mimeTypeFilter: String): Array<String> {
+return when (mimeTypeFilter) {
+"*/*", "image/*" -> {
+// Return all supported MIME types if the client app
+// passes in '*/*' or 'image/*'.
+SUPPORTED_MIME_TYPES
+}
+else -> {
+// Filter the list of supported mime types to find a match.
+SUPPORTED_MIME_TYPES.filter { it == mimeTypeFilter }.toTypedArray()
+}
+}
+}
+CreateDocumentProvider.kt
+
+Security
+
+Suppose your document provider is a password-protected cloud storage service
+and you want to make sure that users are logged in before you start sharing their files.
+What should your app do if the user is not logged in? The solution is to return
+zero roots in your implementation of queryRoots(). That is, an empty root cursor:
+
+override fun queryRoots(projection: Array<out String>): Cursor {
+// ...
+// If user is not logged in, return an empty root cursor. This removes our
+// provider from the list entirely.
+if (!isUserLoggedIn()) {
+return result
+}
+CreateDocumentProvider.kt
+
+The other step is to call getContentResolver().notifyChange().
+Remember the DocumentsContract? We’re using it to make
+this URI. The following snippet tells the system to query the roots of your
+document provider whenever the user's login status changes. If the user is not
+logged in, a call to queryRoots() returns an
+empty cursor, as shown above. This ensures that a provider's documents are only
+available if the user is logged into the provider.
+
+private fun onLoginButtonClick() {
+loginOrLogout()
+getContentResolver().notifyChange(
+DocumentsContract.buildRootsUri(AUTHORITY),
+null
+)
+}
+CreateDocumentProvider.kt
+
+For sample code related to this page, refer to:
+
+StorageProvider
+
+StorageClient
+
+For videos related to this page, refer to:
+
+DevBytes: Android 4.4 Storage Access Framework: Provider
+
+Storage Access Framework: Building a DocumentsProvider
+
+Virtual Files in the Storage Access Framework
+
+For additional related information, refer to:
+
+Building a DocumentsProvider
+
+Open Files using Storage Access Framework
+
+Content Provider Basics
+
+Previous
+
+arrow_back
+
+Open files using storage access framework
+
+Next
+
+Create a cloud media provider
+
+arrow_forward
+
+Content and code samples on this page are subject to the licenses described in the Content License. Java and OpenJDK are trademarks or registered trademarks of Oracle and/or its affiliates.
+
+Last updated 2026-12-14 UTC.
+
+X
+
+Follow @AndroidDev on X
+
+YouTube
+
+Check out Android Developers on YouTube
+
+LinkedIn
+
+Connect with the Android Developers community on LinkedIn
+
+More Android
+
+Android
+
+Android for Enterprise
+
+Security
+
+Source
+
+News
+
+Blog
+
+Podcasts
+
+Discover
+
+Gaming
+
+Machine Learning
+
+Health & Fitness
+
+Camera & Media
+
+Privacy
+
+5G
+
+Android Devices
+
+Large screens
+
+Wear OS
+
+ChromeOS devices
+
+Android for cars
+
+Android TV
+
+Releases
+
+Android 17
+
+Android 16
+
+Android 15
+
+Android 14
+
+Android 13
+
+Android 12
+
+Android 11
+
+Documentation and Downloads
+
+Android Studio guide
+
+Developers guides
+
+API reference
+
+Download Studio
+
+Android NDK
+
+Support
+
+Report platform bug
+
+Report documentation bug
+
+Google Play support
+
+Join research studies
+
+Android
+
+Chrome
+
+Firebase
+
+Google Cloud Platform
+
+All products
+
+Privacy
+
+License
+
+Brand guidelines
+
+Manage cookies
+
+Get news and tips by email
+
+Subscribe
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

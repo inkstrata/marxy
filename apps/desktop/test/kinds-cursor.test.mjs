@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { rowOf, skip, withFrame } from './support/frame.mjs';
+import { cardText, rowOf, skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -264,6 +264,14 @@ test(`r reads the file another way: the reading found, the others, Bytes last; B
     await page.waitForSelector('.marxy-hexrow .marxy-hex-b i');
     assert.equal(await page.getAttribute('[data-marxy-viewer]', 'data-marxy-viewer'), 'card');
     assert.match(await page.textContent('.marxy-fcard-kicker'), /Bytes, your choice/);
+    // A file the app reads, shown as its bytes by choice: the card names its kind and says none of the unknown-file words.
+    const card = await page.innerText('.marxy-fcard');
+    assert.match(card, /You chose its bytes; it reads as JSON\. r reads it another way\./);
+    assert.doesNotMatch(card, /no reading|knows|not text/i);
+    const reading = await cardText(page, 'reading');
+    assert.match(reading, /Shown as its bytes, your choice/);
+    assert.match(reading, /your choice: it reads as JSON/);
+    assert.doesNotMatch(reading, /no reading|no format/i);
     await blur(page);
     await keys(page, 'r');
     await page.waitForSelector('[role="menu"]');

@@ -1,0 +1,101 @@
+{
+ "chapter": "03-android-files.md",
+ "pass": 1,
+ "stamped": "2026-12-18",
+ "findings": {
+  "ANF-01": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "5ba87968b3b9"
+  },
+  "ANF-02": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "e42262562a22"
+  },
+  "ANF-03": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "f389dc12d6d0"
+  },
+  "ANF-04": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "bfada7b49a53"
+  },
+  "ANF-05": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "e53a1644838b"
+  },
+  "ANF-06": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "0e0389e07345"
+  },
+  "ANF-07": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "9da0937cba1a"
+  },
+  "ANF-08": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "e02b62aa2a24"
+  },
+  "ANF-09": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "748b95408335"
+  },
+  "ANF-10": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "fa3e62644c2d"
+  },
+  "ANF-11": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "c38583f0e246"
+  },
+  "ANF-12": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "ea2e9b22dd01"
+  },
+  "ANF-13": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "daf4486abdde"
+  },
+  "ANF-14": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "10385c567fbd"
+  },
+  "ANF-15": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "aeb71ccf3536"
+  }
+ }
+}
