@@ -1,7 +1,7 @@
 {
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
   "location": "http://tauri.localhost/",
-  "started": 1797569361357,
+  "started": 1797569807658,
   "done": true,
   "control": "PROBE-control",
   "cases": [
@@ -15,10 +15,30 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
+      "drawnText": "",
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 11843,
+      "tookMs": 1506,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "today-viewer",
+      "why": "today's HTML viewer: a srcdoc frame, same origin, no scripts; does it draw?",
+      "sandbox": "allow-same-origin",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": "drawn by today's viewer",
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1766,
       "reportedAfterMs": null,
       "hitsAllowed": [],
       "hitsOther": []
@@ -93,8 +113,8 @@
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 6925,
-      "reportedAfterMs": 5415,
+      "tookMs": 7154,
+      "reportedAfterMs": 5390,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -168,8 +188,8 @@
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 7004,
-      "reportedAfterMs": 5344,
+      "tookMs": 6920,
+      "reportedAfterMs": 5335,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -244,7 +264,7 @@
       "frameWindow": true,
       "violations": [],
       "tookMs": 6903,
-      "reportedAfterMs": 5350,
+      "reportedAfterMs": 5344,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -318,8 +338,8 @@
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 6926,
-      "reportedAfterMs": 5360,
+      "tookMs": 6913,
+      "reportedAfterMs": 5345,
       "hitsAllowed": [
         {
           "path": "/hit/online/fetch",
@@ -409,8 +429,8 @@
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 2024,
-      "reportedAfterMs": 347,
+      "tookMs": 2025,
+      "reportedAfterMs": 346,
       "hitsAllowed": [
         {
           "path": "/hit/open/fetch",
@@ -521,8 +541,8 @@
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 2023,
-      "reportedAfterMs": 347,
+      "tookMs": 2035,
+      "reportedAfterMs": 350,
       "hitsAllowed": [
         {
           "path": "/hit/nopolicy/fetch",
@@ -562,6 +582,86 @@
           "origin": "null"
         }
       ]
+    },
+    {
+      "name": "control-srcdoc",
+      "why": "control: today's frame with scripts allowed",
+      "sandbox": "allow-scripts",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 11763,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "staged",
+      "why": "unsaved bytes served",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "staged",
+        "results": {
+          "text": "unsaved text, never on disk"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1757,
+      "reportedAfterMs": 42,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "shim",
+      "why": "Keep state: localStorage replaced before the page",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "shim",
+        "results": {
+          "shim": {
+            "native": "threw SecurityError",
+            "replaced": "yes"
+          },
+          "seeded": "kept",
+          "back": "42",
+          "length": 2
+        }
+      },
+      "storageMessages": [
+        {
+          "kind": "storage",
+          "op": "set",
+          "key": "answer",
+          "value": "42",
+          "origin": "null"
+        }
+      ],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1759,
+      "reportedAfterMs": 12,
+      "hitsAllowed": [],
+      "hitsOther": []
     },
     {
       "name": "control-sameorigin",
@@ -630,11 +730,12 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
+      "drawnText": null,
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 2031,
-      "reportedAfterMs": 455,
+      "tookMs": 2016,
+      "reportedAfterMs": 438,
       "hitsAllowed": [
         {
           "path": "/hit/control-sameorigin/fetch",
@@ -652,12 +753,12 @@
           "origin": ""
         },
         {
-          "path": "/hit/control-sameorigin/ws",
+          "path": "/hit/control-sameorigin/beacon",
           "cookie": "",
           "origin": "http://marxy-run.localhost"
         },
         {
-          "path": "/hit/control-sameorigin/beacon",
+          "path": "/hit/control-sameorigin/ws",
           "cookie": "",
           "origin": "http://marxy-run.localhost"
         },
@@ -742,11 +843,12 @@
       "windows": 1,
       "appUrlChanged": false,
       "frameLoads": 1,
+      "drawnText": null,
       "attached": true,
       "frameWindow": true,
       "violations": [],
-      "tookMs": 2014,
-      "reportedAfterMs": 349,
+      "tookMs": 2030,
+      "reportedAfterMs": 340,
       "hitsAllowed": [
         {
           "path": "/hit/control-nosandbox/fetch",
@@ -786,86 +888,6 @@
           "origin": "http://marxy-run.localhost"
         }
       ]
-    },
-    {
-      "name": "control-srcdoc",
-      "why": "control: today's frame with scripts allowed",
-      "sandbox": "allow-scripts",
-      "message": "no message",
-      "storageMessages": [],
-      "titleAfter": "PROBE-baseline",
-      "windows": 1,
-      "appUrlChanged": false,
-      "frameLoads": 1,
-      "attached": true,
-      "frameWindow": true,
-      "violations": [],
-      "tookMs": 11728,
-      "reportedAfterMs": null,
-      "hitsAllowed": [],
-      "hitsOther": []
-    },
-    {
-      "name": "staged",
-      "why": "unsaved bytes served",
-      "sandbox": "allow-scripts",
-      "message": {
-        "origin": "null",
-        "from": "staged",
-        "results": {
-          "text": "unsaved text, never on disk"
-        }
-      },
-      "storageMessages": [],
-      "titleAfter": "PROBE-baseline",
-      "windows": 1,
-      "appUrlChanged": false,
-      "frameLoads": 1,
-      "attached": true,
-      "frameWindow": true,
-      "violations": [],
-      "tookMs": 1768,
-      "reportedAfterMs": 46,
-      "hitsAllowed": [],
-      "hitsOther": []
-    },
-    {
-      "name": "shim",
-      "why": "Keep state: localStorage replaced before the page",
-      "sandbox": "allow-scripts",
-      "message": {
-        "origin": "null",
-        "from": "shim",
-        "results": {
-          "shim": {
-            "native": "threw SecurityError",
-            "replaced": "yes"
-          },
-          "seeded": "kept",
-          "back": "42",
-          "length": 2
-        }
-      },
-      "storageMessages": [
-        {
-          "kind": "storage",
-          "op": "set",
-          "key": "answer",
-          "value": "42",
-          "origin": "null"
-        }
-      ],
-      "titleAfter": "PROBE-baseline",
-      "windows": 1,
-      "appUrlChanged": false,
-      "frameLoads": 1,
-      "attached": true,
-      "frameWindow": true,
-      "violations": [],
-      "tookMs": 1776,
-      "reportedAfterMs": 17,
-      "hitsAllowed": [],
-      "hitsOther": []
     }
   ],
   "page": {
@@ -876,9 +898,11 @@
     "visibilityAtEnd": "visible",
     "animationFrameAtEnd": true
   },
+  "current": null,
   "fonts": [
     "Atkinson Hyperlegible Next 200 800 normal: loaded",
     "JetBrains Mono 100 800 normal: loaded"
   ],
-  "bodyFont": "\"Times New Roman\""
+  "bodyFont": "\"Times New Roman\"",
+  "guard": "the app's own"
 }
