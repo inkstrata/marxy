@@ -378,9 +378,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** The glance goes to the file under the cursor; asked while it is up, the Side's page is replaced (the newest wins). */
   async function glanceOn(row: Row): Promise<void> {
     const e = row.entry;
-    if (!e || kit.glance.about(row.path) !== null) return;
+    if (!e || kit.glance.about(row.path) !== null) {
+      glanceOpening = false;
+      return;
+    }
     const first = !kit.glance.isOpen();
-    if (first) glanceOpening = true;
     const shown = await kit.glance.show(row.path, { line: glanceLine(row), onlineOnly: e.onlineOnly === true, size: e.size });
     glanceOpening = false;
     if (destroyed) return;
@@ -405,6 +407,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       return;
     }
     glanceWanted = true;
+    glanceOpening = true;
     drawFacts();
     void glanceOn(row);
   }
