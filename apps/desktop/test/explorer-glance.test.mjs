@@ -224,7 +224,53 @@ test('Space on a folder says so and opens nothing', async () => {
     await atGlance(p);
     await on(p, 'sub');
     await p.keyboard.press('Space');
-    await p.waitForTimeout(300);
+    await p.waitForFunction(() => document.body.innerText.includes('Space glances at a file; this is not one'));
     assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes.length), 1);
+  });
+});
+
+test('a Side with unsaved edits is never glanced over: no prompt, no save, the same tab with its edits', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await p.evaluate((f) => window.__marxyHandle.open(f, { target: 'other', focus: 'stay' }), SIDE);
+    await p.waitForFunction((f) => window.__marxyHandle.panes().panes[1]?.path() === f, SIDE);
+    await p.evaluate(async () => {
+      const h = window.__marxyHandle;
+      h.panes().focus(h.panes().panes[1]);
+      const snap = h.document().snapshot();
+      await h.dispatch({ type: 'apply', range: { file: snap.path, start: 0, end: 0 }, replacement: 'EDIT ', label: 'edit', baseVersion: snap.version });
+      h.panes().focus(h.panes().panes[0]);
+    });
+    await p.focus(`${col(DIR)} .marxy-ex-body`);
+    const writes = () => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method)).length);
+    const before = await writes();
+    await on(p, 'a.md');
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => document.body.innerText.includes('unsaved changes'));
+    assert.equal(await p.locator('[data-marxy-app-page="glance"]').count(), 0, 'no glance');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].path()), SIDE);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].content.hasUnsavedChanges()), true, 'the edits are still there');
+    assert.equal(await writes(), before, 'nothing was saved');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].content.hasUnsavedChanges()), true);
+  });
+});
+
+test('a 2 MB glance is drawn in a bounded time', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'd-big.txt');
+    await p.keyboard.press('Space');
+    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
+    const ms = await p.evaluate(() => {
+      const pre = document.querySelector('.marxy-gl-text');
+      const text = pre.textContent;
+      const t0 = performance.now();
+      pre.textContent = text;
+      pre.getBoundingClientRect();
+      return performance.now() - t0;
+    });
+    console.log(`glance draw of 2 MB: ${ms.toFixed(1)} ms`);
+    assert.ok(ms < 1000, `${ms} ms`);
   });
 });

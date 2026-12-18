@@ -78,6 +78,12 @@ export function glanceOf(handle: AppHandle): KitGlance {
       if (!u) {
         const home = panes.focused;
         const side = panes.panes.find((p) => p !== home);
+        // The glance borrows the Side and gives it back as found: it never goes over a document with unsaved edits (the open would
+        // ask to save or discard them), nor over a pane that holds no file (there is nothing to give back).
+        if (side && (side.path() === null || side.content.hasUnsavedChanges())) {
+          notify({ kind: 'info', fades: true, text: side.path() === null ? 'The other pane holds no file to give back · open one there first' : 'The other pane has unsaved changes · save or discard them, then glance' });
+          return false;
+        }
         u = { home, earlier: side?.path() ?? null };
       }
       const slot = u.home.slot === 0 ? 1 : 0;

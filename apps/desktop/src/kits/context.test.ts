@@ -218,8 +218,8 @@ test('a page of the app’s own reaches the app only through what it is given', 
 
 test('a kit’s modules and a kit’s panels reach the app only through what they are given', () => {
   const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
-  // The context itself, and the parts of it that are built from the handle (`context-*.ts`), are where the handle becomes the context.
-  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'context.ts' && !f.startsWith('context-'));
+  // The context itself, and `context-glance.ts`, built from the handle for the glance, are where the handle becomes the context.
+  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'context.ts' && f !== 'context-glance.ts');
   const panels = readdirSync(new URL('../left/panels/', import.meta.url))
     .filter((f) => f.endsWith('.ts'))
     .filter((f) => /^\s*kit: true,/m.test(read(`../left/panels/${f}`)));
