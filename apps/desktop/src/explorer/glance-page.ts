@@ -131,7 +131,8 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
     };
     next();
     body.addEventListener('scroll', () => {
-      while (at < text.length && body.scrollTop + body.clientHeight >= body.scrollHeight - NEAR_END) next();
+      // One chunk a scroll event: a chunk is many screens, and the next event comes with the next movement.
+      if (at < text.length && body.scrollTop + body.clientHeight >= body.scrollHeight - NEAR_END) next();
     }, { signal: read.signal });
   };
 
