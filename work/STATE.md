@@ -1,6 +1,6 @@
 # Marxy: where `main` stands
 
-As of 2026-12-10 (`main` at `6fa943bb`), after the second week of the standing automation. Rewritten by each landing run;
+As of 2026-12-17 (`main` at `d77feabe`), after the third week of the standing automation. Rewritten by each landing run;
 history is in `ledger.md` and the run folders. Paths are relative to `work/` unless they start with a
 top-level folder of the repository.
 
@@ -8,29 +8,30 @@ top-level folder of the repository.
 
 `main` holds the reader architecture imported on 2026-11-26 (Windows `master` `663a7f7f`, wave 4; the earlier
 architecture is archived at the tag `archive/pre-reader-2026-11-26`), the big-files work of 2026-11-27 and 28, and
-two weeks of the standing automation (`scripts/auto/README.md`). The second week landed its whole queue, twelve
-pieces, and about fifteen more: one parse per version of the bytes (#879) with the worker started in the browser
-build (#872), a newer open replacing an older one (#884), one history for Back and Forward (#864, #893), an edit that
-decodes only around itself (#897), and the first kits: one table for the rail and its places (#874, #875, #877,
-#886), pages of the app's own at `marxy:` addresses (#896), a kit's context (#899) and Notes (#901, #904).
+three weeks of the standing automation (`scripts/auto/README.md`). The third week, on the owner's boost, merged 93
+pull requests: 27 of its 39 queue pieces stand. The explorer reads the whole disk in columns (#911, #990, #998,
+#999, #1005, #1019, #1023, #1027) in place of the folder page; History shows a file's git commits read-only in
+Versions (#1022); the column sits Offset with a Column setting (#1009 to #1012); and hunts 08 and 09 (#914, #923)
+were mostly fixed, data loss and exact bytes first (notes, opens over typing, unsaved changes, undo, part moves,
+encodings, Export, copy).
 
-The merge tick runs every half hour again since 9 December (#866 and a re-run of `osiris.ps1`), so approved work
-merges between agent runs. The Windows nightly runs every night but is red for three test faults (`todo.md`, B159).
-On macOS 14 browser test files still fail (M4). Linux installs for one user (#880) but nobody has run it on a
-desktop (M3). Round 16 and wave 5 never landed; their rows are being rebuilt (M1).
+`main` is red at `d77feabe`: #1001's wrapper took the theme's article rules off raw HTML lists, and the revert
+(#1031) waits for the owner. No Windows nightly has run since 10 December: presence reads input at 05:15 every
+morning (`todo.md`, B173). On macOS 14 browser test files still fail (M4). Linux installs for one user (#880) but
+nobody has run it on a desktop (M3). Round 16 and wave 5 never landed; their rows are being rebuilt (M1).
 
-Next is the explorer: the whole disk in columns, designed and ruled on 8 to 10 December
-(`reports/2026-12-10-explorer-plan/`, rows F34 to F46), then git history in Versions (F32).
+Next (`weeks/2026-12-18.md`): files that explain themselves briefly (R28, B171, F61), the explorer complete for
+reading (F36, F40, F41, F42, F62) and a ruled design for writing to files, delete included (R29).
 
 ## The automation
 
-Nights (00:20), days (08:45), the Friday final sweep (14:05), the boost's evenings (14:05 and 19:05, not Friday, until the 18 December reset)
+Nights (00:20), days (08:45), the Friday final sweep (14:05)
 and this weekly plan (Friday 08:15) are Claude desktop app tasks on Osiris; the merge tick (every 30
 minutes) and the nightly verify are Task Scheduler jobs started through `scripts/auto/run.cmd`
 (`scripts/auto/osiris.ps1`). The week's plan is `weeks/<Friday>.md`; summaries are on the `auto-state` branch; the
 pinned "Marxy dashboard" issue shows where things stand. The owner can tell a session to merge (the override, #887).
-The nightly browser run now sorts its reds into load and real (#898). In its second week the runs and two runs the
-owner started built and landed the whole queue (`weeks/2026-12-04.md`, Outcome).
+The nightly browser run now sorts its reds into load and real (#898). The desktop app tasks run only while the app
+is open: none ran from 15 December 14:18 to 17 December 16:12 (`weeks/2026-12-11.md`, Outcome).
 
 ## What the app does
 
@@ -66,9 +67,9 @@ Symlink cases skip on Windows without Developer Mode. On macOS they run.
 ## Verification
 
 **Newest nightly, Windows, `7aa74d49`** (2026-12-10, Osiris): 17 of 20 steps pass; `unit-core`, `unit-scripts` and
-`check:tauri` (119 pass, 1 fail) fail on test faults, not app faults (`todo.md`, B159). The installer built,
-installed and passed its smoke launch. macOS (Eris) reported the same day: install and pull ok, smoke skipped,
-no verify.
+`check:tauri` (119 pass, 1 fail) failed on test faults, fixed since by #947 (B159). The installer built, installed
+and passed its smoke launch. Every nightly since stopped on presence (B173). macOS (Eris) reports each day but slept
+through its install check (17 December, `7bb940be`).
 
 **Windows, `663a7f7f`** (`runs/2026-11-26-wave-04/logs/wave4-full-verify-2.log`), 18/18 steps: core 4241,
 theme 305, typeset 90, scripts 289, desktop 1268, desktop-browser 44, browser 2536 with no failures (4
@@ -131,17 +132,20 @@ installed-size budgets are in `fixtures/perf-budgets.json` (25 MB Linux, 30 MB m
 
 ## Open work
 
-All of it is in `todo.md`; the week's order is in `weeks/2026-12-11.md`.
+All of it is in `todo.md`; the week's order is in `weeks/2026-12-18.md`.
 
-- **Open pull request:** #892 (a now run always starts), waiting for the owner, its checks red.
+- **Open pull requests:** #1031 (the revert that greens `main`, waits for the owner), #1030 (the owner's reports of
+  17 December as rows), #1026 (F57), #1024 (B163), drafts #1006 (B161) and #949 (B58).
 - **Carry over:** M1 (the lost branches' rows, rebuilt on `main`), M3 (Linux on a desktop), M4 (14 browser files
   on macOS), M5 (hosted Windows browser files).
-- **The cycle:** B84 (after #892), B159 (the Windows nightly's three reds), A1, A2.
-- **Next:** the explorer, F34 to F46 in the plan's order; F32 (git history); E22's readers.
+- **The cycle:** B173 (presence and the nightly), A1, A2.
+- **Next:** the explorer's rest (F35, F36, F40 to F43, F52), History's review rows (B166 to B169), the rests of B89,
+  B112 and B117, the Look kit (F49 to F51), E22's readers; with #1030, R28, B171, F58 to F62, B172 and R29.
 - **Big files:** B58, L33, L22, L23, L10, L28 and the rest in build order.
 - **To try in a real window:** W5 to W12 and B11.
-- **Waiting on the owner:** R14 (the release), B13, R20, R22 (Backup), R25 (Atlas).
-- **Later:** the S3 rows from the hunts (hunt 07's B65 to B72 among them), F5, F6, F26, F27, F38, S9, S10, S17, P4 to P7.
+- **Waiting on the owner:** R14 (the release), B13, R20, R22 (Backup), R25 (Atlas), R27 (the Git kit).
+- **Later:** the S3 rows from hunts 07 to 09 (B130 the cause row with the most findings), F5, F6, F26, F27, F38, S9,
+  S10, S17, P4 to P7.
 
 Lost with the Windows checkout (M1), and what survives of each:
 
@@ -154,10 +158,10 @@ Lost with the Windows checkout (M1), and what survives of each:
 
 ## Risks and loose ends
 
-- **Red every night.** The Windows nightly fails three tests that are faults of the tests (B159), and
-  `browser-nightly` has nine real reds on a hosted runner (B81 to B83), so a new regression can still hide.
-- **Owner merges gate the explorer.** Its first two pieces touch `src-tauri/capabilities/`, a CODEOWNERS path;
-  every later piece waits on them.
+- **No Windows nightly for a week.** Presence stops it every morning (B173), and `browser-nightly` was red on 16
+  and 17 December, so a regression that PR CI does not run (the theme's browser tests, as #1001 showed) can hide.
+- **Pull-request CI runs only the smoke list of browser files.** New browser files and the theme's browser tests
+  run only when a builder dispatches `browser-windows`.
 
 - **Only Windows has had a person at the window.** On macOS the checks pass, but nobody has used the app
   there. On Linux the unit tests and the smoke launch pass on a CI runner, but no person has run the app, so
