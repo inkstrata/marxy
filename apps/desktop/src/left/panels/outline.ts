@@ -821,24 +821,32 @@ const panel: PanelDef<OutlineState> = {
     if (typeof a.unit === 'string') ctx.cursorTo(`u:${a.unit}`);
   },
   subject: subjectOf,
-  buttons(ctx) {
+  menu(ctx) {
     const pane = ctx.pane();
-    if (!pane?.content.store()?.parsed() || pane.content.viewer()?.owns(pane.view.mode)) return [];
-    return [{ label: '⋯', icon: 'more', title: 'Open or fold every row', run: (e) => {
-      const path = pane.path()!;
-      const { rows } = mdRows(ctx, pane);
-      openMenu(anchorBelow(e.currentTarget as Element), 'The outline', [
+    if (!pane?.content.store()?.parsed() || pane.content.viewer()?.owns(pane.view.mode)) return null;
+    const path = pane.path()!;
+    return {
+      label: 'The outline',
+      items: [
         { title: 'Open every row', run: () => {
           for (const x of [...ctx.st.shut]) if (x.startsWith(`${path}#`)) ctx.st.shut.delete(x);
           ctx.redraw();
         } },
         { title: 'Fold every row to its top level', run: () => {
+          const { rows } = mdRows(ctx, pane);
           const min = minOf(rows.map((r) => r.level));
           for (const r of rows) if (r.level === min && r.kids) ctx.st.shut.add(`${path}#${r.key}`);
           ctx.redraw();
         } },
         { title: 'Fold the page to its second-level headings', chord: ctx.handle.keymap().shown('depths.fold-all'), run: () => void foldPage(ctx, pane, '2') },
-      ]);
+      ],
+    };
+  },
+  buttons(ctx) {
+    if (!panel.menu?.(ctx)) return [];
+    return [{ label: '⋯', icon: 'more', title: 'Open or fold every row', run: (e) => {
+      const m = panel.menu?.(ctx);
+      if (m) openMenu(anchorBelow(e.currentTarget as Element), m.label, m.items);
     } }];
   },
   render(ctx, body, top) {

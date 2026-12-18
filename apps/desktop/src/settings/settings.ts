@@ -18,7 +18,11 @@ import { LEAVES_THIS_MAC, NOTHING_ELSE, bytesText, pathOf, storedOnThisMac, type
 import { partChoiceCount } from '../render/parts.ts';
 import { forgetPartReadings } from '../render/readings-file.ts';
 import { button as marxyButton } from '../frame/dom.ts';
-import { runCommand } from '../frame/branches/run.ts';
+import { commandById, runCommand } from '../frame/branches/run.ts';
+import { editConfig } from '../commands/config.ts';
+import { writeCopy } from '../commands/copy-write.ts';
+import { buildAppContext } from '../selection/bind.ts';
+import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import { movedCount } from '../kits/arrange.ts';
 import { kitOn } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
@@ -731,9 +735,28 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   async function openConfigInSource(): Promise<void> {
     if (configPath === '' || !exists) return;
-    await handle.open(configPath);
-    if (document.body.dataset.marxyMode !== 'source') await handle.toggleMode();
+    await editConfig(handle);
   }
+
+  /**
+   * A setting's row, right-clicked: back to Marxy's value (what its dot does, when it has one), its name in config.toml
+   * copied, and config.toml in Source. A right-click in its control is the field's own.
+   */
+  function rowMenu(target: Element): { readonly label: string; readonly rows: readonly VerbMenuRow[] } | undefined {
+    const r = target.closest<HTMLElement>('[data-marxy-setting]');
+    if (!r || !host.contains(r)) return undefined;
+    const key = r.dataset.marxySetting ?? '';
+    const name = r.querySelector('.marxy-setting-label')?.textContent ?? key;
+    const dot = r.querySelector<HTMLButtonElement>('.marxy-setting-dot');
+    const edit = commandById(handle, 'config.edit');
+    const rows: VerbMenuRow[] = [
+      ...(dot ? [{ command: null, title: 'Back to Marxy’s value', key: 'settings.reset', group: 'do' as const, run: () => dot.click() }] : []),
+      { command: null, title: 'Copy its name in config.toml', key: 'settings.copy-key', group: 'copy', run: () => void writeCopy(buildAppContext(handle), { text: key }, `Copied ${key}`) },
+      ...(edit ? [{ command: edit, title: 'Edit config.toml', group: 'find' as const }] : []),
+    ];
+    return { label: name, rows };
+  }
+  const offMenu = handle.contextMenus().provideMenu(host, ({ target }) => rowMenu(target));
 
   // ---- the build --------------------------------------------------------------------------------------------------------
 
@@ -815,6 +838,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   void start();
   return () => {
     gone = true;
+    offMenu();
     for (const off of teardown) off();
     teardown = [];
     root?.remove();

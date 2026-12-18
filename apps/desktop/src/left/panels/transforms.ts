@@ -342,6 +342,16 @@ const panel: PanelDef<TransformsState> = {
     const n = store ? (stagedIn.get(store)?.live.size ?? 0) : 0;
     return n > 0 ? { text: String(n), tone: 'accent', say: `${n} ${n === 1 ? 'change' : 'changes'} staged` } : null;
   },
+  menu: (ctx) =>
+    ctx.doc()
+      ? {
+          label: 'Transforms',
+          items: [
+            { title: 'Undo the last change to this file', chord: 'u', run: () => undo(ctx) },
+            { title: 'Read what you have changed', chord: ctx.handle.keymap().shown('changes.read'), run: () => void runCommand(ctx.handle, 'changes.read') },
+          ],
+        }
+      : null,
   buttons: (ctx) =>
     ctx.doc()
       ? [
@@ -349,11 +359,10 @@ const panel: PanelDef<TransformsState> = {
             label: '⋯',
             icon: 'more',
             title: 'Undo, and the patch of what you have changed',
-            run: (e) =>
-              openMenu(anchorBelow(e.currentTarget as Element), 'Transforms', [
-                { title: 'Undo the last change to this file', chord: 'u', run: () => undo(ctx) },
-                { title: 'Read what you have changed', chord: ctx.handle.keymap().shown('changes.read'), run: () => void runCommand(ctx.handle, 'changes.read') },
-              ]),
+            run: (e) => {
+              const m = panel.menu?.(ctx);
+              if (m) openMenu(anchorBelow(e.currentTarget as Element), m.label, m.items);
+            },
           },
         ]
       : [],
