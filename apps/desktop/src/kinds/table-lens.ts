@@ -18,6 +18,7 @@
 import { createScan, delimiterFor, recordCount, type TableScan } from '@marxy/core/src/data/delimited.ts';
 import type { ColumnStats, ColumnType } from '@marxy/core/src/data/table-view.ts';
 import type { DocumentStore } from '../document/store.ts';
+import type { ContextMenus } from '../menu/context.ts';
 import type { AppPane } from '../pane/index.ts';
 import type { Pane } from '../pane/pane-set.ts';
 import { closeVerbMenu } from '../selection/verb-menu.ts';
@@ -78,7 +79,7 @@ export const tableReadable = (path: string | null | undefined): boolean => path 
  * the store first, as leaving Source does, so the grid reads what Source shows). Resolves the lens, or null when the pane
  * holds no CSV or TSV.
  */
-export async function openTableLens(pane: Pane<AppPane>): Promise<TableLens | null> {
+export async function openTableLens(pane: Pane<AppPane>, menus: ContextMenus | null): Promise<TableLens | null> {
   const existing = lensOf(pane);
   if (existing) return existing;
   const view = pane.view;
@@ -89,11 +90,11 @@ export async function openTableLens(pane: Pane<AppPane>): Promise<TableLens | nu
   if (view.sourceHasUnfoldedEdits()) await view.foldSource();
   const store = view.store();
   if (store === null || lensOf(pane)) return lensOf(pane);
-  return createLens(pane, store);
+  return createLens(pane, store, menus);
 }
 
 
-function createLens(pane: Pane<AppPane>, store: DocumentStore): TableLens {
+function createLens(pane: Pane<AppPane>, store: DocumentStore, menus: ContextMenus | null): TableLens {
   const mount = pane.parts.source;
   const file = store.snapshot().path;
   const csv = delimiterFor(file) === ',';
@@ -184,7 +185,7 @@ function createLens(pane: Pane<AppPane>, store: DocumentStore): TableLens {
   installInfo(m);
   installWork(m);
   const actions = installActions(m);
-  const resize = installEvents(m, actions);
+  const { resize, offMenu } = installEvents(m, actions, menus);
 
   // A mode switch hides the mount; another document empties it: either way the lens is gone.
   const watch = new MutationObserver(() => {
@@ -218,6 +219,7 @@ function createLens(pane: Pane<AppPane>, store: DocumentStore): TableLens {
     if (m.frame) cancelAnimationFrame(m.frame);
     watch.disconnect();
     resize.disconnect();
+    offMenu();
     unsubscribe();
     lenses.delete(mount);
     root.remove();

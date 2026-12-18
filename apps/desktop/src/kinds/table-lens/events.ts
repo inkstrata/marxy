@@ -1,10 +1,12 @@
-// The grid's listeners: keys, clicks, the menu, scroll and size. The observer is returned so the factory can disconnect it;
-// the element listeners go with their elements when the lens's root is removed.
+// The grid's listeners: keys, clicks, scroll and size, and its menu, given to the right-click's owner. The observer and the
+// call that takes the menu back are returned for the factory's teardown; the element listeners go with their elements when
+// the lens's root is removed.
+import type { ContextMenus } from '../../menu/context.ts';
 import { isMac } from '../../platform.ts';
 import type { Actions } from './actions.ts';
 import { scale, viewLength, type Core } from './model.ts';
 
-export function installEvents(m: Core, actions: Actions): ResizeObserver {
+export function installEvents(m: Core, actions: Actions, menus: ContextMenus | null): { readonly resize: ResizeObserver; readonly offMenu: () => void } {
   const { fn, root, scroller, tbody, table } = m;
   const mac = isMac();
   const isMod = (e: KeyboardEvent | MouseEvent): boolean => (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);
@@ -35,7 +37,7 @@ export function installEvents(m: Core, actions: Actions): ResizeObserver {
       if (event.shiftKey) actions.openCopyAs();
       else if (selected) void actions.copyValue();
       else handled = false;
-    } else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey) || (event.key === 'Enter' && selected)) {
+    } else if (event.key === 'Enter' && selected) {
       actions.openCellMenu();
     } else handled = false;
     if (!handled) return;
@@ -58,13 +60,15 @@ export function installEvents(m: Core, actions: Actions): ResizeObserver {
     fn.select(at.pos, at.col, false);
     table.focus({ preventScroll: true });
   });
-  tbody.addEventListener('contextmenu', (event) => {
-    const at = cellAt(event.target);
-    if (!at) return;
-    event.preventDefault();
+  // A right-click on a cell selects it and opens its menu there; anywhere else in the lens it is not the lens's. From the
+  // keyboard, the selected cell's menu, or nothing.
+  const offMenu = menus?.provideMenu(root, ({ target, point }) => {
+    if (point === null) return actions.cellMenu();
+    const at = tbody.contains(target) ? cellAt(target) : null;
+    if (!at) return undefined;
     fn.select(at.pos, at.col, false);
-    actions.openCellMenu({ x: event.clientX, y: event.clientY });
-  });
+    return actions.cellMenu(point);
+  }) ?? (() => {});
   scroller.addEventListener('scroll', fn.scheduleDraw, { passive: true });
   const resize = new ResizeObserver(() => {
     if (scroller.clientWidth !== m.fittedTo && m.columns > 0) fn.fitWidths();
@@ -80,5 +84,5 @@ export function installEvents(m: Core, actions: Actions): ResizeObserver {
     fn.scheduleDraw();
   });
   resize.observe(scroller);
-  return resize;
+  return { resize, offMenu };
 }

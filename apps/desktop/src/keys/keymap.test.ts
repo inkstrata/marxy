@@ -33,6 +33,8 @@ const registered = commands();
 const keymap = keymapOf(registered);
 /** The Line's own commands: their chords were the Line's table's, not a command's, before the keymap. */
 const LINE_IDS = ['line.go', 'line.commands', 'line.transforms'];
+/** The menu key and Shift+F10 were read by four listeners of their own; they are one command's now, and new to the table. */
+const MENU_IDS = ['menu.open'];
 
 /** A press of one step of a spec, as the window gives it. */
 function eventOf(step: string, mac: boolean): ChordEvent {
@@ -72,9 +74,9 @@ test('the rail is the table\'s own, as it was when the chords of today were writ
 });
 
 test('the golden table: every chord of today runs the command it ran, by the keymap and by the dispatchers', () => {
-  // Each command has the chords it had, in the same order, shown the same; only the Line's own commands are new.
+  // Each command has the chords it had, in the same order, shown the same; only the Line's own commands and the menu's are new.
   const keyed = registered.filter((c) => chordsOf(c).length > 0);
-  assert.deepEqual(keyed.map((c) => c.id).filter((id) => !LINE_IDS.includes(id)), today.commands.map((c) => c.id));
+  assert.deepEqual(keyed.map((c) => c.id).filter((id) => !LINE_IDS.includes(id) && !MENU_IDS.includes(id)), today.commands.map((c) => c.id));
   for (const c of today.commands) {
     assert.deepEqual(keymap.chords(c.id), c.chords, `${c.id}'s chords`);
     assert.equal(keymap.shown(c.id), c.shown ?? undefined, `${c.id}'s shown chord`);
@@ -138,6 +140,21 @@ test('the golden table: every chord of today runs the command it ran, by the key
   });
   // And the Line's commands carry those chords and no others.
   assert.deepEqual(LINE_IDS.flatMap((id) => keymap.chords(id)).map(sameChord).sort(), today.line.map((c) => sameChord(c.spec)).sort());
+
+  // The menu key and Shift+F10 ran no command before, and run the menu's now, wherever the focus is but a field; no chord of
+  // today is the menu's.
+  assert.deepEqual(keymap.chords('menu.open'), ['ContextMenu', 'Shift+F10']);
+  const ofToday = new Set(today.commands.flatMap((c) => c.chords).map(sameChord));
+  for (const spec of keymap.chords('menu.open')) {
+    assert.equal(ofToday.has(sameChord(spec)), false, `${spec} was no command's`);
+    assert.deepEqual(keymap.commandsOn(spec), ['menu.open'], `${spec} is the menu's alone`);
+    for (const mac of [true, false]) {
+      for (const [state, opts] of Object.entries(STATES)) {
+        const now = ladder((list) => commandForKey(eventOf(spec, mac), list, {} as never, { ...opts, mac }));
+        assert.deepEqual(now, opts.inEditable ? [] : ['menu.open'], `${mac ? 'mac' : 'other'} ${state}: ${spec}`);
+      }
+    }
+  }
 });
 
 /**

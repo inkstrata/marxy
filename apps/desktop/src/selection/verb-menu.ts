@@ -1,5 +1,6 @@
 // The verb menu: the one click surface for operations. Summoned by right-click (Ctrl-click
-// on a Mac), the context-menu key, Shift+F10, or Enter on a selection (the openers are in `bind.ts`); it
+// on a Mac), the context-menu key or Shift+F10 (the right-click's owner, menu/context.ts, which also keeps WebKit's menu
+// off this one), or Enter on a selection (`bind.ts`); it
 // lists the selection's verbs in the order `verbs.ts` writes, each with its chord. Built on open and
 // removed on close: at rest nothing of it is in the DOM.
 
@@ -290,7 +291,6 @@ export function openVerbMenu(at: MenuAnchor, ctx: AppContext, opts: VerbMenuOpti
   });
   // A press inside the menu must not take the reader's selection (or the focus) away before a row runs.
   el.addEventListener('mousedown', (ev) => ev.preventDefault());
-  el.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
   const onKey = (ev: KeyboardEvent): void => {
     const menu = current;

@@ -12,6 +12,8 @@ import { pathsForDocument } from './render/images.ts';
 import { resetDismissedNotices } from './notices/blocked.ts';
 import { commands as appCommands } from './commands/index.ts';
 import { keymapOf, type Keymap } from './keys/keymap.ts';
+import { createContextMenus } from './menu/context.ts';
+import { pageMenu } from './selection/page-menu.ts';
 import { onRail } from './kits/rail.ts';
 import { wireTrustRevokeCommands } from './commands/trust.ts';
 import { createTrustController } from './trust/controller.ts';
@@ -63,6 +65,8 @@ export async function startApp(
   const keymap = (): Keymap => (keymapNow ??= keymapOf(appCommands()));
   // This instance's lifetime: what it listens for on the window goes with `destroy`.
   const life = new AbortController();
+  // The right-click's one owner, for this instance's surfaces: the page's menu is given at the root, below.
+  const contextMenus = createContextMenus({ document, context: () => buildAppContext(handleRef), signal: life.signal });
   let resizing = 0;
   const argv = opts?.argv ? [...opts.argv] : [];
   // The mounted palette's session, once main.ts has said where it is.
@@ -116,6 +120,7 @@ export async function startApp(
       measure,
       rootFor: (path) => index.rootFor(path),
       keymap,
+      contextMenus: () => contextMenus,
     },
     open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => kitRef },
     selection: () => selection,
@@ -177,6 +182,7 @@ export async function startApp(
     },
     commands() { return appCommands(); },
     keymap,
+    contextMenus: () => contextMenus,
     shell,
     // The layout is waited for only briefly: `ready` is about the document, and never hangs on a stuck read.
     ready: measure.ready.then(() => Promise.race([layoutRestored, new Promise<void>((r) => setTimeout(r, 5000))])),
@@ -243,6 +249,7 @@ export async function startApp(
     restartTheme: () => config.startUserTheme(),
     destroy() {
       life.abort();
+      offPageMenu();
       offOpenFiles?.();
       offCloseGuard();
       uninstallCommandKeys(handle);
@@ -260,6 +267,7 @@ export async function startApp(
     },
   };
   handleRef = handle;
+  const offPageMenu = contextMenus.provideMenu(document.documentElement, pageMenu(handle));
   const kit = (kitRef = kitContextOf(handle));
   // The registry's one key dispatcher runs wherever the app does (it used to be Mod+E's own listener
   // here); the palette mount and the selection harness call the same idempotent install.

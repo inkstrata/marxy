@@ -123,17 +123,6 @@ function activatesOnEnter(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('a[href], button, summary, [role="button"]') !== null;
 }
 
-function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
-  return x >= rect.left - 1 && x <= rect.right + 1 && y >= rect.top - 1 && y <= rect.bottom + 1;
-}
-
-/** Whether a recorded drag's range covers the point: a right-click inside it keeps it. */
-function rangeHasPoint(range: Range | undefined, x: number, y: number): boolean {
-  if (!range || !range.startContainer.isConnected) return false;
-  for (const rect of range.getClientRects()) if (rectHasPoint(rect, x, y)) return true;
-  return false;
-}
-
 /**
  * Where the keyboard opens the menu: under the selected element, or under the last line of a drag, at its
  * left edge. Clamped to the viewport, so a block taller than the window still anchors on screen.
@@ -170,50 +159,19 @@ function menuOptions(): { registered: ReturnType<typeof commands>; allActions: (
 }
 
 /**
- * The verb menu's openers. A `contextmenu` anywhere outside a text field never shows WebKit's own
- * menu; inside the article it selects what a click would (a link is selected, never followed), unless it
- * lands inside the reader's drag, which it keeps, and opens the menu at the pointer. The context-menu key,
- * Shift+F10, or Enter with something selected open it under the selection.
+ * Enter with something selected opens the verb menu under the selection, with the verb bar's verbs. A right-click, the
+ * menu key and Shift+F10 open it through the right-click's owner (menu/context.ts, the page's menu in page-menu.ts).
  */
-function installVerbMenuOpeners(signal: AbortSignal): void {
-  document.addEventListener('contextmenu', (event) => {
-    const target = event.target;
-    if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
-    event.preventDefault();
-    const handle = keysFor;
-    const runtime = handle?.selection.runtime() ?? null;
-    if (!handle || !runtime || !(target instanceof Element)) return;
-    const { article } = runtime;
-    if (!article.contains(target) || article.closest('[hidden]') !== null) return;
-    const current = handle.selection.state().selection;
-    const keep = current.kind === 'text' && rangeHasPoint(current.range, event.clientX, event.clientY);
-    if (keep) {
-      // WebKit may have selected the word under the pointer; the reader's drag is the selection.
-      const live = window.getSelection();
-      if (current.kind === 'text' && current.range && live) {
-        live.removeAllRanges();
-        live.addRange(current.range);
-      }
-    } else {
-      window.getSelection()?.removeAllRanges();
-      void handle.selection.selectAt(target, { link: 'select' });
-    }
-    openVerbMenu({ x: event.clientX, y: event.clientY }, buildAppContext(handle), menuOptions());
-  }, { signal });
+function installEnterOpener(signal: AbortSignal): void {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || verbMenuIsOpen()) return;
-    const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
-    const menuKey = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && plain);
-    const enter = event.key === 'Enter' && plain && !event.shiftKey;
-    if (!menuKey && !enter) return;
+    if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (inEditable(event) || document.querySelector('dialog[open]') !== null || pageModalOpen()) return;
-    if (enter && activatesOnEnter(event.target)) return;
-    // The context-menu key's own menu is WebKit's: never shown on the page.
-    if (menuKey) event.preventDefault();
+    if (activatesOnEnter(event.target)) return;
     const ctx = buildAppContext(keysFor);
     if (ctx.selection.kind === 'none') return;
     const anchor = menuAnchorFor(ctx);
-    if (anchor && openVerbMenu(anchor, ctx, { ...menuOptions(), withBarVerbs: enter })) event.preventDefault();
+    if (anchor && openVerbMenu(anchor, ctx, { ...menuOptions(), withBarVerbs: true })) event.preventDefault();
   }, { signal });
 }
 
@@ -256,7 +214,7 @@ export function installCommandKeys(handle: AppHandle): void {
   keysInstalled = true;
   keysLife = new AbortController();
   const { signal } = keysLife;
-  installVerbMenuOpeners(signal);
+  installEnterOpener(signal);
   installPartsCursor();
   setChangesContext(() => buildAppContext(keysFor));
   setCursorMenuOpener((ctx) => {
@@ -376,7 +334,7 @@ export function installCommandKeys(handle: AppHandle): void {
   installViewerKeys(signal);
 }
 
-/** Takes the dispatcher, the verb menu's openers, the verb bar and the pane focus off the page, as the app that installed them ends. */
+/** Takes the dispatcher, the verb menu's Enter, the verb bar and the pane focus off the page, as the app that installed them ends. */
 export function uninstallCommandKeys(handle: AppHandle): void {
   if (keysFor !== handle) return;
   keysLife?.abort();
