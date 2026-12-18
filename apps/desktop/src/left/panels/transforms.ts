@@ -29,7 +29,6 @@ import { empty, fld, h, hint, hit, mono, row, sec, sg } from '../ui.ts';
 import { isAppPage } from '../../document/page-address.ts';
 import { yieldToMain } from '../../scheduler/index.ts';
 import { foldWholeStore, undoDocumentEdit } from '../../commands/edits.ts';
-import { keymap } from '../../keys/keymap.ts';
 
 export interface TransformsState {
   q: string;
@@ -261,7 +260,7 @@ async function stage(ctx: PanelContext<TransformsState>, doc: Doc, next: string,
     return;
   }
   if (at !== null) ctx.handle.selection.cursorAt(Math.min(at, s.start));
-  notify({ kind: 'done', text: `${label}: staged. ${commandChordText('document.save')} writes it, U undoes it, Shift R shows the patch.`, fades: true });
+  notify({ kind: 'done', text: `${label}: staged. ${commandChordText(ctx.handle.keymap(), 'document.save')} writes it, U undoes it, Shift R shows the patch.`, fades: true });
 }
 
 const selNow = (ctx: PanelContext<TransformsState>, doc: Doc): LineSel | null => (ctx.st.scope === 'sel' ? cursorLines(ctx.handle, doc.store) : null);
@@ -353,7 +352,7 @@ const panel: PanelDef<TransformsState> = {
             run: (e) =>
               openMenu(anchorBelow(e.currentTarget as Element), 'Transforms', [
                 { title: 'Undo the last change to this file', chord: 'u', run: () => undo(ctx) },
-                { title: 'Read what you have changed', chord: keymap().shown('changes.read'), run: () => void runCommand(ctx.handle, 'changes.read') },
+                { title: 'Read what you have changed', chord: ctx.handle.keymap().shown('changes.read'), run: () => void runCommand(ctx.handle, 'changes.read') },
               ]),
           },
         ]

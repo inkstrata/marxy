@@ -3,7 +3,8 @@
 // in palette/commands.ts) reads them through `chordsOf`, and every place that shows a chord asks `shownChord` or the keymap.
 // The pane chords (`PANE_CHORDS`, pane/keys.ts) and the Line's (`PALETTE_CHORDS`, palette/chords.ts) say only how a chord is
 // heard: a physical key, the capture phase, left to an editor. Which command such a chord runs is asked here, by its spec.
-// Pure, but for the registry the app names once (`keymapFrom`), so Node tests build a keymap from any list of commands.
+// Pure: the composition root makes the app's keymap from its registry and passes it to each place that shows a chord
+// (`AppHandle.keymap`), and Node tests build one from any list of commands.
 import type { Command } from '../commands/registry.ts';
 
 /** What the keymap reads of a command. */
@@ -89,16 +90,4 @@ export function keymapOf(cmds: readonly Keyed[]): Keymap {
     },
     shared: () => new Map([...on].filter(([, list]) => list.length > 1).map(([chord, list]) => [chord, list.map((c) => c.id)])),
   };
-}
-
-let registry: () => readonly Keyed[] = () => [];
-
-/** Names the registry the app's keymap is read from: the composition root does, once, before anything is drawn (app.ts). */
-export function keymapFrom(source: () => readonly Keyed[]): void {
-  registry = source;
-}
-
-/** The app's keymap, read from the registry as it is now: for a place that shows a chord and knows only its command's id. */
-export function keymap(): Keymap {
-  return keymapOf(registry());
 }

@@ -28,7 +28,6 @@ import { buildAppContext } from '../../selection/bind.ts';
 import { inferHomeFromConfig } from '../../theme/user-theme.ts';
 import { KIND_GROUPS, census, kindCount, foldersTo, groupOf, isDot, nameOf, parseFilter, passes, relOf, sorter, treeOf, type KindGroup, type Order, type PlaceFile, type TreeDir } from '../places-model.ts';
 import { unsavedPaths } from '../../unsaved.ts';
-import { keymap } from '../../keys/keymap.ts';
 import type { PanelContext, PanelDef, RowEvent, RowOptions, Verb } from '../types.ts';
 import { ck, empty, fld, gh, h, mark, row, scrollWithin } from '../ui.ts';
 
@@ -144,7 +143,7 @@ function addMenu(ctx: PanelContext<PlacesState>, at: Element): void {
   const frame = handle.frame();
   const front = ctx.pane()?.path() ?? null;
   openMenu(anchorBelow(at), 'Add to Places', [
-    { title: 'Open a file…', chord: keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') },
+    { title: 'Open a file…', chord: handle.keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') },
     { title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') },
     ...(proposalOn('sets') ? [{ title: 'Save the open tabs as a set', run: () => saveSet(handle, frame) }] : []),
     ...(front && !isTransient(front) ? [{ title: 'Pin the open file here', run: () => togglePin(ctx, front) }] : []),

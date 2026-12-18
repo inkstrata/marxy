@@ -3,6 +3,7 @@
 import { textOfFileBytes, type EncodingShell } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { commandChordText } from '../frame/branch-info.ts';
+import type { Keymap } from '../keys/keymap.ts';
 import { foldWholeStore } from '../commands/edits.ts';
 import { notify } from '../notices/index.ts';
 
@@ -29,10 +30,10 @@ export async function restoreCopy(store: DocumentStore, copy: Uint8Array, time: 
   return applied ? 'staged' : 'moved';
 }
 
-/** `restoreCopy`, and says what came of it. */
-export async function stageCopy(store: DocumentStore, copy: Uint8Array, time: number, shell: EncodingShell): Promise<void> {
+/** `restoreCopy`, and says what came of it, naming the chord that saves as `keymap` shows it. */
+export async function stageCopy(store: DocumentStore, copy: Uint8Array, time: number, shell: EncodingShell, keymap: Keymap): Promise<void> {
   const outcome = await restoreCopy(store, copy, time, shell);
   if (outcome === 'same') notify({ kind: 'info', text: 'Nothing to restore: that copy is what the file holds now', fades: true });
-  else if (outcome === 'staged') notify({ kind: 'done', text: `The copy of ${hourMinute(time)} is staged over the file · ${commandChordText('document.save')} writes it; u undoes it` });
+  else if (outcome === 'staged') notify({ kind: 'done', text: `The copy of ${hourMinute(time)} is staged over the file · ${commandChordText(keymap, 'document.save')} writes it; u undoes it` });
   else notify({ kind: 'refused', text: 'Not restored: the file moved on while the copy was read · nothing changed' });
 }

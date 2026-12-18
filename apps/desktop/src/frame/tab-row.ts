@@ -127,7 +127,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const outCount = document.createElement('span');
   outCount.className = 'marxy-tabs-all-n';
   allTabs.prepend(outCount);
-  const plus = button('marxy-tab-new', `Find a file to open (${commandChordText('line.go')})`, icon('plus'));
+  const plus = button('marxy-tab-new', `Find a file to open (${commandChordText(handle.keymap(), 'line.go')})`, icon('plus'));
   const split = button('marxy-tabbar-split', 'Split: show this beside', icon('split'));
   const dropAt = document.createElement('span');
   dropAt.className = 'marxy-tab-drop';

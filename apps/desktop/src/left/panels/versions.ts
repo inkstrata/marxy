@@ -128,7 +128,7 @@ async function restore(ctx: Ctx, store: DocumentStore | null, path: string, v: L
   }
   const bytes = await bytesOf(path, v);
   if (!bytes) return;
-  await stageCopy(store, bytes, v.time, ctx.handle.shell);
+  await stageCopy(store, bytes, v.time, ctx.handle.shell, ctx.handle.keymap());
   ctx.redraw();
 }
 
@@ -205,7 +205,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const recorder = versionRecorder();
 
   // ---- Now
-  body.append(sec('Now', `not written until ${commandChordText('document.save')}`, true));
+  body.append(sec('Now', `not written until ${commandChordText(handle.keymap(), 'document.save')}`, true));
   const snap = store?.snapshot() ?? null;
   const unsaved = store !== null && hasUnsaved(handle, store);
   const c = unsaved ? changesSummary(path) : null;

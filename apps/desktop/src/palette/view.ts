@@ -44,7 +44,7 @@ import {
   type ContentState,
 } from './content.ts';
 import { lineOpens, lineQuery, paletteChordFor } from './chords.ts';
-import { COPY_CHORD, keymap, shownChord } from '../keys/keymap.ts';
+import { COPY_CHORD, shownChord, type Keymap } from '../keys/keymap.ts';
 import type { PaletteKey } from './keys.ts';
 import { drillText, keyLabel, paletteCommands, paletteGroupOf, type PaletteGroup } from './commands.ts';
 import { toolbarIconElement, type ToolbarGlyph } from './glyphs.ts';
@@ -128,6 +128,8 @@ export interface PaletteModel {
 
 export interface PaletteDeps {
   readonly shell: AppShell;
+  /** Which chord runs which command: the summoning chords open the Line where the commands they run say. */
+  readonly keymap: () => Keymap;
   /** The index feed, when the caller made it before the palette loaded (main.ts); else the palette makes its own. */
   readonly feed?: IndexFeed;
   readonly article: HTMLElement;
@@ -1862,7 +1864,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
       const key = event.key.toLowerCase();
       const chord = paletteChordFor(key, event.shiftKey);
       if (!chord) return;
-      const opens = lineOpens(chord, keymap());
+      const opens = lineOpens(chord, deps.keymap());
       if (opens === undefined) return;
       const documents = opens === 'documents';
       event.preventDefault();
@@ -1967,6 +1969,7 @@ export function mountPaletteFromHandle(
   const panes = typeof handle.panes === 'function' ? handle.panes() : null;
   const controller = mountPaletteApp({
     shell: handle.shell,
+    keymap: () => handle.keymap(),
     ...(opts?.feed ? { feed: opts.feed } : {}),
     article,
     // The focused pane's scroller, asked each time: it moves with focus and with a split.

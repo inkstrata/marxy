@@ -4,7 +4,7 @@
 // list holds its own keys while it has the focus; Escape with nothing open gives the drawer back, as in every branch.
 import { proposalsAfter } from '@marxy/theme';
 import { kitOn, onRail, railNamed, setRail } from '../../kits/rail.ts';
-import { keymap, type Keymap } from '../../keys/keymap.ts';
+import type { Keymap } from '../../keys/keymap.ts';
 import { fullOrder, moveKit, placeKit, placesOf, PLACES, railToml, ruleAbove, RULE, toggleOnRail, toggleRule } from '../../kits/arrange.ts';
 import { KITS } from '../../kits/registry.ts';
 import type { KitDef } from '../../kits/types.ts';
@@ -89,11 +89,11 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   /** A new order: on the rail now, in the file a moment after the last change. */
   function arrange(next: readonly string[] | null): void {
     if (next === null || sameOrder(next, order)) return;
-    const was = keymap();
+    const was = ctx.handle.keymap();
     const before = new Map(order.filter((id) => id !== RULE).map((id) => [id, kitChord(was, id)]));
     order = [...next];
     setRail(order);
-    const now = keymap();
+    const now = ctx.handle.keymap();
     const changed = new Map<string, string | null>();
     for (const [id, key] of before) if (kitChord(now, id) !== key && key !== null) changed.set(id, key);
     if (changed.size > 0) {
@@ -159,7 +159,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     marks.title = PLACES.filter(([m]) => places.has(m)).map(([, name]) => name).join(', ');
     for (const [m] of PLACES) marks.append(el('span', places.has(m) ? 'marxy-kits-lit' : '', m));
     const key = el('span', 'marxy-ditem-sub marxy-kits-key');
-    const now = s === 'rail' ? kitChord(keymap(), k.id) : null;
+    const now = s === 'rail' ? kitChord(ctx.handle.keymap(), k.id) : null;
     const was = moved.get(k.id);
     if (was) key.append(el('s', '', chordText(was)), ' ');
     if (now) key.append(chordText(now));
@@ -184,7 +184,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     const d = el('div', 'marxy-kits-open');
     const places = placesOf(k);
     const where = PLACES.filter(([m]) => places.has(m)).map(([, name]) => name.toLowerCase());
-    const chord = s === 'rail' ? kitChord(keymap(), k.id) : null;
+    const chord = s === 'rail' ? kitChord(ctx.handle.keymap(), k.id) : null;
     const said = [
       s === 'rail' ? `A button in the rail${chord ? `, ${chordText(chord)}` : ''}.` : s === 'off-rail' ? 'Not on the rail: its command is in the Line and its keys work.' : s === 'off' ? 'Switched off: no button, no command and no keys until it is switched on.' : s === 'foot' ? 'At the rail’s foot, which is the app’s.' : 'No button: shown by its command.',
       where.length > 0 ? `It takes ${listed(where.map((w) => `the ${w}`))}${k.page ? `, and opens ${k.page}` : ''}.` : '',

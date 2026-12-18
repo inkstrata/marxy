@@ -8,7 +8,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   void import('../../settings/settings.ts').then(({ mountSettings }) => {
     if (!gone) dispose = mountSettings(body, ctx.handle);
   });
-  ctx.foot.textContent = `Every row is a line of config.toml; a change is written at once. ${commandChordText('view.settings')} opens this from anywhere.`;
+  ctx.foot.textContent = `Every row is a line of config.toml; a change is written at once. ${commandChordText(ctx.handle.keymap(), 'view.settings')} opens this from anywhere.`;
   return () => {
     gone = true;
     dispose?.();

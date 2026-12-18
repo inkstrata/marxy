@@ -1,5 +1,5 @@
 // Chords written the platform's way.
-import { keymap } from '../keys/keymap.ts';
+import type { Keymap } from '../keys/keymap.ts';
 
 export const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -14,8 +14,8 @@ export function chordText(spec: string): string {
   return [...parts.map((p) => (p === 'Mod' ? 'Ctrl' : p)), key.length === 1 ? key.toUpperCase() : key].join('+');
 }
 
-/** The chord the command `id` is shown with, as the keymap says, written the platform's way; empty when it has none. */
-export function commandChordText(id: string): string {
-  const spec = keymap().shown(id);
+/** The chord the command `id` is shown with, as `keymap` says, written the platform's way; empty when it has none. */
+export function commandChordText(keymap: Keymap, id: string): string {
+  const spec = keymap.shown(id);
   return spec === undefined ? '' : chordText(spec);
 }

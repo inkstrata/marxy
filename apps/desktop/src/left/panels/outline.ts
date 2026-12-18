@@ -37,7 +37,6 @@ import { inOneStep } from '../one-step.ts';
 import { undoDocumentEdit } from '../../commands/edits.ts';
 import { WINDOW_FROM, windowOf, windowRows, type RowWindow } from '../row-window.ts';
 import { appendAll, maxOf, minOf } from '@marxy/core/src/util/spread.ts';
-import { keymap } from '../../keys/keymap.ts';
 
 export interface OutlineState {
   q: string;
@@ -838,7 +837,7 @@ const panel: PanelDef<OutlineState> = {
           for (const r of rows) if (r.level === min && r.kids) ctx.st.shut.add(`${path}#${r.key}`);
           ctx.redraw();
         } },
-        { title: 'Fold the page to its second-level headings', chord: keymap().shown('depths.fold-all'), run: () => void foldPage(ctx, pane, '2') },
+        { title: 'Fold the page to its second-level headings', chord: ctx.handle.keymap().shown('depths.fold-all'), run: () => void foldPage(ctx, pane, '2') },
       ]);
     } }];
   },

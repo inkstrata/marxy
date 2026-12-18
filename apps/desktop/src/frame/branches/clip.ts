@@ -55,7 +55,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     for (const target of COPY_TARGETS) {
       what.root.append(row(target.name, '', () => void runCommand(handle, `copy-as.${target.id}`)));
     }
-    what.root.append(el('p', 'marxy-dnote', `${commandChordText('copy-as.menu')} opens these forms at the pointer.`));
+    what.root.append(el('p', 'marxy-dnote', `${commandChordText(ctx.handle.keymap(), 'copy-as.menu')} opens these forms at the pointer.`));
     body.append(what.root);
 
     const here = sectionHere();
