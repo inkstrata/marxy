@@ -7,6 +7,7 @@ import { blockEditCommands } from './block-edit.ts';
 import { collectionCommands } from './collection.ts';
 import { columnsCommands } from './columns.ts';
 import { compareCommands } from './compare.ts';
+import { configCommands } from './config.ts';
 import { exportCommands } from './export.ts';
 import { dataCommands } from './data.ts';
 import { kindCommands } from './kind.ts';
@@ -90,6 +91,7 @@ export function commands(): readonly Command[] {
     ...pasteCommands(),
     ...findCommands(),
     ...compareCommands(),
+    ...configCommands(),
     ...exportCommands(),
     ...transformCommands(),
     ...transformClipboardCommands(),
