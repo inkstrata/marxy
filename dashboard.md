@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 06:25 PT. Week of 2026-12-11.
+Updated Dec 18, 06:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -46,7 +46,7 @@ none
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): merged #1049
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): merged #1052
-- 35 The explorer in a narrow window: one column of tall rows, the glance... (S): PR #1054 open (ci has not passed; failed checks: macos, ci)
+- 35 The explorer in a narrow window: one column of tall rows, the glance... (S): PR #1054 open (ci has not passed; merge state is BLOCKED, not CLEAN)
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
 - 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
@@ -171,9 +171,9 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: queued, 0m ago
-- windows: skipped (Marxy is running), verify failed, 26m ago
-- macos: inconclusive (slept), 13h ago, inconclusive: slept
+- main CI: queued, 5m ago
+- windows: skipped (Marxy is running), verify failed, 31m ago
+- macos: inconclusive (slept), 14h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
