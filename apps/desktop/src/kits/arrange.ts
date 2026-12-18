@@ -90,6 +90,20 @@ export function toggleOnRail(order: readonly string[], id: string, shown: (id: s
   return tidy(out);
 }
 
+/**
+ * How many buttons stand somewhere other than in Marxy's order, or are on the rail only in one of the two: what Settings
+ * says of the rail ("3 moved"). Rules alone move nothing.
+ */
+export function movedCount(named: readonly string[] | null, shown: (id: string) => boolean): number {
+  if (named === null) return 0;
+  const buttons = (order: readonly string[]): string[] => order.filter((id) => id !== RULE && shown(id));
+  const mine = buttons(named);
+  const own = buttons(fullOrder(null));
+  let n = 0;
+  for (const id of new Set([...mine, ...own])) if (mine.indexOf(id) !== own.indexOf(id)) n++;
+  return n;
+}
+
 /** The order as config.toml's `rail` is written. */
 export const railToml = (order: readonly string[]): string => `[${order.map((id) => `"${id}"`).join(', ')}]`;
 

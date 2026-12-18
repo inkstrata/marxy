@@ -293,7 +293,7 @@ const panel: KitPanelDef<NotesState> = {
   render(ctx, body, top) {
     follow(ctx);
     if (!proposalOn('notes')) {
-      body.append(empty('Notes is switched off. Settings › Proposals › Notes turns it on.'));
+      body.append(empty('Notes is switched off. Kits turns it on: s on its row.'));
       return;
     }
     drawTop(ctx, top);
