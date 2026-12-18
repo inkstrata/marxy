@@ -342,6 +342,14 @@ function svgSize(bytes: Uint8Array): ImageSize | null {
   return out.width >= 1 && out.height >= 1 ? out : null;
 }
 
+/**
+ * Natural pixel size of a PNG, GIF, JPEG or WebP read from its own header, and never anything else: bytes of another
+ * kind give `null`, not whatever an SVG reader makes of them. For a check made before the bytes are decoded.
+ */
+export function rasterSizeFromBytes(bytes: Uint8Array): ImageSize | null {
+  return pngSize(bytes) ?? gifSize(bytes) ?? jpegSize(bytes) ?? webpSize(bytes);
+}
+
 /** Natural pixel size from the file's own header. `null` when the bytes are not a recognised image. */
 export function imageSizeFromBytes(bytes: Uint8Array): ImageSize | null {
   return pngSize(bytes) ?? gifSize(bytes) ?? jpegSize(bytes) ?? webpSize(bytes) ?? svgSize(bytes);
