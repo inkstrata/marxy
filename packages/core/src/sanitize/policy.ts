@@ -417,6 +417,24 @@ export function withProvenance(
   };
 }
 
+/**
+ * The policy for a page written to a file (Export as a web page) from markup that has already been through the
+ * renderer's pass: heading ids keep the words the slugger made from them and the footnote ids and back links keep their
+ * `marxy-` names, so the page's own `#anchor` links resolve. Never for markup a document wrote: it only runs on a copy of
+ * what the pane shows, and the page lives in a file, not in the app's DOM.
+ */
+export const EXPORT_POLICY: Policy = {
+  ...DEFAULT_POLICY,
+  name: 'marxy-export',
+  elements: Object.fromEntries(
+    Object.entries(DEFAULT_POLICY.elements).map(([tag, rule]) => [
+      tag,
+      (HEADINGS as readonly string[]).includes(tag) ? { ...rule, attributes: { ...rule.attributes, id: { kind: 'pattern', pattern: HEADING_ID } } } : rule,
+    ]),
+  ),
+  reservedIdPrefix: undefined,
+};
+
 /** What the pipeline's output is held to by the checks: the default list plus the public provenance names. */
 export const RENDERED_POLICY: Policy = withProvenance(DEFAULT_POLICY);
 
