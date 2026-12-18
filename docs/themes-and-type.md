@@ -272,7 +272,7 @@ attaches it (`startTypeset`) to the rendered article.
   its caption staying in view.
 - **Scheduling** (`src/scheduler.ts`): paragraphs in view first. Then, as the page scrolls, what comes
   on screen is set before it paints, and as much of the margin around it (two screens) as 16 ms holds at
-  what a paragraph has cost so far; the rest of the margin goes to the front of the idle queue, and
+  what a paragraph has cost so far; the rest of the margin stays in the idle queue, where it is nearest, and
   one of those that reaches the screen first is set in that task. The rest
   are set in idle slices of about 8 ms, each taking as many paragraphs as that cost fits, one at least.
   While the reader is idle (for 400 ms no wheel, key, touch, press or scroll of theirs, and no pointer
@@ -283,8 +283,17 @@ attaches it (`startTypeset`) to the rendered article.
   The screen is found by bisection over the article's own blocks, which stack down the page (a folded one stands where
   the next shown one does), a dozen layout reads however long the page; only the paragraphs inside the blocks it meets
   are each read, since paragraphs do not stack (the cells of one row), and so are those in a block out of the flow (a
-  note in the margin), which can stand anywhere. The idle queue runs outward from the screen, one
-  paragraph below, one above, by place in the document. The first pass tells the caller (`onPass`, with the paragraphs
+  note in the margin), which can stand anywhere. The idle queue is held in document order and
+  takes the paragraph nearest the reading line next, by distance in grid units (half a line) from the screen; a
+  paragraph in the direction of the reader's last scroll counts at half its distance, so the page ahead is set
+  before the page behind, and a page of long code blocks and short paragraphs is ranked by height, not by how
+  many elements lie between (`src/distance.ts`). `typesetThrough(target)` sets the forty paragraphs nearest an
+  element in one task, for a jump that must land on set text. A page too dense to set whole is not: the background
+  sets at most `120,000,000 / elements` paragraphs nobody asked for (never fewer than 600), since each batch is a
+  layout of the whole article and the cost grows with paragraphs times elements; the rest stay in the native
+  wrapping until scrolled to, and `done` resolves when that reach is spent. The reach bounds the count of paragraphs,
+  not the time they take: a dense page still takes tens of seconds of task time to reach it. A paragraph with no
+  box (a folded section, an article not shown) is neither read again at each step nor set until it has one. The first pass tells the caller (`onPass`, with the paragraphs
   it set) whenever it set any; a later pass only when a set paragraph changed height; a caller
   that is throwing the page away calls `destroy({ discard: true })`, which reverts nothing (the view does, when a
   document is replaced or closed). The view answers a later pass that set paragraphs with the grid pass over the

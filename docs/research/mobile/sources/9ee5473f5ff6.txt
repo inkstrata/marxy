@@ -1,0 +1,42 @@
+<!--
+{
+  "availability" : [
+    "iOS: 9.0.0 - 26.0.0",
+    "iPadOS: 9.0.0 - 26.0.0",
+    "macCatalyst: 13.1.0 - 26.0.0",
+    "tvOS: 9.0.0 - 26.0.0",
+    "visionOS: 1.0.0 - 26.0.0"
+  ],
+  "documentType" : "symbol",
+  "framework" : "UIKit",
+  "identifier" : "/documentation/UIKit/UIApplication/OpenURLOptionsKey/openInPlace",
+  "metadataVersion" : "0.1.0",
+  "role" : "Type Property",
+  "symbol" : {
+    "kind" : "Type Property",
+    "modules" : [
+      "UIKit"
+    ],
+    "preciseIdentifier" : "c:@UIApplicationOpenURLOptionsOpenInPlaceKey"
+  },
+  "title" : "openInPlace"
+}
+-->
+
+# openInPlace
+
+A key containing a flag that indicates whether a document must be copied before you use it.
+
+```
+static let openInPlace: UIApplication.OpenURLOptionsKey
+```
+
+## Discussion
+
+When the value of this property is <doc://com.apple.documentation/documentation/Swift/false>, you must copy the document to maintain access to it. If the flag is not set, you also must copy the document before you can use it.
+
+If the document does not need to be copied, you can open it in place in your implementation of the [`application(_:open:options:)`](/documentation/UIKit/UIApplicationDelegate/application(_:open:options:)) method. For information about declaring whether your app wants the ability to open iCloud Drive documents in place, see the description of the [LSSupportsOpeningDocumentsInPlace](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/LaunchServicesKeys.html#//apple_ref/doc/uid/TP40009250-SW13) information property list key. For an example of an app that opens iCloud Drive documents in place, see [ShapeEdit: Building a Simple iCloud Document App](https://developer.apple.com/library/archive/samplecode/ShapeEdit/Introduction/Intro.html#//apple_ref/doc/uid/TP40016100).
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

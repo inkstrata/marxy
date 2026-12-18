@@ -1,0 +1,175 @@
+Home
+
+News
+
+Compare browsers
+
+About
+
+March 5, 2026 - New feature: Lazy loading via attribute for video & audio
+
+Can I use
+
+Search
+
+?
+
+Settings
+
+JavaScript modules in workers
+
+Global usage
+
+97.21%
++
+0%
+=
+97.21%
+
+Edge
+
+❌ 12 - 79: Not supported
+
+✅ 80 - 158: Supported
+
+✅ 159: Supported
+
+Firefox
+
+❌ 2 - 113: Not supported
+
+✅ 114 - 161: Supported
+
+✅ 162: Supported
+
+✅ 163 - 165: Supported
+
+Chrome
+
+❌ 4 - 79: Not supported
+
+✅ 80 - 158: Supported
+
+✅ 159: Supported
+
+✅ 160 - 162: Supported
+
+Safari
+
+❌ 3.1 - 14.1: Not supported
+
+✅ 15 - 27.2: Supported
+
+✅ 27.3: Supported
+
+✅ 27.4 - TP: Supported
+
+Opera
+
+﹖ 10 - 12.1: Support unknown
+
+❌ 15 - 66: Not supported
+
+✅ 67 - 141: Supported
+
+✅ 142: Supported
+
+Safari on iOS
+
+❌ 3.2 - 14.8: Not supported
+
+✅ 15 - 27.2: Supported
+
+✅ 27.3: Supported
+
+Android Browser
+
+﹖ 2.1 - 4.4.4: Support unknown
+
+✅ 159: Supported
+
+Opera Mobile
+
+﹖ 12 - 12.1: Support unknown
+
+✅ 80: Supported
+
+Chrome for Android
+
+✅ 159: Supported
+
+Firefox for Android
+
+✅ 162: Supported
+
+UC Browser for Android
+
+✅ 15.5: Supported
+
+Samsung Internet
+
+❌ 4 - 12.0: Not supported
+
+✅ 13.0 - 30: Supported
+
+✅ 31: Supported
+
+QQ Browser
+
+✅ 14.9: Supported
+
+KaiOS Browser
+
+❌ 2.5: Not supported
+
+✅ 3: Supported
+
+Can I use...
+
+Browser support tables for modern web technologies
+
+Created & maintained by @Fyrd, design by @Lensco.
+
+Support data contributions by the GitHub community.
+
+Usage share statistics by StatCounter GlobalStats for November, 2026
+
+Location detection provided by ipinfo.io.
+
+Browser testing done via
+
+Support via Patreon
+
+Become a caniuse Patron to support the site and disable ads for only $1/month!
+
+or Log in
+
+Site links
+
+Home
+
+Feature index
+
+Browser usage table
+
+Feature suggestion list
+
+Caniuse data on GitHub
+
+Legend
+
+Green
+✅
+= Supported
+
+Red
+❌
+= Not supported
+
+Greenish yellow
+◐
+= Partial support
+
+Gray
+﹖
+= Support unknown

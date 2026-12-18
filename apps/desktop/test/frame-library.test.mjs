@@ -31,7 +31,7 @@ async function goRow(page, k) {
 }
 /** An item of the head's + menu. */
 const addMenuItem = async (page, title) => {
-  await page.click('.marxy-drawer .marxy-l-hb');
+  await page.click('.marxy-drawer .marxy-l-hb[aria-label^="Open a file"]');
   await page.click(`[role="menuitem"]:has-text("${title}")`);
 };
 

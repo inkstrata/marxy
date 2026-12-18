@@ -1,0 +1,1039 @@
+View in English
+
+Apple Developer
+
+Get Started
+
+Explore Get Started
+
+Overview
+
+Learn
+
+Apple Developer Program
+
+Stay Updated
+
+Latest News
+
+Hello Developer
+
+Platforms
+
+Explore Platforms
+
+Apple Platforms
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Featured
+
+Design
+
+Distribution
+
+Games
+
+Accessories
+
+Web
+
+Home
+
+CarPlay
+
+Technologies
+
+Explore Technologies
+
+Overview
+
+Xcode
+
+Swift
+
+SwiftUI
+
+Featured
+
+Accessibility
+
+AI & Machine Learning
+
+App Intents
+
+Apple Intelligence
+
+Games
+
+Security
+
+Xcode Cloud
+
+Community
+
+Explore Community
+
+Overview
+
+Meet with Apple events
+
+Community events
+
+Developer Forums
+
+Open Source
+
+Featured
+
+WWDC
+
+Swift Student Challenge
+
+Developer Stories
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Centers
+
+Documentation
+
+Explore Documentation
+
+Documentation Library
+
+Technology Overviews
+
+Sample Code
+
+Human Interface Guidelines
+
+Videos
+
+Release Notes
+
+Featured Updates
+
+iOS
+
+iPadOS
+
+macOS
+
+watchOS
+
+visionOS
+
+tvOS
+
+Xcode
+
+Downloads
+
+Explore Downloads
+
+All Downloads
+
+Operating Systems
+
+Applications
+
+Design Resources
+
+Featured
+
+Xcode
+
+TestFlight
+
+Fonts
+
+SF Symbols
+
+Icon Composer
+
+Support
+
+Explore Support
+
+Overview
+
+Help Guides
+
+Developer Forums
+
+Feedback Assistant
+
+Contact Us
+
+Featured
+
+Account Help
+
+App Review Guidelines
+
+App Review Help
+
+App Store Connect Help
+
+Upcoming Requirements
+
+Agreements and Guidelines
+
+System Status
+
+Quick Links
+
+Events
+
+News
+
+Forums
+
+Sample Code
+
+Videos
+
+Search
+
+Search Reset
+
+Release notes
+
+Release notes
+
+Developer account overview
+
+Basics
+
+Account landing page
+
+Basics
+
+Developer profile
+
+Basics
+
+Programs overview
+
+Membership
+
+Program enrollment
+
+Membership
+
+Enrolling in the app
+
+Membership
+
+Identity verification
+
+Membership
+
+D-U-N-S
+
+Membership
+
+Fee waivers
+
+Membership
+
+Renewal
+
+Membership
+
+Updating your account information
+
+Membership
+
+Sign in to your developer account
+
+Access
+
+Invite team members
+
+Access
+
+Automatic Signing Controls
+
+Access
+
+Roles and access
+
+Access
+
+Change team member roles
+
+Access
+
+Delete team members
+
+Access
+
+Leave a team
+
+Access
+
+Transfer the Account Holder role
+
+Access
+
+Resolving access issues
+
+Access
+
+Certificates overview
+
+Certificates
+
+Cloud-managed certificates
+
+Certificates
+
+Developer ID certificates
+
+Certificates
+
+Replacing Developer ID certificates issued from the previous Sub-CA
+
+Certificates
+
+Create enterprise distribution certificates
+
+Certificates
+
+Create app license delivery certificates
+
+Certificates
+
+Create WatchKit services certificates
+
+Certificates
+
+Create VoIP services certificates
+
+Certificates
+
+Create a certificate signing request
+
+Certificates
+
+Revoke a certificate
+
+Certificates
+
+MDM Vendor CSR Signing Certificate
+
+Certificates
+
+WWDR intermediate certificates
+
+Certificates
+
+Create a private key to access a service
+
+Keys
+
+Get a key identifier
+
+Keys
+
+Revoke, edit, and download keys
+
+Keys
+
+Enterprise Program API
+
+Keys
+
+Register an App ID
+
+Identifiers
+
+Register an App ID for App Clips
+
+Identifiers
+
+Register a Services ID
+
+Identifiers
+
+Enable app services
+
+Identifiers
+
+Enable app capabilities
+
+Identifiers
+
+Delete an App ID
+
+Identifiers
+
+Register an app group
+
+Identifiers
+
+Create an iCloud container
+
+Identifiers
+
+Capabilities overview
+
+Capabilities
+
+Capability requests
+
+Capabilities
+
+Configure Apple Pay
+
+Capabilities
+
+Configure Apple Pay on the web
+
+Capabilities
+
+Create a DeviceCheck private key
+
+Capabilities
+
+Create a ClassKit Catalog key
+
+Capabilities
+
+Create a Maps identifier and private key
+
+Capabilities
+
+Create a media identifier and private key
+
+Capabilities
+
+Communicate with APNs using authentication tokens
+
+Capabilities
+
+Communicate with APNs using a TLS certificate
+
+Capabilities
+
+Send push notifications from your web server
+
+Capabilities
+
+About Sign in with Apple
+
+Capabilities
+
+Enabling server-to-server notifications
+
+Capabilities
+
+Group apps for Sign in with Apple
+
+Capabilities
+
+Create a Sign in with Apple private key
+
+Capabilities
+
+Configure Sign in with Apple for the web
+
+Capabilities
+
+Configure private email relay service
+
+Capabilities
+
+Create Wallet identifiers and certificates
+
+Capabilities
+
+Create a Mac version of an iPad app
+
+Capabilities
+
+Create a services identifier and private key for WeatherKit
+
+Capabilities
+
+Create order type identifiers and certificates
+
+Capabilities
+
+ShazamKit
+
+Services
+
+MusicKit
+
+Services
+
+WeatherKit
+
+Services
+
+Account and organizational data sharing
+
+Service Configurations
+
+Apple Music Feed
+
+Service Configurations
+
+Configure the Apps and Books for Organizations API
+
+Service Configurations
+
+Creator Studio Document Exporting
+
+Service Configurations
+
+Maps tokens
+
+Service Configurations
+
+Devices overview
+
+Devices
+
+Register a single device
+
+Devices
+
+Register multiple devices
+
+Devices
+
+Disable or enable a device
+
+Devices
+
+Removing devices for membership expiration
+
+Devices
+
+Provisioning profile updates
+
+Provisioning Profiles
+
+Create a development provisioning profile
+
+Provisioning Profiles
+
+Create an ad hoc provisioning profile (iOS, tvOS, watchOS)
+
+Provisioning Profiles
+
+Create an App Store Connect provisioning profile
+
+Provisioning Profiles
+
+Create a DriverKit development provisioning profile
+
+Provisioning Profiles
+
+Edit, download, or delete provisioning profiles
+
+Provisioning Profiles
+
+Revoking privileges
+
+Reference
+
+Supported capabilities (iOS)
+
+Reference
+
+Supported capabilities (macOS)
+
+Reference
+
+Supported capabilities (tvOS)
+
+Reference
+
+Supported capabilities (visionOS)
+
+Reference
+
+Supported capabilities (watchOS)
+
+Reference
+
+Provisioning with capabilities
+
+Reference
+
+Capability and entitlement updates
+
+Reference
+
+Device registration updates
+
+Reference
+
+No results
+
+If you have any questions about membership, your account, or App Store Connect, please review developer support.
+
+Account Help
+
+Account
+/
+
+Provisioning profiles
+/
+
+Provisioning profile updates
+
+Filter ⌘K
+
+Release notes
+
+Basics
+
+Developer account overview
+
+Account landing page
+
+Developer profile
+
+Membership
+
+Programs overview
+
+Program enrollment
+
+Enrolling in the app
+
+Identity verification
+
+D-U-N-S
+
+Fee waivers
+
+Renewal
+
+Updating your account information
+
+Access
+
+Sign in to your developer account
+
+Invite team members
+
+Automatic Signing Controls
+
+Roles and access
+
+Change team member roles
+
+Delete team members
+
+Leave a team
+
+Transfer the Account Holder role
+
+Resolving access issues
+
+Certificates
+
+Certificates overview
+
+Cloud-managed certificates
+
+Developer ID certificates
+
+Replacing Developer ID certificates issued from the previous Sub-CA
+
+Create enterprise distribution certificates
+
+Create app license delivery certificates
+
+Create WatchKit services certificates
+
+Create VoIP services certificates
+
+Create a certificate signing request
+
+Revoke a certificate
+
+MDM Vendor CSR Signing Certificate
+
+WWDR intermediate certificates
+
+Keys
+
+Create a private key to access a service
+
+Get a key identifier
+
+Revoke, edit, and download keys
+
+Enterprise Program API
+
+Identifiers
+
+Register an App ID
+
+Register an App ID for App Clips
+
+Register a Services ID
+
+Enable app services
+
+Enable app capabilities
+
+Delete an App ID
+
+Register an app group
+
+Create an iCloud container
+
+Capabilities
+
+Capabilities overview
+
+Capability requests
+
+Configure Apple Pay
+
+Configure Apple Pay on the web
+
+Create a DeviceCheck private key
+
+Create a ClassKit Catalog key
+
+Create a Maps identifier and private key
+
+Create a media identifier and private key
+
+Communicate with APNs using authentication tokens
+
+Communicate with APNs using a TLS certificate
+
+Send push notifications from your web server
+
+About Sign in with Apple
+
+Enabling server-to-server notifications
+
+Group apps for Sign in with Apple
+
+Create a Sign in with Apple private key
+
+Configure Sign in with Apple for the web
+
+Configure private email relay service
+
+Create Wallet identifiers and certificates
+
+Create a Mac version of an iPad app
+
+Create a services identifier and private key for WeatherKit
+
+Create order type identifiers and certificates
+
+Services
+
+ShazamKit
+
+MusicKit
+
+WeatherKit
+
+Service Configurations
+
+Account and organizational data sharing
+
+Apple Music Feed
+
+Configure the Apps and Books for Organizations API
+
+Creator Studio Document Exporting
+
+Maps tokens
+
+Devices
+
+Devices overview
+
+Register a single device
+
+Register multiple devices
+
+Disable or enable a device
+
+Removing devices for membership expiration
+
+Provisioning Profiles
+
+Provisioning profile updates
+
+Create a development provisioning profile
+
+Create an ad hoc provisioning profile (iOS, tvOS, watchOS)
+
+Create an App Store Connect provisioning profile
+
+Create a DriverKit development provisioning profile
+
+Edit, download, or delete provisioning profiles
+
+Reference
+
+Revoking privileges
+
+Supported capabilities (iOS)
+
+Supported capabilities (macOS)
+
+Supported capabilities (tvOS)
+
+Supported capabilities (visionOS)
+
+Supported capabilities (watchOS)
+
+Provisioning with capabilities
+
+Capability and entitlement updates
+
+Device registration updates
+
+Filter ⌘K
+
+Provisioning Profiles
+
+Provisioning profile updates
+
+A provisioning profile authorizes your app to use certain app services and ensures that you’re a known developer developing, uploading, or distributing your app. A provisioning profile contains a single App ID that matches one or more of your apps and a distribution certificate.
+
+DER-encoded profiles
+
+In Xcode 13 beta 1 and later, new provisioning profiles that include a DER-encoded version of the provisioning profile are issued to developers. These new provisioning profiles are fully backwards compatible. The DER-encoded versions are included in provisioning profiles for all platforms and distribution types.
+
+In iOS, iPadOS, and tvOS 15 or later, some entitlements without “com.apple.developer” in the entitlement key may require the DER-encoded version to be included in the provisioning profile. If you experience an issue installing an app featuring one of these entitlements, you can generate and include a new provisioning profile in your app. Apps distributed in the App Store are not affected by this requirement.
+
+Provisioning updates for teams created after June 6, 2021
+
+New Apple Developer Program memberships created after June 6, 2021, require development- and ad-hoc-signed apps for iOS, iPadOS, and tvOS to check in with the PPQ service when the app is first launched. Your device must be connected to the internet to verify the certificate used to sign your app. If you’re behind a firewall, make sure that it’s configured to allow connections to https://ppq.apple.com. If the device can’t successfully make a connection, the app may not launch. If your app is running in a highly restrictive network environment or you need to temporarily build offline, alternative workflows are available.
+
+Offline development profiles
+
+Building apps at an offsite location with limited network connection may prevent check-in with the PPQ service. To support the continuation of building and running apps offline for a short duration, we provide offline provisioning profiles. When creating provisioning profiles in Certificates, Identifiers & Profiles for iOS, iPadOS, or tvOS development- and adhoc-signed apps, a new option appears when selecting your App ID that lets you create an offline provisioning profile valid for 7 days. This option appears for members of development teams created after June 6, 2021.
+
+Extended offline provisioning profile validity support
+
+Some apps need to run in highly restricted network environments where making outbound calls for an extended period of time is not possible. If your app needs to run offline for more than 30 days after first launch, submit a request for extended offline provisioning profile validity support. A request form will be coming soon.
+
+Submit your
+feedback
+
+Ask questions on the forums
+
+Contact Apple Developer Support
+
+Developer Footer
+
+Help
+
+Account
+
+Provisioning profiles
+
+Provisioning profile updates
+
+Platforms
+
+Open Menu
+Close Menu
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Tools
+
+Open Menu
+Close Menu
+
+Swift
+
+SwiftUI
+
+Swift Playground
+
+TestFlight
+
+Xcode
+
+Xcode Cloud
+
+Icon Composer
+
+SF Symbols
+
+Technologies
+
+Open Menu
+Close Menu
+
+Accessibility
+
+Accessories
+
+AI & Machine Learning
+
+Apple In-App Purchase
+
+Apple Intelligence
+
+Audio & Video
+
+Augmented Reality
+
+Business
+
+Design
+
+Distribution
+
+Education
+
+Games
+
+Health & Fitness
+
+Localization
+
+Maps & Location
+
+Security
+
+Safari & Web
+
+Resources
+
+Open Menu
+Close Menu
+
+Documentation
+
+Downloads
+
+Sample Code
+
+Videos
+
+Documentation Archive
+
+Support
+
+Open Menu
+Close Menu
+
+Help Guides & Articles
+
+Contact Us
+
+Forums
+
+Feedback & Bug Reporting
+
+System Status
+
+Account
+
+Open Menu
+Close Menu
+
+Apple Developer
+
+App Store Connect
+
+Certificates, IDs, & Profiles
+
+Feedback Assistant
+
+Programs
+
+Open Menu
+Close Menu
+
+Apple Developer Program
+
+Apple Developer Enterprise Program
+
+App Store Small Business Program
+
+MFi Program
+
+Mini Apps Partner Program
+
+News Partner Program
+
+Video Partner Program
+
+Security Bounty Program
+
+Security Research Device Program
+
+Events
+
+Open Menu
+Close Menu
+
+Meet with Apple
+
+Apple Developer Centers
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Academies
+
+WWDC
+
+Read the latest news.
+
+Get the Apple Developer app.
+Follow us on bilibili, LinkedIn, WeChat, and YouTube.
+
+Light
+
+Dark
+
+Auto
+
+Copyright © 2026 Apple Inc. All rights reserved.
+
+Terms of Use
+Privacy Policy
+Agreements and Guidelines

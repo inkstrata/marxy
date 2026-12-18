@@ -1,0 +1,123 @@
+Obsidian Forum
+
+Open / Share markdown (.md) directly to Obsidian on Android
+
+Feature requests
+
+android,
+valuable,
+mobile
+
+petergaultney
+
+August 22, 2025, 2:44am
+
+1
+
+Use case or problem
+
+I have applications on my Android phone that create markdown files. They have a “share” feature. When I use it, Obsidian does not show up in the list of applications that I can even share a .md file with. This seems unfortunate, since obviously Obsidian knows what to do with markdown, and in these cases I simply want to add this markdown file as a note to one of my vaults.
+
+Proposed solution
+
+Register Obsidian as a handler for .md files in Android. This way it would show up in the list, and I could add the markdown file directly to Obsidian as a note. Preferably, when shared to, Obsidian would prompt the user to select a vault if and only if more than one vault had been opened previously in Obsidian.
+
+Other
+
+There’s probably no good reason the same behavior couldn’t/shouldn’t exist on iOS, but I have no such device with which to test.
+
+CawlinTeffid
+
+August 22, 2025, 5:26am
+
+2
+
+petergaultney:
+
+There’s probably no good reason the same behavior couldn’t/shouldn’t exist on iOS, but I have no such device with which to test.
+
+This feature actually exists on iOS already.
+
+This feature request may be related, since it is another share/import related feature that weirdly exists on iOS but not Android: Android: Add a camera tool in the toolbar to quickly add images using the phone camera.
+
+intijk
+
+October 7, 2022, 7:03pm
+
+3
+
+Current Android version does not have the file type association, I created a .md file link on android desk, click that file, show open with … list, but obsidian is not inside.
+
+Can you let Android obsidian open the md file? If you don’t know the vault to open, you can search up to level where a valid one is, if not, just open the md as is.
+
+esteff
+
+January 18, 2023, 3:00pm
+
+4
+
+it would be great to do that
+
+Norm_C
+
+June 10, 2024, 5:17pm
+
+5
+
+I’m really surprised the we’re not able to directly associate the .md file types with Obsidian on Android. Has anyone found a workaround?
+
+vancheng
+
+November 20, 2026, 5:02pm
+
+6
+
+Important Note
+
+Popularity of a Feature Request is one of the factors we consider when we decide which new features to implement. Therefore, we strongly recommend you to search the forum with possible keywords.
+
+If your request is very similar to an existing one, like it () and make a meaningful comment, rather than creating a new thread. It also keeps the forum sane! If you find duplicate threads, feel free to send the moderators a message.
+
+Feature requests for the Obsidian Developer API go here
+
+Feature requests for Obsidian Importer go here
+
+Feature requests for Obsidian Web Clipper go here
+
+Feature requests for Obsidian Maps go here
+
+Once you are done reading, please delete the above notes
+
+Use case or problem
+
+On Android (especially tablets like Galaxy Tab used for note-taking and studying), Obsidian currently does not register an ACTION_VIEW intent filter for text/markdown / .md files.
+
+As a result, when receiving or browsing a .md file in a file manager (e.g., Samsung My Files) or messaging apps (e.g., WeChat, QQ, Telegram) and tapping “Open with”, Obsidian does not appear as an option at all, and cannot be set as the default app for .md files.
+
+Proposed solution
+
+Register Obsidian on Android to handle ACTION_VIEW intents for .md / text/markdown files (and optionally text/plain when the filename ends in .md):
+
+If the file is already inside an existing vault: open it directly in that vault.
+
+If the file is outside any vault (e.g., from Downloads or a messaging app): open it in a lightweight standalone viewer/editor mode, with an optional quick action to “Copy / Import into Vault”.
+
+Current workaround (optional)
+
+Currently I have to install a separate third-party Markdown app (like Markor) just to preview external .md files, or manually copy files into my synced vault folder before opening Obsidian.
+
+Related feature requests (optional)
+
+Related to supporting standalone .md file association outside vaults on mobile platforms.
+
+Home
+
+Categories
+
+Guidelines
+
+Terms of Service
+
+Privacy Policy
+
+Powered by Discourse, best viewed with JavaScript enabled

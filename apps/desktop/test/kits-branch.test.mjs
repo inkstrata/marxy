@@ -1,6 +1,7 @@
 // Kits, in the drawer: every kit in the rail's order, opened by a right-click on the rail or from the Line. A move is made
 // on the rail at once and written to config.toml's `rail` a moment after; Space takes a kit off the rail, `-` puts a rule
 // above it, `s` switches an optional kit, `0` puts Marxy's order back. A `rail` written by hand is what Kits shows.
+// Settings sends the reader here: its Rail row and a kit's proposal are links to Kits, not controls of their own.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
@@ -131,5 +132,33 @@ test('Enter opens a row, Escape folds it, and Escape again gives the drawer back
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('marxy-kits')), 'the list keeps the keys');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => window.__marxyHandle.frame().left.extra() === null);
+  });
+});
+
+test('Settings\' Rail row says how the rail stands and opens Kits; it has no field', async () => {
+  await withFrame({ files: FILES, open: [NOTES], config: 'rail = ["metadata", "places", "-", "outline", "links", "search", "transforms", "export", "versions"]\n' }, async (page, { mod }) => {
+    await page.keyboard.press(`${mod}+Comma`);
+    const row = page.locator('[data-marxy-setting="rail"]');
+    await row.waitFor();
+    assert.equal(await row.locator('input').count(), 0, 'no text field');
+    assert.equal(await row.locator('.marxy-settings-table-summary').textContent(), '2 buttons moved');
+    await row.getByText('Arrange in Kits').click();
+    await page.waitForSelector('.marxy-kits:focus');
+    assert.match(await listNow(page), /^\[On the rail\] metadata places \| outline/);
+  });
+});
+
+test('Proposals lists ways of working only; a search for a kit\'s proposal finds the way to Kits', async () => {
+  await withFrame({ files: FILES, open: [NOTES] }, async (page, { mod }) => {
+    await page.keyboard.press(`${mod}+Comma`);
+    await page.waitForSelector('[data-marxy-setting="proposals.glance"]');
+    assert.equal(await page.locator('[data-marxy-setting="proposals.notes"]').count(), 0);
+    assert.match(await page.locator('.marxy-settings-kits-note').textContent(), /Kits are switched in Kits/);
+    await page.getByLabel('Find a setting').fill('notes');
+    const notes = page.locator('[data-marxy-setting="proposals.notes"]');
+    await notes.waitFor();
+    assert.equal(await notes.locator('input').count(), 0, 'no switch here');
+    await notes.getByText('Open Kits').click();
+    await page.waitForSelector('.marxy-kits:focus');
   });
 });

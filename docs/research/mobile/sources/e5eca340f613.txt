@@ -1,0 +1,440 @@
+Skip to content
+
+Navigation Menu
+
+Sign in
+
+Products
+
+Platform
+
+GitHubRepository hosting, code review, and collaboration
+
+CopilotAI coding agent for tasks, projects, and automated work
+
+Build & Ship
+
+ActionsCI/CD and automation
+
+Code QualityQuality analysis, fixes, and enforcement
+
+CodespacesCloud development environments
+
+Secure
+
+Code SecurityVulnerability detection and remediation
+
+Secret ProtectionSecret scanning and leak prevention
+
+All Features
+
+Developers
+
+Learn
+
+Documentation
+
+Training
+
+Certifications
+
+Build
+
+Build with Copilot
+
+Customize Copilot
+
+Integrations
+
+Explore
+
+Trending repos
+
+GitHub Sponsors
+
+Developer articles
+
+Changelog
+
+Changelog Your source for the latest features, improvements, and fixes across GitHub products, all in one place.
+
+Businesses
+
+By Stage
+
+Enterprises
+
+Small and medium teams
+
+Startups
+
+Nonprofits
+
+By Industry
+
+Healthcare
+
+Financial services
+
+Manufacturing
+
+Government
+
+See all industries
+
+Evaluate GitHub
+
+Why GitHub
+
+Customer Stories
+
+Business insights
+
+Trust Center
+
+Add-ons
+
+GitHub Advanced SecurityEnterprise-grade code security
+
+Copilot for businessEnterprise-grade AI features
+
+Premium SupportEnterprise-grade 24/7 support
+
+Resources
+
+Learn & Connect
+
+Documentation
+
+Resource center
+
+Blog
+
+Events & webinars
+
+Community Forum
+
+Customer Stories
+
+Integrations
+
+Support
+
+Customer support
+
+Training
+
+GitHub Status
+
+Company
+
+About
+
+Partners
+
+Changelog
+
+GitHub Universe
+
+GitHub Universe The event for developers, by developers — talks, workshops, and what’s next for GitHub.
+
+Pricing
+
+Search/
+
+Sign in
+Sign up
+Appearance settings
+
+You signed in with another tab or window. Reload to refresh your session.
+You signed out in another tab or window. Reload to refresh your session.
+You switched accounts on another tab or window. Reload to refresh your session.
+
+Dismiss alert
+
+tauri-apps
+
+plugins-workspace
+
+Repository navigation
+
+Code
+
+Issues374 ( 374 )
+
+Pull requests102 ( 102 )
+
+Actions
+
+Security and quality2 ( 2 )
+
+Insights
+
+More items
+
+[android - fs] Writing to a file provided via dialog (content:// URI) results in a 0 byte file in the Documents picker #3356
+
+New issue
+Copy link
+
+New issue
+Copy link
+
+Open
+
+Open
+
+[android - fs] Writing to a file provided via dialog (content:// URI) results in a 0 byte file in the Documents picker#3356
+
+Copy link
+
+Labels
+
+platform: androidAndroid specific issuesplugin: fsIncludes former "fs-extra" and "fs-watch" pluginstype: bugSomething isn't working
+
+Description
+
+NyaomiDEV
+
+opened on Mar 23, 2026
+
+Issue body actions
+
+Describe the bug
+
+If you get a URI via the dialog plugin dialog.save() and then write to it via fs.writeFile(), the resulting document will be written, but it will be seen as being empty by other applications and Android's documents picker.
+
+Reproduction
+
+const uri = await dialog.save()
+
+Choose the Downloads folder for example
+
+await fs.saveFile(uri, "test")
+
+Open the Documents UI and see that the file is listed as having 0 bytes
+
+Expected behavior
+
+No response
+
+Full tauri info output
+
+[✔] Environment
+- OS: Artix Linux Rolling Release x86_64 (X64) (Unknown DE on wayland)
+✔ webkit2gtk-4.1: 2.50.6
+✔ rsvg2: 2.61.4
+✔ rustc: 1.86.0 (05f9846f8 2025-03-31)
+✔ cargo: 1.86.0 (adf9b6ad1 2025-02-28)
+✔ rustup: 1.28.2 (2026-02-27)
+✔ Rust toolchain: stable-x86_64-unknown-linux-gnu (overridden by environment variable RUSTUP_TOOLCHAIN)
+- node: 25.8.1
+- yarn: 1.22.22
+- npm: 11.11.1
+- deno: deno 2.7.7
+
+[-] Packages
+- tauri 🦀: 2.10.2
+- tauri-build 🦀: 2.5.5
+- wry 🦀: 0.54.1
+- tao 🦀: 0.34.5
+- tauri-cli 🦀: 2.7.0
+- @tauri-apps/api : 2.10.1
+- @tauri-apps/cli : 2.6.3
+
+[-] Plugins
+- tauri-plugin-biometric 🦀: 2.3.2
+- @tauri-apps/plugin-biometric : 2.3.2
+- tauri-plugin-opener 🦀: 2.5.3
+- @tauri-apps/plugin-opener : 2.5.3
+- tauri-plugin-process 🦀: 2.3.1
+- @tauri-apps/plugin-process : 2.3.1
+- tauri-plugin-dialog 🦀: 2.6.0
+- @tauri-apps/plugin-dialog : 2.6.0
+- tauri-plugin-os 🦀: 2.3.2
+- @tauri-apps/plugin-os : 2.3.2
+- tauri-plugin-store 🦀: 2.4.2
+- @tauri-apps/plugin-store : 2.4.2
+- tauri-plugin-fs 🦀: 2.4.5
+- @tauri-apps/plugin-fs : 2.4.5
+- tauri-plugin-http 🦀: 2.5.7
+- @tauri-apps/plugin-http : 2.5.7
+
+[-] App
+- build-type: bundle
+- CSP: unset
+- frontendDist: ../dist
+- devUrl: http://localhost:5173/
+- framework: Vue.js
+- bundler: Vite
+
+Stack trace
+
+Additional context
+
+No response
+
+👍React with 👍1Reacted by totegamma
+
+Activity
+
+NyaomiDEV
+added
+type: bugSomething isn't working
+on Mar 23, 2026
+
+FabianLars
+added
+platform: androidAndroid specific issues
+
+plugin: fsIncludes former "fs-extra" and "fs-watch" plugins
+on Mar 23, 2026
+
+onehumandev commented on May 27, 2026
+
+onehumandev
+
+on May 27, 2026
+
+Contributor
+
+More actions
+
+We ran into this same issue, and created a local fix. We'll be posting a possible fix MR for tauri-plugin-fs as well, but this can act as a band-aid for the time being.
+
+Fix explanation:
+
+When tauri-plugin-fs opens a content:// URI for writing, its Kotlin implementation (FsPlugin.getFileDescriptor) calls ParcelFileDescriptor.detachFd() to hand a raw fd to Rust.
+
+Detaching immediately invalidates the Java-side ParcelFileDescriptor, so the content provider (e.g. the Downloads provider) receives its close signal before any bytes are written.
+
+The provider finalizes the file metadata at that point — recording 0 bytes — and subsequent writes through the orphaned fd never update the provider's bookkeeping.
+
+The result is a 0-byte file on disk.
+
+By performing the entire copy on the native Android side we keep the OutputStream (and its underlying ParcelFileDescriptor) alive for the full duration of the write, then close it normally so the content provider sees the correct final size.
+
+Android implementation for fix, to be invoked as a Tauri command:
+
+@InvokeArg
+class CopyFileToUriArgs {
+lateinit var sourcePath: String
+lateinit var destUri: String
+}
+
+@TauriPlugin
+class ContentResolverPlugin(private val activity: Activity): Plugin(activity) {
+
+/**
+* Copies a file from a local filesystem path to a content:// URI.
+*
+* @param invoke Tauri invoke containing [CopyFileToUriArgs]:
+* - sourcePath: absolute filesystem path inside the app sandbox
+* - destUri: content:// URI obtained from a save-file dialog
+*/
+@Command
+fun copyFileToUri(invoke: Invoke) {
+try {
+val args = invoke.parseArgs(CopyFileToUriArgs::class.java)
+val sourceFile = File(args.sourcePath)
+
+if (!sourceFile.exists()) {
+throw Error("Source file does not exist: ${args.sourcePath}")
+}
+
+val destUriParsed = Uri.parse(args.destUri)
+val outputStream = activity.contentResolver.openOutputStream(destUriParsed)
+?: throw Error("Cannot open output stream for URI: ${args.destUri}")
+
+outputStream.use { output ->
+FileInputStream(sourceFile).use { input ->
+input.copyTo(output)
+}
+}
+
+invoke.resolve(JSObject())
+} catch (t: Throwable) {
+invoke.reject(t.message ?: "Failed to copy file to content URI")
+}
+}
+}
+
+c. @velocitysystems
+
+👍React with 👍1Reacted by Velocity Engineering Systems
+
+diasjorge commented on Oct 14, 2026
+
+diasjorge
+
+on Oct 14, 2026
+
+More actions
+
+Same bug with Google Drive as the target, and there the file is really empty, not only shown as 0 bytes. (Downloads gave us a correct file.) After each write, logcat shows W/ParcelFileDescriptor: Peer expected signal when closed; unable to deliver after detach, which matches the detachFd() explanation above.
+
+(plugin-fs 2.5.1, tauri 2.11.5, Android 16)
+
+Sign up for free to join this conversation on GitHub. Already have an account? Sign in to comment
+
+Metadata
+
+Metadata
+
+Assignees
+
+No one assigned
+
+Labels
+
+platform: androidAndroid specific issuesplugin: fsIncludes former "fs-extra" and "fs-watch" pluginstype: bugSomething isn't working
+
+Type
+
+No type
+
+Projects
+
+No projects
+
+Milestone
+
+No milestone
+
+Relationships
+
+None yet
+
+Development
+
+No branches or pull requests
+
+Issue actions
+
+Open in GitHub Copilot app
+
+Footer
+
+© 2026 GitHub, Inc.
+
+Footer navigation
+
+Terms
+
+Privacy
+
+Security
+
+Status
+
+Community
+
+Docs
+
+Contact
+
+Manage cookies
+
+Do not share my personal information
+
+You can’t perform that action at this time.

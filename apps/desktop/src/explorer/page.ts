@@ -4,6 +4,7 @@
 // Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
 // folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
 import { el } from '../frame/dom.ts';
 import { icon } from '../frame/icons.ts';
@@ -68,6 +69,10 @@ interface Col {
 
 export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<AppPageHandle> {
   const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
+  // Show in columns from an open file names the file: its folder is listed with the cursor on it.
+  const named = filesSubjectOf(subject);
+  const pick = named.pick;
+  subject = named.folder;
   column.replaceChildren();
   const root = el('div', 'marxy-ex');
   const crumbs = el('div', 'marxy-ex-crumbs');
@@ -88,6 +93,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   const cols: Col[] = [];
   /** A column to put the cursor on its first row in, once it has listed (→ into a folder that was still reading). */
   let firstIn: Col | null = null;
+  /** The column whose row for `pick` takes the cursor once it has listed. */
+  let pickIn: Col | null = null;
 
   // ---- the head ----
   const hiddenTool = el('button', 'marxy-btn', 'Hidden names');
@@ -230,6 +237,14 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
     noteOf(c);
     paint(c);
+    if (pickIn === c) {
+      pickIn = null;
+      const r = pick ? c.rows.find((row) => basename(row.path) === pick) : undefined;
+      if (r) {
+        choose(cols.indexOf(c), r);
+        c.body.focus({ preventScroll: true });
+      }
+    }
     if (firstIn === c) {
       firstIn = null;
       const first = c.rows[0];
@@ -627,6 +642,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   sync(start);
   active = cols.length - 1;
   cols[active]!.el.classList.add('marxy-ex-active');
+  if (pick && start.length > 0) pickIn = cols[active]!;
   if (start.length === 0) cols[0]!.body.focus({ preventScroll: true });
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();

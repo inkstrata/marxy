@@ -13,6 +13,7 @@ import { DEFAULT_RAGGED, breakRagged } from './ragged.ts';
 import { insertSlashBreaks } from './slash-break.ts';
 export { insertSlashBreaks };
 import { collectTokens, type Token } from './runs.ts';
+import { BackgroundQueue } from './background-queue.ts';
 import { idleScheduler, type Scheduler } from './scheduler.ts';
 
 export { snapBlocks, snapInSlices, snapToGrid } from './grid.ts';
@@ -34,6 +35,8 @@ export interface TypesetOptions {
   readonly loadHyphenators?: () => Promise<Record<'en-us' | 'en-gb', Hyphenator>>;
   /** Injectable for tests; default: idle-chunked. */
   readonly scheduler?: Scheduler;
+  /** Injectable for tests: how many paragraphs the background may set unprompted on a page of this many elements; default `unpromptedReach`. */
+  readonly reachFor?: (elements: number) => number;
   /**
    * Called after each pass that changed line breaks, so the app can re-run the grid pass and re-read
    * positions. `viewport` and `visible` passes set what the reader is looking at; `background` passes
@@ -99,6 +102,11 @@ export interface TypesetController {
    * background queue and the visibility observer; `done` resolves only once they are set too.
    */
   adopt(roots: readonly HTMLElement[]): void;
+  /**
+   * Sets the paragraphs nearest `target` now, in this task, and tells the caller's `onPass` if a height moved: for a jump
+   * to a heading, a link or a search result, which must land on text that is set. Resolves once they are.
+   */
+  typesetThrough(target: Element): Promise<void>;
   relayout(reason: 'fonts' | 'resize' | 'theme' | 'reload'): void;
   /**
    * Restores native wrapping everywhere. With `discard` it reverts nothing and writes nothing: only the
@@ -129,6 +137,8 @@ const IDLE_AFTER_MS = 400;
  */
 const IDLE_SLICE_MS = 24;
 const IDLE_MOST = 32;
+/** The paragraphs set at once around a jump's target. */
+const TARGET_BATCH = 40;
 /** Which elements are typeset. A list item is its own paragraph only when it is tight (no block inside). */
 const CANDIDATES = 'p[data-marxy-s], li[data-marxy-s], dd, figcaption';
 const BLOCK_CHILD = ':scope > :is(p, ul, ol, pre, blockquote, table, div, h1, h2, h3, h4, h5, h6, hr, dl)';
@@ -213,7 +223,17 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   const hanging = opts.hanging ?? 'left';
   const stats: TypesetStats = { paragraphs: 0, typeset: 0, fallbacks: 0, short: 0, viewportMs: 0, hyphenationLoadMs: 0, reasons: {} };
   let hyphenators: Record<'en-us' | 'en-gb', Hyphenator> | null = null;
-  let queue: HTMLElement[] = [];
+  const pending = new BackgroundQueue({
+    band: () => {
+      const root = scroller();
+      const top = root === null ? 0 : viewTop(root);
+      return { top, bottom: top + (root === null || root === pageScroller() ? window.innerHeight : root.clientHeight) };
+    },
+    heading: () => heading,
+    unit: opts.lineBox / 2,
+    reachFor: opts.reachFor,
+    elements: () => article.getElementsByTagName('*').length,
+  });
   let generation = 0;
   let observer: IntersectionObserver | null = null;
   /**
@@ -318,11 +338,17 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   let away = false;
   /** Where `keepPlace` last put the scroller: its own move, not the reader's. */
   let keptTop = -1;
+  /** The direction of the reader's last scroll (1 down, -1 up, 0 none yet) and where the scroller stood after it. */
+  let heading: -1 | 0 | 1 = 0;
+  let lastTop = 0;
   const onScroll = (event?: Event): void => {
     if (!isMine(event)) return;
     scrolled = true;
     const root = scroller();
     if (root === null) return;
+    // Which way the reader is going, for the order the background sets in; the typesetter's own moves are not the reader's.
+    if (root.scrollTop !== keptTop && root.scrollTop !== lastTop) heading = root.scrollTop > lastTop ? 1 : -1;
+    lastTop = root.scrollTop;
     if (event !== undefined && root.scrollTop !== keptTop && opts.ownScroll?.() !== true) onActive();
     const left = !away && root.scrollTop > 0;
     away = root.scrollTop > 0;
@@ -789,6 +815,18 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   const watchChanges = (): void => changes?.observe(article, { subtree: true, childList: true, characterData: true });
   watchChanges();
 
+  const typesetThrough = (target: Element): Promise<void> => {
+    const bg = background;
+    if (bg === null || bg.mine !== generation || killed()) return Promise.resolve();
+    // scale: one box read
+    const picked = pending.takeAround(target.getBoundingClientRect(), TARGET_BATCH);
+    if (picked.length === 0) return Promise.resolve();
+    let batch: Batch = { moved: false, set: [] };
+    inBatch(() => keepPlace(() => (batch = setBatch(picked)), picked));
+    if (batch.moved) opts.onPass?.('visible', batch.set);
+    return Promise.resolve();
+  };
+
   const run = (): void => {
     const mine = ++generation;
     const go = (): void => {
@@ -888,8 +926,6 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       .flatMap((block) => [...(block.matches(CANDIDATES) ? [block as HTMLElement] : []), ...block.querySelectorAll<HTMLElement>(CANDIDATES)])
       .filter((p) => !between.has(p) && shows(p));
     const first = [...shownAt.map((i) => all[i]!), ...aside];
-    const start = shownAt[0] ?? fromBlock(meets);
-    const end = (shownAt.at(-1) ?? start - 1) + 1;
     // This pass sets only what reaches the screen (bottom below its top edge), so no paragraph in it is
     // wholly above the block under the reading line; but that block can be one of them, a paragraph the
     // line runs through, whose lines above the reader it sets. `keepPlace` follows the character
@@ -902,21 +938,16 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     stats.viewportMs = performance.now() - t0;
     if (first.length > 0) opts.onPass?.('viewport', viewport);
     resolveReady();
-    // The rest outward from the screen, in chunks that leave the frame to the reader: the paragraph just below, the one just
-    // above, the next below, and so on, by place in the document.
-    // Those between the first and last on screen that are not (the other cells of a row taller than the screen) go first.
+    // The rest in chunks that leave the frame to the reader, held in document order and taken nearest the reading line first
+    // (`nextRun`), the direction the reader is going counting for more.
     const firstSet = new Set(first);
-    queue = all.slice(start, end).filter((p) => !firstSet.has(p));
-    for (let below = end, above = start - 1; below < all.length || above >= 0; below++, above--) {
-      if (below < all.length && !firstSet.has(all[below]!)) queue.push(all[below]!);
-      if (above >= 0 && !firstSet.has(all[above]!)) queue.push(all[above]!);
-    }
+    pending.start(all.filter((p) => !firstSet.has(p)));
     if (typeof IntersectionObserver !== 'undefined') {
       observer?.disconnect();
       observer = new IntersectionObserver(
         (entries) => {
           if (mine !== generation || abortIfKilled()) return;
-          const queued = new Set(queue);
+          const queued = new Set(pending.items);
           const near = entries.filter((e) => e.isIntersecting && queued.has(e.target as HTMLElement));
           if (near.length === 0) return;
           // What is on screen is set in this task, before it paints, and of the rest of the margin, nearest first, as many
@@ -935,8 +966,8 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
           const room = Math.max(0, Math.floor(OBSERVER_BUDGET_MS / perParagraph) - now.length);
           now.push(...margin.slice(0, room));
           const soon = margin.slice(room);
-          const taken = new Set([...now, ...soon]);
-          queue = [...soon, ...queue.filter((p) => !taken.has(p))];
+          const gone = new Set(now);
+          pending.items = pending.items.filter((p) => !gone.has(p));
           for (const p of soon) {
             observer?.unobserve(p);
             onScreen?.observe(p);
@@ -948,15 +979,15 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
         },
         { rootMargin: '200% 0px' },
       );
-      for (const p of queue) observer.observe(p);
+      for (const p of pending.items) observer.observe(p);
       onScreen?.disconnect();
       onScreen = new IntersectionObserver((entries) => {
         if (mine !== generation || abortIfKilled()) return;
-        const queued = new Set(queue);
+        const queued = new Set(pending.items);
         const now = entries.filter((e) => e.isIntersecting && queued.has(e.target as HTMLElement)).map((e) => e.target as HTMLElement);
         if (now.length === 0) return;
         const taken = new Set(now);
-        queue = queue.filter((p) => !taken.has(p));
+        pending.items = pending.items.filter((p) => !taken.has(p));
         let batch: Batch = { moved: false, set: [] };
         timed(now.length, () => inBatch(() => keepPlace(() => (batch = setBatch(now)), now)));
         if (batch.moved) opts.onPass?.('visible', batch.set);
@@ -988,7 +1019,8 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
           : idle
             ? Math.max(1, Math.floor((idleTake * budget) / IDLE_SLICE_MS))
             : Math.max(1, Math.min(BUSY_MOST, Math.floor(room / perParagraph)));
-      while (queue.length > 0 && batch.length < take) batch.push(queue.shift()!);
+      // A page too dense to set whole (`unpromptedReach`) is set only as far as its budget goes; the rest is set as it is scrolled to.
+      for (const p of pending.take(take)) batch.push(p);
       if (batch.length > 0) {
         let did: Batch = { moved: false, set: [] };
         const set = (): void =>
@@ -1014,14 +1046,15 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       }
       // The observer is no longer disconnected when the queue empties: paragraphs adopted later
       // are observed by it, and once every paragraph is set it observes nothing.
-      if (queue.length > 0) {
+      // Nothing taken from a queue that still has paragraphs means none of them can be read now (all hidden): wait for them to be shown.
+      if (batch.length > 0 && pending.hasWork) {
         bg.running = true;
         scheduler.schedule(step);
       } else resolveDone();
     };
     const bg = { mine, step, running: false };
     background = bg;
-    if (queue.length > 0) {
+    if (pending.hasWork) {
       bg.running = true;
       if (relaid && scheduler.after !== undefined) afterPaint(() => scheduler.schedule(step));
       else scheduler.schedule(step);
@@ -1080,7 +1113,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     const bg = background;
     if (bg === null || bg.mine !== generation || found.length === 0) return;
     reopenDone();
-    for (const p of found) queue.push(p);
+    pending.add(found);
     for (const p of found) observer?.observe(p);
     if (!bg.running) {
       bg.running = true;
@@ -1093,7 +1126,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     background = null;
     observer?.disconnect();
     onScreen?.disconnect();
-    queue = [];
+    pending.clear();
     // Not watched while it un-sets: a record for each of the page's breaks would only be dropped.
     changes?.disconnect();
     if (!discard) {
@@ -1112,6 +1145,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     },
     stats,
     adopt,
+    typesetThrough,
     relayout(reason) {
       // Un-setting every paragraph lays the page out at the old width's un-set size, and WebKit answers by taking the
       // scroller to its top (a scroll no reader made, with the page then taller than before). The place goes back at once,
