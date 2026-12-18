@@ -8,8 +8,8 @@
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
-import { chromium, webkit } from 'playwright';
-import { launchOptions, } from '../../../scripts/playwright-webkit.mjs';
+import { webkit } from 'playwright';
+import { launchChromiumOrSkip } from '../../../scripts/playwright-webkit.mjs';
 import { b64, harnessBase, routeSkeleton } from './support/two-pane.mjs';
 import { openBrowser, } from './support/kit.mjs';
 
@@ -88,14 +88,9 @@ function check(engine, costs) {
   }
 }
 
-nodeTest('one element inserted beside a 2 MB prose reading restyles in bounded time (Chromium, system Edge)', { timeout: 240_000 }, async (t) => {
-  let browser;
-  try {
-    browser = await chromium.launch(launchOptions({ channel: 'msedge' }));
-  } catch {
-    t.skip('no system Edge here to run Chromium on');
-    return;
-  }
+nodeTest('one element inserted beside a 2 MB prose reading restyles in bounded time (Chromium)', { timeout: 240_000 }, async (t) => {
+  const browser = await launchChromiumOrSkip(t);
+  if (!browser) return;
   try {
     check('Chromium', await insertionCosts(await browser.newPage({ viewport: { width: 1280, height: 900 } })));
   } finally {
@@ -159,14 +154,9 @@ async function paragraphInsertion(browser, page) {
   return { blocks, restyled: counts[Math.floor(counts.length / 2)] ?? 0, recalcs: counts.length };
 }
 
-nodeTest('one span inserted into a paragraph of a long technical Markdown page restyles a few elements, not the page (Chromium, system Edge)', { timeout: 240_000 }, async (t) => {
-  let browser;
-  try {
-    browser = await chromium.launch(launchOptions({ channel: 'msedge' }));
-  } catch {
-    t.skip('no system Edge here to run Chromium on');
-    return;
-  }
+nodeTest('one span inserted into a paragraph of a long technical Markdown page restyles a few elements, not the page (Chromium)', { timeout: 240_000 }, async (t) => {
+  const browser = await launchChromiumOrSkip(t);
+  if (!browser) return;
   try {
     const r = await paragraphInsertion(browser, await browser.newPage({ viewport: { width: 1280, height: 900 } }));
     console.log(`Chromium, ${r.blocks} top-level blocks: one insertion into a paragraph restyled ${r.restyled} elements (median of ${r.recalcs} recalculations)`);
