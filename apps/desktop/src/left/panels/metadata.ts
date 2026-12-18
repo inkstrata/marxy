@@ -134,8 +134,8 @@ function modifiedOf(ctx: Ctx, path: string): string {
  * The rows saying where the file came from, when the system recorded it: the host and the zone or quarantine flag, and the
  * page that linked to it. Asked of the shell once per version of the file; the addresses are text, never links.
  */
-function originRows(ctx: Ctx, path: string): HTMLElement[] {
-  if (isUntitled(path) || isArchiveEntry(path)) return [];
+function originRows(ctx: Ctx, path: string, body: HTMLElement): void {
+  if (isUntitled(path) || isArchiveEntry(path)) return;
   const st = ctx.st;
   const disk = ctx.pane()?.content.store()?.snapshot().disk ?? null;
   let hit = st.origins.get(path);
@@ -154,8 +154,9 @@ function originRows(ctx: Ctx, path: string): HTMLElement[] {
       });
   }
   const words = originWords(hit.origin);
-  if (!words) return [];
-  return [kv('From', words.from, { title: words.title }), ...(words.via ? [kv('Linked from', words.via, { title: words.title })] : [])];
+  if (!words) return;
+  body.append(kv('From', words.from, { title: words.title }));
+  if (words.via) body.append(kv('Linked from', words.via, { title: words.title }));
 }
 
 // ---- Shown at ---------------------------------------------------------------------------------------------------------
@@ -442,7 +443,8 @@ function textAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement):
   body.append(kv('Line ends', eolWords(facts), oddEnds ? { vcls: 'marxy-l-odd', k: 'f:eol', run: showInvisible, go: 'show them', what: 'Line ends', title: 'Shows the file in Source with every line end drawn' } : undefined));
   body.append(kv('Indent', INDENT_WORDS[facts.indent], facts.indent === 'mixed' ? { vcls: 'marxy-l-odd' } : undefined));
   body.append(kv('Modified', isArchiveEntry(path) ? 'As the archive says' : modifiedOf(ctx, path)));
-  body.append(kv('In', whereWords(path), { title: path }), ...originRows(ctx, path));
+  body.append(kv('In', whereWords(path), { title: path }));
+  originRows(ctx, path, body);
 
   // Odd: invisible and ambiguous characters, each kind a lens on the parts that hold them.
   const hidden = memo(st, `odd|${path}`, sig, () => scanHidden(buffer, parsed ? snap.ast : null, !markdown, 400));
@@ -657,7 +659,8 @@ function bytesAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement,
   const factsCard = cards.facts ? hostCard(st.hosted, 'facts', cards.facts, cctx) : null;
   body.append(sec('The file', 'as stored'));
   if (factsCard) body.append(factsCard);
-  else body.append(kv('Size', plural(st.sizes.get(path) ?? b.length, 'byte')), kv('Modified', modifiedOf(ctx, path)), kv('In', whereWords(path), { title: path }), ...originRows(ctx, path));
+  else body.append(kv('Size', plural(st.sizes.get(path) ?? b.length, 'byte')), kv('Modified', modifiedOf(ctx, path)), kv('In', whereWords(path), { title: path }));
+  originRows(ctx, path, body);
   body.append(
     kv('Begins', b.length ? (printable ? `"${String.fromCharCode(...head4)}"` : head4.map(H).join(' ')) : 'nothing: it is empty'),
     kv('Words in it', `${plural(rd8.runs, 'run')} of readable text`),
@@ -692,7 +695,8 @@ function viewerAccount(ctx: Ctx, pane: PaneView, viewer: PaneViewer, path: strin
   readAsRows(ctx, path, body);
   const facts = host('facts', cards.facts ?? (viewer.binary ? undefined : textFactsCard));
   if (facts) body.append(sec('The file', 'as stored'), facts);
-  else body.append(sec('The file', 'as stored'), kv('Modified', modifiedOf(ctx, path)), kv('In', whereWords(path), { title: path }), ...originRows(ctx, path));
+  else body.append(sec('The file', 'as stored'), kv('Modified', modifiedOf(ctx, path)), kv('In', whereWords(path), { title: path }));
+  originRows(ctx, path, body);
   const meta = host('frontmatter', cards.frontmatter);
   if (meta) body.append(sec('Written in it', named(cards.frontmatter)), meta);
   const notes = host('notes', cards.notes);
