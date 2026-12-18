@@ -1,5 +1,7 @@
 {
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "started": 1797568955171,
+  "done": true,
   "control": "PROBE-control",
   "cases": [
     {
@@ -68,6 +70,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 5434,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -137,6 +141,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 5376,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -206,6 +212,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 5388,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -275,6 +283,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 5384,
       "hitsAllowed": [
         {
           "path": "/hit/online/fetch",
@@ -360,6 +370,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 391,
       "hitsAllowed": [
         {
           "path": "/hit/open/fetch",
@@ -466,6 +478,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 377,
       "hitsAllowed": [
         {
           "path": "/hit/nopolicy/fetch",
@@ -572,6 +586,8 @@
       "titleAfter": "PROBE-control-sameorigin-internals",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 496,
       "hitsAllowed": [
         {
           "path": "/hit/control-sameorigin/fetch",
@@ -678,6 +694,8 @@
       "titleAfter": "PROBE-control-nosandbox-internals",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 382,
       "hitsAllowed": [
         {
           "path": "/hit/control-nosandbox/fetch",
@@ -727,6 +745,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": null,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -745,6 +765,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 68,
       "hitsAllowed": [],
       "hitsOther": []
     },
@@ -777,6 +799,8 @@
       "titleAfter": "PROBE-baseline",
       "windows": 1,
       "appUrlChanged": false,
+      "frameLoads": 1,
+      "reportedAfterMs": 19,
       "hitsAllowed": [],
       "hitsOther": []
     }
