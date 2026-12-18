@@ -256,10 +256,79 @@ test('an address that is no absolute folder of this computer lists nothing and m
   });
 });
 
-test('a folder of pictures outside the places keeps its icons', async () => {
+const drawn = (p, dir) => p.evaluate((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] .marxy-ex-pic canvas`).length, dir);
+const allReads = (p) => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readRest').map((c) => c.args[0]));
+
+test('a folder of pictures outside the places draws them from reads on rest, and tells the shell of no folder', async () => {
   await withColumns(async (p) => {
     await at(p, 'marxy:files:/Users/ada/Elsewhere', '/Users/ada/Elsewhere');
-    assert.equal(await p.locator('.marxy-ex-pic').count(), 0, 'no picture is drawn for a folder outside the places');
+    await p.waitForFunction(() => new Set([...document.querySelectorAll('[data-marxy-ex-col="/Users/ada/Elsewhere"] .marxy-ex-pic canvas')].map((c) => c.closest('[data-marxy-ex-row]').dataset.marxyExRow)).size === 3);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'allowAssetScope').length), 0, 'no folder was served');
+    assert.deepEqual([...new Set(await allReads(p))].sort(), ['one', 'three', 'two'].map((n) => `/Users/ada/Elsewhere/${n}.png`));
+  });
+});
+
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="red"/></svg>';
+const scrollTo = (p, dir, to) => p.evaluate(({ d, to }) => {
+  const s = document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-body`);
+  s.scrollTop = to === 'end' ? s.scrollHeight : 0;
+}, { d: dir, to });
+/** Every row in the page has its picture drawn (a canvas, or an image for a drawing). */
+const allDrawn = (p, dir) => p.waitForFunction((d) => {
+  const rows = [...document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`)];
+  return rows.length > 0 && rows.every((r) => r.querySelector('.marxy-ex-pic canvas, .marxy-ex-pic img'));
+}, dir);
+
+test('a folder of 2,000 pictures outside the places reads only the rows in the page, and a picture kept online is never read', async () => {
+  await withColumns(async (p) => {
+    const dir = '/Users/ada/Shots';
+    await p.evaluate(({ dir, icon }) => {
+      const shell = window.__marxyHandle.shell;
+      const bytes = Uint8Array.from(atob(icon), (c) => c.charCodeAt(0));
+      shell.plant(`${dir}/a-cloud.png`, bytes);
+      shell.keepOnline(`${dir}/a-cloud.png`);
+      for (let i = 0; i < 2000; i++) shell.plant(`${dir}/p${String(i).padStart(4, '0')}.png`, bytes);
+    }, { dir, icon: ICON.toString('base64') });
+    await at(p, `marxy:files:${dir}`, dir);
+    await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-pic canvas`), dir);
+    await p.waitForFunction((d) => [...document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`)].filter((r) => r.querySelector('.marxy-ex-pic')).every((r) => r.querySelector('canvas')), dir);
+    const rows = await p.locator(`${col(dir)} [role="option"]`).count();
+    const read = await allReads(p);
+    assert.ok(read.length > 0 && read.length <= rows, `${read.length} reads for ${rows} rows in the page`);
+    assert.ok(!read.includes(`${dir}/a-cloud.png`), 'the online picture is never read');
+    assert.equal(await p.locator(`${col(dir)} [role="option"]:has-text("a-cloud") .marxy-ex-pic`).count(), 0, 'the online row keeps its icon');
+  });
+});
+
+test('scrolling a folder of pictures down and back reads each picture once, and drawings leave no object URL behind', async () => {
+  await withColumns(async (p) => {
+    const dir = '/Users/ada/Drawings';
+    await p.evaluate(({ dir, svg }) => {
+      const live = new Set();
+      const make = URL.createObjectURL.bind(URL);
+      const drop = URL.revokeObjectURL.bind(URL);
+      URL.createObjectURL = (b) => { const u = make(b); live.add(u); return u; };
+      URL.revokeObjectURL = (u) => { live.delete(u); drop(u); };
+      window.__liveUrls = live;
+      const bytes = new TextEncoder().encode(svg);
+      for (let i = 0; i < 600; i++) window.__marxyHandle.shell.plant(`${dir}/d${String(i).padStart(3, '0')}.svg`, bytes);
+    }, { dir, svg: SVG });
+    await at(p, `marxy:files:${dir}`, dir);
+    await allDrawn(p, dir);
+    for (let round = 0; round < 3; round++) {
+      await scrollTo(p, dir, 'end');
+      await allDrawn(p, dir);
+      await scrollTo(p, dir, 'top');
+      await allDrawn(p, dir);
+    }
+    const read = await allReads(p);
+    const distinct = new Set(read).size;
+    assert.ok(read.length <= distinct + 40, `${read.length} reads for ${distinct} files: a picture drawn is not read again`);
+    assert.ok(await p.evaluate(() => window.__liveUrls.size) <= distinct, 'no more object URLs than pictures read');
+    // The page goes: every URL it made is let go.
+    await p.evaluate(() => window.__marxyHandle.open('/Users/ada/Documents/a.txt'));
+    await p.waitForFunction((d) => !document.querySelector(`[data-marxy-ex-col="${d}"]`), dir);
+    await p.waitForFunction(() => window.__liveUrls.size === 0);
   });
 });
 
