@@ -22,6 +22,9 @@ export function paneAt<C extends PaneContent>(panes: PaneSet<C>, target: EventTa
   return panes.panes.find((pane) => pane.host.contains(target)) ?? null;
 }
 
+/** Whether a kit's panel stands in front of `pane` (kits/context-side.ts): the pane is covered, and a press in the panel is not on its document. */
+const covered = (pane: Pane<PaneContent>): boolean => pane.host.querySelector(':scope > [data-marxy-side-panel]') !== null;
+
 /**
  * The pointer rules, on `main` (the grid both panes sit in): a press anywhere in a pane focuses it before
  * anything inside the pane sees the press (capture), so a click in the other pane focuses it and then
@@ -33,7 +36,8 @@ export function focusRules<C extends PaneContent>(panes: PaneSet<C>, main: HTMLE
   let lastWheel = -Infinity;
   const press = (event: Event): void => {
     const pane = paneAt(panes, event.target);
-    if (pane && pane !== panes.focused) panes.focus(pane);
+    // A pane a kit's panel covers is never made the focused document: commands act on the one in front.
+    if (pane && pane !== panes.focused && !covered(pane)) panes.focus(pane);
   };
   const wheel = (event: WheelEvent): void => {
     const now = event.timeStamp || performance.now();
@@ -41,7 +45,7 @@ export function focusRules<C extends PaneContent>(panes: PaneSet<C>, main: HTMLE
     lastWheel = now;
     if (!onWheel || !starts) return;
     const pane = paneAt(panes, event.target);
-    if (pane && pane !== panes.focused) panes.focus(pane);
+    if (pane && pane !== panes.focused && !covered(pane)) panes.focus(pane);
   };
   main.addEventListener('pointerdown', press, true);
   main.addEventListener('wheel', wheel, { capture: true, passive: true });

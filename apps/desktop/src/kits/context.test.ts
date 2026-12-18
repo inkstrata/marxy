@@ -1,4 +1,4 @@
-// The kit context is all a kit gets: its ten members and nothing that leads back to the app handle, for a page and for a
+// The kit context is all a kit gets: its eleven members and nothing that leads back to the app handle, for a page and for a
 // kit's panel alike. The type-level half is checked by `tsc` (the `@ts-expect-error` lines fail it if they stop erring).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -7,6 +7,7 @@ import type { AppHandle } from '../app-types.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
 import { KIT_GLANCE_KEYS } from './context-glance.ts';
+import { KIT_SIDE_KEYS } from './context-side.ts';
 import { inPlace, KIT_CONTEXT_KEYS, KIT_FILES_KEYS, kitContextOf, type KitContext } from './context.ts';
 
 const PANEL_KEYS = ['pane', 'st', 'redraw', 'light', 'rev', 'cursorTo'];
@@ -47,7 +48,7 @@ function reachable(root: object, depth = 3): unknown[] {
   return out;
 }
 
-test('the kit context has its ten members, is frozen, and holds nothing that is the app handle', () => {
+test('the kit context has its eleven members, is frozen, and holds nothing that is the app handle', () => {
   const { handle } = fakeHandle();
   const kit = kitContextOf(handle);
   assert.deepEqual(Object.keys(kit).sort(), [...KIT_CONTEXT_KEYS].sort());
@@ -56,6 +57,8 @@ test('the kit context has its ten members, is frozen, and holds nothing that is 
   assert.ok(Object.isFrozen(kit.files));
   assert.deepEqual(Object.keys(kit.glance).sort(), [...KIT_GLANCE_KEYS].sort(), 'the glance’s calls, and no others');
   assert.ok(Object.isFrozen(kit.glance));
+  assert.deepEqual(Object.keys(kit.side).sort(), [...KIT_SIDE_KEYS].sort(), 'the side panel’s calls, and no others');
+  assert.ok(Object.isFrozen(kit.side));
   assert.ok(!reachable(kit).includes(handle), 'the handle is not reachable from the context');
 });
 
@@ -218,8 +221,8 @@ test('a page of the app’s own reaches the app only through what it is given', 
 
 test('a kit’s modules and a kit’s panels reach the app only through what they are given', () => {
   const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
-  // The context itself, and `context-glance.ts`, built from the handle for the glance, are where the handle becomes the context.
-  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'context.ts' && f !== 'context-glance.ts');
+  // The context itself, and `context-glance.ts`, `context-side.ts` and `side.ts`, built from the handle for the glance, a kit's panel and the Side they share, are where the handle becomes the context.
+  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !['context.ts', 'context-glance.ts', 'context-side.ts', 'side.ts'].includes(f));
   const panels = readdirSync(new URL('../left/panels/', import.meta.url))
     .filter((f) => f.endsWith('.ts'))
     .filter((f) => /^\s*kit: true,/m.test(read(`../left/panels/${f}`)));

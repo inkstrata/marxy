@@ -660,6 +660,13 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-gl-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 16px; outline: none; }
 .marxy-gl-text { margin: 0; font: 400 calc(13 * var(--marxy-c)) / 1.55 var(--marxy-face-mono); color: var(--marxy-color-text-strong); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .marxy-gl-say { margin: 0 0 6px; color: var(--marxy-color-text-secondary); }
+/* A kit's panel in the Side: a layer over the whole pane, whatever the pane holds (kits/context-side.ts). */
+.marxy-pane > .marxy-sidepanel { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; min-width: 0; background: var(--marxy-color-bg); color: var(--marxy-color-text); font: 400 calc(12.5 * var(--marxy-c)) / 1.4 var(--marxy-face-chrome); outline: none; }
+.marxy-sidepanel-head { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 10px 16px; box-shadow: 0 1px 0 var(--marxy-color-rule); }
+.marxy-sidepanel-title { margin: 0; font: 600 calc(13.5 * var(--marxy-c)) / 1.35 var(--marxy-face-chrome); color: var(--marxy-color-text-strong); }
+.marxy-sidepanel-head .marxy-btn { margin-inline-start: auto; }
+.marxy-sidepanel-under { flex: 1 0 100%; margin: 0; color: var(--marxy-color-text-secondary); font-size: calc(11.5 * var(--marxy-c)); overflow-wrap: anywhere; }
+.marxy-sidepanel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 16px; }
 .marxy-gl-why { margin: 0 0 12px; max-width: 46ch; font-size: calc(11.5 * var(--marxy-c)); color: var(--marxy-color-text-faint); }
 .marxy-gl-card { margin: 10px 0; max-width: 60ch; }
 .marxy-gl-card .marxy-fact { grid-template-columns: 90px minmax(0, 1fr); margin-bottom: 4px; }
