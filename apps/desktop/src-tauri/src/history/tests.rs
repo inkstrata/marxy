@@ -932,7 +932,8 @@ fn a_file_spelled_in_another_case_than_it_is_tracked_has_its_history_where_case_
     fs::create_dir_all(repo.join("Sub")).unwrap();
     fs::write(repo.join("Sub").join("Read Me.txt"), "x\n").unwrap();
     commit_all(&repo, "one");
-    let want = |l: HistoryLog| matches!(l, HistoryLog::Commits { ref commits, .. } if commits.len() == 1);
+    let want =
+        |l: HistoryLog| matches!(l, HistoryLog::Commits { ref commits, .. } if commits.len() == 1);
     let spelled = "sub/READ me.txt";
     assert_eq!(
         log_until(git, &repo, spelled, false, &|| false),
@@ -998,12 +999,13 @@ fn a_submodule_and_a_worktree_that_name_each_other_by_relative_paths_are_read() 
         None,
     );
     let wt_git = outer.join(".git").join("worktrees").join("linked");
-    fs::write(linked.join(".git"), "gitdir: ../outer/.git/worktrees/linked\n").unwrap();
+    fs::write(
+        linked.join(".git"),
+        "gitdir: ../outer/.git/worktrees/linked\n",
+    )
+    .unwrap();
     fs::write(wt_git.join("gitdir"), "../../../../linked/.git\n").unwrap();
-    assert!(matches!(
-        locate(&linked.join("a.txt")),
-        Locate::Found(_)
-    ));
+    assert!(matches!(locate(&linked.join("a.txt")), Locate::Found(_)));
     // the same pointer, naming another folder: refused
     fs::write(wt_git.join("gitdir"), "../../../../outer/.git\n").unwrap();
     assert!(matches!(
@@ -1023,9 +1025,18 @@ fn a_submodule_setting_that_names_another_folder_a_share_or_nothing_is_refused()
     fs::write(sub.join("f.txt"), "x\n").unwrap();
     fs::write(sub.join(".git"), "gitdir: ../super/.git/modules/sub\n").unwrap();
     let file = sub.join("f.txt");
-    let cfg = |value: &str| fs::write(git_dir.join("config"), format!("[core]\n\tworktree = {value}\n")).unwrap();
+    let cfg = |value: &str| {
+        fs::write(
+            git_dir.join("config"),
+            format!("[core]\n\tworktree = {value}\n"),
+        )
+        .unwrap()
+    };
     // no setting at all: the folder does not name this one back
-    assert!(matches!(locate(&file), Locate::Refused(Refusal::Gitfile, _)));
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Gitfile, _)
+    ));
     cfg("../../../../sub");
     assert!(matches!(locate(&file), Locate::Found(_)));
     for value in [
@@ -1048,7 +1059,10 @@ fn a_submodule_setting_that_names_another_folder_a_share_or_nothing_is_refused()
         "[other]\n\tworktree = ../../../../sub\n[core]\n\tbare = false\n",
     )
     .unwrap();
-    assert!(matches!(locate(&file), Locate::Refused(Refusal::Gitfile, _)));
+    assert!(matches!(
+        locate(&file),
+        Locate::Refused(Refusal::Gitfile, _)
+    ));
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -1062,7 +1076,10 @@ fn a_grafts_file_refuses_the_repository_and_a_shallow_one_says_so() {
     fs::write(repo.join("a.txt"), "2\n").unwrap();
     commit_all(&repo, "two");
     let file = repo.join("a.txt");
-    assert!(matches!(locate(&file), Locate::Found(Located { shallow: false, .. })));
+    assert!(matches!(
+        locate(&file),
+        Locate::Found(Located { shallow: false, .. })
+    ));
 
     // an empty or commented grafts file grafts nothing
     let info = repo.join(".git").join("info");
@@ -1075,7 +1092,11 @@ fn a_grafts_file_refuses_the_repository_and_a_shallow_one_says_so() {
     // a linked worktree reads its common folder's
     let linked = root.join("linked");
     fs::remove_file(info.join("grafts")).unwrap();
-    setup(&repo, &["worktree", "add", "-q", &slash(&linked), "-b", "side"], None);
+    setup(
+        &repo,
+        &["worktree", "add", "-q", &slash(&linked), "-b", "side"],
+        None,
+    );
     assert!(matches!(locate(&linked.join("a.txt")), Locate::Found(_)));
     fs::write(info.join("grafts"), format!("{head}\n")).unwrap();
     assert!(matches!(
@@ -1088,7 +1109,14 @@ fn a_grafts_file_refuses_the_repository_and_a_shallow_one_says_so() {
     let shallow = root.join("shallow");
     setup(
         &root,
-        &["clone", "-q", "--depth", "1", &format!("file:///{}", slash(&repo).trim_start_matches('/')), "shallow"],
+        &[
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            &format!("file:///{}", slash(&repo).trim_start_matches('/')),
+            "shallow",
+        ],
         None,
     );
     let Locate::Found(found) = locate(&shallow.join("a.txt")) else {
@@ -1110,19 +1138,34 @@ fn a_blobless_clone_whose_file_was_renamed_with_edits_still_lists_its_commits() 
     let root = scratch("blobless-rename");
     let origin = fresh_repo(&root, "origin");
     setup(&origin, &["config", "uploadpack.allowFilter", "true"], None);
-    setup(&origin, &["config", "uploadpack.allowAnySHA1InWant", "true"], None);
+    setup(
+        &origin,
+        &["config", "uploadpack.allowAnySHA1InWant", "true"],
+        None,
+    );
     let body: String = (0..40).map(|i| format!("line number {i}\n")).collect();
     fs::write(origin.join("old.txt"), &body).unwrap();
     commit_all(&origin, "one");
     setup(&origin, &["mv", "old.txt", "new.txt"], None);
     fs::write(origin.join("new.txt"), format!("{body}added\nmore\n")).unwrap();
     commit_all(&origin, "two");
-    fs::write(origin.join("new.txt"), format!("{body}added\nmore\nand more\n")).unwrap();
+    fs::write(
+        origin.join("new.txt"),
+        format!("{body}added\nmore\nand more\n"),
+    )
+    .unwrap();
     commit_all(&origin, "three");
     let url = format!("file:///{}", slash(&origin).trim_start_matches('/'));
     setup(
         &root,
-        &["clone", "-q", "--filter=blob:none", "--no-checkout", &url, "clone"],
+        &[
+            "clone",
+            "-q",
+            "--filter=blob:none",
+            "--no-checkout",
+            &url,
+            "clone",
+        ],
         None,
     );
     let clone = root.join("clone");

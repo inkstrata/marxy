@@ -912,6 +912,7 @@ pub fn log_of(file: &Path, cancelled: &dyn Fn() -> bool) -> HistoryLog {
     got
 }
 
+#[cfg(test)]
 pub fn log_in(git: &Path, root: &Path, rel: &str) -> HistoryLog {
     log_until(git, root, rel, false, &|| false)
 }
@@ -1044,6 +1045,7 @@ pub fn read_of(file: &Path, commit: &str) -> HistoryRead {
     )
 }
 
+#[cfg(test)]
 pub fn read_in(git: &Path, root: &Path, rel: &str, commit: &str) -> HistoryRead {
     read_until(git, root, rel, commit, false)
 }
