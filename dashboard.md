@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 17, 18:30 PT. Week of 2026-12-11.
+Updated Dec 17, 18:56 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
 - day: day-20261215-0849: queue 13 unstarted (2 started, 1 skipped), ready rows 6, hunt yield none (not run), stopped: pieces done, light-only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-day.md))
 - now: now-20261217-1620: queue 8 listed unstarted but none buildable, ready rows not built, hunt yield 0, stopped: queue stale (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
-- plan: plan-20261210-2202: week 2026-12-11 planned in #908: 14 pieces (B85, explorer F34-F40 chain, F32 history, B58, B66, B67); this week landed... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-10-plan.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 
 ## Asks
 none
@@ -161,6 +161,10 @@ none
 - #925 test(timing): make timing-sensitive unit tests robust on a loaded runner
 
 ## Waiting for you
+- Decisions to tick in the plan: #1033
+- PR #1034 docs(work): design the Keys and Kits kits: labelled hold
+- PR #1033 plan(week): 2026-12-18: plan has no intake
+- PR #1032 docs(work): HTML pages design: Run, a Pages kit, a studio,...: labelled hold
 - PR #1031 revert(render): a raw HTML block is a part of the page (#10...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
@@ -170,13 +174,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 1h ago
+- main CI: failure, 2h ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: inconclusive (slept), 2h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 10m ago
 - automation this week: 105% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
