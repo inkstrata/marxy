@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 21:30 PT. Week of 2026-12-11.
+Updated Dec 17, 22:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -20,7 +20,7 @@ none
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
-- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (merge state is UNKNOWN, not CLEAN; CODEOWNERS on main could not be read)
+- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (ready to merge)
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1043 docs(work): the sealed frame for HTML pages holds on Windows and macOS
 - #1044 feat(explorer): Show in columns from any file, and Places says when the columns are open
 - #1045 docs(work): design a menu on every right-click
 - #1042 feat(settings): the Rail row and a kit's switch lead to Kits
@@ -154,7 +155,6 @@ none
 - #945 test(scale): the transform growth checks hold on a loaded Windows runner
 - #944 test(scale): timing checks hold on a loaded runner
 - #943 perf(save): the save check hashes with the CPU's SHA instructions
-- #937 feat(find): find matches a per-block rendered-text cache
 - #942 perf(view): a Markdown page builds its whole block list only when the table cannot answer
 - #941 refactor(archive): finish splitting the archive viewer into modules
 - #939 test(scale): make the transform and list-parse growth checks robust on a loaded runner
@@ -162,14 +162,7 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
-- PR #1043 docs(work): the sealed frame for HTML pages holds on Window...: CODEOWNERS on main could not be read
-- PR #1041 test(browser): sixth slice of timer waits off 40 files: CODEOWNERS on main could not be read
-- PR #1039 feat(typeset): set the nearest paragraph first, set a jump'...: CODEOWNERS on main could not be read
-- PR #1036 feat(explorer): Space glances at a file in the Side: CODEOWNERS on main could not be read
-- PR #1035 feat(history): renames, submodules, grafts, shallow, stale...: CODEOWNERS on main could not be read
-- PR #1033 plan(week): 2026-12-18: plan has no intake; CODEOWNERS on main could not be read
-- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
-- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
+- PR #1033 plan(week): 2026-12-18: plan has no intake
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
@@ -178,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: pending, 4m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: inconclusive (slept), 5h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 36m ago
+- last usage reading: 1h ago
 - automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
