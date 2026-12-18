@@ -14,8 +14,27 @@ export const isAppPage = (path: string | null | undefined): boolean => typeof pa
 /** The tray's address. */
 export const TRAY_PAGE = `${PREFIX}tray`;
 
-/** The column page's address: This computer when `folder` is null, else the columns down to that folder. */
-export const filesPageOf = (folder: string | null): string => (folder ? `${PREFIX}files:${folder}` : `${PREFIX}files`);
+/** Marks the name in a column page's address that the cursor starts on; no folder's last name ends so in practice. */
+const PICK = '#pick=';
+
+/**
+ * The column page's address: This computer when `folder` is null, else the columns down to that folder; `pick`, the name
+ * of an entry in that folder, takes the cursor once it has listed.
+ */
+export const filesPageOf = (folder: string | null, pick?: string): string =>
+  folder ? `${PREFIX}files:${folder}${pick ? `${PICK}${encodeURIComponent(pick)}` : ''}` : `${PREFIX}files`;
+
+/** A column page's subject as its folder and the name the cursor starts on (null when none is named). */
+export function filesSubjectOf(subject: string | null): { readonly folder: string | null; readonly pick: string | null } {
+  if (subject === null) return { folder: null, pick: null };
+  const at = subject.lastIndexOf(PICK);
+  if (at <= 0 || subject.includes('/', at) || subject.includes('\\', at)) return { folder: subject, pick: null };
+  try {
+    return { folder: subject.slice(0, at), pick: decodeURIComponent(subject.slice(at + PICK.length)) };
+  } catch {
+    return { folder: subject, pick: null };
+  }
+}
 
 /** The address of the reply page of `path`'s notes. */
 export const replyPageOf = (path: string): string => `${PREFIX}reply:${path}`;
@@ -38,7 +57,7 @@ export function appPageLabel(path: string): string | null {
   if (!isAppPage(path)) return null;
   const name = appPageName(path);
   if (name === 'files') {
-    const folder = appPageSubject(path);
+    const { folder } = filesSubjectOf(appPageSubject(path));
     if (!folder) return 'This computer';
     const bare = folder.replace(/[\\/]+$/, '');
     return bare.slice(Math.max(bare.lastIndexOf('/'), bare.lastIndexOf('\\')) + 1) || folder;

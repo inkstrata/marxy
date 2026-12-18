@@ -3,6 +3,7 @@
 import { appPageName, filesPageOf, isAppPage } from '../document/page-address.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isUntitled } from '../document/untitled.ts';
+import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
 import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
@@ -10,10 +11,10 @@ import type { Command } from './registry.ts';
 /** Whether `path` is the column page's address. */
 export const isColumnsPage = (path: string | null | undefined): boolean => isAppPage(path) && appPageName(path!) === 'files';
 
-/** The column page's address for what the focused pane shows: the file itself, or This computer. */
+/** The column page's address for what the focused pane shows: the file's folder with the file picked, or This computer. */
 export function columnsAddressFor(path: string | null): string {
   if (path === null || isAppPage(path) || isUntitled(path) || isArchiveEntry(path)) return filesPageOf(null);
-  return filesPageOf(path);
+  return filesPageOf(dirname(path), basename(path));
 }
 
 /** Opens the columns for the focused pane's file, in place of any column tab already open. */

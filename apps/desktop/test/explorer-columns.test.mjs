@@ -82,6 +82,8 @@ test('Show in columns from an open file lists its folder with the cursor on it, 
     await p.waitForSelector('[data-marxy-app-page="files"]');
     await ready(p, DOCS);
     assert.equal(await cursor(p, DOCS), 'notes.md', 'the cursor is on the file it was shown from');
+    const tabNames = await p.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent.trim()));
+    assert.ok(tabNames.some((t) => t.startsWith('Documents')), `the column tab is named for its folder: ${tabNames.join(', ')}`);
     await p.waitForFunction((b) => document.querySelector(b)?.getAttribute('aria-pressed') === 'true', button);
     // From another file, the one column tab moves there instead of a second one opening.
     await p.evaluate(() => window.__marxyHandle.open('/Users/ada/Wide/b.md'));

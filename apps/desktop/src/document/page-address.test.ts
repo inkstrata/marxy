@@ -1,7 +1,7 @@
 // An address names a page of the app's own, and a page about one thing carries it after the name.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appPageLabel, appPageName, appPageSubject, isAppPage, replyPageOf, TRAY_PAGE } from './page-address.ts';
+import { appPageLabel, appPageName, appPageSubject, filesPageOf, filesSubjectOf, isAppPage, replyPageOf, TRAY_PAGE } from './page-address.ts';
 
 test('a page has a name, a subject after it when it is about one thing, and a label a tab says', () => {
   assert.equal(isAppPage(TRAY_PAGE), true);
@@ -19,4 +19,14 @@ test('a page has a name, a subject after it when it is about one thing, and a la
   assert.equal(appPageLabel('marxy:files:/'), '/');
   assert.equal(appPageLabel('marxy:no-such'), null);
   assert.equal(appPageLabel('/r/plan.md'), null);
+});
+
+test('a column page can name the entry its cursor starts on, and its tab is still named for the folder', () => {
+  const address = filesPageOf('C:/Users/ada/Documents', 'notes #1.md');
+  assert.deepEqual(filesSubjectOf(appPageSubject(address)), { folder: 'C:/Users/ada/Documents', pick: 'notes #1.md' });
+  assert.equal(appPageLabel(address), 'Documents');
+  assert.equal(filesPageOf('/r'), 'marxy:files:/r');
+  assert.deepEqual(filesSubjectOf('/r/a#pick=x/b'), { folder: '/r/a#pick=x/b', pick: null }, 'a folder whose name holds the mark is a folder');
+  assert.deepEqual(filesSubjectOf('/r#pick=%E0'), { folder: '/r#pick=%E0', pick: null }, 'a mark that does not decode is part of the folder');
+  assert.deepEqual(filesSubjectOf(null), { folder: null, pick: null });
 });

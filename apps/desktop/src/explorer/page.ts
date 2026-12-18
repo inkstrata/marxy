@@ -3,7 +3,8 @@
 // drawer's, drawn a window at a time (left/row-window.ts), so a folder of 100,000 names keeps a few dozen rows in the page.
 // Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
 // folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
-import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
+import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
 import { el } from '../frame/dom.ts';
 import { icon } from '../frame/icons.ts';
@@ -65,10 +66,10 @@ interface Col {
 
 export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
   const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
-  // A file's address (Show in columns from an open file) lists its folder with the cursor on the file.
-  const stat = subject ? await kit.files.stat(subject).catch(() => null) : null;
-  const pick = stat && !stat.isDir ? subject : null;
-  if (pick) subject = dirname(pick);
+  // Show in columns from an open file names the file: its folder is listed with the cursor on it.
+  const named = filesSubjectOf(subject);
+  const pick = named.pick;
+  subject = named.folder;
   column.replaceChildren();
   const root = el('div', 'marxy-ex');
   const crumbs = el('div', 'marxy-ex-crumbs');
@@ -235,7 +236,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     paint(c);
     if (pickIn === c) {
       pickIn = null;
-      const r = pick ? c.rows.find((row) => plainPath(row.path) === plainPath(pick)) : undefined;
+      const r = pick ? c.rows.find((row) => basename(row.path) === pick) : undefined;
       if (r) {
         choose(cols.indexOf(c), r);
         c.body.focus({ preventScroll: true });
