@@ -108,7 +108,7 @@ The verb bar at the foot of the pane shows the part's address (`notes.md:12–18
 quote with its source (`C`), edit it in place (`e`), tick a task (`t`), see it as stored (`x`) or with
 its markup put back (`X`), fold (`z`), show only it (`v`), open it alone (`o`), read it another way
 (`r`), move it (Alt+↑/↓), promote or demote a heading (`<` `>`), remove it (`d`), collect it into the
-tray (`y`) or write a margin note on it (`n`). Enter opens the full verb menu, which lists the bar's verbs after the operations; a right-click opens the operations alone. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
+tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading), *Open in the browser* (a web address) and *Copy address*; a right-click selects the link and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
 While the bar shows, the page keeps a foot as tall as it, in the page's ground, so no line of the page is under the bar, and a part the cursor moves to is scrolled clear of it.
 
 **Lenses** show only the parts that hold something: headings only, open tasks, code and fenced parts,
@@ -204,9 +204,9 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   go. A document with unsaved changes is never left behind: leaving it asks first.
 - `g t` and `g T` move through tabs (also Ctrl+Tab and Ctrl+Shift+Tab on macOS). The + button and a
   double-click on the empty row open the finder. Split shows the current document beside, or closes the other pane.
-- Right-click (or Shift+F10) opens the tab menu: Close, Close the others, Close the tabs to the right,
-  Open beside, Copy its path, Show in Places, Compare with the other file, Keep this tab (on a glance
-  tab), Reopen the closed tab, and for files with staged changes Read its changes, Save or Discard.
+- Right-click (or Shift+F10) opens the tab menu: Show (a tab not in front), Open beside, Keep as a tab (on a
+  glance tab), Copy path, Show in Places, Compare with the other file, for files with staged changes Save, Read
+  changes or Discard changes, then Close, Close others, Close to the right and Reopen the closed tab.
 
 ### Panes
 
@@ -290,7 +290,7 @@ Outline is drawn whole and follows the page the same way.
 | Panel | Shows | Verbs and controls |
 | --- | --- | --- |
 | Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open it in columns, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
-| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
+| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified, and where the system recorded it as coming from, as text and only as a signal: Windows' Mark of the Web, macOS' where-from and quarantine flag); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
 | Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
 | Search | find and replace with match case, regular expression and whole word, in this file, its folder or every place; a regular expression searches off the main thread for at most 1.5 seconds, and one that backtracks too long (`(a+)+$`) is stopped with "This pattern is too slow to search: simplify it", with no matches and no Replace offered; results grouped by file, a hundred files drawn at a time (a last row draws the next hundred; the count and Stage cover them all); a log or JSON Lines file starts unticked, and its row says Replace leaves it alone until ticked | `r` replace on this line, `o` go, `y` collect; "Stage N places in M files" stages every replacement as an unsaved change, one undo step per file; save a search |
@@ -304,7 +304,7 @@ opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
 item holding its plain text, and its HTML when the form has one: Copy as Rich text writes the selection's
 sanitised HTML beside its plain text (CF_HTML on Windows); no form writes RTF. Select all then Copy on a long
-page still being drawn copies the whole document, not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the file). Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
+page still being drawn copies the whole document (and a long table drawn in part, every row of it), not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the file). Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
 carries HTML (from a browser, Word, Teams or a chat tool) is read through the shell and goes in as
 Markdown, with its links, lists, headings, tables and code; Mod+Alt+Shift+V pastes the plain text
 unconverted. This needs the native clipboard of macOS or Windows; on Linux the editor pastes the plain
@@ -325,15 +325,13 @@ the limit it goes in as the text it is.
   button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
-  focus kept in the columns, its name and its facts as one line at its head, and it follows the cursor once that rests on a
-  file (about 150 ms). Of a file longer than 2 MB it shows the first 2 MB and says so; a file kept online says so and offers
+  focus kept in the columns, and it follows the cursor once that rests on a
+  file (about 150 ms). The file is the Side's document, read as Read draws it (Markdown rendered, code highlighted) but read-only: nothing typed or saved changes it, the file is not marked opened, and the glance is not watched. It is never kept: not in the saved layout (as a column or a tab), not as a reading place in positions.json, and scrolling it does not keep its tab, which goes when the glance does. Compare and Read with encoding read the file from disk, never the glance's cut copy. Of a file longer than 2 MB it shows the first 2 MB and says so (a line past 64 KB is drawn only to there, and that is said too); a file kept online says so and offers
   *Fetch* (it is never read to glance at it); a file Marxy does not read shows its card, with *Open in default app*. **Space or
   Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
-  in the columns' own pane, read whole. In a window too narrow to split, the columns are one column of tall rows and Space raises the glance as a sheet over the page instead, which Esc or Space lowers. A Side holding unsaved edits or no file says so and the glance shows nothing (it never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
-  as plain text; it is not rendered as the Read view would draw it. **Metadata follows the cursor** in the columns: it names the
+  in the columns' own pane, read whole. In a window too narrow to split, the columns are one column of tall rows and Space raises the glance as a sheet over the page instead, which Esc or Space lowers; the sheet draws the file as plain text, and the Side (a window wide enough for two panes) draws it as Read does. A Side holding unsaved edits or no file says so and the glance shows nothing (it never goes over them). **Metadata follows the cursor** in the columns: it names the
   row under it and gives what the listing knows (kind, size, when it changed, its place, a link), reading nothing from the file;
-  with the glance focused it gives the glance's own account (kind, size, and how much of the file is shown: the whole file or
-  its first 2 MB, as plain text).
+  with the glance focused it reads the glanced document as it reads any open file, except that a cut file gives its real size and says only its first 2 MB is shown (its lines and words are those of what is shown).
   **v** (or the *Table* switch in the head) turns the folder the columns end in into a table, and turns it back with
   the cursor on the same row: Name, Kind, Size and Changed, in the explorer's own order (folders first, names by number
   and without regard to case) until a header is clicked. A click on a header sorts by it and a second click turns the
@@ -552,7 +550,14 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the keys; items are disabled, never hidden, when their command cannot run. Windows and Linux have no
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
-  (right-click or Shift+F10).
+  (right-click or Shift+F10). Every one has the same shape: a head that names what it acts on (a long path is
+  cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then
+  the thing's own verbs; the same thing opened elsewhere; what can be copied; where else it is; what changes
+  something; the view's own arrangement), a thin rule between two groups; and *All actions…* last. A menu shows
+  at most twelve rows: past that, the rows that can wait move behind *All actions…*, which then lists them. A verb
+  that cannot run now is left out, never greyed. Each row shows its key, as Keys has it.
+- A row that leads to more (*Copy as…*, *Read as…*, *Sort by…* in the table lens) opens a second menu in the
+  first one's place, its head led by `‹`: ← or Backspace (or a click on the head) goes back, Esc closes both.
 - Notices sit at the foot of each pane, at most three at a time: Done (fades after 4 s), Not done and
   Note (stay until dismissed), Needs you (takes focus; used for unsaved-work questions, never a modal).
   Mod+Alt+N focuses the newest; Esc dismisses it. One event says one notice: opening an archive's entry,

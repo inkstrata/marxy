@@ -6,7 +6,7 @@ import { LEFT_PANELS, type CardId } from '@marxy/core/src/layout/frame-storage.t
 import type { AppHandle } from '../app-types.ts';
 import { commandChordText } from '../frame/branch-info.ts';
 import { icon, railIcon } from '../frame/icons.ts';
-import { anchorBelow, openMenu } from '../frame/menu.ts';
+import { anchorBelow, menuOf, openMenu } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
@@ -125,20 +125,21 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   rail.addEventListener('scroll', hideTip, { passive: true });
   rail.addEventListener('pointerenter', onRailEnter);
   rail.addEventListener('pointerleave', onRailLeave);
-  // A right-click anywhere on the rail offers to arrange it, in Kits beside it.
-  const onRailMenu = (e: MouseEvent): void => {
-    e.preventDefault();
+  // A right-click anywhere on the rail offers to arrange it, in Kits beside it. The menu key on a rail button is not the
+  // rail's: it opens the page's menu, as anywhere the focus has no menu of its own.
+  const offRailMenu = host.handle.contextMenus().provideMenu(rail, ({ point }) => {
+    if (point === null) return undefined;
     hideTip();
-    openMenu({ x: e.clientX, y: e.clientY }, 'Rail', [
+    return menuOf('Rail', [
       {
         title: 'Arrange the rail…',
+        group: 'view',
         run: () => {
           if (extra?.id !== 'kits' || !host.drawerShown()) view.toggleExtra('kits', true);
         },
       },
     ]);
-  };
-  rail.addEventListener('contextmenu', onRailMenu);
+  });
   const railButton = (m: KitDef, glyph: NonNullable<KitDef['rail']>['glyph'], run: () => void): HTMLButtonElement => {
     const b = h('button', 'marxy-l-rb');
     b.type = 'button';
@@ -804,7 +805,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       rail.removeEventListener('scroll', hideTip);
       rail.removeEventListener('pointerenter', onRailEnter);
       rail.removeEventListener('pointerleave', onRailLeave);
-      rail.removeEventListener('contextmenu', onRailMenu);
+      offRailMenu();
       tip.remove();
       rail.replaceChildren();
       drawer.replaceChildren();

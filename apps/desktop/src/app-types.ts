@@ -12,6 +12,7 @@ import type { HistoryLog } from './versions/history.ts';
 import type { OpenOptions } from './document/open.ts';
 import type { DocumentStore } from './document/store.ts';
 import type { Keymap } from './keys/keymap.ts';
+import type { ContextMenus } from './menu/context.ts';
 import type { IndexService } from './index/service.ts';
 import type { AppPanes } from './pane/index.ts';
 import type { PaletteSession } from './palette/session.ts';
@@ -35,6 +36,7 @@ export type AppShell = Pick<
   | 'tablesRows'
   | 'tablesBlob'
   | 'stat'
+  | 'fileOrigin'
   | 'writeFileAtomic'
   | 'writeFileNew'
   | 'watch'
@@ -194,6 +196,8 @@ export type AppHandle = {
   commands(): readonly unknown[];
   /** Which chord runs which command (keys/keymap.ts), read from `commands()` as the rail stands now. */
   keymap(): Keymap;
+  /** The right-click's owner (menu/context.ts): a surface gives its menu with `provideMenu`, and takes it back on destroy. */
+  contextMenus(): ContextMenus;
   readonly shell: AppShell;
   readonly ready: Promise<void>;
   /**

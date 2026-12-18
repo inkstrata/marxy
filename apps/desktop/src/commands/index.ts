@@ -31,6 +31,7 @@ import { paneSplitSameCommands } from './pane-split-same.ts';
 import { fromOperation, type Command } from './registry.ts';
 import { selectionNavigationCommands } from './selection-nav.ts';
 import { cursorCommands } from './cursor.ts';
+import { linkCommands } from './link.ts';
 import { depthCommands } from './depths.ts';
 import { changesCommands } from './changes.ts';
 import { sourceEditCommands } from './source-edit.ts';
@@ -43,6 +44,7 @@ import { frameCommands } from './frame.ts';
 import { partsAware, partsCommands } from '../parts/commands.ts';
 import { lookCommands } from '../look/commands.ts';
 import { lineCommands } from '../line/commands.ts';
+import { menuCommands } from './menu.ts';
 
 export type { AppContext, Command } from './registry.ts';
 export { fromOperation } from './registry.ts';
@@ -52,6 +54,7 @@ export function commands(): readonly Command[] {
   return partsAware([
     ...selectionNavigationCommands(),
     ...cursorCommands(),
+    ...linkCommands(),
     ...depthCommands(),
     ...partsCommands(),
     ...changesCommands(),
@@ -91,6 +94,7 @@ export function commands(): readonly Command[] {
     ...transformCommands(),
     ...transformClipboardCommands(),
     ...lookCommands(),
+    ...menuCommands(),
     ...lineCommands(),
     ...OPERATIONS.map(fromOperation),
   ]);

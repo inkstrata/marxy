@@ -202,7 +202,7 @@ test('Reopen brings the closed tab back where it was, by its chord and in a tab\
     await page.click('.marxy-tabbar .marxy-tab[data-marxy-tab-path="/r/B.md"]', { button: 'right' });
     await page.waitForSelector('.marxy-verb-menu');
     const before = await page.$$eval('.marxy-verb-menu [role="menuitem"]', (els) => els.map((e) => e.textContent));
-    assert.ok(before.some((t) => t.startsWith('Close the tabs to the right')));
+    assert.ok(before.some((t) => t.startsWith('Close to the right')));
     assert.ok(!before.some((t) => t.startsWith('Reopen')), 'nothing to reopen yet');
     await page.keyboard.press('Escape');
     await page.hover('.marxy-tabbar .marxy-tab[data-marxy-tab-path="/r/B.md"]');
@@ -216,7 +216,7 @@ test('Reopen brings the closed tab back where it was, by its chord and in a tab\
     // Close the tabs to the right of A, then reopen from A's menu: the newest closed comes back first.
     await page.click('.marxy-tabbar .marxy-tab[data-marxy-tab-path="/r/A.md"]', { button: 'right' });
     await page.waitForSelector('.marxy-verb-menu');
-    await page.click('.marxy-verb-menu [role="menuitem"]:has-text("Close the tabs to the right")');
+    await page.click('.marxy-verb-menu [role="menuitem"]:has-text("Close to the right")');
     await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length === 1);
     await page.click('.marxy-tabbar .marxy-tab[data-marxy-tab-path="/r/A.md"]', { button: 'right' });
     await page.waitForSelector('.marxy-verb-menu');

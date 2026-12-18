@@ -5,6 +5,7 @@ import { LayoutPersistence, type LayoutEnvelope } from '@marxy/core/src/layout/i
 import type { AppShell } from '../app.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
+import { isGlanceStore } from '../document/open-glance.ts';
 import { bufferOffset, fileBytesOf, fileOffset } from '../document/encoding.ts';
 import {
   flushPaletteHistoryFromApp,
@@ -97,7 +98,10 @@ export function createReadingPersistence(
 
   /** The view's document path; null for none, and for a scratch document, which has no place to keep. */
   const pathOf = (view: RenderedView): string | null => {
-    const path = view.store()?.snapshot().path ?? null;
+    const store = view.store();
+    // A glance's place is nobody's to keep: it is a cut, read-only look.
+    if (isGlanceStore(store)) return null;
+    const path = store?.snapshot().path ?? null;
     return isUntitled(path) || isArchiveEntry(path) ? null : path;
   };
 

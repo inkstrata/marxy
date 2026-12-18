@@ -15,6 +15,10 @@ chord asks it. Three listeners hear the keys, in this order:
 2. Then the command registry (`installCommandKeys`, `apps/desktop/src/selection/bind.ts`): the first
    command whose key matches and whose condition holds runs. Then the focused viewer's own keys.
 
+The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
+the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
+tab's, a table lens cell's, a transcript's turn's, and anywhere else the page's selection's.
+
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
@@ -29,7 +33,7 @@ act. A held key runs its command once, so `d` held removes one part. Only what i
 | `J` / `K` | grow / shrink a run of parts |
 | `]` / `[` | next / previous top-level heading |
 | `g g` / `G` | first / last part |
-| `Enter` | the verb menu for the part (or for any selection); it names every verb the verb bar does |
+| `Enter` | the verb menu for the part (or for any selection), the one a right-click opens; it names every verb the verb bar does |
 | `Esc` | leave "only this" or a lens, then clear the cursor |
 | Alt+Shift+↓ / Alt+Shift+↑ | extend to the next block / select the parent block |
 
@@ -163,6 +167,12 @@ order back, Esc folds an open row and then gives the keys back. Kits has no chor
 
 ## Menus and notices
 
-In a verb menu: ↑ ↓ Home End move, Enter or Space run, Esc or Tab close. A focused notice: Esc dismisses,
+The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
+transcript's turn's; elsewhere the verbs of the page's selection, under the selection, the same menu Enter opens. A
+right-click opens the same menus at the pointer, and the rail's. Each row shows its key from the keymap.
+
+In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a
+row such as *Copy as…* or *Sort by…* opened in the first one's place) ← or Backspace goes back to the first; Esc closes
+both. Any other key closes the menu and does its own work. A focused notice: Esc dismisses,
 Tab and the arrows step through its buttons. The tray and the reply page are tabs: Back (Alt+←) returns to the document they replaced, and a piece's source button opens its file beside, at its lines. In them `j` and `k`
 move, and in the tray Alt+↑/↓ reorder, `d` removes and `n` edits the note.

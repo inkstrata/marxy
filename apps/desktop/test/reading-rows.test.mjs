@@ -132,3 +132,18 @@ test('a long JSON Lines file reads every line: its count, a key that first appea
     assert.equal(end[end.length - 1].first, String(ROWS));
   });
 });
+
+test('Select all then Copy on a long CSV copies every row, not the rows drawn', async () => {
+  await withPage(async (page) => {
+    await openMade(page, 'copy-all.csv', 'csv');
+    assert.ok((await drawnRows(page)).length < ROWS / 10, 'the page draws only the rows near the screen');
+    const copied = await page.evaluate(async () => {
+      const article = document.querySelector('.marxy-article');
+      const range = document.createRange();
+      range.selectNodeContents(article);
+      return (await import('/src/selection/copy-text.ts')).textFromRange(range);
+    });
+    assert.ok(copied.includes(`\n${ROWS}\tLima`) || copied.includes(`${ROWS}\t`), 'the last row is in the copy');
+    assert.ok(copied.split('\n').length > ROWS, 'every row is in the copy');
+  });
+});

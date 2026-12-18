@@ -2,6 +2,7 @@
 // the crumbs (crumbs.ts), then the kind's tools as quiet chips: how the bytes are read, and Read / Source. Where the app
 // guessed is kept current here but said in the Reading card. The window's tabs are the row (tab-row.ts).
 import { appHandle } from '../commands/app-handle.ts';
+import { isGlanceStore } from '../document/open-glance.ts';
 import { tierHeadWords } from '@marxy/core/src/highlight/tier.ts';
 import { readingOf, TREE_TIER_WORDS } from '@marxy/core/src/reading/index.ts';
 import { langOfPath } from '../kind-icons/icons.ts';
@@ -202,7 +203,8 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
   // A glance is kept once the reader scrolls it: it is being read, not looked at.
   const keepOnRead = (): void => {
     const t = frame.tabs.model.tabIn(pane.slot);
-    if (t?.glance) {
+    // The explorer's glance is only looked at, however far it is scrolled: its tab is never kept, and goes with it.
+    if (t?.glance && !isGlanceStore(pane.content.store())) {
       frame.tabs.model.keep(t.id);
       frame.tabs.render();
     }

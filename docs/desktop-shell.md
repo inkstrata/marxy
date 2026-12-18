@@ -185,6 +185,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `read_head` | the first bytes of a regular file, up to 256 KB | `commands/fs.rs` |
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
+| `file_origin` | where the system recorded a file as coming from, read only: Windows' Mark of the Web (the `Zone.Identifier` stream: `ZoneId`, `HostUrl`, `ReferrerUrl`) and macOS' `kMDItemWhereFroms` with the quarantine flag; at most 4 KB read, each address capped and stripped of control characters, nothing written to the file or its streams, nothing opened or fetched; null elsewhere and when nothing was recorded. The Metadata panel shows it as text in its From row, a signal and never proof | `commands/origin.rs` |
 | `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count; a file kept online flagged); the first bytes of a file directly in it, up to 2 MB | `commands/browse.rs`, `scope.rs` |
 | `computer` | this computer for the explorer's first column: the home folder, then each volume with label, kind (local, removable, network, disc) and size and free bytes; Windows by drive letter, macOS `/` and `/Volumes`, Linux `/` and the mounts under `/media`, `/run/media` and `/mnt`; it reads the system's list of volumes, not what is inside them (each volume's size is asked on a thread of its own with a 2 second deadline, and a volume that misses it is listed with size 0; on Windows the calls fail quietly rather than raise a "no disk" dialog), and puts nothing in scope | `commands/computer.rs` |
 | `image_size`, `image_facts` | image dimensions from the header; size, orientation, colour, EXIF, GPS | `commands/fs.rs`, `facts/` |
@@ -272,7 +273,7 @@ Paths compare with one separator, without the `\\?\` prefix, and in one case on 
 
 | Command | Must be in |
 | --- | --- |
-| `read_file`, `read_head`, `image_size` | **Read**: a file opened, or inside a folder, root, picked folder or Marxy's folder (dot files too); plus `<dir>/.git` and `<dir>/.git/HEAD` for the nearest repository above an opened file or a place, so the index can find it |
+| `read_file`, `read_head`, `image_size`, `file_origin` | **Read**: a file opened, or inside a folder, root, picked folder or Marxy's folder (dot files too); plus `<dir>/.git` and `<dir>/.git/HEAD` for the nearest repository above an opened file or a place, so the index can find it |
 | `detect_files` | Read; a path outside answers null |
 | `search_content` | each root Read, and each file held for Read before it is opened (a root admitted only as a repository probe lends nothing below it); a file must also lie under a kept root, below no denied folder and through no link, and is opened without blocking and judged by its handle; files under no kept root are skipped |
 | `real_path`, `stat_file` | **List**: Read, or any folder above an opened file or a place (the breadcrumbs), or a browsed folder and what lies directly in it |

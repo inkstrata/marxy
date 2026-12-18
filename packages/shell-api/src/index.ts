@@ -12,6 +12,23 @@ export interface FileStat {
   readonly createdMs?: number;
 }
 
+/**
+ * Where the system recorded a file as coming from (`fileOrigin`): Windows' Mark of the Web (`Zone.Identifier`) or macOS'
+ * `kMDItemWhereFroms` and quarantine flag. Text from another program, capped and without control characters: a signal
+ * to show as text, never proof, and never an address to open.
+ */
+export interface FileOrigin {
+  /** Windows' security zone: 0 this computer, 1 local intranet, 2 trusted sites, 3 the internet, 4 restricted. */
+  readonly zoneId?: number;
+  readonly hostUrl?: string;
+  readonly referrerUrl?: string;
+  /** macOS: the address, then the page that linked to it. */
+  readonly whereFroms: readonly string[];
+  /** macOS: the file carries the quarantine flag, set by `quarantineAgent` (the browser). */
+  readonly quarantined: boolean;
+  readonly quarantineAgent?: string;
+}
+
 /** Where a link in a folder's listing leads, as the link itself says, and what is there. */
 export interface BrowseLink {
   readonly to: string;
@@ -438,6 +455,11 @@ export interface Shell {
    */
   stat(path: string): Promise<FileStat | null>;
   /**
+   * Where the system recorded the file as coming from, read only (the file and its streams are never written), and
+   * `null` when it recorded nothing, on any other system, or for a file that is not there; a path out of reach rejects, as `stat` does. At most 4 KB is read.
+   */
+  fileOrigin(path: string): Promise<FileOrigin | null>;
+  /**
    * At most the first `maxBytes` of a regular file, capped by the shell at 256 KB. A narrower
    * form of `readFile`: it rejects when the path itself is a symlink, a folder or any file that is not a regular one,
    * and its open neither follows a link nor blocks on a named pipe. It does not arm the stale-write guard.
@@ -622,6 +644,7 @@ function stubShellImpl(): Shell {
     writeFileAtomic: async () => {},
     writeFileNew: async () => {},
     stat: async () => null,
+    fileOrigin: async () => null,
     readHead: async () => new Uint8Array(),
     readRange: async () => new Uint8Array(),
     imageFacts: async () => null,

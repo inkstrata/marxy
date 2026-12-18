@@ -281,10 +281,10 @@ test('copying a turn gives its text without its label; a tool its whole output; 
     await page.keyboard.press(`${M}+KeyC`);
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').length === 3);
     assert.equal(await copied(page), 'indexed 932 files in 41.8s\n  parse      2.1s\n  \u001b[31mhighlight 37.9s\u001b[0m\n  write      1.8s');
-    // Source lines (JSONL), from the turn's menu: the exact bytes of the lines it came from.
+    // Copy source lines, from the turn's menu: the exact bytes of the lines it came from.
     await page.locator('.marxy-turn >> nth=2').locator('[data-marxy-speaker]').click({ button: 'right' });
     const rows = await page.evaluate(() => [...document.querySelectorAll('.marxy-verb-menu [role="menuitem"]')].map((r) => r.querySelector('span')?.textContent));
-    assert.deepEqual(rows, ['Copy turn', 'Copy as…', 'Source lines (JSONL)', 'Copy your prompts', 'Jump to source', 'Open in Source']);
+    assert.deepEqual(rows, ['Copy turn', 'Copy as…', 'Copy source lines', 'Copy prompts', 'Jump to source', 'Open in Source']);
     await page.locator('.marxy-verb-menu [data-row-key="transcript.copy-source-lines"]').click();
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').length === 4);
     assert.equal(await copied(page), `${SESSION.split('\n')[8]}\n`);

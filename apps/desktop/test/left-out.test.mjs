@@ -446,7 +446,7 @@ test('Versions: after an edit and a save, Now says nothing unsaved and a copy "b
     await show(page, 'versions');
     assert.equal(await subject(page), 'pg16-upgrade-plan.md', 'head');
     await page.waitForFunction(() => /None yet\./.test(document.querySelector('.marxy-drawer .marxy-l-body').textContent), null, { timeout: 8000 });
-    assert.deepEqual(await secs(page), ['Now', 'Earlier copies', 'Backup'], 'sections in order');
+    assert.deepEqual(await secs(page), ['Now', 'Earlier copies', 'History', 'Backup'], 'sections in order');
     await stage(page, PG, { kind: 'replace', from: 'Postgres 14 → 16 upgrade plan', to: 'Postgres 14 to 16 upgrade plan' });
     await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="now"]'));
     const n = await row(page, 'now');

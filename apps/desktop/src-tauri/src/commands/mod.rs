@@ -11,6 +11,7 @@ pub mod held;
 pub mod history;
 pub mod image;
 pub mod media;
+pub mod origin;
 pub mod os;
 pub mod recent;
 pub mod run;

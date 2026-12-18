@@ -126,7 +126,11 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   and no rounding piles up; the records below move with the prefix sums, with no loop over them. A margin that changed
   with no block changing size is found from the end of the page by halving. A record that draws nothing (a link
   definition) is 0 tall. While the article is hidden (Source, a hidden tab) nothing is measured, and the table keeps the
-  page as last shown. A reload builds the table again from the new parse, and a block the reload kept keeps its height.
+  page as last shown. A change that replaced a few blocks in place (a reload, an edit, undo, through
+  `render/incremental.ts`) splices the table the same way: the records of the blocks it replaced are replaced, every
+  other record keeps its height and its element (those below move along by the count), and only the blocks that came in
+  and the one above them are measured. A whole render builds the table again from the new parse, and a block the
+  render kept keeps its height.
 - **Readers ask it for a place.** The reader's place as the page stands (the view's `position` and `blockPosition`,
   which persistence, splits, live reload and the panels read) and putting a place back (`restore`) read the inner
   blocks (a list's items, a quote's paragraphs) around the reading line or the byte, measured when asked: `near(y)` and
@@ -324,11 +328,12 @@ Folders under `apps/desktop/src/`:
 | `view/` | Read's page in a pane: show, mode switching, progressive mount; a table reading's rows, its sort and its row filter; a big file's lines; the Foot under a viewer's page |
 | `render/` | rendering passes: highlighting and its worker, colour tiers, maths, images, diagrams, long lines (a run of more than 4096 characters with no space gets a `<wbr>` every 4096 and `font-kerning: none` through `marxy-long-run`, in Markdown, mail and Word/RTF pages), incremental replacement, invisible characters, link labels |
 | `source/` | the CodeMirror editor and its frame, language support, replace, folding, editorconfig, stray bytes, notes about a file |
-| `selection/` | the Markdown cursor, pointer selection, the verb bar and verb menu, the key dispatcher |
+| `selection/` | the Markdown cursor, pointer selection, the verb bar and verb menu (which draws every menu in one shape, `shapeMenu`: a head, its rows' groups in one order with a rule between, at most twelve rows, a verb whose command cannot run left out, a menu a row opens drawn in its place with a way back), the page's menu as the right-click's owner asks for it (`page-menu.ts`; its verbs' groups and words are `VERB_ROWS` in `verbs.ts`), what a selected link leads to (`link-address.ts`), the key dispatcher |
 | `parts/` | the parts cursor over readings and viewers |
 | `depths/` | x-ray, reveal, folds, "only this" and lenses |
 | `commands/` | the command registry and every command family |
 | `keys/` | the keymap (`keymap.ts`): which chord runs which command, read from the commands' `key` and `keys`. The registry's dispatcher reads a command's chords through it, the pane chords and the Line's ask it which command a chord runs, and every place that shows a chord asks it which one to show; `shared()` lists the chords two commands carry, which a test holds to the ones shared by design |
+| `menu/` | the native menu bar (`menu-boot.ts`, `menu-commands.ts`, `menu-state.ts`); the right-click's one owner (`context.ts`). The composition root makes the owner and hands it out (`AppHandle.contextMenus`); its one `contextmenu` listener keeps WebKit's menu off everywhere outside a field and asks the nearest element a surface gave a menu with `provideMenu(el, provider)`, outward until one answers. A surface takes its menu back in its own `destroy`. The menu key and Shift+F10 are the command `menu.open`, which asks the same way from what has the focus (or the row its `aria-activedescendant` names). The page's menu is given at the window's root; the rail's, the tab row's, the table lens's and a transcript's on their own elements |
 | `palette/`, `line/` | the Line: view, scopes, search ranking, history, chords |
 | `pane/` | panes, splits, the divider, focus, pane chords |
 | `frame/` | the window frame: tab row, pane head and crumbs, spine, the overlay app pages, the page's line of meta and its account (How this is shown), cards, menus |
