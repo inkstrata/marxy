@@ -1,0 +1,416 @@
+Skip to content
+
+Navigation Menu
+
+Sign in
+
+Products
+
+Platform
+
+GitHubRepository hosting, code review, and collaboration
+
+CopilotAI coding agent for tasks, projects, and automated work
+
+Build & Ship
+
+ActionsCI/CD and automation
+
+Code QualityQuality analysis, fixes, and enforcement
+
+CodespacesCloud development environments
+
+Secure
+
+Code SecurityVulnerability detection and remediation
+
+Secret ProtectionSecret scanning and leak prevention
+
+All Features
+
+Developers
+
+Learn
+
+Documentation
+
+Training
+
+Certifications
+
+Build
+
+Build with Copilot
+
+Customize Copilot
+
+Integrations
+
+Explore
+
+Trending repos
+
+GitHub Sponsors
+
+Developer articles
+
+Changelog
+
+Changelog Your source for the latest features, improvements, and fixes across GitHub products, all in one place.
+
+Businesses
+
+By Stage
+
+Enterprises
+
+Small and medium teams
+
+Startups
+
+Nonprofits
+
+By Industry
+
+Healthcare
+
+Financial services
+
+Manufacturing
+
+Government
+
+See all industries
+
+Evaluate GitHub
+
+Why GitHub
+
+Customer Stories
+
+Business insights
+
+Trust Center
+
+Add-ons
+
+GitHub Advanced SecurityEnterprise-grade code security
+
+Copilot for businessEnterprise-grade AI features
+
+Premium SupportEnterprise-grade 24/7 support
+
+Resources
+
+Learn & Connect
+
+Documentation
+
+Resource center
+
+Blog
+
+Events & webinars
+
+Community Forum
+
+Customer Stories
+
+Integrations
+
+Support
+
+Customer support
+
+Training
+
+GitHub Status
+
+Company
+
+About
+
+Partners
+
+Changelog
+
+GitHub Universe
+
+GitHub Universe The event for developers, by developers — talks, workshops, and what’s next for GitHub.
+
+Pricing
+
+Search/
+
+Sign in
+Sign up
+Appearance settings
+
+You signed in with another tab or window. Reload to refresh your session.
+You signed out in another tab or window. Reload to refresh your session.
+You switched accounts on another tab or window. Reload to refresh your session.
+
+Dismiss alert
+
+aiueo13
+
+tauri-plugin-android-fs
+
+Repository navigation
+
+Code
+
+Issues1 ( 1 )
+
+Pull requests
+
+Actions
+
+Projects
+
+Security and quality
+
+Insights
+
+More items
+
+tauri-plugin-android-fs
+Public
+
+NotificationsYou must be signed in to change notification settings
+
+Fork6 (6)
+
+Star40 (40)You must be signed in to star a repository
+
+About
+
+No description, website, or topics provided.
+
+Resources
+
+Readme
+
+Apache-2.0, MIT licenses found
+
+Activity
+
+Stars
+
+40 stars
+
+Watchers
+
+2 watching
+
+Forks
+
+6 forks
+
+Report repository
+
+main
+
+Branches Tags
+
+Go to file
+
+Code
+Open more actions menu
+
+Latest commit
+
+History
+205 Commits
+
+205 Commits
+
+Folders and files
+
+Name Name
+Last commit message
+
+Last commit date
+
+android
+
+android
+
+api
+
+api
+
+permissions
+
+permissions
+
+src
+
+src
+
+.gitignore
+
+.gitignore
+
+Cargo.toml
+
+Cargo.toml
+
+LICENSE-APACHE.txt
+
+LICENSE-APACHE.txt
+
+LICENSE-MIT.txt
+
+LICENSE-MIT.txt
+
+README.md
+
+README.md
+
+build.rs
+
+build.rs
+
+View all files
+
+Repository files navigation
+
+README
+
+Apache-2.0 license
+
+MIT license
+
+More items
+
+Note: I’m using a translation tool, so some expressions may be awkward or inaccurate.
+
+Overview
+
+This plugin provides a unified file system API across all Android versions supported by Tauri.
+
+By default (with default features enabled), this plugin does not add permissions to the application or enable any options that require additional review by Google Play.
+
+NOTE: This page explains how to use this plugin in the Rust backend. For JavaScript bindings in the frontend, see tauri-plugin-android-fs-api on npm.
+
+Setup
+
+Register this plugin in your Tauri project:
+
+src-tauri/src/lib.rs
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+tauri::Builder::default()
+.plugin(tauri_plugin_android_fs::builder().build()) // This
+.run(tauri::generate_context!())
+.expect("error while running tauri application");
+}
+
+Usage
+
+In many cases, this plugin operates on files and directories using URIs instead of file paths. These URIs are represented as tauri_plugin_android_fs::FsUri.
+
+The plugin provides the following APIs:
+
+API
+Description
+
+AndroidFs
+Provides core file and directory operations, such as metadata retrieval and reading and writing files.
+
+Picker
+Provides file selection, directory selection, save dialogs, and permission management for selected entries.
+
+Opener
+Provides opening files and directories in other applications.
+
+PublicStorage
+Provides access to public directories accessible to other applications and users.
+
+MediaStore
+Provides access to Android MediaStore that managing and searching media files stored on the device.
+
+PrivateStorage
+Provides access to app-specific private directories.
+
+AppStorage
+Provides access to directories used by the app. Compared with PrivateStorage, it provides additional functionality, but the directories may be more easily accessible to other applications.
+
+⁠CustomFileProvider
+Defines files backed by sources such as network shares, cloud storage, or other non-filesystem sources.
+
+For documentation and examples, see the API links above.
+
+License
+
+This project is licensed under either of
+
+MIT license
+
+Apache License (Version 2.0)
+
+at your option.
+
+About
+
+No description, website, or topics provided.
+
+Resources
+
+Readme
+
+Apache-2.0, MIT licenses found
+
+Activity
+
+Stars
+
+40 stars
+
+Watchers
+
+2 watching
+
+Forks
+
+6 forks
+
+Report repository
+
+Releases
+
+Packages
+
+Used by
+
+Contributors
+
+Languages
+
+Footer
+
+© 2026 GitHub, Inc.
+
+Footer navigation
+
+Terms
+
+Privacy
+
+Security
+
+Status
+
+Community
+
+Docs
+
+Contact
+
+Manage cookies
+
+Do not share my personal information
+
+You can’t perform that action at this time.

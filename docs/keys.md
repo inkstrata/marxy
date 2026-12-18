@@ -97,6 +97,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Alt+B | show or hide the Metadata panel |
 | Alt+1 … Alt+9 | the rail's buttons in order: Places, Metadata, Outline, Links, Search, Transforms, Export, Versions (and Notes, when its proposal is on) unless `rail` in config.toml says otherwise |
 | Mod+Shift+E / Mod+Shift+F / Mod+Alt+R / Mod+Alt+V | Places / Search / Transforms / Versions |
+| Mod+Shift+O | Show in columns: the open file's folder with the cursor on the file (This computer from a page that is no file); a column tab already open moves there |
 | Mod+Alt+T / Mod+Alt+C / Mod+, | Look (the Studio) / Clip / Settings |
 | `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS) | next / previous tab |
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |

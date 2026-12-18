@@ -1,0 +1,158 @@
+discuss.CodeMirror
+
+Autocomplete gets "stuck" and permanently breaks "Enter" key when quickly backspacing on Android
+
+v6
+
+lovelle-cardoso
+
+September 22, 2025, 8:23pm
+
+1
+
+I have been spending a few days trying to fix this issue with autocomplete on android phones and just realized that it also occurs on all of codemirror’s official autocomplete examples, so it is probably not something I can fix on my end.
+
+This is a little tricky to reproduce because you need to have an android phone and type quickly (I specifically noticed it using the default Samsung Browser on a Samsung Galaxy S10+), but basically the reproduction steps are:
+
+Go to any of the codemirror autocomplete examples: (like this one)
+
+Start a completion (e.g. type ‘p’)
+
+Quickly backspace
+
+Notice that pressing ‘Enter’ does nothing now. It doesn’t accept the completion, and it doesn’t insert newlines. The autocomplete seems stuck. Even when you tap one of the options, the ‘Enter’ key still doesn’t work for inserting newlines anymore.
+
+marijn
+
+September 22, 2025, 8:41pm
+
+2
+
+Which virtual keyboard app are you using when this happens? And can it be reproduced in the regular Chrome Android browser?
+
+lovelle-cardoso
+
+September 22, 2025, 8:42pm
+
+3
+
+Just the default keyboard. I just tried it on the chrome android browser and it also happens there.
+
+marijn
+
+September 22, 2025, 8:46pm
+
+4
+
+So I guess on a Samsung phone that means the Samsung Keyboard? You should be able to see in your keyboard settings.
+
+lovelle-cardoso
+
+September 22, 2025, 8:47pm
+
+5
+
+Yup it says Samsung Keyboard.
+
+marijn
+
+September 23, 2025, 9:18am
+
+6
+
+I can reproduce this with other keyboards as well (though not with GBoard). What appears to be happening is that, if you immediately backspace out the first letter of a new word, the browser doesn’t end the composition that it started when you started the word, leaving CodeMirror believing that the user is still composing (in which case it should block normal handling of Enter). I’ve isolated this and filed a Chrome bug.
+
+(This had nothing to do with autocomplete, by the way. It happens the same when there’s no autocompletion active.)
+
+Attached patch kludges around this and seems to resolve the issue.
+
+github.com/codemirror/view
+
+Work around lack of compositionend events in EditContext on Android
+
+committed 09:16AM - 23 Sep 25 UTC
+
+marijnh
+
++6
+-0
+
+FIX: Work around a Chrome Android issue where the browser doesn't properly fire
+…composition end events, leaving CodeMirror to believe the user was still composing.
+
+See https://discuss.codemirror.net/t/autocomplete-gets-stuck-and-permanently-breaks-enter-key-when-quickly-backspacing-on-android/9514
+
+lovelle-cardoso
+
+September 23, 2025, 1:50pm
+
+7
+
+Thanks for the blazing fast fix as always! I’ll test it out once it makes its way into a release.
+
+lovelle-cardoso
+
+September 27, 2025, 9:36pm
+
+8
+
+No rush! But will this be added to a release soon?
+
+marijn
+
+September 28, 2025, 7:12pm
+
+9
+
+Yes, I’ve tagged 6.38.4!
+
+lovelle-cardoso
+
+September 30, 2025, 3:39pm
+
+10
+
+Awesome! I’ve tested it, and it looks like it no longer gets stuck, but I’m still seeing other inconsistent behavior on mobile vs desktop with completions.
+
+For example, in the codemirror custom completions example, if I open it on desktop, type ‘p’ and backspace, the completions close (correct behaviour). But if I open it on my Samsung Galaxy, type ‘p’ and backspace, the completions don’t close (incorrect behaviour).
+
+marijn
+
+October 2, 2025, 8:23am
+
+11
+
+That was another issue, which should be helped by this patch.
+
+github.com/codemirror/view
+
+Shrink EditContext changes down to the minimum text change
+
+committed 11:58AM - 01 Oct 25 UTC
+
+marijnh
+
++11
+-7
+
+FIX: Avoid firing text changes that cover unchanged text on Android.
+
+See https:…//discuss.codemirror.net/t/autocomplete-gets-stuck-and-permanently-breaks-enter-key-when-quickly-backspacing-on-android/9514
+
+lovelle-cardoso
+
+October 15, 2025, 3:37pm
+
+12
+
+A bit late, but I just wanted to report that with the latest update of @codemirror/view this seems to be working now! I haven’t found any other autocomplete problems on Android so far. Thanks for the quick fixes!
+
+Home
+
+Categories
+
+Guidelines
+
+Terms of Service
+
+Powered by Discourse, best viewed with JavaScript enabled

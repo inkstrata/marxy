@@ -1,0 +1,104 @@
+{
+ "chapter": "06-touch-ux.md",
+ "pass": 3,
+ "stamped": "2026-12-18",
+ "findings": {
+  "UXM-01": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "57a1363567bd"
+  },
+  "UXM-02": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "7a5249a1578a"
+  },
+  "UXM-03": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "2fae9cbdf916"
+  },
+  "UXM-04": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "700cd517377b"
+  },
+  "UXM-05": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "5eafaaf66ba0"
+  },
+  "UXM-06": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "766d5a777b46"
+  },
+  "UXM-07": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "b275947c9e68"
+  },
+  "UXM-08": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "ee01ce7e2f71"
+  },
+  "UXM-09": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "0a43391dfc10"
+  },
+  "UXM-10": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "4f5e3338504b"
+  },
+  "UXM-11": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "5e7f5f97ea02"
+  },
+  "UXM-12": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "43d3b1ad975c"
+  },
+  "UXM-13": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "ff741891f959"
+  },
+  "UXM-14": {
+   "tags": [
+    "absence"
+   ],
+   "hash": "a4ae7129704c"
+  },
+  "UXM-15": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "8f91e9599aff"
+  },
+  "UXM-16": {
+   "tags": [
+    "absence"
+   ],
+   "hash": "f8448ca982a1"
+  }
+ }
+}

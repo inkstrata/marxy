@@ -865,7 +865,7 @@ body[data-marxy-frame] #marxy-main[data-marxy-split] .marxy-pane > .marxy-foot {
 .marxy-fcard-why > span { display: block; margin-bottom: 4px; }
 .marxy-fact-code { font: 400 calc(12.5 * var(--marxy-c)) var(--marxy-font-mono); color: var(--marxy-color-text-strong); }
 .marxy-fact-quiet { color: var(--marxy-color-text-faint); }
-.marxy-fcard-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.marxy-fcard-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
 .marxy-fcard-note { margin: 16px 0 0; font-size: calc(13 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
 .marxy-fchex { min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
 /* Only a mount holding a card is a container: on every mount, size containment slowed the PDF page's first text layer

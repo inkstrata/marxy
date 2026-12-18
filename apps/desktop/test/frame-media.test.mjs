@@ -223,7 +223,8 @@ test('a codec the webview cannot play is a facts-only card with the way out, sai
     assert.equal(await page.textContent('.marxy-media-kicker'), 'Facts only');
     assert.equal(await page.textContent('.marxy-media-title'), 'This system cannot play Apple ProRes 422 HQ video in a .mov');
     assert.match(await page.textContent('.marxy-media-said'), /^The facts here are read from the file's own boxes: Apple ProRes 422 HQ at 1920 × 1080, 25 frames a second, with PCM, little-endian sound, 12\.0 s long\. ProRes is an editing format;/);
-    assert.deepEqual(await page.$$eval('.marxy-media-acts button', (bs) => bs.map((b) => b.textContent)), ['Open in default app', 'Show in folder', 'Try to play it anyway']);
+    assert.deepEqual(await page.$$eval('.marxy-media .marxy-fcard-acts button', (bs) => bs.map((b) => b.textContent)), ['Open', 'Reveal', 'Copy path']);
+    assert.deepEqual(await page.$$eval('.marxy-media-acts button', (bs) => bs.map((b) => b.textContent)), ['Try to play it anyway']);
     assert.equal(await page.textContent('.marxy-media-foot'), 'Nothing was decoded. On macOS the system’s player draws ProRes, and this page would be a player there. Source has the bytes.');
     await page.waitForFunction(() => document.querySelector('[data-marxy-head="0"] .marxy-guess')?.textContent === 'Facts only · cannot play here');
     assert.deepEqual(await headSay(page), { text: 'Facts only · cannot play here', tier: true });
@@ -237,7 +238,7 @@ test('a codec the webview cannot play is a facts-only card with the way out, sai
     assert.deepEqual(await factsOf(page, 'frontmatter'), { title: 'Interview on the quay ©nam' });
     assert.match(await cardText(page, 'reading'), /Shown as QuickTime video/);
     // This build hands nothing to another program, and says so.
-    await page.click('.marxy-media-acts button:text-is("Open in default app")');
+    await page.click('.marxy-fcard-acts button:text-is("Open")');
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /cannot hand a file to another program/.test(n.textContent)));
   });
 });

@@ -1,0 +1,1120 @@
+iA
+/ Writer
+/ Support
+/ Basics
+/ Keyboard Shortcuts
+
+Writer
+
+Product Information
+
+Buy
+
+Download
+
+Support
+
+Basics
+
+Markdown Guide
+
+Markdown Test
+
+AI Writer or iA Writer?
+
+Features
+
+Settings
+
+FAQ
+
+Keyboard Shortcuts
+
+Languages
+
+Library
+
+Editor
+
+Preview
+
+Automation
+
+Switch
+
+Help
+
+Notebook
+
+Product Information
+
+Presenter
+
+Product Information
+
+Buy
+
+Download
+
+Support
+
+Education
+
+Find Your School
+
+Benefits
+
+FAQ
+
+Support
+
+Writer
+
+Presenter
+
+Downloads
+
+Writer
+
+Presenter
+
+Wallpapers
+
+Screen Savers
+
+Fonts
+
+About Us
+
+Contact
+
+Careers
+
+Dictionary
+
+RSS
+
+Blog
+
+Writer
+
+Presenter
+
+Design
+
+Legal
+
+Privacy
+
+English
+Deutsch
+日本語
+Español
+
+Overview
+
+Basics
+
+Markdown Guide
+
+Markdown Test
+
+AI Writer or iA Writer?
+
+Features
+
+Settings
+
+FAQ
+
+Keyboard Shortcuts
+
+Files
+
+Quick Search
+
+Navigation
+
+Interface
+
+Editing
+
+Export and Printing
+
+Custom Keyboard Shortcuts
+
+Languages
+
+Library
+
+Editor
+
+Preview
+
+Automation
+
+Switch
+
+Help
+
+Keyboard Shortcuts
+
+Keyboard shortcuts let you format, navigate, and switch views without leaving the keyboard.
+
+Mac
+
+You can also check any command’s shortcut in the menu bar, or search commands in the Command Palette with ⇧⌘P.
+
+iPhone, iPad
+
+Search commands in the Command Palette with ⇧⌘P. Command Palette shows keyboard shortcuts when a hardware keyboard is connected.
+
+On iPad, you can also view shortcuts from the app:
+
+iPadOS 27 and later: Open the menu bar by tapping or hovering over the app name in the status bar.
+
+iPadOS 26: Open the menu bar by swiping down from the top edge of the screen, or moving the mouse pointer to the top edge of the screen.
+
+iPadOS 18 and earlier: Press and hold ⌘ on a hardware keyboard.
+
+Windows
+
+You can also check any command’s shortcut in the main menu, or search commands in the Command Palette with CtrlShiftP.
+
+Files
+
+Mac
+
+Shortcut
+Action
+
+⌘N
+New in Library in current window
+
+⌥⌘N
+New
+
+⇧⌘N
+New in Library
+
+⌘T
+New document in a tab in Library
+
+⌥⌘T
+New document in a tab outside Library
+
+⌘O
+Open a file
+
+⌘S
+Save active file
+
+⇧⌘S
+Duplicate active file
+
+⌥⇧⌘S
+Save active file as
+
+The New shortcuts follow Settings Files Preferred action (New in Library creates the file in the current folder; New opens an untitled document that asks to save when closed). Tab shortcuts require macOS window tabbing.
+
+iPhone, iPad
+
+Shortcut
+Action
+
+⌘N
+New
+
+⇧⌘N
+New Window (iPad)
+
+⌘O
+Open a file
+
+⌘S
+Save active file
+
+⇧⌘S
+Duplicate active file
+
+Windows
+
+Shortcut
+Action
+
+CtrlN
+New file
+
+CtrlO
+Open
+
+CtrlS
+Save file (edits are also saved automatically)
+
+F12
+Save As
+
+Quick Search
+
+Search Library for documents, headings (Document Outline), wikilinks, and tags.
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+⇧⌘O
+Quick Search
+
+⏎
+Open file in current window or activate action
+
+⇧⏎
+Open file in new window (Mac, iPad)
+
+Windows
+
+Shortcut
+Action
+
+CtrlShiftO
+Quick Search
+
+Enter
+Open file or jump to heading
+
+Navigation
+
+Links
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+⌘⏎
+Open a link in Editor
+
+⌘-click
+Open a link in Editor
+
+click
+Open a link in Preview
+
+When You Open a Link
+
+Link
+Action
+
+Wikilinks
+Open a document or create a new one, ready to type
+
+Text content blocks
+Open a document or create a new one, ready to type
+
+Hashtags
+Shown in Quick Search
+
+Links
+Open in default browser
+
+Emails
+New draft in default mail client
+
+URL commands
+Run if allowed
+
+Windows
+
+Link keyboard shortcuts are not available on Windows.
+
+Document History
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+⌃⌘←
+Go to previous document
+
+⌃⌘→
+Go to next document
+
+Windows
+
+Document history shortcuts are not available on Windows.
+
+App and Library
+
+Mac
+
+Shortcut
+Action
+
+⌃⇥
+Cycle focus: Organizer → File List → Editor
+
+⌘,
+Settings…
+
+⇧⌘I
+Show iCloud in Library
+
+⇧⌘F
+Filter Library
+
+⌃1–9
+Open a Favorite file or show a Favorite folder in Library
+
+⌃⌥1–9
+Show Smart Folder in Library
+
+Note
+
+Keyboard shortcuts for Favorites and Smart Folders are shown in the Go menu.
+
+iPhone, iPad
+
+App and Library navigation shortcuts are not available on iPhone or iPad.
+
+Windows
+
+App and Library navigation shortcuts are not available on Windows.
+
+Interface
+
+Mac
+
+Shortcut
+Action
+
+⇧⌘P
+Command Palette
+
+⌃⌘N
+Dark or light appearance
+
+⌃⌘S
+Show or hide Library
+
+⌘R
+Show or hide Preview
+
+⇧⌘R
+Reload Preview
+
+⌃Space
+Show completions
+
+⌃⌘F
+Enter or exit full screen
+
+⌘W
+Close active window
+
+⌥⌘W
+Close all windows
+
+iPhone, iPad
+
+Shortcut
+Action
+
+⇧⌘P
+Command Palette
+
+⌃⌘N
+Dark or light appearance
+
+⌃⌘S
+Show or hide Library sidebar
+
+⌘R
+Show or hide Preview
+
+⇧⌘R
+Reload Preview
+
+⌃Space
+Show completions
+
+⌃⌘⏎
+Begin or end editing
+
+Windows
+
+Shortcut
+Action
+
+CtrlShiftP
+Command Palette
+
+AltShiftN
+Dark Mode
+
+CtrlE
+Show or hide Library
+
+CtrlR
+Show or hide Preview
+
+F5
+Reload Preview
+
+F11
+Full-Screen
+
+Editing
+
+Structure
+
+Mac, iPhone, iPad
+
+Tab follows the Tab key preference in Editor settings. Option-Tab performs the opposite action. In a table, Tab selects cells, and Option-Tab inserts a column.
+
+Shortcut
+Action
+
+⌘1–6
+Heading 1–6
+
+⌘L
+List
+
+⌥⌘L
+Task list
+
+⇧⌘L
+Ordered list
+
+⌥⇧⌘L
+Ordered task list
+
+⌥⌘X
+Mark task as completed
+
+⌘>
+Blockquote
+
+⌘/
+Comment
+
+⇥
+Indent or insert a tab
+
+⌥⇥
+Insert a tab or indent
+
+⇧⇥
+Outdent
+
+⌘[
+Decrease block indentation
+
+⌘]
+Increase block indentation
+
+⌥⌘↑
+Move selected line up
+
+⌥⌘↓
+Move selected line down
+
+Windows
+
+Shortcut
+Action
+
+Ctrl1–6
+Heading 1–6
+
+CtrlL
+Unordered list
+
+CtrlShiftL
+Ordered list
+
+CtrlShiftAltL
+Task list
+
+Ctrl.
+Check or uncheck task
+
+CtrlQ
+Blockquote
+
+Tab
+Insert tab
+
+ShiftEnter
+Add two spaces and a newline (<br>)
+
+Alt↑
+Move line up
+
+Alt↓
+Move line down
+
+CtrlBackspace
+Delete word to the left of cursor
+
+Formatting
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+⌘B
+Bold
+
+⌘I
+Italic
+
+⌥⌘U
+Strikethrough
+
+⇧⌘U
+Highlight
+
+⌘K
+Link
+
+⌥⌘K
+Image link
+
+⇧⌘K
+Wikilink
+
+⌃⌘K
+Footnote
+
+⌘J
+Code
+
+⇧⌘J
+Code block
+
+Windows
+
+Shortcut
+Action
+
+CtrlB
+Bold
+
+CtrlI
+Italic
+
+CtrlK
+Insert link
+
+Tables
+
+Mac, iPhone, iPad
+
+While editing a table, press ⇥ or ⏎ to select a whole cell. Typing replaces the selected contents. At the last column, Tab can add a column. At the last row, Return can add a row. Press Return in an empty final row to leave the table.
+
+Shortcut
+Action
+
+⇥
+Select next cell
+
+⇧⇥
+Select previous cell
+
+⏎
+Select cell below
+
+⇧⏎
+Select cell above
+
+⌥⇥
+Insert column after
+
+⌥⇧⇥
+Insert column before
+
+⌥⏎
+Insert row below
+
+⌥⇧⏎
+Insert row above
+
+⌥⌘←
+Move column left
+
+⌥⌘→
+Move column right
+
+⌥⌘↑
+Move row up
+
+⌥⌘↓
+Move row down
+
+⌃⌘⌫
+Delete column
+
+⌥⌘⌫
+Delete row
+
+Windows
+
+Shortcut
+Action
+
+CtrlT
+Reformat table
+
+Focus
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+⌘D
+Enable or disable Focus Mode
+
+⇧⌘D
+Enable or disable Syntax Highlight
+
+⌥⇧⌘D
+Enable or disable Style Check
+
+⇧⌘A
+Show or hide Authorship
+
+Windows
+
+Shortcut
+Action
+
+CtrlShiftD
+Focus Mode (Sentence)
+
+Copy, Paste, and Find
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+⌘C
+Copy selected text
+
+⌥⌘C
+Copy formatted selected text
+
+⇧⌘C
+Copy selected text as HTML
+
+⌃⌘C
+Copy selected text as Markdown (includes Content Blocks on Mac)
+
+⌘V
+Paste
+
+⌘F
+Find
+
+⌥⌘F
+Find and replace
+
+⌘E
+Use selection for find
+
+⌘G
+Find next
+
+⇧⌘G
+Find previous
+
+Windows
+
+Shortcut
+Action
+
+CtrlC
+Copy
+
+CtrlShiftC
+Copy as HTML
+
+CtrlX
+Cut
+
+CtrlV
+Paste
+
+CtrlShiftV
+Paste as… (Authorship)
+
+CtrlShiftM
+Mark as… (Authorship)
+
+CtrlAltShiftE
+Paste Edits from… (Authorship)
+
+CtrlA
+Select all
+
+CtrlZ
+Undo
+
+CtrlF
+Find
+
+CtrlH
+Replace
+
+F3
+Find next
+
+ShiftF3
+Find previous
+
+Move Caret To
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+←
+Previous character
+
+→
+Next character
+
+↑
+Previous line
+
+↓
+Next line
+
+⌘←
+Start of line
+
+⌘→
+End of line
+
+⌘↑
+Start of document
+
+⌘↓
+End of document
+
+⌥←
+One word left
+
+⌥→
+One word right
+
+⌥↑
+Start of this or previous line
+
+⌥↓
+End of this or next line
+
+⌥⌘←
+Start of this or previous sentence
+
+⌥⌘→
+End of this or next sentence
+
+Hold ⇧ with the shortcuts above to select text.
+
+Windows
+
+Shortcut
+Action
+
+←
+Previous character
+
+→
+Next character
+
+↑
+Previous line
+
+↓
+Next line
+
+Ctrl←
+Go to previous word
+
+Ctrl→
+Go to next word
+
+Ctrl↑
+Go to previous paragraph
+
+Ctrl↓
+Go to next paragraph
+
+Text Size
+
+Mac, iPhone, iPad
+
+Shortcut
+Action
+
+⌘+
+Make text larger
+
+⌘-
+Make text smaller
+
+⌘0
+Default text size
+
+Windows
+
+Shortcut
+Action
+
+Ctrl+
+Make text larger
+
+Ctrl-
+Make text smaller
+
+Export and Printing
+
+Mac
+
+Shortcut
+Action
+
+⇧⌘E
+Export
+
+⌘P
+Print
+
+⌥⌘P
+Print plain text
+
+iPhone, iPad
+
+Shortcut
+Action
+
+⌘P
+Print
+
+⌥⌘P
+Print plain text
+
+Windows
+
+Shortcut
+Action
+
+CtrlShiftE
+Export
+
+CtrlP
+Print
+
+Custom Keyboard Shortcuts
+
+Mac
+
+macOS lets you map any menu item to a custom keyboard shortcut. For example, to map Show in Library to ⌃S:
+
+Open System Settings Keyboard Keyboard Shortcuts App Shortcuts.
+
+Click + and choose iA Writer from the Application menu.
+
+Enter Show in Library in Menu title, matching the menu item exactly.
+
+Click Keyboard shortcut and press ⌃S.
+
+Click Done.
+
+The new shortcut then appears beside the menu item in iA Writer. Some combinations are reserved by macOS; if a shortcut does not trigger, pick another combination.
+
+iPhone, iPad
+
+Custom keyboard shortcuts are not supported on iPhone or iPad.
+
+Windows
+
+Custom keyboard shortcuts are not supported on Windows.
+
+Basics
+
+Markdown Guide
+
+How to apply basic formatting in iA Writer simply by adding a few punctuation characters.
+
+Markdown Test
+
+Write the Markdown back into each example, level by level, and earn the iA Certified badge.
+
+AI Writer or iA Writer?
+
+Why iA Writer is often called AI Writer, what iA stands for, and how iA Writer treats AI.
+
+Features
+
+An overview of iA Writer’s features on Mac, iPhone, iPad and Windows.
+
+Settings
+
+Learn how to tweak iA Writer’s settings to suit your needs.
+
+FAQ
+
+Below are answers to common questions. Everyone is special, but most questions that we get overlap.
+
+Languages
+
+Learn which languages iA Writer supports across its platforms, including spellcheck, Syntax Highlight, and Style Check.
+
+7-Day Free Trial
+
+Download now.
+
+No credit card required.
+
+Download for Mac
+
+Available on iPhone, iPad, Mac and Windows
+
+Download for Windows
+
+Available on iPhone, iPad, Mac and Windows
+
+Download on the App Store
+
+7-day free trial available for Mac and Windows
+
+Available on: iPhone iPad Mac Windows
+
+iA Presenter
+
+Turn Text Into Slides
+
+Learn More
+Download
+
+iA Notebook
+
+Made to Write
+
+Learn More
+Buy
+
+Where should we ship your Notebook?
+
+United States Suggested
+
+Ships from the U.S. Free shipping for 2 or more.
+
+Switzerland Suggested
+
+Ships from iA Zurich. Free shipping for 2 or more.
+
+Japan Suggested
+
+Ships from Japan. Free shipping for 3 or more.
+
+Rest of the World Suggested
+
+Ships from Japan. Free shipping for 3 or more. Import duties and taxes may apply.
+
+iA Newsletter
+
+Subscribe to receive product updates, announcements, and a look behind the scenes. Select the topics you are interested in:
+
+Design
+
+Writer
+
+Presenter
+
+Notebook
+
+Writer
+Buy
+Download
+Support
+Newsletter
+
+Notebook
+Newsletter
+
+Presenter
+Buy
+Download
+Support
+Newsletter
+
+Education
+Find Your School
+Benefits
+FAQ
+
+Support
+Writer
+Presenter
+
+Downloads
+Writer
+Presenter
+Wallpapers
+Screen Savers
+Fonts
+
+About Us
+Contact
+Careers
+Dictionary
+Newsletter
+RSS
+
+Blog
+Writer
+Presenter
+Design
+
+Social Media
+Mastodon
+LinkedIn
+YouTube
+TikTok
+
+Legal
+Privacy
+
+Language
+English
+Deutsch
+日本語
+Español
+Français
+Italiano
+Português (Brasil)
+Português (Portugal)
+简体中文
+繁體中文
+한국어
+Dansk
+Nederlands
+Suomi
+Norsk bokmål
+Svenska
+Polski
+Čeština
+Türkçe
+Українська
+
+Design Award
+Finalist
