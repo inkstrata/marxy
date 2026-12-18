@@ -1,4 +1,6 @@
-// The glance (`marxy:glance:<path>`): one file read beside the explorer, in the Side, and nothing else. Its head holds the
+// The glance's own page (`marxy:glance:<path>`), for what is not drawn as a document: a file kept online (the word and *Fetch*),
+// bytes that are not text (the card), a refused address. A text file is the Side's own document, opened with the `glance` option
+// (document/open-glance.ts), and never comes here from the explorer. Of the page: one file read beside the explorer, in the Side, and nothing else. Its head holds the
 // file's name and the facts as one line, and "first 2 MB" when the file is longer than what was read. Below it: the text as
 // it is, read-only; or, for a file kept online, a word that it is not here and *Fetch*, which opens it the ordinary way; or,
 // for bytes that are not text, the file card's facts with *Open in default app* (the click is the asking). The file is read

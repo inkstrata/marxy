@@ -50,6 +50,8 @@ import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
 import { createFoot, type Foot } from './foot.ts';
+import { isGlanceStore } from '../document/open-glance.ts';
+import { readOnlyRefusal } from '../document/entries.ts';
 
 /** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
 interface MountedSourceEditor {
@@ -1099,6 +1101,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     sourceEditor = await createSourceEditor({
       parent: sourceHost,
       buffer,
+      refusal: () => readOnlyRefusal(store),
       // The editor's style sheet restyles the whole page, and Source is about to cover it: hide it first, in the very
       // task that makes the editor and shows it (nothing paints between), so that the restyle skips the article.
       beforeMount: () => {
@@ -1427,6 +1430,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       });
     }
     if (!store || opening > 0) return Promise.resolve();
+    // A glance is only looked at: Source, whose editor is for typing, is not offered for it.
+    if (target === 'source' && isGlanceStore(store)) return Promise.resolve();
     return requestMode(target, async () => {
       if (viewMode === target) return;
       if (target === 'source') await enterSourceFromRendered();
@@ -1447,7 +1452,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   }
 
   function jumpToSource(byteOffset: number): Promise<void> {
-    if (!store || opening > 0) return Promise.resolve();
+    if (!store || opening > 0 || isGlanceStore(store)) return Promise.resolve();
     return requestMode('source', async () => {
       lastReadingFraction = 0;
       caretKept = false;

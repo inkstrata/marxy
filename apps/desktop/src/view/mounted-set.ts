@@ -8,7 +8,9 @@
 // mounted blocks reports the ones that changed size once a frame, after layout, so reading their tops in its callback
 // forces nothing; each such record's height is set from the tops of it and the record after it, and every record below
 // moves with no work of its own. A margin that changed with no block changing size is found from the end of the page by
-// halving (`settleUnits` in core).
+// halving (`settleUnits` in core). A new parse that a splice made from the one the table maps (a reload, an edit, undo:
+// `render/incremental.ts` says which blocks it replaced) splices the same records, so only the blocks that came in are
+// measured; any other new parse builds the table again.
 //
 // Readers ask it for a place: `near(y)` and `nearByte(byte)` give the inner blocks (a list's items, a quote's paragraphs)
 // around a place, measured when asked, which `currentPosition` and `scrollTopForPosition` search exactly as they searched
@@ -26,7 +28,8 @@
 // anywhere down the page). While the article is not laid out (hidden for Source, a hidden tab) nothing is measured: the
 // table keeps the page as last shown, and showing it again reports every block whose size differs from then.
 
-import { byteModelOf, firstPastFrom, settleUnits, type ByteModel, type Document } from '@marxy/core';
+import { byteModelOf, firstPastFrom, inputsOfBlocks, settleUnits, type ByteModel, type Document } from '@marxy/core';
+import type { RenderRecord } from '../render/incremental.ts';
 import { holdsBlocks, innerBlocks, type Block, type BlockList, type NodeMap } from '../render/post.ts';
 import type { ProgressiveMount } from '../render/progressive.ts';
 
@@ -34,6 +37,8 @@ import type { ProgressiveMount } from '../render/progressive.ts';
 export interface MountedPage {
   readonly ast: Document;
   readonly nodeMap: NodeMap;
+  /** What the page was rendered from: a splice says which blocks it replaced, and the table splices the same records. */
+  readonly render?: RenderRecord | null;
 }
 
 export interface MountedSetOptions {
@@ -62,6 +67,8 @@ export interface MountedSetStats {
   changed: number;
   /** Times the table was built again for a new parse. */
   builds: number;
+  /** Times the table was spliced for a new parse that replaced a few blocks of the last one. */
+  splices: number;
   /** Times readers were told the table moved. */
   told: number;
   /** Places the table answered (`near`, `nearByte`). */
@@ -142,7 +149,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   const MO = opts.MutationObserver ?? MutationObserver;
   const requestFrame = opts.requestFrame ?? ((fn) => requestAnimationFrame(fn));
   const cancelFrame = opts.cancelFrame ?? ((h) => cancelAnimationFrame(h));
-  const stats: MountedSetStats = { callbacks: 0, reads: 0, changed: 0, builds: 0, told: 0, answers: 0, listed: 0, looks: 0 };
+  const stats: MountedSetStats = { callbacks: 0, reads: 0, changed: 0, builds: 0, splices: 0, told: 0, answers: 0, listed: 0, looks: 0 };
 
   let ast: Document | null = null;
   let nodeMap: NodeMap = new Map();
@@ -303,6 +310,7 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
     // Hidden with no page to give (Source shows, the page is behind the bytes): keep the page as last shown. Whatever
     // shows it again gives the page it shows, the same parse or a new one.
     if (page === null && model !== null && !laidOut(article)) return;
+    if (page !== null && spliceTable(page)) return;
     const old = { model, firstEl, recOf };
     ast = page?.ast ?? null;
     nodeMap = page?.nodeMap ?? new Map();
@@ -328,6 +336,61 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
       const r = old.model.record(j);
       if (r.measured) model.measure(i, r.units);
     }
+  }
+
+  /**
+   * The table moved onto a parse that a splice made from the one it maps (`RenderRecord.change`): the records of the
+   * blocks the splice replaced are replaced, and every other record keeps its height, its flags and its element, those
+   * below moved along by the count. The elements that came in are heard as any others are, and only they and the block
+   * above them are measured; built again instead, every block in the page would be. False when the page did not come
+   * that way (a whole render, a parse the table never saw), and the table is built again.
+   */
+  function spliceTable(page: MountedPage): boolean {
+    const change = page.render?.ast === page.ast ? page.render.change : undefined;
+    if (change === undefined || model === null || ast === null || change.before.deref() !== ast) return false;
+    const { at, removed, inserted } = change;
+    const blocks = page.ast.children;
+    const cut = at + removed;
+    if (model.count !== ast.children.length || blocks.length !== model.count - removed + inserted) return false;
+    // With the first block gone and nothing in its place, the block now first would run from the file's start: rare, built again.
+    if (at === 0 && inserted === 0) return false;
+    // scale: once per splice, over the elements in the page; no box is read
+    for (const [el, j] of recOf) if (j >= at && j < cut && el.parentElement === article) return false;
+    // The record above the change runs to the first new block's start, which the change may have moved: it is put in
+    // again with the new ones, keeping what was known of it.
+    const from = at > 0 ? at - 1 : 0;
+    const to = at + inserted;
+    const above = at > 0 ? model.record(from) : null;
+    const start = from === 0 ? 0 : blocks[from]!.src.start;
+    const end = to < blocks.length ? blocks[to]!.src.start : page.ast.src.end;
+    model.splice(from, cut - from, inputsOfBlocks(blocks.slice(from, to), start, end));
+    if (above !== null) {
+      if (above.measured) model.measure(from, above.units);
+      model.setMounted(from, above.mounted);
+      model.setTypeset(from, above.typeset);
+    }
+    const shift = inserted - removed;
+    const moved = (j: number): number => (j < at ? j : j + shift);
+    // scale: once per splice, over the records and the elements in the page; no box is read
+    firstEl = firstEl.slice(0, at).concat(new Array<HTMLElement | undefined>(inserted).fill(undefined), firstEl.slice(cut));
+    const nextRec = new Map<Element, number>();
+    for (const [el, j] of recOf) if (j < at || j >= cut) nextRec.set(el, moved(j));
+    recOf = nextRec;
+    const wasDirty = [...dirty];
+    dirty.clear();
+    for (const j of wasDirty) if (j < at || j >= cut) dirty.add(moved(j));
+    if (above !== null) dirty.add(from);
+    // The blocks below were moved in their provenance, which no observer hears: where their inner blocks start is listed again when asked.
+    innerOf.clear();
+    if (last >= cut) last += shift;
+    else if (last >= at) {
+      last = at - 1;
+      lastStale = true;
+    }
+    ast = page.ast;
+    nodeMap = page.nodeMap;
+    stats.splices += 1;
+    return true;
   }
 
   /** The page and the children it gained or lost since last asked: what every question starts with. */

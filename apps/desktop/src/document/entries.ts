@@ -244,12 +244,12 @@ export function entrySignals(path: string): ContentSignals | null {
 
 /**
  * The entry's store, read-only: an edit, a commit from Source, a save or a rename is refused and said, and nothing
- * changes. Reads pass through untouched.
+ * changes. Reads pass through untouched. `words` is what is said (an entry's by default).
  */
-export function readOnlyStore(store: DocumentStore, say: (text: string) => void): DocumentStore {
+export function readOnlyStore(store: DocumentStore, say: (text: string) => void, words: (path: string) => string = entryRefusal): DocumentStore {
   const path = store.snapshot().path;
-  const refuse = (): void => say(entryRefusal(path));
-  return Object.assign(Object.create(store) as DocumentStore, {
+  const refuse = (): void => say(words(path));
+  const made = Object.assign(Object.create(store) as DocumentStore, {
     apply: async () => {
       refuse();
       return false;
@@ -260,14 +260,22 @@ export function readOnlyStore(store: DocumentStore, say: (text: string) => void)
     },
     save: async () => {
       refuse();
-      return { result: 'failed' as const, error: Object.assign(new Error(entryRefusal(path)), { code: 'refused' }) };
+      return { result: 'failed' as const, error: Object.assign(new Error(words(path)), { code: 'refused' }) };
     },
     rename: async () => {
       refuse();
-      throw Object.assign(new Error(entryRefusal(path)), { code: 'refused' });
+      throw Object.assign(new Error(words(path)), { code: 'refused' });
     },
   });
+  readOnlyWords.set(made, words);
+  return made;
 }
+
+/** What each read-only store says when it refuses a change: the one fact every editor and command asks. */
+const readOnlyWords = new WeakMap<DocumentStore, (path: string) => string>();
+
+/** Why `store` refuses every change (the words to say), or null when it is an ordinary, editable store. */
+export const readOnlyRefusal = (store: DocumentStore | null | undefined): string | null => (store ? readOnlyWords.get(store)?.(store.snapshot().path) ?? null : null);
 
 /** What a file read as lines past the read-only size says when Read is asked to change it. */
 export const LINES_READ_ONLY_WORDS = 'Past 32 MB a file is only read here: Source edits it.';
