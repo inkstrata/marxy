@@ -1,0 +1,77 @@
+{
+ "chapter": "04-mobile-webviews.md",
+ "pass": 2,
+ "stamped": "2026-12-18",
+ "findings": {
+  "WVW-01": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "832b761d96e2"
+  },
+  "WVW-02": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "ffc06c2baf8c"
+  },
+  "WVW-03": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "a524f926bf2c"
+  },
+  "WVW-04": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "d266ca34d702"
+  },
+  "WVW-05": {
+   "tags": [
+    "likely",
+    "unverified"
+   ],
+   "hash": "73efa8fe212e"
+  },
+  "WVW-06": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "d49baa83b345"
+  },
+  "WVW-07": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "1899f3445693"
+  },
+  "WVW-08": {
+   "tags": [
+    "confirmed",
+    "unverified"
+   ],
+   "hash": "4a9784458561"
+  },
+  "WVW-09": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "1a18633cb8a1"
+  },
+  "WVW-10": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "a3b07472bcf8"
+  },
+  "WVW-11": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "8230f456ba42"
+  }
+ }
+}

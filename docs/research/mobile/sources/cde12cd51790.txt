@@ -1,0 +1,168 @@
+<!--
+{
+  "availability" : [
+    "iOS: 5.0.0 -",
+    "iPadOS: 5.0.0 -",
+    "macCatalyst: 13.1.0 -",
+    "macOS: 10.7.0 -",
+    "tvOS: 9.0.0 -",
+    "visionOS: 1.0.0 -",
+    "watchOS: 2.0.0 -"
+  ],
+  "documentType" : "symbol",
+  "framework" : "Foundation",
+  "identifier" : "/documentation/Foundation/NSFileCoordinator",
+  "metadataVersion" : "0.1.0",
+  "role" : "Class",
+  "symbol" : {
+    "kind" : "Class",
+    "modules" : [
+      "Foundation"
+    ],
+    "preciseIdentifier" : "c:objc(cs)NSFileCoordinator"
+  },
+  "title" : "NSFileCoordinator"
+}
+-->
+
+# NSFileCoordinator
+
+An object that coordinates the reading and writing of files and directories among file presenters.
+
+```
+class NSFileCoordinator
+```
+
+## Overview
+
+The [`NSFileCoordinator`](/documentation/Foundation/NSFileCoordinator) class coordinates the reading and writing of files and directories among multiple processes and objects in the same process. You use instances of this class as is to read from, write to, modify the attributes of, change the location of, or delete a file or directory, but before your code to perform those actions executes, the file coordinator lets registered file presenter objects perform any tasks that they might require to ensure their own integrity. For example, if you want to change the location of a file, other objects interested in that file need to know where you intend to move it so that they can update their references.
+
+Objects that adopt the [`NSFilePresenter`](/documentation/Foundation/NSFilePresenter) protocol must register themselves with the [`NSFileCoordinator`](/documentation/Foundation/NSFileCoordinator) class to be notified of any pending changes. They do this by calling the [`addFilePresenter(_:)`](/documentation/Foundation/NSFileCoordinator/addFilePresenter(_:)) class method. A file presenter must balance calls to [`addFilePresenter(_:)`](/documentation/Foundation/NSFileCoordinator/addFilePresenter(_:)) with a call to [`removeFilePresenter(_:)`](/documentation/Foundation/NSFileCoordinator/removeFilePresenter(_:)) before being released, even in a garbage-collected application. The file presenter class maintains a list of active file presenter objects in the current application and uses that list, plus the file coordinator classes in other processes, to deliver notifications to all of the objects interested in a particular item.
+
+Instances of [`NSFileCoordinator`](/documentation/Foundation/NSFileCoordinator) are meant to be used on a per-file-operation basis, where a file operation is something like opening and reading the contents of a file or moving a batch of files and directories to a new location. There is no benefit to keeping a file coordinator object past the length of the planned operation. In fact, because file coordinators retain file presenter objects, keeping one around could prevent the file presenter objects from being released in a timely manner.
+
+For information about implementing a file presenter object to receive file-related notifications, see [`NSFilePresenter`](/documentation/Foundation/NSFilePresenter).
+
+### File Presenters and iOS
+
+If your app or extension enters the background with an active file presenter, it may be terminated by the system in order to prevent deadlock on that file. To prevent this situation, call [`removeFilePresenter(_:)`](/documentation/Foundation/NSFileCoordinator/removeFilePresenter(_:)) to remove the file presenter in the <doc://com.apple.documentation/documentation/UIKit/UIApplicationDelegate/applicationDidEnterBackground(_:)> method or in response to a <doc://com.apple.documentation/documentation/UIKit/UIApplication/didEnterBackgroundNotification> notification. Call [`addFilePresenter(_:)`](/documentation/Foundation/NSFileCoordinator/addFilePresenter(_:)) to add the file presenter again in the <doc://com.apple.documentation/documentation/UIKit/UIApplicationDelegate/applicationWillEnterForeground(_:)> method or in response to a <doc://com.apple.documentation/documentation/UIKit/UIApplication/willEnterForegroundNotification> notification.
+
+> Note:
+> The <doc://com.apple.documentation/documentation/UIKit/UIDocument> class automatically removes itself when your app goes to the background. It automatically adds itself again when your app returns to the foreground.
+
+### File Coordinators and iOS
+
+A coordinated read or write will automatically begin a background task when granted, similar to one created with the <doc://com.apple.documentation/documentation/UIKit/UIApplication/beginBackgroundTask(expirationHandler:)> method. This helps ensure that your app or extension has sufficient time to finish the read or write operation if it’s suspended, without creating a deadlock on access to that file by other processes. If a process is suspended while waiting for a coordinated read or write to be granted, the request is canceled, and an `NSError` object with the code [`NSUserCancelledError`](/documentation/Foundation/NSUserCancelledError-swift.var) is produced. If the background task expires, the process is terminated.
+
+> Note:
+> The <doc://com.apple.documentation/documentation/UIKit/UIDocument> class automatically requests additional background time and safely performs coordinated reads and writes when loading and saving the document.
+
+### Threading Considerations
+
+Each file coordinator object you create should be used on a single thread only. If you need to coordinate file operations across multiple objects in different threads, each object should create its own file coordinator.
+
+## Topics
+
+### Initializing a File Coordinator
+
+[`init(filePresenter: (any NSFilePresenter)?)`](/documentation/Foundation/NSFileCoordinator/init(filePresenter:))
+
+Initializes and returns a file coordinator object using the specified file presenter.
+
+### Managing File Presenters
+
+[`class func addFilePresenter(any NSFilePresenter)`](/documentation/Foundation/NSFileCoordinator/addFilePresenter(_:))
+
+Registers the specified file presenter object so that it can receive notifications.
+
+[`class func removeFilePresenter(any NSFilePresenter)`](/documentation/Foundation/NSFileCoordinator/removeFilePresenter(_:))
+
+Unregisters the specified file presenter object.
+
+[`class var filePresenters: [any NSFilePresenter]`](/documentation/Foundation/NSFileCoordinator/filePresenters)
+
+Returns an array containing the currently registered file presenter objects.
+
+[`var purposeIdentifier: String`](/documentation/Foundation/NSFileCoordinator/purposeIdentifier)
+
+A string that uniquely identifies the file access that was performed by this file coordinator.
+
+### Coordinating File Operations Asynchronously
+
+[`func coordinate(with: [NSFileAccessIntent], queue: OperationQueue, byAccessor: ((any Error)?) -> Void)`](/documentation/Foundation/NSFileCoordinator/coordinate(with:queue:byAccessor:))
+
+Performs a number of coordinated-read or -write operations asynchronously.
+
+### Coordinating File Operations Synchronously
+
+[`func coordinate(readingItemAt: URL, options: NSFileCoordinator.ReadingOptions, error: NSErrorPointer, byAccessor: (URL) -> Void)`](/documentation/Foundation/NSFileCoordinator/coordinate(readingItemAt:options:error:byAccessor:))
+
+Initiates a read operation on a single file or directory using the specified options.
+
+[`func coordinate(writingItemAt: URL, options: NSFileCoordinator.WritingOptions, error: NSErrorPointer, byAccessor: (URL) -> Void)`](/documentation/Foundation/NSFileCoordinator/coordinate(writingItemAt:options:error:byAccessor:))
+
+Initiates a write operation on a single file or directory using the specified options.
+
+[`func coordinate(readingItemAt: URL, options: NSFileCoordinator.ReadingOptions, writingItemAt: URL, options: NSFileCoordinator.WritingOptions, error: NSErrorPointer, byAccessor: (URL, URL) -> Void)`](/documentation/Foundation/NSFileCoordinator/coordinate(readingItemAt:options:writingItemAt:options:error:byAccessor:))
+
+Initiates a read operation that contains a follow-up write operation.
+
+[`func coordinate(writingItemAt: URL, options: NSFileCoordinator.WritingOptions, writingItemAt: URL, options: NSFileCoordinator.WritingOptions, error: NSErrorPointer, byAccessor: (URL, URL) -> Void)`](/documentation/Foundation/NSFileCoordinator/coordinate(writingItemAt:options:writingItemAt:options:error:byAccessor:))
+
+Initiates a write operation that involves a secondary write operation.
+
+[`func prepare(forReadingItemsAt: [URL], options: NSFileCoordinator.ReadingOptions, writingItemsAt: [URL], options: NSFileCoordinator.WritingOptions, error: NSErrorPointer, byAccessor: (() -> Void) -> Void)`](/documentation/Foundation/NSFileCoordinator/prepare(forReadingItemsAt:options:writingItemsAt:options:error:byAccessor:))
+
+Prepare to read or write from multiple files in a single batch operation.
+
+[`func item(at: URL, willMoveTo: URL)`](/documentation/Foundation/NSFileCoordinator/item(at:willMoveTo:))
+
+Announces that your app is moving a file to a new URL.
+
+[`func item(at: URL, didMoveTo: URL)`](/documentation/Foundation/NSFileCoordinator/item(at:didMoveTo:))
+
+Notifies relevant file presenters that the location of a file or directory changed.
+
+[`func cancel()`](/documentation/Foundation/NSFileCoordinator/cancel())
+
+Cancels any active file coordination calls.
+
+### Constants
+
+[`struct ReadingOptions`](/documentation/Foundation/NSFileCoordinator/ReadingOptions)
+
+Options to use when reading the contents or attributes of a file or directory.
+
+[`struct WritingOptions`](/documentation/Foundation/NSFileCoordinator/WritingOptions)
+
+Options to use when changing the contents or attributes of a file or directory.
+
+### Ubiquity Change Notifications
+
+[`func item(at: URL, didChangeUbiquityAttributes: Set<URLResourceKey>)`](/documentation/Foundation/NSFileCoordinator/item(at:didChangeUbiquityAttributes:))
+
+Tells observing file providers that the item’s ubiquity attributes have changed.
+
+## Relationships
+
+### Conforms To
+
+[`NSObjectProtocol`](/documentation/ObjectiveC/NSObjectProtocol)
+
+[`CustomStringConvertible`](/documentation/Swift/CustomStringConvertible)
+
+[`Hashable`](/documentation/Swift/Hashable)
+
+[`CVarArg`](/documentation/Swift/CVarArg)
+
+[`CustomDebugStringConvertible`](/documentation/Swift/CustomDebugStringConvertible)
+
+[`Equatable`](/documentation/Swift/Equatable)
+
+### Inherits From
+
+[`NSObject-swift.class`](/documentation/ObjectiveC/NSObject-swift.class)
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

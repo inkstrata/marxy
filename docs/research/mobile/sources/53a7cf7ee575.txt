@@ -1,0 +1,1064 @@
+Zum Hauptinhalt springen
+
+Essentials
+
+KI-Funktionen entwickeln
+
+KI-basierte Android-Apps mit Gemini APIs und mehr erstellen
+
+Los gehts
+
+Los gehts
+
+Erstellen Sie Ihre erste App. Verwenden Sie Compose für die Entwicklung von Benutzeroberflächen und adaptiven Apps, um mehrere Geräteformfaktoren zu unterstützen.
+
+Hallo Welt!
+
+Adaptive Apps
+
+Compose für die Benutzeroberfläche
+
+KI-basierte IDE
+
+Monetarisierung mit Google Play ↗️
+
+Entwicklerbestätigung
+
+Registrierte App-Shops
+
+Nach Formfaktor optimieren
+
+Entwickeln Sie Apps, die die Nutzerfreundlichkeit auf Smartphones, Tablets, Foldables, Autos, XR-Geräten und mehr optimieren.
+
+Smartphones, Tablets, Foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Nach Kategorie erstellen
+
+Hier erfahren Sie, wie Sie für Ihren Anwendungsfall entwickeln können, indem Sie den präskriptiven und meinungsbasierten Anleitungen von Google folgen.
+
+Spiele
+
+Kamera & Medien
+
+Soziale Netzwerke und Messaging
+
+Gesundheit & Fitness
+
+Produktivität
+
+Unternehmens-Apps
+
+Die neuesten Versionen
+
+Bleiben Sie das ganze Jahr über über die neuesten Releases auf dem Laufenden, nehmen Sie an unseren Preview-Programmen teil und geben Sie uns Feedback.
+
+Neueste Updates
+
+Updates zu KI-Experimenten
+
+Android Studio – Vorschau
+
+Jetpack- und Compose-Bibliotheken
+
+Wear OS-Releases
+
+Privacy Sandbox ↗️
+
+Entwerfen und planen
+
+Hervorragende Funktionen
+
+Bieten Sie Ihren besten Nutzern das bestmögliche Erlebnis.
+
+Weitere Informationen
+
+UI-Design
+
+Entwerfen Sie eine ansprechende Benutzeroberfläche, die den Android-Best Practices entspricht.
+
+Design für Android
+
+Mobil
+
+Desktop-Versionen
+
+XR‑Headsets und XR‑Datenbrillen
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architektur
+
+Robuste, testbare und wartungsfreundliche Anwendungslogik und ‑dienste entwickeln
+
+Einführung
+
+Bibliotheken
+
+Navigation
+
+Modularisierung
+
+Tests
+
+Kotlin Multiplatform
+
+Qualität
+
+Planen Sie die App-Qualität und richten Sie sich nach den Google Play Store-Richtlinien.
+
+Übersicht
+
+Wichtige Messwerte
+
+Nutzer
+
+Bedienungshilfen
+
+Technische Qualität
+
+Hervorragende Funktionen
+
+Sicherheit
+
+Nutzer vor Bedrohungen schützen und für eine sichere Android-Umgebung sorgen.
+
+Übersicht
+
+Datenschutz
+
+Berechtigungen
+
+Identität
+
+Betrugsprävention
+
+Entwickeln
+
+Mehr Möglichkeiten mit KI-Agenten in Android
+
+Mit deinen Lieblings-Agents kannst du Prompts in echte Android-Erlebnisse verwandeln.
+
+Weitere Informationen
+
+Android CLI herunterladen
+
+Kernbereiche
+
+Rufen Sie die Beispiele und Dokumente für die benötigten Funktionen ab.
+
+Beispiele
+
+Unterstützung mehrerer Geräte
+
+Benutzeroberflächen
+
+Hintergrundprozesse
+
+Daten und Dateien
+
+Konnektivität
+
+Alle Kernbereiche ⤵️
+
+Tools und Workflow
+
+Sie können die IDE verwenden, um Ihre App zu schreiben und zu erstellen, oder eine eigene Pipeline erstellen.
+
+Code schreiben und debuggen
+
+Projekte erstellen
+
+App testen
+
+Leistung
+
+Befehlszeilentools
+
+Gradle-Plug-in-API
+
+Android Bench
+
+Mit KI-Agenten entwickeln
+
+Gerätetechnik
+
+Code für Formfaktoren schreiben Geräte verbinden und Daten teilen
+
+Smartphones, Tablets, Foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+Alle Geräte ⤵️
+
+Bibliotheken
+
+API-Referenzdokumentation mit allen Details
+
+Android-Plattform
+
+Jetpack-Bibliotheken
+
+Compose-Bibliotheken
+
+Google Play-Dienste ↗️
+
+Google Play SDK Index ↗️
+
+Google Play
+
+Play Console
+
+Veröffentlichen Sie Ihre App oder Ihr Spiel und steigern Sie Ihren Umsatz auf Google Play.
+
+Weitere Informationen ↗️
+
+Zur Play Console
+
+Grundlagen
+
+Hier erfahren Sie, wie Sie Nutzerinteraktionen erzielen, Ihre App monetarisieren und sie schützen können.
+
+Monetarisierung bei Google Play
+
+Play Integrity
+
+Android Vitals
+
+Google Play-Richtlinien
+
+Play-Programme ↗️
+
+Games Dev Center
+
+Spiele entwickeln und bereitstellen Tools, Downloads und Samples abrufen
+
+Übersicht
+
+Play Asset Delivery
+
+Play-Spieldienste
+
+Play Games auf dem PC
+
+Richtlinien für das Level Up-Programm
+
+Alle Google Play-Anleitungen ⤵️
+
+Bibliotheken
+
+API-Referenzdokumentation mit allen Details
+
+Play Feature Delivery
+
+Play In-App-Updates
+
+In-App-Rezensionen bei Google Play
+
+Play Install Referrer
+
+Google Play-Dienste ↗️
+
+Google Play SDK Index ↗️
+
+Alle Play-Bibliotheken ⤵️
+
+Tools und Ressourcen
+
+Tools zum Veröffentlichen, Bewerben und Verwalten Ihrer App.
+
+Android App Bundles
+
+Marke und Marketing
+
+Play Console-APIs ↗️
+
+Blog
+
+Blog für Android-Entwickler
+
+Aktuelle News
+
+Autoren ansehen →
+
+Kategorien entdecken
+
+Neuigkeiten zu Produkten
+
+Hier erfährst du alles über die neuesten Updates, Funktionen und Entwicklungen.
+
+Gemeinschaft
+
+Hier findest du Geschichten von unseren Nutzern, Informationen zu wichtigen Funktionen und Gemeinschaftsprojekte, die uns alle zusammenbringen.
+
+Anleitungen
+
+Von kurzen Tipps bis hin zu ausführlichen Tutorials – diese Schritt-für-Schritt-Anleitungen sollen Ihnen helfen, effizienter und schneller zu arbeiten.
+
+Fallstudien
+
+Ergebnisse aus der Praxis von echten Nutzern. Hier erfahren Sie, wie verschiedene Teams unsere Tools nutzen, um ihre Ziele zu erreichen.
+
+Veranstaltungen und Programme
+
+Hier finden Sie Informationen zu anstehenden Webinaren, Workshops, Meetups und besonderen Initiativen, die Ihnen helfen sollen, Ihr Unternehmen auszubauen.
+
+Dokumentation
+
+Sie haben Zugriff auf detaillierte Handbücher, API-Referenzen und technische Spezifikationen, die Ihnen helfen, Ihre Produkte und Dienste sicher zu entwickeln und zu integrieren.
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Android Studio
+
+Anmelden
+
+Develop
+
+Core areas
+
+App data and files
+
+Essentials
+
+Mehr
+
+Entwerfen und planen
+
+Mehr
+
+Entwickeln
+
+Mehr
+
+Google Play
+
+Mehr
+
+Blog
+
+Mehr
+
+Android Studio
+
+Alle Kernbereiche ⍈
+
+App-Daten und -Dateien
+
+App-Daten und -Dateien speichern
+
+In app-spezifischen Speicher speichern
+
+Im freigegebenen Speicher speichern
+
+Freigegebener Speicher
+
+Medien
+
+Dokumente und andere Dateien
+
+Datasets
+
+Bildauswahl
+
+Informationen zur Bildauswahl
+
+Standard-Bildauswahl einbinden
+
+Eingebettete Bildauswahl einbinden
+
+Auswählbare Medien filtern und einschränken
+
+Alben und Suchergebnisse hervorheben
+
+Darstellung und Startverhalten anpassen
+
+Alle Dateien auf einem Speichergerät verwalten
+
+Schlüssel/Wert-Daten speichern
+
+Daten in einer lokalen Datenbank speichern
+
+Informationen zur lokalen Datenbank
+
+Daten mithilfe von Entitäten definieren
+
+Mit DAOs auf Daten zugreifen
+
+Beziehungen
+
+Beziehungen zwischen Objekten auswählen
+
+1:1-Beziehungen
+
+1:n-Beziehungen
+
+N-zu-N-Beziehungen
+
+Verschachtelte Beziehungen
+
+Asynchrone DAO-Abfragen schreiben
+
+Ansichten in einer Datenbank erstellen
+
+Datenbank vorab ausfüllen
+
+Datenbank migrieren
+
+Datenbank testen und Fehler beheben
+
+Auf komplexe Daten verweisen
+
+Von SQLite zu Room migrieren
+
+Von Room 2.x zu Room 3.0 migrieren
+
+Legacy-Dokumentation für Room 2.x
+
+Daten mit SQLite speichern
+
+Anwendungsfälle und Best Practices für Speicher
+
+Einfache Daten teilen ⍈
+
+Dateien teilen
+
+Übersicht
+
+Teilen von Dateien einrichten
+
+Datei teilen
+
+Geteilte Datei anfordern
+
+Dateiinformationen abrufen
+
+Dateien drucken
+
+Informationen zum Drucken
+
+Fotos drucken
+
+HTML-Dokumente drucken
+
+Benutzerdefinierte Dokumente drucken
+
+Contentanbieter
+
+Informationen zu Contentanbietern
+
+Contentanbieter – Grundlagen
+
+Contentanbieter erstellen
+
+Dateien mit dem Speicherzugriffs-Framework öffnen
+
+Benutzerdefinierten Dokumentanbieter erstellen
+
+Cloud-Medienanbieter erstellen
+
+App-Installationsort
+
+KI-Funktionen entwickeln
+
+Los gehts
+
+Los gehts
+
+Hallo Welt!
+
+Adaptive Apps
+
+Compose für die Benutzeroberfläche
+
+KI-basierte IDE
+
+Monetarisierung mit Google Play ↗️
+
+Entwicklerbestätigung
+
+Registrierte App-Shops
+
+Nach Formfaktor optimieren
+
+Smartphones, Tablets, Foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Nach Kategorie erstellen
+
+Spiele
+
+Kamera & Medien
+
+Soziale Netzwerke und Messaging
+
+Gesundheit & Fitness
+
+Produktivität
+
+Unternehmens-Apps
+
+Die neuesten Versionen
+
+Neueste Updates
+
+Updates zu KI-Experimenten
+
+Android Studio – Vorschau
+
+Jetpack- und Compose-Bibliotheken
+
+Wear OS-Releases
+
+Privacy Sandbox ↗️
+
+Hervorragende Funktionen
+
+Weitere Informationen
+
+UI-Design
+
+Design für Android
+
+Mobil
+
+Desktop-Versionen
+
+XR‑Headsets und XR‑Datenbrillen
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architektur
+
+Einführung
+
+Bibliotheken
+
+Navigation
+
+Modularisierung
+
+Tests
+
+Kotlin Multiplatform
+
+Qualität
+
+Übersicht
+
+Wichtige Messwerte
+
+Nutzer
+
+Bedienungshilfen
+
+Technische Qualität
+
+Hervorragende Funktionen
+
+Sicherheit
+
+Übersicht
+
+Datenschutz
+
+Berechtigungen
+
+Identität
+
+Betrugsprävention
+
+Mehr Möglichkeiten mit KI-Agenten in Android
+
+Weitere Informationen
+
+Android CLI herunterladen
+
+Kernbereiche
+
+Beispiele
+
+Unterstützung mehrerer Geräte
+
+Benutzeroberflächen
+
+Hintergrundprozesse
+
+Daten und Dateien
+
+Konnektivität
+
+Alle Kernbereiche ⤵️
+
+Tools und Workflow
+
+Code schreiben und debuggen
+
+Projekte erstellen
+
+App testen
+
+Leistung
+
+Befehlszeilentools
+
+Gradle-Plug-in-API
+
+Android Bench
+
+Mit KI-Agenten entwickeln
+
+Gerätetechnik
+
+Smartphones, Tablets, Foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+Alle Geräte ⤵️
+
+Bibliotheken
+
+Android-Plattform
+
+Jetpack-Bibliotheken
+
+Compose-Bibliotheken
+
+Google Play-Dienste ↗️
+
+Google Play SDK Index ↗️
+
+Play Console
+
+Weitere Informationen ↗️
+
+Zur Play Console
+
+Grundlagen
+
+Monetarisierung bei Google Play
+
+Play Integrity
+
+Android Vitals
+
+Google Play-Richtlinien
+
+Play-Programme ↗️
+
+Games Dev Center
+
+Übersicht
+
+Play Asset Delivery
+
+Play-Spieldienste
+
+Play Games auf dem PC
+
+Richtlinien für das Level Up-Programm
+
+Alle Google Play-Anleitungen ⤵️
+
+Bibliotheken
+
+Play Feature Delivery
+
+Play In-App-Updates
+
+In-App-Rezensionen bei Google Play
+
+Play Install Referrer
+
+Google Play-Dienste ↗️
+
+Google Play SDK Index ↗️
+
+Alle Play-Bibliotheken ⤵️
+
+Tools und Ressourcen
+
+Android App Bundles
+
+Marke und Marketing
+
+Play Console-APIs ↗️
+
+Blog für Android-Entwickler
+
+Aktuelle News
+
+Autoren ansehen →
+
+Kategorien entdecken
+
+Neuigkeiten zu Produkten
+
+Gemeinschaft
+
+Anleitungen
+
+Fallstudien
+
+Veranstaltungen und Programme
+
+Dokumentation
+
+Google verwendet KI-Technologie, um Inhalte in Ihre bevorzugte Sprache zu übersetzen. KI-Übersetzungen können Fehler enthalten.
+
+Android Developers
+
+Develop
+
+Core areas
+
+App data and files
+
+Alle Dateien auf einem Speichergerät verwalten
+
+Mit Sammlungen den Überblick behalten
+
+Sie können Inhalte basierend auf Ihren Einstellungen speichern und kategorisieren.
+
+Die meisten Apps, die Zugriff auf den freigegebenen Speicher benötigen, können die Best Practices für die Freigabe von Mediendateien und die Freigabe von Nicht-Mediendateien befolgen. Einige Apps haben jedoch einen Hauptanwendungsfall, der einen umfassenden Zugriff auf Dateien auf einem Gerät erfordert, auf die sie jedoch nicht effizient über die datenschutzfreundlichen Best Practices für den Speicher zugreifen können.
+Android bietet für diese Situationen einen speziellen App-Zugriff namens Zugriff auf alle Dateien.
+
+Beispielsweise kann der primäre Anwendungsfall einer Antiviren-App das regelmäßige Scannen vieler Dateien in verschiedenen Verzeichnissen erfordern. Wenn für diesen Scan wiederholte Nutzerinteraktionen erforderlich sind, um Verzeichnisse über die Dateiauswahl des Systems auszuwählen, ist das nicht nutzerfreundlich. Andere Anwendungsfälle wie Dateimanager-Apps, Apps zum Sichern und Wiederherstellen und Apps zur Dokumentenverwaltung erfordern ähnliche Überlegungen.
+
+Zugriff auf alle Dateien anfordern
+
+Eine App kann den Zugriff auf alle Dateien beim Nutzer so anfordern:
+
+Deklariere im Manifest die Berechtigung MANAGE_EXTERNAL_STORAGE.
+
+Verwenden Sie die Intent-Aktion ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION, um Nutzer auf eine Seite mit Systemeinstellungen weiterzuleiten, auf der sie die folgende Option für Ihre App aktivieren können: Zugriff zum Verwalten aller Dateien zulassen.
+
+Wenn du herausfinden möchtest, ob deiner App die Berechtigung MANAGE_EXTERNAL_STORAGE gewährt wurde, rufe Environment.isExternalStorageManager() auf.
+
+Durch MANAGE_EXTERNAL_STORAGE zulässige Vorgänge
+
+Die Berechtigung MANAGE_EXTERNAL_STORAGE gewährt Folgendes:
+
+Lese- und Schreibzugriff auf alle Dateien im freigegebenen Speicher.
+
+Hinweis: Das Verzeichnis /sdcard/Android/media⁠ ist Teil des freigegebenen Speichers.
+
+Zugriff auf den Inhalt der Tabelle MediaStore.Files.
+
+Zugriff auf das Stammverzeichnis des USB-OTG-Laufwerks und der SD-Karte.
+
+Schreibzugriff auf alle internen Speicherverzeichnisse mit Ausnahme von /Android/data/, /sdcard/Android und den meisten Unterverzeichnissen von /sdcard/Android. Dieser Schreibzugriff umfasst den Zugriff über den direkten Dateipfad.
+
+Apps, denen diese Berechtigung gewährt wurde, können weiterhin nicht auf die appspezifischen Verzeichnisse anderer Apps zugreifen, da diese Verzeichnisse als Unterverzeichnisse von Android/data/ auf einem Speicher-Volume angezeigt werden.
+
+Wenn eine App die Berechtigung MANAGE_EXTERNAL_STORAGE hat, kann sie über die MediaStore API oder direkte Dateipfade auf diese zusätzlichen Dateien und Verzeichnisse zugreifen. Wenn Sie jedoch das Storage Access Framework verwenden, können Sie nur dann auf eine Datei oder ein Verzeichnis zugreifen, wenn Sie dies ohne die Berechtigung MANAGE_EXTERNAL_STORAGE tun können.
+
+Speicherverwaltungsaktivität einer anderen App aufrufen
+
+Ab Android 12 (API-Level 31) können Apps, die sowohl die Berechtigung MANAGE_EXTERNAL_STORAGE als auch die Berechtigung QUERY_ALL_PACKAGES haben, z. B. Dateimanager-Apps, die getManageSpaceActivityIntent() verwenden, um Nutzer zur benutzerdefinierten Aktivität zur Speicherplatzverwaltung einer anderen App weiterzuleiten.
+
+Die Methode getManageSpaceActivityIntent() verwendet einen Paketnamen und einen Anfragecode und gibt einen der folgenden Werte zurück:
+
+Ein PendingIntent, wenn die App mit dem angegebenen Paketnamen eine benutzerdefinierte Aktivität „Speicherplatz verwalten“ definiert hat. Die Dateimanager-App, die die Methode getManageSpaceActivityIntent() aufgerufen hat, kann dann den zurückgegebenen Intent aufrufen, um Nutzer zur benutzerdefinierten Aktivität weiterzuleiten.
+
+null, wenn die App mit dem angegebenen Paketnamen keine Aktivität „Speicherplatz verwalten“ definiert.
+
+„MANAGE_EXTERNAL_STORAGE“ für Tests aktivieren
+
+Wenn Sie herausfinden möchten, wie sich die Berechtigung MANAGE_EXTERNAL_STORAGE auf Ihre App auswirkt, können Sie sie zu Testzwecken aktivieren. Führen Sie dazu den folgenden Befehl auf dem Computer aus, der mit Ihrem Testgerät verbunden ist:
+
+adb shell appops set --uid PACKAGE_NAME MANAGE_EXTERNAL_STORAGE allow
+
+Google Play-Benachrichtigung
+
+Dieser Abschnitt enthält einen Hinweis für Entwickler, die Apps bei Google Play veröffentlichen.
+
+Um den umfassenden Zugriff auf den freigegebenen Speicher einzuschränken, hat der Google Play Store seine Richtlinie aktualisiert, um Apps zu prüfen, die auf Android 11 (API-Level 30) oder höher ausgerichtet sind und über die Berechtigung MANAGE_EXTERNAL_STORAGE Zugriff auf alle Dateien anfordern. Diese Richtlinie ist seit Mai 2021 in Kraft.
+
+Wenn Ihre App auf Android 11 oder höher ausgerichtet ist und die Berechtigung MANAGE_EXTERNAL_STORAGE deklariert, wird in Android Studio die Lint-Warnung angezeigt, die in Abbildung 1 zu sehen ist. Diese Warnung erinnert Sie daran, dass im Google Play Store eine Richtlinie gilt, die die Verwendung der Berechtigung einschränkt.
+
+Abbildung 1. Lint-Warnung in Android Studio, die Sie an die Google Play-Richtlinie zur Berechtigung MANAGE_EXTERNAL_STORAGE erinnert.
+
+Fordern Sie die Berechtigung MANAGE_EXTERNAL_STORAGE nur an, wenn Ihre App die datenschutzfreundlicheren APIs wie das Storage Access Framework oder die Media Store API nicht effektiv nutzen kann. Die Nutzung der Berechtigung durch Ihre App muss einem der zulässigen Verwendungszwecke entsprechen und direkt für die Hauptfunktion der App erforderlich sein. Wenn Ihre App einen Anwendungsfall hat, der einem der folgenden ähnelt, kann sie wahrscheinlich die Berechtigung MANAGE_EXTERNAL_STORAGE anfordern:
+
+Dateiverwaltung
+
+Apps zum Sichern und Wiederherstellen
+
+Antiviren-Apps
+
+Apps zur Dokumentenverwaltung
+
+Dateisuche auf dem Gerät
+
+Laufwerks- und Dateiverschlüsselung
+
+Datenmigration von Gerät zu Gerät
+
+Alle Inhalte und Codebeispiele auf dieser Seite unterliegen den Lizenzen wie im Abschnitt Inhaltslizenz beschrieben. Java und OpenJDK sind Marken oder eingetragene Marken von Oracle und/oder seinen Tochtergesellschaften.
+
+Zuletzt aktualisiert: 2026-12-17 (UTC).
+
+X
+
+@AndroidDev auf X folgen
+
+YouTube
+
+Android-Entwickler auf YouTube entdecken
+
+LinkedIn
+
+In der Android-Entwickler-Community auf LinkedIn austauschen
+
+Mehr zu Android
+
+Android
+
+Android für Unternehmen
+
+Datensicherheit
+
+Open Source
+
+Neuigkeiten
+
+Blog
+
+Podcasts
+
+Discover
+
+Gaming
+
+Maschinelles Lernen
+
+Gesundheit & Fitness
+
+Kamera & Medien
+
+Datenschutz
+
+5G
+
+Android-Geräte
+
+Großer Bildschirm
+
+Wear OS
+
+ChromeOS-Geräte
+
+Android for Cars
+
+Android TV
+
+Veröffentlichungen
+
+Android 17
+
+Android 16
+
+Android 15
+
+Android 14
+
+Android 13
+
+Android 12
+
+Android 11
+
+Dokumentation und Downloads
+
+Anleitung zu Android Studio
+
+Entwicklerleitfäden
+
+API-Referenz
+
+Android Studio herunterladen
+
+Android NDK
+
+Support
+
+Plattformfehler melden
+
+Dokumentationsfehler melden
+
+Google Play support
+
+An Studien für Forschungszwecke teilnehmen
+
+Android
+
+Chrome
+
+Firebase
+
+Google Cloud Platform
+
+Alle Produkte
+
+Datenschutz
+
+Lizenz
+
+Markenrichtlinien
+
+Manage cookies
+
+Neuigkeiten und Tipps per E-Mail erhalten
+
+Abonnieren
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

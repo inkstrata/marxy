@@ -1,0 +1,42 @@
+<!--
+{
+  "availability" : [
+    "iOS: 7.0.0 -",
+    "iPadOS: 7.0.0 -",
+    "macCatalyst: 13.1.0 -",
+    "macOS: 10.9.0 -",
+    "tvOS: 9.0.0 -",
+    "visionOS: 1.0.0 -",
+    "watchOS: 2.0.0 -"
+  ],
+  "documentType" : "symbol",
+  "framework" : "Foundation",
+  "identifier" : "/documentation/Foundation/URLResourceKey/ubiquitousItemDownloadingStatusKey",
+  "metadataVersion" : "0.1.0",
+  "role" : "Type Property",
+  "symbol" : {
+    "kind" : "Type Property",
+    "modules" : [
+      "Foundation"
+    ],
+    "preciseIdentifier" : "c:@NSURLUbiquitousItemDownloadingStatusKey"
+  },
+  "title" : "ubiquitousItemDownloadingStatusKey"
+}
+-->
+
+# ubiquitousItemDownloadingStatusKey
+
+The key for the current download state for the item.
+
+```
+static let ubiquitousItemDownloadingStatusKey: URLResourceKey
+```
+
+## Discussion
+
+The value indicates whether a local copy exists and whether that copy is the most current version of the item. See [`URLUbiquitousItemDownloadingStatus`](/documentation/Foundation/URLUbiquitousItemDownloadingStatus) for values for this key.
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

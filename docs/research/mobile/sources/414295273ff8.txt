@@ -1,0 +1,600 @@
+Skip to content
+
+Tauri
+
+GuidesReferencesBlogReleases
+
+SearchCtrlK
+Cancel
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+Menu
+
+Guides
+
+References
+
+Blog
+
+Quick Start
+
+What is Tauri?
+
+Prerequisites
+
+Create a Project
+
+Project Structure
+
+Frontend Configuration
+
+Overview
+
+Leptos
+
+Next.js
+
+Nuxt
+
+Qwik
+
+SvelteKit
+
+Trunk
+
+Vite
+
+Upgrade & Migrate
+
+Overview
+
+Upgrade from Tauri 1.0
+
+Upgrade from Tauri 2.0 Beta
+
+Core Concepts
+
+Overview
+
+Tauri Architecture
+
+Process Model
+
+App Size
+
+Inter-Process Communication
+
+Overview
+
+Brownfield Pattern
+
+Isolation Pattern
+
+Security
+
+Overview
+
+Permissions
+
+Command Scopes
+
+Capabilities
+
+Asset protocol scope
+
+Content Security Policy (CSP)
+
+HTTP Headers
+
+Tauri Ecosystem Security
+
+Application Lifecycle Threats
+
+Future Work
+
+Runtime Authority
+
+Develop
+
+Overview
+
+Configuration Files
+
+Calling Rust from the Frontend
+
+Calling the Frontend from Rust
+
+Embedding Additional Files
+
+Embedding External Binaries
+
+State Management
+
+Updating Dependencies
+
+App Icons
+
+Debug
+
+Overview
+
+CrabNebula DevToolsNew
+
+Linux Graphics Issues
+
+Debug in Neovim
+
+Debug in JetBrains IDEs
+
+Debug in VS Code
+
+Plugins
+
+Overview
+
+Mobile Plugin Development
+
+Tests
+
+Overview
+
+Mock Tauri APIs
+
+WebDriver
+
+Overview
+
+Manual setup
+
+Continuous Integration
+
+Example
+
+Selenium
+
+WebdriverIO
+
+Distribute
+
+Overview
+
+App Store
+
+AppImage
+
+AUR
+
+CrabNebula Cloud
+
+Debian
+
+DMG
+
+Flathub
+
+Google Play
+
+macOS Application Bundle
+
+Microsoft Store
+
+RPM
+
+Snapcraft
+
+Windows Installer
+
+Sign
+
+macOS
+
+Windows
+
+Linux
+
+iOS
+
+Android
+
+Pipelines
+
+CrabNebula Cloud
+
+GitHub
+
+Learn
+
+Overview
+
+Node.js as a sidecar
+
+Splashscreen
+
+System Tray
+
+Window Customization
+
+Multi-Window on Mobile
+
+File Associations on Mobile
+
+Security
+
+Using Plugin Permissions
+
+Capabilities for Different Windows and Platforms
+
+Writing Plugin Permissions
+
+Window Menu
+
+Plugins
+
+Overview
+
+Autostart
+
+Barcode Scanner
+
+Biometric
+
+Command Line Interface (CLI)
+
+Clipboard
+
+Deep Linking
+
+Dialog
+
+File System
+
+Geolocation
+
+Global Shortcut
+
+Haptics
+
+HTTP Client
+
+Localhost
+
+Logging
+
+NFC
+
+Notifications
+
+Opener
+
+OS Information
+
+Persisted Scope
+
+Positioner
+
+Process
+
+Shell
+
+Single Instance
+
+SQL
+
+Store
+
+Stronghold
+
+Updater
+
+Upload
+
+Websocket
+
+Window State
+
+About
+
+About Tauri
+
+The Tauri Book
+
+Tauri Governance
+
+Tauri Philosophy
+
+Trademark Guidelines
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+On this page
+
+Overview
+
+Requirements
+
+Changing App Icon
+
+Setting up
+
+Build
+
+Build APKs
+
+Architecture selection
+
+Separate bundles per architecture
+
+Changing the minimum supported Android version
+
+Upload
+
+On this page
+
+Overview
+
+Requirements
+
+Changing App Icon
+
+Setting up
+
+Build
+
+Build APKs
+
+Architecture selection
+
+Separate bundles per architecture
+
+Changing the minimum supported Android version
+
+Upload
+
+Google Play
+
+Google Play is the Android app distribution service maintained by Google.
+
+This guide covers the requirements for publishing your Android app on Google Play.
+
+Note
+
+Tauri uses an Android Studio project under the hood, so any official practice for
+building and publishing Android apps also apply to your app.
+See the official documentation for more information.
+
+Requirements
+Section titled “Requirements”
+
+To distribute Android apps in the Play Store you must create a Play Console developer account.
+
+Additionally, you must setup code signing.
+
+See the release checklist for more information.
+
+Changing App Icon
+Section titled “Changing App Icon”
+
+After running tauri android init to setup the Android Studio project, you can use the tauri icon command to update the app icons.
+
+npm
+
+yarn
+
+pnpm
+
+deno
+
+bun
+
+cargo
+
+npm run tauri icon /path/to/app-icon.png
+
+yarn tauri icon /path/to/app-icon.png
+
+pnpm tauri icon /path/to/app-icon.png
+
+deno task tauri icon /path/to/app-icon.png
+
+bun tauri icon /path/to/app-icon.png
+
+cargo tauri icon /path/to/app-icon.png
+
+Setting up
+Section titled “Setting up”
+
+Once you’ve created a Play Console developer account, you need to register your app on the Google Play Console website. It will guide you through all the required forms and setup tasks.
+
+Build
+Section titled “Build”
+
+You can build an Android App Bundle (AAB) to upload to Google Play by running the following command:
+
+npm
+
+yarn
+
+pnpm
+
+deno
+
+bun
+
+cargo
+
+npm run tauri android build -- --aab
+
+yarn tauri android build --aab
+
+pnpm tauri android build --aab
+
+deno task tauri android build --aab
+
+bun tauri android build --aab
+
+cargo tauri android build --aab
+
+Tauri derives the version code from the value defined in tauri.conf.json > version (versionCode = major*1000000 + minor*1000 + patch).
+You can set a custom version code in the [tauri.conf.json > bundle > android > versionCode] configuration
+if you need a different version code scheme e.g. sequential codes:
+
+tauri.conf.json
+
+{
+
+"bundle": {
+
+"android": {
+
+"versionCode": 100
+
+}
+
+}
+
+}
+
+Build APKs
+Section titled “Build APKs”
+
+The AAB format is the recommended bundle file to upload to Google Play, but it is also possible to generate APKs
+that can be used for testing or distribution outside the store.
+To compile APKs for your app you can use the --apk argument:
+
+npm
+
+yarn
+
+pnpm
+
+deno
+
+bun
+
+cargo
+
+npm run tauri android build -- --apk
+
+yarn tauri android build --apk
+
+pnpm tauri android build --apk
+
+deno task tauri android build --apk
+
+bun tauri android build --apk
+
+cargo tauri android build --apk
+
+Architecture selection
+Section titled “Architecture selection”
+
+By default Tauri builds your app for all supported architectures (aarch64, armv7, i686 and x86_64).
+To only compile for a subset of targets, you can use the --target argument:
+
+npm
+
+yarn
+
+pnpm
+
+deno
+
+bun
+
+cargo
+
+npm run tauri android build -- --aab --target aarch64 --target armv7
+
+yarn tauri android build --aab --target aarch64 --target armv7
+
+pnpm tauri android build --aab --target aarch64 --target armv7
+
+deno task tauri android build --aab --target aarch64 --target armv7
+
+bun tauri android build --aab --target aarch64 --target armv7
+
+cargo tauri android build --aab --target aarch64 --target armv7
+
+Separate bundles per architecture
+Section titled “Separate bundles per architecture”
+
+By default the generated AAB and APK is universal, containing all supported targets.
+To generate individual bundles per target, use the --split-per-abi argument.
+
+Note
+
+This is only useful for testing or distribution outside Google Play, as it reduces the file size but is less convenient to upload. Google Play handles the supported architectures for you.
+
+npm
+
+yarn
+
+pnpm
+
+deno
+
+bun
+
+cargo
+
+npm run tauri android build -- --apk --split-per-abi
+
+yarn tauri android build --apk --split-per-abi
+
+pnpm tauri android build --apk --split-per-abi
+
+deno task tauri android build --apk --split-per-abi
+
+bun tauri android build --apk --split-per-abi
+
+cargo tauri android build --apk --split-per-abi
+
+Changing the minimum supported Android version
+Section titled “Changing the minimum supported Android version”
+
+The minimum supported Android version for Tauri apps is Android 7.0 (codename Nougat, SDK 24).
+
+There are some techniques to use newer Android APIs while still supporting older systems.
+See the Android documentation for more information.
+
+If your app must execute on a newer Android version, you can configure [tauri.conf.json > bundle > android > minSdkVersion]:
+
+tauri.conf.json
+
+{
+
+"bundle": {
+
+"android": {
+
+"minSdkVersion": 28
+
+}
+
+}
+
+}
+
+Upload
+Section titled “Upload”
+
+After building your app and generating the Android App Bundle file,
+which can be found in gen/android/app/build/outputs/bundle/universalRelease/app-universal-release.aab,
+you can now create a new release and upload it in the Google Play Console.
+
+The first upload must be made manually in the website so it can verify your app signature and bundle identifier.
+Tauri currently does not offer a way to automate the process of creating Android releases,
+which must leverage the Google Play Developer API,
+but it is a work in progress.
+
+Edit page
+Last updated: Mar 29, 2025
+
+PreviousFlathub NextmacOS Application Bundle
+
+Support on Open CollectiveSponsor on GitHub
+
+© 2026 Tauri Contributors. CC-BY / MIT
