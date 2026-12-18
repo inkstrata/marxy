@@ -43,6 +43,9 @@ export function railGroups(): readonly RailItem[] {
   return out;
 }
 
+/** What config.toml's `rail` named, as last set (null: the table's own): Kits arranges from it. */
+export const railNamed = (): readonly string[] | null => named;
+
 /** config.toml's `rail` (null: not said). Changing it redraws the rail and moves the Alt+N chords. */
 export function setRail(next: readonly string[] | null): void {
   if (next === named || (next !== null && named !== null && next.length === named.length && next.every((id, i) => id === named![i]))) return;

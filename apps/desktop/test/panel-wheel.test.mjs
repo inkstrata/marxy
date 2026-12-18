@@ -5,19 +5,15 @@ import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { showPanel, withFrame } from './support/frame.mjs';
 import { elapsed } from './support/kit.mjs';
-import { launchChromium, noChromium } from '../../../scripts/playwright-webkit.mjs';
+import { launchChromiumSkippable, skippingWithoutChromium } from '../../../scripts/playwright-webkit.mjs';
 
 // The app's window is Chromium (WebView2), the engine that chains a wheel to the page; Playwright's WebKit does not, so
 // this runs on Chromium and skips where none can start.
-class NoChromium extends Error {}
 async function launch() {
-  let browser;
-  try { browser = await launchChromium(); } catch (e) { throw noChromium() ? new NoChromium(String(e)) : e; }
+  const browser = await launchChromiumSkippable();
   return { newPage: (options) => browser.newPage(options), close: () => browser.close() };
 }
-const test = (name, fn) => nodeTest(name, { timeout: 120_000 }, async (t) => {
-  try { await fn(); } catch (e) { if (e instanceof NoChromium) t.skip(noChromium()); else throw e; }
-});
+const test = (name, fn) => nodeTest(name, { timeout: 120_000 }, (t) => skippingWithoutChromium(t, fn));
 const frame = (opts, fn) => withFrame({ ...opts, launch }, fn);
 after(() => closeHarness());
 

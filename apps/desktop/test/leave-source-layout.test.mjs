@@ -9,8 +9,8 @@
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
-import { chromium, webkit } from 'playwright';
-import { launchOptions, } from '../../../scripts/playwright-webkit.mjs';
+import { webkit } from 'playwright';
+import { launchChromiumOrSkip } from '../../../scripts/playwright-webkit.mjs';
 import { b64, harnessBase, routeSkeleton } from './support/two-pane.mjs';
 import { openBrowser, } from './support/kit.mjs';
 
@@ -138,17 +138,8 @@ function checkShown(file, seen) {
 }
 
 nodeTest('leaving Source does not lay out the page behind it again (Chromium)', { timeout: 300_000 }, async (t) => {
-  let browser;
-  try {
-    browser = await chromium.launch(launchOptions({ channel: 'msedge' }));
-  } catch {
-    if (!existsSync(chromium.executablePath())) {
-      if (process.env.MARXY_BROWSER_TESTS_REQUIRED === '1') throw new Error('neither a system Edge nor Playwright Chromium is here, and MARXY_BROWSER_TESTS_REQUIRED=1');
-      t.skip('neither a system Edge nor Playwright Chromium here to run Chromium on; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure');
-      return;
-    }
-    browser = await chromium.launch(launchOptions());
-  }
+  const browser = await launchChromiumOrSkip(t);
+  if (!browser) return;
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await boot(page);

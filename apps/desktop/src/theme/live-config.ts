@@ -21,9 +21,9 @@ export async function readConfigNow(handle: AppHandle): Promise<ReturnType<typeo
 
 /**
  * Writes `key = tomlValue` (null takes the key out, so the setting follows its default) and applies config.toml; false, after
- * a notice, when the file could not be written.
+ * a notice, when the file could not be written. `relayout: false` for a key that moves nothing on the page (the rail's order).
  */
-export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue: string | null): Promise<boolean> {
+export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue: string | null, opts: { readonly relayout?: boolean } = {}): Promise<boolean> {
   let bytes: Uint8Array | null;
   try {
     bytes = tomlValue === null ? await resetReaderKey(handle.shell, key) : await writeReaderKey(handle.shell, key, tomlValue);
@@ -39,6 +39,6 @@ export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue
     if (named === null) await handle.restartTheme();
     else await applyBundledTheme(named);
   }
-  await handle.relayout();
+  if (opts.relayout !== false) await handle.relayout();
   return true;
 }

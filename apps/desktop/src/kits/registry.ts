@@ -76,6 +76,7 @@ export const KITS = [
     rail: { glyph: 'versions', at: 'group' },
     command: 'left.versions',
     keys: ['Mod+Alt+V'],
+    page: 'the comparison page',
     panel: () => import('../left/panels/versions.ts'),
   },
   {
@@ -97,6 +98,7 @@ export const KITS = [
     command: 'branch.look',
     title: 'Look: open the Studio',
     key: 'Mod+Alt+T',
+    page: 'the Studio',
     open: () => import('../look/commands.ts').then((m) => m.openStudio()),
   },
   {
@@ -107,6 +109,15 @@ export const KITS = [
     title: 'Clip (in the drawer)',
     key: 'Mod+Alt+C',
     branch: () => import('../frame/branches/clip.ts'),
+  },
+  {
+    // No button either: opened from the rail's right-click, the Line and Settings. It arranges the rail it sits beside.
+    id: 'kits',
+    name: 'Kits',
+    line: 'Every kit, and the rail’s order',
+    command: 'branch.kits',
+    title: 'Kits: arrange the rail',
+    branch: () => import('../frame/branches/kits.ts'),
   },
   {
     id: 'settings',
@@ -123,7 +134,7 @@ export const KITS = [
 
 type Row = (typeof KITS)[number];
 export type KitId = Row['id'];
-/** The kits drawn whole in the drawer as a branch: Settings and Clip. */
+/** The kits drawn whole in the drawer as a branch: Settings, Clip and Kits. */
 export type BranchKitId = Extract<Row, { readonly branch: unknown }>['id'];
 type PanelKitId = Extract<Row, { readonly panel: unknown }>['id'];
 
