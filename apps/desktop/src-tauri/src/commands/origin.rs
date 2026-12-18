@@ -62,21 +62,31 @@ fn tidy(text: &str) -> String {
 #[cfg(any(windows, test))]
 fn stream_text(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
-        let units: Vec<u16> = rest
-            .chunks_exact(2)
-            .map(|p| u16::from_le_bytes([p[0], p[1]]))
-            .collect();
-        return String::from_utf16_lossy(&units);
+        return utf16_lossy(rest, false);
     }
     if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
-        let units: Vec<u16> = rest
-            .chunks_exact(2)
-            .map(|p| u16::from_be_bytes([p[0], p[1]]))
-            .collect();
-        return String::from_utf16_lossy(&units);
+        return utf16_lossy(rest, true);
     }
     let rest = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
     String::from_utf8_lossy(rest).into_owned()
+}
+
+/// UTF-16 text in either byte order; a stray last byte is dropped.
+#[cfg(any(windows, target_os = "macos", test))]
+fn utf16_lossy(bytes: &[u8], big_endian: bool) -> String {
+    let units: Vec<u16> = bytes
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| {
+            if big_endian {
+                u16::from_be_bytes(*p)
+            } else {
+                u16::from_le_bytes(*p)
+            }
+        })
+        .collect();
+    String::from_utf16_lossy(&units)
 }
 
 /// A `Zone.Identifier` stream's `[ZoneTransfer]` keys. INI-like: CRLF or LF, maybe a byte order mark, keys in any case.
@@ -165,15 +175,13 @@ pub fn parse_where_froms(data: &[u8]) -> Vec<String> {
             }
             let (kind, n, start) = head(data, object_at(r)?)?;
             let text = match kind {
-                0x5 => String::from_utf8_lossy(data.get(start..start.checked_add(n)?)?).into_owned(),
-                0x6 => {
-                    let raw = data.get(start..start.checked_add(n.checked_mul(2)?)?)?;
-                    let units: Vec<u16> = raw
-                        .chunks_exact(2)
-                        .map(|p| u16::from_be_bytes([p[0], p[1]]))
-                        .collect();
-                    String::from_utf16_lossy(&units)
+                0x5 => {
+                    String::from_utf8_lossy(data.get(start..start.checked_add(n)?)?).into_owned()
                 }
+                0x6 => utf16_lossy(
+                    data.get(start..start.checked_add(n.checked_mul(2)?)?)?,
+                    true,
+                ),
                 _ => continue,
             };
             let text = tidy(&text);
@@ -280,7 +288,10 @@ mod tests {
         let text = "\u{feff}[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://claude.ai/chat/1\r\nHostUrl=https://claude.ai/download/page.html\r\n";
         let o = parse_zone_identifier(text.as_bytes());
         assert_eq!(o.zone_id, Some(3));
-        assert_eq!(o.host_url.as_deref(), Some("https://claude.ai/download/page.html"));
+        assert_eq!(
+            o.host_url.as_deref(),
+            Some("https://claude.ai/download/page.html")
+        );
         assert_eq!(o.referrer_url.as_deref(), Some("https://claude.ai/chat/1"));
     }
 
@@ -323,12 +334,12 @@ mod tests {
         data.extend_from_slice(&[0xA2, 0x01, 0x02]);
         let s1 = data.len();
         let u1 = b"https://claude.ai/x.html";
-        data.push(0x50 | u1.len() as u8);
+        data.extend_from_slice(&[0x5F, 0x10, u1.len() as u8]);
         data.extend_from_slice(u1);
         let s2 = data.len();
         let u2 = "https://claude.ai/é";
         let units: Vec<u16> = u2.encode_utf16().collect();
-        data.push(0x60 | units.len() as u8);
+        data.extend_from_slice(&[0x6F, 0x10, units.len() as u8]);
         for u in &units {
             data.extend_from_slice(&u.to_be_bytes());
         }
@@ -343,14 +354,20 @@ mod tests {
         data.extend_from_slice(&trailer);
         assert_eq!(
             parse_where_froms(&data),
-            vec!["https://claude.ai/x.html".to_string(), "https://claude.ai/é".to_string()]
+            vec![
+                "https://claude.ai/x.html".to_string(),
+                "https://claude.ai/é".to_string()
+            ]
         );
     }
 
     #[test]
     fn where_froms_refuses_what_does_not_fit() {
         assert!(parse_where_froms(b"").is_empty());
-        assert!(parse_where_froms(b"not a plist at all, but long enough to have a trailer in it").is_empty());
+        assert!(
+            parse_where_froms(b"not a plist at all, but long enough to have a trailer in it")
+                .is_empty()
+        );
         let mut broken = b"bplist00".to_vec();
         broken.extend_from_slice(&[0u8; 40]);
         assert!(parse_where_froms(&broken).is_empty());
@@ -358,7 +375,10 @@ mod tests {
 
     #[test]
     fn quarantine_names_the_program() {
-        assert_eq!(parse_quarantine(b"0083;5f3c1a2b;Safari;0A1B-2C3D").as_deref(), Some("Safari"));
+        assert_eq!(
+            parse_quarantine(b"0083;5f3c1a2b;Safari;0A1B-2C3D").as_deref(),
+            Some("Safari")
+        );
         assert_eq!(parse_quarantine(b"0083;5f3c1a2b"), None);
     }
 
@@ -371,7 +391,12 @@ mod tests {
         std::fs::write(&file, "<p>hi</p>").unwrap();
         assert!(read_origin(&file).is_none(), "no stream: nothing");
         let stream = format!("{}:Zone.Identifier", file.display());
-        if std::fs::write(&stream, "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://claude.ai/d\r\n").is_err() {
+        if std::fs::write(
+            &stream,
+            "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://claude.ai/d\r\n",
+        )
+        .is_err()
+        {
             let _ = std::fs::remove_dir_all(&dir);
             return; // a volume without streams
         }
