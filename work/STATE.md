@@ -15,9 +15,9 @@ Versions (#1022); the column sits Offset with a Column setting (#1009 to #1012);
 were mostly fixed, data loss and exact bytes first (notes, opens over typing, unsaved changes, undo, part moves,
 encodings, Export, copy).
 
-`main` is red at `d77feabe`: #1001's wrapper took the theme's article rules off raw HTML lists, and the revert
-(#1031) waits for the owner. No Windows nightly has run since 10 December: presence reads input at 05:15 every
-morning (`todo.md`, B173). On macOS 14 browser test files still fail (M4). Linux installs for one user (#880) but
+`main` went red at `d77feabe` (#1001's wrapper took the theme's article rules off raw HTML lists); the revert #1031
+merged on 17 December. No Windows nightly ran from 11 to 17 December: the keyboard-lights program's writes counted as
+input, so presence always read the owner at the machine (fixed in ijdio/home-automation#20). On macOS 14 browser test files still fail (M4). Linux installs for one user (#880) but
 nobody has run it on a desktop (M3). Round 16 and wave 5 never landed; their rows are being rebuilt (M1).
 
 Next (`weeks/2026-12-18.md`): files that explain themselves briefly (R28, B171, F61), the explorer complete for
@@ -68,7 +68,7 @@ Symlink cases skip on Windows without Developer Mode. On macOS they run.
 
 **Newest nightly, Windows, `7aa74d49`** (2026-12-10, Osiris): 17 of 20 steps pass; `unit-core`, `unit-scripts` and
 `check:tauri` (119 pass, 1 fail) failed on test faults, fixed since by #947 (B159). The installer built, installed
-and passed its smoke launch. Every nightly since stopped on presence (B173). macOS (Eris) reports each day but slept
+and passed its smoke launch. Every nightly from 11 to 17 December stopped on presence (fixed in ijdio/home-automation#20). macOS (Eris) reports each day but slept
 through its install check (17 December, `7bb940be`).
 
 **Windows, `663a7f7f`** (`runs/2026-11-26-wave-04/logs/wave4-full-verify-2.log`), 18/18 steps: core 4241,
@@ -134,11 +134,11 @@ installed-size budgets are in `fixtures/perf-budgets.json` (25 MB Linux, 30 MB m
 
 All of it is in `todo.md`; the week's order is in `weeks/2026-12-18.md`.
 
-- **Open pull requests:** #1031 (the revert that greens `main`, waits for the owner), #1030 (the owner's reports of
+- **Open pull requests:** #1030 (the owner's reports of
   17 December as rows), #1026 (F57), #1024 (B163), drafts #1006 (B161) and #949 (B58); #1032 (a design for HTML pages).
 - **Carry over:** M1 (the lost branches' rows, rebuilt on `main`), M3 (Linux on a desktop), M4 (14 browser files
   on macOS), M5 (hosted Windows browser files).
-- **The cycle:** B173 (presence and the nightly), A1, A2.
+- **The cycle:** A1, A2.
 - **Next:** the explorer's rest (F35, F36, F40 to F43, F52), History's review rows (B166 to B169), the rests of B89,
   B112 and B117, the Look kit (F49 to F51), E22's readers; with #1030, R28, B171, F58 to F62, B172 and R29.
 - **Big files:** B58, L33, L22, L23, L10, L28 and the rest in build order.
@@ -158,7 +158,7 @@ Lost with the Windows checkout (M1), and what survives of each:
 
 ## Risks and loose ends
 
-- **No Windows nightly for a week.** Presence stops it every morning (B173), and `browser-nightly` was red on 16
+- **No Windows nightly for a week.** Presence stopped it until 17 December, and `browser-nightly` was red on 16
   and 17 December, so a regression that PR CI does not run (the theme's browser tests, as #1001 showed) can hide.
 - **Pull-request CI runs only the smoke list of browser files.** New browser files and the theme's browser tests
   run only when a builder dispatches `browser-windows`.
