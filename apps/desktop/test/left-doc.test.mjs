@@ -468,6 +468,30 @@ test('Metadata: Modified is asked of the disk again after a save, not kept from 
   });
 });
 
+test('Metadata: a file the system recorded as downloaded says where from, as text and never a link', async () => {
+  await withFrame({ files: FILES, open: [PLAN] }, async (page) => {
+    await page.evaluate((path) => window.__marxyHandle.shell.setOrigin(path, { zoneId: 3, hostUrl: 'https://claude.ai/d/page.html', referrerUrl: 'https://claude.ai/chat/1', whereFroms: [], quarantined: false }), PLAN);
+    await showPanel(page, 'metadata');
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-l-kv')].some((r) => r.textContent.startsWith('From')));
+    const row = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('.marxy-l-kv')].find((e) => e.textContent.startsWith('From'));
+      return { text: r.textContent, title: r.title, links: r.querySelectorAll('a').length };
+    });
+    assert.equal(row.text, 'Fromclaude.ai · zone: the internet');
+    assert.match(row.title, /From: https:\/\/claude\.ai\/d\/page\.html\nLinked from: https:\/\/claude\.ai\/chat\/1/);
+    assert.equal(row.links, 0);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.marxy-l-kv')].some((e) => e.textContent === 'Linked fromclaude.ai')));
+  });
+});
+
+test('Metadata: a file with no record has no From row', async () => {
+  await withFrame({ files: FILES, open: ['/w/src/tool.py'] }, async (page) => {
+    await showPanel(page, 'metadata');
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'fileOrigin'));
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.marxy-l-kv')].filter((r) => r.textContent.startsWith('From')).length), 0);
+  });
+});
+
 test('Links: peeking again takes the last peek\'s Escape listener off; one is left, and Escape takes it', async () => {
   await withFrame({ files: FILES, open: [PLAN] }, async (page) => {
     await showPanel(page, 'links');

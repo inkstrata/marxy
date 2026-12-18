@@ -34,6 +34,7 @@ export type AppShell = Pick<
   | 'tablesRows'
   | 'tablesBlob'
   | 'stat'
+  | 'fileOrigin'
   | 'writeFileAtomic'
   | 'writeFileNew'
   | 'watch'
