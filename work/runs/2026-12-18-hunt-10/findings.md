@@ -529,3 +529,113 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probe probes/SNP/clip.mjs (output probes/SNP/clip.out): unfolded true, labels "as Source holds it" / "44 bytes", copied text lacks "typed paragraph" which the editor holds. No fold in clip.ts (`rg foldWholeStore` finds none). The Source-position-versus-store-heading half of `sectionHere` was not probed.
 - Confidence: high
 - Found by: catcher SNP, 2026-12-18
+
+### STL-01 · Hiding hidden names with the cursor on a hidden folder leaves that folder's column open and the cursor on nothing
+- Severity: S3 wrong result
+- Domain: explorer
+- Where: apps/desktop/src/explorer/page.ts:779-790, apps/desktop/src/explorer/page.ts:337
+- Repro: plant /demo/h/.hid/inner.txt, a.txt, b.txt; open marxy:files:/demo/h; press `.` (hidden names on); focus the h column, ArrowDown onto `.hid` (a column for it opens); press `.` again
+- Expected: the rows are rebuilt without hidden names, so the cursor moves to a row that is still listed (or the column for the hidden folder closes), as the page does for any other change of what the cursor rests on
+- Actual: `h` lists only a.txt, b.txt with no cursor row, while the `.hid` column stays open to its right listing inner.txt; Enter or an arrow key on the h column acts on nothing (`rowUnder` is undefined) or jumps to the first row (ArrowDown/Right `step(0)`). `toggleHidden` rebuilds `c.base`/`c.rows` and repaints but never checks that each column's `cursor` key is still in the new rows nor syncs the later columns
+- Evidence: probe probes/STL/hide.mjs (Edge, Windows): after the second `.` the h column has no `*` row and the `.hid[inner.txt]` column is still there; ArrowRight then selects a.txt and drops the column. Output was printed to the console (4 state lines)
+- Confidence: high
+- Found by: catcher STL, 2026-12-18
+
+### STL-02 · In Kits, "-" on a button whose rule sits above a switched-off kit does not take the rule away; it stacks a second one
+- Severity: S3 wrong result
+- Domain: kits
+- Where: apps/desktop/src/kits/arrange.ts:68-76, apps/desktop/src/frame/branches/kits.ts:343
+- Repro: Kits where the rail is `[A, -, H, B]` and H is a kit switched off (it keeps its place in the order but draws no button, which `moveKit`/`toggleOnRail` document); select B and press `-`; press `-` again
+- Expected: the rule drawn above B goes (the doc comment says "A rule above `id`, or none if it has one"), and B has none
+- Actual: `toggleRule` looks only at `order[at - 1]`, which is the switched-off H, not the rule, so it inserts a second rule: `[A, -, H, -, B]`. `ruleAbove` still draws one rule, so nothing changes on the rail, and the second `-` removes the extra one again. The reader can never get rid of that rule from B while H is off; config.toml's `rail` is rewritten each time with the extra `"-"`. The same blind spot makes the rule dragged/moved with a kit switched off behave as if absent
+- Evidence: probe probes/STL/rule.mjs (output probes/STL/rule.out): `ruleAbove(B)` true; after toggleRule `["A","-","H","-","B"]` true; after the second `["A","-","H","B"]` true. Calls the real `toggleRule`/`ruleAbove` with shown = not H. The UI path is `case '-'` in kits.ts, which calls it with no other check
+- Confidence: high
+- Found by: catcher STL, 2026-12-18
+
+### BRW-01 · Add as a place on a typed path in another case or with a trailing dot adds the folder twice and gets past the "Marxy's own folder" and "whole drive" guards
+- Severity: S2 wrong result
+- Domain: explorer, places
+- Where: apps/desktop/src/explorer/goto.ts:60-64 (the typed spelling is kept; `mark`'s canonical answer is dropped), apps/desktop/src/commands/collection.ts:45-56, packages/core/src/index-model/collection.ts:234
+- Repro: Windows. Go to folder, type `C:\Users\<you>\AppData\Roaming\marxy` (or `...\Marxy.`, or the parent `c:\users\<you>\appdata\roaming`), Enter (the shell opens it: the volume ignores case, trailing dots and spaces), then press +. Or add a place, then go to it again spelled `C:/Users/me/notes` and press +
+- Expected: the second spelling is the same folder: "already a place"; Marxy's own config and data folder (and any folder holding them) is refused as the guide says
+- Actual: `addRoot` compares the typed text byte for byte. `own.some(d => d === root || d.startsWith(root + '/'))` misses a differently cased or dotted spelling, so Marxy's own state folder (trust, positions, snapshots) is added as a place and indexed; `appendRoot`'s `r.path === normalized` adds the same folder as a second `[[root]]` (two places, indexed twice)
+- Evidence: probes/BRW/places-case.mjs (output probes/BRW/places-case.out) runs the real `appendRoot` (three roots written for `Notes`, `notes`, `Notes.`) and the guard's own comparison (`marxy`, `Marxy.` and `c:/users/me/appdata/roaming` print ADDED). Rust accepts all three spellings: `std::fs::canonicalize("C:/Users.")` gives `\\?\C:\Users` (checked on this machine). `goto.ts` `reach()` returns `{ folder: path }` with the typed text though `files.mark` returns the canonical path (shell/tauri.ts:567)
+- Confidence: high for the compare, medium for the whole path (not driven in the real window)
+- Found by: catcher BRW, 2026-12-18
+
+### BRW-02 · Go to folder with `C://` or `C:\\` is refused with "C: is not a folder" though the guide allows a trailing separator and `C:/` works
+- Severity: S3 minor
+- Domain: explorer, Go to folder
+- Where: apps/desktop/src/explorer/model.ts:253-272 with `plainPath` (:41-44)
+- Repro: Go to folder, type `C://` (or `C:\\`, `C:\\\`), Enter
+- Expected: the root of C: (as `C:/` and `C:\` give), or at least the guide's refusal for a drive without its separator
+- Actual: the check at line 260 sees a separator, so it passes; `plainPath` then strips every trailing slash from `C://` (its root test only matches a single `C:/`) and the path becomes `C:`, a drive without its separator, which the guide refuses and Windows would read as the current folder on C. Rust's `absolute` refuses it, and the reader gets "C: is not a folder" (`parentOf('C:')` is null)
+- Evidence: probes/BRW/rt2.mjs prints `"C://" -> {"kind":"path","path":"C:"}` (readtyped.out shows `C:/` gives `C:/`). The shell's refusal is the only thing between `C:` and a read
+- Confidence: high
+- Found by: catcher BRW, 2026-12-18
+
+### NBE-01 · After moving a section, a note on a repeated first line (a code fence, "- todo", "---") stays at the old place and now sits on the other section
+- Severity: S2 wrong output
+- Domain: notes
+- Where: apps/desktop/src/notes/anchor.ts:99 (`nearestKey` in `followOne`), apps/desktop/src/notes/store.ts:166
+- Repro: a file `# A / ``` / code a / ``` / # B / ``` / code b / ````; put a note on A's code fence (line 2); in the Outline move section A below B (or Alt+Down on the part). Open Notes: the note is still on line 2, which is now B's fence; the part it was written about is at line 6.
+- Expected: the note goes with its part (as a note on a heading does, #950), to line 6
+- Actual: the note stays on line 2, on the first line that reads like its key and is nearest the old place
+- Evidence: probe probes/NBE/notes-dup.mjs: `followLines` gives [1,4] where [5,8] is right, for a fence note and for a "- todo" item note, with a section swapped. `followOne` takes the nearest line of the changed range with the same key to the OLD line (`nearestKey(after, n.key, c.head, c.newEnd, n.l0, taken)`), so a part whose first line repeats elsewhere in the moved run matches the twin that now stands where it was. The fix for #950 is proved only with unique first lines.
+- Confidence: high
+- Found by: catcher NBE, 2026-12-18
+
+### BRW-03 · A column page opened on a link or junction inside a place has its pictures served from where the link leads, outside every place
+- Severity: S3 minor
+- Domain: explorer, scope
+- Where: apps/desktop/src/explorer/page.ts:361-365, apps/desktop/src/kits/context.ts:108-115 and :146-150, apps/desktop-src-tauri/src/commands/fs.rs:322-330 (no scope check), apps/desktop/src-tauri/src/scope/served.rs:108-118
+- Repro: Windows or macOS. Inside a place (say Documents) make a junction or symlink `out` to a folder outside every place (say `~/Secret`, holding images). In the explorer go into `Documents/out` (a link row opens as a folder; or type the path)
+- Expected: the guide's rule for browsed folders, "a link in the folder is judged where it leads": the target is outside the places, so its pictures are read on rest a file at a time and no folder is served to documents
+- Actual: `inPlace` compares the typed/clicked spelling `Documents/out` with the place as text, so the column counts as in a place and `allowPictures` calls `allow_asset_scope`. That command checks no scope (the page is trusted) and `served::open_folder` canonicalises the path and records the link's target `~/Secret` as a served folder, recursively: every file under it is then servable to a document through `marxy-file://` for the session, though the reader never put it in a place
+- Evidence: by reading the code only. The probe (probes/BRW/served-link.test.mjs, .out) could not show it: the memory shell does not list a folder through a link and the pictures did not reach `allowPictures` in the plain-folder variant either, so the real window is needed (`check:tauri`) to see `allow_asset_scope` get the link path
+- Confidence: medium
+- Found by: catcher BRW, 2026-12-18
+
+### BRW-04 · "~" (compare beside) on a file kept online in the columns downloads and reads it whole, with no word that it is kept online
+- Severity: S3 minor
+- Domain: explorer, browsed folders
+- Where: apps/desktop/src/explorer/page.ts:854-858, apps/desktop/src/kits/context-folder.ts:42-53, apps/desktop/src/commands/compare.ts:164-183
+- Repro: a folder in OneDrive (Windows) or iCloud (macOS) whose file `big.docx` or `notes.md` is kept online (its row says "kept online", the glance says "not read here"). In the columns put the cursor on it, with a file open in the pane beside; press ~
+- Expected: the rule the explorer keeps everywhere else (glance, pictures, `read_rest`): a file kept online is not touched on rest; at least a notice that comparing fetches it
+- Actual: `~` does not look at `entry.onlineOnly`. `compareTwoFiles` calls `markOpened(from)` (which puts the file in the opened set) and `bytesOf` reads it with `readFile` (up to 256 MB), the ordinary read that recalls the placeholder. The reader sees a diff or "Could not read both files", never a word about the download
+- Evidence: code reading. `page.ts:242` and `:606` carry `onlineOnly` to the pictures and the glance, but the `'~'` case at :855-856 passes only `r.path`. Probe probes/BRW/compare-online.test.mjs (memory shell with `keepOnline`) did not get as far as the compare: the split beside moved the column page away, so the readFile after "~" was not observed; the listing did flag the file `onlineOnly`
+- Confidence: medium
+- Found by: catcher BRW, 2026-12-18
+
+### NBE-02 · An RTF document, and every Word, OpenDocument and deck page, opens at the top again after being left; the place #977 keeps for HTML and mail is not kept for them
+- Severity: S3 wrong output
+- Domain: position
+- Where: apps/desktop/src/viewers/index.ts:95-101 (the office branch passes `place` but not `remember`), apps/desktop/src/viewers/office.ts:149,174,380 (reads `o.place` only, never `remember`), apps/desktop/src/document/open-read.ts:204 (an RTF is made with `remember: viewerMemory(...)`, which the office branch drops)
+- Repro: open a long `.rtf` (600 paragraphs; a `.docx` takes the same branch); scroll to the middle; open another file; open the RTF again (or Back, or relaunch)
+- Expected: the page comes back where it was left, as an HTML file or a message does (docs promise "a page that scrolls keeps its place", #977)
+- Actual: the page is at the top (share 0)
+- Evidence: probe probes/NBE/rtf-place.test.mjs (a copy of test/page-place.test.mjs with an RTF); output probes/NBE/rtf-place.out: "scrolled to 0.49998", "after return 0". `createOfficeViewer` takes only `place` (the carried place of a watch reload), so `positions.json` is neither read nor written for it. The HTML and mail branches pass `remember` and use `createPagePlace`; the office branch is the neighbour the fix missed. Not driven for .docx (no way to plant one in the memory shell); same code path.
+- Confidence: high (RTF), medium (docx, odt, pptx)
+- Found by: catcher NBE, 2026-12-18
+
+### NBE-03 · A damaged layout.json, frame.json, trust.json or kinds.json is set aside, or its write refused, with no word in the app; only notes, history, positions and readings say so
+- Severity: S3 wrong output
+- Domain: state files
+- Where: packages/core/src/layout/persistence.ts:50-66 and :80 (`flush` catch), packages/core/src/layout/frame-storage.ts:204-206, apps/desktop/src/frame/state.ts:107-129 (a failed open or write goes to `console.warn`), apps/desktop/src/trust/trust.ts:199-203, apps/desktop/src/commands/kind.ts:53-56
+- Repro: put `{not json` in layout.json (or frame.json, trust.json) in the data folder; start Marxy. Or make the data folder refuse writes and change the layout.
+- Expected: docs/data-on-disk.md line 61: "A state file set aside, or a write the folder refuses, is said once as an error notice in the app"; the reader is told their layout (or every HTML grant) was set aside and where the copy is
+- Actual: the file is copied to `.bad-<ms>` and replaced by a fresh one (or, with a refusing folder, the layout/frame is dropped for the session) and nothing is said; the window comes up with the default arrangement, and trusted HTML pages are untrusted again, with no explanation. The #952/#984 fixes moved only the four files that call `setAsideAndRestart` / `writeStateFile` (`position/state-file.ts`); the other four state files keep their own copy of the set-aside code and never call the reporter. The #952 commit says so ("were not moved to the shared module"), but the doc line is written for all state files.
+- Evidence: code reading alone: grep of `setAsideAndRestart|writeStateFile` finds only notes/store.ts, palette/history.ts, position/persistence.ts, reading/part-choices.ts; the four others use their own `quarantinePathFor` + `writeFileAtomic` and report nothing (kinds.json says it only when the reader runs Show as). Also a different cause for layout and frame: an open that fails because the copy was refused is cached (`file ??=` in frame/state.ts:110; `layout ??=` in reading-persistence.ts:288) so nothing is retried at the next change, as the doc promises ("tried again at the next change").
+- Confidence: medium
+- Found by: catcher NBE, 2026-12-18
+
+### LND-01 · At launch, a scroll made while the stored place is still being read is undone when the place lands
+- Severity: S3 wrong result
+- Domain: position
+- Where: apps/desktop/src/document/open-finish.ts:65-71 and :23-41 (`restorePersistedPosition`), apps/desktop/src/view/rendered-view.ts:3150 (`landedSinceOpen`), :1794 (`landOn`)
+- Repro: a 1.4 MB-plus Markdown file with a place stored far down it in positions.json; launch Marxy on it; as soon as the first screens show, scroll down one screen
+- Expected: the reader's scroll is the newest request; the page stays where they put it (as a link followed at once already does)
+- Actual: about one second later (for a 3 MB page, the time `ensureLoaded` and `view.typeset()` take) the page jumps to the stored place, 30 screens away, and the scroll is lost
+- Evidence: probe probes/LND/launch-scroll.test.mjs (WebKit): scroll to 700 at 7595 ms with scrollTop 0 before it; the log shows the next scroll event at 8644 ms with scrollTop 767866, the stored byte 1441144 (and it stays there). `restorePersistedPosition` guards only `view.landedSinceOpen()`, which counts `landOn` calls (`landings`), never the reader's own scroll, and nothing listens for a scroll before `landOn` runs `listenForReaderScroll`
+- Confidence: medium (programmatic `scrollTop` stood in for a wheel; a wheel takes the same path, since the view hears no scroll before the landing)
+- Found by: catcher LND, 2026-12-18

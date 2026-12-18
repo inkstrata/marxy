@@ -1,0 +1,6 @@
+typed "C://" {"kind":"path","path":"C:"}
+typed "C:\\\\" {"kind":"path","path":"C:"}
+typed "C:/" {"kind":"path","path":"C:/"}
+typed "C:\\" {"kind":"path","path":"C:/"}
+typed "C:/Users/me/" {"kind":"path","path":"C:/Users/me"}
+[ 'C:/Users/me/Notes', 'C:/Users/me/notes', 'C:/Users/me/Notes.' ]

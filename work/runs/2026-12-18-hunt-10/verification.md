@@ -337,3 +337,73 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S3 wrong result
 - Fix hint: Fold the store when the Clip panel is drawn or read the editor text for the This file and This section rows.
 - Checked by: verifier SNP, 2026-12-18
+
+### BRW-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/BRW/places.verify.mjs (output places.verify.out) runs the real appendRoot: Notes, notes and Notes. give three [[root]] entries (a trailing slash is folded, case and dot are not); the own-folder guard in commands/collection.ts:53 compares raw strings, so the catcher's probe shows Marxy./c:/users spellings ADDED. The compare is certain; that Go to folder hands the typed spelling to + (goto.ts reach returns the typed path) was read, not driven in the real window
+- Severity: S2 (agrees; Windows and macOS volumes ignore case)
+- Fix hint: fold case on a case-insensitive volume and strip trailing dots/spaces (or use the canonical path files.mark returns) in appendRoot and the own-folder guard; unit tests over the three spellings
+- Checked by: verifier BRW, 2026-12-18
+
+### BRW-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/BRW/places.verify.mjs (places.verify.out): readTyped("C://") and readTyped("C:\\\\") give path "C:", while "C:/" and "C:\\" give "C:/". Cause as named: plainPath's root test /^[A-Za-z]:\/$/ misses "C://" so the trailing-slash strip leaves "C:" before the // collapse at model.ts:271
+- Severity: S3 (agrees)
+- Fix hint: collapse repeated slashes before plainPath in readTyped; test C://, C:\\, C:\\\ give C:/
+- Checked by: verifier BRW, 2026-12-18
+
+### BRW-03 verdict
+- Verdict: PLAUSIBLE
+- Proof: code read on this commit: kits/context.ts inPlace compares spellings as text (no canonicalisation), allowPictures then calls allow_asset_scope, whose command (fs.rs scope_directory) only checks absolute and is_dir, and served::open_folder canonicalises and records the link target as a served folder. Not driven: needs a real junction and the Tauri window (check:tauri on Windows, junction inside a place to an outside folder of images, then fetch a marxy-file:// URL for a file there)
+- Severity: S3 (agrees; the reader did browse the folder themselves)
+- Fix hint: have allowPictures (or open_folder) refuse when the canonical path is not under a place's canonical path; a Rust test with a symlinked folder
+- Checked by: verifier BRW, 2026-12-18
+
+### BRW-04 verdict
+- Verdict: PLAUSIBLE
+- Proof: code read: page.ts:855-856 sends only r.path to compareBeside; context-folder.ts compareBeside and compareTwoFiles never look at onlineOnly, and sideOf reads with peekFile/readFile, which recalls a placeholder. No doc promises ~ spares kept-online files (using-marxy.md:353 only says it compares); docs say opening one fetches it, so only the silence is at fault. Not driven: needs a real OneDrive/iCloud placeholder; the memory shell's keepOnline probe did not reach the read
+- Severity: S3 (agrees)
+- Fix hint: in the '~' case, say or refuse when row.entry.onlineOnly; test with the memory shell's keepOnline
+- Checked by: verifier BRW, 2026-12-18
+
+### STL-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/STL/hide.verify.mjs (+ .out), own folder /demo/v: after the second ".", the /demo/v column lists only a.txt with no cursor row, the /demo/v/.hid column is still open, and Enter does nothing. Not a duplicate of BAK-01 (hidden flag lost on Back) or CHD-02 (key repeat); different cause, toggleHidden in explorer/page.ts:779 never re-checks cursors or later columns. No todo row found.
+- Severity: S3
+- Fix hint: in toggleHidden, after rebuilding rows, move each column's cursor to a listed row or close the columns after one whose cursor row is gone.
+- Checked by: verifier STL, 2026-12-18
+
+### STL-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/STL/rule.verify.mjs (+ .out): with no off kit, toggleRule removes the rule (["A","B"]); with off kit H between, order becomes ["A","-","H","-","B"], two rules, ruleAbove still true. Code arrange.ts:62-69 checks only order[at-1]. docs/keys.md:152 and using-marxy.md:254 say "-" takes a rule away, so not by design. No duplicate in findings or todo.
+- Severity: S3
+- Fix hint: in toggleRule, scan back past kits not shown (pass shown, as ruleAbove does) to find the rule and remove it.
+- Checked by: verifier STL, 2026-12-18
+
+### NBE-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/NBE/notes-dup.verify.mjs (own case: three sections, A moved last, note on A's "- todo") prints `[[1,3]]` where `[[7,9]]` is right, 2 of 2 runs; the unique-key control follows correctly (`[[8,9]]`). Output in probes/NBE/notes-dup.verify.out. Cause as named: `nearestKey` picks the twin nearest the old line.
+- Severity: S2 (agrees)
+- Fix hint: `followOne`/`nearestKey` in notes/anchor.ts should match the key within the moved run by order or by the following lines, not by distance to the old line; test is a followLines case with repeated first lines.
+- Checked by: verifier NBE, 2026-12-18
+
+### NBE-02 verdict
+- Verdict: CONFIRMED
+- Proof: code read on this commit: viewers/index.ts RTF branch and office branch call createOfficeViewer with `place` only, while the HTML, mail and book branches pass `remember`; office.ts never reads `remember`. The catcher's probes/NBE/rtf-place.out shows the page back at 0 after return. Not re-driven for .docx (same branch).
+- Severity: S3 (agrees)
+- Fix hint: pass `remember` into createOfficeViewer and use createPagePlace there; test is page-place.test.mjs with an RTF.
+- Checked by: verifier NBE, 2026-12-18
+
+### NBE-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/NBE/state-silent.verify.mjs opens LayoutPersistence over a layout.json holding `{not json`: it writes layout.json.bad-<ms> and a fresh layout.json, with no console output and no report hook in the io (output in probes/NBE/state-silent.verify.out). trust.ts:199-203, frame-storage.ts:204 and kind.ts:53 follow the same pattern by reading; docs/data-on-disk.md line 61 promises an in-app notice. The "retried at next change" half was not driven.
+- Severity: S3 (agrees)
+- Fix hint: route the four files through position/state-file.ts's set-aside and reporter; test: corrupt each file and expect the notice.
+- Checked by: verifier NBE, 2026-12-18
+
+### LND-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/LND/launch-scroll.verify.mjs (WebKit, scroll plus a synthetic wheel event at the first paragraph), output in probes/LND/launch-scroll.verify.out. Two runs: run 2 reproduced it (scroll to 700 at 7733 ms, then a scroll to 767866 at 9375 ms, byte 1441144 = the stored place, and it stays); run 1 stayed at 700 because the scroll landed after the place was restored. So it is a race, and fires when the reader moves before `restorePersistedPosition` runs. Code matches: open-finish.ts:36 guards only `view.landedSinceOpen()`, which counts `landOn` calls (rendered-view.ts:3150), and `listenForReaderScroll` starts only inside `landOn` (:1799), so no reader input is heard before it.
+- Severity: S3 wrong result (the lost scroll only on a big page, about 1 s at launch); not a duplicate, not by design (no doc found)
+- Fix hint: listen for reader input (READER_INPUT) from the first paint of the launch document and count it as a landing, or have `restorePersistedPosition` skip when the scroll offset moved since the page was shown.
+- Checked by: verifier LND, 2026-12-18

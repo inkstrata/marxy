@@ -1,0 +1,5 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/STL/hide.verify.mjs"
+on, cursor: [Home,*System] | /[data,*demo] | /demo[.git,archives,cache,data,documents,downloads,encodings,fonts,handoffs,images,lab,logs,mail,media,notebooks,notes,patches,plans,reading,sessions,sheets,shortcuts,site,src,tidemark,transcript,*v,reading-in,README.md] | /demo/v[*.hid,a.txt] | /demo/v/.hid[inner.txt]
+after hide: [Home,*System] | /[data,*demo] | /demo[archives,cache,data,documents,downloads,encodings,fonts,handoffs,images,lab,logs,mail,media,notebooks,notes,patches,plans,reading,sessions,sheets,shortcuts,site,src,tidemark,transcript,*v,reading-in,README.md] | /demo/v[a.txt] | /demo/v/.hid[inner.txt]
+after Enter: [Home,*System] | /[data,*demo] | /demo[archives,cache,data,documents,downloads,encodings,fonts,handoffs,images,lab,logs,mail,media,notebooks,notes,patches,plans,reading,sessions,sheets,shortcuts,site,src,tidemark,transcript,*v,reading-in,README.md] | /demo/v[a.txt] | /demo/v/.hid[inner.txt]
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2155

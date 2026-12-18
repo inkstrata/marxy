@@ -1,0 +1,32 @@
+"C:\\foo\\" {"kind":"path","path":"C:/foo"}
+"c:/Foo" {"kind":"path","path":"C:/Foo"}
+"C:\\foo." {"kind":"path","path":"C:/foo."}
+"C:\\foo \\bar" {"kind":"path","path":"C:/foo /bar"}
+"C:/foo/bar " {"kind":"path","path":"C:/foo/bar"}
+"~root/x" {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"~\\x" {"kind":"path","path":"C:/Users/me/x"}
+"~/.." {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"C:\\a\\.\\b" {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"C:\\a//b" {"kind":"path","path":"C:/a/b"}
+"C:\\a\\\\b" {"kind":"path","path":"C:/a/b"}
+"/" {"kind":"path","path":"/"}
+"C:/" {"kind":"path","path":"C:/"}
+"C:\\a\\b:stream" {"kind":"refused","why":"A colon after the drive is not a folder name"}
+"C:\\CON" {"kind":"path","path":"C:/CON"}
+"C:\\a\\b...\\c" {"kind":"path","path":"C:/a/b.../c"}
+"\\a\\b" {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"/a/b" {"kind":"path","path":"/a/b"}
+"C:\\\\" {"kind":"path","path":"C:"}
+"\\\\?\\C:\\x" {"kind":"refused","why":"A network share or a \\\\?\\ path is not gone to here: use the drive it is mapped to"}
+"//?/C:/x" {"kind":"refused","why":"A network share or a \\\\?\\ path is not gone to here: use the drive it is mapped to"}
+"C:\\a/\\b" {"kind":"path","path":"C:/a/b"}
+"\"C:\\a b\"" {"kind":"path","path":"C:/a b"}
+"c:" {"kind":"refused","why":"Write the drive with its separator, like C:\\folder"}
+"C:\\a\\.." {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"C:\\a\\..\\" {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"C:\\a\\..." {"kind":"path","path":"C:/a/..."}
+"~ " {"kind":"path","path":"C:/Users/me"}
+"~x\\y" {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"C:\\Users\\." {"kind":"refused","why":"Type a full path, or ~/ for home, with no . or .. in it"}
+"/mnt/c/..foo" {"kind":"path","path":"/mnt/c/..foo"}
+"C:/a/b/" {"kind":"path","path":"C:/a/b"}
