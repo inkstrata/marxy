@@ -43,6 +43,8 @@ export interface KitDef {
   readonly panel?: () => Promise<{ readonly default: PanelDef<any> }>;
   /** A branch drawn whole in the drawer. */
   readonly branch?: () => Promise<BranchModule>;
+  /** A page of its own it opens, named as Kits names it ("the comparison page"). */
+  readonly page?: string;
   /** Neither: a dialog of its own (Look is the Studio). */
   readonly open?: () => Promise<void>;
 }

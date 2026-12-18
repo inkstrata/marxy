@@ -1,4 +1,4 @@
-// The branches still drawn whole: Settings and Clip, in the drawer from the rail's foot or their commands (Look is
+// The branches drawn whole: Settings, Clip and Kits, in the drawer from the rail's foot or their commands (Look is
 // the Studio). Each branch's code stays its own chunk.
 import type { AppHandle } from '../app-types.ts';
 import { el } from '../frame/dom.ts';
@@ -42,7 +42,8 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch 
   let wantFocus = false;
   const focusNow = (tries = 12): void => {
     if (gone || !wantFocus) return;
-    const first = body.querySelector<HTMLElement>('input, select, textarea, button:not([disabled])');
+    // A list that holds its own keys (Kits) is one stop, as a field is.
+    const first = body.querySelector<HTMLElement>('input, select, textarea, button:not([disabled]), [tabindex="0"]');
     if (first && first.getClientRects().length > 0) {
       wantFocus = false;
       first.focus({ preventScroll: true });

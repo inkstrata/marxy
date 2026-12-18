@@ -125,6 +125,20 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   rail.addEventListener('scroll', hideTip, { passive: true });
   rail.addEventListener('pointerenter', onRailEnter);
   rail.addEventListener('pointerleave', onRailLeave);
+  // A right-click anywhere on the rail offers to arrange it, in Kits beside it.
+  const onRailMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+    hideTip();
+    openMenu({ x: e.clientX, y: e.clientY }, 'Rail', [
+      {
+        title: 'Arrange the rail…',
+        run: () => {
+          if (extra?.id !== 'kits' || !host.drawerShown()) view.toggleExtra('kits', true);
+        },
+      },
+    ]);
+  };
+  rail.addEventListener('contextmenu', onRailMenu);
   const railButton = (m: KitDef, glyph: NonNullable<KitDef['rail']>['glyph'], run: () => void): HTMLButtonElement => {
     const b = h('button', 'marxy-l-rb');
     b.type = 'button';
@@ -789,6 +803,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       rail.removeEventListener('scroll', hideTip);
       rail.removeEventListener('pointerenter', onRailEnter);
       rail.removeEventListener('pointerleave', onRailLeave);
+      rail.removeEventListener('contextmenu', onRailMenu);
       tip.remove();
       rail.replaceChildren();
       drawer.replaceChildren();
