@@ -23,7 +23,7 @@ Pacific time. `schedule.json` holds the same list as data.
 | hourly, on power | `device` | script, Eris | macOS build and install check, the macOS browser suite weekly, runs spoiled by sleep retried, the weekly cleanup |
 | hourly, on power | `device` | script, Set | Linux install check of CI's AppImage, the weekly cleanup |
 | daily 01:30 | `installers` | GitHub Actions | Linux AppImage and deb from `main` |
-| daily 02:30 | `browser-nightly` | GitHub Actions | every browser test file on a hosted Windows runner (`--jobs 2`, up to 180 minutes; red files rerun alone three times and listed as `load` or `real` in `red-files.txt`, uploaded with the logs), so the suite no longer loads the owner's machine |
+| daily 02:30 | `browser-nightly` | GitHub Actions | every browser test file on a hosted Windows runner (`--jobs 2`, up to 240 minutes; red files rerun alone three times and listed as `load` or `real` in `red-files.txt`, uploaded with the logs), so the suite no longer loads the owner's machine |
 | by hand | `browser-windows` | GitHub Actions | chosen browser files on a hosted Windows runner |
 | when the owner asks | `now` | agent, the session asked in | a night run started now, at any hour, for at most 3 hours (the `night` skill, now mode; below); not in `schedule.json`, which lists timed jobs |
 
