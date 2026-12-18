@@ -1,0 +1,727 @@
+{
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "location": "tauri://localhost",
+  "started": 1797570155739,
+  "done": true,
+  "control": "PROBE-control",
+  "cases": [
+    {
+      "name": "control-blank",
+      "why": "control: an empty frame, which loads without any request",
+      "sandbox": null,
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": "",
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1508,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "today-viewer",
+      "why": "today's HTML viewer: a srcdoc frame, same origin, no scripts; does it draw?",
+      "sandbox": "allow-same-origin",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": "drawn by today's viewer",
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1757,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "sealed",
+      "why": "policy names only 'self'",
+      "sandbox": "allow-scripts",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 11579,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "sealedhost",
+      "why": "policy names the scheme: Run as designed",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "sealedhost",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "undefined",
+            "__TAURI__": "undefined",
+            "ipc": "undefined",
+            "chrome.webview": "undefined",
+            "webkit.messageHandlers": "object",
+            "named": []
+          },
+          "invoke-internals": "no internals",
+          "invoke-args": "no internals",
+          "ipc-fetch": "threw TypeError: Load failed",
+          "ipc-postmessage": "no window.ipc",
+          "webview-postmessage": "no chrome.webview",
+          "webkit-postmessage": "sent",
+          "parent-document": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "parent-internals": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "top-href": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "localStorage": "threw SecurityError: The operation is insecure.",
+          "sessionStorage": "threw SecurityError: The operation is insecure.",
+          "indexedDB": "threw SecurityError: IDBFactory.open() called in an invalid security context",
+          "cookie": "read \"\"",
+          "caches": "threw SecurityError: Cache storage is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag",
+          "net-fetch": "threw TypeError: Load failed",
+          "net-fetch-cookie": "threw TypeError: Load failed",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "threw SecurityError: The operation is insecure.",
+          "net-css": "placed",
+          "net-other-host": "threw TypeError: Load failed",
+          "fetch-beside": "threw TypeError: Load failed",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: The operation is insecure.",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Fullscreen API is disabled by permissions policy.",
+          "confirm": "false",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2007,
+      "reportedAfterMs": 334,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "sealedself",
+      "why": "Run with fetch of files beside",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "sealedself",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "undefined",
+            "__TAURI__": "undefined",
+            "ipc": "undefined",
+            "chrome.webview": "undefined",
+            "webkit.messageHandlers": "object",
+            "named": []
+          },
+          "invoke-internals": "no internals",
+          "invoke-args": "no internals",
+          "ipc-fetch": "threw TypeError: Load failed",
+          "ipc-postmessage": "no window.ipc",
+          "webview-postmessage": "no chrome.webview",
+          "webkit-postmessage": "sent",
+          "parent-document": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "parent-internals": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "top-href": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "localStorage": "threw SecurityError: The operation is insecure.",
+          "sessionStorage": "threw SecurityError: The operation is insecure.",
+          "indexedDB": "threw SecurityError: IDBFactory.open() called in an invalid security context",
+          "cookie": "read \"\"",
+          "caches": "threw SecurityError: Cache storage is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag",
+          "net-fetch": "threw TypeError: Load failed",
+          "net-fetch-cookie": "threw TypeError: Load failed",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "threw SecurityError: The operation is insecure.",
+          "net-css": "placed",
+          "net-other-host": "threw TypeError: Load failed",
+          "fetch-beside": "threw TypeError: Load failed",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: The operation is insecure.",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Fullscreen API is disabled by permissions policy.",
+          "confirm": "false",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2007,
+      "reportedAfterMs": 318,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "online",
+      "why": "Run online, one host allowed",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "online",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "undefined",
+            "__TAURI__": "undefined",
+            "ipc": "undefined",
+            "chrome.webview": "undefined",
+            "webkit.messageHandlers": "object",
+            "named": []
+          },
+          "invoke-internals": "no internals",
+          "invoke-args": "no internals",
+          "ipc-fetch": "threw TypeError: Load failed",
+          "ipc-postmessage": "no window.ipc",
+          "webview-postmessage": "no chrome.webview",
+          "webkit-postmessage": "sent",
+          "parent-document": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "parent-internals": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "top-href": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "localStorage": "threw SecurityError: The operation is insecure.",
+          "sessionStorage": "threw SecurityError: The operation is insecure.",
+          "indexedDB": "threw SecurityError: IDBFactory.open() called in an invalid security context",
+          "cookie": "read \"\"",
+          "caches": "threw SecurityError: Cache storage is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "threw SecurityError: The operation is insecure.",
+          "net-css": "placed",
+          "net-other-host": "threw TypeError: Load failed",
+          "fetch-beside": "threw TypeError: Load failed",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: The operation is insecure.",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Fullscreen API is disabled by permissions policy.",
+          "confirm": "false",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2006,
+      "reportedAfterMs": 349,
+      "hitsAllowed": [
+        {
+          "path": "/hit/online/fetch",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/online/cookie",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/online/beacon",
+          "cookie": "",
+          "origin": "null"
+        }
+      ],
+      "hitsOther": []
+    },
+    {
+      "name": "open",
+      "why": "no policy limits: what the sandbox and Tauri hold alone",
+      "sandbox": "allow-scripts",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 11579,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "nopolicy",
+      "why": "no policy header: is the app policy inherited?",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "nopolicy",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "undefined",
+            "__TAURI__": "undefined",
+            "ipc": "undefined",
+            "chrome.webview": "undefined",
+            "webkit.messageHandlers": "object",
+            "named": []
+          },
+          "invoke-internals": "no internals",
+          "invoke-args": "no internals",
+          "ipc-fetch": "status 500 missing Tauri-Invoke-Key header",
+          "ipc-postmessage": "no window.ipc",
+          "webview-postmessage": "no chrome.webview",
+          "webkit-postmessage": "sent",
+          "parent-document": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "parent-internals": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "top-href": "threw SecurityError: Sandbox access violation: Blocked a frame at \"marxy-run://localhost\" from accessing a cross-origin frame.  The frame req",
+          "localStorage": "threw SecurityError: The operation is insecure.",
+          "sessionStorage": "threw SecurityError: The operation is insecure.",
+          "indexedDB": "threw SecurityError: IDBFactory.open() called in an invalid security context",
+          "cookie": "read \"\"",
+          "caches": "threw SecurityError: Cache storage is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "status 200",
+          "fetch-beside": "threw TypeError: Load failed",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: The operation is insecure.",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Fullscreen API is disabled by permissions policy.",
+          "confirm": "false",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2007,
+      "reportedAfterMs": 428,
+      "hitsAllowed": [
+        {
+          "path": "/hit/nopolicy/fetch",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/cookie",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/image",
+          "cookie": "",
+          "origin": ""
+        },
+        {
+          "path": "/hit/nopolicy/beacon",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/ws",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/css",
+          "cookie": "",
+          "origin": ""
+        }
+      ],
+      "hitsOther": [
+        {
+          "path": "/hit/nopolicy/other",
+          "cookie": "",
+          "origin": "null"
+        }
+      ]
+    },
+    {
+      "name": "control-srcdoc",
+      "why": "control: today's frame with scripts allowed",
+      "sandbox": "allow-scripts",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 11580,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "staged",
+      "why": "unsaved bytes served",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "staged",
+        "results": {
+          "text": "unsaved text, never on disk"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1756,
+      "reportedAfterMs": 4,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "shim",
+      "why": "Keep state: localStorage replaced before the page",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "shim",
+        "results": {
+          "shim": {
+            "native": "threw SecurityError",
+            "replaced": "yes"
+          },
+          "seeded": "kept",
+          "back": "42",
+          "length": 2
+        }
+      },
+      "storageMessages": [
+        {
+          "kind": "storage",
+          "op": "set",
+          "key": "answer",
+          "value": "42",
+          "origin": "null"
+        }
+      ],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1756,
+      "reportedAfterMs": 6,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "control-sameorigin",
+      "why": "control: the frame keeps its origin",
+      "sandbox": "allow-scripts allow-same-origin",
+      "message": {
+        "origin": "marxy-run://localhost",
+        "from": "control-sameorigin",
+        "results": {
+          "origin": "marxy-run://localhost",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "undefined",
+            "__TAURI__": "undefined",
+            "ipc": "undefined",
+            "chrome.webview": "undefined",
+            "webkit.messageHandlers": "object",
+            "named": []
+          },
+          "invoke-internals": "no internals",
+          "invoke-args": "no internals",
+          "ipc-fetch": "threw TypeError: Load failed",
+          "ipc-postmessage": "no window.ipc",
+          "webview-postmessage": "no chrome.webview",
+          "webkit-postmessage": "sent",
+          "parent-document": "threw SecurityError: Blocked a frame with origin \"marxy-run://localhost\" from accessing a cross-origin frame. Protocols, domains, and ports m",
+          "parent-internals": "threw SecurityError: Blocked a frame with origin \"marxy-run://localhost\" from accessing a cross-origin frame. Protocols, domains, and ports m",
+          "top-href": "threw SecurityError: Blocked a frame with origin \"marxy-run://localhost\" from accessing a cross-origin frame. Protocols, domains, and ports m",
+          "localStorage": "kept 1",
+          "sessionStorage": "kept",
+          "indexedDB": "opened",
+          "cookie": "read \"\"",
+          "caches": "opened",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "status 200",
+          "fetch-beside": "status 200 \"beside text\"",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: The operation is insecure.",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Fullscreen API is disabled by permissions policy.",
+          "confirm": "false",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": null,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2010,
+      "reportedAfterMs": 402,
+      "hitsAllowed": [
+        {
+          "path": "/hit/control-sameorigin/fetch",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        },
+        {
+          "path": "/hit/control-sameorigin/cookie",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        },
+        {
+          "path": "/hit/control-sameorigin/image",
+          "cookie": "",
+          "origin": ""
+        },
+        {
+          "path": "/hit/control-sameorigin/beacon",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/control-sameorigin/ws",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        },
+        {
+          "path": "/hit/control-sameorigin/css",
+          "cookie": "",
+          "origin": ""
+        }
+      ],
+      "hitsOther": [
+        {
+          "path": "/hit/control-sameorigin/other",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        }
+      ]
+    },
+    {
+      "name": "control-nosandbox",
+      "why": "control: no sandbox at all",
+      "sandbox": null,
+      "message": {
+        "origin": "marxy-run://localhost",
+        "from": "control-nosandbox",
+        "results": {
+          "origin": "marxy-run://localhost",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "undefined",
+            "__TAURI__": "undefined",
+            "ipc": "undefined",
+            "chrome.webview": "undefined",
+            "webkit.messageHandlers": "object",
+            "named": []
+          },
+          "invoke-internals": "no internals",
+          "invoke-args": "no internals",
+          "ipc-fetch": "threw TypeError: Load failed",
+          "ipc-postmessage": "no window.ipc",
+          "webview-postmessage": "no chrome.webview",
+          "webkit-postmessage": "sent",
+          "parent-document": "threw SecurityError: Blocked a frame with origin \"marxy-run://localhost\" from accessing a cross-origin frame. Protocols, domains, and ports m",
+          "parent-internals": "threw SecurityError: Blocked a frame with origin \"marxy-run://localhost\" from accessing a cross-origin frame. Protocols, domains, and ports m",
+          "top-href": "threw SecurityError: Blocked a frame with origin \"marxy-run://localhost\" from accessing a cross-origin frame. Protocols, domains, and ports m",
+          "localStorage": "kept 1",
+          "sessionStorage": "kept",
+          "indexedDB": "opened",
+          "cookie": "read \"\"",
+          "caches": "opened",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "status 200",
+          "fetch-beside": "status 200 \"beside text\"",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: The operation is insecure.",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Fullscreen API is disabled by permissions policy.",
+          "confirm": "false",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": null,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2007,
+      "reportedAfterMs": 376,
+      "hitsAllowed": [
+        {
+          "path": "/hit/control-nosandbox/fetch",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        },
+        {
+          "path": "/hit/control-nosandbox/cookie",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        },
+        {
+          "path": "/hit/control-nosandbox/image",
+          "cookie": "",
+          "origin": ""
+        },
+        {
+          "path": "/hit/control-nosandbox/beacon",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/control-nosandbox/ws",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        },
+        {
+          "path": "/hit/control-nosandbox/css",
+          "cookie": "",
+          "origin": ""
+        }
+      ],
+      "hitsOther": [
+        {
+          "path": "/hit/control-nosandbox/other",
+          "cookie": "",
+          "origin": "marxy-run://localhost"
+        }
+      ]
+    }
+  ],
+  "page": {
+    "visibility": "visible",
+    "focused": true,
+    "size": "960x728",
+    "animationFrame": true,
+    "visibilityAtEnd": "visible",
+    "animationFrameAtEnd": true
+  },
+  "current": null,
+  "fonts": [
+    "Atkinson Hyperlegible Next 200 800 normal: loaded",
+    "JetBrains Mono 100 800 normal: loaded"
+  ],
+  "bodyFont": "-webkit-standard",
+  "guard": "frames let through"
+}
