@@ -57,6 +57,8 @@ interface Col {
   readonly abort: AbortController;
   state: 'reading' | 'ready' | 'denied' | 'failed';
   listing: BrowseListing | null;
+  /** The listing's rows in folder order under the hidden-names setting: made once per listing or setting, so a sort starts from it. */
+  base: readonly Row[];
   rows: readonly Row[];
   win: RowWindow | null;
   /** The key of the row the cursor is on; null before any. */
@@ -219,10 +221,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** Whether `c` is drawn as the table: table view, and the column that lists the folder the page is on. */
   const isTable = (c: Col): boolean => table && cols.length > 1 && c === cols[cols.length - 1];
 
-  /** A column's rows in folder order, or in the table's order when it is the table. Work for a listing, not for a key. */
-  const rowsOf = (c: Col): readonly Row[] => {
-    const base = listingRows(c.listing!, showHidden);
-    return isTable(c) ? sortRows(base, sort) : base;
+  /** A column's rows in folder order, or in the table's order when it is the table. A header click or the view's switch sorts
+   * the kept folder order; only a new listing or the hidden-names setting makes it again (`rebase`). */
+  const rowsOf = (c: Col): readonly Row[] => (isTable(c) ? sortRows(c.base, sort) : c.base);
+  const rebase = (c: Col): void => {
+    c.base = listingRows(c.listing!, showHidden);
   };
 
   let headSerial = 0;
@@ -309,6 +312,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const listing = await kit.files.list(dir, c.abort.signal);
       if (destroyed || c.abort.signal.aborted) return;
       c.listing = listing;
+      rebase(c);
       c.rows = rowsOf(c);
       const images = isImageFolder(c.rows.flatMap((r) => (r.entry ? [r.entry] : [])));
       c.pictured = !images ? null : inPlace(dir, kit.places()) ? 'served' : 'rest';
@@ -358,7 +362,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -727,6 +731,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
     for (const c of cols) {
       if (c.state !== 'ready' || !c.listing) continue;
+      rebase(c);
       c.rows = rowsOf(c);
       paint(c);
     }
@@ -838,6 +843,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   const first = makeCol(null);
   first.state = 'ready';
   first.rows = computerRows(computer);
+  first.base = first.rows;
   cols.push(first);
   scroller.append(first.el);
   paint(first);
