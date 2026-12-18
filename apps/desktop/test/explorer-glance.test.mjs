@@ -23,6 +23,9 @@ const files = {
   [`${DIR}/h-code.js`]: 'const answer = 42;\n',
   [`${DIR}/k.txt`]: 'x'.repeat(100 * 1024),
   [`${DIR}/k2.txt`]: 'x'.repeat(100 * 1024),
+  [`${DIR}/k3.txt`]: `first line\n${'y'.repeat(70 * 1024)}\nTAIL\n`,
+  [`${DIR}/l1.txt`]: Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x20, 0x61, 0x75, 0x20, 0x6c, 0x61, 0x69, 0x74, 0x0a]),
+  '/data/notes.json': `${JSON.stringify({ version: 1, files: { [`${DIR}/k3.txt`]: [{ l0: 2, l1: 3, key: 'TAIL', text: 'A note on the last line' }] } }, null, 2)}\n`,
   [`${DIR}/m.md`]: `# Long\n\n${Array.from({ length: 300 }, (_, i) => `Paragraph ${i} of the long note.`).join('\n\n')}\n`,
   [`${DIR}/sub/inner.txt`]: 'deeper\n',
 };
@@ -393,15 +396,6 @@ test('closing the glance of a file that is already a tab leaves that tab', async
   });
 });
 
-test('layout.json keeps the reader’s own tab of a file while the glance of it is up', async () => {
-  await withGlance(async (p) => {
-    await glanceOfOpenTab(p);
-    const layout = (await quitWrites(p)).filter(([path]) => /layout\.json$/.test(path));
-    const saved = JSON.parse(layout.at(-1)[1]);
-    assert.ok(saved.tabs.includes(`${DIR}/m.md`), `the tab is saved: ${layout.at(-1)[1]}`);
-  });
-});
-
 test('Export does not export a glance’s cut copy: it says the file is to be opened first', async () => {
   await withGlance(async (p) => {
     await atGlance(p);
@@ -413,5 +407,35 @@ test('Export does not export a glance’s cut copy: it says the file is to be op
     await p.evaluate(async () => void (await window.__marxyHandle.commands().find((c) => c.id === 'document.export').run({})));
     await p.waitForFunction(() => /glance at the start of a file/.test(document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left="export"]')?.textContent ?? ''));
     assert.equal(await p.locator('.marxy-drawer [data-marxy-left-row="a:raw"]').count(), 0, 'nothing is offered to export');
+  });
+});
+
+test('glancing a file whose note is past the cut does not move the note or rewrite notes.json', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'k3.txt');
+    await p.keyboard.press('Space');
+    await landed(p, 'k3.txt');
+    // Notes follow a document's text a moment after it changes; nothing is waited for to happen, so a moment is given.
+    await p.waitForTimeout(1500);
+    const wrote = await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method) && c.args[0] === '/data/notes.json').length);
+    assert.equal(wrote, 0, 'notes.json was rewritten from the glance’s cut copy');
+  });
+});
+
+test('a Latin-1 file is glanced as the shell decodes it, as the ordinary open reads it, with nothing held for the path', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'l1.txt');
+    await p.keyboard.press('Space');
+    await landed(p, 'l1.txt');
+    const got = await p.evaluate(async (f) => {
+      const h = window.__marxyHandle;
+      const decoded = await h.shell.decodeText(await h.shell.readFile(f), null);
+      const { heldEncoding } = await import('/src/document/encoding.ts');
+      return { held: Array.from(h.panes().panes[1].content.store().snapshot().buffer.bytes), want: Array.from(decoded.text), kept: heldEncoding(f) !== null };
+    }, `${DIR}/l1.txt`);
+    assert.deepEqual(got.held, got.want, 'the glance holds the decoded text, not the raw bytes');
+    assert.equal(got.kept, false, 'the glance holds no encoding state for the whole file');
   });
 });

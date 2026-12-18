@@ -16,7 +16,7 @@ import type { Landing } from '../view/rendered-view.ts';
 import { bytesChosen } from '../read-as/bytes-choice.ts';
 import { textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { LARGE_OPEN_BYTES, paintThenGo, readingWords, WORKING } from '../render/working.ts';
-import { encodedIo, textForStore } from './encoding.ts';
+import { encodedIo, textForGlance, textForStore } from './encoding.ts';
 import { openDocumentStore, openUntitledStore, parserOfPath, type DocumentStore, type Preparsed } from './store.ts';
 import { documentName, isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
@@ -91,9 +91,9 @@ export function createReading(c: OpenCtx) {
       const kit = deps.kit?.() ?? null;
       if (!kit) throw new Error('A glance needs the explorer’s read on rest.');
       const read = await readGlance(kit, file, glance);
-      // The glance writes none of the state the whole file's open shares by path (its encoding, its sniffed kind): cut bytes would
-      // misreport it. Text that is not UTF-8 is not drawn here; it is the viewer's card below.
-      bytes = read.bytes;
+      // Decoded as the ordinary open decodes (a Latin-1 file reads as its text), but nothing is held or sniffed for the path: that
+      // state is the whole file's, and cut bytes would misreport it.
+      bytes = await textForGlance(shell, file, read.bytes, read.cut);
       glanceCut = read.cut ? read.words : null;
       glanceFacts = { size: read.size, cut: read.cut, words: read.words };
       // Bytes that are not text are the viewer's card, not a page of text.
