@@ -250,7 +250,7 @@ test('on the plan: Space turns the page and marks the lines carried over, the sp
     await page.waitForFunction(() => document.documentElement.scrollTop === 0);
     // With room the note sits in the margin beside its line; without, a click opens it under the line.
     await page.waitForSelector('.marxy-article > .marxy-note-margin');
-    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.setViewportSize({ width: 800, height: 900 });
     await page.waitForFunction(() => !document.querySelector('.marxy-note-margin'));
     await page.click('sup.marxy-footnote-ref a');
     await page.waitForSelector('.marxy-note-here');
