@@ -11,13 +11,16 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   vue: 'Vue', svelte: 'Svelte', css: 'CSS', scss: 'SCSS', docker: 'Dockerfile', make: 'Makefile', markdown: 'Markdown', mdx: 'MDX', csharp: 'C#', powershell: 'PowerShell', ini: 'INI', dotenv: '.env', rst: 'reStructuredText',
 };
 
+/** A language id as it is written: "TypeScript", "C#"; an id not listed is capitalised. */
+export const languageName = (id: string): string => LANGUAGE_NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
+
 /** "Report", "Log", "Code · Rust": the kind with its first letter up, and for code the language the file's name says. */
 export function kindLabel(kind: Kind, path: string): string {
   const name = kind.charAt(0).toUpperCase() + kind.slice(1);
   if (kind !== 'code') return name;
   const id = fileTypeOf(path)?.lang;
   if (id === undefined) return name;
-  return `${name} · ${LANGUAGE_NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1)}`;
+  return `${name} · ${languageName(id)}`;
 }
 
 // The counter is core's words.ts: one function, so the bar, the palette preview and the Outline's sections agree.

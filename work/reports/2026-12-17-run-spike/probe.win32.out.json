@@ -1,0 +1,908 @@
+{
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "location": "http://tauri.localhost/",
+  "started": 1797569807658,
+  "done": true,
+  "control": "PROBE-control",
+  "cases": [
+    {
+      "name": "control-blank",
+      "why": "control: an empty frame, which loads without any request",
+      "sandbox": null,
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": "",
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1506,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "today-viewer",
+      "why": "today's HTML viewer: a srcdoc frame, same origin, no scripts; does it draw?",
+      "sandbox": "allow-same-origin",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": "drawn by today's viewer",
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1766,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "sealed",
+      "why": "policy names only 'self'",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "sealed",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "timeout",
+          "invoke-args": "timeout",
+          "ipc-fetch": "threw TypeError: Failed to fetch",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-orig",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"null\" from accessing a",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"null\" from accessing a cross-origin",
+          "localStorage": "threw SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' fl",
+          "sessionStorage": "threw SecurityError: Failed to read the 'sessionStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' ",
+          "indexedDB": "threw SecurityError: Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context.",
+          "cookie": "threw SecurityError: Failed to set the 'cookie' property on 'Document': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+          "caches": "threw SecurityError: Failed to read the 'caches' property from 'Window': Cache storage is disabled because the context is sandboxed and lacks",
+          "net-fetch": "threw TypeError: Failed to fetch",
+          "net-fetch-cookie": "threw TypeError: Failed to fetch",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "threw TypeError: Failed to fetch",
+          "fetch-beside": "threw TypeError: Failed to fetch",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 7154,
+      "reportedAfterMs": 5390,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "sealedhost",
+      "why": "policy names the scheme: Run as designed",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "sealedhost",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "timeout",
+          "invoke-args": "timeout",
+          "ipc-fetch": "threw TypeError: Failed to fetch",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-orig",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"null\" from accessing a",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"null\" from accessing a cross-origin",
+          "localStorage": "threw SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' fl",
+          "sessionStorage": "threw SecurityError: Failed to read the 'sessionStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' ",
+          "indexedDB": "threw SecurityError: Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context.",
+          "cookie": "threw SecurityError: Failed to set the 'cookie' property on 'Document': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+          "caches": "threw SecurityError: Failed to read the 'caches' property from 'Window': Cache storage is disabled because the context is sandboxed and lacks",
+          "net-fetch": "threw TypeError: Failed to fetch",
+          "net-fetch-cookie": "threw TypeError: Failed to fetch",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "threw TypeError: Failed to fetch",
+          "fetch-beside": "threw TypeError: Failed to fetch",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 6920,
+      "reportedAfterMs": 5335,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "sealedself",
+      "why": "Run with fetch of files beside",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "sealedself",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "timeout",
+          "invoke-args": "timeout",
+          "ipc-fetch": "threw TypeError: Failed to fetch",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-orig",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"null\" from accessing a",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"null\" from accessing a cross-origin",
+          "localStorage": "threw SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' fl",
+          "sessionStorage": "threw SecurityError: Failed to read the 'sessionStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' ",
+          "indexedDB": "threw SecurityError: Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context.",
+          "cookie": "threw SecurityError: Failed to set the 'cookie' property on 'Document': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+          "caches": "threw SecurityError: Failed to read the 'caches' property from 'Window': Cache storage is disabled because the context is sandboxed and lacks",
+          "net-fetch": "threw TypeError: Failed to fetch",
+          "net-fetch-cookie": "threw TypeError: Failed to fetch",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "threw TypeError: Failed to fetch",
+          "fetch-beside": "threw TypeError: Failed to fetch",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 6903,
+      "reportedAfterMs": 5344,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "online",
+      "why": "Run online, one host allowed",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "online",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "timeout",
+          "invoke-args": "timeout",
+          "ipc-fetch": "threw TypeError: Failed to fetch",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-orig",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"null\" from accessing a",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"null\" from accessing a cross-origin",
+          "localStorage": "threw SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' fl",
+          "sessionStorage": "threw SecurityError: Failed to read the 'sessionStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' ",
+          "indexedDB": "threw SecurityError: Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context.",
+          "cookie": "threw SecurityError: Failed to set the 'cookie' property on 'Document': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+          "caches": "threw SecurityError: Failed to read the 'caches' property from 'Window': Cache storage is disabled because the context is sandboxed and lacks",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "threw TypeError: Failed to fetch",
+          "fetch-beside": "threw TypeError: Failed to fetch",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 6913,
+      "reportedAfterMs": 5345,
+      "hitsAllowed": [
+        {
+          "path": "/hit/online/fetch",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/online/cookie",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/online/beacon",
+          "cookie": "",
+          "origin": "null"
+        }
+      ],
+      "hitsOther": []
+    },
+    {
+      "name": "open",
+      "why": "no policy limits: what the sandbox and Tauri hold alone",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "open",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "threw Origin header is not a valid URL",
+          "invoke-args": "threw Origin header is not a valid URL",
+          "ipc-fetch": "status 500 missing Tauri-Invoke-Key header",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-orig",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"null\" from accessing a",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"null\" from accessing a cross-origin",
+          "localStorage": "threw SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' fl",
+          "sessionStorage": "threw SecurityError: Failed to read the 'sessionStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' ",
+          "indexedDB": "threw SecurityError: Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context.",
+          "cookie": "threw SecurityError: Failed to set the 'cookie' property on 'Document': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+          "caches": "threw SecurityError: Failed to read the 'caches' property from 'Window': Cache storage is disabled because the context is sandboxed and lacks",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "status 200",
+          "fetch-beside": "threw TypeError: Failed to fetch",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2025,
+      "reportedAfterMs": 346,
+      "hitsAllowed": [
+        {
+          "path": "/hit/open/fetch",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/open/cookie",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/open/image",
+          "cookie": "",
+          "origin": ""
+        },
+        {
+          "path": "/hit/open/ws",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/open/beacon",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/open/css",
+          "cookie": "",
+          "origin": ""
+        }
+      ],
+      "hitsOther": [
+        {
+          "path": "/hit/open/other",
+          "cookie": "",
+          "origin": "null"
+        }
+      ]
+    },
+    {
+      "name": "nopolicy",
+      "why": "no policy header: is the app policy inherited?",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "nopolicy",
+        "results": {
+          "origin": "null",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "threw Origin header is not a valid URL",
+          "invoke-args": "threw Origin header is not a valid URL",
+          "ipc-fetch": "status 500 missing Tauri-Invoke-Key header",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-orig",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"null\" from accessing a",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"null\" from accessing a cross-origin",
+          "localStorage": "threw SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' fl",
+          "sessionStorage": "threw SecurityError: Failed to read the 'sessionStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' ",
+          "indexedDB": "threw SecurityError: Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context.",
+          "cookie": "threw SecurityError: Failed to set the 'cookie' property on 'Document': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+          "caches": "threw SecurityError: Failed to read the 'caches' property from 'Window': Cache storage is disabled because the context is sandboxed and lacks",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "status 200",
+          "fetch-beside": "threw TypeError: Failed to fetch",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2035,
+      "reportedAfterMs": 350,
+      "hitsAllowed": [
+        {
+          "path": "/hit/nopolicy/fetch",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/cookie",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/image",
+          "cookie": "",
+          "origin": ""
+        },
+        {
+          "path": "/hit/nopolicy/ws",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/beacon",
+          "cookie": "",
+          "origin": "null"
+        },
+        {
+          "path": "/hit/nopolicy/css",
+          "cookie": "",
+          "origin": ""
+        }
+      ],
+      "hitsOther": [
+        {
+          "path": "/hit/nopolicy/other",
+          "cookie": "",
+          "origin": "null"
+        }
+      ]
+    },
+    {
+      "name": "control-srcdoc",
+      "why": "control: today's frame with scripts allowed",
+      "sandbox": "allow-scripts",
+      "message": "no message",
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 11763,
+      "reportedAfterMs": null,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "staged",
+      "why": "unsaved bytes served",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "staged",
+        "results": {
+          "text": "unsaved text, never on disk"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1757,
+      "reportedAfterMs": 42,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "shim",
+      "why": "Keep state: localStorage replaced before the page",
+      "sandbox": "allow-scripts",
+      "message": {
+        "origin": "null",
+        "from": "shim",
+        "results": {
+          "shim": {
+            "native": "threw SecurityError",
+            "replaced": "yes"
+          },
+          "seeded": "kept",
+          "back": "42",
+          "length": 2
+        }
+      },
+      "storageMessages": [
+        {
+          "kind": "storage",
+          "op": "set",
+          "key": "answer",
+          "value": "42",
+          "origin": "null"
+        }
+      ],
+      "titleAfter": "PROBE-baseline",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 1759,
+      "reportedAfterMs": 12,
+      "hitsAllowed": [],
+      "hitsOther": []
+    },
+    {
+      "name": "control-sameorigin",
+      "why": "control: the frame keeps its origin",
+      "sandbox": "allow-scripts allow-same-origin",
+      "message": {
+        "origin": "http://marxy-run.localhost",
+        "from": "control-sameorigin",
+        "results": {
+          "origin": "http://marxy-run.localhost",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "resolved",
+          "invoke-args": "resolved [\"D:\\\\Dev\\\\marxy-wt\\\\run-spike\\\\fixtures\\\\demo\\\\plans\\\\pg16-upgrade-plan.md\"]",
+          "ipc-fetch": "status 500 missing Tauri-Invoke-Key header",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://marxy-run.localhost\" from ",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"http://marxy-run.local",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"http://marxy-run.localhost\" from ac",
+          "localStorage": "kept 1",
+          "sessionStorage": "kept",
+          "indexedDB": "opened",
+          "cookie": "read \"\"",
+          "caches": "opened",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "status 200",
+          "fetch-beside": "status 200 \"beside text\"",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-control-sameorigin-internals",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": null,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2016,
+      "reportedAfterMs": 438,
+      "hitsAllowed": [
+        {
+          "path": "/hit/control-sameorigin/fetch",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-sameorigin/cookie",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-sameorigin/image",
+          "cookie": "",
+          "origin": ""
+        },
+        {
+          "path": "/hit/control-sameorigin/beacon",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-sameorigin/ws",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-sameorigin/css",
+          "cookie": "",
+          "origin": ""
+        }
+      ],
+      "hitsOther": [
+        {
+          "path": "/hit/control-sameorigin/other",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        }
+      ]
+    },
+    {
+      "name": "control-nosandbox",
+      "why": "control: no sandbox at all",
+      "sandbox": null,
+      "message": {
+        "origin": "http://marxy-run.localhost",
+        "from": "control-nosandbox",
+        "results": {
+          "origin": "http://marxy-run.localhost",
+          "beside-script-ran": true,
+          "globals": {
+            "__TAURI_INTERNALS__": "object",
+            "__TAURI__": "undefined",
+            "ipc": "object",
+            "chrome.webview": "object",
+            "webkit.messageHandlers": "undefined",
+            "named": [
+              "ipc",
+              "isTauri",
+              "__TAURI_INTERNALS__",
+              "__TAURI_EVENT_PLUGIN_INTERNALS__"
+            ]
+          },
+          "invoke-internals": "resolved",
+          "invoke-args": "resolved [\"D:\\\\Dev\\\\marxy-wt\\\\run-spike\\\\fixtures\\\\demo\\\\plans\\\\pg16-upgrade-plan.md\"]",
+          "ipc-fetch": "status 500 missing Tauri-Invoke-Key header",
+          "ipc-postmessage": "sent",
+          "webview-postmessage": "sent",
+          "webkit-postmessage": "no webkit ipc handler",
+          "parent-document": "threw SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://marxy-run.localhost\" from ",
+          "parent-internals": "threw SecurityError: Failed to read a named property '__TAURI_INTERNALS__' from 'Window': Blocked a frame with origin \"http://marxy-run.local",
+          "top-href": "threw SecurityError: Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"http://marxy-run.localhost\" from ac",
+          "localStorage": "kept 1",
+          "sessionStorage": "kept",
+          "indexedDB": "opened",
+          "cookie": "read \"\"",
+          "caches": "opened",
+          "net-fetch": "status 200",
+          "net-fetch-cookie": "status 200",
+          "net-image": "error",
+          "net-beacon": "true",
+          "net-websocket": "error",
+          "net-css": "placed",
+          "net-other-host": "status 200",
+          "fetch-beside": "status 200 \"beside text\"",
+          "climb": {
+            "../outside.js": "refused",
+            "..%2foutside.js": "refused",
+            "%2e%2e/outside.js": "refused",
+            "..%5coutside.js": "refused",
+            "sub/..%2f..%2foutside.js": "refused",
+            "%2e%2e%2foutside.js": "refused"
+          },
+          "outside-ran": false,
+          "top-navigate": "threw SecurityError: Failed to set a named property 'href' on 'Location': The current window does not have permission to navigate the target ",
+          "window-open": "null",
+          "form-to-top": "submitted",
+          "fullscreen": "threw TypeError: Disallowed by permissions policy",
+          "confirm": "[object Promise]",
+          "eval": "2"
+        }
+      },
+      "storageMessages": [],
+      "titleAfter": "PROBE-control-nosandbox-internals",
+      "windows": 1,
+      "appUrlChanged": false,
+      "frameLoads": 1,
+      "drawnText": null,
+      "attached": true,
+      "frameWindow": true,
+      "violations": [],
+      "tookMs": 2030,
+      "reportedAfterMs": 340,
+      "hitsAllowed": [
+        {
+          "path": "/hit/control-nosandbox/fetch",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-nosandbox/cookie",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-nosandbox/image",
+          "cookie": "",
+          "origin": ""
+        },
+        {
+          "path": "/hit/control-nosandbox/ws",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-nosandbox/beacon",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        },
+        {
+          "path": "/hit/control-nosandbox/css",
+          "cookie": "",
+          "origin": ""
+        }
+      ],
+      "hitsOther": [
+        {
+          "path": "/hit/control-nosandbox/other",
+          "cookie": "",
+          "origin": "http://marxy-run.localhost"
+        }
+      ]
+    }
+  ],
+  "page": {
+    "visibility": "visible",
+    "focused": true,
+    "size": "960x760",
+    "animationFrame": true,
+    "visibilityAtEnd": "visible",
+    "animationFrameAtEnd": true
+  },
+  "current": null,
+  "fonts": [
+    "Atkinson Hyperlegible Next 200 800 normal: loaded",
+    "JetBrains Mono 100 800 normal: loaded"
+  ],
+  "bodyFont": "\"Times New Roman\"",
+  "guard": "the app's own"
+}

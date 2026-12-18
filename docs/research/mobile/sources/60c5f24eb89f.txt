@@ -1,0 +1,354 @@
+Skip to main content
+
+An OutSystems Company →
+
+v9
+
+v9
+
+v8
+
+v7
+
+v6
+
+v5
+
+v4
+
+v3
+
+v2
+
+Capacitor Docs
+
+Products
+
+Appflow
+
+Portals
+
+Open Source
+
+Ionic Framework
+
+Capacitor
+
+Stencil
+
+Community HubForum
+
+Getting Started
+
+Introduction
+
+Environment Setup
+
+Installing Capacitor
+
+Building Your UI
+
+Using with Ionic Framework
+
+VS Code Extension
+
+Capacitor Templates
+
+FAQs
+
+Basics
+
+Development Workflow
+
+Using Plugins
+
+Configuring Your App
+
+JavaScript API
+
+Upgrade Guides
+
+Updating to 9.0
+
+Updating plugins to 9.0
+
+Updating to 8.5
+
+Updating to 8.0
+
+Updating plugins to 8.0
+
+Updating to 7.0
+
+Updating plugins to 7.0
+
+Updating to 6.0
+
+Updating plugins to 6.0
+
+Updating to 5.0
+
+Updating plugins to 5.0
+
+Updating to 4.0
+
+Updating to 3.0
+
+Updating to 2.0
+
+Updating to 1.1
+
+Updating plugins to 3.0
+
+Cordova/PhoneGap
+
+Overview
+
+Migrating Strategy
+
+Cordova to Capacitor Migration
+
+Concepts
+
+Ads
+
+Angular
+
+Autofill Credentials
+
+Automated Configuration
+
+CI/CD
+
+Deep Links
+
+Deploying and Updating
+
+Environment Specific Configurations
+
+Games
+
+In App Purchases
+
+Live Reload
+
+Mocking Plugins
+
+Push Notifications - Firebase
+
+React Hooks
+
+Screen Orientation
+
+Security
+
+Splash Screens and Icons
+
+Storage
+
+Community Guides
+
+iOS
+
+Getting Started
+
+Configuring iOS
+
+Custom Native iOS Code
+
+Privacy Manifest
+
+Deploying to App Store
+
+Custom ViewController
+
+Troubleshooting
+
+Swift Package Manager
+
+Android
+
+Getting Started
+
+Configuration
+
+Custom Native Code
+
+Setting Target SDK
+
+Deploying to Google Play
+
+Troubleshooting
+
+Web/PWA
+
+Getting Started
+
+Building Progressive Web Apps
+
+PWA Elements
+
+Reference
+
+Config
+
+Capacitor iOS API
+
+Capacitor Android API
+
+Capacitor Web API
+
+Capacitor Data Types
+
+Persisting Plugin Calls
+
+Plugin APIs
+
+Support Policy
+
+CLI
+
+DocsPluginsCLI
+
+Search
+
+Community
+
+Community Hub
+
+Forum
+
+Blog
+
+Twitter
+
+Support
+
+Help Center
+
+Customer Support
+
+Enterprise Advisory
+
+English
+
+English
+
+日本語
+
+Version: v9
+On this page
+
+Custom Native iOS Code
+
+With Capacitor, you are encouraged to write Swift or Objective-C code to implement the native features your app needs.
+
+There may not be a Capacitor plugin for everything--and that's okay! It is possible to write WebView-accessible native code right in your app.
+
+WebView-Accessible Native Code​
+
+The easiest way to communicate between JavaScript and native code is to build a custom Capacitor plugin that is local to your app.
+
+EchoPlugin.swift​
+
+First, create a EchoPlugin.swift file by opening Xcode, right-clicking on the App group (under the App target), selecting New File... from the context menu, choosing Swift File in the window, and creating the file.
+
+Copy the following Swift code into EchoPlugin.swift:
+
+import Capacitor
+
+@objc(EchoPlugin)
+public class EchoPlugin: CAPPlugin, CAPBridgedPlugin {
+public let identifier = "EchoPlugin"
+public let jsName = "Echo"
+public let pluginMethods: [CAPPluginMethod] = [
+CAPPluginMethod(name: "echo", returnType: CAPPluginReturnPromise)
+]
+
+@objc func echo(_ call: CAPPluginCall) {
+let value = call.getString("value") ?? ""
+call.resolve(["value": value])
+}
+}
+
+The @objc decorators are required to make sure Capacitor's runtime (which must use Objective-C for dynamic plugin support) can see it.
+
+Register the Plugin​
+
+We must register custom plugins on both iOS and web so that Capacitor can bridge between Swift and JavaScript.
+
+MyViewController.swift​
+
+Create a custom MyViewController.swift.
+
+Then add a capacitorDidLoad() method override and register the plugin:
+
+override open func capacitorDidLoad() {
+bridge?.registerPluginInstance(EchoPlugin())
+}
+
+JavaScript​
+
+In JS, we use registerPlugin() from @capacitor/core to create an object which is linked to our Swift plugin.
+
+import { registerPlugin } from '@capacitor/core';
+
+const Echo = registerPlugin('Echo');
+
+export default Echo;
+
+The first parameter to registerPlugin() is the plugin name, which must match the jsName in EchoPlugin.swift.
+
+TypeScript
+
+We can define types on our linked object by defining an interface and using it in the call to registerPlugin().
+
+import { registerPlugin } from '@capacitor/core';
+
++export interface EchoPlugin {
++ echo(options: { value: string }): Promise<{ value: string }>;
++}
+
+-const Echo = registerPlugin('Echo');
++const Echo = registerPlugin<EchoPlugin>('Echo');
+
+export default Echo;
+
+The generic parameter of registerPlugin() is what defines the structure of the linked object. You can use registerPlugin<any>('Echo') to ignore types if you need to. No judgment. ❤️
+
+Use the Plugin​
+
+Use the exported Echo object to call your plugin methods. The following snippet will call into Swift on iOS and print the result:
+
+import Echo from '../path/to/echo-plugin';
+
+const { value } = await Echo.echo({ value: 'Hello World!' });
+console.log('Response from native:', value);
+
+Next Steps​
+
+Read the iOS Plugin Guide ›
+
+Edit this page
+
+Previous
+
+Configuring iOS
+
+Next
+
+Privacy Manifest
+
+Contents
+
+WebView-Accessible Native Code
+
+EchoPlugin.swift
+
+Register the Plugin
+
+Use the Plugin
+
+Next Steps
+
+Edit this page

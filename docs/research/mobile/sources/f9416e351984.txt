@@ -1,0 +1,221 @@
+Home
+
+News
+
+Compare browsers
+
+About
+
+March 5, 2026 - New feature: Lazy loading via attribute for video & audio
+
+Can I use
+
+Search
+
+?
+
+Settings
+
+CSS scrollbar styling
+
+- CR
+
+Global usage
+
+88.47%
++
+5.63%
+=
+94.1%
+
+Methods of styling scrollbars' color and width.
+
+Chrome
+
+◐ 4 - 120: Partial support
+
+✅ 121 - 158: Supported
+
+✅ 159: Supported
+
+✅ 160 - 162: Supported
+
+Edge
+
+❌ 12 - 18: Not supported
+
+◐ 79 - 120: Partial support
+
+✅ 121 - 158: Supported
+
+✅ 159: Supported
+
+Safari
+
+﹖ 3.1 - 5: Support unknown
+
+◐ 5.1 - 26.1: Partial support
+
+✅ 26.2 - 27.2: Supported
+
+✅ 27.3: Supported
+
+✅ 27.4 - TP: Supported
+
+Firefox
+
+❌ 2 - 62: Not supported
+
+❌ 63: Disabled by default
+
+✅ 64 - 161: Supported
+
+✅ 162: Supported
+
+✅ 163 - 165: Supported
+
+Opera
+
+❌ 9 - 12.1: Not supported
+
+◐ 15 - 106: Partial support
+
+✅ 107 - 141: Supported
+
+✅ 142: Supported
+
+IE
+
+◐ 5.5 - 10: Partial support
+
+◐ 11: Partial support
+
+Chrome for Android
+
+✅ 159: Supported
+
+Safari on iOS
+
+﹖ 3.2 - 6.1: Support unknown
+
+◐ 7: Partial support
+
+◐ 8 - 13.7: Partial support
+
+❌ 14 - 26.1: Not supported
+
+✅ 26.2 - 27.2: Supported
+
+✅ 27.3: Supported
+
+Samsung Internet
+
+◐ 4 - 24: Partial support
+
+✅ 25 - 30: Supported
+
+✅ 31: Supported
+
+Opera Mini
+
+❌ all: Not supported
+
+Opera Mobile
+
+❌ 10 - 12.1: Not supported
+
+◐ 80: Partial support
+
+UC Browser for Android
+
+◐ 15.5: Partial support
+
+Android Browser
+
+﹖ 2.1 - 2.2: Support unknown
+
+◐ 2.3 - 4.4.4: Partial support
+
+◐ 159: Partial support
+
+Firefox for Android
+
+✅ 162: Supported
+
+QQ Browser
+
+◐ 14.9: Partial support
+
+Baidu Browser
+
+◐ 13.52: Partial support
+
+KaiOS Browser
+
+❌ 2.5: Not supported
+
+❌ 3: Not supported
+
+Resources:
+
+Tutorial for IE & WebKit/Blink browsers
+
+Firefox support bug
+
+jQuery custom content scroller
+
+"perfect-scrollbar" - Minimal custom scrollbar plugin
+
+Stackoverflow article discussing cross-browser support
+
+Webkit blog post describing their non-standard support
+
+Can I use...
+
+Browser support tables for modern web technologies
+
+Created & maintained by @Fyrd, design by @Lensco.
+
+Support data contributions by the GitHub community.
+
+Usage share statistics by StatCounter GlobalStats for November, 2026
+
+Location detection provided by ipinfo.io.
+
+Browser testing done via
+
+Support via Patreon
+
+Become a caniuse Patron to support the site and disable ads for only $1/month!
+
+or Log in
+
+Site links
+
+Home
+
+Feature index
+
+Browser usage table
+
+Feature suggestion list
+
+Caniuse data on GitHub
+
+Legend
+
+Green
+✅
+= Supported
+
+Red
+❌
+= Not supported
+
+Greenish yellow
+◐
+= Partial support
+
+Gray
+﹖
+= Support unknown

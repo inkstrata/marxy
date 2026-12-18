@@ -1,0 +1,2080 @@
+Skip to content
+
+🤝 Announcing our official partnership with Ionic — import your Appflow apps into Capawesome Cloud with one command.
+
+Capawesome
+
+Capacitor File Picker Plugin for Android, iOS & Web
+
+Initializing search
+
+Login
+
+Start for free
+
+Introduction
+
+SDKs
+
+Cloud
+
+AI
+
+Support
+
+Contributing
+
+Blog
+
+Capawesome
+
+Introduction
+
+Introduction
+
+Frameworks & Platforms
+
+Which Product Is For Me?
+
+SDKs
+
+SDKs
+
+Capacitor
+
+Capacitor
+
+Accelerometer
+
+Accessibility Preferences
+
+Action Sheet
+
+AdMob
+
+Age Signals
+
+Alarm
+
+Android Battery Optimization
+
+Android Dark Mode Support
+
+Android Edge-to-Edge Support
+
+Android Foreground Service
+
+Android Intent Launcher
+
+Android Restore Credentials
+
+Android SMS Retriever
+
+App Icon
+
+App Integrity
+
+App Language
+
+App Launcher
+
+App Review
+
+App Shortcuts
+
+App Tracking Transparency
+
+App Update
+
+Apple Sign-In
+
+Asset Manager
+
+Audio Player
+
+Audio Recorder
+
+Audio Session
+
+Background Geolocation
+
+Background Task
+
+Badge
+
+Barcode Scanner
+
+Barometer
+
+Battery
+
+Biometrics
+
+Bluetooth Low Energy
+
+Calendar
+
+Clipboard
+
+Cloudinary
+
+Compass
+
+Contacts
+
+Crisp
+
+Datetime Picker
+
+Device Info
+
+Dialog
+
+Document Scanner
+
+Electron
+
+Exif
+
+Facebook Sign-In
+
+Ferrostar Navigation
+
+File Compressor
+
+File Manager
+
+File Opener
+
+File Picker
+
+File Picker
+
+Table of contents
+
+Features
+
+Use Cases
+
+Compatibility
+
+Guides
+
+Installation
+
+Android
+
+Variables
+
+Permissions
+
+iOS
+
+Entitlements
+
+Configuration
+
+Usage
+
+Pick one or more files
+
+Restrict the picker to specific file types
+
+Pick images or videos from the gallery
+
+Display a picked image in the web view
+
+Pick a directory
+
+Upload a picked file to a server
+
+Convert a HEIC image to JPEG
+
+Convert a RAW image to JPEG
+
+Check and request permissions
+
+Listen for the picker being dismissed
+
+Copy a file
+
+API
+
+checkPermissions()
+
+convertHeicToJpeg(...)
+
+convertRawToJpeg(...)
+
+copyFile(...)
+
+pickFiles(...)
+
+pickDirectory()
+
+pickImages(...)
+
+pickMedia(...)
+
+pickVideos(...)
+
+requestPermissions(...)
+
+addListener('pickerDismissed', ...)
+
+removeAllListeners()
+
+Interfaces
+
+PermissionStatus
+
+ConvertHeicToJpegResult
+
+ConvertHeicToJpegOptions
+
+ConvertRawToJpegResult
+
+ConvertRawToJpegOptions
+
+CopyFileOptions
+
+PickFilesResult
+
+PickedFile
+
+PickFilesOptions
+
+PickDirectoryResult
+
+PickMediaOptions
+
+RequestPermissionsOptions
+
+PluginListenerHandle
+
+Type Aliases
+
+PermissionState
+
+PickImagesOptions
+
+PickImagesResult
+
+PickMediaResult
+
+PickVideosOptions
+
+PickVideosResult
+
+PermissionType
+
+FAQ
+
+How do I upload a picked file to a server?
+
+Why does my app crash when picking large files?
+
+What is the difference between pickFiles, pickImages, pickMedia and pickVideos?
+
+Do I need any runtime permissions to pick files?
+
+How is this plugin different from the Capacitor Camera and Filesystem plugins?
+
+Can I use this plugin with Ionic, React, Vue or Angular?
+
+Related Plugins
+
+Newsletter
+
+Changelog
+
+License
+
+Credits
+
+File Transfer
+
+Firebase
+
+Firebase
+
+Analytics
+
+App
+
+App Check
+
+Authentication
+
+Crashlytics
+
+Cloud Firestore
+
+Cloud Functions
+
+Cloud Messaging
+
+Cloud Storage
+
+Performance Monitoring
+
+Remote Config
+
+Flic
+
+Formbricks
+
+Geocoder
+
+Geofences
+
+Google Play Services
+
+Google Sign-In
+
+Grafana Faro
+
+Gyroscope
+
+Haptics
+
+Health
+
+Home Indicator
+
+In-App Browser
+
+Install Referrer
+
+Intercom
+
+Intune
+
+Keep Awake
+
+libSQL
+
+Light Sensor
+
+Live Update
+
+LLM
+
+Localization
+
+Mail Composer
+
+Managed Configurations
+
+MapLibre
+
+Maps Launcher
+
+Media Session
+
+ML Kit
+
+ML Kit
+
+Barcode Scanning
+
+Digital Ink Recognition
+
+Document Scanner
+
+Entity Extraction
+
+Face Detection
+
+Face Mesh Detection
+
+GenAI Image Description
+
+GenAI Prompt
+
+GenAI Proofreading
+
+GenAI Rewriting
+
+GenAI Speech Recognition
+
+GenAI Summarization
+
+Image Labeling
+
+Language Identification
+
+Object Detection
+
+Pose Detection
+
+Selfie Segmentation
+
+Smart Reply
+
+Subject Segmentation
+
+Text Recognition
+
+Translation
+
+Navigation Bar
+
+Network
+
+NFC
+
+Node.js
+
+OAuth
+
+Option Picker
+
+Passkeys
+
+Password Autofill
+
+PDF Annotator
+
+PDF Generator
+
+PDF Viewer
+
+Pedometer
+
+Permissions
+
+Phone Dialer
+
+Photo Editor
+
+Photo Manipulator
+
+PixLive
+
+PostHog
+
+Printer
+
+Privacy Screen
+
+Proximity Sensor
+
+Purchases
+
+RealtimeKit
+
+Root Detection
+
+Screen Brightness
+
+Screen Orientation
+
+Screen Reader
+
+Screenshot
+
+Secure Preferences
+
+Settings Launcher
+
+Shake
+
+Silent Mode
+
+SIM
+
+Singular
+
+SMS Composer
+
+Speech Recognition
+
+Speech Synthesis
+
+Share Target
+
+Square Mobile Payments
+
+SQLite
+
+Superwall
+
+System WebView
+
+Tab Bar
+
+Tauri
+
+Text Interaction
+
+Text Zoom
+
+Thermal State
+
+TikTok App Events
+
+Toast
+
+Torch
+
+Vault
+
+Volume
+
+Wallet
+
+Watch
+
+Wifi
+
+YouTube Player
+
+Zeroconf
+
+Zip
+
+Cordova
+
+Cordova
+
+Live Update
+
+Cloud
+
+Cloud
+
+Getting Started
+
+Live Updates
+
+Live Updates
+
+Get Started
+
+Guides
+
+Guides
+
+Publish an Update
+
+Roll Out Gradually
+
+Roll Back a Release
+
+Choose an Update Strategy
+
+Subscribe to a Channel
+
+Download and Apply Updates
+
+Manage Channels
+
+Sign Your Bundles
+
+Reduce Update Size
+
+Self-Host Bundles
+
+Proxy API Requests
+
+Manage Devices
+
+Analyze Your Updates
+
+Update Electron Apps
+
+Update Ionic Portals Apps
+
+Integrations
+
+Integrations
+
+Azure DevOps
+
+Bitbucket Pipelines
+
+GitHub Actions
+
+GitLab CI/CD
+
+Concepts
+
+Concepts
+
+How It Works
+
+Bundles
+
+Binary-Compatible Changes
+
+Reference
+
+Reference
+
+Limits & Quotas
+
+Estimate Usage
+
+Security
+
+Privacy
+
+Troubleshooting
+
+FAQ
+
+Native Builds
+
+Native Builds
+
+Get Started
+
+Guides
+
+Guides
+
+Trigger a Build
+
+Reuse Build Settings with Presets
+
+Monitor a Build
+
+Install on a Device
+
+Run on an Emulator or Simulator
+
+Share a Build
+
+Publish Android App Bundles
+
+Build for Wear OS, Android TV and Automotive
+
+Set Up Signing Certificates
+
+Set Up Signing Certificates
+
+Android
+
+iOS
+
+Web
+
+Set Up Environments
+
+Set Up Native Configurations
+
+Auto-Increment Build Numbers
+
+Configure the Web Build Script
+
+Run Commands with Build Hooks
+
+Build from a Monorepo
+
+Use pnpm, Yarn, or bun
+
+Install Private npm Packages
+
+Override the Java Version
+
+Custom iOS Provisioning Profiles
+
+Build without Git
+
+Access Git Behind a Firewall
+
+Integrations
+
+Integrations
+
+Azure DevOps
+
+Bitbucket Pipelines
+
+BrowserStack
+
+GitHub Actions
+
+GitLab CI/CD
+
+Sentry
+
+Reference
+
+Reference
+
+Configuration File
+
+Build Types
+
+Build Stacks
+
+Build Logs
+
+Environment Variables
+
+Limits & Quotas
+
+Estimate Usage
+
+Sample Projects
+
+Troubleshooting
+
+FAQ
+
+App Store Publishing
+
+App Store Publishing
+
+Get Started
+
+Guides
+
+Guides
+
+Set Up a Store Destination
+
+Set Up a Store Destination
+
+App Store Connect
+
+Firebase App Distribution
+
+Google Play
+
+Huawei AppGallery
+
+Submit a Build
+
+Add Release Notes
+
+Submit for App Review
+
+Submit Automatically After a Build
+
+Troubleshooting
+
+FAQ
+
+Automations
+
+Automations
+
+Get Started
+
+Guides
+
+Guides
+
+Trigger on Branch Pushes
+
+Trigger on Tags
+
+Filter by Commit Message
+
+Attach Build Settings
+
+Auto-Submit to a Store
+
+Auto-Publish a Live Update
+
+Manage Automations
+
+Set Up the Git Webhook
+
+Reference
+
+Troubleshooting
+
+FAQ
+
+Assist
+
+Assist
+
+Ask AI
+
+FAQ
+
+CLI
+
+CLI
+
+Installation
+
+Authentication
+
+Usage
+
+Command Reference
+
+Examples
+
+Scripting
+
+Telemetry
+
+APIs and SDKs
+
+APIs and SDKs
+
+API
+
+SDKs
+
+SDKs
+
+Node.js
+
+Python
+
+Webhooks
+
+Webhooks
+
+Get Started
+
+Event Types
+
+Payload Structure
+
+Securing Webhooks
+
+Delivery & Retries
+
+Best Practices
+
+Integrations
+
+Integrations
+
+Git
+
+Git
+
+Azure DevOps
+
+Bitbucket
+
+Git (HTTP/S)
+
+Gitea
+
+GitHub
+
+GitLab
+
+Notifications
+
+Notifications
+
+Discord
+
+Microsoft Teams
+
+Slack
+
+Over-the-Air Updates
+
+Over-the-Air Updates
+
+HotCodePush
+
+Migrations
+
+Migrations
+
+Ionic Appflow
+
+Account
+
+Account
+
+Authentication
+
+Tokens
+
+Organization
+
+Organization
+
+Members
+
+Roles & Permissions
+
+Teams
+
+Single Sign-On (SSO)
+
+Single Sign-On (SSO)
+
+Azure AD (SAML)
+
+Two-Factor Enforcement
+
+Network Restrictions
+
+Audit Logs
+
+Billing
+
+Billing
+
+Plans
+
+Manage Plans & Billing
+
+Invoices
+
+FAQ
+
+Security
+
+License Keys
+
+License Keys
+
+Get Started
+
+Manage License Keys
+
+Integrations
+
+Integrations
+
+AWS Amplify
+
+Azure DevOps
+
+Bitbucket Pipelines
+
+Capawesome Cloud
+
+Cloudflare Pages
+
+GitHub Actions
+
+GitLab CI/CD
+
+Ionic Appflow
+
+Jenkins
+
+JFrog Artifactory
+
+Vercel
+
+FAQ
+
+AI
+
+AI
+
+LLMs
+
+MCP Servers
+
+MCP Servers
+
+Capawesome
+
+Capacitor
+
+Ionic Framework
+
+Agent Skills
+
+Editor Rules
+
+Guides
+
+Support
+
+Contributing
+
+Contributing
+
+Reporting issues
+
+Reporting issues
+
+Bug reports
+
+Feature requests
+
+Plugin requests
+
+Contributing code
+
+Contributing code
+
+Pull requests
+
+Code of Conduct
+
+Questions
+
+Blog
+
+Blog
+
+Archive
+
+Archive
+
+2026
+
+2025
+
+2024
+
+2023
+
+2022
+
+Categories
+
+Categories
+
+Announcements
+
+Capacitor
+
+Case Studies
+
+Cloud
+
+Cordova
+
+Electron
+
+Firebase
+
+Guides
+
+Ionic Framework
+
+ML Kit
+
+SDKs
+
+Showcase
+
+Updates
+
+GitHub
+
+capawesome-team/capacitor-plugins
+
+NPM
+
+@capawesome/capacitor-file-picker
+
+Table of contents
+
+Features
+
+Use Cases
+
+Compatibility
+
+Guides
+
+Installation
+
+Android
+
+Variables
+
+Permissions
+
+iOS
+
+Entitlements
+
+Configuration
+
+Usage
+
+Pick one or more files
+
+Restrict the picker to specific file types
+
+Pick images or videos from the gallery
+
+Display a picked image in the web view
+
+Pick a directory
+
+Upload a picked file to a server
+
+Convert a HEIC image to JPEG
+
+Convert a RAW image to JPEG
+
+Check and request permissions
+
+Listen for the picker being dismissed
+
+Copy a file
+
+API
+
+checkPermissions()
+
+convertHeicToJpeg(...)
+
+convertRawToJpeg(...)
+
+copyFile(...)
+
+pickFiles(...)
+
+pickDirectory()
+
+pickImages(...)
+
+pickMedia(...)
+
+pickVideos(...)
+
+requestPermissions(...)
+
+addListener('pickerDismissed', ...)
+
+removeAllListeners()
+
+Interfaces
+
+PermissionStatus
+
+ConvertHeicToJpegResult
+
+ConvertHeicToJpegOptions
+
+ConvertRawToJpegResult
+
+ConvertRawToJpegOptions
+
+CopyFileOptions
+
+PickFilesResult
+
+PickedFile
+
+PickFilesOptions
+
+PickDirectoryResult
+
+PickMediaOptions
+
+RequestPermissionsOptions
+
+PluginListenerHandle
+
+Type Aliases
+
+PermissionState
+
+PickImagesOptions
+
+PickImagesResult
+
+PickMediaResult
+
+PickVideosOptions
+
+PickVideosResult
+
+PermissionType
+
+FAQ
+
+How do I upload a picked file to a server?
+
+Why does my app crash when picking large files?
+
+What is the difference between pickFiles, pickImages, pickMedia and pickVideos?
+
+Do I need any runtime permissions to pick files?
+
+How is this plugin different from the Capacitor Camera and Filesystem plugins?
+
+Can I use this plugin with Ionic, React, Vue or Angular?
+
+Related Plugins
+
+Newsletter
+
+Changelog
+
+License
+
+Credits
+
+Build and Ship Mobile Apps Faster
+
+Cloud builds, OTA live updates, and automated store releases — everything your mobile team needs in one platform.
+
+Start for free
+
+See our plans
+
+SDKs
+
+Capacitor
+
+Android
+
+Web
+
+iOS
+
+Capacitor File Picker Plugin&para;
+
+Capacitor plugin that allows the user to select a file, directory, image, or video from the device's file system or gallery.
+
+Features&para;
+
+The Capacitor File Picker plugin is one of the most complete file selection solutions for Capacitor apps. Here are some of the key features:
+
+🖥️ Cross-platform: Supports Android, iOS and Web.
+
+📂 Directory picking: Allows users to select a directory to retrieve all files.
+
+🖼️ Image picking: Lets users select one or more images from the gallery.
+
+🎥 Video picking: Lets users select one or more videos from the gallery.
+
+📄 File picking: Lets users select one or more miscellaneous files from the file system.
+
+📸 HEIC to JPEG conversion: Converts HEIC images to JPEG format on iOS.
+
+📜 File metadata: Retrieves metadata such as file size, name, mime type, and last modified timestamp.
+
+🤝 Compatibility: Works alongside the File Compressor, File Opener and Share Target plugins.
+
+📦 CocoaPods & SPM: Supports CocoaPods and Swift Package Manager for iOS.
+
+🔁 Up-to-date: Always supports the latest Capacitor version.
+
+Missing a feature? Just open an issue and we'll take a look!
+
+Use Cases&para;
+
+The File Picker plugin is typically used whenever an app needs the user to hand over a file, for example:
+
+File uploads: Let users attach documents such as PDFs or spreadsheets to a form and upload them to a server.
+
+Profile and cover pictures: Let users choose an existing photo from their gallery.
+
+Media attachments: Add images and videos to chat messages, posts, or support tickets.
+
+Data imports: Import CSV, JSON, or backup files into your app.
+
+Compatibility&para;
+
+Plugin Version
+Capacitor Version
+Status
+
+9.x.x
+>=9.x.x
+Active support
+
+8.x.x
+8.x.x
+Deprecated
+
+6.x.x
+6.x.x
+Deprecated
+
+5.x.x
+5.x.x
+Deprecated
+
+Guides&para;
+
+The File Handling Guide for Capacitor
+
+Installation&para;
+
+You can use our AI-Assisted Setup to install the plugin.
+Paste the following prompt into your AI tool:
+
+Install the `@capawesome/capacitor-file-picker` plugin in this project, following https://capawesome.io/docs/sdks/capacitor/file-picker.md. Use the plugin version that fits my Capacitor version. If you cannot run commands, read that page and give me the steps to do it myself.
+
+If you prefer Manual Setup, install the plugin by running the following commands and follow the platform-specific instructions below:
+
+npm install @capawesome/capacitor-file-picker
+npx cap sync
+
+Android&para;
+
+Variables&para;
+
+This plugin will use the following project variables (defined in your app’s variables.gradle file):
+
+$androidxActivityVersion version of androidx.activity:activity (default: 1.13.0)
+
+Permissions&para;
+
+This API requires the following permissions be added to your AndroidManifest.xml before or after the application tag:
+
+<!-- Needed if you want to retrieve unredacted EXIF metadata from photos -->
+<uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+<!-- Needed if you want to read files from external storage -->
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+
+iOS&para;
+
+Entitlements&para;
+
+To use this plugin with Mac Catalyst, your app must have the com.apple.security.files.user-selected.read-only entitlement enabled. This allows the app to read files selected by the user. Check out the Apple documentation for more information.
+
+<key>com.apple.security.files.user-selected.read-only</key>
+<true/>
+
+If you don't want to use the plugin with Mac Catalyst, you can skip this step.
+
+Configuration&para;
+
+No configuration required for this plugin.
+
+Usage&para;
+
+The following examples show how to pick files, images, videos, and directories, and how to process the selected files.
+
+Pick one or more files&para;
+
+Open the system file picker and let the user select one or more files of any type. The result contains the metadata (name, size, mime type, last modified timestamp) and, on Android and iOS, the path of each selected file:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const pickFiles = async () => {
+const result = await FilePicker.pickFiles();
+const file = result.files[0];
+};
+
+Restrict the picker to specific file types&para;
+
+Use the types option to only accept certain IANA media types, for example PDF documents:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const pickPdfFiles = async () => {
+const result = await FilePicker.pickFiles({
+types: ['application/pdf'],
+});
+};
+
+On Android, the system file picker can only offer files whose media type the device derives from the file extension. On Android 9 and older, .json files are not mapped to application/json and are reported as application/octet-stream. Third-party document providers may behave the same on any version. Add application/octet-stream to types if such files must be selectable.
+
+Pick images or videos from the gallery&para;
+
+Use pickImages(...), pickVideos(...) or pickMedia(...) to open the photo gallery instead of the file picker. These methods are only available on Android and iOS:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const pickImages = async () => {
+const result = await FilePicker.pickImages();
+};
+
+const pickVideos = async () => {
+const result = await FilePicker.pickVideos();
+};
+
+const pickMedia = async () => {
+// Pick both images and videos
+const result = await FilePicker.pickMedia({ limit: 3 });
+};
+
+Display a picked image in the web view&para;
+
+Use the webPath property to load a picked file in the web view, for example as the src of an <img> element:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const displayImage = async () => {
+const { files } = await FilePicker.pickImages({ limit: 1 });
+const image = document.createElement('img');
+image.src = files[0].webPath!;
+document.body.appendChild(image);
+};
+
+Pick a directory&para;
+
+Let the user select a directory, for example to import all files it contains. Only available on Android and iOS:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const pickDirectory = async () => {
+const { path } = await FilePicker.pickDirectory();
+};
+
+Upload a picked file to a server&para;
+
+On the Web, the picked file contains a Blob instance. On Android and iOS, load the file as a blob using the Fetch API and the file's webPath. You can then append the blob to a FormData object and upload it:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const uploadFile = async () => {
+const result = await FilePicker.pickFiles({ limit: 1 });
+const file = result.files[0];
+
+let blob: Blob;
+if (file.blob) {
+// Web
+blob = file.blob;
+} else {
+// Android and iOS
+const response = await fetch(file.webPath!);
+blob = await response.blob();
+}
+
+const formData = new FormData();
+formData.append('file', blob, file.name);
+await fetch('https://example.com/upload', {
+method: 'POST',
+body: formData,
+});
+};
+
+Attention: Avoid the readData option for large files. It loads the entire file into memory as a Base64 string, which can crash your app. The fetch-based approach above streams the file instead.
+
+Convert a HEIC image to JPEG&para;
+
+On iOS, photos are often stored in the HEIC format, which many servers and browsers cannot display. Use convertHeicToJpeg(...) to convert them. Only available on iOS:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const convertHeicToJpeg = async () => {
+const { path } = await FilePicker.convertHeicToJpeg({
+path: 'path/to/image.heic',
+});
+};
+
+Convert a RAW image to JPEG&para;
+
+RAW images (e.g. DNG) are not transcoded when they are picked. Use convertRawToJpeg(...) to convert them. Only available on iOS:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const convertRawToJpeg = async () => {
+const { path } = await FilePicker.convertRawToJpeg({
+path: 'path/to/image.dng',
+});
+};
+
+Check and request permissions&para;
+
+Picking files does not require any permissions since the operating system presents the picker. However, if you need the ACCESS_MEDIA_LOCATION or READ_EXTERNAL_STORAGE permission on Android (see Installation), you can check and request them:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const checkPermissions = async () => {
+const result = await FilePicker.checkPermissions();
+};
+
+const requestPermissions = async () => {
+const result = await FilePicker.requestPermissions();
+};
+
+Listen for the picker being dismissed&para;
+
+On iOS, you can be notified when the user closes the picker without selecting anything:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const addPickerDismissedListener = async () => {
+await FilePicker.addListener('pickerDismissed', () => {
+console.log('Picker was dismissed');
+});
+};
+
+Copy a file&para;
+
+Copy a picked file to a new location, for example into your app's data directory:
+
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+
+const copyFile = async () => {
+await FilePicker.copyFile({
+from: 'path/to/file',
+to: 'path/to/destination',
+});
+};
+
+API&para;
+
+checkPermissions()
+
+convertHeicToJpeg(...)
+
+convertRawToJpeg(...)
+
+copyFile(...)
+
+pickFiles(...)
+
+pickDirectory()
+
+pickImages(...)
+
+pickMedia(...)
+
+pickVideos(...)
+
+requestPermissions(...)
+
+addListener('pickerDismissed', ...)
+
+removeAllListeners()
+
+Interfaces
+
+Type Aliases
+
+checkPermissions()&para;
+
+checkPermissions() => Promise<PermissionStatus>
+
+Check permissions to access files.
+
+Only available on Android.
+
+Returns: Promise<PermissionStatus>
+
+Since: 6.1.0
+
+convertHeicToJpeg(...)&para;
+
+convertHeicToJpeg(options: ConvertHeicToJpegOptions) => Promise<ConvertHeicToJpegResult>
+
+Convert a HEIC image to JPEG.
+
+Only available on iOS.
+
+Param
+Type
+
+options
+ConvertHeicToJpegOptions
+
+Returns: Promise<ConvertHeicToJpegResult>
+
+Since: 0.6.0
+
+convertRawToJpeg(...)&para;
+
+convertRawToJpeg(options: ConvertRawToJpegOptions) => Promise<ConvertRawToJpegResult>
+
+Convert a RAW image to JPEG.
+
+Only available on iOS.
+
+Param
+Type
+
+options
+ConvertRawToJpegOptions
+
+Returns: Promise<ConvertRawToJpegResult>
+
+Since: 8.1.0
+
+copyFile(...)&para;
+
+copyFile(options: CopyFileOptions) => Promise<void>
+
+Copy a file to a new location.
+
+Param
+Type
+
+options
+CopyFileOptions
+
+Since: 7.1.0
+
+pickFiles(...)&para;
+
+pickFiles(options?: PickFilesOptions | undefined) => Promise<PickFilesResult>
+
+Open the file picker that allows the user to select one or more files.
+
+Param
+Type
+
+options
+PickFilesOptions
+
+Returns: Promise<PickFilesResult>
+
+pickDirectory()&para;
+
+pickDirectory() => Promise<PickDirectoryResult>
+
+Open a picker dialog that allows the user to select a directory.
+
+Only available on Android and iOS.
+
+Returns: Promise<PickDirectoryResult>
+
+Since: 6.2.0
+
+pickImages(...)&para;
+
+pickImages(options?: PickMediaOptions | undefined) => Promise<PickImagesResult>
+
+Pick one or more images from the gallery.
+
+Only available on Android and iOS.
+
+Param
+Type
+
+options
+PickMediaOptions
+
+Returns: Promise<PickFilesResult>
+
+Since: 0.5.3
+
+pickMedia(...)&para;
+
+pickMedia(options?: PickMediaOptions | undefined) => Promise<PickMediaResult>
+
+Pick one or more images or videos from the gallery.
+
+Only available on Android and iOS.
+
+Param
+Type
+
+options
+PickMediaOptions
+
+Returns: Promise<PickFilesResult>
+
+Since: 0.5.3
+
+pickVideos(...)&para;
+
+pickVideos(options?: PickMediaOptions | undefined) => Promise<PickVideosResult>
+
+Pick one or more videos from the gallery.
+
+Only available on Android and iOS.
+
+Param
+Type
+
+options
+PickMediaOptions
+
+Returns: Promise<PickFilesResult>
+
+Since: 0.5.3
+
+requestPermissions(...)&para;
+
+requestPermissions(options?: RequestPermissionsOptions | undefined) => Promise<PermissionStatus>
+
+Request permissions to access files.
+
+Only available on Android.
+
+Param
+Type
+
+options
+RequestPermissionsOptions
+
+Returns: Promise<PermissionStatus>
+
+Since: 6.1.0
+
+addListener('pickerDismissed', ...)&para;
+
+addListener(eventName: 'pickerDismissed', listenerFunc: () => void) => Promise<PluginListenerHandle>
+
+Called when the file picker is dismissed.
+
+Only available on iOS.
+
+Param
+Type
+
+eventName
+'pickerDismissed'
+
+listenerFunc
+() => void
+
+Returns: Promise<PluginListenerHandle>
+
+Since: 0.6.2
+
+removeAllListeners()&para;
+
+removeAllListeners() => Promise<void>
+
+Remove all listeners for this plugin.
+
+Since: 0.6.2
+
+Interfaces&para;
+
+PermissionStatus&para;
+
+Prop
+Type
+Description
+Since
+
+accessMediaLocation
+PermissionState
+Permission state for accessing media location. On Android, this requests/checks the ACCESS_MEDIA_LOCATION permission.
+6.1.0
+
+readExternalStorage
+PermissionState
+Permission state for reading external storage. On Android, this requests/checks the READ_EXTERNAL_STORAGE permission.
+6.1.0
+
+ConvertHeicToJpegResult&para;
+
+Prop
+Type
+Description
+Since
+
+path
+string
+The path of the converted JPEG image.
+0.6.0
+
+ConvertHeicToJpegOptions&para;
+
+Prop
+Type
+Description
+Since
+
+path
+string
+The path of the HEIC image.
+0.6.0
+
+ConvertRawToJpegResult&para;
+
+Prop
+Type
+Description
+Since
+
+path
+string
+The path of the converted JPEG image.
+8.1.0
+
+ConvertRawToJpegOptions&para;
+
+Prop
+Type
+Description
+Since
+
+path
+string
+The path of the RAW image.
+8.1.0
+
+CopyFileOptions&para;
+
+Prop
+Type
+Description
+Default
+Since
+
+from
+string
+The path of the file to copy.
+
+7.1.0
+
+overwrite
+boolean
+Whether to overwrite if the file at destination already exists.
+true
+7.2.0
+
+to
+string
+The path to copy the file to.
+
+7.1.0
+
+PickFilesResult&para;
+
+Prop
+Type
+
+files
+PickedFile[]
+
+PickedFile&para;
+
+Prop
+Type
+Description
+Since
+
+blob
+Blob
+The Blob instance of the file. Only available on Web.
+
+data
+string
+The Base64 string representation of the data contained in the file. Is only provided if readData is set to true.
+
+duration
+number
+The duration of the video in seconds. Only available on Android and iOS.
+0.5.3
+
+height
+number
+The height of the image or video in pixels. Only available on Android and iOS.
+0.5.3
+
+mimeType
+string
+The mime type of the file.
+
+modifiedAt
+number
+The last modified timestamp of the file in milliseconds.
+0.5.9
+
+name
+string
+The name of the file.
+
+path
+string
+The path of the file. Only available on Android and iOS.
+
+size
+number
+The size of the file in bytes.
+
+webPath
+string
+The path of the file that can be used to load it in the web view, for example as the src of an <img> element. On the web, this is an object URL. Call URL.revokeObjectURL(...) when it is no longer needed.
+8.1.0
+
+width
+number
+The width of the image or video in pixels. Only available on Android and iOS.
+0.5.3
+
+PickFilesOptions&para;
+
+Prop
+Type
+Description
+Default
+Since
+
+types
+string[]
+List of accepted file types. Look at IANA Media Types for a complete list of standard media types. Wildcards such as image/* are supported. On Android, the system file picker can only offer files whose media type the device derives from the file extension. On Android 9 and older, .json files are not mapped to application/json and are reported as application/octet-stream. Third-party document providers may behave the same on any version. Add application/octet-stream to types if such files must be selectable.
+
+limit
+number
+The maximum number of files that the user can select. Setting this to 0 sets the selection limit to unlimited. Currently, only 0 and 1 are supported.
+0
+6.0.0
+
+readData
+boolean
+Whether to read the file data. Attention: Reading large files can lead to app crashes. It's therefore not recommended to use this option. Instead, use the fetch API to load the file as a blob, see this example.
+false
+
+PickDirectoryResult&para;
+
+Prop
+Type
+Description
+Since
+
+bookmark
+string
+The base64-encoded security-scoped bookmark of the selected directory. It can be used to retain access to the directory across app launches. Only available on iOS.
+8.1.0
+
+path
+string
+The path to the selected directory.
+6.2.0
+
+PickMediaOptions&para;
+
+Prop
+Type
+Description
+Default
+Since
+
+readData
+boolean
+Whether to read the file data. Attention: Reading large files can lead to app crashes. It's therefore not recommended to use this option. Instead, use the fetch API to load the file as a blob, see this example.
+false
+
+skipTranscoding
+boolean
+Whether to avoid transcoding, if possible. On iOS, for example, HEIC images are automatically transcoded to JPEG. Only available on iOS.
+true
+
+limit
+number
+The maximum number of files that the user can select. Setting this to 0 sets the selection limit to unlimited. On Android and Web, only 0 and 1 are supported.
+0
+5.2.0
+
+ordered
+boolean
+Whether an ordered number is displayed instead of a check mark in the selection badge. Only available on iOS.
+false
+5.3.0
+
+RequestPermissionsOptions&para;
+
+Prop
+Type
+Description
+Default
+Since
+
+permissions
+PermissionType[]
+The permissions to request.
+["accessMediaLocation", "readExternalStorage"]
+6.1.0
+
+PluginListenerHandle&para;
+
+Prop
+Type
+
+remove
+() => Promise<void>
+
+Type Aliases&para;
+
+PermissionState&para;
+
+'prompt' | 'prompt-with-rationale' | 'granted' | 'denied'
+
+PickImagesOptions&para;
+
+PickMediaOptions
+
+PickImagesResult&para;
+
+PickMediaResult
+
+PickMediaResult&para;
+
+PickFilesResult
+
+PickVideosOptions&para;
+
+PickMediaOptions
+
+PickVideosResult&para;
+
+PickMediaResult
+
+PermissionType&para;
+
+'accessMediaLocation' | 'readExternalStorage'
+
+FAQ&para;
+
+How do I upload a picked file to a server?&para;
+
+On the Web, the picked file already contains a Blob instance that you can append to a FormData object. On Android and iOS, load the file as a blob using the Fetch API and the file's path, then upload it the same way. See the usage example above and The File Handling Guide for Capacitor for a complete walkthrough.
+
+Why does my app crash when picking large files?&para;
+
+This usually happens when the readData option is enabled. It reads the entire file into memory as a Base64 string, which can exceed the available memory for large files. Keep readData disabled (the default) and load the file as a blob using the Fetch API instead, as shown in the usage example above.
+
+What is the difference between pickFiles, pickImages, pickMedia and pickVideos?&para;
+
+The pickFiles(...) method opens the system file picker and supports any file type on Android, iOS and Web. The pickImages(...), pickVideos(...) and pickMedia(...) methods open the photo gallery instead, which provides a more familiar experience for selecting photos and videos, and are only available on Android and iOS.
+
+Do I need any runtime permissions to pick files?&para;
+
+No, picking files itself does not require any runtime permissions because the operating system presents the picker on behalf of your app. On Android, the ACCESS_MEDIA_LOCATION permission is only needed to retrieve unredacted EXIF metadata from photos, and READ_EXTERNAL_STORAGE is only needed to read files from external storage. On iOS, no privacy descriptions are required.
+
+How is this plugin different from the Capacitor Camera and Filesystem plugins?&para;
+
+The Capacitor Camera plugin takes a photo with the camera or picks images from the gallery, but it does not support other file types. The Capacitor Filesystem plugin reads and writes files at known paths, but it does not provide any user interface for selecting them. The File Picker plugin fills this gap: it lets the user select any file, directory, image, or video and returns its path and metadata, which you can then process with other plugins.
+
+Can I use this plugin with Ionic, React, Vue or Angular?&para;
+
+Yes, the plugin is framework-agnostic. It works in any Capacitor app regardless of the web framework, including Ionic with Angular, React, or Vue, as well as plain JavaScript projects.
+
+Related Plugins&para;
+
+File Compressor: Compress images before uploading them.
+
+File Opener: Open a picked file with the default application.
+
+Share Target: Receive files shared from other apps.
+
+Zip: Zip and unzip files and directories.
+
+Newsletter&para;
+
+Stay up to date with the latest news and updates about the Capawesome, Capacitor, and Ionic ecosystem by subscribing to our Capawesome Newsletter.
+
+Changelog&para;
+
+See CHANGELOG.md.
+
+License&para;
+
+See LICENSE.
+
+Credits&para;
+
+This plugin is based on the Capacitor File Picker plugin.
+Thanks to everyone who contributed to the project!
+
+July 8, 2026
+
+Back to top
+
+Previous
+
+File Opener
+
+Next
+
+File Transfer
+
+Copyright © 2022 - 2026 Genz IT Solutions GmbH
+
+Cloud |
+Premium SDKs |
+HotCodePush |
+LLMs |
+Legal

@@ -1,0 +1,432 @@
+Skip to main content
+
+Docs
+
+Build with Chrome
+
+Learn how Chrome works, participate in origin trials, and build with Chrome everywhere.
+
+Web Platform
+
+Isolated Web Apps (IWA)
+
+Capabilities
+
+Automation and testing
+
+ChromeDriver
+
+Extensions
+
+Chrome Web Store
+
+Chromium
+
+Web on Android
+
+Origin trials
+
+Release notes
+
+Productivity
+
+Create the best experience for your users with the web's best tools.
+
+DevTools
+
+Lighthouse
+
+Chrome UX Report
+
+Accessibility
+
+Modern Web Guidance
+
+Get things done quicker and neater, with our ready-made libraries.
+
+Workbox
+
+Puppeteer
+
+Experience
+
+Design a beautiful and performant web with Chrome.
+
+AI
+
+Performance
+
+CSS and UI
+
+Identity
+
+Payments
+
+Privacy and security
+
+Ads
+
+Resources
+
+More from Chrome and Google.
+
+All documentation
+
+Baseline open_in_new
+
+web.dev open_in_new
+
+PageSpeed Insights audit open_in_new
+
+Case studies
+
+Blog
+
+New in Chrome
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Nederlands
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Sign in
+
+Blog
+
+Docs
+
+More
+
+Case studies
+
+Blog
+
+New in Chrome
+
+Build with Chrome
+
+Web Platform
+
+Isolated Web Apps (IWA)
+
+Capabilities
+
+Automation and testing
+
+ChromeDriver
+
+Extensions
+
+Chrome Web Store
+
+Chromium
+
+Web on Android
+
+Origin trials
+
+Release notes
+
+Productivity
+
+DevTools
+
+Lighthouse
+
+Chrome UX Report
+
+Accessibility
+
+Modern Web Guidance
+
+Workbox
+
+Puppeteer
+
+Experience
+
+AI
+
+Performance
+
+CSS and UI
+
+Identity
+
+Payments
+
+Privacy and security
+
+Ads
+
+Resources
+
+All documentation
+
+Baseline <span class="material-icons" style="font-size: 12px;" aria-hidden="true" translate="no">open_in_new</span>
+
+web.dev <span class="material-icons" style="font-size: 12px;" aria-hidden="true" translate="no">open_in_new</span>
+
+PageSpeed Insights audit <span class="material-icons" style="font-size: 12px;" aria-hidden="true" translate="no">open_in_new</span>
+
+Modern Web Guidance is now stable! Upgrade your coding agents with expert-vetted web development best practices. Read the announcement.
+
+Chrome for Developers
+
+Blog
+
+New in Chrome 132
+
+Stay organized with collections
+
+Save and categorize content based on your preferences.
+
+Pete LePage
+
+Here's what you need to know:
+
+Dialog element ToggleEvent lets you know when a <dialog>
+has opened or closed.
+
+Capture specific elements for video sharing.
+
+The File System Access API is now available on
+Android and in WebViews
+
+And there's plenty more.
+
+I'm Pete LePage. Let's dive in and see what's new for developers in Chrome 132.
+
+Dialog element toggle events
+
+The <dialog> element is a useful element
+for representing any kind of dialog in HTML. It's Baseline Widely available,
+which means it works across all browsers. Unfortunately, the initial
+implementation didn't include a direct way to detect when a dialog opens or
+closes.
+
+Starting in Chrome 132, there's a new ToggleEvent. It incorporates the same
+ToggleEvent that is dispatched by a popover.
+For <dialog> elements, when showModal or show is called, the <dialog>
+dispatches a ToggleEvent with newState=open. When a <dialog> is closed
+(using a form, button or closewatcher) it dispatches a ToggleEvent with
+newState=closed.
+
+const dialog = document.getElementById("myDialog");
+
+// Fired just before dialog is shown/hidden
+dialog.addEventListener("beforetoggle", (event) => {
+if (event.newState === "open") {
+console.log("Dialog is about to be shown");
+} else {
+console.log("Dialog is about to be hidden");
+}
+});
+
+// Fired just after dialog is shown/hidden
+dialog.addEventListener("toggle", (event) => {
+if (event.newState === "open") {
+console.log("Dialog is now visible");
+} else {
+console.log("Dialog is now hidden");
+}
+});
+
+Element capture
+
+The web platform allows a web app to capture a video track of the current tab,
+or region, and starting in Chrome 132,
+web apps can capture an element. This is
+especially useful when elements are positioned in a way that they may overlap
+one another.
+
+const myElem = document.getElementById('elementToShare');
+
+// Request screen sharing
+const stream = await navigator.mediaDevices
+.getDisplayMedia({preferCurrentTab: true});
+const [videoTrack] = stream.getVideoTracks();
+
+// Restrict the video stream to myElem and its subtree
+const restrictionTarget = await RestrictionTarget.fromElement(myElem);
+await videoTrack.restrictTo(restrictionTarget);
+
+// Set the video source to my newly restricted stream
+video.srcObject = stream;
+
+The File System Access API on Android and WebView
+
+The File System Access API
+has been available on Chrome Desktop for some time now, and allows web apps to
+interact with files on the users local file system. From Chrome 132, the API
+is now available on Android and in WebViews.
+
+To read a file call showOpenFilePicker(), which shows a file picker, then
+returns a file handle that you can use to read the file. To save a file to
+disk, you can either use that file handle that you got earlier, or call
+showSaveFilePicker() to get a new file handle.
+
+async function saveFile(fileHandle) {
+if (!fileHandle) {
+fileHandle = await window.showSaveFilePicker();
+}
+const writable = await fileHandle.createWritable();
+await writable.write(contents);
+await writable.close();
+}
+
+And more!
+
+Of course there's plenty more.
+
+Support for sideways-rl and sideways-lr
+keywords for the writing-mode CSS property.
+
+Roll out of keyboard focusable scroll containers
+has resumed.
+
+Add a bytes() method to the Request and Response interfaces, which
+returns a promise that resolves with a Uint8Array.
+
+Further reading
+
+This covers only some key highlights. Check the following links for additional
+changes in Chrome 132.
+
+Release notes for Chrome 132.
+
+What's new in Chrome DevTools (132).
+
+ChromeStatus.com updates for Chrome 132.
+
+Chrome release calendar.
+
+Subscribe
+
+To stay up to date, subscribe to the
+Chrome Developers YouTube channel,
+and you'll get an email notification whenever we launch a new video.
+
+As soon as Chrome 133 is released, we'll be right here to tell you what's new
+in Chrome!
+
+Except as otherwise noted, the content of this page is licensed under the Creative Commons Attribution 4.0 License, and code samples are licensed under the Apache 2.0 License. For details, see the Google Developers Site Policies. Java is a registered trademark of Oracle and/or its affiliates.
+
+Last updated 2025-01-14 UTC.
+
+Contribute
+
+File a bug
+
+See open issues
+
+Related content
+
+Chromium updates
+
+Case studies
+
+Archive
+
+Podcasts & shows
+
+Follow
+
+@ChromiumDev on X
+
+YouTube
+
+Chrome for Developers on LinkedIn
+
+RSS
+
+Terms
+
+Privacy
+
+Manage cookies
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Nederlands
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

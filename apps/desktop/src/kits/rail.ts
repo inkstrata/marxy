@@ -53,7 +53,7 @@ export function setRail(next: readonly string[] | null): void {
   for (const cb of [...listeners]) cb();
 }
 
-// A kit's proposal switched in Settings adds or takes away its button, as a change of `rail` does.
+// A kit's proposal switched in Kits (or in config.toml) adds or takes away its button, as a change of `rail` does.
 onProposals((now, before) => {
   if (!railKits('group').some((m) => m.proposal !== undefined && now[m.proposal] !== before[m.proposal])) return;
   for (const cb of [...listeners]) cb();

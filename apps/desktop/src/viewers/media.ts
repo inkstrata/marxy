@@ -35,7 +35,8 @@ import type { AppShell } from '../app-types.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { kindRow, kindSection } from './kind-sections.ts';
 import type { CardDef } from '../frame/cards/types.ts';
-import { fileCardElement, handOver } from './card.ts';
+import { fileActions, fileCardElement } from './card.ts';
+import { isArchiveEntry } from '../document/entries.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
 import { asItIs, bytesOf } from './exports.ts';
 import type { ViewedFile } from './file.ts';
@@ -411,19 +412,14 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     const page = el('div', 'marxy-mediapage');
     page.tabIndex = -1;
     const col = el('div', 'marxy-media');
+    // The same bar as the file card's, at the top: this system cannot play it, so the ways out come first.
+    if (!isArchiveEntry(path)) col.append(fileActions(shell, path, () => host?.closest<HTMLElement>('section.marxy-pane') ?? undefined));
     if (facts) col.append(el('p', 'marxy-media-line', mediaLine(facts)));
     const box = el('div', 'marxy-media-noplay');
     box.append(el('p', 'marxy-media-kicker', 'Facts only'), el('h2', 'marxy-media-title', cannotPlayTitle(facts, ext)));
     const said = facts ? cannotPlayWords(facts) : 'Its container is not one the app reads, and this system has no decoder for it.';
     box.append(el('p', 'marxy-media-said', failure ? `${said} The player said: ${failure}.` : said));
     const acts = el('div', 'marxy-media-acts');
-    const open = el('button', 'marxy-btn', 'Open in default app');
-    open.type = 'button';
-    open.setAttribute('data-marxy-primary', '');
-    open.addEventListener('click', () => void handOver(shell, path, 'open', host?.closest<HTMLElement>('section.marxy-pane') ?? undefined));
-    const reveal = el('button', 'marxy-btn', 'Show in folder');
-    reveal.type = 'button';
-    reveal.addEventListener('click', () => void handOver(shell, path, 'reveal', host?.closest<HTMLElement>('section.marxy-pane') ?? undefined));
     const anyway = el('button', 'marxy-btn', 'Try to play it anyway');
     anyway.type = 'button';
     anyway.addEventListener('click', () => {
@@ -434,7 +430,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
       draw();
       viewerChanged();
     });
-    acts.append(open, reveal, anyway);
+    acts.append(anyway);
     box.append(acts);
     col.append(box);
     const prores = facts && /ProRes/.test(videoOf(facts)?.codecName ?? '');

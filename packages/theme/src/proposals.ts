@@ -1,4 +1,4 @@
-// The proposals: ways of working the app offers to try, each switched in Settings › Proposals and kept in
+// The proposals: ways of working the app offers to try, each switched in Settings › Proposals (a kit's, in Kits) and kept in
 // config.toml as one inline table, `proposals = { glance = true, minimap = false }`. A proposal the file does not name has
 // its default; Glance tabs start off, since it changes what a click does, and so does Notes, a kit still being tried.
 

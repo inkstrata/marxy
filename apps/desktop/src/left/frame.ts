@@ -434,6 +434,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         button.type = 'button';
         button.title = b.title;
         button.setAttribute('aria-label', b.title);
+        if (b.pressed !== undefined) button.setAttribute('aria-pressed', String(b.pressed));
         button.addEventListener('click', (e) => b.run(e));
         headEl.append(button);
       }

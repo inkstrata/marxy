@@ -1,0 +1,471 @@
+WebKit Bugzilla
+
+New
+
+Browse
+
+Search+
+
+Log In
+
+&times;
+
+Sign in with GitHub
+
+or
+
+Remember my login
+
+Create Account
+
+·
+
+Forgot Password
+
+Forgotten password account recovery
+
+RESOLVED
+FIXED259770
+
+Implement the interactive-widget property in the viewport meta tag
+https://bugs.webkit.org/show_bug.cgi?id=259770
+
+Summary
+
+Implement the interactive-widget property in the viewport meta tag
+
+BenjaminAster
+
+Reported
+2023-08-03 02:53:41 PDT
+
+"interactive-widget" is a new property in the viewport <meta> tag that allows control over how and if the viewport is resized when the virtual keyboard on mobile is shown. In 2022, Chromium for Android changed its behavior regarding this to match the behavior of Safari on iOS [1], while also implementing the "interactive-widget" property so that developers can opt out of this new behavior.
+
+Specification: https://drafts.csswg.org/css-viewport-1/#interactive-widget-section
+
+On WebKit-based mobile browsers (i.e. all browsers on iOS), there remains no option to make the viewport resize to the actual visible region when a virtual keyboard is shown; The keyboard simply overlays the webpage with no option for opt-out. In most situations (especially when building web-based chat applications, rich text editors, etc.), it is desirable that the viewport changes to the actual size instead of the keyboard just overlaying the content and scrolling the page.
+
+[1]: https://developer.chrome.com/blog/viewport-resize-behavior/
+
+Related WebKit bugs:
+- https://bugs.webkit.org/show_bug.cgi?id=176205
+- https://bugs.webkit.org/show_bug.cgi?id=230225
+
+Attachments
+
+Add attachment
+proposed patch, testcase, etc.
+
+Radar WebKit Bug Importer
+
+Comment 1
+2023-08-10 02:54:12 PDT
+
+<rdar://problem/113678243>
+
+ik
+
+Comment 2
+2025-03-30 01:05:05 PDT
+
+Friendly ping, what's the WK-team's position on this? Thanks!
+
+fmg
+
+Comment 3
+2026-01-24 09:17:16 PST
+
+Another friendly ping. Having proper support for interactive-widget=resizes-content would be important for apps that want to position fixed content at the bottom of the viewport while the keyboard is open - e.g. for a search overlay and such.
+
+Zakaria Radjah
+
+Comment 4
+2026-02-27 19:48:16 PST
+
+At this point I will just ask my clients to use an android phone thank you
+
+kzrooey
+
+Comment 5
+2026-04-28 03:09:50 PDT
+
+Seriously guys? SERIOUSLY? Can you guys please implement this? My app is looking terrible because the keyboard is just overlaying every input. It was really easy for me on android -- resize-visual . On iOS? forget it.
+
+Apolo
+
+Comment 6
+2026-06-07 14:05:37 PDT
+
+Is this feature being worked on? There’s a feature flag in Webkit but i don’t know if it’s outdated or recently added
+
+Woody Lee
+
+Comment 7
+2026-11-03 18:03:05 PST
+
+See also:
+[interactive-widget] Enable feature flag
+https://bugs.webkit.org/show_bug.cgi?id=321543
+
+algoca99
+
+Comment 8
+2026-11-05 11:05:07 PST
+
+After the recent fix, interactive-widget has been implemented BUT:
+
+overlays-content works
+
+resizes-visual works
+
+resizes-content doesn't work as expected
+
+Jessica Cheung
+
+Comment 9
+2026-11-05 14:46:58 PST
+
+(In reply to algoca99 from comment #8)
+
+After the recent fix, interactive-widget has been implemented BUT:
+
+overlays-content works
+
+resizes-visual works
+
+resizes-content doesn't work as expected
+
+Hi, can you provide some context, either an example site that you reproduced on or a repro case!
+
+pcturlpcturl
+
+Comment 10
+2026-11-06 07:22:43 PST
+
+(In reply to Jessica Cheung from comment #9)
+
+Hi, can you provide some context, either an example site that you reproduced on or a repro case!
+
+Hi! Here is a minimal, self-contained repro case (attached / pasted below). We originally hit this while building a full-screen map web app (https://qalada.site) with fixed top search and bottom panels.
+
+Steps to reproduce:
+
+Open the attached HTML on iOS 27.2 Safari.
+
+Tap the top search input to bring up the software keyboard.
+
+Observe the "Bottom Action" button and the telemetry box, then try dragging/scrolling the page vertically.
+
+Expected result (per CSS Viewport spec for interactive-widget=resizes-content, matches Chrome 157 on Android):
+
+Both the Layout Viewport (window.innerHeight / 100dvh) and the Visual Viewport shrink to match the visible area above the keyboard.
+
+The position: fixed; bottom: 0 container (main) stays visible right above the keyboard.
+
+The page cannot be scrolled/dragged because html, body have position: fixed; inset: 0; overflow: hidden (visualViewport.offsetTop stays 0).
+
+Actual result on iOS 27.2:
+
+interactive-widget=resizes-content does not resize the Layout Viewport properly (innerHeight / 100dvh remain larger than visualViewport.height).
+
+The bottom button stays occluded behind the keyboard instead of moving up with the bottom edge of the layout viewport.
+
+Dragging/scrolling the page shifts the visual viewport (visualViewport.offsetTop > 0), causing fixed UI elements to drift out of place.
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<title>WebKit Bug 259770 Test</title>
+<style>
+* {
+box-sizing: border-box;
+margin: 0;
+}
+
+html,
+body {
+position: fixed;
+inset: 0;
+overflow: hidden;
+font-family: system-ui;
+color-scheme: light dark;
+background: Canvas;
+color: CanvasText;
+}
+
+header {
+position: fixed;
+top: 8px;
+left: 8px;
+right: 8px;
+height: 48px;
+z-index: 2;
+}
+
+input {
+width: 100%;
+height: 100%;
+padding: 0 16px;
+font-size: 16px;
+border: 1px solid ButtonBorder;
+border-radius: 8px;
+background: Field;
+color: FieldText;
+outline: none;
+}
+
+#hint {
+position: fixed;
+inset: 0;
+display: grid;
+place-items: center;
+padding: 24px;
+text-align: center;
+font-weight: 600;
+opacity: 0.6;
+pointer-events: none;
+}
+
+main {
+position: fixed;
+left: 8px;
+right: 8px;
+bottom: 0;
+max-height: calc(100dvh - 64px);
+overflow-y: auto;
+padding-bottom: 8px;
+z-index: 1;
+}
+
+button {
+width: 100%;
+height: 48px;
+background: #007bff;
+color: #fff;
+border: 0;
+border-radius: 8px;
+font-weight: 600;
+}
+
+#metrics {
+position: fixed;
+top: 64px;
+left: 8px;
+font-family: monospace;
+font-size: 12px;
+background: rgba(255, 0, 0, 0.15);
+padding: 8px;
+border-radius: 4px;
+pointer-events: none;
+z-index: 3;
+white-space: pre;
+}
+</style>
+</head>
+
+<body>
+<header><input type="search" placeholder="1. Tap here to open keyboard"></header>
+<div id="metrics"></div>
+<div id="hint">2. Try scrolling/dragging the page after the keyboard appears (it shouldn't scroll)</div>
+<main><button type="button">Bottom Action (Must stay above KB)</button></main>
+<script>
+const m = document.getElementById('metrics');
+const u = () => m.textContent = `innerHeight (LCV): ${window.innerHeight}px\ndvh (100dvh): ${document.body.clientHeight}px\nvisualViewport.h: ${Math.round(visualViewport.height)}px\nvisualViewport.y: ${Math.round(visualViewport.offsetTop)}px\nwindow.scrollY: ${Math.round(window.scrollY)}px`;
+visualViewport.addEventListener('resize', u);
+visualViewport.addEventListener('scroll', u);
+window.addEventListener('resize', u);
+window.addEventListener('scroll', u);
+u();
+</script>
+</body>
+
+</html>
+
+Tim Nguyen (:ntim)
+
+Comment 11
+2026-11-06 10:15:03 PST
+
+Have you tested on iOS 27.3 beta? This is where interactive-widget is implemented, not 27.2
+
+pcturlpcturl
+
+Comment 12
+2026-11-06 11:37:49 PST
+
+(In reply to Tim Nguyen (:ntim) from comment #11)
+
+Have you tested on iOS 27.3 beta? This is where interactive-widget is implemented, not 27.2
+
+Thanks for clarifying! I only have a primary device on 27.2 right now and can't install the 27.3 beta on it.
+
+Could you please quickly test the attached HTML repro on iOS 27.3 beta (and if possible, share a quick screen recording or the telemetry values when the keyboard is open and while dragging the page)?
+
+Specifically, I'd love to confirm whether in 27.3 beta with interactive-widget=resizes-content:
+
+innerHeight and 100dvh shrink to match visualViewport.height so the position: fixed; bottom: 0 button sits right above the keyboard.
+
+Dragging the page does not pan the visual viewport (visualViewport.offsetTop stays 0).
+
+algoca99
+
+Comment 13
+2026-11-06 12:07:12 PST
+
+(In reply to Jessica Cheung from comment #9)
+
+(In reply to algoca99 from comment #8)
+
+After the recent fix, interactive-widget has been implemented BUT:
+
+overlays-content works
+
+resizes-visual works
+
+resizes-content doesn't work as expected
+
+Hi, can you provide some context, either an example site that you reproduced
+
+on or a repro case!
+
+Here is a video: https://www.youtube.com/shorts/8hSL8MABSP4
+
+overlays-content and resizes-visual work as intented. Previous to ios 27.3 beta it didn't work at all, as the interactive-widget was ignored.
+
+As you can see, when I use resizes-content, the page does a little bump and the input keeps hidden behind the keyboard.
+
+Vadim Makeev
+
+Comment 14
+2026-11-24 03:05:17 PST
+
+Does the 27.3 change apply to Safari on macOS, or only iOS/iPadOS? MDN's browser-compat-data lists desktop Safari as 27.3 for interactive-widget, but this bug only discusses iOS.
+
+Also, there’s a “Meta Viewport Interactive Widget” setting in Safari 27.2 (disabled) and Safari TP 257 (enabled) but I’m not sure what interactive widget would affect the viewport on a desktop browser.
+
+Note
+You need to
+log in
+before you can comment on or make changes to this bug.
+
+Status
+
+RESOLVED
+
+Resolution
+
+FIXED
+
+Priority
+
+P2
+
+Severity
+
+Normal
+
+Classification
+
+Unclassified
+
+Version
+
+WebKit Nightly Build
+
+Hardware
+
+Unspecified
+
+OS
+
+Unspecified
+
+Product
+
+WebKit
+
+Component
+
+Layout and Rendering
+
+Assignee
+
+Nobody
+
+Reported
+
+2023-08-03 02:53 PDT
+
+Modified
+
+2026-11-24 03:05 PST
+History
+
+CC List
+
+24
+users
+
+Show
+
+algoca99
+apolostudioapps
+bfulgham
+bramus
+carlos.rgn
+daginge
+dzmltzack
+fmg
+hi
+ik
+jcheung23
+kerim1505k
+kzrooey
+mshibanami
+ntim
+pcturlpcturl
+sethleenhouts
+simon.fraser
+sviatsv
+thorton
+webkit-bug-importer
+wenson_hsieh
+woodlxf00
+zalan
+
+URL
+
+Keywords
+
+InRadar
+
+Depends on
+
+Blocks
+
+See Also
+
+Alias
+
+None
+
+Top of Page
+
+Format For Printing
+
+XML
+
+Clone This Bug
+
+New
+
+Browse
+
+Search+
+
+Reports
+
+Requests

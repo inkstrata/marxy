@@ -1,0 +1,296 @@
+Apple Developer
+
+Apple Developer
+
+Forums
+
+Local Nav Open Menu
+
+Local Nav Close Menu
+
+Forums
+
+Activities
+
+Search
+
+Post
+
+Suitable API to watch for directory/file change events on iOS
+
+App & System Services
+
+Core OS
+
+iOS
+
+Files and Storage
+
+You’re now watching this thread. If you’ve opted in to email or web notifications, you’ll be notified when there’s activity. Click again to stop watching or visit your profile to manage watched threads and notifications.
+
+You’ve stopped watching this thread and will no longer receive emails or web notifications when there’s activity. Click again to start watching.
+
+YuriiKx
+
+OP
+
+Created
+Sep ’21
+
+Replies
+2
+
+Boosts
+0
+
+Views
+560
+
+Participants
+2
+
+Good day. I'm working on a backup-app, that needs to watch a large directory tree on iOS.
+
+On macOS we have FSEvents API, which, I understand, is suitable for the task, but not available on iOS.
+
+So I opted to try GCD DispatchSource - works, but needs to open descriptors for every watched dir in the tree to receive events. I've hit the open-file limit (256).
+
+There's still at least a third option of trying endpoint-security api, but that seems to be a massive overkill.
+
+?> Is there a way to increase the open-file limit for the app? If no - maybe I'm missing some other api to use for the task? I do not need to distribute the app in store.
+
+Replies
+2
+
+Boosts 0
+
+Views
+560
+
+Participants
+2
+
+DTS Engineer
+
+OP
+
+Apple
+
+Sep ’21
+
+I'm working on a backup-app, that needs to watch a large directory
+tree on iOS.
+
+Is this directory hierarchy within your app’s container? Or have you got access to it otherwise, for example, using one of the document access APIs?
+
+There's still at least a third option of trying endpoint-security api
+
+ES is also a macOS-only thing.
+
+Share and Enjoy
+
+—
+
+Quinn “The Eskimo!” @ Developer Technical Support @ Apple
+
+let myEmail = "eskimo" + "1" + "@" + "apple.com"
+
+0
+comments
+
+Load more
+
+Add comment
+
+YuriiKx
+
+OP
+
+Oct ’21
+
+Is this directory hierarchy within your app’s container? Or have you
+got access to it otherwise, for example, using one of the document
+access APIs?
+
+No - the tree is question is users Documents / Mobile Documents (.../mobile/Library/Mobile%20Documents/comappleCloudDocs/Documents), the access is gained via security scoped urls (I guess it is document api). I wonder if I can just add the relevant entitlements to the app / skip the sandboxing altogether - it will be distributed in-house only.
+
+The main problem however is still the open-file limit (if no other API can be used for the task)
+
+0
+comments
+
+Load more
+
+Add comment
+
+Developer Footer
+
+This site contains user submitted content, comments and opinions and is for informational purposes only. Apple disclaims any and all liability for the acts, omissions and conduct of any third parties in connection with or related to your use of the site. All postings and use of the content on this site are subject to the Apple Developer Forums Agreement and Apple provided code is subject to the Apple Sample Code License.
+
+Platforms
+
+Open Menu
+Close Menu
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+watchOS
+
+visionOS
+
+Tools
+
+Open Menu
+Close Menu
+
+Swift
+
+SwiftUI
+
+SF Symbols
+
+Swift Playground
+
+TestFlight
+
+Xcode
+
+Xcode Cloud
+
+Topics & Technologies
+
+Open Menu
+Close Menu
+
+Accessibility
+
+Accessories
+
+App Extensions
+
+App Store
+
+Audio & Video
+
+Augmented Reality
+
+Design
+
+Distribution
+
+Education
+
+Fonts
+
+Games
+
+Health & Fitness
+
+In-App Purchase
+
+Localization
+
+Maps & Location
+
+Machine Learning
+
+Open Source
+
+Security
+
+Safari & Web
+
+Resources
+
+Open Menu
+Close Menu
+
+Documentation
+
+Tutorials
+
+Downloads
+
+Forums
+
+Videos
+
+Support
+
+Open Menu
+Close Menu
+
+Support Articles
+
+Contact Us
+
+Bug Reporting
+
+System Status
+
+Account
+
+Open Menu
+Close Menu
+
+Apple Developer
+
+App Store Connect
+
+Certificates, IDs, & Profiles
+
+Feedback Assistant
+
+Programs
+
+Open Menu
+Close Menu
+
+Apple Developer Program
+
+Apple Developer Enterprise Program
+
+App Store Small Business Program
+
+MFi Program
+
+News Partner Program
+
+Video Partner Program
+
+Security Bounty Program
+
+Security Research Device Program
+
+Events
+
+Open Menu
+Close Menu
+
+Meet with Apple
+
+Apple Developer Centers
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Academies
+
+WWDC
+
+View the latest developer news.
+
+Copyright © Apple Inc. All rights reserved.
+
+Terms of Use
+
+Privacy Policy
+
+License Agreements

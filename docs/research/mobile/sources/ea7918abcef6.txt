@@ -1,0 +1,2201 @@
+View in English
+
+Apple Developer
+
+Get Started
+
+Explore Get Started
+
+Overview
+
+Learn
+
+Apple Developer Program
+
+Stay Updated
+
+Latest News
+
+Hello Developer
+
+Platforms
+
+Explore Platforms
+
+Apple Platforms
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Featured
+
+Design
+
+Distribution
+
+Games
+
+Accessories
+
+Web
+
+Home
+
+CarPlay
+
+Technologies
+
+Explore Technologies
+
+Overview
+
+Xcode
+
+Swift
+
+SwiftUI
+
+Featured
+
+Accessibility
+
+AI & Machine Learning
+
+App Intents
+
+Apple Intelligence
+
+Games
+
+Security
+
+Xcode Cloud
+
+Community
+
+Explore Community
+
+Overview
+
+Meet with Apple events
+
+Community events
+
+Developer Forums
+
+Open Source
+
+Featured
+
+WWDC
+
+Swift Student Challenge
+
+Developer Stories
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Centers
+
+Documentation
+
+Explore Documentation
+
+Documentation Library
+
+Technology Overviews
+
+Sample Code
+
+Human Interface Guidelines
+
+Videos
+
+Release Notes
+
+Featured Updates
+
+iOS
+
+iPadOS
+
+macOS
+
+watchOS
+
+visionOS
+
+tvOS
+
+Xcode
+
+Downloads
+
+Explore Downloads
+
+All Downloads
+
+Operating Systems
+
+Applications
+
+Design Resources
+
+Featured
+
+Xcode
+
+TestFlight
+
+Fonts
+
+SF Symbols
+
+Icon Composer
+
+Support
+
+Explore Support
+
+Overview
+
+Help Guides
+
+Developer Forums
+
+Feedback Assistant
+
+Contact Us
+
+Featured
+
+Account Help
+
+App Review Guidelines
+
+App Review Help
+
+App Store Connect Help
+
+Upcoming Requirements
+
+Agreements and Guidelines
+
+System Status
+
+Quick Links
+
+Events
+
+News
+
+Forums
+
+Sample Code
+
+Videos
+
+Search
+
+Search Reset
+
+Release notes
+
+Release notes
+
+App Store Connect sections
+
+Get started
+
+App Store Connect workflow
+
+Get started
+
+App Store Connect for iPhone and iPad
+
+Get started
+
+App Store Connect API
+
+Get started
+
+Overview of accounts and roles
+
+Manage your team
+
+Add and edit users
+
+Manage your team
+
+Edit access to apps
+
+Manage your team
+
+View and edit your profile
+
+Manage your team
+
+Manage webhooks
+
+Manage your team
+
+Set up OS data transfer
+
+Manage your team
+
+Add a new app
+
+Create an app record
+
+Set your developer name
+
+Create an app record
+
+View and edit app information
+
+Create an app record
+
+Add watchOS app information
+
+Create an app record
+
+Add iMessage app information
+
+Create an app record
+
+Add platforms
+
+Create an app record
+
+Create and submit app bundles
+
+Create an app record
+
+Edit app bundle information
+
+Create an app record
+
+Remove an app
+
+Create an app record
+
+Edit access to an app
+
+Create an app record
+
+Upload builds
+
+Manage builds
+
+View builds and metadata
+
+Manage builds
+
+Choose a build to submit
+
+Manage builds
+
+Overview of Apple-hosted asset packs
+
+Manage asset packs
+
+Upload Apple-hosted asset packs
+
+Manage asset packs
+
+Set an app age rating
+
+Manage app information
+
+Manage app tags
+
+Manage app information
+
+Set the app motion information for Apple Vision Pro
+
+Manage app information
+
+Provide a custom license agreement
+
+Manage app information
+
+Localize app information
+
+Manage app information
+
+Manage app privacy
+
+Manage app information
+
+Set a tax category
+
+Manage app information
+
+Declare Regulated Medical Device Status
+
+Manage app information
+
+Overview of export compliance
+
+Manage app information
+
+Determine and upload app encryption documentation
+
+Manage app information
+
+Add an app icon
+
+Manage app information
+
+Manage your App Store assets
+
+Manage app information
+
+Complete the Digital Goods and Services questionnaire
+
+Manage app information
+
+Overview of Accessibility Nutrition Labels
+
+Manage app accessibility
+
+VoiceOver evaluation criteria
+
+Manage app accessibility
+
+Voice Control evaluation criteria
+
+Manage app accessibility
+
+Larger Text evaluation criteria
+
+Manage app accessibility
+
+Dark Interface evaluation criteria
+
+Manage app accessibility
+
+Differentiate Without Color Alone evaluation criteria
+
+Manage app accessibility
+
+Sufficient Contrast evaluation criteria
+
+Manage app accessibility
+
+Reduced Motion evaluation criteria
+
+Manage app accessibility
+
+Captions evaluation criteria
+
+Manage app accessibility
+
+Audio Descriptions evaluation criteria
+
+Manage app accessibility
+
+Manage Accessibility Nutrition Labels
+
+Manage app accessibility
+
+TestFlight Overview
+
+Test a beta version
+
+Provide test information
+
+Test a beta version
+
+Add internal testers
+
+Test a beta version
+
+Invite external testers
+
+Test a beta version
+
+View and manage tester information
+
+Test a beta version
+
+View tester feedback
+
+Test a beta version
+
+Add testers to builds
+
+Test a beta version
+
+View build status and metrics
+
+Test a beta version
+
+Stop testing a build
+
+Test a beta version
+
+Provide export compliance information for beta builds
+
+Test a beta version
+
+Test Apple-hosted asset packs
+
+Test a beta version
+
+Remove testers from a group
+
+Test a beta version
+
+Delete testers from TestFlight
+
+Test a beta version
+
+Test an App Clip experience
+
+Test a beta version
+
+Test iPhone and iPad apps on Macs with Apple silicon
+
+Test a beta version
+
+Test iPhone and iPad apps on Apple Vision Pro
+
+Test a beta version
+
+Testing subscriptions and In-App Purchases in TestFlight
+
+Test a beta version
+
+Overview of submitting for review
+
+Manage submissions to App Review
+
+Submit an app
+
+Manage submissions to App Review
+
+Submit an In-App Purchase
+
+Manage submissions to App Review
+
+Submit assets from Asset Library
+
+Manage submissions to App Review
+
+Submit Apple-hosted asset packs
+
+Manage submissions to App Review
+
+Submit a custom product page
+
+Manage submissions to App Review
+
+Submit an In-App Event
+
+Manage submissions to App Review
+
+Submit Game Center components
+
+Manage submissions to App Review
+
+Remove a submission from review
+
+Manage submissions to App Review
+
+Reply to App Review messages
+
+Manage submissions to App Review
+
+Manage a submission with unresolved issues
+
+Manage submissions to App Review
+
+Overview of publishing your app on the App Store
+
+Manage your app's availability
+
+Manage availability for your app on the App Store
+
+Manage your app's availability
+
+Set distribution methods
+
+Manage your app's availability
+
+Publish for pre-order
+
+Manage your app's availability
+
+Select an App Store version release option
+
+Manage your app's availability
+
+Manage availability of iPhone and iPad apps on Macs with Apple silicon
+
+Manage your app's availability
+
+Manage availability of iPhone and iPad apps on Apple Vision Pro
+
+Manage your app's availability
+
+Make a version unavailable for download
+
+Manage your app's availability
+
+View app status history
+
+Manage your app's availability
+
+Set a price
+
+Manage app pricing
+
+Schedule price changes for apps
+
+Manage app pricing
+
+Overview of maintaining an app
+
+Update your app
+
+Create a new version
+
+Update your app
+
+Release a version update in phases
+
+Update your app
+
+Nominate your app for featuring
+
+Manage featuring nominations
+
+Ratings and reviews overview
+
+Monitor ratings and reviews
+
+View ratings and reviews
+
+Monitor ratings and reviews
+
+Respond to reviews
+
+Monitor ratings and reviews
+
+Reset an app overview rating
+
+Monitor ratings and reviews
+
+Overview of reporting tools
+
+Measure app performance
+
+Differences in reporting tools
+
+Measure app performance
+
+View units, proceeds, sales, and pre-orders
+
+Measure app performance
+
+View subscription data
+
+Measure app performance
+
+Download and view reports
+
+Measure app performance
+
+Overview of app transfer
+
+Transfer an app
+
+App transfer criteria
+
+Transfer an app
+
+Initiate an app transfer
+
+Transfer an app
+
+Accept an app transfer
+
+Transfer an app
+
+Sign and update agreements
+
+Manage agreements
+
+View agreements status
+
+Manage agreements
+
+Enter banking information
+
+Manage banking information
+
+Provide tax information
+
+Manage tax information
+
+Provide tax information for business-to-business status
+
+Manage tax information
+
+Provide tax information for commissions and fees related to external purchases and alternative distribution
+
+Manage tax information
+
+Provide tax information for Core Technology Fee
+
+Manage tax information
+
+Manage invoices and other tax documents
+
+Manage tax information
+
+Manage European Union Digital Services Act trader requirements
+
+Manage compliance information
+
+View China mainland compliance information
+
+Manage compliance information
+
+Manage Korea compliance information
+
+Manage compliance information
+
+Manage information for DAC7
+
+Manage compliance information
+
+Manage information for ITA
+
+Manage compliance information
+
+Manage information for MRDP
+
+Manage compliance information
+
+Manage information for SERR
+
+Manage compliance information
+
+Manage information for State Council Decree No. 810
+
+Manage compliance information
+
+Overview of receiving payments
+
+Getting paid
+
+View payments and proceeds
+
+Getting paid
+
+Download financial reports
+
+Getting paid
+
+Overview of making payments to Apple
+
+Making payments to Apple
+
+Update your account for invoicing requirements
+
+Making payments to Apple
+
+Understanding taxes
+
+Making payments to Apple
+
+Invoice fields
+
+Making payments to Apple
+
+Reporting tokens and transactions to Apple
+
+Making payments to Apple
+
+Core Technology Fee report fields
+
+Understanding the Core Technology Fee
+
+Request and manage promo codes
+
+Offer promo codes
+
+Overview of App Clips
+
+Offer App Clip experiences
+
+Offer a default App Clip experience
+
+Offer App Clip experiences
+
+Offer an advanced App Clip experience
+
+Offer App Clip experiences
+
+Generate App Clip codes
+
+Offer App Clip experiences
+
+Manage an App Clip experience
+
+Offer App Clip experiences
+
+View domain URL status
+
+Offer App Clip experiences
+
+Configure multiple product page versions
+
+Create custom product pages
+
+Overview of product page optimization
+
+Create product page optimization tests
+
+Create a test
+
+Create product page optimization tests
+
+Configure test treatments
+
+Create product page optimization tests
+
+Run a test
+
+Create product page optimization tests
+
+Apply a test treatment to your product page
+
+Create product page optimization tests
+
+Overview of In-App Events
+
+Offer In-App Events
+
+Offer In-App Events
+
+Offer In-App Events
+
+Manage events
+
+Offer In-App Events
+
+Overview for configuring In-App Purchases
+
+Configure In-App Purchase settings
+
+Generate keys for In-App Purchases
+
+Configure In-App Purchase settings
+
+Generate a shared secret to verify receipts
+
+Configure In-App Purchase settings
+
+Enter server URLs for App Store Server Notifications
+
+Configure In-App Purchase settings
+
+Set a tax category for In-App Purchases
+
+Configure In-App Purchase settings
+
+Turn on Family Sharing for In-App Purchases
+
+Configure In-App Purchase settings
+
+Promote In-App Purchases
+
+Configure In-App Purchase settings
+
+Create consumable or non-consumable In-App Purchases
+
+Manage In-App Purchases
+
+View and edit In-App Purchase information
+
+Manage In-App Purchases
+
+Set a price for an In-App Purchase
+
+Manage In-App Purchases
+
+Schedule price changes for In-App Purchases
+
+Manage In-App Purchases
+
+Set availability for In-App Purchases
+
+Manage In-App Purchases
+
+Create offer codes for In-App Purchases
+
+Manage In-App Purchases
+
+Offer auto-renewable subscriptions
+
+Manage subscriptions
+
+Set availability for an auto-renewable subscription
+
+Manage subscriptions
+
+Manage pricing for auto-renewable subscriptions
+
+Manage subscriptions
+
+Manage purchase options for an auto-renewable subscription
+
+Manage subscriptions
+
+Set up introductory offers for auto-renewable subscriptions
+
+Manage subscriptions
+
+Set up promotional offers for auto-renewable subscriptions
+
+Manage subscriptions
+
+Set up subscription offer codes
+
+Manage subscriptions
+
+Set up win-back offers
+
+Manage subscriptions
+
+Manage Streamlined Purchasing
+
+Manage subscriptions
+
+Enable billing grace period for auto-renewable subscriptions
+
+Manage subscriptions
+
+Create non-renewing subscriptions
+
+Manage subscriptions
+
+Configure retention messages
+
+Manage subscriptions
+
+Overview of testing in sandbox
+
+Test In-App Purchases
+
+Create Sandbox Apple Account
+
+Test In-App Purchases
+
+Manage Sandbox Apple Account settings
+
+Test In-App Purchases
+
+Overview of Game Center
+
+Configure Game Center
+
+Manage leaderboards
+
+Configure Game Center
+
+Manage leaderboard sets
+
+Configure Game Center
+
+Manage achievements
+
+Configure Game Center
+
+Manage challenges
+
+Configure Game Center
+
+Manage activities
+
+Configure Game Center
+
+Overview of Game Center groups
+
+Configure Game Center
+
+Manage groups
+
+Configure Game Center
+
+Overview of testing Game Center
+
+Configure Game Center
+
+Remove leaderboard test data
+
+Configure Game Center
+
+Manage an app version for Game Center
+
+Configure Game Center
+
+Add multiplayer compatibility
+
+Configure Game Center
+
+Manage scores and players
+
+Configure Game Center
+
+Manage distribution on an alternative app marketplace
+
+Managing alternative distribution
+
+Get an alternative distribution package ID
+
+Managing alternative distribution
+
+Submit for Notarization
+
+Managing alternative distribution
+
+Create a marketplace app
+
+Managing alternative distribution
+
+Role permissions
+
+Reference > Account management
+
+User notifications
+
+Reference > Account management
+
+Compliance review
+
+Reference > Account management
+
+Tax ID formats
+
+Reference > Account management
+
+App and submission statuses
+
+Reference > App information
+
+App and compliance information
+
+Reference > App information
+
+Platform version information
+
+Reference > App information
+
+App Store asset statuses
+
+Reference > App information
+
+App preview specifications
+
+Reference > App information
+
+Screenshot specifications
+
+Reference > App information
+
+Creative assets specifications
+
+Reference > App information
+
+Required, localizable, and editable properties
+
+Reference > App information
+
+App Store localizations
+
+Reference > App information
+
+App privacy
+
+Reference > App information
+
+Age ratings values and definitions
+
+Reference > App information
+
+Provide app motion information
+
+Reference > App information
+
+Export compliance documentation for encryption
+
+Reference > App information
+
+App bundle information
+
+Reference > App information
+
+App pricing and availability
+
+Reference > Pricing and availability
+
+App Store pricing and availability start times by country or region
+
+Reference > Pricing and availability
+
+In-App Purchase and subscriptions pricing and availability
+
+Reference > Pricing and availability
+
+Build upload statuses
+
+Reference > App uploads
+
+App build statuses
+
+Reference > App uploads
+
+Maximum build file sizes
+
+Reference > App uploads
+
+On-Demand Resources size limits
+
+Reference > App uploads
+
+App Sandbox information
+
+Reference > App uploads
+
+Apple-hosted asset pack statuses
+
+Reference > App uploads
+
+Apple-hosted asset pack size limits
+
+Reference > App uploads
+
+TestFlight tester information
+
+Reference > TestFlight
+
+Beta tester feedback
+
+Reference > TestFlight
+
+In-App Purchase types
+
+Reference > In-App Purchases and subscriptions
+
+In-App Purchase information
+
+Reference > In-App Purchases and subscriptions
+
+In-App Purchase statuses
+
+Reference > In-App Purchases and subscriptions
+
+In-App Purchase localization statuses
+
+Reference > In-App Purchases and subscriptions
+
+Auto-renewable subscription information
+
+Reference > In-App Purchases and subscriptions
+
+Auto-renewable subscription price increase thresholds
+
+Reference > In-App Purchases and subscriptions
+
+Consent for subscription offer conversions
+
+Reference > In-App Purchases and subscriptions
+
+Retention message statuses
+
+Reference > In-App Purchases and subscriptions
+
+Leaderboards
+
+Reference > Game Center
+
+Achievements
+
+Reference > Game Center
+
+Challenges
+
+Reference > Game Center
+
+Game activities
+
+Reference > Game Center
+
+Group properties
+
+Reference > Game Center
+
+Game Center properties
+
+Reference > Game Center
+
+Nominations template
+
+Reference > Nominations
+
+In-App Event statuses
+
+Reference > In-App Events
+
+In-App Event badges
+
+Reference > In-App Events
+
+In-App Event media specifications
+
+Reference > In-App Events
+
+Payment information
+
+Reference > Reporting
+
+Financial report fields
+
+Reference > Reporting
+
+Transaction tax report fields
+
+Reference > Reporting
+
+Apple legal entities
+
+Reference > Reporting
+
+Currency codes
+
+Reference > Reporting
+
+Financial report regions and currencies
+
+Reference > Reporting
+
+Minimum payment threshold
+
+Reference > Reporting
+
+Summary Sales Report
+
+Reference > Reporting
+
+Pre-Order Report
+
+Reference > Reporting
+
+Subscription Report
+
+Reference > Reporting
+
+Subscription Event Report
+
+Reference > Reporting
+
+Subscriber Report
+
+Reference > Reporting
+
+Subscription Offer Redemption Report
+
+Reference > Reporting
+
+Win-back eligibility report
+
+Reference > Reporting
+
+Report file names
+
+Reference > Reporting
+
+Subscription events
+
+Reference > Reporting
+
+Promotional codes
+
+Reference > Reporting
+
+Product type identifiers
+
+Reference > Reporting
+
+Cancellation reasons
+
+Reference > Reporting
+
+Sales and Trends metrics and dimensions
+
+Reference > Reporting
+
+Sales and Trends reports availability
+
+Reference > Reporting
+
+Banking information
+
+Reference > Reporting
+
+No results
+
+If you have any questions about membership, your account, or App Store Connect, please review developer support.
+
+App Store Connect Help
+
+App Store Connect
+/
+
+Reference
+/
+
+App uploads
+/
+
+Maximum build file sizes
+
+Filter ⌘K
+
+Release notes
+
+Get started
+
+App Store Connect sections
+
+App Store Connect workflow
+
+App Store Connect for iPhone and iPad
+
+App Store Connect API
+
+Manage your team
+
+Overview of accounts and roles
+
+Add and edit users
+
+Edit access to apps
+
+View and edit your profile
+
+Manage webhooks
+
+Set up OS data transfer
+
+Create an app record
+
+Add a new app
+
+Set your developer name
+
+View and edit app information
+
+Add watchOS app information
+
+Add iMessage app information
+
+Add platforms
+
+Create and submit app bundles
+
+Edit app bundle information
+
+Remove an app
+
+Edit access to an app
+
+Manage builds
+
+Upload builds
+
+View builds and metadata
+
+Choose a build to submit
+
+Manage asset packs
+
+Overview of Apple-hosted asset packs
+
+Upload Apple-hosted asset packs
+
+Manage app information
+
+Set an app age rating
+
+Manage app tags
+
+Set the app motion information for Apple Vision Pro
+
+Provide a custom license agreement
+
+Localize app information
+
+Manage app privacy
+
+Set a tax category
+
+Declare Regulated Medical Device Status
+
+Overview of export compliance
+
+Determine and upload app encryption documentation
+
+Add an app icon
+
+Manage your App Store assets
+
+Complete the Digital Goods and Services questionnaire
+
+Manage app accessibility
+
+Overview of Accessibility Nutrition Labels
+
+VoiceOver evaluation criteria
+
+Voice Control evaluation criteria
+
+Larger Text evaluation criteria
+
+Dark Interface evaluation criteria
+
+Differentiate Without Color Alone evaluation criteria
+
+Sufficient Contrast evaluation criteria
+
+Reduced Motion evaluation criteria
+
+Captions evaluation criteria
+
+Audio Descriptions evaluation criteria
+
+Manage Accessibility Nutrition Labels
+
+Test a beta version
+
+TestFlight Overview
+
+Provide test information
+
+Add internal testers
+
+Invite external testers
+
+View and manage tester information
+
+View tester feedback
+
+Add testers to builds
+
+View build status and metrics
+
+Stop testing a build
+
+Provide export compliance information for beta builds
+
+Test Apple-hosted asset packs
+
+Remove testers from a group
+
+Delete testers from TestFlight
+
+Test an App Clip experience
+
+Test iPhone and iPad apps on Macs with Apple silicon
+
+Test iPhone and iPad apps on Apple Vision Pro
+
+Testing subscriptions and In-App Purchases in TestFlight
+
+Manage submissions to App Review
+
+Overview of submitting for review
+
+Submit an app
+
+Submit an In-App Purchase
+
+Submit assets from Asset Library
+
+Submit Apple-hosted asset packs
+
+Submit a custom product page
+
+Submit an In-App Event
+
+Submit Game Center components
+
+Remove a submission from review
+
+Reply to App Review messages
+
+Manage a submission with unresolved issues
+
+Manage your app's availability
+
+Overview of publishing your app on the App Store
+
+Manage availability for your app on the App Store
+
+Set distribution methods
+
+Publish for pre-order
+
+Select an App Store version release option
+
+Manage availability of iPhone and iPad apps on Macs with Apple silicon
+
+Manage availability of iPhone and iPad apps on Apple Vision Pro
+
+Make a version unavailable for download
+
+View app status history
+
+Manage app pricing
+
+Set a price
+
+Schedule price changes for apps
+
+Update your app
+
+Overview of maintaining an app
+
+Create a new version
+
+Release a version update in phases
+
+Manage featuring nominations
+
+Nominate your app for featuring
+
+Monitor ratings and reviews
+
+Ratings and reviews overview
+
+View ratings and reviews
+
+Respond to reviews
+
+Reset an app overview rating
+
+Measure app performance
+
+Overview of reporting tools
+
+Differences in reporting tools
+
+View units, proceeds, sales, and pre-orders
+
+View subscription data
+
+Download and view reports
+
+Transfer an app
+
+Overview of app transfer
+
+App transfer criteria
+
+Initiate an app transfer
+
+Accept an app transfer
+
+Manage agreements
+
+Sign and update agreements
+
+View agreements status
+
+Manage banking information
+
+Enter banking information
+
+Manage tax information
+
+Provide tax information
+
+Provide tax information for business-to-business status
+
+Provide tax information for commissions and fees related to external purchases and alternative distribution
+
+Provide tax information for Core Technology Fee
+
+Manage invoices and other tax documents
+
+Manage compliance information
+
+Manage European Union Digital Services Act trader requirements
+
+View China mainland compliance information
+
+Manage Korea compliance information
+
+Manage information for DAC7
+
+Manage information for ITA
+
+Manage information for MRDP
+
+Manage information for SERR
+
+Manage information for State Council Decree No. 810
+
+Getting paid
+
+Overview of receiving payments
+
+View payments and proceeds
+
+Download financial reports
+
+Making payments to Apple
+
+Overview of making payments to Apple
+
+Update your account for invoicing requirements
+
+Understanding taxes
+
+Invoice fields
+
+Reporting tokens and transactions to Apple
+
+Understanding the Core Technology Fee
+
+Core Technology Fee report fields
+
+Offer promo codes
+
+Request and manage promo codes
+
+Offer App Clip experiences
+
+Overview of App Clips
+
+Offer a default App Clip experience
+
+Offer an advanced App Clip experience
+
+Generate App Clip codes
+
+Manage an App Clip experience
+
+View domain URL status
+
+Create custom product pages
+
+Configure multiple product page versions
+
+Create product page optimization tests
+
+Overview of product page optimization
+
+Create a test
+
+Configure test treatments
+
+Run a test
+
+Apply a test treatment to your product page
+
+Offer In-App Events
+
+Overview of In-App Events
+
+Offer In-App Events
+
+Manage events
+
+Configure In-App Purchase settings
+
+Overview for configuring In-App Purchases
+
+Generate keys for In-App Purchases
+
+Generate a shared secret to verify receipts
+
+Enter server URLs for App Store Server Notifications
+
+Set a tax category for In-App Purchases
+
+Turn on Family Sharing for In-App Purchases
+
+Promote In-App Purchases
+
+Manage In-App Purchases
+
+Create consumable or non-consumable In-App Purchases
+
+View and edit In-App Purchase information
+
+Set a price for an In-App Purchase
+
+Schedule price changes for In-App Purchases
+
+Set availability for In-App Purchases
+
+Create offer codes for In-App Purchases
+
+Manage subscriptions
+
+Offer auto-renewable subscriptions
+
+Set availability for an auto-renewable subscription
+
+Manage pricing for auto-renewable subscriptions
+
+Manage purchase options for an auto-renewable subscription
+
+Set up introductory offers for auto-renewable subscriptions
+
+Set up promotional offers for auto-renewable subscriptions
+
+Set up subscription offer codes
+
+Set up win-back offers
+
+Manage Streamlined Purchasing
+
+Enable billing grace period for auto-renewable subscriptions
+
+Create non-renewing subscriptions
+
+Configure retention messages
+
+Test In-App Purchases
+
+Overview of testing in sandbox
+
+Create Sandbox Apple Account
+
+Manage Sandbox Apple Account settings
+
+Configure Game Center
+
+Overview of Game Center
+
+Manage leaderboards
+
+Manage leaderboard sets
+
+Manage achievements
+
+Manage challenges
+
+Manage activities
+
+Overview of Game Center groups
+
+Manage groups
+
+Overview of testing Game Center
+
+Remove leaderboard test data
+
+Manage an app version for Game Center
+
+Add multiplayer compatibility
+
+Manage scores and players
+
+Managing alternative distribution
+
+Manage distribution on an alternative app marketplace
+
+Get an alternative distribution package ID
+
+Submit for Notarization
+
+Create a marketplace app
+
+Reference
+
+Account management
+
+Role permissions
+
+User notifications
+
+Compliance review
+
+Tax ID formats
+
+App information
+
+App and submission statuses
+
+App and compliance information
+
+Platform version information
+
+App Store asset statuses
+
+App preview specifications
+
+Screenshot specifications
+
+Creative assets specifications
+
+Required, localizable, and editable properties
+
+App Store localizations
+
+App privacy
+
+Age ratings values and definitions
+
+Provide app motion information
+
+Export compliance documentation for encryption
+
+App bundle information
+
+Pricing and availability
+
+App pricing and availability
+
+App Store pricing and availability start times by country or region
+
+In-App Purchase and subscriptions pricing and availability
+
+App uploads
+
+Build upload statuses
+
+App build statuses
+
+Maximum build file sizes
+
+On-Demand Resources size limits
+
+App Sandbox information
+
+Apple-hosted asset pack statuses
+
+Apple-hosted asset pack size limits
+
+TestFlight
+
+TestFlight tester information
+
+Beta tester feedback
+
+In-App Purchases and subscriptions
+
+In-App Purchase types
+
+In-App Purchase information
+
+In-App Purchase statuses
+
+In-App Purchase localization statuses
+
+Auto-renewable subscription information
+
+Auto-renewable subscription price increase thresholds
+
+Consent for subscription offer conversions
+
+Retention message statuses
+
+Game Center
+
+Leaderboards
+
+Achievements
+
+Challenges
+
+Game activities
+
+Group properties
+
+Game Center properties
+
+Nominations
+
+Nominations template
+
+In-App Events
+
+In-App Event statuses
+
+In-App Event badges
+
+In-App Event media specifications
+
+Reporting
+
+Payment information
+
+Financial report fields
+
+Transaction tax report fields
+
+Apple legal entities
+
+Currency codes
+
+Financial report regions and currencies
+
+Minimum payment threshold
+
+Summary Sales Report
+
+Pre-Order Report
+
+Subscription Report
+
+Subscription Event Report
+
+Subscriber Report
+
+Subscription Offer Redemption Report
+
+Win-back eligibility report
+
+Report file names
+
+Subscription events
+
+Promotional codes
+
+Product type identifiers
+
+Cancellation reasons
+
+Sales and Trends metrics and dimensions
+
+Sales and Trends reports availability
+
+Banking information
+
+Filter ⌘K
+
+Reference
+
+Maximum build file sizes
+
+Verify that your app, along with each Mach-O executable file (for example, app_name.app/app_name), doesn’t exceed the maximum file size limits on the supported operating systems.
+
+For iOS, iPadOS, macOS, tvOS, and visionOS apps, you can use Background Assets to host larger assets that are managed separately from your build.
+
+The size shown on your App Store product page varies depending on the device that’s viewing the page. On macOS, the product page shows the the universal installation size. On all other platforms, it shows the installation size for the specific device model. If your app uses Apple-Hosted Background Assets, the product page shows an “Up to” size that also includes any non-localized essential asset packs and the localized essential asset packs for the single language with the largest total size.
+
+Learn how to view the file sizes of an uploaded build.
+
+Platform
+
+Minimum deployment target
+
+Maximum uncompressed app size
+
+Maximum executable file size
+
+iOS and iPadOS
+
+iOS 9.0 and later
+
+iOS 7.X through iOS 8.X
+
+Earlier than iOS 7.0
+
+4 GB
+
+500 MB 1
+
+60 MB 2
+
+80 MB 1
+
+macOS
+
+All macOS versions
+
+200 GB
+
+tvOS
+
+tvOS 9.0 and later
+
+4 GB
+
+500 MB 1
+
+visionOS
+
+visionOS 1.0 and later
+
+4 GB
+
+500 MB 1
+
+watchOS
+
+All watchOS versions
+
+75 MB
+
+1 For the total of all __TEXT sections in the binary.
+
+2 For the __TEXT sections in each architecture slice. An architecture slice is a part of the fat binary layout that targets a specific architecture. For example, a fat binary might include slices for 32-bit and 64-bit architectures.
+
+App Clips
+
+To ensure a successful launch experience, verify that the uncompressed main bundle of any App Clip variant, after app thinning, doesn’t exceed the maximum size limit for the minimum deployment target used in the App Clip.
+
+Learn how to measure the size of your App Clip
+
+Minimum deployment target
+
+Maximum variant size
+
+Notes
+
+iOS 17 and later
+
+100 MB
+
+Following requirements must be met:
+
+The App Clip only supports digital invocations — for example, from your website or Spotlight search — and not from physical invocations like App Clip Codes, QR codes, or NFC tags.
+
+People use your App Clip in situations where a reliable internet connection is likely, for example, at home.
+
+Your App Clip doesn’t support iOS versions prior to iOS 17.
+
+iOS 16 and later
+
+15 MB
+
+Earlier than iOS 16
+
+10 MB
+
+Related
+Add testers to builds
+Upload builds
+What is app thinning? (iOS, tvOS, watchOS)
+Gathering information about memory use
+Reducing your app’s size
+
+Submit your
+feedback
+
+Ask questions on the forums
+
+Contact Apple Developer Support
+
+Developer Footer
+
+Help
+
+App Store Connect
+
+Reference
+
+App uploads
+
+Maximum build file sizes
+
+Platforms
+
+Open Menu
+Close Menu
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Tools
+
+Open Menu
+Close Menu
+
+Swift
+
+SwiftUI
+
+Swift Playground
+
+TestFlight
+
+Xcode
+
+Xcode Cloud
+
+Icon Composer
+
+SF Symbols
+
+Technologies
+
+Open Menu
+Close Menu
+
+Accessibility
+
+Accessories
+
+AI & Machine Learning
+
+Apple In-App Purchase
+
+Apple Intelligence
+
+Audio & Video
+
+Augmented Reality
+
+Business
+
+Design
+
+Distribution
+
+Education
+
+Games
+
+Health & Fitness
+
+Localization
+
+Maps & Location
+
+Security
+
+Safari & Web
+
+Resources
+
+Open Menu
+Close Menu
+
+Documentation
+
+Downloads
+
+Sample Code
+
+Videos
+
+Documentation Archive
+
+Support
+
+Open Menu
+Close Menu
+
+Help Guides & Articles
+
+Contact Us
+
+Forums
+
+Feedback & Bug Reporting
+
+System Status
+
+Account
+
+Open Menu
+Close Menu
+
+Apple Developer
+
+App Store Connect
+
+Certificates, IDs, & Profiles
+
+Feedback Assistant
+
+Programs
+
+Open Menu
+Close Menu
+
+Apple Developer Program
+
+Apple Developer Enterprise Program
+
+App Store Small Business Program
+
+MFi Program
+
+Mini Apps Partner Program
+
+News Partner Program
+
+Video Partner Program
+
+Security Bounty Program
+
+Security Research Device Program
+
+Events
+
+Open Menu
+Close Menu
+
+Meet with Apple
+
+Apple Developer Centers
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Academies
+
+WWDC
+
+Read the latest news.
+
+Get the Apple Developer app.
+Follow us on bilibili, LinkedIn, WeChat, and YouTube.
+
+Light
+
+Dark
+
+Auto
+
+Copyright © 2026 Apple Inc. All rights reserved.
+
+Terms of Use
+Privacy Policy
+Agreements and Guidelines

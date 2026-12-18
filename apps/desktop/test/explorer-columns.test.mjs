@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
-import { pathsShown, skip, withFrame } from './support/frame.mjs';
-import { elapsed } from './support/kit.mjs';
+import { pathsShown, showPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed, modKey } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -67,6 +67,32 @@ test('opened at a deep folder, every column from This computer down is drawn, an
     assert.deepEqual(await names(p, DOCS), ['a.txt', 'notes.md']);
     const crumbs = await p.evaluate(() => [...document.querySelectorAll('.marxy-ex-crumb')].map((e) => e.textContent));
     assert.deepEqual(crumbs, ['This computer', '/', 'Users', 'ada', 'Documents']);
+  });
+});
+
+test('Show in columns from an open file lists its folder with the cursor on it, once; Places marks the columns open', async () => {
+  await withColumns(async (p) => {
+    await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await p.evaluate(() => window.__marxyHandle.open('/Users/ada/Documents/notes.md'));
+    await showPanel(p, 'places');
+    const button = '.marxy-l-hb[aria-label^="Show in columns"], .marxy-l-hb[aria-label^="The columns are open"]';
+    await p.waitForSelector(button);
+    assert.equal(await p.getAttribute(button, 'aria-pressed'), 'false', 'no column tab yet');
+    await p.keyboard.press(`${await modKey(p)}+Shift+O`);
+    await p.waitForSelector('[data-marxy-app-page="files"]');
+    await ready(p, DOCS);
+    assert.equal(await cursor(p, DOCS), 'notes.md', 'the cursor is on the file it was shown from');
+    const tabNames = await p.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent.trim()));
+    assert.ok(tabNames.some((t) => t.startsWith('Documents')), `the column tab is named for its folder: ${tabNames.join(', ')}`);
+    await p.waitForFunction((b) => document.querySelector(b)?.getAttribute('aria-pressed') === 'true', button);
+    // From another file, the one column tab moves there instead of a second one opening.
+    await p.evaluate(() => window.__marxyHandle.open('/Users/ada/Wide/b.md'));
+    await p.waitForFunction(() => !document.querySelector('[data-marxy-app-page="files"]'));
+    await p.keyboard.press(`${await modKey(p)}+Shift+O`);
+    await ready(p, '/Users/ada/Wide');
+    assert.equal(await cursor(p, '/Users/ada/Wide'), 'b.md');
+    const columnTabs = await p.evaluate(() => window.__marxyHandle.frame().tabs.model.tabs.filter((t) => t.path.startsWith('marxy:files')).length);
+    assert.equal(columnTabs, 1, 'one column tab at a time');
   });
 });
 
