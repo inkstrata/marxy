@@ -7,16 +7,21 @@ import { writeCopy } from '../../commands/copy-write.ts';
 import { messageOf } from '../../frame/model/versions.ts';
 import { notify } from '../../notices/index.ts';
 import { buildAppContext } from '../../selection/bind.ts';
-import { commitWhen, historyNote, historyReadWords, shortId, versionText, type HistoryCommit, type HistoryListing } from '../../versions/history.ts';
+import { commitWhen, historyNote, SHALLOW_NOTE, historyReadWords, shortId, versionText, type HistoryCommit, type HistoryListing } from '../../versions/history.ts';
 import type { Verb } from '../types.ts';
 import { row, sec } from '../ui.ts';
 
 export interface HistoryState {
-  list: { readonly key: string; readonly listing: HistoryListing } | null;
+  list: { readonly key: string; readonly listing: HistoryListing; readonly at: number } | null;
   reading: Set<string>;
+  /** The file the panel was last drawn for: a log that lands for another file is dropped. */
+  path: string;
 }
 
-export const newHistoryState = (): HistoryState => ({ list: null, reading: new Set() });
+export const newHistoryState = (): HistoryState => ({ list: null, reading: new Set(), path: '' });
+
+/** A list this old is read again when the panel is drawn: a commit made outside changes neither the file nor its key. */
+export const HISTORY_STALE_MS = 10_000;
 
 const ABOUT = 'read from git, never written';
 
@@ -32,7 +37,9 @@ function load(st: HistoryState, handle: AppHandle, path: string, key: string, re
       listing = { kind: 'error', message: messageOf(e) };
     }
     st.reading.delete(key);
-    st.list = { key, listing };
+    // dropped by the shell because another file's log was asked for after it: nothing to show, and nothing to redraw
+    if (listing.kind === 'superseded' || st.path !== path) return;
+    st.list = { key, listing, at: Date.now() };
     redraw();
   })();
 }
@@ -70,7 +77,8 @@ function commitRow(handle: AppHandle, path: string, c: HistoryCommit, now: numbe
 export function renderHistory(st: HistoryState, handle: AppHandle, path: string, key: string, body: HTMLElement, redraw: () => void): void {
   if (!handle.shell.historyLog || !handle.shell.historyRead) return;
   body.append(sec('History', ABOUT));
-  if (st.list?.key !== key) load(st, handle, path, key, redraw);
+  st.path = path;
+  if (st.list?.key !== key || Date.now() - st.list.at > HISTORY_STALE_MS) load(st, handle, path, key, redraw);
   const list = st.list && st.list.key.startsWith(`${path}#`) ? st.list.listing : null;
   if (!list) {
     body.append(row({ tw: '', nm: 'Reading the history…', cls: 'dim' }));
@@ -84,5 +92,6 @@ export function renderHistory(st: HistoryState, handle: AppHandle, path: string,
   if (list.kind !== 'commits') return;
   const now = Date.now();
   for (const c of list.commits) body.append(commitRow(handle, path, c, now));
+  if (list.shallow) body.append(row({ tw: '', nm: SHALLOW_NOTE, cls: 'dim', title: SHALLOW_NOTE }));
   if (list.more) body.append(row({ tw: '', nm: `Older commits are not listed: the latest ${list.commits.length} are shown.`, cls: 'dim' }));
 }

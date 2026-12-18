@@ -438,8 +438,24 @@ programs a repository's settings and attributes name.
   log is pinned to UTF-8 output, because a repository can name a mailmap on a share or ask for UTF-16.
 - On Windows the real `mingw64\bin\git.exe` is run, not the `cmd\git.exe` that wraps it, and a call past 20 seconds or
   past its output cap ends git's whole process tree (`taskkill` from the Windows folder's `System32`, not found through `PATH`).
-- Not guarded: `.git/info/grafts` and `.git/shallow` change the history git shows (a graft hides or joins commits), and
-  renames are not followed, so a file's list stops where it was renamed.
+- A `.git/info/grafts` file (the repository's, or a linked worktree's common folder) with any entry refuses the
+  repository (`grafts`): it rewrites which commits have which parents whatever `--no-replace-objects` says, so the list
+  would not be the history git records; it is read as data like the alternates. A `shallow` file is not refused: it only
+  ends the history early, so the list is shown with `shallow: true` and the panel's foot says the older commits were
+  never fetched.
+- Renames are followed: `log` runs with `--follow --name-only -z`, each commit's path is taken from it, and a version is
+  read at the path its commit had. The page's `history_read` names a commit only; the shell takes the path by running the
+  log again and finding the commit in it, so a commit that is not of this file's history is not read.
+- A `.git` file is followed when the folder it names names it back in either way git writes: a linked worktree's
+  `gitdir` file (named back to the `.git` file) or a submodule's `core.worktree` (named back to the folder holding it,
+  read from `config` as data), either one absolute or relative to that folder (`worktree.useRelativePaths`). Each is
+  checked for a network path before it is joined or canonicalised, and the joined path must canonicalise to the
+  `.git` file (or its folder): a `..` that leads elsewhere, a link, or a case that differs on a system that ignores it
+  is judged by where it lands, not by its text.
+- A name that differs from the tracked one only in case (Windows, macOS) is found in `HEAD`'s tree (`ls-tree`, run only when
+  the log is empty and only if exactly one entry matches), so the list is not "no commit has touched this file".
+- `history_log` counts the reads begun; one that finds a later one begun ends its git calls (and the tree on Windows) and
+  answers `superseded`, which the page drops: stepping past files does not leave their reads running for 20 seconds each.
 - `history/tests.rs` is the check that this holds: it builds hostile repositories (signed commits of all three kinds with
   `log.showSignature=true`, every program-naming setting, a partial clone whose settings name a program for the fetch,
   and one whose remote is a command) with the system's git, shows that bare git starts the planted programs, and fails if
