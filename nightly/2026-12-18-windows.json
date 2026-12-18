@@ -1,0 +1,111 @@
+{
+  "os": "windows",
+  "sha": "68892742f66f462566aec70d5889202cf75ee18d",
+  "startedAt": "2026-12-18T13:15:02.467Z",
+  "finishedAt": "2026-12-18T13:59:20.025Z",
+  "verify": {
+    "ok": false,
+    "steps": [
+      {
+        "name": "install",
+        "ok": true,
+        "seconds": 1
+      },
+      {
+        "name": "typecheck",
+        "ok": true,
+        "seconds": 42
+      },
+      {
+        "name": "lint",
+        "ok": true,
+        "seconds": 22
+      },
+      {
+        "name": "check",
+        "ok": true,
+        "seconds": 20
+      },
+      {
+        "name": "golden",
+        "ok": true,
+        "seconds": 4
+      },
+      {
+        "name": "fidelity",
+        "ok": true,
+        "seconds": 14
+      },
+      {
+        "name": "licences",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "unit-core",
+        "ok": true,
+        "seconds": 279
+      },
+      {
+        "name": "unit-theme",
+        "ok": true,
+        "seconds": 89
+      },
+      {
+        "name": "unit-typeset",
+        "ok": true,
+        "seconds": 69
+      },
+      {
+        "name": "unit-scripts",
+        "ok": true,
+        "seconds": 104
+      },
+      {
+        "name": "unit-desktop",
+        "ok": true,
+        "seconds": 97
+      },
+      {
+        "name": "unit-desktop-browser",
+        "ok": true,
+        "seconds": 140
+      },
+      {
+        "name": "lint-rust",
+        "ok": true,
+        "seconds": 74
+      },
+      {
+        "name": "cargo",
+        "ok": false,
+        "seconds": 223
+      },
+      {
+        "name": "aesthetics",
+        "ok": true,
+        "seconds": 772
+      },
+      {
+        "name": "mutations",
+        "ok": true,
+        "seconds": 5
+      },
+      {
+        "name": "build",
+        "ok": true,
+        "seconds": 536
+      },
+      {
+        "name": "tauri",
+        "ok": false,
+        "seconds": 156
+      }
+    ]
+  },
+  "reruns": [],
+  "install": {
+    "ok": null,
+    "skipped": "Marxy is running"
+  }
+}
