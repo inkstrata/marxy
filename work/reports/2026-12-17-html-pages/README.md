@@ -7,6 +7,9 @@ measured what the one-file pages AI sessions wrote on this machine ask of a read
 
 ## Bottom line
 
+- **Ruled on 17 December 2026: every recommended answer, with the system's confinement deferred in priority**
+  (section 11). The pieces are S19 and F71 to F81 in the tracker's Next; confinement and Open as window are F82 to
+  F85 in Later.
 - **First class, not specialised.** Marxy stays a reader for every file on the machine; HTML becomes the second
   kind held to Markdown's standard. A narrower app would give up what Marxy has that the pages' own viewers lack.
 - **Why now: Marxy cannot open its own design reports.** Of 26 one-file pages AI sessions wrote here, 22 carry
@@ -31,7 +34,7 @@ measured what the one-file pages AI sessions wrote on this machine ask of a read
 - **AI reaches Marxy through files, never through an API.** A session writes the page; Marxy watches the file and
   redraws it. Marxy calls no model.
 - **Twelve pieces, six of them in Rust and yours to merge,** and confinement after them, one system at a time.
-  Nine decisions are yours, in row R30 (section 11).
+  Nine decisions, ruled (section 11).
 
 ## 1. What these pages are
 
@@ -307,7 +310,7 @@ typesetting may fall back to the system's faces. Not tried; it belongs to the sp
 2. **Run is the floor.** Without it Marxy shows AI pages as empty frames, its own prototypes included.
 3. **No new power without its off switch.** Lockdown's refusals ship with Run, so the release that first runs a
    page's scripts is also the one that can refuse to. The administrator's lock follows; confinement comes after,
-   Linux first (cheapest), then macOS, then Windows.
+   Linux first (cheapest), then macOS, then Windows. (Ruled: confinement is deferred in priority, to Later.)
 4. **Keep state and Freeze are what no player has.** Keep state stops answers being lost; Freeze turns a page into
    something Marxy already reads, finds in, exports and compares. Both follow from one served script.
 5. **Run online, last and narrow.** None of today's 26 pages needs it beyond typefaces, which Marxy mostly has; it
@@ -336,26 +339,33 @@ typesetting may fall back to the system's faces. Not tried; it belongs to the sp
 | 11 | **Run online**: hosts in the frame's policy, own and named files only, the prompts, the mark, the count | M | Rust: yours to merge. Last |
 | later | Confinement: Linux (Landlock, M), macOS (a sandboxed build, L, after its spike), Windows (readers in a helper, XL); Open as window | | One system at a time |
 
+In the tracker: piece 0 is S19 and pieces 1 to 11 are F71 to F81, in Next; the confinement of each system (F82 to
+F84) and Open as window (F85) are in Later.
+
 ## 11. Decisions for the owner
 
-Row R30 in `work/todo.md`, Waiting on Ian.
+Ruled on 17 December 2026: the owner approved every recommended answer (R30), with one change to the eighth:
+"Approve all, system sandbox confinement deferred in priority". Confinement keeps its place in the design and its
+order (Linux, then macOS, then Windows), but its rows wait in Later rather than following the administrator's lock.
 
-1. **What HTML is to Marxy:** first class, held to Markdown's standard (recommended); an HTML-first app; or as it is.
-2. **Who may run a page's scripts:** a grant per file, asked once (recommended); also a grant per place, so every
-   page under a folder you name runs without asking; or never.
-3. **Network for a running page:** a third level, Run online: per file, host by host, a new host asked again, its
-   own and named files only, marked while it holds, built last (recommended); none, typefaces stand in; or any host
-   once a page is allowed online.
-4. **A page's kept state:** in Marxy's data per path, beside the file only on Save (recommended); kept but never
-   beside; or not kept.
-5. **The studio:** Run beside Source only (recommended); the whole studio; or none.
-6. **When:** the spike in the next weekly plan, then Run and Lockdown's refusals together, behind the explorer queue
-   and R29's file verbs (recommended); or after the release (R14).
-7. **The mode's name:** Lockdown (recommended); High-trust mode; or Sealed.
-8. **Lockdown's reach:** refusals on every system with Run, confinement later one system at a time, Linux first
-   (recommended); refusals only; or nothing shipped until all three systems confine.
-9. **The lock:** an administrator's policy, plus your own switch that lifts only in Settings and at restart
-   (recommended); the policy only; or the switch only.
+- [x] **1. What HTML is to Marxy:** first class, held to Markdown's standard (recommended); an HTML-first app; or
+      as it is. This answers R20 for HTML: it joins the tier held to the full standard.
+- [x] **2. Who may run a page's scripts:** a grant per file, asked once (recommended); also a grant per place, so
+      every page under a folder you name runs without asking; or never.
+- [x] **3. Network for a running page:** a third level, Run online: per file, host by host, a new host asked again,
+      its own and named files only, marked while it holds, built last (recommended); none, typefaces stand in; or
+      any host once a page is allowed online.
+- [x] **4. A page's kept state:** in Marxy's data per path, beside the file only on Save (recommended); kept but
+      never beside; or not kept.
+- [x] **5. The studio:** Run beside Source only (recommended); the whole studio; or none.
+- [x] **6. When:** the spike in the next weekly plan, then Run and Lockdown's refusals together, behind the explorer
+      queue and R29's file verbs (recommended); or after the release (R14).
+- [x] **7. The mode's name:** Lockdown (recommended); High-trust mode; or Sealed.
+- [x] **8. Lockdown's reach:** refusals on every system with Run, confinement later one system at a time, Linux
+      first (recommended, **with confinement deferred in priority**); refusals only; or nothing shipped until all
+      three systems confine.
+- [x] **9. The lock:** an administrator's policy, plus your own switch that lifts only in Settings and at restart
+      (recommended); the policy only; or the switch only.
 
 ## 12. What this report did not do
 
