@@ -328,6 +328,13 @@ the limit it goes in as the text it is.
   Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
   in the columns' own pane, read whole. A window too narrow to split says so and glances at nothing, and so does a Side holding unsaved edits or no file (the glance never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
   as plain text; it is not rendered as the Read view would draw it.
+  **v** (or the *Table* switch in the head) turns the folder the columns end in into a table, and turns it back with
+  the cursor on the same row: Name, Kind, Size and Changed, in the explorer's own order (folders first, names by number
+  and without regard to case) until a header is clicked. A click on a header sorts by it and a second click turns the
+  order round; sizes and dates start with the biggest and newest. Folders stay first, and a size or date the system did
+  not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
+  it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
+  on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
   version's `~`, or the Line's `~` scope.
