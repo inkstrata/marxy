@@ -17,7 +17,7 @@ import {
   parsePositionsFile,
 } from '@marxy/core/src/position/storage.ts';
 import { createReadingPersistence } from '../src/position/reading-persistence.ts';
-import { openBrowser, skip } from './support/kit.mjs';
+import { frames, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -243,15 +243,18 @@ test('scroll position survives quit and relaunch on the long corpus doc', async 
     const files = { [path]: b64(longMd) };
     await bootApp(page, files, [path]);
 
+    const positionWrites = () => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic' && c.args[0] === '/data/positions.json').length;
+    const written = await page.evaluate(positionWrites);
     await page.evaluate(async () => {
       const scroller = document.documentElement;
       for (let i = 0; i < 40; i++) {
         scroller.scrollTop += 400;
         await new Promise((r) => requestAnimationFrame(r));
       }
-      await new Promise((r) => setTimeout(r, 600));
-      await window.__marxyHandle.shell.quit(0);
     });
+    // The place is written after its own lull (the debounce); the quit flush would write it anyway.
+    await page.waitForFunction((written) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic' && c.args[0] === '/data/positions.json').length > written, written);
+    await page.evaluate(() => window.__marxyHandle.shell.quit(0));
 
     const launch1 = await page.evaluate(() => window.__marxyHandle.sourceHarness());
     assert.ok(launch1 && launch1.byteOffset > 0);
@@ -355,9 +358,9 @@ test('positions.json and history.json match design envelopes', async () => {
     const path = '/r/doc.md';
     const files = { [path]: b64(Buffer.from('# Doc\n\nParagraph.\n')) };
     await bootApp(page, files, [path], { mountPalette: true });
+    await page.evaluate(() => { document.documentElement.scrollTop = 120; });
+    await frames(page, 4);
     await page.evaluate(async () => {
-      document.documentElement.scrollTop = 120;
-      await new Promise((r) => setTimeout(r, 600));
       window.__marxyHandle.palette.setIndexEntries([
         { path: '/r/doc.md', root: '/r', title: 'Doc', headings: [], mtimeMs: 1, size: 1, kind: 'markdown' },
       ]);

@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { settle } from './settle.mjs';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -55,7 +55,7 @@ function typeAndFold(page, slot, line, text) {
       const at = view.state.doc.line(line).to;
       view.dispatch({ changes: { from: at, insert: text } });
       const folded = await panes[slot].view.foldSource();
-      await new Promise((r) => setTimeout(r, 50));
+      await new Promise((done) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 50 ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       for (const o of observers) o.takeRecords().forEach((rec) => records.push(rec));
       observers.forEach((o) => o.disconnect());
       return {
@@ -181,7 +181,7 @@ test('a narrower column that settles while Source shows is not lost: Rendered sh
       return { wide, hidden: pane.article.hidden };
     });
     assert.equal(narrowed.hidden, true, 'Source showed inside the burst');
-    await new Promise((r) => setTimeout(r, 300));
+    await elapsed(page, 300);
     await page.keyboard.press(`${mod}+e`);
     await page.waitForFunction(() => window.__marxyHandle.panes().panes[0].view.mode === 'rendered');
     await settle(page);

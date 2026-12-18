@@ -177,7 +177,8 @@ test('holding the arrow key over a list of files reads no file until the key is 
       const input = document.querySelector('#marxy-palette .marxy-palette-query');
       // Eleven presses in one task, faster than any pause; then a look at the read log inside the pause.
       for (let i = 0; i < 11; i++) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      // The pause the preview waits out before it reads, on the page's own clock.
+      await new Promise((r) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 100 ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       return window.__marxyHandle.shell.calls.slice(from).filter((c) => c.method === 'readHead' || c.method === 'readFile').length;
     }, mark);
     assert.equal(during, 0, 'no file was read while the key was held');

@@ -470,7 +470,7 @@ test('a plain click in the margin after a drag drops the recorded drag, so Mod+C
     await page.mouse.click(Math.max(main.x + 2, doc.x - 40), bb.y + 4);
     await page.waitForFunction(() => window.getSelection()?.isCollapsed ?? true);
     // The drop waits one task after the press (WebKit collapses the highlight as its default action).
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+    await page.waitForFunction(() => window.marxySelection.getSelectionState().selection.kind === 'none');
     assert.equal(await page.evaluate(() => window.marxySelection.getSelectionState().selection.kind), 'none');
     await page.keyboard.press(`${await modKey(page)}+KeyC`);
     assert.equal((await clipboard(page)).length, 0, 'nothing the reader can no longer see is copied');

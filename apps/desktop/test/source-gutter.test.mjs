@@ -7,7 +7,7 @@ import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
 import { fileURLToPath } from 'node:url';
-import { openBrowser, skip } from './support/kit.mjs';
+import { absent, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -75,12 +75,9 @@ test('a non-markdown file opens in Source with line numbers and copy omits them'
       return text;
     });
     assert.ok(!/^\s*\d+\s/m.test(copied), 'pasted text must not start lines with gutter numbers');
-    const afterToggle = await page.evaluate(async () => {
-      await window.marxyRunCommand?.('view.toggle-line-numbers');
-      await new Promise((r) => setTimeout(r, 200));
-      return Boolean(document.querySelector('.cm-lineNumbers'));
-    });
-    assert.equal(afterToggle, false);
+    await page.evaluate(() => window.marxyRunCommand?.('view.toggle-line-numbers'));
+    await absent(page, '.cm-lineNumbers');
+    assert.equal(await page.evaluate(() => Boolean(document.querySelector('.cm-lineNumbers'))), false);
   } finally {
     await browser.close();
   }

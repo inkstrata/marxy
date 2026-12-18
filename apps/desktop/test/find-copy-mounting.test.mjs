@@ -3,16 +3,11 @@
 // it; select all then Copy puts the whole document's text on the clipboard, the same text a copy of the finished page
 // gives. Booted on the shipped skeleton over the memory shell (test/support/two-pane.mjs), WebKit.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
 import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
-import { holdMount } from './support/kit.mjs';
+import { holdMount, skip } from './support/kit.mjs';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 after(() => closeHarness());
 

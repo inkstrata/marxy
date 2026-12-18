@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { savedFrame, skip, withFrame } from './support/frame.mjs';
+import { elapsed, frames } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -34,7 +35,8 @@ test('F11 enters full screen with the chrome out of sight; opening the Line work
     await inFullScreen(page, true);
     await page.waitForFunction(() => document.body.getAttribute('data-marxy-frame') === 'folded');
     await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.marxy-head')).opacity) === 0);
-    await new Promise((r) => setTimeout(r, 800));
+    // The frame store writes after a lull of its own; the page's clock runs that span out before the file is read.
+    await elapsed(page, 800);
     assert.notEqual(await savedFrame(page).then((f) => f.folded, () => false), true, 'full screen is never stored as a fold');
     const alone = await state(page);
     assert.deepEqual([alone.rail, alone.tabs, alone.head], [false, false, 0], 'the page alone: no rail, tabs or head at rest');
@@ -127,7 +129,8 @@ test('a key that opens a panel shows it over the page, and it goes with the poin
         document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "F11", code: "F11", repeat, bubbles: true, cancelable: true }));
     });
     await inFullScreen(page, false);
-    await new Promise((r) => setTimeout(r, 200));
+    // The repeats are handled where they are dispatched; a few frames let any call they made reach the shell.
+    await frames(page, 12);
     assert.deepEqual(await fullScreenCalls(page), [true, false], 'the repeats did nothing');
   });
 });

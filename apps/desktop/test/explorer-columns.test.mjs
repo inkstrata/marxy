@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
 import { pathsShown, showPanel, skip, withFrame } from './support/frame.mjs';
-import { modKey } from './support/kit.mjs';
+import { elapsed, modKey } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -360,6 +360,11 @@ test('scrolling a folder of pictures down and back reads each picture once, and 
 });
 
 const reads = (p) => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readRest').map((c) => c.args[0]));
+/** Waits until the cursor of `dir`'s column is on `name`, then the span in which the app would read it (nothing is shown for it). */
+const cursorOn = async (p, dir, name) => {
+  await p.waitForFunction(([d, n]) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent === n, [dir, name]);
+  await elapsed(p, 500);
+};
 const headLines = (p) => p.evaluate(() => document.querySelector('.marxy-ex-head-lines')?.textContent ?? null);
 const HEAD = '/Users/ada/Head';
 
@@ -383,7 +388,8 @@ test('resting on a file reads its first lines once and shows them large over the
     await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines')?.textContent?.includes('first line 1'));
     assert.match(await headLines(p), /first line 1\nsecond/);
     assert.ok(await p.evaluate(() => document.querySelector('.marxy-ex-facts').firstElementChild.classList.contains('marxy-ex-head-lines')));
-    await p.waitForTimeout(400);
+    // Once more than the app's rest delay, to see that no second read comes.
+    await elapsed(p, 400);
     assert.deepEqual(await reads(p), [`${HEAD}/f001.txt`], 'one read for the file rested on');
   });
 });
@@ -398,16 +404,16 @@ test('arrowing through 50 files reads none of the passed ones, and a file kept o
     assert.deepEqual(await reads(p), [`${HEAD}/f049.txt`], 'only the file the cursor came to rest on');
     // Sorted order after the numbered files: zz-cloud, zz-nul, zz-pic.
     await p.keyboard.press('ArrowDown');
-    await p.waitForTimeout(500);
+    await cursorOn(p, HEAD, 'zz-cloud.txt');
     assert.equal(await cursor(p, HEAD), 'zz-cloud.txt');
     assert.match(await p.textContent('.marxy-ex-facts'), /Kept online/);
     assert.equal(await headLines(p), null, 'the online file shows no lines');
     await p.keyboard.press('ArrowDown');
-    await p.waitForTimeout(500);
+    await cursorOn(p, HEAD, 'zz-nul.txt');
     assert.equal(await cursor(p, HEAD), 'zz-nul.txt');
     assert.equal(await headLines(p), null, 'the NUL file shows no lines');
     await p.keyboard.press('ArrowDown');
-    await p.waitForTimeout(500);
+    await cursorOn(p, HEAD, 'zz-pic.png');
     assert.equal(await cursor(p, HEAD), 'zz-pic.png');
     assert.equal(await headLines(p), null, 'a picture shows no lines');
     assert.ok(!(await reads(p)).includes(`${HEAD}/zz-cloud.txt`), 'the online file is never read');

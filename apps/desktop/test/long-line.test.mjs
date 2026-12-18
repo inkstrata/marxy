@@ -74,7 +74,7 @@ async function openLong(path, text) {
     const ready = performance.now() - started;
     await handle.contentComplete();
     // Everything the load queued gets its turn before the stall is read.
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((done) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 1500 ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
     clearInterval(beat);
     return { ready, stall, marks: shell.calls.filter((c) => c.method === 'mark').map((c) => c.args[0]) };
   }, { path, b64: Buffer.from(text, 'utf8').toString('base64') });

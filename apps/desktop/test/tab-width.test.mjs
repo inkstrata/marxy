@@ -8,7 +8,7 @@ import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { openBrowser, skip } from './support/kit.mjs';
+import { contentComplete, elapsed, openBrowser, skip } from './support/kit.mjs';
 const require = createRequire(import.meta.url);
 const { clampTab, parseEditorConfig, resolveTabWidth, tabSizeFromSection } = require('../src/source/editorconfig.ts');
 
@@ -167,7 +167,9 @@ test('a fence inside Markdown keeps tab width 4', async () => {
     const page = await browser.newPage();
     await openV16(page, '/repo/notes.md');
     await page.waitForSelector('article pre');
-    await new Promise((r) => setTimeout(r, 300));
+    // Nothing is to be set: the document is complete, then the span in which the app would read the folder's settings passes.
+    await contentComplete(page);
+    await elapsed(page, 300);
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--marxy-tab-size')), '');
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('article pre')).tabSize), '4');
   } finally {

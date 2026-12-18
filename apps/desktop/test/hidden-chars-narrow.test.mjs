@@ -10,7 +10,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { openBrowser, skip, stable } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -60,7 +60,10 @@ async function renderNarrow(width) {
     }, { source: hidden, width });
     await page.waitForFunction(() => window.marxyGate.calls().some((c) => c.method === 'mark' && c.args[0] === 'highlight_ms'));
     // Let any relayout the markers asked for finish and paint.
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 500)));
+    await stable(page, () => {
+      const a = document.getElementById('doc').getBoundingClientRect();
+      return [a.x, a.y, a.width, a.height, document.documentElement.scrollWidth, document.documentElement.scrollHeight];
+    }, null, { still: 30 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     return await page.evaluate(() => {
       const root = document.documentElement;

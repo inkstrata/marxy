@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { skip, withFrame } from './support/frame.mjs';
+import { stable } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -28,7 +29,12 @@ const LONG = [
 ];
 const files = (list) => Object.fromEntries(list.map((p) => [p, doc(p)]));
 const openHere = (page, path) => page.evaluate((p) => window.__marxyHandle.open(p), path);
-const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 120)))));
+/** Waits until the row stopped refitting: every tab's box and the strip's scroll held still. */
+const settle = (page) =>
+  stable(page, () => {
+    const strip = document.querySelector('.marxy-tabbar .marxy-tabs');
+    return [strip.scrollLeft, ...[...strip.querySelectorAll('.marxy-tab')].map((t) => [t.offsetLeft, t.offsetWidth])];
+  });
 
 async function openAll(page, list) {
   for (const p of list.slice(1)) await openHere(page, p);
