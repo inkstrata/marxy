@@ -26,7 +26,12 @@ const REC3 = J({ at: '09:00', files: 1188, ok: false });
 const RECORDS = `${REC1}\r\n${REC2}\r\n${REC3}\r\n`;
 const CSV = 'site,height_m\r\nTees,1.42\r\nWear,0.97\r\n';
 
+const LOG = '2026-10-14T16:02:11Z INFO  start\n2026-10-14T16:02:13Z ERROR boom\n    at foo (a.rs:1)\n    at bar (b.rs:2)\n';
+const PATCH = 'diff --git a/x.txt b/x.txt\n--- a/x.txt\n+++ b/x.txt\n@@ -1 +1 @@\n-one\n+ONE\ndiff --git a/y.txt b/y.txt\n--- a/y.txt\n+++ b/y.txt\n@@ -1 +1 @@\n-a\n+b\n';
+
 const FILES = {
+  '/r/app.log': LOG,
+  '/r/m.patch': PATCH,
   '/r/README.md': '# Here\n',
   '/r/n.ipynb': NB,
   '/s/session.jsonl': TRANSCRIPT,
@@ -99,5 +104,26 @@ test('a CSV row copies without its CR', async () => {
     await keys(page, 'g', 'g', 'c');
     await copied(page, 1);
     assert.equal(await clipboard(page), 'Tees,1.42');
+  });
+});
+
+test('a log entry copies its head and its stack, one part', async () => {
+  await withFrame({ files: FILES, open: ['/r/app.log'] }, async (page) => {
+    await page.waitForSelector('.marxy-line');
+    await blur(page);
+    await keys(page, 'g', 'g', 'j', 'c');
+    await copied(page, 1);
+    assert.equal(await clipboard(page), LOG.split('\n').slice(1, 4).join('\n'));
+  });
+});
+
+test('in a patch of two files, k and j reach the second file\'s header, which the first hunk does not hold', async () => {
+  await withFrame({ files: FILES, open: ['/r/m.patch'] }, async (page) => {
+    await page.waitForSelector('.marxy-line');
+    await blur(page);
+    // diff, ---, +++, the hunk, then the second file's `diff --git`.
+    await keys(page, 'g', 'g', 'j', 'j', 'j', 'j', 'c');
+    await copied(page, 1);
+    assert.equal(await clipboard(page), 'diff --git a/y.txt b/y.txt');
   });
 });

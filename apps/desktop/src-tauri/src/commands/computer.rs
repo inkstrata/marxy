@@ -143,6 +143,38 @@ fn mount_label(at: &str) -> String {
     }
 }
 
+/// How long a volume may take to say its size before it is listed without one. A mapped drive that is gone or a dead
+/// network mount can stall the system call for minutes; the rest of the list must not wait on it.
+const SIZE_DEADLINE: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// Runs each job on a thread of its own, all at once, and gives each result back in order, `None` for a job still
+/// running when `limit` has passed since the start. A job that never returns is left behind on its thread.
+fn within_all<T: Send + 'static>(
+    jobs: Vec<Box<dyn FnOnce() -> T + Send>>,
+    limit: std::time::Duration,
+) -> Vec<Option<T>> {
+    let start = std::time::Instant::now();
+    let waiting: Vec<_> = jobs
+        .into_iter()
+        .map(|job| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let spawned = std::thread::Builder::new().spawn(move || {
+                let _ = tx.send(job());
+            });
+            (spawned.is_ok(), rx)
+        })
+        .collect();
+    waiting
+        .into_iter()
+        .map(|(spawned, rx)| {
+            if !spawned {
+                return None;
+            }
+            rx.recv_timeout(limit.saturating_sub(start.elapsed())).ok()
+        })
+        .collect()
+}
+
 #[cfg(windows)]
 fn volumes() -> Vec<Volume> {
     use std::os::windows::ffi::OsStrExt;
@@ -150,6 +182,7 @@ fn volumes() -> Vec<Volume> {
     extern "system" {
         fn GetLogicalDrives() -> u32;
         fn GetDriveTypeW(root: *const u16) -> u32;
+        fn SetThreadErrorMode(mode: u32, old: *mut u32) -> i32;
         fn GetDiskFreeSpaceExW(
             root: *const u16,
             avail: *mut u64,
@@ -167,42 +200,65 @@ fn volumes() -> Vec<Volume> {
             fs_name_len: u32,
         ) -> i32;
     }
+    const SEM_FAILCRITICALERRORS: u32 = 1;
     // SAFETY: no arguments.
     let mask = unsafe { GetLogicalDrives() };
     let mut out = Vec::new();
+    let mut roots = Vec::new();
     for root in drive_roots(mask) {
         let wide: Vec<u16> = std::ffi::OsStr::new(&root)
             .encode_wide()
             .chain([0])
             .collect();
-        // SAFETY: `wide` is NUL-terminated and lives through the calls; each out parameter is a live local, and the
-        // name buffer's length is passed as its capacity.
+        // SAFETY: `wide` is NUL-terminated and lives through the call.
         let drive_type = unsafe { GetDriveTypeW(wide.as_ptr()) };
         let Some(kind) = windows_kind(drive_type) else {
             continue;
         };
-        let (mut avail, mut total, mut free) = (0u64, 0u64, 0u64);
-        let sized =
-            unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut free) } != 0;
-        let mut name = [0u16; 261];
-        let named = unsafe {
-            GetVolumeInformationW(
-                wide.as_ptr(),
-                name.as_mut_ptr(),
-                name.len() as u32,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                0,
-            )
-        } != 0;
-        let end = name.iter().position(|&c| c == 0).unwrap_or(0);
-        let given = if named {
-            String::from_utf16_lossy(&name[..end])
-        } else {
-            String::new()
-        };
+        roots.push((root, kind, wide));
+    }
+    type DriveJob = Box<dyn FnOnce() -> (bool, u64, u64, String) + Send>;
+    let jobs: Vec<DriveJob> = roots
+        .iter()
+        .map(|(_, _, wide)| {
+            let wide = wide.clone();
+            Box::new(move || {
+                // Fail a missing disk or share quietly instead of raising the system's "no disk in drive" dialog; the
+                // mode is this thread's own.
+                // SAFETY: a plain call; the old mode is not wanted, so the pointer is null.
+                unsafe { SetThreadErrorMode(SEM_FAILCRITICALERRORS, std::ptr::null_mut()) };
+                let (mut avail, mut total, mut free) = (0u64, 0u64, 0u64);
+                // SAFETY: `wide` is NUL-terminated and lives through the calls; each out parameter is a live local, and
+                // the name buffer's length is passed as its capacity.
+                let sized = unsafe {
+                    GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut free)
+                } != 0;
+                let mut name = [0u16; 261];
+                let named = unsafe {
+                    GetVolumeInformationW(
+                        wide.as_ptr(),
+                        name.as_mut_ptr(),
+                        name.len() as u32,
+                        std::ptr::null_mut(),
+                        std::ptr::null_mut(),
+                        std::ptr::null_mut(),
+                        std::ptr::null_mut(),
+                        0,
+                    )
+                } != 0;
+                let end = name.iter().position(|&c| c == 0).unwrap_or(0);
+                let given = if named {
+                    String::from_utf16_lossy(&name[..end])
+                } else {
+                    String::new()
+                };
+                (sized, total, avail, given)
+            }) as Box<dyn FnOnce() -> (bool, u64, u64, String) + Send>
+        })
+        .collect();
+    let answers = within_all(jobs, SIZE_DEADLINE);
+    for ((root, kind, _), answer) in roots.into_iter().zip(answers) {
+        let (sized, total, avail, given) = answer.unwrap_or((false, 0, 0, String::new()));
         let letter = &root[..2];
         out.push(Volume {
             label: if given.is_empty() {
@@ -237,17 +293,31 @@ fn sizes(at: &str) -> (u64, u64) {
     )
 }
 
+/// The sizes of several volumes at once, (0, 0) for one that would not answer in time.
+#[cfg(target_os = "linux")]
+fn sized_all(places: Vec<String>) -> Vec<(u64, u64)> {
+    let jobs: Vec<Box<dyn FnOnce() -> (u64, u64) + Send>> = places
+        .into_iter()
+        .map(|at| Box::new(move || sizes(&at)) as Box<dyn FnOnce() -> (u64, u64) + Send>)
+        .collect();
+    within_all(jobs, SIZE_DEADLINE)
+        .into_iter()
+        .map(|r| r.unwrap_or((0, 0)))
+        .collect()
+}
+
 #[cfg(target_os = "linux")]
 fn volumes() -> Vec<Volume> {
     let text = std::fs::read("/proc/self/mounts")
         .map(|b| String::from_utf8_lossy(&b).into_owned())
         .unwrap_or_default();
+    let listed: Vec<(String, String)> = last_mounts(mount_lines(&text))
+        .into_iter()
+        .filter(|(at, _)| linux_listed(at))
+        .collect();
+    let answers = sized_all(listed.iter().map(|(at, _)| at.clone()).collect());
     let mut out = Vec::new();
-    for (at, fs) in last_mounts(mount_lines(&text)) {
-        if !linux_listed(&at) {
-            continue;
-        }
-        let (total, free) = sizes(&at);
+    for ((at, fs), (total, free)) in listed.into_iter().zip(answers) {
         out.push(Volume {
             label: mount_label(&at),
             kind: linux_kind(&at, &fs),
@@ -257,6 +327,41 @@ fn volumes() -> Vec<Volume> {
         });
     }
     out
+}
+
+/// What one entry of macOS's `/Volumes` turned out to be.
+#[allow(dead_code)]
+#[derive(Debug, PartialEq, Eq)]
+enum Seen {
+    /// The startup volume's link to `/`: the root's name, not another volume.
+    RootLink,
+    /// A folder on the root's own device, a stale mount point left after an eject.
+    Stale,
+    /// A volume, with its kind and sizes.
+    Volume(&'static str, u64, u64),
+}
+
+/// Looks at each place with `probe` on a thread of its own, within `limit` in all. Every look at a mount (its link,
+/// its device, its size) can stall on a dead network mount, so none is made on the calling thread. A place that does
+/// not answer in time is a network volume of no size: only a network mount stalls, and a removable or local one must
+/// not be named for it.
+#[allow(dead_code)]
+fn seen_within(
+    places: Vec<String>,
+    probe: std::sync::Arc<dyn Fn(&str) -> Seen + Send + Sync>,
+    limit: std::time::Duration,
+) -> Vec<Seen> {
+    let jobs: Vec<Box<dyn FnOnce() -> Seen + Send>> = places
+        .into_iter()
+        .map(|at| {
+            let probe = probe.clone();
+            Box::new(move || probe(&at)) as Box<dyn FnOnce() -> Seen + Send>
+        })
+        .collect();
+    within_all(jobs, limit)
+        .into_iter()
+        .map(|r| r.unwrap_or(Seen::Volume("network", 0, 0)))
+        .collect()
 }
 
 #[cfg(target_os = "macos")]
@@ -291,48 +396,57 @@ fn volumes() -> Vec<Volume> {
             _ => false,
         }
     }
-    let mut root_label = String::from("Macintosh HD");
-    let mut out = Vec::new();
-    let mut found = Vec::new();
+    let probe = |at: &str| -> Seen {
+        // The startup volume appears in `/Volumes` as a link to `/`.
+        if at != "/" && std::fs::canonicalize(at).is_ok_and(|c| c == Path::new("/")) {
+            return Seen::RootLink;
+        }
+        if at != "/" && (!std::fs::metadata(at).is_ok_and(|m| m.is_dir()) || same_device(at, "/")) {
+            return Seen::Stale;
+        }
+        let (total, free) = sizes(at);
+        Seen::Volume(kind_at(at), total, free)
+    };
+    let mut names = Vec::new();
     if let Ok(entries) = std::fs::read_dir("/Volumes") {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            if name.starts_with('.') {
-                continue;
-            }
-            let at = format!("/Volumes/{name}");
-            // The startup volume appears here as a link to `/`; it is the root's name, not another volume.
-            if std::fs::canonicalize(&at).is_ok_and(|c| c == Path::new("/")) {
-                root_label = name;
-            } else if entry.metadata().is_ok_and(|m| m.is_dir()) && !same_device(&at, "/") {
-                // A folder on the root's own device is a stale mount point left after an eject, not a volume.
-                found.push((name, at));
+            if !name.starts_with('.') {
+                names.push(name);
             }
         }
     }
-    found.sort();
-    let (total, free) = sizes("/");
+    names.sort();
+    let mut places = vec!["/".to_string()];
+    places.extend(names.iter().map(|n| format!("/Volumes/{n}")));
+    let mut seen = seen_within(places, std::sync::Arc::new(probe), SIZE_DEADLINE).into_iter();
+    let mut root_label = String::from("Macintosh HD");
+    let mut out = Vec::new();
+    let (root_kind, total, free) = match seen.next() {
+        Some(Seen::Volume(k, t, f)) => (k, t, f),
+        _ => ("local", 0, 0),
+    };
     out.push(Volume {
         path: "/".into(),
-        label: root_label,
-        kind: kind_at("/"),
+        label: String::new(),
+        kind: root_kind,
         total,
         free,
     });
-    for (name, at) in found {
-        let (total, free) = sizes(&at);
-        let kind = match kind_at(&at) {
-            "local" => "removable",
-            other => other,
-        };
-        out.push(Volume {
-            path: at,
-            label: name,
-            kind,
-            total,
-            free,
-        });
+    for (name, what) in names.into_iter().zip(seen) {
+        match what {
+            Seen::RootLink => root_label = name,
+            Seen::Stale => {}
+            Seen::Volume(kind, total, free) => out.push(Volume {
+                path: format!("/Volumes/{name}"),
+                label: name,
+                kind: if kind == "local" { "removable" } else { kind },
+                total,
+                free,
+            }),
+        }
     }
+    out[0].label = root_label;
     out
 }
 
@@ -428,6 +542,52 @@ mod tests {
         assert_eq!(unescape_mount("/mnt/a\\040b\\134c"), "/mnt/a b\\c");
         assert_eq!(unescape_mount("/mnt/plain"), "/mnt/plain");
         assert_eq!(unescape_mount("/mnt/x\\9"), "/mnt/x\\9", "not an escape");
+    }
+
+    #[test]
+    fn a_volume_that_never_answers_does_not_hold_the_others() {
+        let (stop, gate) = std::sync::mpsc::channel::<()>();
+        let jobs: Vec<Box<dyn FnOnce() -> u32 + Send>> = vec![
+            Box::new(|| 1),
+            Box::new(move || {
+                let _ = gate.recv();
+                2
+            }),
+            Box::new(|| 3),
+        ];
+        let start = std::time::Instant::now();
+        let got = within_all(jobs, std::time::Duration::from_millis(300));
+        assert_eq!(got, [Some(1), None, Some(3)]);
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+        drop(stop);
+    }
+
+    #[test]
+    fn a_mount_that_stalls_on_any_look_is_a_network_volume_of_no_size() {
+        let (stop, gate) = std::sync::mpsc::channel::<()>();
+        let gate = std::sync::Mutex::new(gate);
+        let probe = move |at: &str| {
+            if at == "/dead" {
+                let _ = gate.lock().unwrap().recv();
+            }
+            Seen::Volume("local", 5, 1)
+        };
+        let start = std::time::Instant::now();
+        let got = seen_within(
+            vec!["/a".into(), "/dead".into(), "/b".into()],
+            std::sync::Arc::new(probe),
+            std::time::Duration::from_millis(300),
+        );
+        assert_eq!(
+            got,
+            [
+                Seen::Volume("local", 5, 1),
+                Seen::Volume("network", 0, 0),
+                Seen::Volume("local", 5, 1)
+            ]
+        );
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+        drop(stop);
     }
 
     #[test]

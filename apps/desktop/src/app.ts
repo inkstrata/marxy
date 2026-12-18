@@ -29,7 +29,7 @@ import { mountFrame, type Frame } from './frame/frame.ts';
 import { onTabRemoved } from './frame/window-tabs.ts';
 import { pathsOnce } from './shell/paths-once.ts';
 import { holdSystemOpens } from './startup/system-opens.ts';
-import { createFrameStore, firstLeftMode } from './frame/state.ts';
+import { createFrameStore, firstLeftMode, pageColumn } from './frame/state.ts';
 import { keepPartChoices } from './render/readings-file.ts';
 import { flushingOnExit } from './startup/exit-flush.ts';
 import { flushNotesAtExit } from './notes/margin.ts';
@@ -37,17 +37,6 @@ import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
 import { kitContextOf, type KitContext } from './kits/context.ts';
 export type { AppAction, AppHandle, AppShell, OpenDocument, OpenDocumentState } from './app-types.ts';
-
-/** The page's measure in px as the reader's look sets it, read from a page laid out for no file and taken away at once. */
-function pageColumn(): number {
-  const probe = document.createElement('article');
-  probe.className = 'marxy-article';
-  probe.style.cssText = 'position: absolute; visibility: hidden; inset: 0 auto auto 0;';
-  document.body.append(probe);
-  const column = Number.parseFloat(getComputedStyle(probe).getPropertyValue('--marxy-column'));
-  probe.remove();
-  return Number.isFinite(column) && column > 0 ? column : 680;
-}
 
 /**
  * Everything main.ts used to do after it had a shell. `opts.argv` overrides `shell.args` so the

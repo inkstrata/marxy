@@ -88,8 +88,8 @@ test('apps/desktop/src/shell exports only the shell object and the memory factor
   // `clipboard`: the clipboard type names, the write check and the Tauri adapter, which takes
   // `invoke` as an argument; it holds no IPC handle. `pathsOnce` keeps the answer of a `configPaths` it is
   // handed; it holds none either. `runFrame` and `headsFrame` parse run_command's and read_archive_heads' answers from bytes
-  // they are handed.
-  const allowed = ['shell', 'createMemoryShell', 'eventsForWatch', 'refusalForWatch', 'createEarlyBuffer', 'EARLY_LIMIT', 'isNotWatching', 'clipboard', 'pathsOnce', 'runFrame', 'headsFrame'];
+  // they are handed. `volumeRoot` turns a volume's path into the form the browser lists, from a string it is handed.
+  const allowed = ['shell', 'createMemoryShell', 'eventsForWatch', 'refusalForWatch', 'createEarlyBuffer', 'EARLY_LIMIT', 'isNotWatching', 'clipboard', 'pathsOnce', 'runFrame', 'headsFrame', 'volumeRoot'];
   const exported = files
     .filter(f => f.rel.startsWith(shellDir + sep))
     .flatMap(f => valueExports(f.text).map(name => ({ name, rel: f.rel })));
@@ -127,7 +127,7 @@ function handlerCommandNames(mainText) {
   const names = [];
   for (const part of block.split(',')) {
     const token = part.trim().replace(/\s+/g, ' ');
-    const scoped = /(?:commands::(?:fs|image|os|search|chars|run|archive|tables|font|media|recent|browse)|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
+    const scoped = /(?:commands::(?:fs|image|os|search|chars|run|archive|tables|font|history|media|recent|browse|computer)|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
     if (scoped) names.push(scoped[1]);
     else if (/^[a-z][a-z0-9_]*$/.test(token)) names.push(token);
   }
@@ -165,7 +165,7 @@ test('build.rs declares an app manifest of exactly the commands in generate_hand
   const main = readFileSync(join(srcTauri, 'src', 'main.rs'), 'utf8');
   assert.match(build, /AppManifest::new\(\)\.commands\(COMMANDS\)/);
   const declared = manifestCommandNames(build);
-  assert.equal(declared.length, 60);
+  assert.equal(declared.length, 63);
   assert.deepEqual([...declared].sort(), [...handlerCommandNames(main)].sort());
 });
 

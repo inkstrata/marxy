@@ -54,7 +54,7 @@
 </tbody>
 </table>
 <h3 id="logs" data-marxy-s="1500" data-marxy-e="1508">Logs</h3>
-Logs
+<div data-marxy-s="1510" data-marxy-e="1542">Logs</div>
 <pre class="language-text" data-marxy-lang="text" data-marxy-s="1544" data-marxy-e="2785"><code class="language-text" data-marxy-s="1552" data-marxy-e="2782">[2m2026-09-28T09:14:02Z[0m [32mINFO [0m export started table=demo_invoices batch_size=500
 [2m2026-09-28T09:14:02Z[0m [32mINFO [0m batch 1 rows=500 offset=0
 [2m2026-09-28T09:14:02Z[0m [32mINFO [0m batch 2 rows=500 offset=500
@@ -127,7 +127,7 @@ Logs
 <li data-marxy-s="5963" data-marxy-e="5996"><input type="checkbox" checked data-marxy-s="5965" data-marxy-e="5968" disabled /> <code data-marxy-s="5969" data-marxy-e="5981">make check</code> passes locally</li>
 </ul>
 <p data-marxy-s="5998" data-marxy-e="6055"><img data-marxy-remote="https://example.invalid/badge/build-passing.svg" alt="build" data-marxy-s="5998" data-marxy-e="6055" /></p>
-<img alt="screenshot" data-marxy-remote="https://example.invalid/shot.png" />
+<div data-marxy-s="6057" data-marxy-e="6130"><img alt="screenshot" data-marxy-remote="https://example.invalid/shot.png" /></div>
 <h3 id="review-thread" data-marxy-s="6132" data-marxy-e="6149">Review thread</h3>
 <p data-marxy-s="6151" data-marxy-e="6214"><strong data-marxy-s="6151" data-marxy-e="6168">@priya-aldous</strong> reviewed on 2026-09-30 and requested changes:</p>
 <blockquote data-marxy-s="6216" data-marxy-e="6291">

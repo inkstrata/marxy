@@ -37,7 +37,7 @@ after(async () => {
 const WIDE = 'x'.repeat(150);
 /** A page shaped like the app's: #marxy-main (the container) around the article, the default theme, nothing else. */
 function page(body, { extraCss = '' } = {}) {
-  return `<!doctype html><html lang="en" data-marxy-variant="dark"><head><meta charset="utf-8"><style>${defaultThemeCss()}${extraCss}</style></head><body><main id="marxy-main"><article id="doc" class="marxy-article">${body}</article></main></body></html>`;
+  return `<!doctype html><html lang="en" data-marxy-variant="dark" data-marxy-column="centred"><head><meta charset="utf-8"><style>${defaultThemeCss()}${extraCss}</style></head><body><main id="marxy-main"><article id="doc" class="marxy-article">${body}</article></main></body></html>`;
 }
 const blk = (tag, i, inner) => `<${tag} data-marxy-s="${i * 100}" data-marxy-e="${i * 100 + 99}">${inner}</${tag}>`;
 const PROSE = blk('p', 0, 'A short paragraph of body text that sits on the column and nowhere else.');
@@ -267,8 +267,9 @@ test('negative control (centre axis): a classic scrollbar moves the column off t
     });
     const c = await p.evaluate(measureInPage, { blocks: false, notice: false });
     assert.equal(c.viewport.scrollbar, 15, 'the classic scrollbar did not take space: the control proves nothing');
-    assert.equal(c.centre.offsetFromWindow, -7.5);
-    assert.equal(c.centre.offsetFromClient, 0);
+    // Centred by the place rule's own arithmetic (free / 2), so within a hundredth of a pixel of half the scrollbar.
+    assert.ok(Math.abs(c.centre.offsetFromWindow + 7.5) < 0.05, String(c.centre.offsetFromWindow));
+    assert.ok(Math.abs(c.centre.offsetFromClient) < 0.05, String(c.centre.offsetFromClient));
     assert.equal(c.centre.clientAxis, (960 - 15) / 2);
     assert.equal(c.centre.windowAxis, 480);
   } finally {

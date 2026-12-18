@@ -455,7 +455,7 @@ export function createSheetViewer(o: SheetOptions): PaneViewer {
         factRow(
           'formats',
           book.formatsRead
-            ? 'the file’s own: percent, decimals, thousands and dates applied; fractions, conditions and elapsed times shown as General'
+            ? 'the file’s own: percent, decimals, thousands, dates, times and text sections applied; fractions and conditions shown as General'
             : `not read from this ${book.format}: numbers as saved, dates as dates`,
         ),
       );
