@@ -808,6 +808,16 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   /** What the background may set unprompted on this page, and what it has. */
   let reach = Infinity;
   let spent = 0;
+  /** The page grew since `reach` was worked out: a large document arrives in chunks, so its size is read again as they come. */
+  let reachStale = true;
+  const reachNow = (): number => {
+    if (reachStale) {
+      reachStale = false;
+      // scale: one walk of the page's elements, only after paragraphs were adopted
+      reach = (opts.reachFor ?? unpromptedReach)(article.getElementsByTagName('*').length);
+    }
+    return reach;
+  };
   /** Takes up to `count` paragraphs out of the queue, the ones nearest the reading line first. */
   const nextRun = (count: number): HTMLElement[] => {
     if (count <= 0 || queue.length === 0) return [];
@@ -979,8 +989,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     const firstSet = new Set(first);
     queue = all.filter((p) => !firstSet.has(p));
     spent = 0;
-    // scale: one read of the count per layout
-    reach = (opts.reachFor ?? unpromptedReach)(article.getElementsByTagName('*').length);
+    reachStale = true;
     if (typeof IntersectionObserver !== 'undefined') {
       observer?.disconnect();
       observer = new IntersectionObserver(
@@ -1059,7 +1068,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
             ? Math.max(1, Math.floor((idleTake * budget) / IDLE_SLICE_MS))
             : Math.max(1, Math.min(BUSY_MOST, Math.floor(room / perParagraph)));
       // A page too dense to set whole (`unpromptedReach`) is set only as far as its budget goes; the rest is set as it is scrolled to.
-      const allowed = Math.max(0, Math.min(take, reach - spent));
+      const allowed = Math.max(0, Math.min(take, reachNow() - spent));
       for (const p of nextRun(allowed)) batch.push(p);
       spent += batch.length;
       if (batch.length > 0) {
@@ -1087,14 +1096,14 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       }
       // The observer is no longer disconnected when the queue empties: paragraphs adopted later
       // are observed by it, and once every paragraph is set it observes nothing.
-      if (queue.length > 0 && spent < reach) {
+      if (queue.length > 0 && spent < reachNow()) {
         bg.running = true;
         scheduler.schedule(step);
       } else resolveDone();
     };
     const bg = { mine, step, running: false };
     background = bg;
-    if (queue.length > 0 && spent < reach) {
+    if (queue.length > 0 && spent < reachNow()) {
       bg.running = true;
       if (relaid && scheduler.after !== undefined) afterPaint(() => scheduler.schedule(step));
       else scheduler.schedule(step);
@@ -1154,6 +1163,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     if (bg === null || bg.mine !== generation || found.length === 0) return;
     reopenDone();
     insertQueued(found);
+    reachStale = true;
     for (const p of found) observer?.observe(p);
     if (!bg.running) {
       bg.running = true;
