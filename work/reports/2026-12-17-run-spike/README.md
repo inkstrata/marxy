@@ -103,10 +103,14 @@ On a Mac (Eris), from a fresh worktree of this branch, or of `main` once it land
 git apply work/reports/2026-12-17-run-spike/probe.patch
 pnpm install
 pnpm --filter @marxy/desktop build
-node work/reports/2026-12-17-run-spike/probe.mjs
+caffeinate -d -u -i node work/reports/2026-12-17-run-spike/probe.mjs
+caffeinate -d -u -i node work/reports/2026-12-17-run-spike/probe.mjs --frames
 ```
 
-That writes `probe.darwin.out.json`. To check the fonts, run it again with Lockdown Mode on (System Settings →
+The Marxy window must be on screen while it runs.
+
+The two runs write `probe.darwin.out.json` (today's guard) and `probe.darwin.frames.out.json` (frames let past
+it). To check the fonts, run it again with Lockdown Mode on (System Settings →
 Privacy & Security → Lockdown Mode, which restarts the Mac), keep that run's `fonts`, then turn
 Lockdown Mode off. Write what WebKit did into the tables above, then undo the patch with `git apply -R`.
 
@@ -124,9 +128,20 @@ The things WebKit could do differently:
   `srcdoc` control. The app's own page retitled the window and its fonts loaded.
 - **What it means:** WebKit put the frames in the page and never loaded them, so "no command, no request" there
   says nothing about the seal.
-- **Next:** the runner now records whether WebKit counts the page as visible and gives it animation frames, which
-  the build's own smoke check on Eris did not get. It also records what the app's policy refused, and adds an
-  empty frame as a control.
+- **Ruled out:** the next run showed the page visible, getting animation frames and focused, with the window in
+  front. The app's policy refused nothing. Only the empty `about:blank` control loaded.
+- **The cause: Marxy's navigation guard.**
+  - On WebKit, wry hands every navigation, a frame's included, to the app's guard with the address alone and no
+    word of which frame it is for (`wry-0.57.1/src/wkwebview/navigation.rs`, `navigation_policy`).
+  - On WebView2 it hooks only the window's own navigation (`NavigationStarting`).
+  - Marxy's guard allows nothing but the app's own address, so on a Mac it cancels every frame that loads
+    `marxy-run:` or `about:srcdoc`. `about:blank` asks nothing, so it loads.
+  - Today's HTML viewer and mail bodies draw from `srcdoc`, so they are likely blank in the macOS app too. That is
+    for the next run to show; the hands-on pass of 26 November ran in WebKit without the shell, where no guard runs.
+- **Next run:** `probe.mjs` now has a case copying today's viewer, which reads what it drew. `--frames` sets a
+  probe-only switch that lets the run scheme and `srcdoc` past the guard, so the seal can be tested. The two
+  frames that keep their origin run last, because a top-level navigation by one of them would also pass the
+  opened guard and end the run.
 
 ## How it was probed
 
