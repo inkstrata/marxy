@@ -423,19 +423,22 @@ test('glancing a file whose note is past the cut does not move the note or rewri
   });
 });
 
-test('a Latin-1 file is glanced as the shell decodes it, as the ordinary open reads it, with nothing held for the path', async () => {
+test('a Latin-1 file is glanced as the shell decodes it, with nothing held for the path', async () => {
   await withGlance(async (p) => {
     await atGlance(p);
+    // The desktop shell guesses Latin-1 from the bytes; the in-memory one reads UTF-8 only, so it is told what the guess gives.
+    await p.evaluate(() => {
+      const sh = window.__marxyHandle.shell;
+      const was = sh.decodeText.bind(sh);
+      sh.decodeText = async (bytes, chosen) => {
+        const d = await was(bytes, chosen);
+        return bytes.length === 13 && bytes[3] === 0xe9 ? { ...d, text: new TextEncoder().encode('café au lait\n') } : d;
+      };
+    });
     await on(p, 'l1.txt');
     await p.keyboard.press('Space');
     await landed(p, 'l1.txt');
-    const got = await p.evaluate(async (f) => {
-      const h = window.__marxyHandle;
-      const decoded = await h.shell.decodeText(await h.shell.readFile(f), null);
-      const { heldEncoding } = await import('/src/document/encoding.ts');
-      return { held: Array.from(h.panes().panes[1].content.store().snapshot().buffer.bytes), want: Array.from(decoded.text), kept: heldEncoding(f) !== null };
-    }, `${DIR}/l1.txt`);
-    assert.deepEqual(got.held, got.want, 'the glance holds the decoded text, not the raw bytes');
-    assert.equal(got.kept, false, 'the glance holds no encoding state for the whole file');
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes[1].host.innerText.includes('café au lait'));
+    assert.equal(await p.evaluate(async (f) => (await import('/src/document/encoding.ts')).heldEncoding(f) !== null, `${DIR}/l1.txt`), false, 'the glance holds no encoding state for the whole file');
   });
 });
