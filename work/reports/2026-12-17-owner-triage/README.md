@@ -51,7 +51,18 @@ tracker row in `todo.md`. The owner's picture of the file card's buttons is `fil
    find it without the owner.
 3. **R28**, the writing rule, comes before **F58**, **F59** and **F60**, so their new words follow it. F58's table and
    F59's refusals can be built at the same time as R28's audit, with their words settled at the end.
-4. **R29** is a design pass ending in owner rulings: whether Marxy writes to disk to manage files at all.
+4. **R29** is a design pass on the file verbs, including the ones that write to disk.
+
+## The owner's ruling
+
+On the same day the owner ruled on R29's question:
+
+> ruling: allowed to delete. treated with rigor.
+
+This replaces "Marxy deletes nothing" in `reports/2026-12-10-explorer-plan/README.md` (section 6, kept as written)
+and changes Atlas's question of what the map is for (R25). R29 now designs the writing verbs (rename, duplicate,
+new folder, move, delete) and what "rigor" means for each. The safeguards listed in the row are this triage's
+proposal for the pass to test, not part of the ruling.
 
 ## Defaults chosen here
 
