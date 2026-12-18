@@ -8,7 +8,7 @@ import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
 import { routeSkeleton } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
-import { openBrowser, skip } from './support/kit.mjs';
+import { openBrowser, quiet, scrollSettled, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -101,7 +101,8 @@ function counts(page) {
 
 test('one render per commitEdit', () =>
   withApp('02-readme-real-world.md', async (page) => {
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+    await page.evaluate(() => window.__h.contentComplete());
+    await quiet(page);
     const before = await counts(page);
     await page.evaluate(async () => {
       for (let i = 0; i < 3; i++) await window.__h.commitEdit(window.__h.openDocument().buffer);
@@ -116,11 +117,12 @@ test('one render per commitEdit', () =>
 
 test('granting HTML renders the page once more, through the controller', () =>
   withApp('02-readme-real-world.md', async (page) => {
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+    await page.evaluate(() => window.__h.contentComplete());
+    await quiet(page);
     const before = await counts(page);
     await page.locator('button.marxy-notice-action', { hasText: /Show this document's HTML/ }).first().click();
     await page.waitForFunction(() => document.querySelector('#doc details'));
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+    await quiet(page);
     const after = await counts(page);
     assert.equal(after.renders - before.renders, 1, JSON.stringify({ before, after }));
   }));
@@ -147,7 +149,7 @@ test('granting HTML far down a document keeps the reader where they were', () =>
       const target = [...document.querySelectorAll('#doc > p')].find((p) => p.textContent?.startsWith('Paragraph 120 '));
       target?.scrollIntoView({ block: 'start' });
     });
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 100))));
+    await scrollSettled(page);
     const before = await topBlock(page);
     assert.match(before.text, /^Paragraph 1[12]\d /, `scrolled to ${before.text}`);
     // A click that does not scroll the button into view first: the grant must read where the reader is.
@@ -158,7 +160,8 @@ test('granting HTML far down a document keeps the reader where they were', () =>
       button?.click();
     });
     await page.waitForFunction(() => document.querySelector('#doc details'));
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 100))));
+    await quiet(page);
+    await scrollSettled(page);
     const after = await topBlock(page);
     assert.equal(after.text, before.text);
     assert.ok(Math.abs(after.top - before.top) <= 40, JSON.stringify({ before, after }));

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
+import { frames } from './support/kit.mjs';
 import { drawerShows, howText, panelKvs, showPanel, skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -57,11 +58,12 @@ const rows = (page) =>
       on: b.getAttribute('aria-checked') === 'true',
     })),
   );
-/** Polls `fn` (async: `waitForFunction` would not wait on its promise) until it is true, for up to 10 s. */
-async function until(fn) {
-  for (let i = 0; i < 100; i++) {
+/** Polls `fn` (async: `waitForFunction` would not wait on its promise), a few frames apart, until it is true, for up to 10 s. */
+async function until(page, fn) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 10_000) {
     if (await fn()) return;
-    await new Promise((r) => setTimeout(r, 100));
+    await frames(page, 6);
   }
   assert.fail('waited 10 s');
 }
@@ -153,7 +155,7 @@ test('Read with encoding... reads the same bytes each way; a choice re-reads the
     assert.match(await howText(page), /Mac Roman · your choice · why\?\n+Read with encoding… · Back to Windows-1252/);
     assert.deepEqual(await bytesOf(page, NOTE), before, 'the bytes never change');
     // Written a moment after the choice (readings-file.ts).
-    await until(async () => (await readings(page))?.encodings?.[NOTE] === 'macintosh');
+    await until(page, async () => (await readings(page))?.encodings?.[NOTE] === 'macintosh');
     assert.deepEqual((await readings(page)).encodings, { [NOTE]: 'macintosh' });
 
     // Kept across a reopen: another file, then this one again.
@@ -167,7 +169,7 @@ test('Read with encoding... reads the same bytes each way; a choice re-reads the
     await page.click('.marxy-drawer .marxy-encoding button:text-is("Back to Windows-1252")');
     await waitForMark(page, 'Windows-1252 · guessed');
     await page.waitForFunction(() => document.body.innerText.includes('OFFICE — NOTE'));
-    await until(async () => (await readings(page))?.encodings === undefined);
+    await until(page, async () => (await readings(page))?.encodings === undefined);
     assert.deepEqual(await bytesOf(page, NOTE), before);
   });
 });

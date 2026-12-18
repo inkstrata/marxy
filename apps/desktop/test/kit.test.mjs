@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test as nodeTest } from 'node:test';
-import { absent, holdBudget, markCount, markSeen, openBrowser, present, quiet, recordTiming, scrollSettled, sees, skip, withApp } from './support/kit.mjs';
+import { absent, holdBudget, markCount, markSeen, openBrowser, present, quiet, recordTiming, scrollSettled, sees, skip, stable, withApp } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -66,6 +66,19 @@ test('scrollSettled returns the place a wheel scroll came to rest at, and quiet 
     await quiet(page, { still: 10 });
     assert.equal(await page.evaluate(() => window.__kitWrites), 20, 'quiet came after the writer was done');
     await app.idle();
+  });
+});
+
+test('stable returns the value a moving layout came to rest at, not one on the way', async () => {
+  await withApp({ files: FILES, open: ['/r/kit.md'] }, async (page) => {
+    await page.evaluate(() => {
+      window.__kitLeft = 0;
+      let left = 20;
+      const tick = () => { window.__kitLeft += 5; if (--left > 0) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    assert.equal(await stable(page, () => window.__kitLeft, null, { still: 6 }), 100);
+    assert.deepEqual(await stable(page, (k) => ({ k }), 'x'), { k: 'x' });
   });
 });
 

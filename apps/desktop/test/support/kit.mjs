@@ -178,6 +178,32 @@ export function quiet(page, { root = '#doc', still = 30 } = {}) {
 }
 
 /**
+ * Waits until what `read(arg)` returns in the page (JSON-comparable: boxes, a count, a position) held still for `still`
+ * frames in a row, and returns it. For a layout that is moving to its place (a transition, a refit after a tab opened):
+ * the value at rest is then what the test compares, so a layout that never comes to the expected place still fails.
+ */
+export function stable(page, read, arg, { still = 8, timeout = WAIT_MS } = {}) {
+  return page.evaluate(
+    ({ source, arg, still, timeout }) => new Promise((done, fail) => {
+      const fn = (0, eval)(`(${source})`);
+      const t0 = performance.now();
+      let last;
+      let same = 0;
+      const tick = () => {
+        const now = JSON.stringify(fn(arg));
+        same = now === last ? same + 1 : 0;
+        last = now;
+        if (same >= still) done(JSON.parse(now ?? 'null'));
+        else if (performance.now() - t0 > timeout) fail(new Error('stable: the value kept changing'));
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }),
+    { source: read.toString(), arg, still, timeout },
+  );
+}
+
+/**
  * Waits until `ms` have passed on the page's own clock, polled on frames. Only for a timer the app itself runs (a fade at
  * 4 s, a pointer's rest, a key sequence that lapses) when the test asserts that something has NOT happened yet or has
  * not changed over that span; where a condition can be named, wait on it with `until`.

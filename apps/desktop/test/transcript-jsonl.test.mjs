@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { valueImportSpecs } from '../../../scripts/lib/imports.mjs';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { frames, openBrowser, present, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
 
@@ -190,7 +190,8 @@ test('⌘E shows Source at the line Read was on, and Read again at that line', (
     assert.equal(await lineOf(page, readAt), want, 'Read\'s place is the line of the turn on the reading line');
     await page.keyboard.press(`${await mod(page)}+KeyE`);
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.mode === 'source');
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))));
+    await present(page, '.cm-content');
+    await frames(page, 4);
     const sourceAt = await page.evaluate(() => window.__marxyHandle.panes().focused.view.sourcePosition().byteOffset);
     assert.equal(await lineOf(page, sourceAt), want, 'Source is at the same line');
     await page.keyboard.press(`${await mod(page)}+KeyE`);

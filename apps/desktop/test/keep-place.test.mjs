@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { createServer } from './support/shared-vite.mjs';
 import { generateLarge } from '../../../scripts/perf-harness.mjs';
-import { elapsed, openBrowser, skip } from './support/kit.mjs';
+import { elapsed, openBrowser, skip, stable } from './support/kit.mjs';
+import { settle } from './settle.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -60,20 +61,6 @@ async function boot(page, files, argv) {
   );
 }
 
-/** Waits until the page stops changing height for a second: chunks, typesetting and grid passes done. */
-async function settle(page) {
-  await page.evaluate(async () => {
-    let last = -1;
-    let still = 0;
-    while (still < 10) {
-      await new Promise((r) => setTimeout(r, 100));
-      const h = document.documentElement.scrollHeight;
-      if (h === last) still++;
-      else { still = 0; last = h; }
-    }
-  });
-}
-
 /**
  * Installs `window.__place`: the top-level block under the reading line (the first that ends below
  * 100 px), and `window.__drift()`, how far its top has moved since it was picked.
@@ -111,12 +98,7 @@ async function deepAt1Mb(page, fraction) {
   // The typesetter's idle pass over the whole document is done. The paragraphs far above are set only when it is, and `settle`
   // cannot tell: under the profiles setting a paragraph no longer changes the page's height (the line boxes are the grid's
   // already), so the height holds still for a second while the pass is still working.
-  await page.evaluate(async () => {
-    const t = performance.now();
-    while (!window.__h.shell.calls.some((c) => c.method === 'mark' && c.args[0] === 'typeset_done') && performance.now() - t < 90_000) {
-      await new Promise((r) => setTimeout(r, 200));
-    }
-  });
+  await page.waitForFunction(() => window.__h.shell.calls.some((c) => c.method === 'mark' && c.args[0] === 'typeset_done'), null, { timeout: 90_000, polling: 'raf' });
   await settle(page);
   await page.evaluate((f) => window.scrollTo(0, document.documentElement.scrollHeight * f), fraction);
   await page.waitForFunction(() => window.scrollY > 5000);
@@ -170,11 +152,14 @@ test('a paragraph far above is re-set in idle time with a line more: the block a
       const p = window.__far;
       const before = p.getBoundingClientRect().height;
       p.appendChild(document.createTextNode(' ' + 'additional words that fill a whole further line of the measure '.repeat(3)));
-      await new Promise((r) => setTimeout(r, 1500));
+      // The paragraph is laid out on the next frames; its height is read once it has grown by a line.
+      const t0 = performance.now();
+      while (p.getBoundingClientRect().height - before < 20 && performance.now() - t0 < 10_000) await new Promise((r) => requestAnimationFrame(r));
       return p.getBoundingClientRect().height - before;
     });
     await settle(page);
-    const drift = await page.evaluate(() => window.__drift());
+    // The reading block is held in place by the app after the growth; the drift is read once it stopped moving.
+    const drift = await stable(page, () => window.__drift(), null, { still: 30 });
     assert.ok(grew >= 20, `grew ${grew.toFixed(1)} px`);
     assert.ok(Math.abs(drift) <= 1, `the reading block moved ${drift.toFixed(2)} px`);
   } finally {
@@ -245,7 +230,8 @@ test('while the reader scrolls, a reflow above is not compensated; once they sto
     await pickPlace(page);
     await growByMarkers(page);
     await settle(page);
-    const drift = await page.evaluate(() => window.__drift());
+    // The reading block is held in place by the app after the growth; the drift is read once it stopped moving.
+    const drift = await stable(page, () => window.__drift(), null, { still: 30 });
     assert.ok(Math.abs(drift) <= 1, `after the reader stopped, the reading block moved ${drift.toFixed(2)} px`);
   } finally {
     await browser.close();

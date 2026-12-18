@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { contentComplete, openBrowser, skip, until } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -46,7 +46,8 @@ async function withPage(fn, open = ['/r/CHANGELOG.md']) {
 
 const openFile = async (page, path) => {
   await page.evaluate((p) => window.__marxyHandle.open(p), path);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 80)))));
+  await until(page, (p) => window.__marxyHandle.panes().focused.path() === p, path);
+  await contentComplete(page);
 };
 const copied = (page) =>
   page.evaluate(() => {

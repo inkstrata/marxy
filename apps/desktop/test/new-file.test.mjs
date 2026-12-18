@@ -5,7 +5,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { b64, harnessBase, shippedSkeleton } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { frames, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -62,7 +62,8 @@ async function withPage(fn, { width = 1470, height = 900, open = ['/r/a.md'], da
 
 const mod = async (page) => ((await page.evaluate(() => navigator.platform.toUpperCase().includes('MAC'))) ? 'Meta' : 'Control');
 const unfold = (page) => page.evaluate(() => window.__marxyHandle.frame().unfold());
-const settle = (page) => page.evaluate(() => new Promise((r) => setTimeout(r, 120)));
+/** A chord that does nothing has nothing to wait for: a few frames let a write it made reach the shell's log. */
+const settle = (page) => frames(page, 12);
 /**
  * Writes beside the reader's files: the memory shell's write log without Marxy's own state (/data), both writes. A fork is a
  * create-only write, a Save As the one that replaces; a `writeFileNew` call a name that was taken refused is

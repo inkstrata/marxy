@@ -384,7 +384,7 @@ test('splitting reads the first pane\'s place live: a script scroll, or a resize
       window.scrollTo(0, heading.getBoundingClientRect().top + window.scrollY - 200);
       const live = view.position().byteOffset;
       await panes.openIn('other', '/r/B.md');
-      await new Promise((r) => setTimeout(r, 300));
+      await new Promise((r) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 300 ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       return { live, after: view.position().byteOffset };
     });
     assert.ok(scripted.live > 0);
@@ -401,7 +401,7 @@ test('splitting reads the first pane\'s place live: a script scroll, or a resize
     const after = await page.evaluate(async () => {
       const panes = window.__marxyHandle.panes();
       await panes.openIn('other', '/r/B.md');
-      await new Promise((r) => setTimeout(r, 300));
+      await new Promise((r) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 300 ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       return panes.panes[0].view.position().byteOffset;
     });
     assert.ok(live > 0);
