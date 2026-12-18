@@ -11,6 +11,7 @@ import { glancePageOf } from '../document/page-address.ts';
 import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
 import { sideOwnerOf } from './side.ts';
+import { splitRefusal } from '../pane/fit.ts';
 import type { AppPanes } from '../pane/index.ts';
 import { isProgram } from '../viewers/file.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
@@ -32,15 +33,19 @@ export interface KitGlance {
   show(path: string, about: GlanceAbout): Promise<boolean>;
   /** Gives the Side back as it was, and the focus to the pane that glanced. Nothing when no glance is up. */
   close(): Promise<void>;
-  /** Whether a glance is on screen now. */
+  /** Whether a glance is on screen now (in the Side, or as a sheet). */
   isOpen(): boolean;
+  /** Whether the window holds a Side beside the page; when it does not, the glance is a sheet over the page, not a pane. */
+  room(): boolean;
+  /** Whether the glance now up is the sheet: the page draws it, and nothing was opened in the Side. */
+  sheeted(): boolean;
   /** What the explorer said of `path`, when it is the file glanced at now; else null. */
   about(path: string): GlanceAbout | null;
   /** Hands the glanced file to the system (the click is the asking: the file is marked opened first). Only the file glanced at now. */
   handOver(path: string, how: 'open' | 'reveal'): Promise<void>;
 }
 
-export const KIT_GLANCE_KEYS = ['show', 'close', 'isOpen', 'about', 'handOver'] as const satisfies readonly (keyof KitGlance)[];
+export const KIT_GLANCE_KEYS = ['show', 'close', 'isOpen', 'room', 'sheeted', 'about', 'handOver'] as const satisfies readonly (keyof KitGlance)[];
 
 type Pane = AppPanes['panes'][number];
 
@@ -53,6 +58,8 @@ interface Up {
 
 export function glanceOf(handle: AppHandle): KitGlance {
   let up: Up | null = null;
+  /** The window had no room for a Side: the glance is a sheet the page draws, and no pane is touched. */
+  let sheet = false;
   const owner = sideOwnerOf(handle);
   /** The file last asked for and what the explorer said of it: set before its page is opened, which reads it as it draws. */
   let asked: { readonly path: string; readonly about: GlanceAbout } | null = null;
@@ -78,6 +85,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
   const close = (): Promise<void> => after(async () => {
     const u = current();
     up = null;
+    sheet = false;
     asked = null;
     owner.free('glance');
     if (!u) return;
@@ -109,6 +117,12 @@ export function glanceOf(handle: AppHandle): KitGlance {
     show: (path: string, about: GlanceAbout) => after(async () => {
       const panes = handle.panes();
       let u = current();
+      if (u === null && (sheet || splitRefusal(panes) !== null)) {
+        // One pane in a window too narrow for two: the glance is a sheet, drawn by the page that asked.
+        sheet = true;
+        asked = { path, about };
+        return true;
+      }
       const fresh = u === null;
       // A kit's panel holding the Side gives it back first, so the glance finds the Side as the panel found it.
       if (!u) await owner.take(holder);
@@ -153,12 +167,16 @@ export function glanceOf(handle: AppHandle): KitGlance {
 
     close,
 
-    isOpen: () => current() !== null,
+    isOpen: () => sheet || current() !== null,
+
+    room: () => splitRefusal(handle.panes()) === null,
+
+    sheeted: () => sheet,
 
     about: (path: string) => (asked !== null && asked.path === path ? asked.about : null),
 
     async handOver(path: string, how: 'open' | 'reveal') {
-      if (current() === null || asked?.path !== path) return;
+      if ((!sheet && current() === null) || asked?.path !== path) return;
       const shell = handle.shell;
       if (!shell.openInSystem) {
         notify({ kind: 'info', text: 'This build cannot hand a file to another program: the desktop app can.' });
