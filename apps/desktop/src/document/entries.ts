@@ -249,7 +249,7 @@ export function entrySignals(path: string): ContentSignals | null {
 export function readOnlyStore(store: DocumentStore, say: (text: string) => void, words: (path: string) => string = entryRefusal): DocumentStore {
   const path = store.snapshot().path;
   const refuse = (): void => say(words(path));
-  return Object.assign(Object.create(store) as DocumentStore, {
+  const made = Object.assign(Object.create(store) as DocumentStore, {
     apply: async () => {
       refuse();
       return false;
@@ -267,7 +267,15 @@ export function readOnlyStore(store: DocumentStore, say: (text: string) => void,
       throw Object.assign(new Error(words(path)), { code: 'refused' });
     },
   });
+  readOnlyWords.set(made, words);
+  return made;
 }
+
+/** What each read-only store says when it refuses a change: the one fact every editor and command asks. */
+const readOnlyWords = new WeakMap<DocumentStore, (path: string) => string>();
+
+/** Why `store` refuses every change (the words to say), or null when it is an ordinary, editable store. */
+export const readOnlyRefusal = (store: DocumentStore | null | undefined): string | null => (store ? readOnlyWords.get(store)?.(store.snapshot().path) ?? null : null);
 
 /** What a file read as lines past the read-only size says when Read is asked to change it. */
 export const LINES_READ_ONLY_WORDS = 'Past 32 MB a file is only read here: Source edits it.';

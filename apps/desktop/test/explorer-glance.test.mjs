@@ -442,3 +442,46 @@ test('a Latin-1 file is glanced as the shell decodes it, with nothing held for t
     assert.equal(await p.evaluate(async (f) => (await import('/src/document/encoding.ts')).heldEncoding(f) !== null, `${DIR}/l1.txt`), false, 'the glance holds no encoding state for the whole file');
   });
 });
+
+test('Source is refused on a glance: it stays in Read, and nothing becomes unsaved', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'a.md');
+    await p.keyboard.press('Space');
+    await landed(p, 'a.md');
+    const box = await p.evaluate(() => { const r = window.__marxyHandle.panes().panes[1].host.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await p.mouse.click(box.x, box.y);
+    await p.evaluate(async () => {
+      const side = window.__marxyHandle.panes().panes[1];
+      await side.view.setMode('source');
+      await side.view.setMode('source');
+      await window.__marxyHandle.toggleMode();
+    });
+    const state = await p.evaluate(() => { const side = window.__marxyHandle.panes().panes[1]; return { mode: side.view.mode, editors: side.host.querySelectorAll('.cm-content').length, dirty: side.content.hasUnsavedChanges() }; });
+    assert.deepEqual(state, { mode: 'rendered', editors: 0, dirty: false });
+  });
+});
+
+test('an editor over any read-only store drops what is typed and says so', async () => {
+  await withGlance(async (p) => {
+    const out = await p.evaluate(async () => {
+      const { createSourceEditor } = await import('/src/source/editor.ts');
+      const buffer = window.__marxyHandle.document().snapshot().buffer;
+      const typed = async (refusal) => {
+        const parent = document.createElement('div');
+        document.body.append(parent);
+        const editor = await createSourceEditor({ parent, buffer, refusal });
+        const before = editor.docText();
+        editor.view.dispatch({ changes: { from: 0, insert: 'zzz' }, userEvent: 'input.type' });
+        const after = editor.docText();
+        editor.destroy();
+        parent.remove();
+        return { before, after };
+      };
+      return { readOnly: await typed(() => 'This store is read-only.'), editable: await typed(() => null) };
+    });
+    assert.equal(out.readOnly.after, out.readOnly.before, 'a read-only store takes no typing');
+    assert.equal(out.editable.after, `zzz${out.editable.before}`, 'an ordinary one does');
+  });
+});
+

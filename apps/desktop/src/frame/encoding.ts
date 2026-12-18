@@ -6,7 +6,7 @@ import type { EncodingFound, EncodingReadings } from '@marxy/core/src/encoding/b
 import type { AppHandle } from '../app.ts';
 import { adoptReread, chooseEncoding, encodingChoiceOf, fileOffset, heldEncoding, onEncodingChoice, readingsFor, stageReread } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
-import { wholeStoreFor } from '../document/open-glance.ts';
+import { isGlanceStore, wholeStoreFor } from '../document/open-glance.ts';
 import { notify, paneOf } from '../notices/index.ts';
 import { el } from './dom.ts';
 import type { FramePane } from './types.ts';
@@ -43,7 +43,8 @@ const rereading = new WeakMap<DocumentStore, Promise<void>>();
 
 /** The panes showing `path`, and its store. */
 function showing(handle: AppHandle, path: string): { panes: FramePane[]; store: DocumentStore | null } {
-  const panes = handle.panes().panes.filter((p) => p.path() === path) as FramePane[];
+  // A glance is a cut look at the file: reading the file again under a choice is not its to follow.
+  const panes = handle.panes().panes.filter((p) => p.path() === path && !isGlanceStore(p.content.store())) as FramePane[];
   return { panes, store: panes.map((p) => p.content.store()).find((s): s is DocumentStore => s !== null) ?? null };
 }
 
