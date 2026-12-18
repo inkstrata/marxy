@@ -64,6 +64,8 @@ const yieldNow = (): Promise<void> => yieldToMain('input');
 export interface RowsView {
   /** Whether only the rows near the screen are on the page. */
   windowed(): boolean;
+  /** Every row of the view (sorted, filtered) as the table draws them, made in `doc`, for a copy of the whole table. */
+  allRowsIn(doc: Document): DocumentFragment;
   /** The row holding `byte` drawn where the table's scale puts it, so the page can be scrolled to it. */
   ensureThrough(byte: number): void;
   /** Sorts by column `col` one way, then the other, then back to the file's order. */
@@ -643,6 +645,12 @@ export function mountRows(o: RowsOptions): RowsView {
 
   const view: RowsView = {
     windowed,
+    // scale: once per copy of a select all, not per key or scroll
+    allRowsIn: (doc) => {
+      const t = doc.createElement('template');
+      t.innerHTML = rowsHtml(rows, order, 0, viewCount());
+      return t.content;
+    },
     ensureThrough,
     sortBy,
     filter,
