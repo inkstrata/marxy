@@ -106,14 +106,15 @@ test('three sections: moving the second up gives the bytes of 2, 1, 3, each sect
   const source = one + two + three;
   assert.equal(moved(source, 1, 'up'), two + one + three);
   assert.equal(moved(source, 0, 'down'), two + one + three);
-  assert.equal(moved(source, 1, 'down'), one + three + two);
-  assert.equal(moved(source, 2, 'up'), one + three + two);
+  // The last section ends the file, so the blank line stays between the two and the file ends as it did.
+  assert.equal(moved(source, 1, 'down'), one + '# Three\n\nthird\n\n' + '# Two\n\nsecond\t\n');
+  assert.equal(moved(source, 2, 'up'), one + '# Three\n\nthird\n\n' + '# Two\n\nsecond\t\n');
 });
 
 test('a CRLF file keeps CRLF: no line feed is added or removed', () => {
   const source = crlf('# A\n\na\n\n# B\n\nb\n');
   const after = moved(source, 1, 'up')!;
-  assert.equal(after, '# B\r\n\r\nb\r\n# A\r\n\r\na\r\n\r\n');
+  assert.equal(after, '# B\r\n\r\nb\r\n\r\n# A\r\n\r\na\r\n');
   assert.equal(after.replace(/\r\n/g, '').match(/[\r\n]/), null, 'no lone CR or LF appears');
   assert.equal((after.match(/\r\n/g) ?? []).length, (source.match(/\r\n/g) ?? []).length);
 });
@@ -211,7 +212,7 @@ test('headings inside a code fence, front matter, a quote or a list item are nei
   const doc = parse(source);
   assert.equal(topHeadings(doc).length, 2);
   const after = moved(source, 1, 'up')!;
-  assert.equal(after, '---\ntitle: x\n# not a heading\n---\n# B\nb\n# A\n```md\n# in a fence\n## also\n```\n> # quoted\n\n- # listed\n\n');
+  assert.equal(after, '---\ntitle: x\n# not a heading\n---\n# B\nb\n\n# A\n```md\n# in a fence\n## also\n```\n> # quoted\n\n- # listed\n');
   // The quote's heading and the list's have no section to move.
   for (const nested of [doc.children.find((b) => b.type === 'blockquote')!.children![0]!, doc.children.find((b) => b.type === 'list')!.children![0]!.children![0]!]) {
     assert.equal(nested.type, 'heading');
@@ -241,7 +242,7 @@ test('a move that would change what any block is leaves different keys, which is
   assert.notDeepEqual(keysOf(joined, 2, 'up').got, keysOf(joined, 2, 'up').want);
   // A setext section moved to just below a paragraph line takes that line into its heading.
   const into = 'p\n# A\na\n\nB\n===\nb\n';
-  assert.equal(moved(into, 1, 'up'), 'p\nB\n===\nb\n# A\na\n\n');
+  assert.equal(moved(into, 1, 'up'), 'p\nB\n===\nb\n\n# A\na\n');
   assert.notDeepEqual(keysOf(into, 1, 'up').got, keysOf(into, 1, 'up').want);
 });
 
@@ -261,7 +262,7 @@ test('a fence that changes parity: code becomes a heading and a heading becomes 
 test('a link reference definition directly above a setext heading is pulled into the heading: the keys say so', () => {
   // The definition belongs to the text above P. Once Title sits directly under it, the parse takes it into the heading.
   const source = 'x\n\n[ref]: http://x.example\n# P\n\nTitle\n===\n';
-  assert.equal(moved(source, 1, 'up'), 'x\n\n[ref]: http://x.example\nTitle\n===\n# P\n\n');
+  assert.equal(moved(source, 1, 'up'), 'x\n\n[ref]: http://x.example\nTitle\n===\n\n# P\n');
   const { want, got } = keysOf(source, 1, 'up');
   assert.notDeepEqual(got, want);
 });
@@ -379,7 +380,7 @@ test('corpus: every section of every fixture moves up and down as a splice insid
           assert.deepEqual(checksum(replacement), checksum(input.text), where);
           // Outside the two sections nothing is read or written; and the two sections' own bytes are in it whole, one after the other.
           const second = direction === 'up' ? input.text.slice(swap.split - swap.range.start === 0 ? 0 : textIndexOf(input.text, swap.split - swap.range.start)) : '';
-          if (direction === 'up') assert.ok(replacement.startsWith(second), where);
+          if (direction === 'up') assert.ok(replacement.startsWith(second.replace(/[\r\n]+$/, '')), where);
           applied++;
         }
       }
@@ -404,3 +405,12 @@ function checksum(s: string): [number, number, number] {
 function textIndexOf(text: string, byte: number): number {
   return dec.decode(enc.encode(text).subarray(0, byte)).length;
 }
+
+test('a last section with one line ending trades places with a section that has a blank line after it: the blank stays between them', () => {
+  assert.equal(moved('# A\n\na\n\n# B\n\nb\n', 1, 'up'), '# B\n\nb\n\n# A\n\na\n');
+  assert.equal(moved('# A\n\na\n\n# B\nb\n', 0, 'down'), '# B\nb\n\n# A\n\na\n');
+  assert.equal(moved('# A\r\n\r\na\r\n\r\n# B\r\nb\r\n', 1, 'up'), '# B\r\nb\r\n\r\n# A\r\n\r\na\r\n');
+  // Not the last section: its own bytes are kept, nothing is moved between.
+  assert.equal(moved('# A\n\na\n\n# B\nb\n# C\nc\n', 1, 'up'), '# B\nb\n# A\n\na\n\n# C\nc\n');
+  assert.deepEqual(swapSections('a\n\n', 'b\n', true), { text: 'b\n\na\n', firstAt: 3 });
+});

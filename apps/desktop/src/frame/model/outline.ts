@@ -259,7 +259,7 @@ export async function applyOutlineAction(
   if (result.replacement === text) return refuse(result.summary ?? 'Not changed');
   let landed = heading.src.start;
   if (plan.split !== null) {
-    const swapped = swapRange(text, plan.range.start, plan.split);
+    const swapped = swapRange(text, plan.range.start, plan.split, plan.range.end === ast.src.end);
     // The heading's own first byte is `indent` bytes after its line starts.
     landed = action === 'move-up' ? plan.range.start + (heading.src.start - plan.split) : plan.range.start + swapped.firstAtByte + (heading.src.start - plan.range.start);
     // The write is checked before it is made: the blocks that come out are the blocks that went in, in their new order.
