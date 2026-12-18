@@ -456,7 +456,7 @@ export interface Shell {
   stat(path: string): Promise<FileStat | null>;
   /**
    * Where the system recorded the file as coming from, read only (the file and its streams are never written), and
-   * `null` when it recorded nothing, on any other system, or for a path out of reach. At most 4 KB is read.
+   * `null` when it recorded nothing, on any other system, or for a file that is not there; a path out of reach rejects, as `stat` does. At most 4 KB is read.
    */
   fileOrigin(path: string): Promise<FileOrigin | null>;
   /**

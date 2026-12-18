@@ -48,10 +48,15 @@ impl FileOrigin {
     }
 }
 
+/// Bidirectional controls and zero-width characters: they can make an address read as another one.
+fn hides_order(c: char) -> bool {
+    matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200B}'..='\u{200F}' | '\u{FEFF}')
+}
+
 /// Text from outside, kept short and without control characters (which could forge a line in the facts).
 fn tidy(text: &str) -> String {
     text.chars()
-        .filter(|c| !c.is_control())
+        .filter(|c| !c.is_control() && !hides_order(*c))
         .take(MAX_URL)
         .collect::<String>()
         .trim()
@@ -137,15 +142,17 @@ pub fn parse_where_froms(data: &[u8]) -> Vec<String> {
         let marker = *data.get(at)?;
         let (kind, nibble) = (marker >> 4, usize::from(marker & 0x0F));
         if nibble != 0x0F || !matches!(kind, 0x5 | 0x6 | 0xA) {
-            return Some((kind, nibble, at + 1));
+            return Some((kind, nibble, at.checked_add(1)?));
         }
-        let int = *data.get(at + 1)?;
+        let int = *data.get(at.checked_add(1)?)?;
         if int >> 4 != 0x1 {
             return None;
         }
         let width = 1usize << (int & 0x0F);
-        let len = be(data.get(at + 2..at + 2 + width)?)?;
-        Some((kind, len, at + 2 + width))
+        let from = at.checked_add(2)?;
+        let to = from.checked_add(width)?;
+        let len = be(data.get(from..to)?)?;
+        Some((kind, len, to))
     }
     fn go(data: &[u8]) -> Option<Vec<String>> {
         if data.len() < 8 + 32 || !data.starts_with(b"bplist00") {
@@ -161,7 +168,7 @@ pub fn parse_where_froms(data: &[u8]) -> Vec<String> {
         }
         let object_at = |index: usize| -> Option<usize> {
             let at = table.checked_add(index.checked_mul(offset_size)?)?;
-            be(data.get(at..at + offset_size)?)
+            be(data.get(at..at.checked_add(offset_size)?)?)
         };
         let (kind, len, body) = head(data, object_at(top)?)?;
         if kind != 0xA {
@@ -169,7 +176,8 @@ pub fn parse_where_froms(data: &[u8]) -> Vec<String> {
         }
         let mut out = Vec::new();
         for i in 0..len.min(MAX_FROMS) {
-            let r = be(data.get(body + i * ref_size..body + (i + 1) * ref_size)?)?;
+            let from = i.checked_mul(ref_size)?.checked_add(body)?;
+            let r = be(data.get(from..from.checked_add(ref_size)?)?)?;
             if r >= count {
                 return None;
             }
@@ -371,6 +379,42 @@ mod tests {
         let mut broken = b"bplist00".to_vec();
         broken.extend_from_slice(&[0u8; 40]);
         assert!(parse_where_froms(&broken).is_empty());
+    }
+
+    #[test]
+    fn tidy_strips_bidi_and_zero_width() {
+        assert_eq!(
+            tidy("a\u{202E}b\u{2066}c\u{200B}d\u{200F}e\u{FEFF}f"),
+            "abcdef"
+        );
+    }
+
+    #[test]
+    fn where_froms_hostile_shapes_do_not_panic() {
+        let build = |offset_size: u8, count: u64, top: u64, table: u64, body: &[u8]| {
+            let mut d = b"bplist00".to_vec();
+            d.extend_from_slice(body);
+            let mut t = [0u8; 32];
+            t[6] = offset_size;
+            t[7] = 1;
+            t[8..16].copy_from_slice(&count.to_be_bytes());
+            t[16..24].copy_from_slice(&top.to_be_bytes());
+            t[24..32].copy_from_slice(&table.to_be_bytes());
+            d.extend_from_slice(&t);
+            d
+        };
+        assert!(parse_where_froms(&build(8, 1, 0, u64::MAX, &[0xA1, 0])).is_empty());
+        assert!(parse_where_froms(&build(8, 1, 0, u64::MAX - 3, &[0xA1, 0])).is_empty());
+        assert!(parse_where_froms(&build(8, u64::MAX, u64::MAX - 1, 8, &[0xA1, 0])).is_empty());
+        assert!(parse_where_froms(&build(8, 2, 1, u64::MAX / 8, &[0xA1, 0])).is_empty());
+        // An array whose length is an int object of 2^3 bytes, all ones.
+        let mut huge = vec![0xAF, 0x13];
+        huge.extend_from_slice(&[0xFF; 8]);
+        assert!(parse_where_froms(&build(1, 1, 0, 8, &huge)).is_empty());
+        // A string whose length is huge.
+        let mut s = vec![0xAF, 0x13];
+        s.extend_from_slice(&u64::MAX.to_be_bytes());
+        assert!(parse_where_froms(&build(1, 1, 0, 8, &s)).is_empty());
     }
 
     #[test]
