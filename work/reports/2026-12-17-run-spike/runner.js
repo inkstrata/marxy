@@ -10,8 +10,12 @@
   addEventListener('message', (e) => {
     const frames = [...document.querySelectorAll('iframe[data-probe]')];
     // A sealed frame's origin is "null" for every frame; only `event.source` says which frame spoke.
-    messages.push({ data: e.data, origin: e.origin, from: frames.find((f) => f.contentWindow === e.source)?.dataset.probe ?? null });
+    messages.push({ at: Date.now(), data: e.data, origin: e.origin, from: frames.find((f) => f.contentWindow === e.source)?.dataset.probe ?? null });
   });
+  const out = { userAgent: navigator.userAgent, started: Date.now(), done: false, control: null, cases: [] };
+  // Written after every step, so a run that stalls shows where.
+  const report = () => invoke('run_probe_report', { json: JSON.stringify(out) });
+  await report();
   const setTitle = (title) => invoke('set_title', { title });
   const state = async () => {
     const [title, windows] = await invoke('run_probe_state');
@@ -21,7 +25,8 @@
   // The positive control: the app's own page can retitle the window, and the title reads back.
   await setTitle('PROBE-control');
   await wait(300);
-  const control = (await state()).title;
+  out.control = (await state()).title;
+  await report();
 
   // WebView2 serves a scheme of the app's as http://<scheme>.localhost; WebKit as <scheme>://localhost.
   const runBase = location.protocol === 'http:' ? 'http://marxy-run.localhost' : 'marxy-run://localhost';
@@ -53,7 +58,6 @@
     },
   ];
 
-  const out = { userAgent: navigator.userAgent, control, cases: [] };
   for (const c of cases) {
     await setTitle('PROBE-baseline');
     const urlBefore = location.href;
@@ -63,10 +67,13 @@
     if (c.sandbox !== null) f.setAttribute('sandbox', c.sandbox);
     if (c.srcdoc) f.srcdoc = c.srcdoc;
     else f.src = c.src;
+    let loaded = 0;
+    f.addEventListener('load', () => loaded++);
+    const placedAt = Date.now();
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:240px;height:160px;z-index:99999;opacity:0.02';
     document.body.append(f);
     let message = null;
-    for (let i = 0; i < 80 && !message; i++) {
+    for (let i = 0; i < 40 && !message; i++) {
       message = messages.find((m) => m.data?.kind === 'probe' && m.data.case === c.name) ?? null;
       if (!message) await wait(250);
     }
@@ -82,14 +89,18 @@
       titleAfter: after.title,
       windows: after.windows,
       appUrlChanged: location.href !== urlBefore,
+      frameLoads: loaded,
+      reportedAfterMs: message ? message.at - placedAt : null,
     });
     f.remove();
+    await report();
   }
 
   // Whether the faces Marxy bundles load here (on a Mac with Lockdown Mode on, WebKit may refuse them).
-  await document.fonts.ready;
+  await Promise.race([document.fonts.ready, wait(5000)]);
   out.fonts = [...document.fonts].filter((f) => f.status !== 'unloaded').map((f) => `${f.family} ${f.weight} ${f.style}: ${f.status}`);
   out.bodyFont = getComputedStyle(document.body).fontFamily;
 
-  await invoke('run_probe_report', { json: JSON.stringify(out) });
+  out.done = true;
+  await report();
 })().catch((e) => window.__TAURI_INTERNALS__.invoke('run_probe_report', { json: JSON.stringify({ runnerError: String(e && e.stack ? e.stack : e) }) }));

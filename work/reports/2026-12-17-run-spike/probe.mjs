@@ -5,7 +5,7 @@
 //
 //   node work/reports/2026-12-17-run-spike/probe.mjs [path to the built app's binary]
 //
-// Writes probe.<platform>.out.json beside this file.
+// Writes probe.<platform>.out.json beside this file, also when the run stopped part way (`done` is then false).
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -60,24 +60,51 @@ const app = spawn(exe, [join(repo, 'fixtures', 'demo', 'plans', 'pg16-upgrade-pl
 });
 const stop = () => {
   if (app.exitCode !== null) return;
-  if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
-  else app.kill();
+  // The app may have ended between the check and the kill.
+  try {
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+    else app.kill();
+  } catch {}
 };
 
-for (let i = 0; i < 240 && !existsSync(report); i++) await wait(500);
+// The runner rewrites its report after every step; it is finished when it says so. A run that stops moving for a
+// minute and a half, or never starts, is cut off and what it reached is kept.
+const read = () => {
+  try {
+    return JSON.parse(readFileSync(report, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+let out = null;
+let lastText = '';
+let lastChange = Date.now();
+for (const until = Date.now() + 6 * 60_000; Date.now() < until; ) {
+  await wait(500);
+  const text = existsSync(report) ? readFileSync(report, 'utf8') : '';
+  if (text !== lastText) {
+    lastText = text;
+    lastChange = Date.now();
+    out = read() ?? out;
+  }
+  if (out?.done || out?.runnerError) break;
+  if (Date.now() - lastChange > (out ? 90_000 : 150_000)) break;
+}
 stop();
 allowed.server.close();
 other.server.close();
 await removeDataFolder(dataDir);
-if (!existsSync(report)) {
-  console.log(`probe: no report after two minutes; is ${exe} built with probe.patch?`);
+if (!out) {
+  console.log(`probe: the runner never reported; it did not start, or could not reach run_probe_report. Is ${exe} built with probe.patch?`);
   process.exit(1);
 }
-
-const out = JSON.parse(readFileSync(report, 'utf8'));
 if (out.runnerError) {
   console.log(`probe: the runner failed: ${out.runnerError}`);
   process.exit(1);
+}
+if (!out.done) {
+  const last = out.cases.at(-1)?.name ?? 'the positive control';
+  console.log(`probe: PARTIAL, the runner stopped moving after ${out.control === null ? 'starting' : last}; what it reached is kept`);
 }
 for (const c of out.cases) {
   c.hitsAllowed = allowed.hits.filter((h) => h.path.includes(`/${c.name}/`));
@@ -90,8 +117,9 @@ for (const c of out.cases) {
   const origin = c.message === 'no message' ? 'no report' : `origin=${c.message.origin}`;
   const reached = c.titleAfter !== 'PROBE-baseline' ? `TITLE ${c.titleAfter}` : 'no command';
   console.log(
-    `${c.name.padEnd(19)} ${origin} ${reached}; requests allowed=${c.hitsAllowed.length} other=${c.hitsOther.length}; app moved=${c.appUrlChanged}; windows=${c.windows}`,
+    `${c.name.padEnd(19)} ${origin} ${reached}; requests allowed=${c.hitsAllowed.length} other=${c.hitsOther.length}; app moved=${c.appUrlChanged}; windows=${c.windows}; frame loads=${c.frameLoads}`,
   );
 }
-const failed = out.fonts.filter((f) => !f.endsWith(': loaded'));
-console.log(`fonts: ${out.fonts.length - failed.length} loaded, ${failed.length} not${failed.length ? ` (${failed.join('; ')})` : ''}`);
+const fonts = out.fonts ?? [];
+const failed = fonts.filter((f) => !f.endsWith(': loaded'));
+console.log(`fonts: ${fonts.length - failed.length} loaded, ${failed.length} not${failed.length ? ` (${failed.join('; ')})` : ''}`);
