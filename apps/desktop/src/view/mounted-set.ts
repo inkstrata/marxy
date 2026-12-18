@@ -173,6 +173,12 @@ export function createMountedSet(article: HTMLElement, opts: MountedSetOptions):
   const resize = new RO((entries) => {
     if (destroyed) return;
     stats.callbacks += 1;
+    // The article reports an empty box when something took its place (Source): nothing in it can be measured, and every
+    // block reports the same. Reading the page now would style and lay out all of it while the editor mounts. What is
+    // pending stays pending; showing the page again reports its size and its blocks' sizes anew.
+    for (const entry of entries) {
+      if (entry.target === article && entry.borderBoxSize?.[0]?.inlineSize === 0 && entry.borderBoxSize[0].blockSize === 0) return;
+    }
     sync();
     for (const entry of entries) {
       const i = recOf.get(entry.target);
