@@ -4,7 +4,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
-import { skip, withFrame } from './support/frame.mjs';
+import { showPanel, skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -243,5 +243,24 @@ test('v on This computer says a folder is needed first and stays in columns', as
     await p.keyboard.press('v');
     assert.equal(await p.evaluate(() => document.querySelector('.marxy-ex-tabular') === null), true);
     assert.equal(await p.getAttribute('.marxy-ex-tools button:nth-child(2)', 'aria-pressed'), 'false');
+  });
+});
+
+test('Metadata follows the table’s cursor, in a folder and through a sort, as it follows the columns’', async () => {
+  await withTable(async (p) => {
+    await at(p, T);
+    await p.keyboard.press('v');
+    await tableReady(p);
+    await showPanel(p, 'metadata');
+    await p.focus('.marxy-ex-tcol .marxy-ex-body');
+    const BODY = '.marxy-drawer .marxy-l-body[data-marxy-left="metadata"]';
+    const named = (n) => p.waitForFunction(([sel, name]) => document.querySelector(`${sel} .marxy-l-hero .marxy-l-k1`)?.textContent === name, [BODY, n]);
+    await p.keyboard.press('ArrowDown');
+    await named('sub');
+    await p.keyboard.press('ArrowDown');
+    await named('a.txt');
+    await click(p, 'size');
+    await p.keyboard.press('ArrowDown');
+    await named('b.txt');
   });
 });
