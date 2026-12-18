@@ -22,6 +22,7 @@ import { viewerChanged } from '../viewers/signal.ts';
 import type { AppPageHandle } from '../viewers/app-pages.ts';
 import { explorerSubject } from './subject.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
+import { changedCell, DEFAULT_SORT, HEADERS, keepView, kindCell, nextSort, sizeCell, sortRows, viewOf, type Sort, type SortKey } from './table-model.ts';
 
 const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
 const DRIVE = '<rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 9h.01" stroke-width="2.4"/>';
@@ -65,6 +66,10 @@ interface Col {
   pictures: ReturnType<typeof columnPictures> | null;
   /** Whether this column is a folder of images: its image rows carry pictures, served inside a place and read on rest elsewhere. */
   pictured: PictureHow | null;
+  /** Drawn as the table (the last column, in table view) rather than as a column. */
+  tabular: boolean;
+  /** The table's header, above the body; null for a column. */
+  thead: HTMLElement | null;
 }
 
 export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<AppPageHandle> {
@@ -93,6 +98,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   const cols: Col[] = [];
   /** A column to put the cursor on its first row in, once it has listed (→ into a folder that was still reading). */
   let firstIn: Col | null = null;
+  // The view this page was left in, if it was: a table or columns, and the table's sort.
+  const saved = viewOf(subject);
+  let sort: Sort = saved?.sort ?? DEFAULT_SORT;
+  let table = false;
   /** The column whose row for `pick` takes the cursor once it has listed. */
   let pickIn: Col | null = null;
 
@@ -109,7 +118,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     b.title = why;
     return b;
   };
-  tools.append(hiddenTool, later('Columns', 'Columns or a table: the table comes later'), later('Add as a place', 'Adding a folder as a place comes later'));
+  const tableTool = el('button', 'marxy-btn', 'Table');
+  tableTool.type = 'button';
+  tableTool.setAttribute('aria-pressed', 'false');
+  tableTool.title = 'Columns or a table (v)';
+  tableTool.addEventListener('click', () => setTable(!table));
+  tools.append(hiddenTool, tableTool, later('Add as a place', 'Adding a folder as a place comes later'));
 
   function drawCrumbs(): void {
     const list = crumbsOf(dirs, computer.volumes);
@@ -132,7 +146,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   // ---- columns ----
   const widthOf = (c: Col): number => c.manual ?? c.fit;
   const setWidth = (c: Col): void => {
-    c.el.style.width = `${widthOf(c)}px`;
+    c.el.style.width = c.tabular ? '' : `${widthOf(c)}px`;
   };
 
   /** The column's width for its longest name, measured once on that one name. */
@@ -166,8 +180,17 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       post.append(chev);
     }
     const pre = c.pictures && r.entry && isImage(r.entry) && !r.entry.onlineOnly ? c.pictures.box(r.entry) : iconOf(r);
-    const node = drawRow({ nm: r.name, pre, post, cls: r.dim ? 'dim' : '' });
+    const node = drawRow({ nm: r.name, pre, post, cls: r.dim ? 'dim' : '', ...(c.tabular ? { title: r.name } : {}) });
     node.classList.add('marxy-l-prow', 'marxy-ex-row');
+    if (c.tabular) {
+      node.classList.add('marxy-ex-trow');
+      node.querySelector('.marxy-l-nm')?.setAttribute('role', 'gridcell');
+      for (const [cls, text] of [['kind', kindCell(r)], ['size', sizeCell(r)], ['changed', changedCell(r)]] as const) {
+        const cell = el('span', `marxy-ex-tc marxy-ex-tc-${cls}`, text);
+        cell.setAttribute('role', 'gridcell');
+        node.append(cell);
+      }
+    }
     node.dataset.marxyExRow = r.key;
     node.addEventListener('click', () => {
       choose(cols.indexOf(c), r);
@@ -177,7 +200,48 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     return node;
   }
 
+  /** Whether `c` is drawn as the table: table view, and the column that lists the folder the page is on. */
+  const isTable = (c: Col): boolean => table && cols.length > 1 && c === cols[cols.length - 1];
+
+  /** A column's rows in folder order, or in the table's order when it is the table. Work for a listing, not for a key. */
+  const rowsOf = (c: Col): readonly Row[] => {
+    const base = listingRows(c.listing!, showHidden);
+    return isTable(c) ? sortRows(base, sort) : base;
+  };
+
+  let headSerial = 0;
+  function headOfTable(c: Col): HTMLElement {
+    const bar = el('div', 'marxy-ex-thead');
+    bar.id = `marxy-ex-th-${++headSerial}`;
+    bar.setAttribute('role', 'row');
+    for (const hd of HEADERS) {
+      const b = el('button', `marxy-ex-th marxy-ex-th-${hd.key}`, hd.label);
+      b.type = 'button';
+      b.setAttribute('role', 'columnheader');
+      const on = sort.key === hd.key;
+      b.setAttribute('aria-sort', on ? (sort.desc ? 'descending' : 'ascending') : 'none');
+      if (on) b.append(el('span', 'marxy-ex-arrow', sort.desc ? '\u25BE' : '\u25B4'));
+      b.addEventListener('click', () => sortBy(c, hd.key));
+      bar.append(b);
+    }
+    return bar;
+  }
+
+  function sortBy(c: Col, key: SortKey): void {
+    sort = nextSort(sort, key);
+    keepView(subject, { table, sort });
+    c.rows = rowsOf(c);
+    paint(c);
+    bringCursor(c);
+    c.body.focus({ preventScroll: true });
+  }
+
   function paint(c: Col): void {
+    c.tabular = isTable(c);
+    c.thead?.remove();
+    c.thead = null;
+    c.body.setAttribute('role', c.tabular ? 'grid' : 'listbox');
+    c.body.removeAttribute('aria-owns');
     c.win = null;
     c.pictures?.dispose();
     c.pictures = null;
@@ -192,15 +256,23 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const rows = c.rows;
       // A folder of images starts each image's row with its picture, drawn small and only near the view.
       if (c.pictured) c.pictures = columnPictures(kit.files, c.body, c.pictured);
+      if (c.tabular) {
+        c.thead = headOfTable(c);
+        c.el.insertBefore(c.thead, c.body);
+        c.body.setAttribute('aria-owns', c.thead.id);
+      }
       c.win = windowRows(c.body, {
         keys: rows.map((r) => r.key),
         depths: rows.map(() => 0),
         make: (i) => rowEl(c, rows[i]!),
-        describe: (node, nests) => describeRow(node, nests),
+        describe: (node, nests) => {
+          describeRow(node, nests);
+          if (c.tabular) node.setAttribute('role', 'row');
+        },
       });
       if (c.cursor !== null) c.win.mark('marxy-l-cur', c.cursor, true);
     }
-    fit(c);
+    if (!c.tabular) fit(c);
     setWidth(c);
   }
 
@@ -221,7 +293,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const listing = await kit.files.list(dir, c.abort.signal);
       if (destroyed || c.abort.signal.aborted) return;
       c.listing = listing;
-      c.rows = listingRows(listing, showHidden);
+      c.rows = rowsOf(c);
       const images = isImageFolder(c.rows.flatMap((r) => (r.entry ? [r.entry] : [])));
       c.pictured = !images ? null : inPlace(dir, kit.places()) ? 'served' : 'rest';
       // The shell serves a picture only from a folder it was told of: tell it before any is asked for. A folder outside the
@@ -270,7 +342,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -323,7 +395,58 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (i < cols.length - 1 || chosen !== null) setCursor(c, chosen);
     }
     if (active >= cols.length) active = cols.length - 1;
+    applyMode();
     drawCrumbs();
+  }
+
+  /** Draws each column as a column or as the table, as the view says: only a column whose form changed is drawn again. */
+  function applyMode(): void {
+    if (cols.length < 2) table = false;
+    root.classList.toggle('marxy-ex-tabular', table);
+    tableTool.setAttribute('aria-pressed', String(table));
+    for (const c of cols) {
+      const want = isTable(c);
+      c.el.classList.toggle('marxy-ex-tcol', want);
+      if (c.tabular === want) continue;
+      c.tabular = want;
+      if (c.state === 'ready' && c.listing) c.rows = rowsOf(c);
+      paint(c);
+    }
+  }
+
+  /** `v` and the head's switch: the folder under the cursor as a table, or back to columns, the cursor kept. */
+  function setTable(next: boolean): void {
+    if (next && cols.length < 2) {
+      kit.say('The table lists a folder; open one first.');
+      return;
+    }
+    table = next;
+    keepView(subject, { table, sort });
+    applyMode();
+    const last = cols.length - 1;
+    drawFacts();
+    focusCol(last);
+    bringCursor(cols[last]!);
+  }
+
+  /** Table view: into the folder `r` on its first entry (its listing may still be reading; the cursor goes there once it has listed). */
+  function enterFolder(r: Row): void {
+    sync([...dirs, r.path]);
+    firstIn = cols[cols.length - 1]!;
+    focusCol(cols.length - 1);
+  }
+
+  /** Table view: up to the folder that holds this one, the cursor on the folder left; from a root, back to columns. */
+  function goUp(): void {
+    if (dirs.length <= 1) {
+      setTable(false);
+      return;
+    }
+    sync(dirs.slice(0, -1));
+    const last = cols.length - 1;
+    drawFacts();
+    focusCol(last);
+    bringCursor(cols[last]!);
   }
 
   /** Metadata follows the cursor: told once a turn however many columns moved, never reading a file. */
@@ -446,7 +569,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     dropRest();
     const last = cols[cols.length - 1]!;
     const row = last.cursor !== null && last.win ? last.rows[last.win.indexOf(last.cursor)] : undefined;
-    if (!row || opensColumn(row)) {
+    if (!row || (opensColumn(row) && !last.tabular)) {
       factsEl.remove();
       return;
     }
@@ -470,7 +593,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** Scrolls sideways so the active column and the one after it (or its facts) are in view, its left edge whole. */
   function reveal(): void {
     const c = cols[active];
-    if (!c) return;
+    if (!c || table) return;
     const next = cols[active + 1]?.el ?? (active === cols.length - 1 && factsEl.parentElement === scroller ? factsEl : null);
     const right = (next ?? c.el).offsetLeft + (next ?? c.el).offsetWidth;
     if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth;
@@ -491,6 +614,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     const c = cols[i]!;
     setCursor(c, r.key);
     bringCursor(c);
+    // In the table a folder is only a row: it opens when asked (→, Enter), not when the cursor reaches it.
+    if (c.tabular) {
+      drawFacts();
+      return;
+    }
     if (opensColumn(r)) {
       if (r.kind === 'home') sync(chainOf(r.path, computer.volumes) ?? dirs.slice(0, i));
       else sync([...dirs.slice(0, i), r.path]);
@@ -513,6 +641,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   /** Into the folder under the cursor, on its first entry; the next column may still be reading, then it is put there once listed. */
   function into(i: number): void {
+    if (cols[i]!.tabular) {
+      const r = rowUnder(i);
+      if (r?.kind === 'folder') enterFolder(r);
+      return;
+    }
     const next = cols[i + 1];
     if (!next) return;
     if (next.state === 'ready' && next.rows[0]) {
@@ -546,7 +679,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
     for (const c of cols) {
       if (c.state !== 'ready' || !c.listing) continue;
-      c.rows = listingRows(c.listing, showHidden);
+      c.rows = rowsOf(c);
       paint(c);
     }
     drawFacts();
@@ -585,7 +718,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           else if (opensColumn(r)) into(i);
           break;
         }
-        case 'ArrowLeft': if (i > 0) focusCol(i - 1); break;
+        case 'ArrowLeft':
+          if (c.tabular) goUp();
+          else if (i > 0) focusCol(i - 1);
+          break;
         case 'Enter':
         case 'o': {
           const r = rowUnder(i);
@@ -604,6 +740,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           else handled = false;
           break;
         case '.': toggleHidden(); break;
+        case 'v': setTable(!table); break;
         default: handled = false;
       }
       if (handled) {
@@ -639,6 +776,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     first.note.hidden = false;
   }
   setCursor(first, start[0] ?? null);
+  table = saved?.table === true && start.length > 0;
   sync(start);
   active = cols.length - 1;
   cols[active]!.el.classList.add('marxy-ex-active');
