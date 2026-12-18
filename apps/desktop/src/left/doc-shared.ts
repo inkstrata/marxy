@@ -27,6 +27,9 @@ export const depthTarget = (pane: PaneView): DepthTarget => ({ article: pane.art
 export function subjectOf(ctx: PanelContext<unknown>): string {
   const path = ctx.pane()?.path() ?? null;
   if (path === null) return '';
+  // A page of the app's own with a cursor (the explorer's) names what the cursor is on.
+  const about = ctx.pane()?.content.viewer()?.subject?.();
+  if (about) return about.name;
   return isUntitled(path) ? documentName(path) : basename(path);
 }
 
