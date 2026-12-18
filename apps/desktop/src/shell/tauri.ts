@@ -16,7 +16,7 @@ import { parseDecodedFrame, type DecodedText, type EncodingReadings } from '@mar
 import { readOutlookFrame, type OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { volumeRoot } from './computer-paths.ts';
-import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import { clipboard } from './clipboard.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import type { CommandRun } from '../app-types.ts';
@@ -287,6 +287,7 @@ export const shell: Pick<
   | 'tablesRows'
   | 'tablesBlob'
   | 'stat'
+  | 'fileOrigin'
   | 'writeFileAtomic'
   | 'writeFileNew'
   | 'watch'
@@ -617,6 +618,14 @@ export const shell: Pick<
     onDiskOnly(path);
     try {
       return await invoke<FileStat | null>('stat_file', { path });
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
+  fileOrigin: async (path) => {
+    onDiskOnly(path);
+    try {
+      return await invoke<FileOrigin | null>('file_origin', { path });
     } catch (err) {
       throw shellErrorFromInvoke(err);
     }
