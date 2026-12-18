@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 23:00 PT. Week of 2026-12-11.
+Updated Dec 17, 23:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -20,8 +20,8 @@ none
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
-- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (merge state is UNKNOWN, not CLEAN)
-- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): PR #1048 open (no approval of the current head; ci has not passed)
+- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (merge state is DIRTY, not CLEAN)
+- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): PR #1048 open (no approval of the current head; merge state is DIRTY, not CLEAN)
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
@@ -44,16 +44,17 @@ none
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): merged #1013
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
-- 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
+- 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): merged #1049
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): not started
-- 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): not started
+- 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): PR #1050 open (no approval of the current head; ci has not passed)
 - 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
 **2026-12-17**
+- #1049 feat(explorer): Metadata follows the explorer's cursor
 - #1039 feat(typeset): set the nearest paragraph first, set a jump's target on demand, bound work on dense pages
 - #1046 fix(desktop): draw HTML pages and mail bodies on macOS
 - #1043 docs(work): the sealed frame for HTML pages holds on Windows and macOS
@@ -158,7 +159,6 @@ none
 - #943 perf(save): the save check hashes with the CPU's SHA instructions
 - #942 perf(view): a Markdown page builds its whole block list only when the table cannot answer
 - #941 refactor(archive): finish splitting the archive viewer into modules
-- #940 perf(buffer): block Source text and edit fold read only the block
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -173,11 +173,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 6h ago, inconclusive: slept
+- macos: inconclusive (slept), 7h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
