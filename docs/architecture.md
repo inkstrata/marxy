@@ -126,7 +126,11 @@ rendered view, over a Markdown page (a reading, a derived view and plain text ke
   and no rounding piles up; the records below move with the prefix sums, with no loop over them. A margin that changed
   with no block changing size is found from the end of the page by halving. A record that draws nothing (a link
   definition) is 0 tall. While the article is hidden (Source, a hidden tab) nothing is measured, and the table keeps the
-  page as last shown. A reload builds the table again from the new parse, and a block the reload kept keeps its height.
+  page as last shown. A change that replaced a few blocks in place (a reload, an edit, undo, through
+  `render/incremental.ts`) splices the table the same way: the records of the blocks it replaced are replaced, every
+  other record keeps its height and its element (those below move along by the count), and only the blocks that came in
+  and the one above them are measured. A whole render builds the table again from the new parse, and a block the
+  render kept keeps its height.
 - **Readers ask it for a place.** The reader's place as the page stands (the view's `position` and `blockPosition`,
   which persistence, splits, live reload and the panels read) and putting a place back (`restore`) read the inner
   blocks (a list's items, a quote's paragraphs) around the reading line or the byte, measured when asked: `near(y)` and
