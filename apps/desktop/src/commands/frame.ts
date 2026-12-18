@@ -1,9 +1,9 @@
 // The frame's commands: the fold, the left section (each kit of the rail and the drawer: a panel, Settings and Clip in the
-// drawer, Look the Studio), and the window's tabs. The chords are run on the physical key by pane/keys.ts, so they work
-// from a Source editor and on any layout; `key` documents them for the finder.
+// drawer, Look the Studio), and the window's tabs. Most chords here are heard on the physical key by pane/keys.ts, so they
+// work from a Source editor and on any layout; which command each runs is still its `key` here, as the keymap reads it.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
-import { kitKey, kitOn } from '../kits/rail.ts';
+import { kitOn, railKey } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
 import { paneChordRunning } from '../pane/keys.ts';
@@ -15,13 +15,34 @@ const has = (): boolean => frame() !== null;
 /** A kit's command runs while the frame is there and the kit is on (its proposal, when it has one). */
 const kitHas = (m: KitDef) => (): boolean => has() && kitOn(m);
 
+/**
+ * The kits' chords besides a rail button's Alt+N. A panel keeps the chord of the branch it replaced, run but not shown (its
+ * Alt+N is); Look, Clip and Settings, with no place in the rail's groups, have one of their own.
+ */
+const KIT_CHORDS: Readonly<Record<string, { readonly key?: string; readonly keys?: readonly string[] }>> = {
+  'left.places': { keys: ['Mod+Shift+E'] },
+  'left.search': { keys: ['Mod+Shift+F'] },
+  'left.transforms': { keys: ['Mod+Alt+R'] },
+  'left.versions': { keys: ['Mod+Alt+V'] },
+  'branch.look': { key: 'Mod+Alt+T' },
+  'branch.clip': { key: 'Mod+Alt+C' },
+  'view.settings': { key: 'Mod+,' },
+};
+
+/** A kit's command's chord: its own, or the one its place in the rail gives it. */
+const kitKey = (m: KitDef): string | undefined => KIT_CHORDS[m.command]?.key ?? railKey(m.id) ?? undefined;
+const kitKeys = (m: KitDef): { readonly keys?: readonly string[] } => {
+  const keys = KIT_CHORDS[m.command]?.keys;
+  return keys ? { keys: [...keys] } : {};
+};
+
 function panelCommand(m: KitDef): Command {
   const id = m.id as PanelId;
   return {
     id: m.command,
     title: m.title ?? `${m.name}: show the panel`,
     key: kitKey(m),
-    ...(m.keys ? { keys: [...m.keys] } : {}),
+    ...kitKeys(m),
     global: true,
     group: 'view',
     when: kitHas(m),

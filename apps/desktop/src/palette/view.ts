@@ -43,7 +43,8 @@ import {
   type ContentSearch,
   type ContentState,
 } from './content.ts';
-import { paletteChordFor } from './chords.ts';
+import { lineOpens, lineQuery, paletteChordFor } from './chords.ts';
+import { COPY_CHORD, keymap, shownChord } from '../keys/keymap.ts';
 import type { PaletteKey } from './keys.ts';
 import { drillText, keyLabel, paletteCommands, paletteGroupOf, type PaletteGroup } from './commands.ts';
 import { toolbarIconElement, type ToolbarGlyph } from './glyphs.ts';
@@ -850,7 +851,7 @@ function commandRow(doc: Document, cmd: Command, selected: boolean, copyId: stri
   // No second line: the group header above already names the group.
   text.append(title);
   row.append(groupGlyph(doc, group), text);
-  const spec = cmd.key ?? (cmd.id === copyId ? 'Mod+C' : undefined);
+  const spec = shownChord(cmd) ?? (cmd.id === copyId ? COPY_CHORD : undefined);
   if (cmd.unavailableNow !== undefined) {
     row.dataset.marxyUnavailable = '';
     row.setAttribute('aria-disabled', 'true');
@@ -1342,7 +1343,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   const openFileRows = (): LineRow[] => {
     const cmd = commands().find((c) => c.id === 'document.open');
     if (cmd === undefined) return [];
-    return [{ key: 'start:open-file', group: 'Start', title: 'Open a file', key2: 'Mod+O', run: () => void cmd.run(buildAppContext()) }];
+    return [{ key: 'start:open-file', group: 'Start', title: 'Open a file', key2: shownChord(cmd), run: () => void cmd.run(buildAppContext()) }];
   };
   const GO_HEADINGS = 8;
   const GO_COMMANDS = 6;
@@ -1493,7 +1494,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   };
   const loadCommand = async (cmd: Command): Promise<PreviewData> => {
     const { copyId } = selectionChords();
-    const spec = cmd.key ?? (cmd.id === copyId ? 'Mod+C' : undefined);
+    const spec = shownChord(cmd) ?? (cmd.id === copyId ? COPY_CHORD : undefined);
     const plain = commandPreview(cmd, paletteGroupOf(cmd), spec === undefined ? undefined : keyLabel(spec, isMac()));
     const prefix = 'transform.run.';
     if (cmd.id.startsWith(prefix) && deps.transformInput !== undefined) {
@@ -1861,7 +1862,9 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
       const key = event.key.toLowerCase();
       const chord = paletteChordFor(key, event.shiftKey);
       if (!chord) return;
-      const documents = chord.opens === 'documents';
+      const opens = lineOpens(chord, keymap());
+      if (opens === undefined) return;
+      const documents = opens === 'documents';
       event.preventDefault();
       // Only Mod+/ is also a Source editor chord (CodeMirror's toggle comment): it stops here. The others go on,
       // so an open verb menu still closes on them.
@@ -1876,7 +1879,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
         } else summon();
       } else {
         // Mod+/ opens on the transforms (`>Transform`); Mod+Shift+P on every command (`>`).
-        const query = key === '/' ? '>Transform' : '>';
+        const query = lineQuery(opens);
         if (open && input.value === query) dismiss();
         else summon(query);
       }

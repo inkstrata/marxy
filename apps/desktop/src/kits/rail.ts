@@ -1,6 +1,6 @@
 // The rail's order: the table's own, or what config.toml's `rail` says (applyAppConfig sets it, at launch and after each
-// write). The rail draws from it and draws again when it changes; a button's place in it gives its Alt+N, read by the
-// command's key, the rail's tip and the pane chords alike.
+// write). The rail draws from it and draws again when it changes; a button's place in it gives its Alt+N, which is its
+// command's key (commands/frame.ts), and so the keymap's, the rail tip's and the pane chord's alike.
 import { onProposals, proposalOn } from '../proposals/state.ts';
 import { kitOf, railKits, type KitId } from './registry.ts';
 import type { KitDef } from './types.ts';
@@ -75,6 +75,3 @@ export function railKey(id: string): string | null {
   const i = railGroups().findIndex((item) => item.kit.id === id);
   return i >= 0 && i < 9 ? `Alt+${i + 1}` : null;
 }
-
-/** A kit's chord: its own, or the one its place in the rail gives it. */
-export const kitKey = (m: KitDef): string | undefined => m.key ?? railKey(m.id) ?? undefined;

@@ -6,7 +6,7 @@ import type { AppHandle } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import { setSplitRoom } from '../pane/fit.ts';
 import { palette } from '../commands/app-handle.ts';
-import { chordText } from './branch-info.ts';
+import { commandChordText } from './branch-info.ts';
 import { createFullScreen } from './full-screen.ts';
 import { mountHead } from './head.ts';
 import { mountTabRow, TABS_H } from './tab-row.ts';
@@ -79,7 +79,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
   quiet.type = 'button';
   quiet.className = 'marxy-quiet';
   quiet.setAttribute('aria-label', 'Show the rail and the panel');
-  quiet.title = `Show the rest (${chordText('Mod+\\')})`;
+  quiet.title = `Show the rest (${commandChordText('view.toggle-workspace')})`;
   quiet.append(icon('fold'));
   main.before(rail, drawerEl);
   body.append(quiet);
@@ -166,7 +166,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
       peek = false;
       clearTimeout(dwell);
       store.update({ folded: true });
-      notify({ kind: 'info', text: `The page alone · ${chordText('Mod+\\')} or the top-left button brings the rest back; the edge peeks.`, fades: true });
+      notify({ kind: 'info', text: `The page alone · ${commandChordText('view.toggle-workspace')} or the top-left button brings the rest back; the edge peeks.`, fades: true });
     },
     unfold() {
       // Full screen is no stored fold: what brings the rest back there is leaving it.

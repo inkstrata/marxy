@@ -11,6 +11,7 @@ import { openScratchIn } from './document/scratch.ts';
 import { pathsForDocument } from './render/images.ts';
 import { resetDismissedNotices } from './notices/blocked.ts';
 import { commands as appCommands } from './commands/index.ts';
+import { keymapFrom } from './keys/keymap.ts';
 import { wireTrustRevokeCommands } from './commands/trust.ts';
 import { createTrustController } from './trust/controller.ts';
 import { createAppConfig, launchReaderKinds } from './theme/app-config.ts';
@@ -52,6 +53,8 @@ export async function startApp(
 ): Promise<AppHandle> {
   // The instance this one replaces in the page (the tests start several): nothing of it keeps running.
   appHandle()?.destroy();
+  // The keymap is read from this registry: every place that shows a chord asks it, the frame's first drawing included.
+  keymapFrom(appCommands);
   // This instance's lifetime: what it listens for on the window goes with `destroy`.
   const life = new AbortController();
   let resizing = 0;

@@ -5,7 +5,9 @@ import { test } from 'node:test';
 import { RAIL_GAP, RAIL_IDS, parseConfig } from '@marxy/theme';
 import { PROPOSAL_DEFAULTS } from '@marxy/theme';
 import { setProposals } from '../proposals/state.ts';
-import { kitKey, kitOn, onRail, railGroups, railKey, railNth, setRail } from './rail.ts';
+import { kitOn, onRail, railGroups, railKey, railNth, setRail } from './rail.ts';
+import { frameCommands } from '../commands/frame.ts';
+import { keymapOf } from '../keys/keymap.ts';
 import { kitOf, railKits } from './registry.ts';
 
 const drawn = (): string => railGroups().map((item) => `${item.gap ? '| ' : ''}${item.kit.id}`).join(' ');
@@ -30,8 +32,10 @@ test('a configured order gives the buttons, the rules and Alt+n; a panel left ou
     assert.equal(railKey('search'), 'Alt+1');
     assert.equal(railKey('outline'), 'Alt+3');
     assert.equal(railKey('versions'), null);
-    assert.equal(kitKey(kitOf('versions')), undefined);
-    assert.equal(kitKey(kitOf('settings')), 'Mod+,', 'the foot keeps its own chords');
+    const keymap = keymapOf(frameCommands());
+    assert.equal(keymap.shown(kitOf('versions').command), undefined);
+    assert.deepEqual(keymap.chords(kitOf('versions').command), ['Mod+Alt+V'], 'its kept chord still runs it');
+    assert.equal(keymap.shown(kitOf('settings').command), 'Mod+,', 'the foot keeps its own chords');
     assert.equal(railNth(4), null);
     setRail([]);
     assert.equal(drawn(), '');

@@ -11,7 +11,7 @@ import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.t
 import { isUntitled } from '../../document/untitled.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { activeFind } from '../../find/view.ts';
-import { chordText } from '../../frame/branch-info.ts';
+import { commandChordText } from '../../frame/branch-info.ts';
 import { runCommand } from '../../frame/branches/run.ts';
 import { plural } from '../../frame/dom.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
@@ -382,7 +382,7 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
   void handle.open(g.path, { at: byte, onLanded: () => void lightFind(ctx).then(() => land(handle, byte)) });
 }
 
-const saveChord = (): string => chordText('Mod+S');
+const saveChord = (): string => commandChordText('document.save');
 
 /** One staged splice into `store`: true when the store took it. */
 async function stageInto(store: DocumentStore, before: string, after: string, label: string, version: number): Promise<boolean> {

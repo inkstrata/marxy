@@ -21,7 +21,7 @@ import { GONE, goneMark } from '../notices/disk.ts';
 import { notify } from '../notices/index.ts';
 import { onProposals, proposalOn } from '../proposals/state.ts';
 import { buildAppContext } from '../selection/bind.ts';
-import { chordText } from './branch-info.ts';
+import { commandChordText } from './branch-info.ts';
 import { icon } from './icons.ts';
 import { intend, takeIntent } from './intent.ts';
 import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
@@ -127,7 +127,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const outCount = document.createElement('span');
   outCount.className = 'marxy-tabs-all-n';
   allTabs.prepend(outCount);
-  const plus = button('marxy-tab-new', `Find a file to open (${chordText('Mod+K')})`, icon('plus'));
+  const plus = button('marxy-tab-new', `Find a file to open (${commandChordText('line.go')})`, icon('plus'));
   const split = button('marxy-tabbar-split', 'Split: show this beside', icon('split'));
   const dropAt = document.createElement('span');
   dropAt.className = 'marxy-tab-drop';

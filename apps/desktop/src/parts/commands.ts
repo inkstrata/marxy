@@ -5,6 +5,7 @@ import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
+import { shownChord } from '../keys/keymap.ts';
 import { entryAddress, isArchiveEntry, LINES_READ_ONLY_WORDS } from '../document/entries.ts';
 import { notify } from '../notices/index.ts';
 import { openReadAsMenu } from '../read-as/menu.ts';
@@ -273,7 +274,8 @@ function menu(ctx: AppContext, registered: () => readonly Command[]): void {
   const rows: VerbMenuRow[] = [];
   const add = (id: string, title: string): void => {
     const cmd = registered().find((c) => c.id === id);
-    if (cmd?.key && cmd.when(ctx)) rows.push({ command: null, title, chord: cmd.key, key: `parts.${id}`, run: () => cmd.run(ctx) });
+    const chord = cmd === undefined ? undefined : shownChord(cmd);
+    if (cmd && chord && cmd.when(ctx)) rows.push({ command: null, title, chord, key: `parts.${id}`, run: () => cmd.run(ctx) });
   };
   add('cursor.copy', 'Copy the part as stored');
   add('cursor.copy-cite', 'Copy it with its address');

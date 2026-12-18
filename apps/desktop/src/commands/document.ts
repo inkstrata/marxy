@@ -1,5 +1,6 @@
 // Document commands: undo/redo and explicit save.
 import type { AppContext, Command } from './registry.ts';
+import { shownChord } from '../keys/keymap.ts';
 import { save } from '../save.ts';
 import {
   historyCanRedo,
@@ -117,7 +118,7 @@ async function resolveDiskConflict(ctx: AppContext, choice: 'mine' | 'theirs'): 
  * shell has no file picker for the page to call.)
  */
 export function newMenuRows(ctx: AppContext, commands: readonly Command[]): VerbMenuRow[] {
-  return commands.flatMap((command) => (command.when(ctx) ? [{ command, title: command.title, chord: command.key }] : []));
+  return commands.flatMap((command) => (command.when(ctx) ? [{ command, title: command.title, chord: shownChord(command) }] : []));
 }
 
 /** Where the New menu opens when nothing pointed at it: under the toolbar's + or the tab bar's, else the window's top left. */

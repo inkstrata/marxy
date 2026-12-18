@@ -2,7 +2,7 @@
 // step, written only by Save. From the Versions panel and from a comparison's card alike.
 import { textOfFileBytes, type EncodingShell } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
-import { chordText } from '../frame/branch-info.ts';
+import { commandChordText } from '../frame/branch-info.ts';
 import { foldWholeStore } from '../commands/edits.ts';
 import { notify } from '../notices/index.ts';
 
@@ -33,6 +33,6 @@ export async function restoreCopy(store: DocumentStore, copy: Uint8Array, time: 
 export async function stageCopy(store: DocumentStore, copy: Uint8Array, time: number, shell: EncodingShell): Promise<void> {
   const outcome = await restoreCopy(store, copy, time, shell);
   if (outcome === 'same') notify({ kind: 'info', text: 'Nothing to restore: that copy is what the file holds now', fades: true });
-  else if (outcome === 'staged') notify({ kind: 'done', text: `The copy of ${hourMinute(time)} is staged over the file · ${chordText('Mod+S')} writes it; u undoes it` });
+  else if (outcome === 'staged') notify({ kind: 'done', text: `The copy of ${hourMinute(time)} is staged over the file · ${commandChordText('document.save')} writes it; u undoes it` });
   else notify({ kind: 'refused', text: 'Not restored: the file moved on while the copy was read · nothing changed' });
 }

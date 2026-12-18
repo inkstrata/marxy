@@ -5,6 +5,7 @@ import { startCollection, type CollectionHandle } from './collection/load.ts';
 import { keepFresh, type TreeWatchHandle } from './collection/watch.ts';
 import { notify } from './notices/index.ts';
 import { holdPaletteChords, modalOpenOutsidePalette, replayedOpening } from './palette/early-chords.ts';
+import { keymap } from './keys/keymap.ts';
 import { createIndexFeed } from './palette/index-feed.ts';
 import { emptySession } from './palette/session.ts';
 import type { PaletteController } from './palette/view.ts';
@@ -53,7 +54,7 @@ export async function bootApplication(appShell: AppShell, opts?: { argv?: readon
     handle.setPaletteSession(() => palette.session);
     if (typeof window !== 'undefined') (window as Window & { __marxyPalette?: PaletteController }).__marxyPalette = palette;
     // The chords pressed while the chunk was on its way do what they would have done, unless a dialog or modal has the screen now.
-    const opening = replayedOpening(pressed, typeof document !== 'undefined' && modalOpenOutsidePalette());
+    const opening = replayedOpening(pressed, typeof document !== 'undefined' && modalOpenOutsidePalette(), keymap());
     if (opening) palette.open(opening.query);
   }
   const destroyApp = handle.destroy;

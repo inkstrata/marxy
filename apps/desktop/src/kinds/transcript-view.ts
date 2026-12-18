@@ -38,6 +38,8 @@ import type { Block, BlockList } from '../render/post.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { isMac } from '../platform.ts';
+import { keymap } from '../keys/keymap.ts';
+import { keyLabel } from '../palette/commands.ts';
 import { plural } from '../frame/dom.ts';
 import { yieldToMain } from '../scheduler/index.ts';
 
@@ -466,7 +468,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       rows.push({ command: null, key: 'transcript.copy-prompts', title: 'Copy your prompts', run: copyPrompts });
       rows.push({ command: null, key: 'transcript.jump', title: 'Jump to source', run: () => jump(turn.src.start, turn.src.end) });
     } else return;
-    rows.push({ command: null, key: 'transcript.open-source', title: 'Open in Source', chord: 'Mod+E', run: () => opts.openSource() });
+    rows.push({ command: null, key: 'transcript.open-source', title: 'Open in Source', chord: keymap().shown('view.toggle-mode'), run: () => opts.openSource() });
     openVerbMenu(at, ctx(), { registered: [], allActions: () => {}, rows, label: target.tool ? 'Tool' : 'Turn' });
   }
 
@@ -689,6 +691,6 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
 
 /** The key that shows Source, as the header line names it. */
 function sourceKey(): string {
-  const mac = isMac();
-  return mac ? '⌘E' : 'Ctrl+E';
+  const spec = keymap().shown('view.toggle-mode');
+  return spec === undefined ? '' : keyLabel(spec, isMac());
 }

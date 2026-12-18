@@ -5,6 +5,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
 import { partRange } from '../commands/cursor.ts';
+import { shownChord } from '../keys/keymap.ts';
 import { lineSpan, partAddress, partLabel, runLabel } from './cursor.ts';
 import { runBlocks } from './selection.ts';
 import type { RenderedSelection } from './view.ts';
@@ -146,7 +147,8 @@ export function installVerbBar(deps: VerbBarDeps, signal: AbortSignal): { refres
     const buttons: HTMLElement[] = [];
     for (const [id, word, only] of parts ? PART_VERBS : BAR_VERBS) {
       const cmd = registered.find((c) => c.id === id);
-      if (!cmd?.key || !cmd.when(ctx) || (only === 'section' && ctx.selection.kind !== 'section')) continue;
+      const chord = cmd === undefined ? undefined : shownChord(cmd);
+      if (!cmd || chord === undefined || !cmd.when(ctx) || (only === 'section' && ctx.selection.kind !== 'section')) continue;
       if (id === 'cursor.menu') buttons.push(span('marxy-verb-bar-sep'));
       const button = document.createElement('button');
       button.type = 'button';
@@ -156,7 +158,7 @@ export function installVerbBar(deps: VerbBarDeps, signal: AbortSignal): { refres
       button.setAttribute('data-marxy-verb', id);
       const key = document.createElement('kbd');
       key.className = 'marxy-kbd';
-      key.textContent = verbKeyLabel(cmd.key);
+      key.textContent = verbKeyLabel(chord);
       button.append(key, ` ${word}`);
       button.addEventListener('click', () => deps.run(cmd));
       buttons.push(button);
