@@ -23,6 +23,8 @@ export function readingCard(o: {
   facts: () => ImageFacts | null;
   /** "an image · JPEG", "no reading · a file card and the bytes". */
   shownAs: () => string;
+  /** Where the reading came from, in place of what the head and the name say ("your choice: it reads as Markdown"). */
+  said?: () => string;
   /** The other way, and its words: "Show the file card and the bytes instead". */
   other?: () => { readonly words: string; run(): void } | null;
   /** Why it is shown as it is, in place of what its head and name say. */
@@ -43,7 +45,9 @@ export function readingCard(o: {
       const from = el('p', 'marxy-card-note');
       const facts = o.facts();
       // Guessed is the name's silence, whether or not the app reads facts of the kind (a PDF's come from pdf.js).
-      const said = o.file.guessed
+      const said = o.said
+        ? el('span', '', o.said())
+        : o.file.guessed
         ? el('span', 'marxy-guessed', 'guessed from its first bytes; the name did not say')
         : el('span', '', facts ? 'from its first bytes and its name' : o.file.magic ? 'from its first bytes and its name' : 'from its first bytes: no format the app reads');
       const why = el('button', 'marxy-linkish', open ? 'hide why' : 'why?');
