@@ -17,6 +17,13 @@
   document.addEventListener('securitypolicyviolation', (e) =>
     violations.push({ at: Date.now(), directive: e.effectiveDirective, blocked: e.blockedURI, disposition: e.disposition }),
   );
+  const safeText = (f) => {
+    try {
+      return f.contentDocument?.body?.textContent ?? null;
+    } catch {
+      return 'unreadable';
+    }
+  };
   const rafWithin = (ms) =>
     new Promise((resolve) => {
       let seen = false;
@@ -56,15 +63,20 @@
   const stagedText =
     '<!doctype html><p>unsaved text, never on disk</p><script>parent.postMessage({kind:"probe",case:"staged",results:{text:document.querySelector("p").textContent}},"*")</script>';
   const cases = [
-    { name: 'control-blank', sandbox: null, blank: true, why: 'control: an empty frame, which loads without any request' },
+    { name: 'control-blank', sandbox: null, blank: true, quiet: true, why: 'control: an empty frame, which loads without any request' },
+    {
+      name: 'today-viewer',
+      srcdoc: '<!doctype html><p>drawn by today\'s viewer</p>',
+      sandbox: 'allow-same-origin',
+      quiet: true,
+      why: "today's HTML viewer: a srcdoc frame, same origin, no scripts; does it draw?",
+    },
     { name: 'sealed', src: probe('sealed', 'sealed'), sandbox: 'allow-scripts', why: "policy names only 'self'" },
     { name: 'sealedhost', src: probe('sealedhost', 'sealedhost'), sandbox: 'allow-scripts', why: 'policy names the scheme: Run as designed' },
     { name: 'sealedself', src: probe('sealedself', 'sealedself'), sandbox: 'allow-scripts', why: 'Run with fetch of files beside' },
     { name: 'online', src: probe('online', 'online'), sandbox: 'allow-scripts', why: 'Run online, one host allowed' },
     { name: 'open', src: probe('open', 'open'), sandbox: 'allow-scripts', why: 'no policy limits: what the sandbox and Tauri hold alone' },
     { name: 'nopolicy', src: probe('none', 'nopolicy'), sandbox: 'allow-scripts', why: 'no policy header: is the app policy inherited?' },
-    { name: 'control-sameorigin', src: probe('open', 'control-sameorigin'), sandbox: 'allow-scripts allow-same-origin', why: 'control: the frame keeps its origin' },
-    { name: 'control-nosandbox', src: probe('open', 'control-nosandbox'), sandbox: null, why: 'control: no sandbox at all' },
     {
       name: 'control-srcdoc',
       srcdoc: '<script>parent.postMessage({kind:"probe",case:"control-srcdoc",results:{ran:true}},"*")</script>',
@@ -78,9 +90,13 @@
       sandbox: 'allow-scripts',
       why: 'Keep state: localStorage replaced before the page',
     },
+    { name: 'control-sameorigin', src: probe('open', 'control-sameorigin'), sandbox: 'allow-scripts allow-same-origin', why: 'control: the frame keeps its origin' },
+    { name: 'control-nosandbox', src: probe('open', 'control-nosandbox'), sandbox: null, why: 'control: no sandbox at all' },
   ];
 
   for (const c of cases) {
+    out.current = c.name;
+    await report();
     await setTitle('PROBE-baseline');
     const urlBefore = location.href;
     if (c.stage) await invoke('run_stage', c.stage);
@@ -95,7 +111,7 @@
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:240px;height:160px;z-index:99999;opacity:0.02';
     document.body.append(f);
     let message = null;
-    for (let i = 0; i < 40 && !message; i++) {
+    for (let i = 0; i < (c.quiet ? 12 : 40) && !message && !(c.quiet && loaded); i++) {
       message = messages.find((m) => m.data?.kind === 'probe' && m.data.case === c.name) ?? null;
       if (!message) await wait(250);
     }
@@ -112,6 +128,7 @@
       windows: after.windows,
       appUrlChanged: location.href !== urlBefore,
       frameLoads: loaded,
+      drawnText: c.sandbox?.includes('allow-same-origin') || c.sandbox === null ? safeText(f) : undefined,
       attached: f.isConnected,
       frameWindow: !!f.contentWindow,
       violations: violations.filter((v) => v.at >= placedAt),
@@ -129,6 +146,7 @@
 
   out.page.visibilityAtEnd = document.visibilityState;
   out.page.animationFrameAtEnd = await rafWithin(2000);
+  out.current = null;
   out.done = true;
   await report();
 })().catch((e) => window.__TAURI_INTERNALS__.invoke('run_probe_report', { json: JSON.stringify({ runnerError: String(e && e.stack ? e.stack : e) }) }));

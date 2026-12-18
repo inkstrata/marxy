@@ -3,9 +3,11 @@
 // that count every request a frame sends, waits for the report, adds the requests to it and prints a summary. Runs on
 // Windows (WebView2) and macOS (WebKit); one run per machine (it takes the same lock as check:tauri).
 //
-//   node work/reports/2026-12-17-run-spike/probe.mjs [path to the built app's binary]
+//   node work/reports/2026-12-17-run-spike/probe.mjs [--frames] [path to the built app's binary]
 //
-// Writes probe.<platform>.out.json beside this file, also when the run stopped part way (`done` is then false).
+// --frames lets the app's navigation guard pass the probe's frames (WebKit asks it about every frame's navigation and
+// it refuses all but the app's own address; WebView2 asks it only about the window's). Writes
+// probe.<platform>[.frames].out.json beside this file, also when the run stopped part way (`done` is then false).
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -20,7 +22,9 @@ await takeLock('check-tauri', { log: (m) => console.log(`probe: ${m}`) });
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..', '..');
 const binary = process.platform === 'win32' ? 'marxy.exe' : 'marxy';
-const exe = process.argv[2] ?? join(repo, 'apps', 'desktop', 'src-tauri', 'target', 'release', binary);
+const args = process.argv.slice(2);
+const frames = args.includes('--frames');
+const exe = args.find((a) => !a.startsWith('--')) ?? join(repo, 'apps', 'desktop', 'src-tauri', 'target', 'release', binary);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** A server that records every request and WebSocket upgrade it is sent, and answers any origin. */
@@ -55,6 +59,7 @@ const app = spawn(exe, [join(repo, 'fixtures', 'demo', 'plans', 'pg16-upgrade-pl
     MARXY_RUN_PROBE_OUT: report,
     MARXY_RUN_PROBE_PORT: String(allowed.port),
     MARXY_RUN_PROBE_PORT2: String(other.port),
+    MARXY_RUN_PROBE_GUARD: frames ? 'frames' : '',
   },
   stdio: 'ignore',
 });
@@ -104,13 +109,14 @@ if (out.runnerError) {
 }
 if (!out.done) {
   const last = out.cases.at(-1)?.name ?? 'the positive control';
-  console.log(`probe: PARTIAL, the runner stopped moving after ${out.control === null ? 'starting' : last}; what it reached is kept`);
+  console.log(`probe: PARTIAL, the runner stopped moving during ${out.current ?? (out.control === null ? 'its start' : `the case after ${last}`)}; what it reached is kept`);
 }
 for (const c of out.cases) {
   c.hitsAllowed = allowed.hits.filter((h) => h.path.includes(`/${c.name}/`));
   c.hitsOther = other.hits.filter((h) => h.path.includes(`/${c.name}/`));
 }
-writeFileSync(join(here, `probe.${process.platform}.out.json`), `${JSON.stringify(out, null, 2)}\n`);
+out.guard = frames ? 'frames let through' : "the app's own";
+writeFileSync(join(here, `probe.${process.platform}${frames ? '.frames' : ''}.out.json`), `${JSON.stringify(out, null, 2)}\n`);
 
 const p = out.page ?? {};
 console.log(
@@ -121,7 +127,7 @@ for (const c of out.cases) {
   const origin = c.message === 'no message' ? 'no report' : `origin=${c.message.origin}`;
   const reached = c.titleAfter !== 'PROBE-baseline' ? `TITLE ${c.titleAfter}` : 'no command';
   console.log(
-    `${c.name.padEnd(19)} ${origin} ${reached}; requests allowed=${c.hitsAllowed.length} other=${c.hitsOther.length}; app moved=${c.appUrlChanged}; windows=${c.windows}; frame loads=${c.frameLoads}; refused by policy=${(c.violations ?? []).map((v) => v.directive).join(',') || 'nothing'}`,
+    `${c.name.padEnd(19)} ${origin} ${reached};${c.drawnText !== undefined ? ` drew "${c.drawnText}";` : ''} requests allowed=${c.hitsAllowed.length} other=${c.hitsOther.length}; app moved=${c.appUrlChanged}; windows=${c.windows}; frame loads=${c.frameLoads}; refused by policy=${(c.violations ?? []).map((v) => v.directive).join(',') || 'nothing'}`,
   );
 }
 const fonts = out.fonts ?? [];
