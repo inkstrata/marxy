@@ -311,7 +311,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     const path = tab.path;
     const two = panes().panes.length > 1;
     const items: MenuItem[] = [
-      { title: 'Close', chord: 'Alt+W', run: () => row.close(tab.id) },
+      { title: 'Close', chord: handle.keymap().shown('tab.close'), run: () => row.close(tab.id) },
       { title: 'Close the others', run: () => closeOthers(tab.id) },
       ...(model.rightOf(tab.id).length > 0 ? [{ title: 'Close the tabs to the right', run: () => closeRight(tab.id) }] : []),
       { title: two ? 'Show in the other pane' : 'Open beside', run: () => showBeside(tab) },
@@ -331,7 +331,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
       items.push({ title: `Compare with ${basename(beside)}`, detail: 'a patch beside, from that file to this one', run: () => void compareTwoFiles(beside, path) });
     }
     if (tab.glance) items.push({ title: 'Keep this tab', run: () => { model.keep(tab.id); render(); } });
-    if (model.canReopen) items.push({ title: 'Reopen the closed tab', chord: 'Mod+Shift+T', run: () => row.reopen() });
+    if (model.canReopen) items.push({ title: 'Reopen the closed tab', chord: handle.keymap().shown('tab.reopen'), run: () => row.reopen() });
     openMenu(anchorBelow(at), nameOf(path), items);
   }
 
