@@ -135,7 +135,7 @@ installed-size budgets are in `fixtures/perf-budgets.json` (25 MB Linux, 30 MB m
 All of it is in `todo.md`; the week's order is in `weeks/2026-12-18.md`.
 
 - **Open pull requests:** #1031 (the revert that greens `main`, waits for the owner), #1030 (the owner's reports of
-  17 December as rows), #1026 (F57), #1024 (B163), drafts #1006 (B161) and #949 (B58).
+  17 December as rows), #1026 (F57), #1024 (B163), drafts #1006 (B161) and #949 (B58); #1032 (a design for HTML pages).
 - **Carry over:** M1 (the lost branches' rows, rebuilt on `main`), M3 (Linux on a desktop), M4 (14 browser files
   on macOS), M5 (hosted Windows browser files).
 - **The cycle:** B173 (presence and the nightly), A1, A2.
