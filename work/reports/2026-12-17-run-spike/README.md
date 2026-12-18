@@ -49,9 +49,9 @@ The two conditions:
    - F71 therefore lands with a second wall: commands accepted only from the app's own address, or a guard that
      knows which frame asks.
 
-**A bug found on the way, B173: HTML pages and mail bodies are blank in the macOS app today.** The same guard
-cancels the `srcdoc` frame Marxy's HTML viewer draws into. The probe's copy of today's viewer drew nothing on the
-Mac and drew on Windows.
+**A bug found on the way: HTML pages and mail bodies are blank in the macOS app today.** The same guard cancels the
+`srcdoc` frame Marxy's HTML viewer draws into. The probe's copy of today's viewer drew nothing on the Mac and drew on
+Windows. The fix is on a branch of its own, `srcdoc-guard`.
 
 Linux was not tried. The font check under Lockdown Mode is for a person at the Mac; it moves to F72.
 
