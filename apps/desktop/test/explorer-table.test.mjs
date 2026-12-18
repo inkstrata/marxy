@@ -261,6 +261,6 @@ test('Metadata follows the table’s cursor, in a folder and through a sort, as 
     await named('a.txt');
     await click(p, 'size');
     await p.keyboard.press('ArrowDown');
-    await named('b.txt');
+    await named('m.md');
   });
 });
