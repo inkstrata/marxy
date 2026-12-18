@@ -116,6 +116,18 @@ The things WebKit could do differently:
 - **IPC from a frame:** whether `window.webkit.messageHandlers.ipc` takes a message from one.
 - **Fonts:** whether Lockdown Mode refuses Marxy's bundled faces.
 
+**The first runs on Eris, 17 December, did not test the seal.**
+
+- **Before `caffeinate`:** the first two runs got no report within the old two-minute limit, the first with the
+  display asleep and the second with it held awake.
+- **With reports after every case:** the run finished, but no frame fired a load event in any case, not even the
+  `srcdoc` control. The app's own page retitled the window and its fonts loaded.
+- **What it means:** WebKit put the frames in the page and never loaded them, so "no command, no request" there
+  says nothing about the seal.
+- **Next:** the runner now records whether WebKit counts the page as visible and gives it animation frames, which
+  the build's own smoke check on Eris did not get. It also records what the app's policy refused, and adds an
+  empty frame as a control.
+
 ## How it was probed
 
 1. A Marxy built from `main` with `probe.patch` applied (`pnpm --filter @marxy/desktop build`, which also ran the
@@ -147,6 +159,7 @@ The cases:
 
 | Case | Frame | Policy the scheme sends | Why |
 | --- | --- | --- | --- |
+| `control-blank` | no sandbox, no address | none | control: an empty frame loads with no request, so a frame that never loads is the browser's doing, not the scheme's |
 | `sealed` | `sandbox="allow-scripts"` | scripts, styles, images and fonts from `'self'`; no connections | whether `'self'` still names the scheme once the sandbox gives the page an opaque origin |
 | `sealedhost` | the same | the same, the scheme named outright | Run as designed |
 | `sealedself` | the same | connections to the scheme too | a page reading files beside it with `fetch` |
