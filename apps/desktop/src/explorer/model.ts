@@ -222,3 +222,16 @@ export function headOf(path: string, bytes: Uint8Array): string | null {
   const lines = (end === -1 ? body : body.slice(0, end)).slice(0, HEAD_CHARS).trimEnd();
   return lines.trim() === '' ? null : lines;
 }
+
+/** The facts as the one line in the glance's head: what it reads as, how big, when it changed. Nothing is read from the file. */
+export function glanceLine(row: Row): string {
+  const e = row.entry;
+  if (!e || e.isDir) return row.name;
+  const parts = [readAsWords(e.path).words, sizeWords(e.size)];
+  if (e.mtimeMs) parts.push(modifiedWords(e.mtimeMs));
+  if (e.onlineOnly) parts.push('kept online');
+  return parts.join(' · ');
+}
+
+/** Whether the glance can be put on `row`: a file, not a folder, a drive or an entry the system would not describe. */
+export const glances = (row: Row): boolean => row.kind === 'file' && row.entry !== undefined && !row.entry.isDir;

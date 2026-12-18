@@ -1,0 +1,145 @@
+// The glance (`marxy:glance:<path>`): one file read beside the explorer, in the Side, and nothing else. Its head holds the
+// file's name and the facts as one line, and "first 2 MB" when the file is longer than what was read. Below it: the text as
+// it is, read-only; or, for a file kept online, a word that it is not here and *Fetch*, which opens it the ordinary way; or,
+// for bytes that are not text, the file card's facts with *Open in default app* (the click is the asking). The file is read
+// on rest (`files.rest`: a file directly in a folder the reader went into, at most 2 MB, never one kept online), so nothing is
+// marked opened and nothing can be typed. An address that names no plain absolute path is refused here, before the shell.
+import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
+import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+import { el, factRow } from '../frame/dom.ts';
+import { modifiedWords } from '../frame/model/metadata.ts';
+import type { KitContext } from '../kits/context.ts';
+import { isProgram } from '../viewers/file.ts';
+import { cardBytes, cardKind, CUT_WORDS, GLANCE_MAX, glanceBody } from './glance-model.ts';
+import { isPlainAbsolute } from './model.ts';
+
+/** A file's size and time as the shell's stat gives them; null when it would not. */
+type Stat = { readonly size: number; readonly mtimeMs: number } | null;
+
+export async function mountGlance(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
+  column.replaceChildren();
+  const root = el('div', 'marxy-gl');
+  const head = el('div', 'marxy-gl-head');
+  const name = el('h2', 'marxy-gl-name');
+  const line = el('span', 'marxy-gl-line');
+  const mark = el('span', 'marxy-gl-cut');
+  mark.hidden = true;
+  head.append(name, line, mark);
+  const body = el('div', 'marxy-gl-body');
+  body.tabIndex = 0;
+  root.append(head, body);
+  column.append(root);
+  const state = (s: string): void => root.setAttribute('data-marxy-glance', s);
+  const say = (text: string, why?: string): void => {
+    body.replaceChildren(el('p', 'marxy-gl-say', text));
+    if (why) body.append(el('p', 'marxy-gl-why', why));
+  };
+
+  const path = subject;
+  if (path === null || !isPlainAbsolute(path)) {
+    name.textContent = path ? basename(path) || path : 'No file';
+    state('refused');
+    say('This is not a file the glance can read', 'It reads a file directly in a folder you went into, named by its full path.');
+    return () => undefined;
+  }
+  const file: string = path;
+  name.textContent = basename(file) || file;
+  name.title = file;
+  const about = kit.glance.about(file);
+  if (about) line.textContent = about.line;
+  const read = new AbortController();
+  let destroyed = false;
+
+  const online = (): void => {
+    state('online');
+    say('Kept online', 'This file is not on this computer, so it is not read here. Fetching it opens it the ordinary way, which downloads it.');
+    const fetch = el('button', 'marxy-btn', 'Fetch');
+    fetch.type = 'button';
+    fetch.setAttribute('data-marxy-primary', '');
+    fetch.addEventListener('click', () => {
+      void kit.glance.close().then(() => kit.open(file));
+    });
+    body.append(el('div', 'marxy-gl-acts'));
+    body.lastElementChild!.append(fetch);
+  };
+
+  const card = (stat: Stat, headBytes: Uint8Array): void => {
+    state('card');
+    const box = el('div', 'marxy-gl-card');
+    box.append(factRow('Kind', cardKind(file, headBytes)));
+    box.append(factRow('Where', dirname(file)));
+    if (stat) box.append(factRow('Size', sizeWords(stat.size)), factRow('Changed', modifiedWords(stat.mtimeMs)));
+    box.append(factRow('First bytes', cardBytes(headBytes)));
+    const acts = el('div', 'marxy-gl-acts');
+    const open = el('button', 'marxy-btn', 'Open in default app');
+    open.type = 'button';
+    open.setAttribute('data-marxy-primary', '');
+    open.disabled = isProgram(file);
+    open.title = open.disabled ? 'A program: Marxy does not start programs. Show it in its folder instead.' : 'Opens it in the program the system uses for this kind of file';
+    open.addEventListener('click', () => void kit.glance.handOver(file, 'open'));
+    const reveal = el('button', 'marxy-btn', 'Show in folder');
+    reveal.type = 'button';
+    reveal.addEventListener('click', () => void kit.glance.handOver(file, 'reveal'));
+    acts.append(open, reveal);
+    body.replaceChildren(el('p', 'marxy-gl-say', 'Marxy has no reading for this file'), box, acts);
+  };
+
+  state('reading');
+  if (about?.onlineOnly) {
+    online();
+    return () => undefined;
+  }
+  say('Reading…');
+
+  /** The file's bytes are in: text, or the card for bytes that are not. */
+  const shownFrom = (bytes: Uint8Array, stat: Stat): void => {
+    const shown = glanceBody(file, bytes, stat?.size ?? null);
+    if (shown.kind === 'card') {
+      card(stat, shown.head);
+      return;
+    }
+    state('text');
+    mark.hidden = !shown.cut;
+    mark.textContent = shown.cut ? CUT_WORDS : '';
+    if (shown.text === '') {
+      say('Empty');
+      return;
+    }
+    const pre = el('pre', 'marxy-gl-text');
+    pre.textContent = shown.text;
+    body.replaceChildren(pre);
+  };
+
+  const failed = (e: unknown): void => {
+    const code = (e as { code?: unknown } | null)?.code;
+    if (code === 'online-only') online();
+    else if (code === 'permission') {
+      state('denied');
+      say('No access', e instanceof Error ? e.message : undefined);
+    } else {
+      state('failed');
+      say('Could not be read', e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  void kit.files
+    .stat(file)
+    .catch(() => null)
+    .then((stat) => {
+      if (destroyed) return undefined;
+      if (!about) line.textContent = stat ? [sizeWords(stat.size), stat.mtimeMs ? modifiedWords(stat.mtimeMs) : ''].filter(Boolean).join(' · ') : '';
+      return kit.files.rest(file, GLANCE_MAX, read.signal).then(
+        (bytes) => {
+          if (!destroyed && !read.signal.aborted) shownFrom(bytes, stat);
+        },
+        (e: unknown) => {
+          if (!destroyed && !read.signal.aborted) failed(e);
+        },
+      );
+    });
+
+  return () => {
+    destroyed = true;
+    read.abort();
+  };
+}

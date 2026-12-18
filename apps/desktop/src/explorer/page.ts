@@ -14,7 +14,7 @@ import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
-  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
+  chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
   opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
 } from './model.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
@@ -363,12 +363,64 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }, REST_MS);
   }
 
+  // ---- the glance ----
+  /** The reader asked for the glance and it has not been given up: Space opened it and nothing has closed it since. */
+  let glanceWanted = false;
+  /** The first show is under way: the Side is not yet the glance's. */
+  let glanceOpening = false;
+
+  /** Whether the glance is up (or being raised): the facts column then gives its room to the columns. */
+  function glancing(): boolean {
+    if (glanceWanted && !glanceOpening && !kit.glance.isOpen()) glanceWanted = false;
+    return glanceWanted;
+  }
+
+  /** The glance goes to the file under the cursor; asked while it is up, the Side's page is replaced (the newest wins). */
+  async function glanceOn(row: Row): Promise<void> {
+    const e = row.entry;
+    if (!e || kit.glance.about(row.path) !== null) return;
+    const first = !kit.glance.isOpen();
+    if (first) glanceOpening = true;
+    const shown = await kit.glance.show(row.path, { line: glanceLine(row), onlineOnly: e.onlineOnly === true, size: e.size });
+    glanceOpening = false;
+    if (destroyed) return;
+    if (!shown && first) {
+      glanceWanted = false;
+      drawFacts();
+    }
+  }
+
+  /** Space: the glance on the file under the cursor, or given back when it is up. */
+  function toggleGlance(row: Row | undefined, c: Col): void {
+    if (glancing()) {
+      glanceWanted = false;
+      void kit.glance.close().then(() => {
+        if (!destroyed) c.body.focus({ preventScroll: true });
+      });
+      drawFacts();
+      return;
+    }
+    if (!row || !glances(row)) {
+      kit.say('Space glances at a file; this is not one.');
+      return;
+    }
+    glanceWanted = true;
+    drawFacts();
+    void glanceOn(row);
+  }
+
   function drawFacts(): void {
     dropRest();
     const last = cols[cols.length - 1]!;
     const row = last.cursor !== null && last.win ? last.rows[last.win.indexOf(last.cursor)] : undefined;
     if (!row || opensColumn(row)) {
       factsEl.remove();
+      return;
+    }
+    // The glance is up: it follows the cursor once it rests on a file, and the facts are its head's line.
+    if (glancing()) {
+      factsEl.remove();
+      if (glances(row)) restTimer = setTimeout(() => { restTimer = null; void glanceOn(row); }, REST_MS);
       return;
     }
     const { title, facts } = factsOf(row, kit.places());
@@ -447,7 +499,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (cols[i]!.cursor !== r.key) choose(i, r);
       into(i);
     } else if (r.kind === 'file') {
-      void kit.open(r.path);
+      // A real tab in this pane, read whole; the glance has done its looking, so the Side is given back first.
+      if (glancing()) {
+        glanceWanted = false;
+        void kit.glance.close().then(() => kit.open(r.path));
+      } else void kit.open(r.path);
     }
   }
 
@@ -508,6 +564,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           else if (r) kit.say('O opens a file beside; this is not a file.');
           break;
         }
+        case ' ': toggleGlance(rowUnder(i), c); break;
+        case 'Escape':
+          if (glancing()) toggleGlance(undefined, c);
+          else handled = false;
+          break;
         case '.': toggleHidden(); break;
         default: handled = false;
       }
@@ -552,6 +613,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   return () => {
     destroyed = true;
+    if (glanceWanted) void kit.glance.close();
     dropRest();
     keys.abort();
     for (const c of cols) {

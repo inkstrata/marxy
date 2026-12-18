@@ -23,11 +23,13 @@ const PAGES: Readonly<Record<string, AppPage>> = {
   tray: async (column, kit) => (await import('../tray/page.ts')).mountTray(column, kit),
   // The column page: This computer and the folders on a path, as columns (explorer/page.ts).
   files: async (column, kit, subject) => (await import('../explorer/page.ts')).mountColumns(column, kit, subject),
+  // The glance: one file read beside the explorer, read-only (explorer/glance-page.ts).
+  glance: async (column, kit, subject) => (await import('../explorer/glance-page.ts')).mountGlance(column, kit, subject),
   reply: async (column, kit, subject) => (subject ? (await import('../tray/page.ts')).mountReply(column, kit, subject) : undefined),
 };
 
 /** The pages that fill the pane instead of sitting in a centred column. */
-const FILLS: ReadonlySet<string> = new Set(['files']);
+const FILLS: ReadonlySet<string> = new Set(['files', 'glance']);
 
 export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
   const { path, kit } = o;

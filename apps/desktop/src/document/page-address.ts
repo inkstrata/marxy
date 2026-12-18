@@ -17,6 +17,9 @@ export const TRAY_PAGE = `${PREFIX}tray`;
 /** The column page's address: This computer when `folder` is null, else the columns down to that folder. */
 export const filesPageOf = (folder: string | null): string => (folder ? `${PREFIX}files:${folder}` : `${PREFIX}files`);
 
+/** The glance of `path`: a read-only look at one file in the Side, drawn by the explorer (`explorer/glance-page.ts`). */
+export const glancePageOf = (path: string): string => `${PREFIX}glance:${path}`;
+
 /** The address of the reply page of `path`'s notes. */
 export const replyPageOf = (path: string): string => `${PREFIX}reply:${path}`;
 
@@ -42,6 +45,10 @@ export function appPageLabel(path: string): string | null {
     if (!folder) return 'This computer';
     const bare = folder.replace(/[\\/]+$/, '');
     return bare.slice(Math.max(bare.lastIndexOf('/'), bare.lastIndexOf('\\')) + 1) || folder;
+  }
+  if (name === 'glance') {
+    const file = appPageSubject(path);
+    return file ? file.slice(Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1) || file : null;
   }
   if (name === 'reply') {
     const file = appPageSubject(path);

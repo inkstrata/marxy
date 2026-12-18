@@ -1,0 +1,152 @@
+// The explorer's glance, as a kit is given it: a read-only look at one file in the Side, opened with the focus kept where it
+// was, replaced by the next file the cursor rests on, and taken away so the Side is as it was found: its earlier tab back, or
+// one pane again when there was none. The glance is a page of the app's own (`marxy:glance:<path>`, explorer/glance-page.ts)
+// in the window's one glance tab, so it has no store, nothing is read whole, nothing is typed into it and nothing is marked
+// opened. This module owns the Side while the glance is up; a page asks it through the kit context and reaches no pane.
+import type { AppHandle } from '../app-types.ts';
+import { appPageName, glancePageOf, isAppPage } from '../document/page-address.ts';
+import { intend } from '../frame/intent.ts';
+import { notify } from '../notices/index.ts';
+import type { AppPanes } from '../pane/index.ts';
+import { isProgram } from '../viewers/file.ts';
+import { basename } from '@marxy/core/src/index-model/paths.ts';
+
+/** What the explorer knows of the file it glances at, and the glance would otherwise have to read to learn. */
+export interface GlanceAbout {
+  /** The facts as one line: kind, size, when it changed. */
+  readonly line: string;
+  /** The file is kept online: it is never read, and the glance offers to fetch it. */
+  readonly onlineOnly: boolean;
+  readonly size: number;
+}
+
+export interface KitGlance {
+  /**
+   * Shows `path` in the Side without moving the focus; the Side's own tab is remembered the first time. False when the window
+   * has no room beside (nothing was opened, and the reader is told).
+   */
+  show(path: string, about: GlanceAbout): Promise<boolean>;
+  /** Gives the Side back as it was, and the focus to the pane that glanced. Nothing when no glance is up. */
+  close(): Promise<void>;
+  /** Whether a glance is on screen now. */
+  isOpen(): boolean;
+  /** What the explorer said of `path`, when it is the file glanced at now; else null. */
+  about(path: string): GlanceAbout | null;
+  /** Hands the glanced file to the system (the click is the asking: the file is marked opened first). Only the file glanced at now. */
+  handOver(path: string, how: 'open' | 'reveal'): Promise<void>;
+}
+
+export const KIT_GLANCE_KEYS = ['show', 'close', 'isOpen', 'about', 'handOver'] as const satisfies readonly (keyof KitGlance)[];
+
+type Pane = AppPanes['panes'][number];
+
+interface Up {
+  /** The pane that glanced: the explorer's. */
+  readonly home: Pane;
+  /** The Side's path before the first glance; null when the glance made the Side. */
+  readonly earlier: string | null;
+  path: string;
+  about: GlanceAbout;
+}
+
+/** Whether `path` is the address of a glance. */
+const isGlance = (path: string | null): boolean => path !== null && isAppPage(path) && appPageName(path) === 'glance';
+
+export function glanceOf(handle: AppHandle): KitGlance {
+  let up: Up | null = null;
+  /** Shows and closes run one after the other: a rest that follows a rest must see the Side the first one left. */
+  let queue: Promise<unknown> = Promise.resolve();
+  const after = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = queue.then(work);
+    queue = run.catch(() => undefined);
+    return run;
+  };
+
+  /** The pane showing the glance beside `home`, if the window still has one. */
+  const sideOf = (u: Up): Pane | null => handle.panes().panes.find((p) => p !== u.home && isGlance(p.path())) ?? null;
+
+  const current = (): Up | null => {
+    if (up && (!handle.panes().panes.includes(up.home) || sideOf(up) === null)) up = null;
+    return up;
+  };
+
+  return Object.freeze({
+    show: (path: string, about: GlanceAbout) => after(async () => {
+      const panes = handle.panes();
+      let u = current();
+      const fresh = u === null;
+      if (!u) {
+        const home = panes.focused;
+        const side = panes.panes.find((p) => p !== home);
+        u = { home, earlier: side?.path() ?? null, path, about };
+      }
+      const slot = u.home.slot === 0 ? 1 : 0;
+      const address = glancePageOf(path);
+      const opened = await panes.openIn(slot, address, {
+        // The tab this lands in is the window's one glance tab, whichever way the window's tabs are set to open.
+        onCommitted: () => {
+          const pane = panes.panes[slot];
+          if (pane) intend(pane.host, address, 'glance');
+        },
+      });
+      if (opened === null) {
+        if (fresh) notify({ kind: 'info', fades: true, text: 'There is no room beside this page for a glance · make the window wider' });
+        return false;
+      }
+      u.path = path;
+      u.about = about;
+      up = u;
+      return true;
+    }),
+
+    close: () => after(async () => {
+      const u = current();
+      up = null;
+      if (!u) return;
+      const panes = handle.panes();
+      const side = sideOf(u);
+      if (!side) return;
+      const address = side.path()!;
+      const tabs = handle.frame().tabs;
+      if (u.earlier === null) await panes.close(side);
+      else {
+        const tab = tabs.model.byPath(u.earlier);
+        if (tab) await tabs.show(tab.id, { slot: side.slot, alone: true });
+        else await panes.openIn(side.slot, u.earlier);
+      }
+      // The glance's tab leaves the row once no pane shows it.
+      const gone = tabs.model.byPath(address);
+      if (gone && !panes.panes.some((p) => p.path() === address)) {
+        tabs.model.remove(gone.id);
+        tabs.render();
+      }
+      if (panes.panes.includes(u.home)) panes.focus(u.home);
+    }),
+
+    isOpen: () => current() !== null,
+
+    about: (path: string) => {
+      const u = current();
+      return u && u.path === path ? u.about : null;
+    },
+
+    async handOver(path: string, how: 'open' | 'reveal') {
+      const u = current();
+      if (!u || u.path !== path) return;
+      const shell = handle.shell;
+      if (!shell.openInSystem) {
+        notify({ kind: 'info', text: 'This build cannot hand a file to another program: the desktop app can.' });
+        return;
+      }
+      // A program is never started from here, as the file card never offers to.
+      if (how === 'open' && isProgram(path)) return;
+      try {
+        // The reader's click is the asking: the file is theirs to open now.
+        await shell.markOpened?.(path);
+        await shell.openInSystem(path, how);
+      } catch (e) {
+        notify({ kind: 'error', text: `${basename(path)} could not be ${how === 'open' ? 'opened' : 'shown in its folder'}: ${e instanceof Error ? e.message : String(e)}` });
+      }
+    },
+  });
+}
