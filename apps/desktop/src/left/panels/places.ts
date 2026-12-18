@@ -15,6 +15,7 @@ import { filesPageOf } from '../../document/page-address.ts';
 import { wholeStoreFor } from '../../document/open-glance.ts';
 import { openFromList } from '../../frame/glance.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
+import { verbMenuRowAnchor } from '../../selection/verb-menu.ts';
 import { kindLabel } from '../../frame/model/facts.ts';
 import { bytesChosen } from '../../read-as/bytes-choice.ts';
 import { isColumnsPage, showInColumns } from '../../commands/columns.ts';
@@ -124,13 +125,14 @@ function saveSet(handle: AppHandle, frame: Frame): void {
   notify({ kind: 'done', text: `Saved the open tabs as ${name}: ${open.tabs.length} ${open.tabs.length === 1 ? 'file' : 'files'}`, fades: true });
 }
 
-function viewMenu(ctx: PanelContext<PlacesState>, at: Element): void {
+/** Opens under `at`; from a row of another menu (the head's, right-clicked), in that menu's place. */
+function viewMenu(ctx: PanelContext<PlacesState>, at: Element | null): void {
   const st = ctx.st;
   const it = (title: string, on: boolean, run: () => void): MenuItem => ({ title, detail: on ? '✓' : '', run: () => {
     run();
     ctx.redraw();
   } });
-  openMenu(anchorBelow(at), 'Order, grouping and what is shown', [
+  openMenu(at ? anchorBelow(at) : (verbMenuRowAnchor() ?? { x: 0, y: 0 }), 'Order, grouping and what is shown', [
     { title: 'Order', note: true },
     ...(['name', 'kind', 'size', 'modified'] as const).map((o) => it(o[0]!.toUpperCase() + o.slice(1), st.order === o, () => (st.order = o))),
     { title: 'Show as', note: true },
@@ -143,16 +145,17 @@ function viewMenu(ctx: PanelContext<PlacesState>, at: Element): void {
   ]);
 }
 
-function addMenu(ctx: PanelContext<PlacesState>, at: Element): void {
+/** What the head's + offers: a file, a folder, the open tabs as a set, the open file pinned. */
+function addItems(ctx: PanelContext<PlacesState>): MenuItem[] {
   const { handle } = ctx;
   const frame = handle.frame();
   const front = ctx.pane()?.path() ?? null;
-  openMenu(anchorBelow(at), 'Add to Places', [
+  return [
     { title: 'Open a file…', chord: handle.keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') },
     { title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') },
     ...(proposalOn('sets') ? [{ title: 'Save the open tabs as a set', run: () => saveSet(handle, frame) }] : []),
     ...(front && !isTransient(front) ? [{ title: 'Pin the open file here', run: () => togglePin(ctx, front) }] : []),
-  ]);
+  ];
 }
 
 /** Runs a command, or says why it cannot run here (no folder picker in this window, say). */
@@ -203,6 +206,11 @@ const panel: PanelDef<PlacesState> = {
       ctx.st.q = typeof a.q === 'string' && passes(f, parseFilter(a.q)) ? a.q : '';
     } else if (typeof a.q === 'string') ctx.st.q = a.q;
   },
+  // The head's own menu: what its + adds, then the list's order and grouping (the field's "by name ▾"), in place.
+  menu: (ctx) => ({
+    label: 'Places',
+    items: [...addItems(ctx), { title: 'Order, grouping and what is shown…', group: 'view', run: () => viewMenu(ctx, null) }],
+  }),
   buttons: (ctx) => {
     const columns = ctx.handle.frame().tabs.model.tabs.find((t) => isColumnsPage(t.path)) ?? null;
     return [
@@ -214,7 +222,7 @@ const panel: PanelDef<PlacesState> = {
         title: columns ? 'The columns are open: show them' : showInColumnsTitle(commandChordText(ctx.handle.keymap(), 'view.show-in-columns')),
         run: () => void (columns ? ctx.handle.frame().tabs.show(columns.id) : showInColumns(ctx.handle)),
       },
-      { label: '+', icon: 'plus', title: 'Open a file, add a folder, save a set', run: (e) => addMenu(ctx, e.currentTarget as Element) },
+      { label: '+', icon: 'plus', title: 'Open a file, add a folder, save a set', run: (e) => openMenu(anchorBelow(e.currentTarget as Element), 'Add to Places', addItems(ctx)) },
     ];
   },
   render(ctx, body, top) {

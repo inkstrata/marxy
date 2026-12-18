@@ -15,6 +15,8 @@ import { chordText } from '../branch-info.ts';
 import { el, plural, toggle } from '../dom.ts';
 import { railIcon } from '../icons.ts';
 import type { BranchContext } from '../../left/host-branch.ts';
+import type { ContextMenu } from '../../menu/context.ts';
+import type { MenuGroup, VerbMenuRow } from '../../selection/verb-menu.ts';
 import { runCommand } from './run.ts';
 
 /** How long after the last move the order is written. */
@@ -361,6 +363,39 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   });
   const offProposals = onProposals(() => draw());
 
+  // ---- the menu -------------------------------------------------------------------------------------------------------
+
+  /**
+   * A kit's row, right-clicked or under the cursor with the menu key: the row's keys as one menu, each verb only where its
+   * key would act. The right-click puts the cursor on the row and opens nothing.
+   */
+  function rowMenu(k: KitDef): ContextMenu {
+    const s = sectionOf(k);
+    const item = (title: string, chord: string | undefined, group: MenuGroup, run: () => void): VerbMenuRow => ({ command: null, title, ...(chord === undefined ? {} : { chord }), key: `kits.${title}`, group, run });
+    const rows: VerbMenuRow[] = [];
+    if (s !== 'off' && k.id !== 'kits') rows.push(item('Open', kitChord(handle.keymap(), k.id) ?? undefined, 'do', () => void runCommand(handle, k.command)));
+    if (s === 'rail') {
+      if (moveKit(order, k.id, -1, shown) !== null) rows.push(item('Up', 'Alt+ArrowUp', 'change', () => arrange(moveKit(order, k.id, -1, shown))));
+      if (moveKit(order, k.id, 1, shown) !== null) rows.push(item('Down', 'Alt+ArrowDown', 'change', () => arrange(moveKit(order, k.id, 1, shown))));
+      rows.push(item(order[order.indexOf(k.id) - 1] === RULE ? 'No rule above' : 'Rule above', '-', 'change', () => arrange(toggleRule(order, k.id))));
+    }
+    if (isGroupKit(k) && s !== 'off') rows.push(item(s === 'rail' ? 'Off the rail' : 'On the rail', 'Space', 'change', () => arrange(toggleOnRail(order, k.id, shown))));
+    if (k.proposal !== undefined) rows.push(item(s === 'off' ? 'Switch on' : 'Switch off', 's', 'change', () => void switchKit(k, s === 'off')));
+    rows.push(item('Marxy’s order', '0', 'view', () => void ownOrder()));
+    return { label: k.name, rows };
+  }
+  const offMenu = handle.contextMenus().provideMenu(list, ({ target, point }) => {
+    const r = target.closest<HTMLElement>('.marxy-kits-row');
+    const k = r ? byId.get(r.dataset.marxyKit ?? '') : undefined;
+    if (!k) return point === null ? undefined : null;
+    if (point !== null && cursor !== k.id) {
+      cursor = k.id;
+      draw();
+    }
+    list.focus({ preventScroll: true });
+    return rowMenu(k);
+  });
+
   const ownBtn = el('button', 'marxy-kits-own', 'Marxy’s order');
   ownBtn.type = 'button';
   ownBtn.title = 'Puts the rail back in Marxy’s own order (0)';
@@ -377,6 +412,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     }
     clearTimeout(movedTimer);
     list.removeEventListener('keydown', onKey);
+    offMenu();
     offRail();
     offProposals();
   };

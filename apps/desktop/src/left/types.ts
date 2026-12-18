@@ -4,6 +4,7 @@ import type { LeftPanelId } from '@marxy/core/src/layout/frame-storage.ts';
 import type { AppHandle } from '../app-types.ts';
 import type { Command } from '../commands/registry.ts';
 import type { IconName } from '../frame/icons.ts';
+import type { MenuItem } from '../frame/menu.ts';
 import type { FramePane } from '../frame/types.ts';
 import type { KitContext } from '../kits/context.ts';
 import type { BranchKitId } from '../kits/registry.ts';
@@ -65,6 +66,11 @@ export interface PanelDef<S = unknown, C extends KitPanelContext<S> = PanelConte
   subject(ctx: C): string;
   /** At most two icon buttons at the head's right. */
   buttons?(ctx: C): readonly HeadButton[];
+  /**
+   * The head's own menu, as its ⋯ button opens it, or null when it has none now: a right-click on the head or the empty
+   * body opens it too, with the left section's own rows after it.
+   */
+  menu?(ctx: C): HeadMenu | null;
   /** Called by `left.show(id, arg)`: a query from the Line, a path to reveal. */
   take?(ctx: C, arg: unknown): void;
   /** Fill `body` (scrolls) and `top` (does not; the field goes here). Runs on every redraw: cheap or cached. */
@@ -78,6 +84,12 @@ export interface PanelDef<S = unknown, C extends KitPanelContext<S> = PanelConte
    * merely holds. Read on every redraw and page change: only read what the panel already worked out.
    */
   badge?(ctx: C): RailBadge | null;
+}
+
+/** A panel head's own menu: what it is for, and its rows. */
+export interface HeadMenu {
+  readonly label: string;
+  readonly items: readonly MenuItem[];
 }
 
 /** A kit's panel: its calls are given the kit's context alone, and the frame holds it to that. */

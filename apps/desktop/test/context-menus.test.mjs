@@ -1,4 +1,4 @@
-// The right-click's menus, surface by surface: the page, the rail, a tab, a table lens cell and a transcript's turn. Each
+// The right-click's menus, surface by surface: the page, the rail (the Drawer's are context-menus-drawer.test.mjs), a tab, a table lens cell and a transcript's turn. Each
 // opens where it does (at the pointer, or for a tab under the tab) with the rows it has, and the menu key and Shift+F10
 // open the same menu from the keyboard where one is focused, under what has the focus. Every menu has one shape: a head
 // that names what it acts on, its rows in groups in one order with a rule between, and a second menu (Copy as…, Sort
@@ -251,29 +251,30 @@ test('no right-click outside a field shows WebKit\'s menu; one in a field does',
   });
 });
 
-test('the rail: a right-click offers to arrange it, at the pointer; its buttons leave the menu key to the page', async () => {
+test('the rail: a right-click on its empty stretch offers to arrange it, at the pointer; a button\'s menu is its own, by right-click or the menu key', async () => {
   await withFrame({ files: FILES, open: [DOC] }, async (page) => {
-    const button = await rectOf(page, '.marxy-rail .marxy-l-rb');
-    const at = { x: button.left + button.width / 2, y: button.top + button.height / 2 };
+    const grow = await rectOf(page, '.marxy-rail .marxy-rail-grow');
+    const at = { x: grow.left + grow.width / 2, y: grow.top + grow.height / 2 };
     await page.mouse.click(at.x, at.y, { button: 'right' });
     const menu = await opened(page);
     assert.deepEqual(menu, { label: 'Rail', head: 'Rail', rows: ['Arrange the rail…'], groups: [['Arrange the rail…']], x: menu.x, y: menu.y });
     assertAt(menu, at, 'a right-click on the rail');
     await closed(page);
-    // From a rail button with nothing selected on the page: no menu.
-    await page.focus('.marxy-rail .marxy-l-rb');
-    await page.keyboard.press('ContextMenu');
-    await page.keyboard.press('Shift+F10');
-    assert.equal(await menuOf(page), null, 'nothing to open');
-    // With the page's selection, the page's menu, under it.
+    const button = await rectOf(page, '.marxy-rail .marxy-l-rb');
+    const onButton = { x: button.left + button.width / 2, y: button.top + button.height / 2 };
+    await page.mouse.click(onButton.x, onButton.y, { button: 'right' });
+    const own = await opened(page);
+    assert.equal(own.head, 'Places', 'the button\'s own menu');
+    assertAt(own, onButton, 'a right-click on a rail button');
+    await closed(page);
+    // The menu key on a focused button opens the button's menu, under it, even with the page's selection.
     await page.evaluate(() => window.__marxyHandle.selection.selectAt(document.querySelector('.marxy-article p'), { link: 'select' }));
     await page.waitForFunction(() => window.__marxyHandle.selection.state().selection.kind !== 'none');
     await page.focus('.marxy-rail .marxy-l-rb');
     await page.keyboard.press('ContextMenu');
-    const pageMenu = await opened(page);
-    assert.equal(pageMenu.label, 'Paragraph', 'the page\'s menu, not the rail\'s');
-    const p = await rectOf(page, '.marxy-article p');
-    assertAt(pageMenu, { x: p.left, y: p.bottom }, 'under the paragraph');
+    const keyed = await opened(page);
+    assert.deepEqual(keyed.groups, own.groups, 'the button\'s menu, not the page\'s');
+    assertAt(keyed, { x: button.left, y: button.bottom }, 'under the button');
     await closed(page);
   });
 });

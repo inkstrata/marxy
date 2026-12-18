@@ -519,7 +519,8 @@ async function saveThis(ctx: PanelContext<SearchState>): Promise<void> {
   }
 }
 
-function menu(ctx: PanelContext<SearchState>, at: Element): void {
+/** The head's own menu: collect what was found, save the search, the saved ones, clear. */
+function menu(ctx: PanelContext<SearchState>): { readonly label: string; readonly items: readonly MenuItem[] } {
   const { handle, st } = ctx;
   const res = st.res;
   const ok = (res?.groups.length ?? 0) > 0;
@@ -566,7 +567,7 @@ function menu(ctx: PanelContext<SearchState>, at: Element): void {
       },
     },
   ];
-  openMenu(anchorBelow(at), 'Search', items);
+  return { label: 'Search', items };
 }
 
 function emptyNote(sc: Scope): string {
@@ -580,7 +581,11 @@ const panel: PanelDef<SearchState> = {
   rest: 'Tab comes here. J K walk the matches and the page follows; Space ticks a file.',
   init: () => ({ q: '', r: '', case: false, regex: false, word: false, scope: 'ws', dir: null, tick: new Map(), shut: new Set(), more: new Set(), files: FILE_STEP, peek: false, res: null, key: '', qkey: '', run: 0, pending: false, first: null, indexRev: 0 }),
   subject: (ctx) => scopeOf(ctx).name,
-  buttons: (ctx) => [{ label: '⋯', icon: 'more', title: 'Collect, saved searches, clear', run: (e) => menu(ctx, e.currentTarget as Element) }],
+  menu,
+  buttons: (ctx) => [{ label: '⋯', icon: 'more', title: 'Collect, saved searches, clear', run: (e) => {
+    const m = menu(ctx);
+    openMenu(anchorBelow(e.currentTarget as Element), m.label, m.items);
+  } }],
   badge({ st }) {
     const res = st.res;
     if (st.q.trim() === '' || !res || res.qkey !== st.qkey || res.short || res.bad !== undefined) return null;
