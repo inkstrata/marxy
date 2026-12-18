@@ -137,6 +137,11 @@ the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens the ro
 beside, Space ticks, `/` goes to the field, and each row's own single-letter verbs are shown in the
 panel's foot ([using-marxy.md](using-marxy.md#panels)).
 
+In Kits (a right-click on the rail, or "Kits" in the Line): `j` `k` and the arrows move, Home and End go
+to the ends, Enter or `l` opens a row and `h` folds it, Alt+↑ and Alt+↓ move the kit on the rail, `-` puts a
+rule above it, Space takes it off the rail or puts it back, `s` switches an optional kit, `0` puts Marxy's
+order back, Esc folds an open row and then gives the keys back. Kits has no chord of its own.
+
 ## Viewers
 
 | Viewer | Keys |
