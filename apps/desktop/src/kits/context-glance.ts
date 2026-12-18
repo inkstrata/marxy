@@ -7,6 +7,7 @@ import type { AppHandle } from '../app-types.ts';
 import { appPageName, glancePageOf, isAppPage } from '../document/page-address.ts';
 import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
+import { sideOwnerOf } from './side.ts';
 import type { AppPanes } from '../pane/index.ts';
 import { isProgram } from '../viewers/file.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
@@ -52,6 +53,7 @@ const isGlance = (path: string | null): boolean => path !== null && isAppPage(pa
 
 export function glanceOf(handle: AppHandle): KitGlance {
   let up: Up | null = null;
+  const owner = sideOwnerOf(handle);
   /** The file last asked for and what the explorer said of it: set before its page is opened, which reads it as it draws. */
   let asked: { readonly path: string; readonly about: GlanceAbout } | null = null;
   /** Shows and closes run one after the other: a rest that follows a rest must see the Side the first one left. */
@@ -70,11 +72,42 @@ export function glanceOf(handle: AppHandle): KitGlance {
     return up;
   };
 
+  const close = (): Promise<void> => after(async () => {
+    const u = current();
+    up = null;
+    asked = null;
+    owner.free('glance');
+    if (!u) return;
+    const panes = handle.panes();
+    const side = sideOf(u);
+    if (!side) return;
+    const address = side.path()!;
+    const tabs = handle.frame().tabs;
+    if (u.earlier === null) await panes.close(side);
+    else {
+      const tab = tabs.model.byPath(u.earlier);
+      if (tab) await tabs.show(tab.id, { slot: side.slot, alone: true });
+      else await panes.openIn(side.slot, u.earlier);
+    }
+    // The glance's tab leaves the row once no pane shows it.
+    const gone = tabs.model.byPath(address);
+    if (gone && !panes.panes.some((p) => p.path() === address)) {
+      tabs.model.remove(gone.id);
+      tabs.render();
+    }
+    if (panes.panes.includes(u.home)) panes.focus(u.home);
+  });
+
+  /** The Side's holder while the glance is up: another holder asking for the Side has the glance closed first. */
+  const holder = { id: 'glance', give: close };
+
   return Object.freeze({
     show: (path: string, about: GlanceAbout) => after(async () => {
       const panes = handle.panes();
       let u = current();
       const fresh = u === null;
+      // A kit's panel holding the Side gives it back first, so the glance finds the Side as the panel found it.
+      if (!u) await owner.take(holder);
       if (!u) {
         const home = panes.focused;
         const side = panes.panes.find((p) => p !== home);
@@ -82,6 +115,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
         // ask to save or discard them), nor over a pane that holds no file (there is nothing to give back).
         if (side && (side.path() === null || side.content.hasUnsavedChanges())) {
           notify({ kind: 'info', fades: true, text: side.path() === null ? 'The other pane holds no file to give back · open one there first' : 'The other pane has unsaved changes · save or discard them, then glance' });
+          owner.free('glance');
           return false;
         }
         u = { home, earlier: side?.path() ?? null };
@@ -98,6 +132,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
       });
       if (opened === null) {
         asked = null;
+        if (fresh) owner.free('glance');
         if (fresh) notify({ kind: 'info', fades: true, text: 'There is no room beside this page for a glance · make the window wider' });
         return false;
       }
@@ -105,30 +140,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
       return true;
     }),
 
-    close: () => after(async () => {
-      const u = current();
-      up = null;
-      asked = null;
-      if (!u) return;
-      const panes = handle.panes();
-      const side = sideOf(u);
-      if (!side) return;
-      const address = side.path()!;
-      const tabs = handle.frame().tabs;
-      if (u.earlier === null) await panes.close(side);
-      else {
-        const tab = tabs.model.byPath(u.earlier);
-        if (tab) await tabs.show(tab.id, { slot: side.slot, alone: true });
-        else await panes.openIn(side.slot, u.earlier);
-      }
-      // The glance's tab leaves the row once no pane shows it.
-      const gone = tabs.model.byPath(address);
-      if (gone && !panes.panes.some((p) => p.path() === address)) {
-        tabs.model.remove(gone.id);
-        tabs.render();
-      }
-      if (panes.panes.includes(u.home)) panes.focus(u.home);
-    }),
+    close,
 
     isOpen: () => current() !== null,
 

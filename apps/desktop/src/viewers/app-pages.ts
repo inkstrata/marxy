@@ -33,11 +33,13 @@ const PAGES: Readonly<Record<string, AppPage>> = {
   files: async (column, kit, subject) => (await import('../explorer/page.ts')).mountColumns(column, kit, subject),
   // The glance: one file read beside the explorer, read-only (explorer/glance-page.ts).
   glance: async (column, kit, subject) => (await import('../explorer/glance-page.ts')).mountGlance(column, kit, subject),
+  // What stands in the Side while a kit's panel has it and no document was beside: nothing is drawn (kits/context-side.ts).
+  side: async () => undefined,
   reply: async (column, kit, subject) => (subject ? (await import('../tray/page.ts')).mountReply(column, kit, subject) : undefined),
 };
 
 /** The pages that fill the pane instead of sitting in a centred column. */
-const FILLS: ReadonlySet<string> = new Set(['files', 'glance']);
+const FILLS: ReadonlySet<string> = new Set(['files', 'glance', 'side']);
 
 export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
   const { path, kit } = o;

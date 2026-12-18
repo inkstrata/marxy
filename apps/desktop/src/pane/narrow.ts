@@ -11,6 +11,9 @@
 // places. A reader's own open, or a different document under the surviving pane, ends that promise: the
 // narrowed window is theirs now. While a pane is given back the saved layout (layout.json) is left as it was.
 //
+// A kit's panel in the Side (kits/context-side.ts) is asked to leave first, so a document under it is seen when it is
+// asked about, and a column the panel made is closed, not remembered as a document to bring back.
+//
 // No flapping: the gutter shrinks with the column, so the floor measured with two panes is never above the floor
 // measured with one; a split that comes back at the open rule's width is still above the rule that keeps it.
 
@@ -43,6 +46,13 @@ export interface NarrowHooks {
   hold(on: boolean): void;
 }
 
+/** Asks each pane to give back a panel it holds in the Side (`marxy:side-give`, kits/context-side.ts) and waits until it has. */
+async function askSideBack(panes: AppPanes): Promise<void> {
+  const wait: Promise<void>[] = [];
+  for (const pane of [...panes.panes]) pane.host.dispatchEvent(new CustomEvent('marxy:side-give', { detail: { wait } }));
+  await Promise.all(wait);
+}
+
 /** Starts watching `main`; returns what stops it. */
 export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: NarrowHooks): () => void {
   let given: GivenBack | null = null;
@@ -69,6 +79,10 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
     unwatch = null;
   };
   async function giveBack(): Promise<void> {
+    // A kit's panel in the Side goes first, so a question about the document under it is asked where the reader can see it,
+    // and a Side the panel made is not given back as if it were a document.
+    await askSideBack(panes);
+    if (panes.panes.length < 2) return;
     const [left, right] = panes.panes as readonly [AppPane, AppPane];
     // The focused pane stays, unless it shows nothing: then the one with a document does.
     let stays = panes.focused.path() === null ? (panes.focused === left ? right : left) : panes.focused;

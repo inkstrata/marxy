@@ -15,6 +15,7 @@ import { notify } from '../notices/index.ts';
 import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { folderOf, type KitFolder } from './context-folder.ts';
 import { glanceOf, type KitGlance } from './context-glance.ts';
+import { sidePanelOf, type KitSidePanel } from './context-side.ts';
 import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
 
 /** The focused pane's open document: its path and its store. */
@@ -80,10 +81,12 @@ export interface KitContext {
   readonly glance: KitGlance;
   /** What the explorer does with the folder it is in: add it as a place, find in it, compare a file with the one beside (`KitFolder`). */
   readonly folder: KitFolder;
+  /** A kit's panel in the Side (`KitSidePanel`): drawn in front of what is beside, which comes back when it leaves. */
+  readonly side: KitSidePanel;
 }
 
 /** The context's members, all of them: a test holds the context to these, so a new one is a decision made here. */
-export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder'] as const satisfies readonly (keyof KitContext)[];
+export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder', 'side'] as const satisfies readonly (keyof KitContext)[];
 
 /** The byte line `line` (1-based) of `path` starts at, read from the pane that holds it; null when none does yet. */
 function byteAt(path: string, line: number): number | null {
@@ -149,10 +152,11 @@ function filesOf(handle: AppHandle): KitFiles {
 
 /** The kit context over the app: each call reads the handle when it runs, so it is built once and stays true. */
 export function kitContextOf(handle: AppHandle): KitContext {
-  return Object.freeze({
+  const context: KitContext = Object.freeze({
     files: filesOf(handle),
     glance: glanceOf(handle),
     folder: folderOf(handle, (folder) => inPlace(folder, handle.index.roots())),
+    side: sidePanelOf(handle, () => context),
     async open(path: string, o?: KitOpen) {
       const where = o?.beside ? { target: 'other' as const } : {};
       if (o?.line === undefined) return handle.open(path, where);
@@ -220,4 +224,5 @@ export function kitContextOf(handle: AppHandle): KitContext {
       return null;
     },
   });
+  return context;
 }
