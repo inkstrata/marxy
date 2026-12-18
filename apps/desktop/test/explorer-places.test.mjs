@@ -51,7 +51,7 @@ async function typeIn(p, text) {
 test('Go to folder (Mod+Shift+G) turns the path into a field holding it, and Esc gives the crumbs back with the focus in the columns', async () => {
   await withPlaces(async (p, { mod }) => {
     await at(p, DOCS);
-    assert.deepEqual(await crumbs(p), ['This computer', '/', 'Users', 'ada']);
+    assert.deepEqual(await crumbs(p), ['This computer', '/', 'Users', 'ada', 'Documents']);
     await p.keyboard.press(`${mod}+Shift+G`);
     await p.waitForSelector('.marxy-ex-path');
     assert.equal(await p.inputValue('.marxy-ex-path'), DOCS);
@@ -60,7 +60,7 @@ test('Go to folder (Mod+Shift+G) turns the path into a field holding it, and Esc
     assert.equal(await p.evaluate(() => document.querySelectorAll('.marxy-ex-crumb').length), 0);
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => !document.querySelector('.marxy-ex-path'));
-    assert.deepEqual(await crumbs(p), ['This computer', '/', 'Users', 'ada']);
+    assert.deepEqual(await crumbs(p), ['This computer', '/', 'Users', 'ada', 'Documents']);
     assert.equal(await p.evaluate(() => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col')), DOCS);
   });
 });
