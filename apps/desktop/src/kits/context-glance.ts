@@ -101,9 +101,9 @@ export function glanceOf(handle: AppHandle): KitGlance {
       if (tab) await tabs.show(tab.id, { slot: side.slot, alone: true });
       else await panes.openIn(side.slot, u.earlier);
     }
-    // The glance's tab leaves the row once no pane shows it.
+    // The glance's own tab leaves the row once no pane shows it; a real tab of the same file, open before, stays.
     const gone = tabs.model.byPath(address);
-    if (gone && !panes.panes.some((p) => p.path() === address)) {
+    if (gone?.glance && !panes.panes.some((p) => p.path() === address)) {
       tabs.model.remove(gone.id);
       tabs.render();
     }

@@ -52,21 +52,17 @@ export interface LayoutRow {
 /** The layout the panes are in now: the columns that show a document, the ratio, the focused column and the row. */
 function layoutOf(panes: Pick<AppPanes, 'panes' | 'focused' | 'ratio'>, row: LayoutRow | null): LayoutEnvelope {
   const columns: LayoutColumn[] = [];
-  const glanced = new Set<string>();
   let focused = 0;
   for (const pane of panes.panes) {
     const path = pane.path();
     // A scratch document is never kept: layout.json names files, and a scratch is not one; nor is an archive's entry or a page of the app's own.
     if (path === null || isUntitled(path) || isArchiveEntry(path) || isAppPage(path)) continue;
     // A glance is a look, not a place to come back to: it is no column, and its tab is no tab.
-    if (isGlanceStore(pane.content.store())) {
-      glanced.add(path);
-      continue;
-    }
+    if (isGlanceStore(pane.content.store())) continue;
     if (pane === panes.focused) focused = columns.length;
     columns.push({ path, mode: pane.view.mode });
   }
-  return { version: LAYOUT_FILE_VERSION, columns, ratio: panes.ratio, focused, tabs: layoutTabs(row?.paths().filter((p) => !glanced.has(p)), columns) };
+  return { version: LAYOUT_FILE_VERSION, columns, ratio: panes.ratio, focused, tabs: layoutTabs(row?.paths(), columns) };
 }
 
 /**

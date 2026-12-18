@@ -372,3 +372,46 @@ test('scrolling the glance does not keep its tab, and closing the glance removes
     assert.equal((await tabsOf(p)).filter((t) => t.name === 'm.md').length, 0, 'the tab left the row');
   });
 });
+
+/** The explorer in the pane m.md was open in: m.md stays a tab of the row, and its glance is asked for. */
+async function glanceOfOpenTab(p) {
+  await p.evaluate((f) => window.__marxyHandle.open(f), `${DIR}/m.md`);
+  await p.waitForFunction((f) => window.__marxyHandle.panes().focused.path() === f, `${DIR}/m.md`);
+  await atGlance(p);
+  assert.equal((await tabsOf(p)).filter((t) => t.name === 'm.md').length, 1, 'm.md is a tab of the row');
+  await on(p, 'm.md');
+  await p.keyboard.press('Space');
+  await landed(p, 'm.md');
+}
+
+test('closing the glance of a file that is already a tab leaves that tab', async () => {
+  await withGlance(async (p) => {
+    await glanceOfOpenTab(p);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 1);
+    assert.deepEqual((await tabsOf(p)).filter((t) => t.name === 'm.md').map((t) => t.glance), [false], 'the reader’s own tab is still there');
+  });
+});
+
+test('layout.json keeps the reader’s own tab of a file while the glance of it is up', async () => {
+  await withGlance(async (p) => {
+    await glanceOfOpenTab(p);
+    const layout = (await quitWrites(p)).filter(([path]) => /layout\.json$/.test(path));
+    const saved = JSON.parse(layout.at(-1)[1]);
+    assert.ok(saved.tabs.includes(`${DIR}/m.md`), `the tab is saved: ${layout.at(-1)[1]}`);
+  });
+});
+
+test('Export does not export a glance’s cut copy: it says the file is to be opened first', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'k.txt');
+    await p.keyboard.press('Space');
+    await landed(p, 'k.txt');
+    const box = await p.evaluate(() => { const r = window.__marxyHandle.panes().panes[1].host.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await p.mouse.click(box.x, box.y);
+    await p.evaluate(async () => void (await window.__marxyHandle.commands().find((c) => c.id === 'document.export').run({})));
+    await p.waitForFunction(() => /glance at the start of a file/.test(document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left="export"]')?.textContent ?? ''));
+    assert.equal(await p.locator('.marxy-drawer [data-marxy-left-row="a:raw"]').count(), 0, 'nothing is offered to export');
+  });
+});
