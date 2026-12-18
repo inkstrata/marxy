@@ -2,9 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PALETTE_CHORDS } from './chords.ts';
-import { modalOpenOutsidePalette, replayedOpening } from './early-chords.ts';
+import { modalOpenOutsidePalette, replayedOpening as replayed } from './early-chords.ts';
+import { keymapOf } from '../keys/keymap.ts';
+import { lineCommands } from '../line/commands.ts';
 
 const [p, k, shiftP, slash] = PALETTE_CHORDS;
+// What each chord opens is the command the keymap says it runs: the Line's own.
+const keymap = keymapOf(lineCommands());
+const replayedOpening = (chords: Parameters<typeof replayed>[0], modalOpen: boolean) => replayed(chords, modalOpen, keymap);
 
 // No DOM library runs under node --test, so the document is a stub: elements carry a tag and attributes (an open dialog
 // has `open`, a closed one does not, as the browser sets it), and querySelector matches the compound selectors the

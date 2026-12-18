@@ -38,6 +38,8 @@ import type { Block, BlockList } from '../render/post.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { isMac } from '../platform.ts';
+import type { Keymap } from '../keys/keymap.ts';
+import { keyLabel } from '../palette/commands.ts';
 import { plural } from '../frame/dom.ts';
 import { yieldToMain } from '../scheduler/index.ts';
 
@@ -95,6 +97,8 @@ export interface TranscriptMountOptions {
   readonly jumpToSource: (start: number, end: number) => Promise<void>;
   /** Leaves Read for Source at the place the reader is. */
   readonly openSource: () => Promise<void>;
+  /** Which chord runs which command: the chord of Open in Source, in the head line and the menu (none without it). */
+  readonly keymap?: () => Keymap;
 }
 
 export interface TranscriptView {
@@ -173,7 +177,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     const openLists = [...head.querySelectorAll<HTMLElement>('.marxy-transcript-count[aria-expanded="true"]')].map((b) => b.dataset.marxyDropped);
     headCounts = key;
     headDone = deriver.done;
-    template.innerHTML = headHtml(counts, { done: deriver.done, sourceKey: sourceKey() });
+    template.innerHTML = headHtml(counts, { done: deriver.done, sourceKey: sourceKey(opts.keymap?.()) });
     head.replaceChildren(template.content);
     for (const which of openLists) toggleDropped(which ?? '', true);
   }
@@ -466,7 +470,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       rows.push({ command: null, key: 'transcript.copy-prompts', title: 'Copy your prompts', run: copyPrompts });
       rows.push({ command: null, key: 'transcript.jump', title: 'Jump to source', run: () => jump(turn.src.start, turn.src.end) });
     } else return;
-    rows.push({ command: null, key: 'transcript.open-source', title: 'Open in Source', chord: 'Mod+E', run: () => opts.openSource() });
+    rows.push({ command: null, key: 'transcript.open-source', title: 'Open in Source', chord: opts.keymap?.().shown('view.toggle-mode'), run: () => opts.openSource() });
     openVerbMenu(at, ctx(), { registered: [], allActions: () => {}, rows, label: target.tool ? 'Tool' : 'Turn' });
   }
 
@@ -687,8 +691,8 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
   return view;
 }
 
-/** The key that shows Source, as the header line names it. */
-function sourceKey(): string {
-  const mac = isMac();
-  return mac ? '⌘E' : 'Ctrl+E';
+/** The key that shows Source, as the header line names it (`keymap` says which); empty without one. */
+function sourceKey(keymap: Keymap | undefined): string {
+  const spec = keymap?.shown('view.toggle-mode');
+  return spec === undefined ? '' : keyLabel(spec, isMac());
 }

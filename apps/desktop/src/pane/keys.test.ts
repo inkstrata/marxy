@@ -1,7 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { railNth } from '../kits/rail.ts';
-import { chordCommand, isAltGraphText, isMacOptionText, paneChordFor, type PaneChord } from './keys.ts';
+import { commands } from '../commands/index.ts';
+import { keymapOf } from '../keys/keymap.ts';
+import { chordCommand as commandOf, isAltGraphText, isMacOptionText, paneChordFor, type PaneChord } from './keys.ts';
+
+/** The command a pane chord runs, as the registry's keymap says. */
+const chordCommand = (chord: PaneChord | null): string | null => (chord === null ? null : commandOf(chord, keymapOf(commands())));
 
 const press = (init: { key: string; code: string; altGraph?: boolean; shiftKey?: boolean }) => ({
   key: init.key,
@@ -27,10 +32,10 @@ test('AltGraph set says text whatever the key: German AltGr+ß is a backslash, a
 });
 
 test('Ctrl+Alt on a layout without AltGr is still the chord', () => {
-  assert.equal(paneChordFor(press({ key: 'c', code: 'KeyC' }), false)?.command, 'branch.clip');
+  assert.equal(chordCommand(paneChordFor(press({ key: 'c', code: 'KeyC' }), false)), 'branch.clip');
   assert.equal(paneChordFor(press({ key: 'V', code: 'KeyV', shiftKey: true }), false), null);
-  assert.equal(paneChordFor(press({ key: '\\', code: 'Backslash' }), false)?.command, 'view.open-beside');
-  assert.equal(paneChordFor(press({ key: 'ArrowLeft', code: 'ArrowLeft' }), false)?.command, 'view.focus-left');
+  assert.equal(chordCommand(paneChordFor(press({ key: '\\', code: 'Backslash' }), false)), 'view.open-beside');
+  assert.equal(chordCommand(paneChordFor(press({ key: 'ArrowLeft', code: 'ArrowLeft' }), false)), 'view.focus-left');
 });
 
 test('a Mac has no AltGr: Option types characters, and Control+Option is never text to this rule', () => {
@@ -47,9 +52,9 @@ test('Option on a Mac types ASCII punctuation: German Option+5 is [ and UK Optio
 });
 
 test('Option+digit that types no ASCII (US Option+1 is the inverted bang) is still the panel chord; Windows unchanged', () => {
-  assert.equal(chordCommand(paneChordFor(option('¡', 'Digit1'), true) as PaneChord), 'left.places');
-  assert.equal(paneChordFor(option('∑', 'KeyW'), true)?.command, 'tab.close');
-  assert.equal(chordCommand(paneChordFor(option('5', 'Digit5'), false) as PaneChord), 'left.search');
+  assert.equal(chordCommand(paneChordFor(option('¡', 'Digit1'), true)), 'left.places');
+  assert.equal(chordCommand(paneChordFor(option('∑', 'KeyW'), true)), 'tab.close');
+  assert.equal(chordCommand(paneChordFor(option('5', 'Digit5'), false)), 'left.search');
   assert.equal(isMacOptionText(option('[', 'Digit5'), false), false);
 });
 

@@ -4,13 +4,13 @@
 // The frame (frame/frame.ts) places the rail and drawer; this draws them.
 import { LEFT_PANELS, type CardId } from '@marxy/core/src/layout/frame-storage.ts';
 import type { AppHandle } from '../app-types.ts';
-import { chordText } from '../frame/branch-info.ts';
+import { commandChordText } from '../frame/branch-info.ts';
 import { icon, railIcon } from '../frame/icons.ts';
 import { anchorBelow, openMenu } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
-import { kitKey, onRail, railGroups } from '../kits/rail.ts';
+import { onRail, railGroups } from '../kits/rail.ts';
 import type { KitContext } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
@@ -110,7 +110,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
   const showTip = (b: HTMLElement, m: KitDef): void => {
     clearTimeout(restTimer);
-    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', chordText(kitKey(m) ?? ''))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
+    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
     const r = b.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 6)}px`;
     tip.style.top = `${Math.round(r.top + r.height / 2)}px`;

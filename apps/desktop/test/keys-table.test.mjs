@@ -8,15 +8,18 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PANE_CHORDS, chordCommand } from '../src/pane/keys.ts';
+import { PANE_CHORDS, chordCommand as commandOf } from '../src/pane/keys.ts';
 import { commands } from '../src/commands/index.ts';
 import { FOLD_KEYS } from '../src/source/depth-fold.ts';
 import { registryChord, canonicalCm } from '../src/source/structure.ts';
-import { PALETTE_CHORDS } from '../src/palette/chords.ts';
+import { PALETTE_CHORDS, lineSpec } from '../src/palette/chords.ts';
+import { keymapOf } from '../src/keys/keymap.ts';
 import { MENU_COMMAND_IDS } from '../src/menu/menu-commands.ts';
 import { railGroups, setRail } from '../src/kits/rail.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** The command a pane chord runs, for the rail as it is now. */
+const chordCommand = (chord) => commandOf(chord, keymapOf(commands()));
 const MAC = true;
 const PLATFORMS = [true, false];
 
@@ -28,7 +31,7 @@ const paneChord = (c, mac = MAC) => registryChord([c.bare ? null : 'Mod', c.ctrl
  * A menu item that does a command's own act owns its chord as that command, not as a second owner: the palette's door,
  * and Open File…, which is document.open's system picker done by the shell where there is a menu bar (main.rs).
  */
-const MENU_OWNERS = { 'marxy-open-quickly': 'palette', 'marxy-open-file': 'document.open' };
+const MENU_OWNERS = { 'marxy-open-quickly': 'line.go', 'marxy-open-file': 'document.open' };
 
 /** The OS's own items and the key each answers (AppKit), with the registry command that owns the same chord, if any. */
 const NATIVE_ITEMS = [
@@ -68,7 +71,8 @@ function table(mac = MAC) {
   for (const cmd of commands()) for (const spec of [cmd.key, ...(cmd.keys ?? [])].filter(Boolean)) claim(registryChord(spec, mac), cmd.id, 'command');
   // A rail button's row is its button's command, for the rail as it is; a button the rail does not have claims nothing.
   for (const chord of PANE_CHORDS) if (chordCommand(chord) !== null) claim(paneChord(chord, mac), chordCommand(chord), 'pane');
-  for (const { spec } of PALETTE_CHORDS) claim(registryChord(spec, mac), 'palette', 'palette');
+  // The Line's chords are its commands', heard by its own listener: the same owner as the command's own claim.
+  for (const c of PALETTE_CHORDS) claim(registryChord(lineSpec(c), mac), keymapOf(commands()).runs(lineSpec(c)) ?? 'nobody', 'palette');
   for (const item of menuAccelerators(mac)) claim(item.chord, item.command ?? MENU_OWNERS[item.id] ?? item.id, 'menu');
   for (const n of NATIVE_ITEMS) claim(registryChord(n.spec, mac), n.owner ?? `native:${n.spec}`, 'native');
   // Source's own keymap: a binding's chord is its `mac` name on a Mac, else its `key`.
@@ -102,13 +106,13 @@ test('no chord has two owners across commands, pane chords, the palette, the nat
   }
 });
 
-test('the rulings: Mod+K, Mod+Shift+P, Mod+/ are the palette; Mod+1..3 are Read, Split, Source', () => {
+test('the rulings: Mod+K, Mod+Shift+P, Mod+/ are the Line\'s; Mod+1..3 are Read, Split, Source', () => {
   const owners = table();
   const ownerOf = (spec) => owners.get(registryChord(spec, MAC))?.[0]?.owner;
-  assert.equal(ownerOf('Mod+K'), 'palette');
-  assert.equal(ownerOf('Mod+P'), 'palette');
-  assert.equal(ownerOf('Mod+Shift+P'), 'palette');
-  assert.equal(ownerOf('Mod+/'), 'palette');
+  assert.equal(ownerOf('Mod+K'), 'line.go');
+  assert.equal(ownerOf('Mod+P'), 'line.go');
+  assert.equal(ownerOf('Mod+Shift+P'), 'line.commands');
+  assert.equal(ownerOf('Mod+/'), 'line.transforms');
   assert.equal(ownerOf('Mod+1'), 'view.mode-read');
   assert.equal(ownerOf('Mod+2'), 'view.mode-split');
   assert.equal(ownerOf('Mod+3'), 'view.mode-source');
@@ -125,6 +129,8 @@ const NOT_IN_MENU = [
   [/^view\.(text-|focus-|close-pane|open-beside)/, 'text size and pane chords: not on the card'],
   [/^nav\.beside-/, "the folder's next and previous file: the page's g ] and g [, and a pane chord"],
   [/^(notices\.focus|edit\.block|document\.open-in-editor)$/, 'not on the card'],
+  [/^view\.show-in-columns$/, "Show in columns (Mod+Shift+O): the column page's door, from Places and the crumbs; not on the card"],
+  [/^view\.go-to-folder$/, "Go to folder (Mod+Shift+G): only on the column page, where its head is the field it opens"],
   [/^view\.full-screen$/, "F11, the window's own key; macOS keeps F11 for the system"],
   [/^(branch|tab|left)\./, "the left section's panels and branches (Alt+1 to Alt+8, Look, Clip) and the tab keys: the frame's own, said on the rail's buttons"],
   [/^cursor\./, "the cursor's single keys: the page's own, said on the verb bar; no accelerator is a bare letter"],
@@ -133,7 +139,7 @@ const NOT_IN_MENU = [
   [/^read\.as$/, "Read as: the page's own r, said on the verb bar and the pane head's chip"],
   [/^look\./, "the look's single keys: a, A, + - 0, N, B; the page's own, said in the pop-over and the Studio"],
   [/^reading\.toggle-rendered$/, "Show rendered's g r, the page's own as g ] and g [ are, said in its notice and the Metadata panel's Reading line"],
-  [/^line\./, "the Line's scope keys: @ / # : ! % ~ & open it in a scope; the page's own, said in the Line's help (?)"],
+  [/^line\./, "the Line's scope keys: @ / # : ! % ~ & open it in a scope; the page's own, said in the Line's help (?). Its own chords: Open Quickly is the menu's Own item, and Mod+Shift+P and Mod+/ are not on the card"],
 ];
 
 /** Menu items that show no key though their command has one, and why. */
@@ -212,7 +218,7 @@ test('the native menu accelerators are all in the table', () => {
   }
 });
 
-// The kept chords of the panels that replaced the branches (`keys` in kits/registry.ts), by the panel that took each.
+// The kept chords of the panels that replaced the branches (their commands' `keys`, commands/frame.ts), by the panel that took each.
 const KEPT_CHORDS = { places: 'Mod+Shift+E', search: 'Mod+Shift+F', transforms: 'Mod+Alt+R', versions: 'Mod+Alt+V' };
 
 test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n and a kept chord per panel, Look, Clip, Settings and the tab keys', () => {
@@ -248,7 +254,7 @@ test('the chords are the frame\'s: the fold, the left section\'s cycle, an Alt+n
   assert.deepEqual(mac.get(registryChord('Ctrl+Tab', true))?.map((c) => c.owner), ['tab.next']);
   assert.deepEqual(mac.get(registryChord('Ctrl+Shift+Tab', true))?.map((c) => c.owner), ['tab.previous']);
   // The cycle's key leaves a text field and Source's editor alone; the panel and branch keys work from both.
-  assert.equal(PANE_CHORDS.find((c) => c.command === 'view.toggle-drawer')?.notInEditor, true);
+  assert.equal(PANE_CHORDS.find((c) => chordCommand(c) === 'view.toggle-drawer')?.notInEditor, true);
   for (const [command, spec] of [...railGroups().map((item, i) => [item.kit.command, `Alt+${i + 1}`]), ...Object.entries(KEPT_CHORDS).map(([id, k]) => [`left.${id}`, k]), ['branch.look', 'Mod+Alt+T'], ['branch.clip', 'Mod+Alt+C']]) {
     const chord = PANE_CHORDS.find((c) => chordCommand(c) === command && paneChord(c, true) === registryChord(spec, true));
     assert.ok(chord && !chord.notInEditor, `${command} answers ${spec} from the physical key`);

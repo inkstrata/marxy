@@ -6,7 +6,7 @@ import { runTransform } from '@marxy/core/src/transforms/registry.ts';
 import { writeCopy } from '../../commands/copy-write.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { buildAppContext } from '../../selection/bind.ts';
-import { chordText } from '../branch-info.ts';
+import { chordText, commandChordText } from '../branch-info.ts';
 import { el, plural, section } from '../dom.ts';
 import type { BranchContext } from '../../left/host-branch.ts';
 import { currentRow, outlineModelFor, type HeadingRow } from '../model/outline.ts';
@@ -55,7 +55,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     for (const target of COPY_TARGETS) {
       what.root.append(row(target.name, '', () => void runCommand(handle, `copy-as.${target.id}`)));
     }
-    what.root.append(el('p', 'marxy-dnote', `${chordText('Mod+Shift+C')} opens these forms at the pointer.`));
+    what.root.append(el('p', 'marxy-dnote', `${commandChordText(ctx.handle.keymap(), 'copy-as.menu')} opens these forms at the pointer.`));
     body.append(what.root);
 
     const here = sectionHere();
