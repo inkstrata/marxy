@@ -13,6 +13,7 @@ import { unifiedDiff, type UnifiedDiff } from '@marxy/core';
 import { yieldToMain } from '../scheduler/index.ts';
 import { bytesOnDisk, pageText, textOfClosedBytes, textOfFileBytes, textOfPath } from '../document/encoding.ts';
 import { openScratch } from '../document/scratch.ts';
+import { wholeStoreFor } from '../document/open-glance.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
 import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import { notify } from '../notices/index.ts';
@@ -164,7 +165,8 @@ export function sameness(a: Side, b: Side): 'bytes' | 'text' {
 async function bytesOf(path: string): Promise<Side> {
   const handle = appHandle();
   if (!handle) throw new Error('the app is not ready');
-  const open = handle.panes().panes.find((p) => p.path() === path)?.content.store();
+  // A glance holds a cut copy under the file's own path: the file is read from disk then.
+  const open = wholeStoreFor(handle.panes().panes, path);
   return sideOf(handle.shell, path, open ? open.snapshot() : null);
 }
 

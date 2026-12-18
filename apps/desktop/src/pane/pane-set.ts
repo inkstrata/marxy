@@ -199,6 +199,7 @@ export function createPaneSet<C extends PaneContent>(deps: PaneSetDeps<C>): Pane
         at: opts?.at,
         scratch: opts?.scratch,
         reread: opts?.reread,
+        glance: opts?.glance,
         onCommitted: opts?.onCommitted,
         onGivenUp: opts?.onGivenUp,
         onLanded() {

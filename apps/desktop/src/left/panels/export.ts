@@ -3,6 +3,7 @@
 // JSON Lines for a table; one page, one Markdown file or a bundle of the ticked files; the tray as Markdown or a brief),
 // then only the options of the form chosen. Saved through the system's save dialog to where the reader chooses; nothing
 // here changes a file, and nothing is sent anywhere.
+import { isGlanceStore } from '../../document/open-glance.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { isMarkdownPath } from '@marxy/core/src/kind/registry.ts';
 import { delimiterFor, deriveTable } from '@marxy/core/src/data/delimited.ts';
@@ -150,8 +151,10 @@ function job(ctx: Ctx): Job {
   const doc = ctx.doc();
   // A file a viewer shows as bytes has no store: its path is the pane's.
   const shown = doc?.path ?? ctx.pane()?.path() ?? null;
-  const path = shown !== null && !isAppPage(shown) ? shown : null;
-  const store = doc?.store ?? null;
+  // A glance holds the start of the file: it is a look, not something to export. Enter opens the file whole.
+  const glanced = isGlanceStore(doc?.store);
+  const path = shown !== null && !isAppPage(shown) && !glanced ? shown : null;
+  const store = glanced ? null : doc?.store ?? null;
   const kind = path ? kindOf(ctx, path) : null;
   const part = kind?.text ? partOf(ctx, store) : null;
   const ticked = tickedOf(ctx.handle);
@@ -284,7 +287,7 @@ function normalise(path: string): string {
 
 /** The page of one file: its pane's article when it is open and shown, else its bytes read as Markdown or as lines. */
 async function pageHtmlOf(handle: AppHandle, path: string, st: ExportState): Promise<string> {
-  const pane = handle.panes().panes.find((p) => p.path() === path && !p.content.viewer()?.owns(p.view.mode));
+  const pane = handle.panes().panes.find((p) => p.path() === path && !isGlanceStore(p.content.store()) && !p.content.viewer()?.owns(p.view.mode));
   if (pane) {
     await handle.contentComplete();
     return partHtml(pane.view.host.article, { range: null, folds: st.folds, notes: st.notes ? notesFor(path) : null, lineOf: lineOfIn(pane.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()) });
@@ -457,6 +460,10 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const J = job(ctx);
   st.selKey = J.part ? `${J.part.start}-${J.part.end}` : '';
   if (!J.what) {
+    if (isGlanceStore(ctx.doc()?.store)) {
+      body.append(empty('This is a glance at the start of a file, read-only. Open the file (Enter) to export it.'));
+      return;
+    }
     body.append(empty(handle.panes().focused.path() === null && !trayShown(ctx) ? 'Nothing is open. Open a file, or tick files in Places, to export them.' : 'Export works on a file, the files ticked in Places, or the tray. This page is none of them.'));
     return;
   }
