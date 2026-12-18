@@ -6,7 +6,12 @@ use crate::error::ShellError;
 use crate::history::{self, HistoryLog, HistoryRead, Refusal};
 use crate::scope::served::open_judged;
 use crate::scope::{self, OpenedSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::RwLock;
+
+/// Counts the log reads begun: a read that finds a later one begun stops its git calls and answers `Superseded`, so a
+/// file the reader stepped past does not keep two git calls (each up to 20 seconds) running behind the file now shown.
+static LOGS_BEGUN: AtomicU64 = AtomicU64::new(0);
 
 fn judged(set: &RwLock<OpenedSet>, raw: &str) -> Result<std::path::PathBuf, ShellError> {
     let (_file, path) = open_judged(set, raw)?;
@@ -16,9 +21,12 @@ fn judged(set: &RwLock<OpenedSet>, raw: &str) -> Result<std::path::PathBuf, Shel
 #[tauri::command]
 pub async fn history_log(path: String) -> Result<HistoryLog, ShellError> {
     let shown = path.clone();
+    let mine = LOGS_BEGUN.fetch_add(1, Ordering::SeqCst) + 1;
     crate::commands::fs::off_main(move || {
         let file = judged(scope::opened(), &path)?;
-        Ok(history::log_of(&file))
+        Ok(history::log_of(&file, &|| {
+            LOGS_BEGUN.load(Ordering::SeqCst) != mine
+        }))
     })
     .await
     .map_err(|e| ShellError::io(&shown, e))?
@@ -58,6 +66,7 @@ fn into_bytes(path: &str, read: HistoryRead) -> Result<Vec<u8>, ShellError> {
                 Refusal::Unc => "unc".to_string(),
                 Refusal::Gitfile => "gitfile".to_string(),
                 Refusal::Includes => "includes".to_string(),
+                Refusal::Grafts => "grafts".to_string(),
                 Refusal::Unreadable => format!("unreadable:{detail}"),
             },
         )),

@@ -434,9 +434,11 @@ the file; History never writes, stages or fetches anything. It runs only git's t
 environment, so a repository's own settings, signature programs and hooks are never started; a partial clone's
 missing version is said to be missing on this computer, and a repository another account owns, a file on a network
 path, a repository whose settings include another file or whose objects are borrowed from another folder (alternates:
-what they name is not checked, and may be a share), a folder whose `.git` points elsewhere and a
-submodule are not read. A rename ends the list: earlier commits under the old name are not shown. Without git on the
-computer the section says so.
+what they name is not checked, and may be a share), a repository with a `.git/info/grafts` file (it rewrites the
+history) and a folder whose `.git` points elsewhere are not read; a submodule and a linked worktree are. The list
+follows a file through renames, and opening an older commit shows the file under the name it had then. A shallow
+repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
+it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
 ## Compare
 

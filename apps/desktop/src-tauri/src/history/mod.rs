@@ -24,7 +24,10 @@
 //!   refuses the repository), and the mailmap, which git reads on every `log`, is switched off;
 //! - `log` is pinned to UTF-8 output (`i18n.logOutputEncoding` is the repository's to set), so what it prints can be read.
 //!
-//! Not guarded, and said so in the docs: a `.git/info/grafts` file and `.git/shallow` change the history git shows.
+//! A `.git/info/grafts` file rewrites the history git shows whatever `GIT_NO_REPLACE_OBJECTS` says, so a repository with
+//! one is refused (read as data, like the alternates). A `.git/shallow` file only cuts the history short, so the list is
+//! shown and says it is shallow. A file's renames are followed: each commit's path comes from the log (`--follow
+//! --name-only`), and a version is read at that path.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -55,6 +58,9 @@ pub struct Commit {
     pub time: i64,
     pub author: String,
     pub subject: String,
+    /// The file's path in this commit (it differs from the open file's where the file was renamed); never sent to the page.
+    #[serde(skip)]
+    pub path: String,
 }
 
 /// Why a repository was not read.
@@ -69,6 +75,8 @@ pub enum Refusal {
     Ownership,
     /// Settings with an `include`, or borrowed objects (`alternates`): what they name is not followed or checked.
     Includes,
+    /// A `.git/info/grafts` file: it rewrites which commits have which parents, whatever Marxy tells git.
+    Grafts,
     /// Anything else git said, its first line.
     Unreadable,
 }
@@ -80,7 +88,11 @@ pub enum HistoryLog {
     Commits {
         commits: Vec<Commit>,
         more: bool,
+        /// The repository is shallow: older commits were never fetched, and the list ends where they would begin.
+        shallow: bool,
     },
+    /// Another read of the log began, and this one was dropped; the page ignores it.
+    Superseded,
     /// A repository, and no commit touched the file (it is new, untracked or ignored), or the repository has no commit.
     None,
     NotRepository,
@@ -317,19 +329,25 @@ pub fn head_args() -> Vec<String> {
         .collect()
 }
 
-/// `log`: the file's commits, one record each, ended by a NUL; the fields are separated by the unit separator.
-pub fn log_args(rel: &str) -> Vec<String> {
+/// `log`: the file's commits, following renames, one record each: the fields (separated by the unit separator) end with a
+/// NUL, and `--name-only -z` adds the file's path in that commit, newline first and NUL last.
+pub fn log_args(rel: &str, follow: bool) -> Vec<String> {
     let mut a: Vec<String> = [
         "log",
         "--no-show-signature",
         "--no-ext-diff",
         "--no-textconv",
+        "--name-only",
+        "-z",
     ]
     .iter()
     .map(|s| s.to_string())
     .collect();
+    if follow {
+        a.push("--follow".into());
+    }
     a.push(format!("--max-count={}", MAX_COMMITS + 1));
-    a.push("--format=%H%x1f%at%x1f%an%x1f%s%x00".into());
+    a.push("--format=%H%x1f%at%x1f%an%x1f%s".into());
     a.push("HEAD".into());
     a.push("--".into());
     a.push(rel.into());
@@ -377,6 +395,24 @@ pub fn run(
     stdin: Option<&[u8]>,
     max_stdout: usize,
 ) -> Result<Ran, String> {
+    run_until(git, root, args, stdin, max_stdout, &|| false)
+}
+
+/// The text of the error `run_until` gives when `cancelled` said so.
+const SUPERSEDED: &str = "superseded";
+
+/// `run`, ended early (git and what it started killed) once `cancelled` says so; checked every 100 ms.
+pub fn run_until(
+    git: &Path,
+    root: &Path,
+    args: &[String],
+    stdin: Option<&[u8]>,
+    max_stdout: usize,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Ran, String> {
+    if cancelled() {
+        return Err(SUPERSEDED.into());
+    }
     let empty = empty_dir().ok_or_else(|| "no temporary folder".to_string())?;
     let mut command = Command::new(git);
     command.env_clear();
@@ -431,12 +467,21 @@ pub fn run(
         let _ = std::io::copy(&mut err, &mut std::io::sink());
         let _ = etx.send(buf);
     });
-    let (stdout, capped) = match rx.recv_timeout(TIME_LIMIT) {
-        Ok(got) => got,
-        Err(_) => {
-            end(&mut child);
-            let _ = child.wait();
-            return Err("git took too long".into());
+    let started = std::time::Instant::now();
+    let (stdout, capped) = loop {
+        match rx.recv_timeout(Duration::from_millis(100)) {
+            Ok(got) => break got,
+            Err(_) if cancelled() => {
+                end(&mut child);
+                let _ = child.wait();
+                return Err(SUPERSEDED.into());
+            }
+            Err(_) if started.elapsed() < TIME_LIMIT => {}
+            Err(_) => {
+                end(&mut child);
+                let _ = child.wait();
+                return Err("git took too long".into());
+            }
         }
     };
     if capped {
@@ -484,6 +529,8 @@ pub struct Located {
     pub root: PathBuf,
     /// The file's path from the root, spelled with `/`.
     pub rel: String,
+    /// The repository has a `shallow` file: its history ends where the fetch did.
+    pub shallow: bool,
 }
 
 pub enum Locate {
@@ -493,8 +540,8 @@ pub enum Locate {
 }
 
 /// The repository a file sits in, found by walking up for `.git` and testing files, never by asking git. A `.git` that
-/// is a file is followed only when the folder it names holds a `gitdir` file that names it back (a linked worktree);
-/// a lure folder whose `.git` names someone else's repository is refused.
+/// is a file is followed only when the folder it names names it back: a linked worktree's `gitdir` file does, a
+/// submodule's `core.worktree` setting does (either may be relative, to that folder). A lure folder whose `.git` names someone else's repository is refused.
 pub fn locate(file: &Path) -> Locate {
     let text = file.to_string_lossy();
     if is_unc(&text) {
@@ -515,7 +562,7 @@ pub fn locate(file: &Path) -> Locate {
                 if let Some(refused) = preflight(&dot, &dot) {
                     return refused;
                 }
-                return finish(d, file);
+                return finish(d, file, &dot, &dot);
             }
             if meta.is_file() {
                 return match gitfile_points_back(&dot) {
@@ -523,7 +570,7 @@ pub fn locate(file: &Path) -> Locate {
                         Err(refused) => refused,
                         Ok(common) => match preflight(&git_dir, &common) {
                             Some(refused) => refused,
-                            None => finish(d, file),
+                            None => finish(d, file, &git_dir, &common),
                         },
                     },
                     None => Locate::Refused(
@@ -593,6 +640,35 @@ fn preflight(git_dir: &Path, common: &Path) -> Option<Locate> {
             Err(_) => return refuse("its settings cannot be read to be checked"),
         }
     }
+    // `info/grafts` rewrites parents whatever `--no-replace-objects` says: any content at all refuses (as alternates do)
+    for grafts in [
+        common.join("info").join("grafts"),
+        git_dir.join("info").join("grafts"),
+    ] {
+        match read_bytes(&grafts, CAP) {
+            Ok(bytes) => {
+                let text = String::from_utf8_lossy(&bytes);
+                let any = bytes.len() as u64 >= CAP
+                    || text
+                        .lines()
+                        .map(str::trim)
+                        .any(|l| !l.is_empty() && !l.starts_with('#'));
+                if any {
+                    return Some(Locate::Refused(
+                        Refusal::Grafts,
+                        "it has a grafts file, which rewrites the history git shows".into(),
+                    ));
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => {
+                return Some(Locate::Refused(
+                    Refusal::Grafts,
+                    "its grafts file cannot be read to be checked".into(),
+                ))
+            }
+        }
+    }
     let alternates = common.join("objects").join("info").join("alternates");
     match read_bytes(&alternates, CAP) {
         Ok(bytes) => {
@@ -612,7 +688,14 @@ fn preflight(git_dir: &Path, common: &Path) -> Option<Locate> {
     None
 }
 
-fn finish(root: &Path, file: &Path) -> Locate {
+/// Whether git would call the repository shallow: a non-empty `shallow` file (it lists the commits whose parents were cut).
+fn is_shallow(git_dir: &Path, common: &Path) -> bool {
+    [common.join("shallow"), git_dir.join("shallow")]
+        .iter()
+        .any(|f| std::fs::metadata(f).is_ok_and(|m| m.is_file() && m.len() > 0))
+}
+
+fn finish(root: &Path, file: &Path, git_dir: &Path, common: &Path) -> Locate {
     if is_unc(&root.to_string_lossy()) {
         return Locate::Refused(Refusal::Unc, "a network path".into());
     }
@@ -637,10 +720,14 @@ fn finish(root: &Path, file: &Path) -> Locate {
     Locate::Found(Located {
         root: root.to_path_buf(),
         rel: parts.join("/"),
+        shallow: is_shallow(git_dir, common),
     })
 }
 
-/// `.git` is a file reading `gitdir: <folder>`; the folder when `<folder>/gitdir` names this `.git` back.
+/// `.git` is a file reading `gitdir: <folder>`; the folder when it names this `.git` back. A linked worktree's folder holds
+/// a `gitdir` file that names the `.git` file; a submodule's folder has none, and its `core.worktree` names the folder
+/// holding the `.git` file. Both pointers may be relative, to the git folder (git 2.48's `worktree.useRelativePaths`).
+/// Checked for a network path before anything is opened or canonicalised (Windows would contact the host).
 fn gitfile_points_back(dot_git: &Path) -> Option<PathBuf> {
     let text = read_capped(dot_git, 4096).ok()?;
     let named = text
@@ -653,17 +740,58 @@ fn gitfile_points_back(dot_git: &Path) -> Option<PathBuf> {
     }
     let base = dot_git.parent().unwrap_or(Path::new("."));
     let folder = base.join(named);
-    let back = read_capped(&folder.join("gitdir"), 4096).ok()?;
-    let back_text = back.lines().next().unwrap_or("").trim();
-    // before any open or canonicalise: Windows would contact the host a network path names
-    if is_unc(back_text) || is_unc(&folder.to_string_lossy()) {
+    if is_unc(&folder.to_string_lossy()) {
         return None;
     }
-    let back = Path::new(back_text);
-    match (dunce::canonicalize(back), dunce::canonicalize(dot_git)) {
+    let (back, wanted) = match read_capped(&folder.join("gitdir"), 4096) {
+        Ok(back) => (
+            back.lines().next().unwrap_or("").trim().to_string(),
+            dot_git.to_path_buf(),
+        ),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (
+            core_worktree(&folder)?,
+            dot_git.parent().unwrap_or(Path::new(".")).to_path_buf(),
+        ),
+        Err(_) => return None,
+    };
+    if back.is_empty() || is_unc(&back) {
+        return None;
+    }
+    let pointed = folder.join(&back);
+    if is_unc(&pointed.to_string_lossy()) {
+        return None;
+    }
+    match (dunce::canonicalize(&pointed), dunce::canonicalize(&wanted)) {
         (Ok(a), Ok(b)) if a == b => Some(folder),
         _ => None,
     }
+}
+
+/// `core.worktree` from a git folder's `config` only, read as data (git also lets `config.worktree` override it under
+/// `extensions.worktreeConfig`; that file is not read here, and the folder must still point back through `config`): the last `worktree` key of a `[core]` section, quotes
+/// dropped. Not git's whole syntax (a value with escapes or a continuation reads as something that will not point back,
+/// which refuses the folder).
+fn core_worktree(git_dir: &Path) -> Option<String> {
+    let text = read_capped(&git_dir.join("config"), 1 << 20).ok()?;
+    let mut in_core = false;
+    let mut found: Option<String> = None;
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(head) = line.strip_prefix('[') {
+            let name = head.split(']').next().unwrap_or("").trim();
+            in_core = name.eq_ignore_ascii_case("core");
+            continue;
+        }
+        if !in_core {
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=') {
+            if k.trim().eq_ignore_ascii_case("worktree") {
+                found = Some(v.trim().trim_matches('"').to_string());
+            }
+        }
+    }
+    found
 }
 
 fn read_capped(p: &Path, max: u64) -> std::io::Result<String> {
@@ -713,13 +841,17 @@ fn classify(stderr: &str) -> HistoryLog {
     }
 }
 
-/// The commits the log printed: records ended by NUL, fields by the unit separator.
-pub fn parse_log(stdout: &[u8]) -> Vec<Commit> {
+/// The commits the log printed: a record's fields end with a NUL, and its path (newline first, NUL last) follows. A commit the
+/// log printed no path for (a merge) keeps the path of the one before it, or `rel` for the first.
+pub fn parse_log(stdout: &[u8], rel: &str) -> Vec<Commit> {
     let text = String::from_utf8_lossy(stdout);
-    text.split('\0')
-        .filter_map(|rec| {
-            let rec = rec.trim_start_matches('\n');
-            let mut f = rec.splitn(4, '\u{1f}');
+    let mut out: Vec<Commit> = Vec::new();
+    let mut path_of_last = rel.to_string();
+    let mut named = true;
+    for token in text.split('\0') {
+        let rec = token.trim_start_matches('\n');
+        let mut f = rec.splitn(4, '\u{1f}');
+        let record = (|| {
             let sha = f.next()?;
             let time = f.next()?.parse::<i64>().ok()?;
             let author = f.next()?;
@@ -729,9 +861,26 @@ pub fn parse_log(stdout: &[u8]) -> Vec<Commit> {
                 time,
                 author: author.into(),
                 subject: subject.into(),
+                path: String::new(),
             })
-        })
-        .collect()
+        })();
+        match record {
+            Some(mut c) => {
+                c.path = path_of_last.clone();
+                out.push(c);
+                named = false;
+            }
+            None if !named && !rec.is_empty() => {
+                if let Some(c) = out.last_mut() {
+                    c.path = rec.to_string();
+                    path_of_last = rec.to_string();
+                }
+                named = true;
+            }
+            None => {}
+        }
+    }
+    out
 }
 
 pub fn is_object_id(s: &str) -> bool {
@@ -740,8 +889,8 @@ pub fn is_object_id(s: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-/// The commits of the file at `file` (an absolute path the page has opened).
-pub fn log_of(file: &Path) -> HistoryLog {
+/// The commits of the file at `file` (an absolute path the page has opened). `cancelled` ends the git calls early.
+pub fn log_of(file: &Path, cancelled: &dyn Fn() -> bool) -> HistoryLog {
     let Some(git) = find_git() else {
         return HistoryLog::NoGit;
     };
@@ -750,35 +899,131 @@ pub fn log_of(file: &Path) -> HistoryLog {
         Locate::NotRepository => return HistoryLog::NotRepository,
         Locate::Refused(why, detail) => return HistoryLog::Refused { why, detail },
     };
-    log_in(git, &located.root, &located.rel)
+    let mut got = log_until(
+        git,
+        &located.root,
+        &located.rel,
+        !cfg!(target_os = "linux"),
+        cancelled,
+    );
+    if let HistoryLog::Commits { shallow, .. } = &mut got {
+        *shallow = located.shallow;
+    }
+    got
 }
 
+#[cfg(test)]
 pub fn log_in(git: &Path, root: &Path, rel: &str) -> HistoryLog {
-    let refused = |detail: String| HistoryLog::Refused {
+    log_until(git, root, rel, false, &|| false)
+}
+
+fn refused(detail: String) -> HistoryLog {
+    if detail == SUPERSEDED {
+        return HistoryLog::Superseded;
+    }
+    HistoryLog::Refused {
         why: Refusal::Unreadable,
         detail,
-    };
-    let head = match run(git, root, &head_args(), None, 4096) {
-        Ok(r) => r,
-        Err(e) => return refused(e),
-    };
+    }
+}
+
+/// The file's tracked spelling, where a name that differs from it only in case is the same file (Windows, macOS): the
+/// one entry of `HEAD`'s tree that matches `rel` ignoring case, when there is exactly one.
+pub fn tracked_spelling(
+    git: &Path,
+    root: &Path,
+    rel: &str,
+    cancelled: &dyn Fn() -> bool,
+) -> Option<String> {
+    let args: Vec<String> = ["ls-tree", "-r", "-z", "--name-only", "HEAD"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let ran = run_until(git, root, &args, None, 16 * 1024 * 1024, cancelled).ok()?;
+    if ran.status != Some(0) || ran.capped {
+        return None;
+    }
+    let want = rel.to_lowercase();
+    let mut hits = String::from_utf8_lossy(&ran.stdout)
+        .split('\0')
+        .filter(|n| !n.is_empty() && n.to_lowercase() == want && *n != rel)
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+    (hits.len() == 1).then(|| hits.remove(0))
+}
+
+/// The commits that touched `rel`, newest first, with the path each had it at; or the listing to answer with instead.
+fn follow(
+    git: &Path,
+    root: &Path,
+    rel: &str,
+    case_insensitive: bool,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Vec<Commit>, HistoryLog> {
+    let head = run_until(git, root, &head_args(), None, 4096, cancelled).map_err(refused)?;
     if head.status != Some(0) {
-        return classify(&head.stderr);
+        return Err(classify(&head.stderr));
     }
-    let log = match run(git, root, &log_args(rel), None, 16 * 1024 * 1024) {
-        Ok(r) => r,
-        Err(e) => return refused(e),
+    let mut spelled = rel.to_string();
+    for attempt in 0..2 {
+        let mut log = run_until(
+            git,
+            root,
+            &log_args(&spelled, true),
+            None,
+            16 * 1024 * 1024,
+            cancelled,
+        )
+        .map_err(refused)?;
+        if log.status != Some(0) {
+            // `--follow` reads old blobs to score a rename with edits, which a partial clone does not hold and Marxy never
+            // fetches: git dies. Read the log again without it: the list then ends at the rename, as a file that was never
+            // renamed would.
+            log = run_until(
+                git,
+                root,
+                &log_args(&spelled, false),
+                None,
+                16 * 1024 * 1024,
+                cancelled,
+            )
+            .map_err(refused)?;
+        }
+        if log.status != Some(0) {
+            return Err(classify(&log.stderr));
+        }
+        let commits = parse_log(&log.stdout, &spelled);
+        if !commits.is_empty() {
+            return Ok(commits);
+        }
+        if attempt == 0 && case_insensitive {
+            match tracked_spelling(git, root, rel, cancelled) {
+                Some(tracked) => spelled = tracked,
+                None => break,
+            }
+        }
+    }
+    Err(HistoryLog::None)
+}
+
+pub fn log_until(
+    git: &Path,
+    root: &Path,
+    rel: &str,
+    case_insensitive: bool,
+    cancelled: &dyn Fn() -> bool,
+) -> HistoryLog {
+    let mut commits = match follow(git, root, rel, case_insensitive, cancelled) {
+        Ok(c) => c,
+        Err(other) => return other,
     };
-    if log.status != Some(0) {
-        return classify(&log.stderr);
-    }
-    let mut commits = parse_log(&log.stdout);
-    if commits.is_empty() {
-        return HistoryLog::None;
-    }
     let more = commits.len() > MAX_COMMITS;
     commits.truncate(MAX_COMMITS);
-    HistoryLog::Commits { commits, more }
+    HistoryLog::Commits {
+        commits,
+        more,
+        shallow: false,
+    }
 }
 
 /// The file's bytes as `commit` held them.
@@ -791,14 +1036,47 @@ pub fn read_of(file: &Path, commit: &str) -> HistoryRead {
         Locate::NotRepository => return HistoryRead::NotThere,
         Locate::Refused(why, detail) => return HistoryRead::Refused { why, detail },
     };
-    read_in(git, &located.root, &located.rel, commit)
+    read_until(
+        git,
+        &located.root,
+        &located.rel,
+        commit,
+        !cfg!(target_os = "linux"),
+    )
 }
 
+#[cfg(test)]
 pub fn read_in(git: &Path, root: &Path, rel: &str, commit: &str) -> HistoryRead {
+    read_until(git, root, rel, commit, false)
+}
+
+/// The commit's own path for the file is taken from the log again (never from the page), so only a commit of this file's
+/// history is read, and a renamed file is read at the name it had then.
+pub fn read_until(
+    git: &Path,
+    root: &Path,
+    rel: &str,
+    commit: &str,
+    case_insensitive: bool,
+) -> HistoryRead {
     if !is_object_id(commit) {
         return HistoryRead::NotThere;
     }
+    let never = || false;
+    let listed = match follow(git, root, rel, case_insensitive, &never) {
+        Ok(c) => c,
+        Err(HistoryLog::Refused { why, detail }) => return HistoryRead::Refused { why, detail },
+        Err(HistoryLog::NoGit) => return HistoryRead::NoGit,
+        Err(_) => return HistoryRead::NotThere,
+    };
+    let Some(at) = listed.iter().find(|c| c.sha == commit) else {
+        return HistoryRead::NotThere;
+    };
+    let rel = at.path.as_str();
     let spec = format!("{commit}:{rel}\n");
+    if rel.contains('\n') {
+        return HistoryRead::NotThere;
+    }
     let ran = match run(
         git,
         root,

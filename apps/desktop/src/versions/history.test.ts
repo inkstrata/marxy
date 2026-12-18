@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createMemoryShell } from '../shell/memory.ts';
 import { encodedIo, forgetEncoding, textForStore } from '../document/encoding.ts';
 import { openDocumentStore } from '../document/store.ts';
-import { versionText, commitWhen, historyNote, historyReadWords, shortId, type HistoryCommit } from './history.ts';
+import { versionText, commitWhen, historyNote, historyReadWords, SHALLOW_NOTE, shortId, type HistoryCommit } from './history.ts';
 
 const commit: HistoryCommit = { sha: 'a'.repeat(40), time: 1_700_000_000, author: 'Ann', subject: 'first' };
 
@@ -17,10 +17,18 @@ test('every listing that is not a list says why in a sentence, and a list says n
     { kind: 'refused', why: 'gitfile', detail: '' },
     { kind: 'refused', why: 'ownership', detail: '' },
     { kind: 'refused', why: 'includes', detail: '' },
+    { kind: 'refused', why: 'grafts', detail: '' },
     { kind: 'refused', why: 'unreadable', detail: 'fatal: bad object' },
     { kind: 'error', message: 'boom' },
   ] as const) assert.match(historyNote(l) ?? '', /\w{4}/, l.kind);
   assert.match(historyNote({ kind: 'refused', why: 'unreadable', detail: 'fatal: bad object' })!, /fatal: bad object/);
+});
+
+test('a dropped log read says nothing, a grafts refusal and a shallow foot say why', () => {
+  assert.equal(historyNote({ kind: 'superseded' }), null);
+  assert.match(historyNote({ kind: 'refused', why: 'grafts', detail: '' })!, /grafts/);
+  assert.match(historyReadWords('refused', 'grafts', 'x'), /grafts/);
+  assert.match(SHALLOW_NOTE, /shallow/);
 });
 
 test('a version a partial clone left behind says it is not on this computer, and never that it was fetched', () => {
