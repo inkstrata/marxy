@@ -36,7 +36,7 @@ WebKit is still to try: S19 stays open for its macOS half, on a Mac (below). Lin
 
 ## What a frame reached
 
-WebView2 WEBVIEW2_VERSION, Tauri 2.12.5, wry 0.57.1. Results are in `probe.win32.out.json`.
+WebView2 159 (Edge 159), Tauri 2.12.5, wry 0.57.1. Results are in `probe.win32.out.json`.
 
 **Sealed** is the frame Run would use: `sandbox="allow-scripts"`, plus the scheme's policy (scripts, styles,
 images and fonts from the page's own address, no connections). **Sandbox only** has the same frame and no policy
@@ -68,6 +68,7 @@ More cases:
 - **Keep state:** reading the browser's `localStorage` threw. The stand-in, defined before the page's scripts,
   replaced it: the page read the seeded value, wrote its own, and its write reached Marxy's page.
 - **The page above** heard every sealed frame with origin `"null"`. Only `event.source` told the frames apart.
+- **Marxy's faces:** the two bundled faces the page uses (Atkinson Hyperlegible Next, JetBrains Mono) loaded. The Mac run checks them under Lockdown Mode.
 - **`'self'` was enough.** A sandboxed frame's policy still takes `'self'` to mean the scheme's address, so the
   scripts beside the page loaded under `'self'` alone.
 
@@ -106,7 +107,7 @@ node work/reports/2026-12-17-run-spike/probe.mjs
 ```
 
 That writes `probe.darwin.out.json`. To check the fonts, run it again with Lockdown Mode on (System Settings →
-Privacy & Security → Lockdown Mode, which restarts the Mac), keep that run's `fonts` and `bodyFont`, then turn
+Privacy & Security → Lockdown Mode, which restarts the Mac), keep that run's `fonts`, then turn
 Lockdown Mode off. Write what WebKit did into the tables above, then undo the patch with `git apply -R`.
 
 The things WebKit could do differently:
