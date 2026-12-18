@@ -1,0 +1,26 @@
+V01 plain a.txt {"here":"T","table":false,"cur":"a.txt","tab":"marxy:files:/Users/ada/T#pick=a.txt"}
+V01 hidden .env {"here":"T","table":false,"cur":null,"tab":"marxy:files:/Users/ada/T#pick=.env"}
+✔ 01 hidden vs plain pick (6059.1594ms)
+V top BEFORE {"here":"T","table":true,"cur":"a.txt","tab":"marxy:files:/Users/ada/T"}
+V top AFTER {"here":"T","table":true,"cur":null,"tab":"marxy:files:/Users/ada/T"}
+✖ 02/03 back (34877.8107ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41536.3656
+
+✖ failing tests:
+
+test at test\xpl-all.verify.mjs:5:28
+✖ 02/03 back (34877.8107ms)
+  page.waitForFunction: Timeout 30000ms exceeded.
+      at D:\Dev\marxy-wt\hunt-10\apps\desktop\test\xpl-all.verify.mjs:34:15
+      at async withFrame (D:\Dev\marxy-wt\hunt-10\apps\desktop\test\support\frame.mjs:35:5)
+      at async TestContext.<anonymous> (D:\Dev\marxy-wt\hunt-10\apps\desktop\test\xpl-all.verify.mjs:25:41) {
+    name: 'TimeoutError',
+    log: []
+  }

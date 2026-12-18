@@ -1,0 +1,27 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+const L: [string,string][] = [
+ ['smart-punct','<a href="http://x" title="a">t</a> "q"\n'],
+ ['smart-punct','<div class="a b">\n"q"\n</div>\n'],
+ ['smart-punct','~~~\n"q" -- ...\n~~~\n"r"\n'],
+ ['smart-punct','> ```\n> "q"\n> ```\n> "r"\n'],
+ ['smart-punct','- item\n\n  ```\n  "q"\n  ```\n'],
+ ['smart-punct','    "indented code"\n\n"r"\n'],
+ ['smart-punct','---\ntitle: "T"\n---\n\n"b"\n'],
+ ['upper','---\ntitle: t\n---\n\nb\n'],
+ ['upper','~~~\ncode\n~~~\n\nb\n'],
+ ['upper','> ```\n> code\n> ```\n> text\n'],
+ ['upper','- a\n\n  ```js\n  code\n  ```\n'],
+ ['upper','    indented\n\ntext\n'],
+ ['upper','<!-- comment text -->\n\ntext\n'],
+ ['upper','<script>var a = 1;</script>\n\ntext\n'],
+ ['upper','[ref]: http://a.com/Path "Title"\n\n[ref]\n'],
+ ['upper','text :smile: and :+1: \n'],
+ ['upper','a@b.com and www.x.com/Path\n'],
+ ['upper','| a | b |\n|---|:-:|\n| x | y |\n'],
+ ['upper','Line with trailing  \nbreak\n'],
+ ['upper','\\*esc\\* \\_x\\_ \\n\n'],
+ ['upper','$$\nx_i\n$$\n\ntext\n'],
+ ['upper','\\begin{equation} a \\end{equation}\n\ntext\n'],
+ ['straight-punct','`“c”` and ```“d”``` “e” ‘f’ — … x\n'],
+];
+for (const [id,s] of L) console.log(id.padEnd(15),JSON.stringify(s),'\n    ->',JSON.stringify(runTransform(id,s)));

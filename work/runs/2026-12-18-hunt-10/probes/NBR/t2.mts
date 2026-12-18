@@ -1,0 +1,27 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+const T: [string,string][] = [
+ ['title-headings','# area of $x_i$ in a set\n\ntext\n'],
+ ['sentence-headings','# Area Of $X_I$ In A Set\n\ntext\n'],
+ ['title-headings','| h |\n|---|\n| $x_i$ in a set |\n\n## the $\\alpha$ rate\n'],
+ ['normalize-headings','# a $x_i$\n'],
+ ['wrap-80','aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu $a + b + c + d$ vvv\n'],
+ ['unwrap','a $x\n+ y$ b\nc\n'],
+ ['to-plain','# H $x_i$\n\n| a | b |\n|---|---|\n| $y_1$ | **b** |\n\nT $a*b*c$ **z**\n'],
+ ['to-slack','**b** $a*b*c$ and $_x_$ text\n'],
+ ['to-jira','# H $x_i$ **b**\n\n$a*b*c$\n'],
+ ['strip-emoji','a $x :) 😀$ 😀\n'],
+ ['smart-punct','| a |\n|---|\n| "q" $x"y"$ |\n'],
+ ['straight-punct','# “H” $“x”$\n'],
+ ['smart-punct','# "H" $x"y"$ "z"\n'],
+ ['smart-punct','H $x"y"$\n===\n'],
+ ['upper','Footnote[^a]\n\n[^a]: note $x$ "q"\n'],
+ ['smart-punct','Footnote[^a]\n\n[^a]: note $x"y"$ "q"\n'],
+ ['smart-punct','- [ ] task "q" $x"y"$\n'],
+ ['smart-punct','Text <span>"a" $x"y"$</span>\n'],
+ ['smart-punct','Text `"c"` $x"y"$ \\$ "d" $5 and $6 "e"\n'],
+ ['smart-punct','$$x"y"\n"z"$$\n'],
+ ['smart-punct','$ x"y" $ "after"\n'],
+ ['smart-punct','a\\$b "q" $x"y"$\n'],
+ ['smart-punct','"quoted $x"y"$ more"\n'],
+];
+for (const [id,t] of T) { let o; try{o=runTransform(id,t)}catch(e:any){o='ERR '+e.message} console.log(id.padEnd(18), JSON.stringify(t), '\n   ->', JSON.stringify(o)); }

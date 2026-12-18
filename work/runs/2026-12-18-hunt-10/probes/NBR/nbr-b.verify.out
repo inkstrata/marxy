@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/NBR/nbr-b.verify.mjs" "--out" "C:/Users/<user>/AppData/Local/Temp/claude/s/964343852529/scratchpad/shots"
+NBR-01 clip "Para ab​ end.\n\nitem z2​ here\n\nPlain x2 ok."
+NBR-01 vlist-s 2
+NBR-08 jsonl "{\"level\":30,\"time\":1,\"msg\":\"start\"}\n{\"level\":50,\"time\":2,\"msg\":\"boom\"}\n{\"level\":30,\"time\":3,\"msg\":\"end\"}" | "{\"level\":30,\"time\":1,\"msg\":\"start\"}\n{\"level\":50,\"time\":2,\"msg\":\"boom\"}\n{\"level\":30,\"time\":3,\"msg\":\"end\"}" | "{\"level\":30,\"time\":1,\"msg\":\"start\"}\n{\"level\":50,\"time\":2,\"msg\":\"boom\"}\n{\"level\":30,\"time\":3,\"msg\":\"end\"}"
+NBR-08 bare "starting up\nloading config\nsecond line" | "starting up\nloading config\nsecond line" | "starting up\nloading config\nsecond line"
+NBR-08 control "2026-10-14T16:02:11Z INFO start" | "2026-10-14T16:02:13Z ERROR boom" | "2026-10-14T16:02:15Z INFO end"
+0 pictures in C:/Users/<user>\AppData\Local\Temp\claude\s\964343852529\scratchpad\shots
