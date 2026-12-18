@@ -69,5 +69,8 @@ proposal for the pass to test, not part of the ruling.
 - F61's labels: **Open**, **Reveal**, **Copy path**, each with the full action as its tooltip ("Open in the default
   app", "Show in Explorer" or "Show in Finder"). The owner can overrule on the pull request.
 - F58 names a likely kind and never opens the file in a reading on the strength of a name alone. The words say where
-  the guess came from ("from its name", "from its first bytes").
+  the guess came from ("from its name", "from its first bytes"). The owner then chose a tiered table: about 500
+  hand-checked entries with sources and confidences, a wider "probably" layer from permissive sources (Apache
+  `mime.types`, IANA, PRONOM), and the bytes over both. The reason: a large table costs little in size or speed,
+  but much in shared extensions, licences (the largest lists are GPL, share-alike or proprietary) and review.
 - F59 keeps a kit's rail button visible and marks it, rather than hiding it, so the rail does not move from file to file.
