@@ -637,6 +637,22 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-ex-col.marxy-ex-active .marxy-l-cur { background: var(--marxy-color-accent-wash); box-shadow: inset 3px 0 0 var(--marxy-color-accent); }
 .marxy-ex-measure { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
 .marxy-ex-facts { flex: none; box-sizing: border-box; width: 260px; padding: 14px 16px; overflow-y: auto; font-size: calc(11.5 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
+/* The table view: the folder the page is on as one wide column with a header to sort by (explorer/table-model.ts). */
+.marxy-ex-tabular .marxy-ex-col:not(.marxy-ex-tcol) { display: none; }
+.marxy-ex-tcol { flex: 1 1 auto; min-width: 0; }
+.marxy-ex-tcol .marxy-ex-div { display: none; }
+.marxy-ex-thead { flex: none; display: flex; align-items: center; padding-left: 12px; box-shadow: 0 1px 0 var(--marxy-frame-hair); }
+.marxy-ex-th { box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; border: 0; background: none; font: inherit; font-size: calc(10.5 * var(--marxy-c)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--marxy-color-text-faint); cursor: pointer; text-align: start; }
+.marxy-ex-th:hover { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
+.marxy-ex-th[aria-sort="ascending"], .marxy-ex-th[aria-sort="descending"] { color: var(--marxy-color-text-strong); }
+.marxy-ex-th-name { flex: 1 1 auto; min-width: 0; }
+.marxy-ex-th-size { justify-content: flex-end; }
+.marxy-ex-trow .marxy-l-nm { min-width: 0; unicode-bidi: isolate; }
+.marxy-ex-tc { box-sizing: border-box; flex: none; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--marxy-color-text-secondary); font-variant-numeric: tabular-nums; }
+.marxy-ex-tc-kind, .marxy-ex-th-kind { width: 150px; }
+.marxy-ex-tc-size, .marxy-ex-th-size { width: 88px; }
+.marxy-ex-tc-size { text-align: end; }
+.marxy-ex-tc-changed, .marxy-ex-th-changed { width: 150px; }
 .marxy-ex-head-lines { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--marxy-frame-hair); font: 400 calc(13 * var(--marxy-c)) / 1.5 var(--marxy-face-mono); color: var(--marxy-color-text-strong); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50%; overflow: hidden; }
 .marxy-ex-ft { margin: 0 0 10px; font: 600 calc(13.5 * var(--marxy-c)) / 1.35 var(--marxy-face-chrome); color: var(--marxy-color-text-strong); overflow-wrap: anywhere; }
 .marxy-ex-fact { display: flex; flex-direction: column; margin-bottom: 8px; }
