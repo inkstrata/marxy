@@ -319,7 +319,10 @@ the limit it goes in as the text it is.
 - **Folders in columns.** A folder opens as the column page, in a tab of its own: This computer, then a
   column for each folder down to it, and a file's facts at the end. Opened from a folder crumb's menu
   ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
-  page's own head. In a folder inside a place where most entries are images, each image's row starts with
+  page's own head. *Show in columns* (Mod+Shift+O, or the Columns button in Places' head) opens it from
+  anywhere: at the open file's folder with the cursor on the file, or at This computer from a page that is
+  no file. There is one column tab at a time: shown again from another file, it moves there. The Columns
+  button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
