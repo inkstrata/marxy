@@ -80,7 +80,7 @@ export function createReading(c: OpenCtx) {
       return c.viewer.showViewerFor(file, null, at);
     }
     let bytes: Uint8Array;
-    let glanceCut = false;
+    let glanceCut: string | null = null;
     if (glance) {
       // A glance reads the head on rest, nothing more: a name that says binary is the viewer's, as it is for any open.
       if (fileTypeFor(file).kind === 'binary') {
@@ -91,7 +91,7 @@ export function createReading(c: OpenCtx) {
       if (!kit) throw new Error('A glance needs the explorer’s read on rest.');
       const read = await readGlance(kit, file, glance.max);
       bytes = await textForStore(shell, file, read.bytes, null);
-      glanceCut = read.cut;
+      glanceCut = read.cut ? read.words : null;
       // Bytes that are not text are the viewer's card, not a page of text.
       if (textTest(bytes.subarray(0, 8192)).nul > 0) {
         await applying;
@@ -231,7 +231,8 @@ export function createReading(c: OpenCtx) {
     // read already made, without waiting for any that is still out (`decideLaunchKind`).
     if (kindInputs) await c.kind.decideKind(file, bytes, kindInputs);
     else if (kind === 'launch') s.launchRedecide = c.kind.decideLaunchKind(file, bytes);
-    const opensInSource = c.kind.modeOfOpen(file, bytes.length) && !c.kind.holdsKey(file, bytes);
+    // A glance is only read: it never opens in Source, whose editor takes typing the store would then have to refuse.
+    const opensInSource = !glance && c.kind.modeOfOpen(file, bytes.length) && !c.kind.holdsKey(file, bytes);
     s.openedInSource = opensInSource;
     // A JSONL session in Read is the derived view: no Markdown parse is made for it unless something asks for one.
     const derivedRead = !opensInSource && /\.jsonl$/i.test(file) && s.detected?.kind === 'transcript';
@@ -276,7 +277,7 @@ export function createReading(c: OpenCtx) {
     if (parsedHere) await shell.mark('parsed', Date.now(), preparsed ? parsedAs : undefined);
     // A different document starts with no notices in this pane; another pane's are its own.
     clearNotices(paneOf(doc));
-    if (glanceCut) sayCut(doc);
+    if (glanceCut !== null) sayCut(doc, glanceCut);
     // A text file whose Read is a page of the app's own (an SVG's image page, a message, an RTF document, a web page): its viewer, over the
     // store's own bytes. A web page shown as a kind is drawn as that kind; one whose HTML the reader trusted has it drawn in
     // the page itself, sanitised, which is what the grant allows.

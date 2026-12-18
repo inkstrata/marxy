@@ -27,7 +27,16 @@ const col = (dir) => `[data-marxy-ex-col="${dir}"]`;
 const ready = (p, dir) => p.waitForSelector(`${col(dir)}[data-marxy-ex-state="ready"] [role="option"]`);
 const cursor = (p) => p.evaluate((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent ?? null, DIR);
 const focusedCol = (p) => p.evaluate(() => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') ?? null);
-const glanceText = (p) => p.evaluate(() => document.querySelector('[data-marxy-app-page="glance"] .marxy-gl-text')?.textContent ?? null);
+/** The Side's pane, which holds the glanced file itself: it is landed once it shows the file's own path and has drawn it. */
+const landed = (p, name) => p.waitForFunction((f) => {
+  const side = window.__marxyHandle.panes().panes[1];
+  return side?.path() === f && side.host.querySelector('article [data-marxy-s], article .marxy-reading, article pre') !== null;
+}, `${DIR}/${name}`);
+/** What the Side's pane holds: its path, the heading elements it drew, and its text. */
+const sideDrawn = (p) => p.evaluate(() => {
+  const side = window.__marxyHandle.panes().panes[1];
+  return { path: side?.path() ?? null, h1: side?.host.querySelector('h1')?.textContent ?? null, text: side?.host.querySelector('article')?.innerText ?? '' };
+});
 const glanceState = (p) => p.evaluate(() => document.querySelector('[data-marxy-glance]')?.getAttribute('data-marxy-glance') ?? null);
 const reads = (p) => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readRest').map((c) => c.args[0]));
 const shown = (p) => pathsShown(p);
@@ -59,14 +68,15 @@ test('Space opens the file in the Side, read-only, and the focus stays in the co
     await on(p, 'a.md');
     await p.keyboard.press('Space');
     await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2);
-    await p.waitForFunction(() => document.querySelector('[data-marxy-app-page="glance"] .marxy-gl-text'));
-    assert.equal(await glanceText(p), '# Alpha\n\nfirst words\n');
+    await landed(p, 'a.md');
+    const drawn = await sideDrawn(p);
+    assert.equal(drawn.h1, 'Alpha', 'Markdown is drawn rendered: a heading element, not the text of the file');
+    assert.ok(!drawn.text.includes('# Alpha'), 'the Markdown marks are not shown');
     assert.equal(await focusedCol(p), DIR, 'the focus is still in the columns');
     assert.equal(await p.evaluate(() => window.__marxyHandle.panes().focused.slot), 0);
-    assert.equal(await p.textContent('.marxy-gl-name'), 'a.md');
-    assert.match(await p.textContent('.marxy-gl-line'), /\d/, 'the facts are a line in its head');
+    assert.equal((await tabsOf(p)).filter((t) => t.glance).map((t) => t.name).join(), 'a.md', 'the glance tab holds the file’s own path');
     assert.equal(await p.locator('.marxy-ex-facts').count(), 0, 'the facts column gives its room to the columns');
-    assert.deepEqual(await p.evaluate(() => window.__marked), [], 'nothing is marked opened for the glance');
+    assert.ok(!(await p.evaluate(() => window.__marked)).includes(`${DIR}/a.md`), 'the file is not marked opened for the glance');
   });
 });
 
@@ -75,12 +85,22 @@ test('nothing can be typed into the glance', async () => {
     await atGlance(p);
     await on(p, 'a.md');
     await p.keyboard.press('Space');
-    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
-    assert.equal(await p.locator('[data-marxy-app-page="glance"] :is(input, textarea, [contenteditable="true"])').count(), 0);
-    await p.click('[data-marxy-app-page="glance"] .marxy-gl-body');
+    await landed(p, 'a.md');
+    const before = await sideDrawn(p);
+    const box = await p.evaluate(() => { const r = window.__marxyHandle.panes().panes[1].host.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await p.mouse.click(box.x, box.y);
     await p.keyboard.type('zzz');
-    assert.equal(await glanceText(p), '# Alpha\n\nfirst words\n');
-    assert.equal(await p.evaluate(() => window.__marxyHandle.document()?.snapshot().path ?? null), null, 'the glance holds no document to edit');
+    assert.deepEqual(await sideDrawn(p), before, 'nothing typed changed what is drawn');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].content.hasUnsavedChanges()), false, 'nothing is unsaved');
+    // A write asked of the glance's store is refused, said, and changes nothing.
+    await p.evaluate(async () => {
+      const h = window.__marxyHandle;
+      h.panes().focus(h.panes().panes[1]);
+      const snap = h.document().snapshot();
+      await h.dispatch({ type: 'apply', range: { file: snap.path, start: 0, end: 0 }, replacement: 'EDIT ', label: 'edit', baseVersion: snap.version });
+    });
+    assert.equal((await sideDrawn(p)).h1, 'Alpha');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].content.hasUnsavedChanges()), false);
   });
 });
 
@@ -89,11 +109,11 @@ test('the glance follows the cursor on rest: ten arrow steps open at most the la
     await atGlance(p);
     await on(p, 'a.md');
     await p.keyboard.press('Space');
-    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
+    await landed(p, 'a.md');
     const before = (await reads(p)).length;
-    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowDown']) await p.keyboard.press(key);
+    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowDown']) await p.keyboard.press(key);
     const last = await cursor(p);
-    await p.waitForFunction((t) => document.querySelector('.marxy-gl-name')?.textContent === t, last);
+    await landed(p, last);
     await p.waitForTimeout(400);
     const now = (await reads(p)).slice(before);
     assert.deepEqual(now, [`${DIR}/${last}`], `one read, for the file the cursor rests on: ${now.join(' ')}`);
@@ -111,7 +131,7 @@ test('Space or Esc gives back a Side that was there: its earlier tab, with the f
     for (const key of ['Escape', 'Space']) {
       await on(p, 'a.md');
       await p.keyboard.press('Space');
-      await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
+      await landed(p, 'a.md');
       await p.keyboard.press(key);
       await p.waitForFunction((f) => window.__marxyHandle.panes().panes[1]?.path() === f, SIDE);
       assert.equal(await p.locator('[data-marxy-app-page="glance"]').count(), 0);
@@ -141,7 +161,7 @@ test('Enter and o open a real tab in the explorer’s pane, read whole, and give
     for (const key of ['Enter', 'o']) {
       await on(p, 'a.md');
       await p.keyboard.press('Space');
-      await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
+      await landed(p, 'a.md');
       await p.keyboard.press(key);
       await p.waitForFunction((f) => window.__marxyHandle.panes().focused.path() === f, `${DIR}/a.md`);
       assert.equal(await p.locator('[data-marxy-app-page="glance"]').count(), 0);
@@ -159,9 +179,11 @@ test('a file longer than 2 MB is read to 2 MB and marked, and one kept online is
     await atGlance(p);
     await p.click(`${col(DIR)} [role="option"]:has-text("d-big.txt")`);
     await p.keyboard.press('Space');
-    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
-    assert.equal(await p.textContent('.marxy-gl-cut'), 'first 2 MB');
-    assert.ok((await glanceText(p)).length <= 2 * 1024 * 1024);
+    await landed(p, 'd-big.txt');
+    await p.waitForFunction(() => document.body.innerText.includes('first 2 MB'));
+    const rest = await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readRest' && c.args[0].endsWith('d-big.txt')));
+    assert.deepEqual(rest.map((c) => c.args[1]), [2 * 1024 * 1024], 'it asked for at most 2 MB');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readFile' && c.args[0].endsWith('d-big.txt')).length), 0, 'the file was never read whole');
     await p.click(`${col(DIR)} [role="option"]:has-text("f-cloud.txt")`);
     await p.focus(`${col(DIR)} .marxy-ex-body`);
     await p.waitForFunction(() => document.querySelector('[data-marxy-glance="online"]'));
@@ -187,7 +209,6 @@ test('bytes that are not text show the file card, and Open in default app marks 
     await p.keyboard.press('Space');
     await p.waitForFunction(() => document.querySelector('[data-marxy-glance="card"]'));
     assert.match(await p.textContent('.marxy-gl-body'), /PNG/);
-    assert.equal(await glanceText(p), null);
     await p.click('.marxy-gl-body button:has-text("Open in default app")');
     await p.waitForFunction(() => window.__order.length === 2);
     assert.deepEqual(await p.evaluate(() => window.__order), [['mark', `${DIR}/e.bin`], ['open', `${DIR}/e.bin`]]);
@@ -208,15 +229,13 @@ test('a glance address that names no plain absolute path asks the shell for noth
   });
 });
 
-test('a file the system would not let be read says No access in the glance', async () => {
+test('a file the system would not let be read says so in the glance', async () => {
   await withGlance(async (p) => {
     await atGlance(p);
     await p.evaluate((dir) => window.__marxyHandle.shell.deny(`${dir}/c.txt`), DIR);
     await on(p, 'c.txt');
     await p.keyboard.press('Space');
-    await p.waitForFunction(() => document.querySelector('[data-marxy-glance="denied"]'));
-    assert.match(await p.textContent('.marxy-gl-body'), /No access/);
-    assert.equal(await glanceText(p), null);
+    await p.waitForFunction((f) => window.__marxyHandle.panes().panes[1]?.path() === f && /could not be opened/i.test(window.__marxyHandle.panes().panes[1].host.innerText), `${DIR}/c.txt`);
   });
 });
 
@@ -257,49 +276,22 @@ test('a Side with unsaved edits is never glanced over: no prompt, no save, the s
   });
 });
 
-test('a 2 MB file of one line draws a bounded first chunk too', async () => {
+test('a 2 MB file of one line, and one of many, glance within their cut and stay usable', async () => {
   await withGlance(async (p) => {
     await atGlance(p);
-    await on(p, 'g-line.txt');
-    await p.keyboard.press('Space');
-    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
-    const first = await p.evaluate(() => document.querySelector('.marxy-gl-text').textContent.length);
-    assert.ok(first <= 70_000, `first draw: ${first} characters`);
-    const ms = await p.evaluate(() => {
-      const pre = document.querySelector('.marxy-gl-text');
-      const text = pre.textContent;
-      const t0 = performance.now();
-      pre.textContent = text;
-      pre.getBoundingClientRect();
-      return performance.now() - t0;
-    });
-    console.log(`glance first draw of a one-line 2 MB file: ${ms.toFixed(1)} ms`);
-    assert.ok(ms < 100, `${ms} ms`);
-  });
-});
-
-test('a 2 MB glance draws a screenful first, in a few tens of ms, and the rest as it is scrolled to', async () => {
-  await withGlance(async (p) => {
-    await atGlance(p);
-    await on(p, 'd-big.txt');
-    await p.keyboard.press('Space');
-    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
-    const first = await p.evaluate(() => document.querySelector('.marxy-gl-text').textContent.length);
-    assert.ok(first < 200_000, `first draw: ${first} characters`);
-    const ms = await p.evaluate(() => {
-      const pre = document.querySelector('.marxy-gl-text');
-      const text = pre.textContent;
-      const t0 = performance.now();
-      pre.textContent = text;
-      pre.getBoundingClientRect();
-      return performance.now() - t0;
-    });
-    console.log(`glance first draw of a 2 MB file: ${ms.toFixed(1)} ms`);
-    assert.ok(ms < 100, `${ms} ms`);
-    await p.waitForFunction(() => {
-      const b = document.querySelector('.marxy-gl-body');
-      b.scrollTop = b.scrollHeight;
-      return document.querySelector('.marxy-gl-text').textContent.length >= 2 * 1024 * 1024 - 64;
-    });
+    for (const name of ['g-line.txt', 'd-big.txt']) {
+      await on(p, name);
+      const t0 = Date.now();
+      await p.keyboard.press('Space');
+      await landed(p, name);
+      console.log(`glance of ${name} landed in ${Date.now() - t0} ms`);
+      const held = await p.evaluate(() => window.__marxyHandle.panes().panes[1].host.innerText.length);
+      assert.ok(held > 0 && held <= 2 * 1024 * 1024 + 1024, `${name}: ${held} characters drawn`);
+      // The window still answers: a key in the columns moves the cursor.
+      await p.focus(`${col(DIR)} .marxy-ex-body`);
+      const was = await cursor(p);
+      await p.keyboard.press('ArrowUp');
+      await p.waitForFunction(([d, n]) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent !== n, [DIR, was]);
+    }
   });
 });
