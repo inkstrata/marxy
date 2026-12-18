@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 15:00 PT. Week of 2026-12-11.
+Updated Dec 18, 15:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -48,12 +48,15 @@ none
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): merged #1052
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): merged #1054
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
-- 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
+- 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): not started
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): not started
 
 ## Changelog
 **2026-12-18**
+- #1062 fix(selection): Select all then Copy of a windowed reading table copies every row
+- #1061 test(desktop): mend three stale browser tests
+- #1055 perf(view): a change of a few blocks splices the page's geometry table instead of building it again
 - #1056 feat(glance): the glance shows the file as Read draws it
 - #1059 feat(menu): one shape for every menu: a head, groups in one order, twelve rows, a second menu in place
 - #1058 refactor(menu): one owner of the right-click, and the menu key is a command
@@ -149,8 +152,6 @@ none
 - #968 fix(export): keep every cell in JSON Lines with repeated, empty or short headers
 - #972 refactor(look): the Studio's state moves into look/session.ts
 - #973 fix(changes): part moves and deletes keep a blank line, re-indent and renumber
-- #956 fix(outline): the cursor follows a moved section
-- #955 docs(work): Look as a kit: the controls in the Drawer and the Side, the open document as the preview
 - #957 fix(read-as): a reread keeps each pane's own place
 - #963 fix(changes): Part moves and removes refuse an edit that would change the page's blocks
 - #965 fix(links): a link to Forms, Location or Cookie, or in another case, lands on its heading
@@ -158,7 +159,6 @@ none
 - #958 fix(notes): the Notes panel's edit holds its note or piece and refinds it on Enter
 - #964 fix(parse): dollar amounts and shell variables stay text, not inline maths
 - #962 fix(tray): a note being typed keeps its field when the tray changes
-- #954 fix(tabs): Close the tabs to the right keeps the tabs to its left
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
-- windows: skipped (Marxy is running), verify failed, 9h ago
-- macos: inconclusive (slept), 22h ago, inconclusive: slept
+- main CI: queued, 4m ago
+- windows: skipped (Marxy is running), verify failed, 10h ago
+- macos: inconclusive (slept), 23h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 16m ago
+- last usage reading: 9m ago
 - automation this week: 141% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
