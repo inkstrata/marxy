@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 07:30 PT. Week of 2026-12-11.
+Updated Dec 18, 08:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -25,7 +25,7 @@ none
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): not started
-- 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
+- 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): not started
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1051 refactor(keys): one keymap owns which chord runs which command
 - #1054 feat(explorer): one column and a glance sheet in a narrow window
 - #1053 perf(explorer): sort the table from the kept folder order
 - #1035 feat(history): renames, submodules, grafts, shallow, stale reads
@@ -158,7 +159,6 @@ none
 - #964 fix(parse): dollar amounts and shell variables stay text, not inline maths
 - #962 fix(tray): a note being typed keeps its field when the tray changes
 - #954 fix(tabs): Close the tabs to the right keeps the tabs to its left
-- #948 fix(copy): Copy as markdown of a whole file leaves the byte-order mark out
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -172,7 +172,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: queued, 0m ago
+- main CI: pending, 0m ago
 - windows: skipped (Marxy is running), verify failed, 2h ago
 - macos: inconclusive (slept), 15h ago, inconclusive: slept
 - linux: no data yet
