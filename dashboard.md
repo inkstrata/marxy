@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 16:59 PT. Week of 2026-12-11.
+Updated Dec 17, 17:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -28,11 +28,11 @@ none
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
-- 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (ready to merge)
+- 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (ready to merge)
+- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): merged #1001
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): merged #1021
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): merged #1020
@@ -54,6 +54,9 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1028 fix(left): a wheel over the drawer's head, title or foot stays off the page
+- #1001 fix(render): a raw HTML block is a part of the page
+- #993 fix(export): keep heading ids, the list of notes and the container of an inner run
 - #1022 feat(versions): History, a file's git commits read-only
 - #1029 docs(work): Q5 has no branch in flight
 **2026-12-15**
@@ -134,8 +137,6 @@ none
 - #947 fix(nightly): Windows reds: proposal count, sh check, prose growth timing
 - #948 fix(copy): Copy as markdown of a whole file leaves the byte-order mark out
 **2026-12-11**
-- #919 test(browser): links and undo-endings pass on hosted Windows
-- #921 test(browser): three hosted-Windows reds, log, long-line and block-cache
 - #923 docs(work): bug hunt 09: 103 findings, 47 rows
 - #927 refactor(scale): mark bounded layout reads and queries in typeset, book viewer, memory shell
 - #945 test(scale): the transform growth checks hold on a loaded Windows runner
@@ -155,7 +156,6 @@ none
 - #933 refactor(archive): split the archive viewer into modules
 - #931 feat(view): the holds keep the place the geometry table last saw; a link followed during an open wins
 - #929 chore(viewers): mark the bounded queue loops
-- #918 feat(view): a Markdown page's geometry table mounts its blocks and answers the reader's place
 - #926 feat(core): a JSON node index with lazy expansion and leaf decoding on demand
 - #924 test(browser): hosted-Windows reds in compare, plain-text-large, single-instance and outline-rows
 - #925 test(timing): make timing-sensitive unit tests robust on a loaded runner
@@ -171,11 +171,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: ok, verify failed, 7d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 3h ago, inconclusive: slept
+- macos: inconclusive (slept), 0m ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 38m ago
-- automation this week: 99% of the weekly limit
+- last usage reading: 39m ago
+- automation this week: 105% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
