@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 15:48 PT. Week of 2026-12-11.
+Updated Dec 18, 15:49 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1047 docs(work): a rule for what the app says about a file, and the words it changes
 - #1065 feat(menu): right-click in the left section: a panel's rows, head, empty body and foot, Kits', Clip's and Settings' rows, the rail's buttons
 - #1063 docs(work): hunt 10's rows ready to build
 - #1060 docs(work): bug hunt 10: 58 findings, 22 rows
@@ -129,7 +130,6 @@ none
 - #996 plan(week): re-plan of 13 December, every ready row in triage order
 - #990 feat(shell): this computer lists Home and the volumes
 - #995 chore(auto): the owner's boost runs to the Friday 18 December reset
-- #960 docs(work): the Git kit, a design: what changed, a commit of the ticked files, git never writing a file, with a prototype
 - #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
