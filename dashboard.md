@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 18, 09:30 PT. Week of 2026-12-11.
+Updated Dec 18, 09:37 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
-- day: day-20261215-0849: queue 13 unstarted (2 started, 1 skipped), ready rows 6, hunt yield none (not run), stopped: pieces done, light-only (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-day.md))
+- day: day-20261218-0848: queue 6 unstarted, ready rows 0 started, hunt yield 0, stopped: CI macOS runner scarcity (main red, merges held) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-day.md))
 - now: now-20261217-1846: queue 2 unstarted (F43 after F41; F51 blocked), ready rows 1 (Q2), hunt yield none run, stopped: queue done to its block... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 16m ago
+- main CI: pending, 22m ago
 - windows: skipped (Marxy is running), verify failed, 4h ago
 - macos: inconclusive (slept), 17h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 41m ago
+- last usage reading: 47m ago
 - automation this week: 129% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
