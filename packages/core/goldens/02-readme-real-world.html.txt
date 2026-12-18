@@ -1,11 +1,11 @@
-
+<div data-marxy-s="0" data-marxy-e="494">
   <img data-marxy-remote="https://example.invalid/logo.png" alt="logo" />
   <h1>widgetlib</h1>
   <p><strong>Fast, tiny widgets for the terminal and the browser.</strong></p>
   <a href="https://example.invalid/ci"><img data-marxy-remote="https://img.shields.io/badge/build-passing-brightgreen" alt="build" /></a>
   <a href="https://example.invalid/npm"><img data-marxy-remote="https://img.shields.io/npm/v/widgetlib" alt="npm" /></a>
   <img data-marxy-remote="https://img.shields.io/badge/license-MIT-blue" alt="MIT" />
-
+</div>
 <h2 id="install" data-marxy-s="496" data-marxy-e="506">Install</h2>
 <pre class="language-sh" data-marxy-lang="shellscript" data-marxy-s="508" data-marxy-e="536"><code class="language-sh" data-marxy-s="514" data-marxy-e="533">pnpm add widgetlib
 </code></pre>
@@ -68,8 +68,8 @@ w.render(process.stdout);
 </ul></li>
 <li data-marxy-s="1221" data-marxy-e="1243">Tiny: 3.1 kB gzipped</li>
 </ul>
-
-Why another widget library?
+<div data-marxy-s="1245" data-marxy-e="1301">
+Why another widget library?</div>
 <p data-marxy-s="1303" data-marxy-e="1388">Because the existing ones are either enormous or abandoned. This one is neither, yet.</p>
 <h2 id="contributing" data-marxy-s="1402" data-marxy-e="1417">Contributing</h2>
 <ol data-marxy-s="1419" data-marxy-e="1528">

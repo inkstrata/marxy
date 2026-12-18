@@ -320,3 +320,24 @@ test('the depths keys are the page\'s: inert in Source and with verbs off', asyn
     assert.equal(await dressed(page), false, 'in Source');
   });
 });
+
+test('a raw HTML block is a part: j reaches it, v shows it alone, and its words stay apart', async () => {
+  const raw = '/r/raw.md';
+  const src = '# Top\n\nIntro text.\n\n<details>\n<summary>raw</summary>hidden html\n</details>\n\nAfter text.\n';
+  await withFrame({ files: { [raw]: src }, open: [raw] }, async (page) => {
+    await blur(page);
+    const under = () => page.evaluate((A) => document.querySelector(`${A} .marxy-cursor`)?.textContent.replace(/\s+/g, ' ').trim() ?? null, A);
+    await keys(page, 'g', 'g');
+    const seen = [];
+    for (let i = 0; i < 3; i++) {
+      await keys(page, 'j');
+      seen.push(await under());
+    }
+    assert.ok(seen.includes('raw hidden html'), `j reaches the raw block, its summary and its text apart: ${JSON.stringify(seen)}`);
+    assert.equal(seen.at(-1), 'After text.');
+    await keys(page, 'k', 'v');
+    const shown = await page.evaluate((A) => [...document.querySelector(A).children]
+      .filter((x) => !x.classList.contains('marxy-elide') && !x.classList.contains('marxy-focus-out')).map((x) => x.textContent.replace(/\s+/g, ' ').trim()), A);
+    assert.deepEqual(shown, ['raw hidden html'], 'v takes the block and nothing beside it');
+  });
+});

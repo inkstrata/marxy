@@ -194,7 +194,9 @@ function block(node: Block, tight: boolean, ctx: Context): string {
       return `${caption}<pre${preLanguage}${preLangAttr}${prov(node.src, ctx)}><code${language}${prov(node.content, ctx)}>${value}</code></pre>`;
     }
     case 'htmlBlock':
-      return node.value;
+      // The block is a part of the page: a wrapper carries its bytes so the cursor can stop on it and `v` can take it.
+      // An empty block (a comment the sanitiser dropped) has nothing to stop on.
+      return node.value.trim().length === 0 ? node.value : `<div${prov(node.src, ctx)}>${node.value}</div>`;
     case 'list':
       return list(node, ctx);
     case 'listItem':
