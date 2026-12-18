@@ -313,28 +313,31 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   function tabMenu(tab: WindowTab, at: Element): ContextMenu {
     const path = tab.path;
     const two = panes().panes.length > 1;
-    const items: MenuItem[] = [
-      { title: 'Close', chord: handle.keymap().shown('tab.close'), run: () => row.close(tab.id) },
-      { title: 'Close the others', run: () => closeOthers(tab.id) },
-      ...(model.rightOf(tab.id).length > 0 ? [{ title: 'Close the tabs to the right', run: () => closeRight(tab.id) }] : []),
-      { title: two ? 'Show in the other pane' : 'Open beside', run: () => showBeside(tab) },
-      { title: 'Copy its path', run: () => copyPath(path) },
-    ];
-    const held = panes().panes.some((p) => p.path() === path) ? null : heldAt(path);
-    if (held) {
-      items.unshift(
-        { title: 'Read its changes', detail: 'the patch, beside', run: () => void openChangesPage(handle, held) },
-        { title: 'Save', run: () => void saveHeld(held) },
-        { title: 'Discard its changes', run: () => void discardAll(held) },
-      );
-    }
-    if (!isTransient(path)) items.push({ title: 'Show in Places', run: () => frame().left.show('places', { reveal: path }, false) });
+    // In the menu's one order (the group decides where a row is drawn): Show, for a tab not in front; Open beside and Keep
+    // as a tab; Copy path; Show in Places and Compare, which can wait; the unsaved changes' verbs; then the tab row's own
+    // rows, Close and the rest, which never wait.
+    const items: MenuItem[] = [];
+    if (tab !== model.current) items.push({ title: 'Show', run: () => row.show(tab.id) });
+    items.push({ title: two ? 'Show in the other pane' : 'Open beside', group: 'elsewhere', run: () => showBeside(tab) });
+    if (tab.glance) items.push({ title: 'Keep as a tab', group: 'elsewhere', run: () => { model.keep(tab.id); render(); } });
+    items.push({ title: 'Copy path', group: 'copy', run: () => copyPath(path) });
+    if (!isTransient(path)) items.push({ title: 'Show in Places', group: 'find', wait: true, run: () => frame().left.show('places', { reveal: path }, false) });
     const beside = panes().focused.path();
     if (proposalOn('compare_files') && beside !== null && beside !== path && !isTransient(path) && !isTransient(beside)) {
-      items.push({ title: `Compare with ${basename(beside)}`, detail: 'a patch beside, from that file to this one', run: () => void compareTwoFiles(beside, path) });
+      items.push({ title: `Compare with ${basename(beside)}`, group: 'find', wait: true, detail: 'a patch beside, from that file to this one', run: () => void compareTwoFiles(beside, path) });
     }
-    if (tab.glance) items.push({ title: 'Keep this tab', run: () => { model.keep(tab.id); render(); } });
-    if (model.canReopen) items.push({ title: 'Reopen the closed tab', chord: handle.keymap().shown('tab.reopen'), run: () => row.reopen() });
+    const held = panes().panes.some((p) => p.path() === path) ? null : heldAt(path);
+    if (held) {
+      items.push(
+        { title: 'Save', group: 'change', run: () => void saveHeld(held) },
+        { title: 'Read changes', group: 'change', detail: 'the patch, beside', run: () => void openChangesPage(handle, held) },
+        { title: 'Discard changes', group: 'change', run: () => void discardAll(held) },
+      );
+    }
+    items.push({ title: 'Close', group: 'view', chord: handle.keymap().shown('tab.close'), run: () => row.close(tab.id) });
+    if (model.tabs.length > 1) items.push({ title: 'Close others', group: 'view', run: () => closeOthers(tab.id) });
+    if (model.rightOf(tab.id).length > 0) items.push({ title: 'Close to the right', group: 'view', run: () => closeRight(tab.id) });
+    if (model.canReopen) items.push({ title: 'Reopen the closed tab', group: 'view', chord: handle.keymap().shown('tab.reopen'), run: () => row.reopen() });
     return menuOf(nameOf(path), items, anchorBelow(at));
   }
 

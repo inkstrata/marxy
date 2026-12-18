@@ -133,6 +133,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     return menuOf('Rail', [
       {
         title: 'Arrange the rail…',
+        group: 'view',
         run: () => {
           if (extra?.id !== 'kits' || !host.drawerShown()) view.toggleExtra('kits', true);
         },

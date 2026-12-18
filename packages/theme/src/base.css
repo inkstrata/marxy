@@ -316,6 +316,20 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
   user-select: none;
   -webkit-user-select: none;
 }
+/* The head names what the menu acts on, in the faint chrome face; it is not a row. A second menu's head is its way back. */
+.marxy-verb-menu-head {
+  font-size: calc(var(--marxy-size-chrome) * 11 / 13);
+  line-height: calc(var(--marxy-size-chrome) * 16 / 13);
+  padding: calc(var(--marxy-size-chrome) * 3 / 13) calc(var(--marxy-size-chrome) * 10 / 13) calc(var(--marxy-size-chrome) * 4 / 13);
+  color: var(--marxy-color-text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.marxy-verb-menu-back { color: var(--marxy-color-text-secondary); cursor: default; }
+.marxy-verb-menu-back:hover { color: var(--marxy-color-text); }
+/* A rule between two groups of rows; no group is named. */
+.marxy-verb-menu-rule { height: 1px; margin-block: calc(var(--marxy-size-chrome) * 4 / 13); background: var(--marxy-color-rule); }
 .marxy-verb-menu-item { outline: none; }
 .marxy-verb-menu-item:focus { background: var(--marxy-color-selection); }
 .marxy-verb-menu-title { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1388,6 +1402,7 @@ a:focus .marxy-link-dest { display: inline; }
   .marxy-notice-dismiss, .marxy-notice-action { color: LinkText; }
   .marxy-verb-menu-item:focus { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .marxy-verb-menu-item:focus .marxy-verb-menu-key { color: HighlightText; }
+  .marxy-verb-menu-rule { background: CanvasText; }
   .marxy-divider::before { background: CanvasText; animation: none !important; forced-color-adjust: none; }
   .marxy-divider:is(:hover, :active, :focus-visible)::before { background: Highlight; }
 }

@@ -1,8 +1,8 @@
-// The page's menu, as the right-click's owner (menu/context.ts) asks for it: the verbs of the page's selection. A right-click
-// inside the article selects what a click would (a link is selected, never followed), unless it lands inside the reader's
-// drag, which it keeps, and opens the menu at the pointer. From the keyboard it opens under the selection, wherever the
-// focus is short of a surface with a menu of its own. Enter with something selected is not here: it opens the same menu
-// with the verb bar's verbs, from the key dispatcher (bind.ts).
+// The page's menu, as the right-click's owner (menu/context.ts) asks for it: the verbs of the page's selection, then the
+// verb bar's, a link's own first on a link. A right-click inside the article selects what a click would (a link is
+// selected, never followed), unless it lands inside the reader's drag, which it keeps, and opens the menu at the pointer.
+// From the keyboard it opens under the selection, wherever the focus is short of a surface with a menu of its own. Enter
+// with something selected opens the same menu, from the key dispatcher (bind.ts).
 import type { AppHandle } from '../app-types.ts';
 import { commands, type AppContext } from '../commands/index.ts';
 import type { ContextMenu, MenuProvider } from '../menu/context.ts';
@@ -20,8 +20,9 @@ function rangeHasPoint(range: Range | undefined, x: number, y: number): boolean 
   return false;
 }
 
-function menuOf(ctx: AppContext, at: MenuAnchor): ContextMenu | null {
-  const rows = verbMenuRows(ctx, commands());
+/** The same menu Enter opens: the selection's verbs, then the verb bar's, each with its chord from the app's keymap. */
+function menuOf(handle: AppHandle, ctx: AppContext, at: MenuAnchor): ContextMenu | null {
+  const rows = verbMenuRows(ctx, commands(), true, handle.keymap());
   return rows.length === 0 ? null : { label: verbMenuLabel(ctx), rows, at, context: ctx, allActions: () => openPalette('>') };
 }
 
@@ -32,7 +33,7 @@ export function pageMenu(handle: AppHandle): MenuProvider {
       const ctx = buildAppContext(handle);
       if (ctx.selection.kind === 'none') return undefined;
       const anchor = menuAnchorFor(ctx);
-      return anchor ? menuOf(ctx, anchor) : undefined;
+      return anchor ? menuOf(handle, ctx, anchor) : undefined;
     }
     const runtime = handle.selection.runtime();
     if (!runtime) return undefined;
@@ -50,6 +51,6 @@ export function pageMenu(handle: AppHandle): MenuProvider {
       window.getSelection()?.removeAllRanges();
       void handle.selection.selectAt(target, { link: 'select' });
     }
-    return menuOf(buildAppContext(handle), point);
+    return menuOf(handle, buildAppContext(handle), point);
   };
 }

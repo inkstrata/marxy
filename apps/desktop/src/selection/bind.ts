@@ -154,8 +154,9 @@ export function menuAnchorFor(ctx: AppContext): MenuAnchor | null {
   return { x: Math.min(Math.max(rect.left, 0), vw), y: Math.min(Math.max(rect.bottom, top), vh), top };
 }
 
-function menuOptions(): { registered: ReturnType<typeof commands>; allActions: () => void } {
-  return { registered: commands(), allActions: () => openPalette('>') };
+function menuOptions(): { registered: ReturnType<typeof commands>; allActions: () => void; keymap?: ReturnType<AppHandle['keymap']> } {
+  const keymap = typeof keysFor?.keymap === 'function' ? keysFor.keymap() : undefined;
+  return { registered: commands(), allActions: () => openPalette('>'), ...(keymap ? { keymap } : {}) };
 }
 
 /**

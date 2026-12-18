@@ -15,14 +15,14 @@ export interface MenuAsk {
 
 /** What a surface opens: the rows of the verb menu and what they are for. */
 export interface ContextMenu {
-  /** What the menu acts on, as a screen reader announces it ("Cell", "plan.md"). */
+  /** What the menu acts on: its head, and what a screen reader announces ("Cell", "plan.md"). */
   readonly label: string;
   readonly rows: readonly VerbMenuRow[];
   /** Where it opens; by default at the pointer, or under what has the focus. */
   readonly at?: MenuAnchor;
   /** The context a row's command runs with; by default the app's, as it is when the menu opens. */
   readonly context?: AppContext;
-  /** What the "All actions…" row (a row with no command and no `run`) opens. */
+  /** What the "All actions…" row (a row with no command and no `run`) opens: the Line. Without it, that row lists only the rows that wait. */
   readonly allActions?: () => void;
 }
 
@@ -78,7 +78,7 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
   function open(menu: ContextMenu, at: MenuAnchor): boolean {
     return openVerbMenu(menu.at ?? at, menu.context ?? deps.context(), {
       registered: [],
-      allActions: menu.allActions ?? (() => {}),
+      ...(menu.allActions ? { allActions: menu.allActions } : {}),
       rows: menu.rows,
       label: menu.label,
     });
