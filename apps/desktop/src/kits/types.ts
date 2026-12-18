@@ -5,6 +5,7 @@ import type { ProposalId } from '@marxy/theme';
 import type { RailIconName } from '../frame/icons.ts';
 import type { BranchModule } from '../left/host-branch.ts';
 import type { PanelDef } from '../left/types.ts';
+import type { SidePanelDef } from './context-side.ts';
 
 export interface KitDef {
   readonly id: string;
@@ -41,6 +42,12 @@ export interface KitDef {
   readonly fieldFirst?: boolean;
   /** A panel in the drawer. */
   readonly panel?: () => Promise<{ readonly default: PanelDef<any> }>;
+  /**
+   * A panel in the Side, read the first time it is shown: drawn in the Side's column in front of a document beside, which
+   * comes back when the panel leaves (`kit.side.show`, kits/context-side.ts). For a kit that is a tool opened to work and
+   * closed after, never a standing panel.
+   */
+  readonly side?: () => Promise<{ readonly default: SidePanelDef }>;
   /** A branch drawn whole in the drawer. */
   readonly branch?: () => Promise<BranchModule>;
   /** A page of its own it opens, named as Kits names it ("the comparison page"). */
