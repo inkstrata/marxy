@@ -1,0 +1,673 @@
+Skip to content
+
+Tauri
+
+GuidesReferencesBlogReleases
+
+SearchCtrlK
+Cancel
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+Menu
+
+Guides
+
+References
+
+Blog
+
+Quick Start
+
+What is Tauri?
+
+Prerequisites
+
+Create a Project
+
+Project Structure
+
+Frontend Configuration
+
+Overview
+
+Leptos
+
+Next.js
+
+Nuxt
+
+Qwik
+
+SvelteKit
+
+Trunk
+
+Vite
+
+Upgrade & Migrate
+
+Overview
+
+Upgrade from Tauri 1.0
+
+Upgrade from Tauri 2.0 Beta
+
+Core Concepts
+
+Overview
+
+Tauri Architecture
+
+Process Model
+
+App Size
+
+Inter-Process Communication
+
+Overview
+
+Brownfield Pattern
+
+Isolation Pattern
+
+Security
+
+Overview
+
+Permissions
+
+Command Scopes
+
+Capabilities
+
+Asset protocol scope
+
+Content Security Policy (CSP)
+
+HTTP Headers
+
+Tauri Ecosystem Security
+
+Application Lifecycle Threats
+
+Future Work
+
+Runtime Authority
+
+Develop
+
+Overview
+
+Configuration Files
+
+Calling Rust from the Frontend
+
+Calling the Frontend from Rust
+
+Embedding Additional Files
+
+Embedding External Binaries
+
+State Management
+
+Updating Dependencies
+
+App Icons
+
+Debug
+
+Overview
+
+CrabNebula DevToolsNew
+
+Linux Graphics Issues
+
+Debug in Neovim
+
+Debug in JetBrains IDEs
+
+Debug in VS Code
+
+Plugins
+
+Overview
+
+Mobile Plugin Development
+
+Tests
+
+Overview
+
+Mock Tauri APIs
+
+WebDriver
+
+Overview
+
+Manual setup
+
+Continuous Integration
+
+Example
+
+Selenium
+
+WebdriverIO
+
+Distribute
+
+Overview
+
+App Store
+
+AppImage
+
+AUR
+
+CrabNebula Cloud
+
+Debian
+
+DMG
+
+Flathub
+
+Google Play
+
+macOS Application Bundle
+
+Microsoft Store
+
+RPM
+
+Snapcraft
+
+Windows Installer
+
+Sign
+
+macOS
+
+Windows
+
+Linux
+
+iOS
+
+Android
+
+Pipelines
+
+CrabNebula Cloud
+
+GitHub
+
+Learn
+
+Overview
+
+Node.js as a sidecar
+
+Splashscreen
+
+System Tray
+
+Window Customization
+
+Multi-Window on Mobile
+
+File Associations on Mobile
+
+Security
+
+Using Plugin Permissions
+
+Capabilities for Different Windows and Platforms
+
+Writing Plugin Permissions
+
+Window Menu
+
+Plugins
+
+Overview
+
+Autostart
+
+Barcode Scanner
+
+Biometric
+
+Command Line Interface (CLI)
+
+Clipboard
+
+Deep Linking
+
+Dialog
+
+File System
+
+Geolocation
+
+Global Shortcut
+
+Haptics
+
+HTTP Client
+
+Localhost
+
+Logging
+
+NFC
+
+Notifications
+
+Opener
+
+OS Information
+
+Persisted Scope
+
+Positioner
+
+Process
+
+Shell
+
+Single Instance
+
+SQL
+
+Store
+
+Stronghold
+
+Updater
+
+Upload
+
+Websocket
+
+Window State
+
+About
+
+About Tauri
+
+The Tauri Book
+
+Tauri Governance
+
+Tauri Philosophy
+
+Trademark Guidelines
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+Features & Recipes
+
+Tauri comes with extensibility in mind. On this page you’ll find:
+
+Official Features: Built-in Tauri features and functionality
+
+Community Resources: More plugins and recipes built by the Tauri community. You can also contribute your own on Awesome Tauri
+
+Support Table: A compatibility table showing which platforms are supported by each official plugin
+
+Use the search and filter functionality to find features or community resources:
+
+clear
+
+Platform filter (official features)AllWindowsLinuxmacOSiOSAndroid
+
+Official Features
+Section titled “Official Features”
+
+Autostart
+Automatically launch your app at system startup.
+
+Barcode Scanner
+Allows your mobile application to use the camera to scan QR codes, EAN-13 and other types of barcodes.
+
+Biometric
+Prompt the user for biometric authentication on Android and iOS.
+
+Clipboard
+Read and write to the system clipboard.
+
+Command Line Interface (CLI)
+Parse arguments from the command line interface.
+
+Deep Linking
+Set your Tauri application as the default handler for an URL.
+
+Dialog
+Native system dialogs for opening and saving files along with message dialogs.
+
+File System
+Access the file system.
+
+Geolocation
+Get and track the device's current position, including information about altitude, heading, and speed (if available).
+
+Global Shortcut
+Register global shortcuts.
+
+Haptics
+Haptic feedback and vibrations on Android and iOS
+
+HTTP Client
+Access the HTTP client written in Rust.
+
+Localhost
+Use a localhost server in production apps.
+
+Logging
+Configurable logging.
+
+NFC
+Read and write NFC tags on Android and iOS.
+
+Notifications
+Send native notifications to the user.
+
+Opener
+Open files and URLs in external applications.
+
+OS Information
+Read information about the operating system.
+
+Persisted Scope
+Persist runtime scope changes on the filesystem.
+
+Positioner
+Move windows to common locations.
+
+Process
+Access the current process.
+
+Shell
+Access the system shell to spawn child processes.
+
+Single Instance
+Ensure that a single instance of your Tauri app is running at a time.
+
+SQL
+Tauri Plugin providing an interface for the frontend to communicate with SQL databases through sqlx.
+
+Store
+Persistent key value storage.
+
+Stronghold
+Encrypted, secure database.
+
+Updater
+In-app updates for Tauri applications.
+
+Upload
+File uploads through HTTP.
+
+Websocket
+Open a WebSocket connection using a Rust client in JavaScript.
+
+Window State
+Persist window sizes and positions.
+
+Community Plugins
+Section titled “Community Plugins”
+
+connectrpc-tauriConnect RPC transport over the IPC, supporting unary, server streaming, client streaming and bidi methods without an HTTP server.
+
+sentry-tauriCapture JavaScript errors, Rust panics and native crash minidumps to Sentry.
+
+tauri-awesome-rpcCustom invoke system that leverages WebSocket.
+
+tauri-nspanelConvert a window to panel.
+
+tauri-nspopover-pluginNative NSPopover view for use in the status bar in macOS.
+
+tauri-plugin-android-battery-optimizationCheck and request battery optimization exemptions on Android.
+
+tauri-plugin-android-fsAccess the file system on Android.
+
+tauri-plugin-aptabasePrivacy-first and minimalist analytics for desktop and mobile apps.
+
+tauri-plugin-authAuth plugin for iOS that uses ASWebAuthenticationSession for authentication, which allows keychain access.
+
+tauri-plugin-blecCross platform Bluetooth Low Energy client based on btleplug.
+
+tauri-plugin-cacheAdvanced disk caching solution with memory layer, TTL management, compression support, and cross-platform compatibility for desktop and mobile.
+
+tauri-plugin-clipboardClipboard plugin for reading/writing clipboard text/image/html/rtf/files, and monitoring clipboard update.
+
+tauri-plugin-context-menuNative context menu.
+
+tauri-plugin-desktop-underlayAttach a window to desktop, below icons and above wallpaper.
+
+tauri-plugin-device-infoAccess comprehensive device information including battery, network, storage, display, and system details across desktop and mobile.
+
+tauri-plugin-dragoutNative macOS drag-out (file promise) support.
+
+tauri-plugin-drpcDiscord RPC support.
+
+tauri-plugin-esc-posESC/POS receipt printer support over USB and TCP.
+
+tauri-plugin-fs-proExtended with additional methods for files and directories.
+
+tauri-plugin-graphqlType-safe IPC for Tauri using GraphQL.
+
+tauri-plugin-iapPlugin that enables full In-App Purchases flow for Android, macOS, iOS and Windows.
+
+tauri-plugin-iapIn-app-purchase plugin for iOS that allows fetching, purchasing, and restoring of products.
+
+tauri-plugin-in-app-reviewIn-app app rating prompts using native platform APIs.
+
+tauri-plugin-ios-photosiOS Photos album and asset management via native APIs.
+
+tauri-plugin-jsGive your app Electron-like JS backends with type-safe RPC powered by kkrpc. Supports Bun, Node.js, and Deno.
+
+tauri-plugin-keep-screen-onDisable screen timeout on Android and iOS.
+
+tauri-plugin-libsqllibsql/Turso database support with encryption, embedded replicas, and Drizzle ORM integration.
+
+tauri-plugin-macos-permissionsSupport for checking and requesting macOS system permissions.
+
+tauri-plugin-mobile-sharetargetHandle mobile Share Intents with a FIFO queue
+
+tauri-plugin-mqttMQTT client support.
+
+tauri-plugin-networkTools for reading network information and scanning network.
+
+tauri-plugin-nosleepBlock the power save functionality in the OS.
+
+tauri-plugin-otaOTA plugin for applications that just want to continuously deliever new JavaScript code based on a manfiest.
+
+tauri-plugin-piniaPersistent Pinia stores for Vue.
+
+tauri-plugin-prevent-defaultDisable default browser shortcuts.
+
+tauri-plugin-pythonUse python in your backend.
+
+tauri-plugin-screenshotsGet screenshots of windows and monitors.
+
+tauri-plugin-serialportCross-compatible serialport communication tool.
+
+tauri-plugin-serialpluginCross-compatible serialport communication tool.
+
+tauri-plugin-sharesheetShare content to other apps via the Android Sharesheet or iOS Share Pane.
+
+tauri-plugin-sveltePersistent Svelte stores.
+
+tauri-plugin-system-infoDetailed system information.
+
+tauri-plugin-tcpTCP socket support.
+
+tauri-plugin-thermal-printerAdd support to handle thermal printers.
+
+tauri-plugin-tracingStructured logging with the tracing crate, featuring JS-to-Rust log bridging, file rotation, and flamegraph profiling.
+
+tauri-plugin-udpUDP socket support.
+
+tauri-plugin-velesdbNative vector database plugin. 70µs semantic search, ≥95% recall, hybrid BM25+vector, offline-first, full ecosystem integrations and more.
+
+tauri-plugin-viewView and share files on mobile.
+
+tauri-plugin-widgetsCross-platform home-screen widgets with WidgetKit, AppWidgetManager, Adaptive Cards, and desktop webviews.
+
+tauri-remote-uiMake you web app bundle available as web page for test and development.
+
+taurpcTypesafe IPC wrapper for Tauri commands and events.
+
+Community Integrations
+Section titled “Community Integrations”
+
+AstrodonMake Tauri desktop apps with Deno.
+
+axios-tauri-adapteraxios adapter for the @tauri-apps/api/http module.
+
+axios-tauri-api-adapterMakes it easy to use Axios in Tauri, axios adapter for the @tauri-apps/api/http module.
+
+Deno in TauriRun JS/TS code with Deno Core Engine, in Tauri apps.
+
+faynosync-update-serverSelf-hosted Dynamic Update Server with statistics, supporting Tauri and other platforms. Flexible features for seamless app updates and insights.
+
+kkrpcSeamless RPC communication between a Tauri app and node/deno/bun processes.
+
+ngx-tauriSmall lib to wrap around functions from tauri modules, to integrate easier with Angular.
+
+svelte-tauri-filedropFile drop handling component for Svelte.
+
+Tauri SpectaCompletely typesafe Tauri commands.
+
+tauri-htmx-extensionExtention for using htmx with Tauri apis.
+
+tauri-macos-menubar-app-example
+
+tauri-macos-spotlight-example
+
+tauri-mcp-serverMCP server and plugin for rapid development and debugging.
+
+tauri-update-cloudflareOne-click deploy a Tauri Update Server to Cloudflare.
+
+tauri-update-serverAutomatically interface the Tauri updater with git repository releases.
+
+vite-plugin-tauriIntegrate Tauri in a Vite project to build cross-platform apps.
+
+Support Table
+Section titled “Support Table”
+
+Hover “*” to see notes. For more details, visit the plugin page
+
+Plugin Rust Version android ios linux macos windows
+
+autostart 1.94
+
+barcode-scanner 1.94
+
+biometric 1.94
+
+cli 1.94
+
+clipboard-manager 1.94
+
+*
+
+*
+
+deep-link 1.94
+
+*
+
+*
+
+*
+
+dialog 1.94
+
+*
+
+*
+
+fs 1.94
+
+*
+
+*
+
+*
+
+*
+
+*
+
+geolocation 1.94
+
+global-shortcut 1.94
+
+haptics 1.94
+
+http 1.94
+
+localhost 1.94
+
+log 1.94
+
+nfc 1.94
+
+notification 1.94
+
+*
+
+opener 1.94
+
+*
+
+*
+
+os 1.94
+
+persisted-scope 1.94
+
+positioner 1.94
+
+process 1.94
+
+shell 1.94
+
+*
+
+*
+
+single-instance 1.94
+
+sql 1.94
+
+store 1.94
+
+stronghold 1.94
+
+updater 1.94
+
+upload 1.94
+
+websocket 1.94
+
+window-state 1.94
+
+system-tray 1.94
+
+window-customization 1.94
+
+Edit page
+Last updated: Nov 5, 2026
+
+PreviousWindow Menu NextAutostart
+
+Support on Open CollectiveSponsor on GitHub
+
+© 2026 Tauri Contributors. CC-BY / MIT

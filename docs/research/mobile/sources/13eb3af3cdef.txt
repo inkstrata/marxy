@@ -1,0 +1,84 @@
+<!--
+{
+  "availability" : [
+    "iOS: 2.0.0 -",
+    "iPadOS: 2.0.0 -",
+    "macCatalyst: 13.0.0 -",
+    "macOS: 10.0.0 -",
+    "tvOS: 9.0.0 -",
+    "visionOS: 1.0.0 -",
+    "watchOS: 2.0.0 -"
+  ],
+  "documentType" : "symbol",
+  "framework" : "Foundation",
+  "identifier" : "/documentation/Foundation/NSFileCoordinator/WritingOptions",
+  "metadataVersion" : "0.1.0",
+  "role" : "Structure",
+  "symbol" : {
+    "kind" : "Structure",
+    "modules" : [
+      "Foundation"
+    ],
+    "preciseIdentifier" : "c:@E@NSFileCoordinatorWritingOptions"
+  },
+  "title" : "NSFileCoordinator.WritingOptions"
+}
+-->
+
+# NSFileCoordinator.WritingOptions
+
+Options to use when changing the contents or attributes of a file or directory.
+
+```
+struct WritingOptions
+```
+
+## Overview
+
+You must specify only one constant at a time for a given write operation.
+
+## Topics
+
+### Constants
+
+[`static var forDeleting: NSFileCoordinator.WritingOptions`](/documentation/Foundation/NSFileCoordinator/WritingOptions/forDeleting)
+
+[`static var forMoving: NSFileCoordinator.WritingOptions`](/documentation/Foundation/NSFileCoordinator/WritingOptions/forMoving)
+
+[`static var forMerging: NSFileCoordinator.WritingOptions`](/documentation/Foundation/NSFileCoordinator/WritingOptions/forMerging)
+
+[`static var forReplacing: NSFileCoordinator.WritingOptions`](/documentation/Foundation/NSFileCoordinator/WritingOptions/forReplacing)
+
+[`static var contentIndependentMetadataOnly: NSFileCoordinator.WritingOptions`](/documentation/Foundation/NSFileCoordinator/WritingOptions/contentIndependentMetadataOnly)
+
+Select this option when writing to change the file’s metadata only and not its contents.
+
+### Initializers
+
+[`init(rawValue: UInt)`](/documentation/Foundation/NSFileCoordinator/WritingOptions/init(rawValue:))
+
+Instantiates a writing option using an unsigned integer.
+
+## Relationships
+
+### Conforms To
+
+[`BitwiseCopyable`](/documentation/Swift/BitwiseCopyable)
+
+[`SetAlgebra`](/documentation/Swift/SetAlgebra)
+
+[`Equatable`](/documentation/Swift/Equatable)
+
+[`ExpressibleByArrayLiteral`](/documentation/Swift/ExpressibleByArrayLiteral)
+
+[`SendableMetatype`](/documentation/Swift/SendableMetatype)
+
+[`Sendable`](/documentation/Swift/Sendable)
+
+[`RawRepresentable`](/documentation/Swift/RawRepresentable)
+
+[`OptionSet`](/documentation/Swift/OptionSet)
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

@@ -1,0 +1,85 @@
+{
+ "chapter": "01-tauri-mobile.md",
+ "pass": 2,
+ "stamped": "2026-12-18",
+ "findings": {
+  "TAU-01": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "5fe7836a57b0"
+  },
+  "TAU-02": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "9b941d6487c0"
+  },
+  "TAU-03": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "9888c98b2478"
+  },
+  "TAU-04": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "d472e3bb6ea4"
+  },
+  "TAU-05": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "fe9434174d97"
+  },
+  "TAU-06": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "634c820f285e"
+  },
+  "TAU-07": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "9e8267e0af2f"
+  },
+  "TAU-08": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "9dc34a4a166c"
+  },
+  "TAU-09": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "46fa24426e1f"
+  },
+  "TAU-10": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "3c44ca9c60f7"
+  },
+  "TAU-11": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "3dad873c09ca"
+  },
+  "TAU-12": {
+   "tags": [
+    "absence"
+   ],
+   "hash": "200c82352aa5"
+  },
+  "TAU-13": {
+   "tags": [
+    "likely"
+   ],
+   "hash": "04815352b25e"
+  }
+ }
+}

@@ -1,0 +1,1815 @@
+Skip to main content
+
+Essentials
+
+Build AI experiences
+
+Build AI-powered Android apps with Gemini APIs and more.
+
+Get started
+
+Get started
+
+Create your first app. Use Compose for UI and adaptive app development to support multiple device form factors.
+
+Hello, world!
+
+Adaptive apps
+
+Compose for UI
+
+AI-powered IDE
+
+Monetization with Play ↗️
+
+Developer Verification
+
+Registered App Stores
+
+Optimize by form factor
+
+Build apps that optimize the user experience on phones, tablets, foldables, cars, XR, and more.
+
+Phones, tablets, foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Build by category
+
+Learn to build for your use case by following Google's prescriptive and opinionated guidance.
+
+Games
+
+Camera & media
+
+Social & messaging
+
+Health & fitness
+
+Productivity
+
+Enterprise apps
+
+Get the latest
+
+Stay in touch with the latest releases throughout the year, join our preview programs, and give us your feedback.
+
+Latest updates
+
+Experimental updates
+
+Android Studio preview
+
+Jetpack & Compose libraries
+
+Wear OS releases
+
+Privacy Sandbox ↗️
+
+Design & Plan
+
+Excellent Experiences
+
+Build the best experiences for your best users.
+
+Learn more
+
+UI Design
+
+Design a beautiful user interface using Android best practices.
+
+Design for Android
+
+Mobile
+
+Desktop experiences
+
+XR Headsets & XR Glasses
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architecture
+
+Design robust, testable, and maintainable app logic and services.
+
+Introduction
+
+Libraries
+
+Navigation
+
+Modularization
+
+Testing
+
+Kotlin Multiplatform
+
+Quality
+
+Plan for app quality and align with Play store guidelines.
+
+Overview
+
+Core value
+
+User experience
+
+Accessibility
+
+Technical quality
+
+Excellent Experiences
+
+Security
+
+Safeguard users against threats and ensure a secure Android experience.
+
+Overview
+
+Privacy
+
+Permissions
+
+Identity
+
+Fraud prevention
+
+Develop
+
+Build more with agents in Android
+
+Turn prompts into real Android experiences using your favorite agents.
+
+Learn more
+
+Get Android CLI
+
+Core areas
+
+Get the samples and docs for the features you need.
+
+Samples
+
+Multidevice support
+
+User interfaces
+
+Background work
+
+Data and files
+
+Connectivity
+
+All core areas ⤵️
+
+Tools and workflow
+
+Use the IDE to write and build your app, or create your own pipeline.
+
+Write and debug code
+
+Build projects
+
+Test your app
+
+Performance
+
+Command-line tools
+
+Gradle plugin API
+
+Android Bench
+
+Build with agents
+
+Device tech
+
+Write code for form factors. Connect devices and share data.
+
+Phones, tablets, foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+All devices ⤵️
+
+Libraries
+
+Browse API reference documentation with all the details.
+
+Android platform
+
+Jetpack libraries
+
+Compose libraries
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+Google Play
+
+Play Console
+
+Publish your app or game and grow your business on Google Play.
+
+Learn more ↗️
+
+Go to Play Console
+
+Fundamentals
+
+Learn how to engage users, monitize, and secure your app.
+
+Play Monetization
+
+Play Integrity
+
+Android vitals
+
+Play Policies
+
+Play Programs ↗️
+
+Games Dev Center
+
+Develop and deliver games. Get tools, downloads, and samples.
+
+Overview
+
+Play Asset Delivery
+
+Play Games Services
+
+Play Games on PC
+
+Level Up guidelines
+
+All Play guides ⤵️
+
+Libraries
+
+Browse API reference documentation with all the details.
+
+Play Feature Delivery
+
+Play In-app Updates
+
+Play In-app Reviews
+
+Play Install Referrer
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+All Play libraries ⤵️
+
+Tools & resources
+
+Tools for publishing, promoting, and managing your app.
+
+Android App Bundles
+
+Brand & marketing
+
+Play Console APIs ↗️
+
+Blog
+
+the Android Developer's Blog
+
+Read the latest
+
+Explore the authors →
+
+Explore categories
+
+Product News
+
+Stay in the loop with the latest updates, feature releases, and behind-the-scenes looks at how we’re evolving.
+
+Community
+
+Discover stories from our users, spotlight features, and the collaborative projects that bring us all together.
+
+How-tos
+
+From quick tips to deep-dive tutorials, these step-by-step guides are designed to help you work smarter and faster.
+
+Case Studies
+
+Real-world results from real-world users. Explore how different teams use our tools to achieve their goals.
+
+Events & Programs
+
+Get the details on upcoming webinars, workshops, meetups, and special initiatives designed to help you grow.
+
+Documentation
+
+Access detailed manuals, API references, and technical specifications to help you build and integrate with confidence.
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Android Studio
+
+Sign in
+
+Develop
+
+Core areas
+
+UI
+
+Views
+
+Essentials
+
+More
+
+Design & Plan
+
+More
+
+Develop
+
+More
+
+Google Play
+
+More
+
+Blog
+
+More
+
+Android Studio
+
+Develop your app's layout
+
+About layouts
+
+Create responsive/adaptive design with views
+
+Canonical layouts
+
+Use window size classes
+
+Support multi-window mode
+
+Build a responsive UI with ConstraintLayout
+
+Build responsive navigation
+
+Create dynamic lists with RecyclerView
+
+Customize a dynamic list
+
+Create a card-based layout
+
+Create a two-pane layout
+
+Create a linear layout
+
+Fill a layout with data
+
+Create a relative layout
+
+Activity embedding
+
+Improve layout performance
+
+About layout performance
+
+Optimize layout hierarchies
+
+Reuse layouts with <include>
+
+Load views on demand
+
+Create custom view components
+
+About custom view components
+
+How Android draws views
+
+Create a custom view class
+
+Implement a custom drawing
+
+Make a custom view interactive
+
+Optimize a custom view
+
+Work with window insets and cutouts
+
+Lay out your app within windows insets
+
+Display content edge-to-edge
+
+Apply rounded corners
+
+Hide system bars for immersive mode
+
+Support display cutouts
+
+Control and animate the software keyboard
+
+Add web-based content to your app
+
+Using web content in your app
+
+Embed web content into your app
+
+In-app browsing using embedded web
+
+Develop web apps in WebView
+
+Implement WebView with Jetpack Webkit
+
+Overview of Android Custom Tabs
+
+Overview of Trusted Web Activities
+
+Guide for Trusted Web Activities
+
+Optimize WebView performance and memory
+
+Optimize WebView startup
+
+Manage WebView objects
+
+Manage WebView memory
+
+Load local content
+
+Darken web content
+
+Support different screens in web apps
+
+Understand window insets
+
+Manage WebView state
+
+Access native APIs with JSBridge
+
+Speculative loading in WebView
+
+Enhanced page navigation
+
+Debug web apps
+
+Overview
+
+Access a local development server
+
+Debug using JavaScript console logs
+
+Debug using Chrome DevTools
+
+Debug using WebView DevTools app
+
+Trace WebView performance
+
+Handle WebView termination
+
+Implement best practices
+
+User privacy in WebView crash reporting
+
+Beta program
+
+Executing JavaScript and WebAssembly
+
+Add PDF support to your app
+
+Overview
+
+Implement a PDF viewer
+
+Apply themes
+
+About themes
+
+Use the device colors (Dynamic Color)
+
+Select colors with the palette library
+
+Use Material Design as a guideline
+
+Implement dark theme
+
+Create shadows and clip views
+
+Add components
+
+Add core components
+
+Floating action buttons (FABs)
+
+Buttons
+
+Check boxes
+
+Radio buttons
+
+Toggle buttons
+
+Pickers
+
+Tooltips
+
+Dialogs
+
+Menus
+
+Add the app bar component
+
+About app bars
+
+Set up the app bar
+
+Add and handle actions
+
+Add an up action
+
+Use action views and action providers
+
+Add the settings component
+
+About settings
+
+Organize your settings
+
+Customize your settings
+
+Use saved values
+
+Create a hierarchy in code
+
+Handle other device sizes
+
+Implement preference best practices
+
+Integrate the Android search component
+
+Search options
+
+Create a search UI
+
+Add search results from recent queries
+
+Add custom search results
+
+Provide a search configuration
+
+Use AppSearch
+
+Add search functionality
+
+About search functionality
+
+Set up the search UI
+
+Storing and searching for data
+
+Remain backward compatible with Search
+
+Work with text and emoji
+
+Autosize text views
+
+Download fonts on the fly
+
+Add a font as an XML resource
+
+Add emoji support
+
+Add support for modern emoji
+
+Use the Emoji Picker
+
+Magnify text
+
+Use spans to style text
+
+Display graphics and videos
+
+Static images
+
+About static images
+
+Vector images
+
+Bitmaps
+
+Reduce image sizes
+
+Fix custom-drawing issues
+
+Add media playback controls
+
+Use picture-in-picture (PiP)
+
+Work with advanced images and graphics
+
+Draw with AGSL shaders
+
+About AGSL shaders
+
+About AGSL versus GLSL
+
+Use AGSL in your app
+
+AGSL quick reference
+
+Use OpenGL ES for graphics
+
+Display graphics with Open GL ES
+
+Learn how to use Open GL ES with graphics
+
+About Open GL
+
+Build an Open GL ES environment
+
+Define shapes
+
+Draw shapes
+
+Apply projection and camera views
+
+Add motion
+
+Respond to touch events
+
+Create APKs for different GL textures
+
+Use WebGPU for graphics
+
+About WebGPU
+
+Getting started
+
+Renderscript
+
+About Renderscript
+
+Advanced RenderScript
+
+Migrate from RenderScript
+
+Overview
+
+Migrate scripts to OpenGL ES 3.1
+
+Migrate scripts to Vulkan
+
+Runtime API reference
+
+About Runtime API
+
+Numerical types
+
+Object types
+
+Conversion functions
+
+Mathematical constants and functions
+
+Vector math functions
+
+Matrix functions
+
+Quaternion functions
+
+Atomic update functions
+
+Time functions and types
+
+Allocation data access functions
+
+Object characteristics functions
+
+Kernel invocation functions and types
+
+Input/output functions
+
+Debugging functions
+
+Graphics functions and types
+
+Index
+
+Work with animations and transitions
+
+In this guide
+
+About animations in Android
+
+About property animations
+
+Animate drawable graphics
+
+Animate views
+
+Generate images between keyframes in an animation
+
+Show or hide a view
+
+Move a view using animation
+
+Move a view using fling animation
+
+Enlarge a view using zoom animation
+
+Animate movement using spring physics
+
+Auto-animate layout updates
+
+Animate layout changes using a transition
+
+Create a custom transition animation
+
+Start an activity using an animation
+
+MotionLayout
+
+Manage motion and widget animation
+
+Add a carousel
+
+MotionLayout examples
+
+Slide between fragments
+
+Use ViewPager2 to slide between fragments
+
+Use ViewPager to slide between fragments
+
+Migrate from ViewPager to ViewPager2
+
+Optimize frame rate with adaptive refresh rate
+
+Use additional animation resources
+
+Add support for touch and input
+
+In this guide
+
+About input events
+
+Use touch gestures
+
+About gestures
+
+Detect common gestures
+
+Track touch and pointer movements
+
+Handle scroll gestures
+
+Add support for navigation gestures
+
+Detect multi-touch gestures
+
+Add support for drag and scale
+
+Manage touch events in a ViewGroup
+
+Add support for swipe-to-refresh
+
+About swipe-to-refresh
+
+Add swipe-to-refresh to your app
+
+Respond to a refresh request
+
+Handle keyboard input
+
+About keyboards
+
+Specify the input method type
+
+Handle input method visibility
+
+Support keyboard navigation
+
+Handle keyboard actions
+
+Handle stylus input
+
+About stylus
+
+Stylus input in text fields
+
+Custom text editors
+
+Advanced stylus features
+
+Note-taking apps
+
+Ink API
+
+About the Ink API
+
+Add dependencies
+
+Pick your module
+
+Define your brushes
+
+Draw a stroke
+
+Create interactive tools with the Geometry APIs
+
+Manage state and storage
+
+Choose your epsilon and coordinate system
+
+Use copy and paste across apps
+
+Enable drag and drop
+
+Overview
+
+Key Concepts
+
+DropHelper for simplified drag and drop
+
+Implement drag and drop with views
+
+Drag and drop in multi-window mode
+
+Accept rich content from any source
+
+Implement tactile feedback (haptics)
+
+About haptics
+
+Haptic design principles
+
+Add haptic feedback to events
+
+Analyze vibration waveforms
+
+Create custom haptic effects
+
+Add multisensory feedback
+
+Haptics API reference
+
+Android Haptic File Format
+
+Work with input method editors (IMEs)
+
+Create an input method
+
+Add image keyboard support
+
+Implement a spelling checker
+
+Provide input compatibility on large screens
+
+Add notifications to your app
+
+About notifications
+
+Create a notification
+
+Time-sensitive notifications
+
+Metric style notifications
+
+Custom notifications
+
+Create a notification group
+
+Start an activity from a notification
+
+Add conversations
+
+About conversations
+
+Modify a badge
+
+Show pop-up messages
+
+About pop-ups
+
+Build and display a pop-up message
+
+Add an action to a message
+
+Customize app launch
+
+Add a splash screen
+
+Add a splash screen to a new app
+
+Migrate an existing splash screen to the new API
+
+Add app content to the home screen or launcher
+
+Create custom Quick Settings tiles
+
+Create app widgets
+
+About app widgets
+
+Create a basic widget
+
+Enhance your widget
+
+Create an advanced widget
+
+Add previews to your widget picker
+
+Use widget collections
+
+Size your widget
+
+Enable widget configuration
+
+Widget discoverability
+
+Build a widget host
+
+Integrate content with home channels ⍈
+
+Control external devices
+
+Create backward-compatible UIs
+
+About backward-compatible UIs
+
+Abstract newer APIs
+
+Proxy to newer APIs
+
+Create an implementation with older APIs
+
+Use the version-aware component
+
+Build AI experiences
+
+Get started
+
+Get started
+
+Hello, world!
+
+Adaptive apps
+
+Compose for UI
+
+AI-powered IDE
+
+Monetization with Play ↗️
+
+Developer Verification
+
+Registered App Stores
+
+Optimize by form factor
+
+Phones, tablets, foldables
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Build by category
+
+Games
+
+Camera & media
+
+Social & messaging
+
+Health & fitness
+
+Productivity
+
+Enterprise apps
+
+Get the latest
+
+Latest updates
+
+Experimental updates
+
+Android Studio preview
+
+Jetpack & Compose libraries
+
+Wear OS releases
+
+Privacy Sandbox ↗️
+
+Excellent Experiences
+
+Learn more
+
+UI Design
+
+Design for Android
+
+Mobile
+
+Desktop experiences
+
+XR Headsets & XR Glasses
+
+AI Glasses
+
+Widgets
+
+Wear OS
+
+Android TV
+
+Android for Cars
+
+Architecture
+
+Introduction
+
+Libraries
+
+Navigation
+
+Modularization
+
+Testing
+
+Kotlin Multiplatform
+
+Quality
+
+Overview
+
+Core value
+
+User experience
+
+Accessibility
+
+Technical quality
+
+Excellent Experiences
+
+Security
+
+Overview
+
+Privacy
+
+Permissions
+
+Identity
+
+Fraud prevention
+
+Build more with agents in Android
+
+Learn more
+
+Get Android CLI
+
+Core areas
+
+Samples
+
+Multidevice support
+
+User interfaces
+
+Background work
+
+Data and files
+
+Connectivity
+
+All core areas ⤵️
+
+Tools and workflow
+
+Write and debug code
+
+Build projects
+
+Test your app
+
+Performance
+
+Command-line tools
+
+Gradle plugin API
+
+Android Bench
+
+Build with agents
+
+Device tech
+
+Phones, tablets, foldables
+
+Googlebook
+
+ChromeOS
+
+Android for Cars
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+All devices ⤵️
+
+Libraries
+
+Android platform
+
+Jetpack libraries
+
+Compose libraries
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+Play Console
+
+Learn more ↗️
+
+Go to Play Console
+
+Fundamentals
+
+Play Monetization
+
+Play Integrity
+
+Android vitals
+
+Play Policies
+
+Play Programs ↗️
+
+Games Dev Center
+
+Overview
+
+Play Asset Delivery
+
+Play Games Services
+
+Play Games on PC
+
+Level Up guidelines
+
+All Play guides ⤵️
+
+Libraries
+
+Play Feature Delivery
+
+Play In-app Updates
+
+Play In-app Reviews
+
+Play Install Referrer
+
+Google Play services ↗️
+
+Google Play SDK index ↗️
+
+All Play libraries ⤵️
+
+Tools & resources
+
+Android App Bundles
+
+Brand & marketing
+
+Play Console APIs ↗️
+
+the Android Developer's Blog
+
+Read the latest
+
+Explore the authors →
+
+Explore categories
+
+Product News
+
+Community
+
+How-tos
+
+Case Studies
+
+Events & Programs
+
+Documentation
+
+Android Developers
+
+Develop
+
+Core areas
+
+UI
+
+Views
+
+Control and animate the software keyboard
+
+Stay organized with collections
+
+Save and categorize content based on your preferences.
+
+Try the Compose way
+
+Jetpack Compose is the recommended UI toolkit for Android. Learn how to work with the keyboard in Compose.
+
+Software keyboard in Compose &rarr;
+
+Using WindowInsetsCompat,
+your app can query and control the on-screen keyboard (also called the
+IME) similar to the
+way it interacts with the system bars. Your app can also use
+WindowInsetsAnimationCompat
+to create seamless transitions when the software keyboard is opened or closed.
+
+Figure 1. Two examples of the software keyboard
+open-closed transition.
+
+Prerequisites
+
+Before setting up control and animation for the software keyboard, configure
+your app to display edge-to-edge. This lets
+it handle system window insets such as the
+system bars and the on-screen keyboard.
+
+Default synchronized insets animation
+
+Note: No action is required for Jetpack Compose developers; Compose handles
+software keyboard animations and layout passes automatically.
+
+From API level 37.2 and higher, applications that use the default window layout
+adjustments (such as SOFT_INPUT_ADJUST_RESIZE or SOFT_INPUT_ADJUST_PAN when
+showing the IME using WindowInsetsController.show(WindowInsets.Type.ime()))
+without implementing a custom WindowInsetsAnimationCompat.Callback can benefit
+from system-level synchronized frame-by-frame animations. When enabled, this
+feature automatically applies the insets on every frame and triggers a layout
+pass, creating a smooth transition as the keyboard moves.
+
+To enable this behavior, add the following <property> tag to your activity or
+application in the AndroidManifest.xml file:
+
+<property
+android:name="android.window.PROPERTY_COMPAT_ALLOW_SYNCHRONIZED_INSETS_ANIMATION"
+android:value="true" />
+
+Note: If this feature causes layout issues or stutter (due to the increased
+frequency of relayouts on complex hierarchies), you can disable it by setting
+the property value to false.
+
+Perform insets animations off the main thread
+
+Note: No action is required for Jetpack Compose developers; Compose handles
+window insets and keyboard animations off the main thread automatically.
+
+By default, registering a
+WindowInsetsAnimationCompat.Callback enforces that the
+window inset animation runs on the app's main thread. This is necessary if your
+app is continuously updating and synchronizing its view layout
+during the animation (such as in the onProgress method). However, if your app
+only needs to listen to lifecycle transitions (such as when the IME starts or
+ends animating) and doesn't need to update views frame-by-frame, running on the
+main thread can cause unnecessary overhead and animation stutter—especially if
+the main thread is otherwise busy.
+
+From API level 37.2 and higher, you can use
+ViewTreeObserver.WindowInsetsAnimationListener
+to observe these transitions instead. Because this listener doesn't receive
+frame-by-frame progress updates (no onProgress callback), the system can run
+the inset animation on a dedicated animation thread rather than the main thread,
+resulting in a smoother transition.
+
+Kotlin
+
+val listener = object : ViewTreeObserver.WindowInsetsAnimationListener {
+override fun onPrepare(animation: WindowInsetsAnimation) {
+// Handle preparation before animation starts
+}
+
+override fun onEnd(animation: WindowInsetsAnimation) {
+// Clean up temporary changes
+}
+}
+
+// Add the listener
+view.viewTreeObserver.addWindowInsetsAnimationListener(listener)
+
+// Remove the listener when no longer needed
+view.viewTreeObserver.removeWindowInsetsAnimationListener(listener)
+
+Java
+
+ViewTreeObserver.WindowInsetsAnimationListener listener =
+new ViewTreeObserver.WindowInsetsAnimationListener() {
+@Override
+public void onPrepare(@NonNull WindowInsetsAnimation animation) {
+// Handle preparation before animation starts
+}
+
+@Override
+public void onEnd(@NonNull WindowInsetsAnimation animation) {
+// Clean up temporary changes
+}
+};
+
+// Add the listener
+view.getViewTreeObserver().addWindowInsetsAnimationListener(listener);
+
+// Remove the listener when no longer needed
+view.getViewTreeObserver().removeWindowInsetsAnimationListener(listener);
+
+Check keyboard software visibility
+
+Use WindowInsets to check the software
+keyboard visibility.
+
+Kotlin
+
+val insets = ViewCompat.getRootWindowInsets(view) ?: return
+val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+
+Java
+
+WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+boolean imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+int imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+
+Alternatively, you can use
+ViewCompat.setOnApplyWindowInsetsListener
+to observe changes to software keyboard visibility.
+
+Kotlin
+
+ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
+val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+val imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+insets
+}
+
+Java
+
+ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+boolean imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+int imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+return insets;
+});
+
+Note: To achieve the best backward compatibility with this AndroidX
+implementation, set android:windowSoftInputMode="adjustResize" to the activity
+in your AndroidManifest.xml file.
+
+Synchronize animation with the software keyboard
+
+A user tapping a text input field causes the keyboard to slide into place from
+the bottom of the screen, as shown in the following example:
+
+Figure 2. Synchronized keyboard animation.
+
+The example labeled "Unsynchronized" in figure 2 shows the default behavior
+in Android 10 (API level 29), in which the text field and content of the app
+snap into place instead of synchronizing with the keyboard's
+animation—behavior that can be visually jarring.
+
+In Android 11 (API level 30) and higher, you can use
+WindowInsetsAnimationCompat to synchronize the transition of the app with
+the keyboard sliding up and down from the bottom of the screen. This looks
+smoother, as shown in the example labeled "Synchronized" in figure 2.
+
+Note: Don't consume WindowInsets in setWindowInsetsApplyListener for any
+parent ViewGroup objects. Instead, let
+WindowInsetsAnimatorCompat handle them on Android 10 and lower.
+
+Configure
+WindowInsetsAnimationCompat.Callback
+with the view to be synchronized with the keyboard animation.
+
+Kotlin
+
+ViewCompat.setWindowInsetsAnimationCallback(
+view,
+object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+// Override methods.
+}
+)
+
+Java
+
+ViewCompat.setWindowInsetsAnimationCallback(
+view,
+new WindowInsetsAnimationCompat.Callback(
+WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_STOP
+) {
+// Override methods.
+});
+
+There are several methods to override in WindowInsetsAnimationCompat.Callback,
+namely
+onPrepare(),
+onStart(),
+onProgress(),
+and
+onEnd().
+Start with calling onPrepare() before any of the layout changes.
+
+onPrepare is called when an insets animation is starting and before the views
+are re-laid out due to an animation. You can use it to save the start state,
+which in this case is the bottom coordinate of the view.
+
+Figure 3. Using onPrepare() to
+record the start state.
+
+The following snippet shows a sample call to onPrepare:
+
+Kotlin
+
+var startBottom = 0f
+
+override fun onPrepare(
+animation: WindowInsetsAnimationCompat
+) {
+startBottom = view.bottom.toFloat()
+}
+
+Java
+
+float startBottom;
+
+@Override
+public void onPrepare(
+@NonNull WindowInsetsAnimationCompat animation
+) {
+startBottom = view.getBottom();
+}
+
+onStart is called when an insets animation starts. You can use it to set all
+the view properties to the end state of the layout changes. If you have an
+OnApplyWindowInsetsListener callback set to any of the views, it is already
+called at this point. This is a good time to save the end state of the view
+properties.
+
+Figure 4. Using onStart() to record
+the end state.
+
+The following snippet shows a sample call to onStart:
+
+Kotlin
+
+var endBottom = 0f
+
+override fun onStart(
+animation: WindowInsetsAnimationCompat,
+bounds: WindowInsetsAnimationCompat.BoundsCompat
+): WindowInsetsAnimationCompat.BoundsCompat {
+// Record the position of the view after the IME transition.
+endBottom = view.bottom.toFloat()
+
+return bounds
+}
+
+Java
+
+float endBottom;
+
+@NonNull
+@Override
+public WindowInsetsAnimationCompat.BoundsCompat onStart(
+@NonNull WindowInsetsAnimationCompat animation,
+@NonNull WindowInsetsAnimationCompat.BoundsCompat bounds
+) {
+endBottom = view.getBottom();
+return bounds;
+}
+
+onProgress is called when the insets change as part of running an animation,
+so you can override it and be notified on every frame during the keyboard
+animation. Update the view properties so that the view animates in
+synchronization with the keyboard.
+
+All the layout changes are complete at this point. For example, if you use
+View.translationY to shift the view, the value gradually decreases for every
+call of this method and eventually reaches 0 to the original layout position.
+
+Figure 5. Using onProgress() to
+synchronize the animations.
+
+The following snippet shows a sample call to onProgress:
+
+Kotlin
+
+override fun onProgress(
+insets: WindowInsetsCompat,
+runningAnimations: MutableList<WindowInsetsAnimationCompat>
+): WindowInsetsCompat {
+// Find an IME animation.
+val imeAnimation = runningAnimations.find {
+it.typeMask and WindowInsetsCompat.Type.ime() != 0
+} ?: return insets
+
+// Offset the view based on the interpolated fraction of the IME animation.
+view.translationY =
+(startBottom - endBottom) * (1 - imeAnimation.interpolatedFraction)
+
+return insets
+}
+
+Java
+
+@NonNull
+@Override
+public WindowInsetsCompat onProgress(
+@NonNull WindowInsetsCompat insets,
+@NonNull List<WindowInsetsAnimationCompat> runningAnimations
+) {
+// Find an IME animation.
+WindowInsetsAnimationCompat imeAnimation = null;
+for (WindowInsetsAnimationCompat animation : runningAnimations) {
+if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
+imeAnimation = animation;
+break;
+}
+}
+if (imeAnimation != null) {
+// Offset the view based on the interpolated fraction of the IME animation.
+view.setTranslationY((startBottom - endBottom)
+
+* (1 - imeAnimation.getInterpolatedFraction()));
+}
+return insets;
+}
+
+Optionally, you can override onEnd. This method is called after the animation
+is over. This is a good time to clean up any temporary changes.
+
+Additional resources
+
+WindowInsetsAnimation
+on GitHub.
+
+Content and code samples on this page are subject to the licenses described in the Content License. Java and OpenJDK are trademarks or registered trademarks of Oracle and/or its affiliates.
+
+Last updated 2026-12-16 UTC.
+
+X
+
+Follow @AndroidDev on X
+
+YouTube
+
+Check out Android Developers on YouTube
+
+LinkedIn
+
+Connect with the Android Developers community on LinkedIn
+
+More Android
+
+Android
+
+Android for Enterprise
+
+Security
+
+Source
+
+News
+
+Blog
+
+Podcasts
+
+Discover
+
+Gaming
+
+Machine Learning
+
+Health & Fitness
+
+Camera & Media
+
+Privacy
+
+5G
+
+Android Devices
+
+Large screens
+
+Wear OS
+
+ChromeOS devices
+
+Android for cars
+
+Android TV
+
+Releases
+
+Android 17
+
+Android 16
+
+Android 15
+
+Android 14
+
+Android 13
+
+Android 12
+
+Android 11
+
+Documentation and Downloads
+
+Android Studio guide
+
+Developers guides
+
+API reference
+
+Download Studio
+
+Android NDK
+
+Support
+
+Report platform bug
+
+Report documentation bug
+
+Google Play support
+
+Join research studies
+
+Android
+
+Chrome
+
+Firebase
+
+Google Cloud Platform
+
+All products
+
+Privacy
+
+License
+
+Brand guidelines
+
+Manage cookies
+
+Get news and tips by email
+
+Subscribe
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

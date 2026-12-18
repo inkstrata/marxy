@@ -1,0 +1,1208 @@
+Langsung ke konten utama
+
+Essentials
+
+Membangun pengalaman AI
+
+Membangun aplikasi Android yang didukung AI dengan Gemini API dan lainnya.
+
+Mulai
+
+Mulai
+
+Buat aplikasi pertama Anda. Gunakan Compose untuk UI dan pengembangan aplikasi adaptif guna mendukung beberapa faktor bentuk perangkat.
+
+Halo dunia!
+
+Aplikasi adaptif
+
+Compose untuk UI
+
+IDE berteknologi AI
+
+Monetisasi dengan Play ↗️
+
+Verifikasi Developer
+
+App Store Terdaftar
+
+Mengoptimalkan menurut faktor bentuk
+
+Buat aplikasi yang mengoptimalkan pengalaman pengguna di ponsel, tablet, perangkat foldable, mobil, XR, dan lainnya.
+
+Ponsel, tablet, perangkat foldable
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Membangun aplikasi menurut kategori
+
+Pelajari cara membangun aplikasi untuk kasus penggunaan Anda dengan mengikuti panduan tegas dan preskriptif dari Google.
+
+Game
+
+Kamera & media
+
+Media sosial & fitur pesan
+
+Kesehatan & kebugaran
+
+Produktivitas
+
+Aplikasi perusahaan
+
+Dapatkan info terbaru
+
+Terus dapatkan info terkait rilis terbaru sepanjang tahun, gabung dengan program pratinjau kami, dan beri kami masukan Anda.
+
+Update terbaru
+
+Update eksperimental
+
+Pratinjau Android Studio
+
+Library Jetpack & Compose
+
+Rilis Wear OS
+
+Privacy Sandbox ↗️
+
+Desain & Rencana
+
+Pengalaman yang Luar Biasa
+
+Bangun pengalaman terbaik untuk pengguna terbaik Anda.
+
+Pelajari lebih lanjut
+
+Desain UI
+
+Mendesain antarmuka pengguna yang menarik menggunakan praktik terbaik Android.
+
+Desain untuk Android
+
+Seluler
+
+Pengalaman desktop
+
+Headset XR & Kacamata XR
+
+Kacamata AI
+
+Widget
+
+Wear OS
+
+Android TV
+
+Android untuk Mobil
+
+Arsitektur
+
+Mendesain logika dan layanan aplikasi yang tangguh, mudah diuji, dan mudah dikelola.
+
+Pengantar
+
+Library
+
+Navigasi
+
+Modularisasi
+
+Pengujian
+
+Multiplatform Kotlin
+
+Kualitas
+
+Membuat rencana untuk menjaga kualitas aplikasi yang selaras dengan pedoman Play Store.
+
+Ringkasan
+
+Nilai inti
+
+Pengalaman pengguna
+
+Aksesibilitas
+
+Kualitas teknis
+
+Pengalaman yang Luar Biasa
+
+Keamanan
+
+Melindungi pengguna dari ancaman dan memastikan pengalaman Android yang aman.
+
+Ringkasan
+
+Privasi
+
+Izin
+
+Identitas
+
+Pencegahan penipuan
+
+Mengembangkan aplikasi
+
+Bangun aplikasi lebih banyak dengan agen di Android
+
+Kembangkan aplikasi Android cukup dengan memberikan perintah kepada agen AI favorit Anda.
+
+Pelajari lebih lanjut
+
+Dapatkan Android CLI
+
+Area inti
+
+Dapatkan contoh dan dokumen untuk fitur yang Anda perlukan.
+
+Contoh
+
+Dukungan multiperangkat
+
+Antarmuka pengguna
+
+Pekerjaan latar belakang
+
+Data dan file
+
+Konektivitas
+
+Semua area inti ⤵️
+
+Alat dan alur kerja
+
+Gunakan IDE untuk menulis dan membangun aplikasi, atau membuat pipeline Anda sendiri.
+
+Menulis dan men-debug kode
+
+Membuat project
+
+Menguji aplikasi
+
+Performa
+
+Alat command line
+
+API plugin Gradle
+
+Android Bench
+
+Bangun aplikasi dengan agen
+
+Teknologi perangkat
+
+Menulis kode untuk faktor bentuk. Menghubungkan perangkat dan membagikan data.
+
+Ponsel, tablet, perangkat foldable
+
+Googlebook
+
+ChromeOS
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+Semua perangkat ⤵️
+
+Library
+
+Jelajahi dokumentasi referensi API beserta semua detailnya.
+
+Platform Android
+
+Library Jetpack
+
+Library Compose
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Google Play
+
+Konsol Play
+
+Publikasikan aplikasi atau game Anda dan kembangkan bisnis Anda di Google Play.
+
+Pelajari lebih lanjut ↗️
+
+Buka Konsol Play
+
+Dasar-dasar
+
+Pelajari cara berinteraksi dengan pengguna, memonetisasi, dan mengamankan aplikasi Anda.
+
+Monetisasi Google Play
+
+Play Integrity
+
+Android vitals
+
+Kebijakan Play
+
+Program Google Play ↗️
+
+Pusat Developer Game
+
+Kembangkan dan kirimkan game. Dapatkan alat, hasil download, dan contoh.
+
+Ringkasan
+
+Play Asset Delivery
+
+Layanan Play Games
+
+Play Game di PC
+
+Panduan Level Up
+
+Semua panduan Google Play ⤵️
+
+Library
+
+Jelajahi dokumentasi referensi API beserta semua detailnya.
+
+Play Feature Delivery
+
+Update Dalam Aplikasi Google Play
+
+Ulasan Dalam Aplikasi Google Play
+
+Perujuk Instal Google Play
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Semua library Google Play ⤵️
+
+Fitur & resource
+
+Alat untuk memublikasikan, mempromosikan, dan mengelola aplikasi Anda.
+
+Android App Bundle
+
+Merek & pemasaran
+
+API Konsol Play ↗️
+
+Blog
+
+Blog Android Developers
+
+Baca info terbaru
+
+Jelajahi penulis →
+
+Jelajahi kategori
+
+Berita Produk
+
+Terus dapatkan info terbaru tentang update, rilis fitur, dan cuplikan di balik layar tentang perkembangan kami.
+
+Komunitas
+
+Temukan berbagai cerita dari pengguna kami, fitur sorotan, serta project kolaborasi yang menyatukan kita semua.
+
+Petunjuk
+
+Mulai dari tips singkat hingga tutorial dengan pembahasan mendalam, panduan langkah demi langkah ini dirancang untuk membantu Anda bekerja lebih cerdas dan lebih cepat.
+
+Studi Kasus
+
+Hasil nyata dari para pengguna langsung. Jelajahi bagaimana berbagai tim menggunakan alat kami untuk mencapai tujuan mereka.
+
+Acara & Program
+
+Dapatkan detail tentang webinar, workshop, pertemuan, dan inisiatif khusus mendatang yang dirancang untuk membantu Anda berkembang.
+
+Dokumentasi
+
+Akses panduan mendetail, referensi API, dan spesifikasi teknis untuk membantu Anda membangun dan melakukan integrasi dengan percaya diri.
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Android Studio
+
+Masuk
+
+Develop
+
+Core areas
+
+App data and files
+
+Essentials
+
+Lainnya
+
+Desain & Rencana
+
+Lainnya
+
+Mengembangkan aplikasi
+
+Lainnya
+
+Google Play
+
+Lainnya
+
+Blog
+
+Lainnya
+
+Android Studio
+
+Semua area inti ⍈
+
+File dan data aplikasi
+
+Tentang menyimpan file dan data aplikasi
+
+Menyimpan ke penyimpanan khusus aplikasi
+
+Menyimpan ke penyimpanan bersama
+
+Tentang penyimpanan bersama
+
+Media
+
+Dokumen dan file lainnya
+
+Set data
+
+Pemilih foto
+
+Tentang pemilih foto
+
+Mengintegrasikan pemilih foto standar
+
+Mengintegrasikan pemilih foto tersemat
+
+Memfilter dan membatasi media yang dapat dipilih
+
+Menyoroti album dan hasil penelusuran
+
+Menyesuaikan tampilan dan perilaku peluncuran
+
+Mengelola semua file di perangkat penyimpanan
+
+Simpan data kunci-nilai
+
+Simpan data di database lokal
+
+Tentang database lokal
+
+Tentukan data menggunakan entitas
+
+Akses data menggunakan DAO
+
+Hubungan
+
+Memilih hubungan antar-objek
+
+Hubungan one-to-one
+
+Hubungan one-to-many
+
+Hubungan many-to-many
+
+Hubungan bertingkat
+
+Menulis kueri DAO asinkron
+
+Buat tampilan ke dalam database
+
+Mengisi otomatis database
+
+Migrasi database Anda
+
+Menguji dan mendebug database
+
+Referensikan data kompleks
+
+Bermigrasi dari SQLite ke Room
+
+Bermigrasi dari Room 2.x ke Room 3.0
+
+Dokumentasi Room 2.x Lama
+
+Menyimpan data menggunakan SQLite
+
+Kasus penggunaan penyimpanan dan praktik terbaik
+
+Membagikan data sederhana ⍈
+
+Berbagi file
+
+Ringkasan
+
+Menyiapkan berbagi file
+
+Berbagi file
+
+Meminta file bersama
+
+Mengambil informasi file
+
+Mencetak file
+
+Tentang pencetakan
+
+Mencetak foto
+
+Mencetak dokumen HTML
+
+Mencetak dokumen khusus
+
+Penyedia materi
+
+Tentang penyedia konten
+
+Dasar-dasar penyedia materi
+
+Membuat penyedia materi
+
+Buka file menggunakan framework akses penyimpanan
+
+Membuat penyedia dokumen khusus
+
+Membuat penyedia media cloud
+
+Lokasi pemasangan aplikasi
+
+Membangun pengalaman AI
+
+Mulai
+
+Mulai
+
+Halo dunia!
+
+Aplikasi adaptif
+
+Compose untuk UI
+
+IDE berteknologi AI
+
+Monetisasi dengan Play ↗️
+
+Verifikasi Developer
+
+App Store Terdaftar
+
+Mengoptimalkan menurut faktor bentuk
+
+Ponsel, tablet, perangkat foldable
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Membangun aplikasi menurut kategori
+
+Game
+
+Kamera & media
+
+Media sosial & fitur pesan
+
+Kesehatan & kebugaran
+
+Produktivitas
+
+Aplikasi perusahaan
+
+Dapatkan info terbaru
+
+Update terbaru
+
+Update eksperimental
+
+Pratinjau Android Studio
+
+Library Jetpack & Compose
+
+Rilis Wear OS
+
+Privacy Sandbox ↗️
+
+Pengalaman yang Luar Biasa
+
+Pelajari lebih lanjut
+
+Desain UI
+
+Desain untuk Android
+
+Seluler
+
+Pengalaman desktop
+
+Headset XR & Kacamata XR
+
+Kacamata AI
+
+Widget
+
+Wear OS
+
+Android TV
+
+Android untuk Mobil
+
+Arsitektur
+
+Pengantar
+
+Library
+
+Navigasi
+
+Modularisasi
+
+Pengujian
+
+Multiplatform Kotlin
+
+Kualitas
+
+Ringkasan
+
+Nilai inti
+
+Pengalaman pengguna
+
+Aksesibilitas
+
+Kualitas teknis
+
+Pengalaman yang Luar Biasa
+
+Keamanan
+
+Ringkasan
+
+Privasi
+
+Izin
+
+Identitas
+
+Pencegahan penipuan
+
+Bangun aplikasi lebih banyak dengan agen di Android
+
+Pelajari lebih lanjut
+
+Dapatkan Android CLI
+
+Area inti
+
+Contoh
+
+Dukungan multiperangkat
+
+Antarmuka pengguna
+
+Pekerjaan latar belakang
+
+Data dan file
+
+Konektivitas
+
+Semua area inti ⤵️
+
+Alat dan alur kerja
+
+Menulis dan men-debug kode
+
+Membuat project
+
+Menguji aplikasi
+
+Performa
+
+Alat command line
+
+API plugin Gradle
+
+Android Bench
+
+Bangun aplikasi dengan agen
+
+Teknologi perangkat
+
+Ponsel, tablet, perangkat foldable
+
+Googlebook
+
+ChromeOS
+
+Android untuk Mobil
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+Better Together
+
+Semua perangkat ⤵️
+
+Library
+
+Platform Android
+
+Library Jetpack
+
+Library Compose
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Konsol Play
+
+Pelajari lebih lanjut ↗️
+
+Buka Konsol Play
+
+Dasar-dasar
+
+Monetisasi Google Play
+
+Play Integrity
+
+Android vitals
+
+Kebijakan Play
+
+Program Google Play ↗️
+
+Pusat Developer Game
+
+Ringkasan
+
+Play Asset Delivery
+
+Layanan Play Games
+
+Play Game di PC
+
+Panduan Level Up
+
+Semua panduan Google Play ⤵️
+
+Library
+
+Play Feature Delivery
+
+Update Dalam Aplikasi Google Play
+
+Ulasan Dalam Aplikasi Google Play
+
+Perujuk Instal Google Play
+
+Layanan Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Semua library Google Play ⤵️
+
+Fitur & resource
+
+Android App Bundle
+
+Merek & pemasaran
+
+API Konsol Play ↗️
+
+Blog Android Developers
+
+Baca info terbaru
+
+Jelajahi penulis →
+
+Jelajahi kategori
+
+Berita Produk
+
+Komunitas
+
+Petunjuk
+
+Studi Kasus
+
+Acara & Program
+
+Dokumentasi
+
+Google menggunakan teknologi AI untuk menerjemahkan konten ke dalam bahasa pilihan Anda. Terjemahan AI mungkin mengandung kesalahan.
+
+Android Developers
+
+Develop
+
+Core areas
+
+App data and files
+
+Ringkasan penyimpanan data dan file
+
+Tetap teratur dengan koleksi
+
+Simpan dan kategorikan konten berdasarkan preferensi Anda.
+
+Android menggunakan sistem file yang serupa dengan sistem file berbasis disk pada platform
+lain. Sistem ini menyediakan beberapa opsi bagi Anda untuk menyimpan data aplikasi:
+
+Penyimpanan khusus aplikasi: Menyimpan file yang hanya ditujukan untuk penggunaan aplikasi Anda,
+baik di direktori khusus dalam volume penyimpanan internal maupun direktori khusus
+lain dalam penyimpanan eksternal. Menggunakan direktori dalam
+penyimpanan internal untuk menyimpan informasi sensitif yang tidak boleh diakses aplikasi lain.
+
+Penyimpanan bersama: Menyimpan file yang ingin dibagikan aplikasi Anda dengan aplikasi
+lain, termasuk media, dokumen, dan file lainnya.
+
+Preferensi: Menyimpan data primitif pribadi dalam key-value pair.
+
+Database: Menyimpan data terstruktur dalam database pribadi menggunakan library persistensi
+Room.
+
+Karakteristik opsi ini dirangkum dalam tabel berikut:
+
+Jenis konten
+Metode akses
+Perlu izin
+Dapatkah aplikasi lain mengaksesnya?
+File dihapus saat aplikasi di-uninstal?
+
+File
+khusus aplikasi
+File hanya ditujukan untuk penggunaan aplikasi Anda
+Dari penyimpanan internal, getFilesDir() atau
+getCacheDir()
+
+Dari penyimpanan eksternal,
+getExternalFilesDir() atau
+getExternalCacheDir()
+Tidak pernah diperlukan untuk penyimpanan internal
+
+Tidak diperlukan untuk penyimpanan
+eksternal saat aplikasi Anda digunakan di perangkat yang menjalankan Android 4.4 (Level API 19)
+atau yang lebih tinggi
+Tidak
+Ya
+
+Media
+File media yang dapat dibagikan (gambar, file audio, video)
+MediaStore API
+READ_EXTERNAL_STORAGE saat mengakses file aplikasi lain di
+Android 11 (Level API 30) atau yang lebih tinggi
+
+READ_EXTERNAL_STORAGE atau WRITE_EXTERNAL_STORAGE
+saat mengakses aplikasi lain di Android 10 (Level API 29)
+
+Izin diperlukan untuk semua file di Android 9 (Level API 28) atau
+yang lebih rendah
+Ya, meskipun aplikasi lain memerlukan izin
+READ_EXTERNAL_STORAGE
+Tidak
+
+Dokumen dan
+file lainnya
+Jenis konten yang dapat dibagikan lainnya, termasuk file yang didownload
+Storage Access Framework
+Tidak ada
+Ya, melalui alat pilih file sistem
+Tidak
+
+Preferensi
+Aplikasi
+Key-value pair
+Library Preferensi
+Jetpack
+Tidak ada
+Tidak
+Ya
+
+Database Lokal
+Data relasional terstruktur di perangkat
+Library persistensi Room 1
+Tidak ada
+Tidak
+Ya
+
+Database yang dihosting di cloud
+Data yang disinkronkan di beberapa perangkat, kolaborasi real-time
+Cloud Firestore, Firebase SQL Connect
+INTERNET
+Hanya menggunakan backend cloud
+Cache SDK dihapus, tetapi data cloud tetap ada
+
+Penyimpanan objek yang dihosting di cloud
+Data tidak terstruktur (seperti media, file besar, atau cadangan)
+Cloud Storage for Firebase
+INTERNET
+Hanya menggunakan backend cloud
+Cache SDK dihapus, tetapi data cloud tetap ada
+
+1 Untuk menyinkronkan database Room lokal
+di seluruh perangkat, pasangkan Room dengan backend cloud atau pertimbangkan solusi sinkronisasi
+terkelola seperti Firebase.
+
+Solusi yang Anda pilih bergantung pada kebutuhan spesifik Anda:
+
+Berapa banyak ruang yang diperlukan data Anda?
+
+Penyimpanan internal memiliki ruang terbatas untuk data khusus aplikasi. Gunakan jenis penyimpanan
+lain jika Anda perlu menyimpan sejumlah besar data.
+
+Seberapa andal akses data yang diperlukan?
+
+Jika fungsionalitas dasar aplikasi Anda memerlukan data tertentu, seperti saat aplikasi
+dimulai, tempatkan data dalam direktori penyimpanan internal atau database.
+File khusus aplikasi yang disimpan dalam penyimpanan eksternal tidak selalu dapat diakses
+karena beberapa perangkat memungkinkan pengguna menghapus perangkat fisik yang sesuai dengan
+penyimpanan eksternal.
+
+Jenis data apa yang perlu Anda simpan?
+
+Jika Anda memiliki data yang hanya bermanfaat bagi aplikasi Anda, gunakan penyimpanan khusus
+aplikasi. Untuk konten media yang dapat dibagikan, gunakan penyimpanan bersama sehingga aplikasi lain dapat mengakses
+konten tersebut. Untuk data terstruktur, gunakan preferensi (untuk data
+nilai kunci) atau database (untuk data yang berisi lebih dari 2 kolom).
+
+Haruskah data bersifat pribadi untuk aplikasi Anda?
+
+Saat menyimpan data sensitif, yaitu data yang tidak boleh diakses dari aplikasi
+lain, gunakan penyimpanan internal, preferensi, atau database. Penyimpanan internal memiliki
+manfaat tambahan yaitu data disembunyikan dari pengguna.
+
+Kategori lokasi penyimpanan
+
+Android menyediakan dua jenis lokasi penyimpanan fisik: penyimpanan internal dan
+penyimpanan eksternal. Pada sebagian besar perangkat, penyimpanan internal lebih kecil daripada penyimpanan
+eksternal. Namun, penyimpanan internal selalu tersedia di semua perangkat, menjadikannya
+sebagai tempat yang lebih andal untuk menyimpan data yang menjadi tempat aplikasi Anda bergantung.
+
+Volume yang dapat dilepas, seperti kartu SD, muncul di sistem file sebagai bagian dari
+penyimpanan eksternal. Android mewakili perangkat ini menggunakan jalur, seperti
+/sdcard.
+
+Perhatian: Lokasi persis tempat file dapat disimpan dapat bervariasi di berbagai
+perangkat, jadi jangan gunakan jalur hardcode. Selain itu, untuk menghindari pengungkapan informasi yang tidak disengaja, jangan gunakan pola yang dapat diprediksi dalam nama file dengan cara yang dapat mengungkapkan jenis informasi yang ditemukan dalam file.
+
+Aplikasi itu sendiri disimpan dalam penyimpanan internal secara default. Namun, jika ukuran APK Anda
+sangat besar, Anda dapat menunjukkan preferensi dalam file
+manifes aplikasi untuk menginstal aplikasi di penyimpanan eksternal:
+
+<manifest ...
+android:installLocation="preferExternal">
+...
+</manifest>
+
+Izin dan akses ke penyimpanan eksternal
+
+Android menentukan izin terkait penyimpanan berikut:
+READ_EXTERNAL_STORAGE,
+WRITE_EXTERNAL_STORAGE,
+dan
+MANAGE_EXTERNAL_STORAGE.
+
+Pada versi Android sebelumnya, aplikasi perlu mendeklarasikan
+izin READ_EXTERNAL_STORAGE untuk mengakses file apa pun di luar direktori
+khusus aplikasi pada penyimpanan eksternal.
+Selain itu, aplikasi perlu mendeklarasikan izin WRITE_EXTERNAL_STORAGE untuk menulis ke
+file apa pun di luar direktori khusus aplikasi.
+
+Versi Android yang lebih baru lebih mengandalkan tujuan file daripada lokasinya
+untuk menentukan kemampuan aplikasi dalam mengakses dan menulis file tertentu. Secara
+khusus, jika aplikasi Anda menargetkan Android 11 (Level API 30) atau yang lebih tinggi,
+izin WRITE_EXTERNAL_STORAGE tidak akan berpengaruh pada akses
+aplikasi Anda ke penyimpanan. Model penyimpanan berbasis tujuan ini meningkatkan privasi pengguna
+karena aplikasi diberikan akses hanya ke area sistem file perangkat yang
+benar-benar digunakan.
+
+Android 11 memperkenalkan izin MANAGE_EXTERNAL_STORAGE, yang menyediakan
+akses tulis ke file di luar direktori khusus aplikasi dan MediaStore. Untuk
+mempelajari izin ini lebih lanjut, dan alasan sebagian besar aplikasi tidak perlu mendeklarasikannya untuk
+memenuhi kasus penggunaannya, lihat panduan cara mengelola semua
+file di perangkat penyimpanan.
+
+Penyimpanan terbatas
+
+Untuk memberi pengguna kontrol yang lebih besar atas file mereka dan untuk membatasi ketidakrapian file, aplikasi yang
+menargetkan Android 10 (Level API 29) dan yang lebih tinggi akan diberi akses terbatas ke penyimpanan
+eksternal, atau penyimpanan terbatas, secara default. Aplikasi semacam itu hanya memiliki akses
+ke direktori khusus aplikasi pada penyimpanan eksternal, serta jenis media
+tertentu yang telah dibuat oleh aplikasi.
+
+Catatan: Jika aplikasi Anda meminta izin terkait penyimpanan pada runtime,
+dialog yang ditampilkan kepada pengguna menunjukkan bahwa aplikasi Anda meminta akses luas ke
+penyimpanan eksternal, bahkan saat penyimpanan terbatas diaktifkan.
+
+Gunakan penyimpanan terbatas kecuali jika aplikasi memerlukan akses ke file yang disimpan di luar
+direktori khusus aplikasi dan di luar
+direktori yang dapat diakses MediaStore
+API. Jika Anda menyimpan file khusus aplikasi di penyimpanan eksternal, Anda dapat
+mempermudah penerapan penyimpanan terbatas dengan menempatkan file ini di
+direktori khusus aplikasi pada penyimpanan
+eksternal. Dengan demikian, aplikasi Anda
+mempertahankan akses ke file ini saat penyimpanan terbatas diaktifkan.
+
+Guna menyiapkan aplikasi Anda untuk penyimpanan terbatas, lihat panduan kasus penggunaan dan praktik
+penyimpanan. Jika aplikasi Anda memiliki kasus
+penggunaan lain yang tidak tercakup oleh penyimpanan terbatas, ajukan permintaan
+fitur. Anda dapat
+memilih untuk tidak menggunakan penyimpanan
+terbatas untuk sementara.
+
+Menampilkan file di perangkat
+
+Untuk melihat file yang disimpan di perangkat, gunakan Device File
+Explorer Android Studio.
+
+Referensi lainnya
+
+Untuk mengetahui informasi selengkapnya tentang penyimpanan data, lihat referensi berikut.
+
+Video
+
+Mempersiapkan Penyimpanan Terbatas (Android Dev Summit
+'19)
+
+Konten dan contoh kode di halaman ini tunduk kepada lisensi yang dijelaskan dalam Lisensi Konten. Java dan OpenJDK adalah merek dagang atau merek dagang terdaftar dari Oracle dan/atau afiliasinya.
+
+Terakhir diperbarui pada 2026-12-17 UTC.
+
+X
+
+Ikuti @AndroidDev tentang X
+
+YouTube
+
+Lihat Developer Android di YouTube
+
+LinkedIn
+
+Terhubung dengan komunitas Developer Android di LinkedIn
+
+Selengkapnya tentang Android
+
+Android
+
+Android untuk Perusahaan
+
+Keamanan
+
+Source
+
+Berita
+
+Blog
+
+Podcast
+
+Temukan
+
+Game
+
+Machine Learning
+
+Kesehatan & Kebugaran
+
+Kamera & Media
+
+Privasi
+
+5G
+
+Perangkat Android
+
+Layar besar
+
+Wear OS
+
+Perangkat ChromeOS
+
+Android untuk mobil
+
+Android TV
+
+Rilis
+
+Android 17
+
+Android 16
+
+Android 15
+
+Android 14
+
+Android 13
+
+Android 12
+
+Android 11
+
+Dokumentasi dan Hasil Download
+
+Panduan Android Studio
+
+Panduan developer
+
+Referensi API
+
+Download Studio
+
+Android NDK
+
+Dukungan
+
+Laporkan bug platform
+
+Laporkan bug dokumentasi
+
+Google Play support
+
+Bergabung dengan studi riset
+
+Android
+
+Chrome
+
+Firebase
+
+Google Cloud Platform
+
+Semua produk
+
+Privasi
+
+Lisensi
+
+Pedoman brand
+
+Manage cookies
+
+Dapatkan berita dan tips melalui email
+
+Berlangganan
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

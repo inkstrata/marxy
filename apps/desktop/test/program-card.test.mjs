@@ -49,7 +49,7 @@ test('a signed installer says what it claims and that its signature is present, 
     assert.match(r.signature, /^Signature present, not verified\n/);
     assert.equal(r.kind, 'a Windows program or library');
     // The button that would start it stays off; the card says the app never starts, loads or verifies it.
-    assert.equal(await page.isDisabled('.marxy-fcard-acts button:has-text("Open in default app")'), true);
+    assert.equal(await page.isDisabled('.marxy-fcard-acts button:text-is("Open")'), true);
     assert.match(await page.innerText('.marxy-fcard-note'), /never starts, loads or verifies it/);
     await showCardPanel(page, 'reading');
     assert.match(await cardText(page, 'reading'), /Shown as a Windows program · a file card and the bytes/);
@@ -68,7 +68,7 @@ test('an unsigned library says no signature; 32-bit, 64-bit and ARM64 each name 
     let r = await rows(page);
     assert.match(r.signature, /^No signature\n/);
     assert.equal(r.version, 'none: it carries no version resource');
-    assert.equal(await page.isDisabled('.marxy-fcard-acts button:has-text("Open in default app")'), true);
+    assert.equal(await page.isDisabled('.marxy-fcard-acts button:text-is("Open")'), true);
     await open(page, '/r/bin/tidemark64.exe');
     r = await rows(page);
     assert.match(r['built for'], /^x64, 64-bit · a console program\n/);
@@ -102,7 +102,7 @@ test('a renamed text file called .exe is no program, and bytes that are not one 
     const r = await rows(page);
     assert.equal(r.product, undefined);
     assert.equal(r.signature, undefined);
-    assert.equal(await page.isDisabled('.marxy-fcard-acts button:has-text("Open in default app")'), true);
+    assert.equal(await page.isDisabled('.marxy-fcard-acts button:text-is("Open")'), true);
   });
 });
 
@@ -120,8 +120,8 @@ test('a program with no extension is found by its MZ head and the open button st
     await open(page, '/r/bin/tidemark');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'A Windows program');
     assert.equal((await rows(page)).product, 'Tidemark\nthe file’s own claim');
-    assert.equal(await page.isDisabled('.marxy-fcard-acts button:has-text("Open in default app")'), true);
-    await page.click('.marxy-fcard-acts button:has-text("Open in default app")', { force: true });
+    assert.equal(await page.isDisabled('.marxy-fcard-acts button:text-is("Open")'), true);
+    await page.click('.marxy-fcard-acts button:text-is("Open")', { force: true });
     const calls = await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.args[0] === '/r/bin/tidemark').map((c) => c.method));
     assert.ok(!calls.some((m) => /open|exec|spawn|run/i.test(m)), calls.join());
   });

@@ -1,0 +1,185 @@
+Docs.rs
+
+tauri-plugin-android-fs-31.0.1
+
+Platform
+
+x86_64-unknown-linux-gnu
+
+Feature flags
+
+docs.rs
+
+About docs.rs
+
+Badges
+
+Builds
+
+Metadata
+
+Shorthand URLs
+
+Download
+
+Rustdoc JSON
+
+Build queue
+
+Privacy policy
+
+Rust
+
+Rust website
+
+The Book
+
+Standard Library API Reference
+
+Rust by Example
+
+The Cargo Guide
+
+Clippy Documentation
+
+tauri-plugin-android-fs 31.0.1
+
+Android file system API for Tauri.
+
+Crate
+
+Source
+
+Builds
+
+Feature flags
+
+Documentation
+
+Hide files
+
+android
+
+api
+
+permissions
+
+src
+
+.cargo_vcs_info.json
+
+.gitignore
+
+build.rs
+
+Cargo.lock
+
+Cargo.toml
+
+Cargo.toml.orig
+
+LICENSE-APACHE.txt
+
+LICENSE-MIT.txt
+
+README.md
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+
+Note: **I’m using a translation tool, so some expressions may be awkward or inaccurate.**
+
+# Overview
+This plugin provides a unified file system API across all Android versions supported by Tauri.
+
+By default (with default features enabled), this plugin does not add permissions to the application or enable any options that require additional review by Google Play.
+
+**NOTE**: This page explains how to use this plugin in the Rust backend. For JavaScript bindings in the frontend, see [tauri-plugin-android-fs-api on npm](https://www.npmjs.com/package/tauri-plugin-android-fs-api?activeTab=readme).
+
+# Setup
+Register this plugin in your Tauri project:
+
+`src-tauri/src/lib.rs`
+
+```rust
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+tauri::Builder::default()
+.plugin(tauri_plugin_android_fs::builder().build()) // This
+.run(tauri::generate_context!())
+.expect("error while running tauri application");
+}
+```
+
+# Usage
+In many cases, this plugin operates on files and directories using URIs instead of file paths. These URIs are represented as [tauri_plugin_android_fs::FsUri](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/struct.FsUri.html).
+
+The plugin provides the following APIs:
+
+| API | Description |
+| --- | --- |
+| [AndroidFs](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/api/api_async/struct.AndroidFs.html) | Provides core file and directory operations, such as metadata retrieval and reading and writing files. |
+| [Picker](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/api/api_async/struct.Picker.html) | Provides file selection, directory selection, save dialogs, and permission management for selected entries. |
+| [Opener](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/api/api_async/struct.Opener.html) | Provides opening files and directories in other applications. |
+| [PublicStorage](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/api/api_async/struct.PublicStorage.html) | Provides access to public directories accessible to other applications and users. |
+| [MediaStore](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/api/api_async/struct.MediaStore.html) | Provides access to Android MediaStore that managing and searching media files stored on the device. |
+| [PrivateStorage](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/api/api_async/struct.PrivateStorage.html) | Provides access to app-specific private directories. |
+| [AppStorage](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/api/api_async/struct.AppStorage.html) | Provides access to directories used by the app. Compared with `PrivateStorage`, it provides additional functionality, but the directories may be more easily accessible to other applications. |
+| [⁠CustomFileProvider](https://docs.rs/tauri-plugin-android-fs/latest/tauri_plugin_android_fs/struct.Builder.html#method.register_custom_file_provider) | Defines files backed by sources such as network shares, cloud storage, or other non-filesystem sources. |
+
+For documentation and examples, see the API links above.
+
+# License
+This project is licensed under either of
+
+* MIT license
+* Apache License (Version 2.0)
+
+at your option.
