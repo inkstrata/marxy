@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Dec 18, 00:30 PT. Week of 2026-12-11.
+Updated Dec 18, 00:50 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
+- night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
 - day: day-20261215-0849: queue 13 unstarted (2 started, 1 skipped), ready rows 6, hunt yield none (not run), stopped: pieces done, light-only (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-day.md))
 - now: now-20261217-1620: queue 8 listed unstarted but none buildable, ready rows not built, hunt yield 0, stopped: queue stale (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-now.md))
 - friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
@@ -45,7 +45,7 @@ none
 - 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): merged #1013
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): merged #1049
-- 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
+- 34 Getting there: This computer at the head of Places, an editable path,... (M): PR #1052 open (no approval of the current head; ci has not passed)
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): not started
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
 - 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
@@ -172,13 +172,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: in_progress, 21m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: inconclusive (slept), 8h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 4h ago
+- last usage reading: 20m ago
 - automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
