@@ -84,9 +84,10 @@ BRW.
 ## Result
 
 58 findings over three rounds and twelve axes; 58 verdicts: 51 confirmed, 5 plausible, 1 duplicate (BAK-02 of
-XPL-03), 1 by design (UNO-02). 21 tracker rows, B174 to B194 (`triage.md` has every finding's outcome):
+XPL-03), 1 by design (UNO-02). 22 tracker rows, B174 to B195 (`triage.md` has every finding's outcome):
 
-- **S1, top of Next:** B174, a held key repeats an action that should run once; a held `d` on the Tray removes piece
+- **S1, top of Next:** B195, after "Open without saving" the text typed during the new file's read is lost (UNO-02, by
+  design until the owner ruled it wrong). B174, a held key repeats an action that should run once; a held `d` on the Tray removes piece
   after piece. A cause row over seven findings in six handlers that each read `e.key` without the keymap's repeat rule.
 - **S2 in Next:** B177 (whole-document readers of unfolded Source), B179 (the column page keeps its place only in the
   page), B180 (hidden names and the cursor), B178 (chords shown that are not the chords that work), B181 (a log with
@@ -96,10 +97,10 @@ XPL-03), 1 by design (UNO-02). 21 tracker rows, B174 to B194 (`triage.md` has ev
 - **To try in a real window:** B184 (Control+letter on a Mac runs the bare page key).
 - **S3 in Later:** B185 to B194.
 
-**For the owner.** UNO-02 is dropped as by design but loses text: after "Open without saving", what the reader types
+**The owner's ruling (18 Dec).** UNO-02 was verified as by design but loses text: after "Open without saving", what the reader types
 while the new file is still being read is gone with no question, which `docs/architecture.md:254` says is meant
-("Typing after the reader's answer, during the reopening's own read, is not asked about again"). If that rule is
-wrong, it is an S1 data-loss row.
+("Typing after the reader's answer, during the reopening's own read, is not asked about again"). The owner
+ruled the rule wrong, so it is B195, S1, and the fix rewrites that line of the doc.
 
 **Reported as structural.** Round 3 still found bugs, each by one axis alone, so by the skill this is a structural
 problem, not a fourth round. Three of this hunt's causes are one rule kept by a copy at every site instead of by
@@ -122,7 +123,7 @@ again, and only the case transforms guard links). Each cause row asks for a chec
 | NBE · the case beside each editing and place fix since hunt 09 | 3 | 3 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 100% | B182, B186, B193 |
 | XPL · the column page and its table against what the guide promises | 1 | 4 | 3 | 1 | 3 | 1 | 0 | 0 | 0 | 100% | B179, B180 |
 | STL · a row or target picked, acted on after its list was rebuilt | 3 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 100% | B180, B192 |
-| UNO · unsaved work is never left behind, through the one owner and the new surfaces | 1 | 3 | 2 | 0 | 2 | 0 | 0 | 0 | 1 | 67% | B177, B188 |
+| UNO · unsaved work is never left behind, through the one owner and the new surfaces | 1 | 3 | 2 | 0 | 2 | 0 | 0 | 0 | 1 | 67% | B177, B188, B195 |
 | LND · a landing started while the page mounts or sets ends where the newest asked | 3 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100% | B194 |
 
 | Round | Axes | Findings | Found by one axis alone (confirmed or plausible) |

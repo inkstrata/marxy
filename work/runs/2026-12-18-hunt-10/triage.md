@@ -1,7 +1,9 @@
 # Hunt 10: triage
 
-One row per finding, in id order. 21 rows, B174 to B194. One S1: B174, a held key that repeats an action meant to
-run once (a held `d` on the Tray removes piece after piece), a cause row over seven findings. Next held 41 rows
+One row per finding, in id order. 22 rows, B174 to B195. Two S1: B174, a held key that repeats an action meant to
+run once (a held `d` on the Tray removes piece after piece), a cause row over seven findings; and B195, typing during
+the reopening's read after "Open without saving" is lost (UNO-02: by design under `docs/architecture.md:254` until the
+owner ruled that rule wrong). Next held 41 rows
 before this hunt, so by the skill's rule the S2 rows that break no written promise went to Later: B175 (the
 transforms on markup; the guide promises only that code, maths and front matter are left alone) and B176 (Copy as on
 raw HTML). The S2 rows put in Next (B177 to B183) each break a promise in `docs/`. Cause rows: B174 (held keys), B175
@@ -62,7 +64,7 @@ names and the cursor), B183 (path spellings), B185 (layout chords), B186 (page p
 | STL-01 | Hiding hidden names with the cursor on a hidden folder leaves that folder's column open and the cursor on nothing | S3 | CONFIRMED | merged into B180 |
 | STL-02 | In Kits, "-" on a button whose rule sits above a switched-off kit does not take the rule away; it stacks a second one | S3 | CONFIRMED | B192 |
 | UNO-01 | Show in columns over typed Source, with the column tab in the other pane, loses the question and shows no columns | S3 | CONFIRMED | B188 |
-| UNO-02 | Text typed in Source while a slow file opens over it, after "Open without saving", is replaced with no question | S1 | BY-DESIGN | dropped: by design (`docs/architecture.md:254`); put to the owner as a question, since typed text is lost |
+| UNO-02 | Text typed in Source while a slow file opens over it, after "Open without saving", is replaced with no question | S1 | BY-DESIGN | B195 (S1): by design under `docs/architecture.md:254`; the owner ruled that rule wrong on 18 Dec, so it is a row and the doc changes with the fix |
 | UNO-03 | Comparing an earlier copy with the file, with Source typed and not folded, says "No difference" | S2 | CONFIRMED | merged into B177 |
 | XPL-01 | Show in columns on a hidden file (.env, .gitignore) lists its folder with the cursor on nothing | S2 | CONFIRMED | merged into B180 |
 | XPL-02 | Back to a table opens it with the cursor on nothing, not on the file just opened | S3 | CONFIRMED | merged into B179 |
