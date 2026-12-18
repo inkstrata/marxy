@@ -167,7 +167,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot | `left/frame.ts`, `kits/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot; a right-click arranges it in Kits | `left/frame.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
@@ -242,7 +242,24 @@ has no button and no Alt+N; its command stays in the Line, and a panel that kept
 Marxy (Mod+Shift+E, Mod+Shift+F, Mod+Alt+R, Mod+Alt+V) keeps it. Look and Settings are not named in `rail`
 and stay at the foot. An unknown name or a second mention is dropped with a warning; if no name is a panel, the whole setting is
 ignored with a warning (only `rail = []` empties the rail). Holding Alt and a number acts once, not on every key repeat. With no `rail`, the
-rail is the one above. Every panel has a head (name, subject, at most two buttons), a field, rows and
+rail is the one above.
+
+**Kits** arranges the rail in the drawer beside it: a right-click on the rail (*Arrange the rail…*) or
+"Kits: arrange the rail" in the Line opens it. It lists every kit in the rail's order under On the rail,
+then Not on the rail (on, with no button: its command and keys still work), Switched off (an optional kit
+whose proposal is off: no button, no command), At the foot (Look and Settings) and Without a button (Clip,
+Kits). A row shows the kit's glyph, name and line, the places it takes as five marks in a fixed order
+(R Rail, D Drawer, P a page of its own, S Side, F Foot), and its Alt+N. Alt+↑ and Alt+↓ (or a drag) move
+a row, and the rail's button moves with it at once; a row whose Alt+N changed shows the one it had, struck,
+for a moment. `-` puts a rule above a row or takes it away, Space takes a kit off the rail or puts it back
+at the end of the last group, `s` switches an optional kit, `0` (or *Marxy's order* in the foot) puts the
+table's own order back. Enter or `l` opens a row (what it is, where it sits, *Show it*); `h` or Esc folds
+it, and Esc again gives the keys back. A move is written to `rail` a quarter of a second after the last
+one, so a run of moves is one write, and the whole order is written, switched-off kits included, so one
+switched on later comes back where it was; `0` takes `rail` out. A switch is written to `proposals` as
+Settings writes it (`frame/branches/kits.ts`, `kits/arrange.ts`).
+
+Every panel has a head (name, subject, at most two buttons), a field, rows and
 a foot whose verbs are buttons that act on the row under the cursor (Enter opens them all as a menu).
 
 A rail icon held under the pointer for 400 ms, or reached from the keyboard, shows a tip: the panel's
