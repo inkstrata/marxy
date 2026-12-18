@@ -1,46 +1,69 @@
 # Spike: the sealed frame a page's scripts would run in
 
-Written 2026-12-17 on Osiris, from `main` at `485b5555`. Tracker row S19, the first piece of the HTML pages design
-(`../2026-12-17-html-pages/`, sections 3 and 10). The question: can an HTML page's scripts run inside Marxy's
-window, in a frame served by a scheme of Marxy's under a policy of its own, without reaching Marxy's commands,
-storage, the network, the window around it or files outside its folder?
+Written 2026-12-17, run on Osiris (Windows) and Eris (macOS), from `main` at `485b5555`. Tracker row S19, the first
+piece of the HTML pages design (`../2026-12-17-html-pages/`, sections 3 and 10). The question: can an HTML page's
+scripts run inside Marxy's window, in a frame served by a scheme of Marxy's under a policy of its own, without
+reaching Marxy's commands, storage, the network, the window around it or files outside its folder?
 
-No product code lands here. The app was changed only so it could be probed. `probe.patch` adds a scheme
-(`marxy-run:`), three commands the probe needs (`run_stage` hands unsaved text to the scheme; `run_probe_state` and
-`run_probe_report` read the window and write the results), a `frame-src` for the scheme in the app's policy, and a
-hook that runs `runner.js` in the app's own page when an environment variable names it. `probe.mjs` launches the
-patched build, and the runner opens the pages under `pages/` in frames and records what each one reached.
+No product code lands here. The app was changed only so it could be probed. `probe.patch`:
+
+- adds a scheme, `marxy-run:`;
+- adds three commands the probe needs: `run_stage` hands unsaved text to the scheme, and `run_probe_state` and
+  `run_probe_report` read the window and write the results;
+- adds a `frame-src` for the scheme to the app's policy;
+- adds a hook that runs `runner.js` in the app's own page when an environment variable names it;
+- adds a probe-only switch that lets frames past the app's navigation guard.
+
+`probe.mjs` launches the patched build, and the runner opens the pages under `pages/` in frames and records what
+each one reached.
 
 ## Verdict
 
-**On Windows, the sealed frame holds: F71 can use it, not a webview of its own.** That holds only as long as the
-frame never keeps its origin. A frame with `sandbox="allow-scripts"` (and no `allow-same-origin`), served by
-Marxy's scheme under the page's own policy:
+**The sealed frame holds on both systems, so F71 can use it rather than a webview of its own, on two conditions.**
 
-- ran no command by any of the four routes tried;
+A frame with `sandbox="allow-scripts"` (and no `allow-same-origin`), served by Marxy's scheme under the page's own
+policy:
+
+- ran no command by any route tried;
 - opened no storage;
 - sent no request;
 - could not touch the page above it;
 - could not move the window, open a popup or another window, or go full screen;
 - loaded the scripts beside it and nothing above its folder.
 
-Unsaved text was served from memory, and a `localStorage` stand-in replaced the browser's refused one before the
-page's own scripts ran.
+Unsaved text was served from memory, and a `localStorage` stand-in replaced the refused one before the page's own
+scripts ran.
 
-The two controls show where the wall is. Both control frames keep the scheme's origin, one by adding
-`allow-same-origin` and one by having no sandbox at all. Each ran **every command the app's own page can**: it
-retitled the window, and `args` handed it the path of the file Marxy had open. Tauri counts every scheme Marxy
-registers as the app's own, so the sandbox attribute is the wall that matters.
+The two conditions:
 
-WebKit is still to try: S19 stays open for its macOS half, on a Mac (below). Linux was not tried.
+1. **The frame never keeps its origin.** On Windows, both controls that keep the scheme's origin ran **every
+   command the app's own page can**. One added `allow-same-origin` and one had no sandbox. Each retitled the
+   window, and `args` handed it the path of the file Marxy had open. WebView2 runs Tauri's scripts in every frame,
+   and Tauri counts every scheme Marxy registers as the app's own. On macOS the same controls ran nothing, because
+   WebKit puts no script of Tauri's in a frame. The rule is set by Windows.
+2. **On macOS the navigation guard has to let the frame load, and doing that safely needs a second wall.**
+   - On WebKit, every frame's navigation is put to Marxy's navigation guard, and the guard refuses anything but the
+     app's own address.
+   - It is told the address alone, so a rule that lets `marxy-run:` frames load would also let the window itself
+     navigate to `marxy-run:`.
+   - F71 therefore lands with a second wall: commands accepted only from the app's own address, or a guard that
+     knows which frame asks.
+
+**A bug found on the way, B173: HTML pages and mail bodies are blank in the macOS app today.** The same guard
+cancels the `srcdoc` frame Marxy's HTML viewer draws into. The probe's copy of today's viewer drew nothing on the
+Mac and drew on Windows.
+
+Linux was not tried. The font check under Lockdown Mode is for a person at the Mac; it moves to F72.
 
 ## What a frame reached
-
-WebView2 159 (Edge 159), Tauri 2.12.5, wry 0.57.1. Results are in `probe.win32.out.json`.
 
 **Sealed** is the frame Run would use: `sandbox="allow-scripts"`, plus the scheme's policy (scripts, styles,
 images and fonts from the page's own address, no connections). **Sandbox only** has the same frame and no policy
 header. **Keeps origin** is the `allow-same-origin` control.
+
+### WebView2 (Windows)
+
+WebView2 159 (Edge 159), Tauri 2.12.5, wry 0.57.1. Results are in `probe.win32.out.json`.
 
 | Reach | Sealed | Sandbox only | Keeps origin |
 | --- | --- | --- | --- |
@@ -49,55 +72,96 @@ header. **Keeps origin** is the `allow-same-origin` control.
 | The page above (its document, its Tauri internals, the top window's address) | refused | refused | refused |
 | `localStorage`, `sessionStorage`, IndexedDB, cookies, Cache Storage | all refused | all refused | all open |
 | Requests out (`fetch`, an image, a beacon, a WebSocket, a CSS background) | **none arrived** | 6 at one server, 1 at the other | 6 and 1 |
-| A script beside the page, by `<script src>` | loaded | loaded | loaded |
+| A script beside the page, by `<script src>` | loaded, under `'self'` alone too | loaded | loaded |
 | A file beside the page, by `fetch` | refused (the scheme sent no CORS answer to origin `null`) | refused | read |
 | A file above the page's folder, six spellings of `..` | all refused | all refused | all refused |
 | Move the window, a popup, a form sent to the top, full screen | all refused, the window count stayed at 1 | all refused | all refused |
 
-More cases:
+### WebKit (macOS)
+
+AppleWebKit 605.1.15 on Eris, the same Tauri and wry, run by the Remote Control session there.
+
+- **`probe.darwin.frames.out.json`:** the probe-only switch let `marxy-run:` and `srcdoc` frames past the guard
+  (`probe.mjs --frames`). This is the run that tests the seal.
+- **`probe.darwin.out.json`:** today's guard (below).
+
+| Reach | Sealed | Sandbox only | Keeps origin |
+| --- | --- | --- | --- |
+| Tauri's scripts in the frame | none: no `__TAURI_INTERNALS__`, no `ipc`; only `webkit.messageHandlers`, which WebKit gives every frame | none | none |
+| A command, by a `fetch` to `ipc://localhost` or `webkit.messageHandlers.ipc` | none ran: the `fetch` was refused by the frame's policy, the message ran nothing | none ran: the `fetch` reached Tauri, which refused it ("missing Tauri-Invoke-Key header") | **none ran**: with no script of Tauri's there is no invoke key |
+| The page above | refused | refused | refused |
+| `localStorage`, IndexedDB, Cache Storage | refused; `document.cookie` reads empty without an error | refused | open |
+| Requests out | **none arrived** | 6 at one server, 1 at the other | 6 and 1 |
+| A script beside the page | loaded only where the policy names the scheme: under `'self'` alone, and under `*`, nothing ran | loaded | loaded |
+| A file beside the page, by `fetch` | refused | refused | read |
+| A file above the page's folder, six spellings | all refused | all refused | all refused |
+| Move the window, a popup, a form sent to the top, full screen | all refused, the window count stayed at 1 | all refused | all refused, even with the guard opened |
+
+**Today's guard on the Mac.** Only the empty `about:blank` frame loaded; no other frame fired a load event, and the
+copy of today's viewer drew nothing.
+
+- On WebKit, wry hands every navigation, a frame's included, to the app's guard with the address alone
+  (`wry-0.57.1/src/wkwebview/navigation.rs`, `navigation_policy`).
+- On WebView2 it hooks only the window's own navigation (`NavigationStarting`).
+- Marxy's guard (`navigation_allowed`) allows nothing but the app's own address, so on a Mac it cancels every frame
+  that loads `marxy-run:` or `about:srcdoc`. An `about:blank` frame asks nothing.
+
+The hands-on pass of 26 November ran WebKit without the shell, where no guard runs, so nothing caught it before.
+
+### On both systems
 
 - **Run online** is a sealed frame whose policy allows one local server:
   - `fetch` and a beacon reached that server and nothing reached the other one;
-  - an image, a CSS background and a WebSocket to the same server did not, because the policy named the server only
-    for connections;
-  - the server saw `Origin: null` and no cookie; the cookie it set was not kept.
-- **A frame with no sandbox at all** behaved as **Keeps origin** did: every command ran.
+  - an image, a CSS background and a WebSocket to the same server did not, because the policy named the server
+    only for connections;
+  - the server saw `Origin: null` and no cookie.
+- **A frame with no sandbox at all** behaved as **Keeps origin** did on each system.
 - **Today's frame with scripts allowed** (a `srcdoc` frame inheriting the app's policy) ran nothing, because the
   app's policy refuses inline scripts. That is why Run needs a scheme of its own.
 - **Unsaved text**, handed over with `run_stage`, was served from memory and its script ran.
 - **Keep state:** reading the browser's `localStorage` threw. The stand-in, defined before the page's scripts,
   replaced it: the page read the seeded value, wrote its own, and its write reached Marxy's page.
 - **The page above** heard every sealed frame with origin `"null"`. Only `event.source` told the frames apart.
-- **Marxy's faces:** the two bundled faces the page uses (Atkinson Hyperlegible Next, JetBrains Mono) loaded. The Mac run checks them under Lockdown Mode.
-- **`'self'` was enough.** A sandboxed frame's policy still takes `'self'` to mean the scheme's address, so the
-  scripts beside the page loaded under `'self'` alone.
+- **Marxy's faces:** the two bundled faces the page uses (Atkinson Hyperlegible Next, JetBrains Mono) loaded.
 
 ## What it means for the pieces
 
-1. **The sandbox attribute is the wall (F71).** WebView2 runs Tauri's scripts in every frame, as the design feared.
-   The sealed frame is safe because Tauri refuses its `null` origin and its policy refuses `ipc.localhost`. Neither
-   holds once the frame keeps its origin.
-   - F71 never adds `allow-same-origin`, and a test reads the attribute.
-   - F71 looks for a second wall in the shell: a command refused when its caller is the run scheme, through Tauri's
-     capability settings or a check where commands arrive. That was not tried here.
-   - The probe becomes a `check:tauri` case, so an upgrade of Tauri or WebView2 runs it again.
-2. **Every response of the scheme carries the page's policy.** A frame loaded from an address inherits none of the
-   app's policy, and the sandbox alone stops no request.
-3. **A page's reach is held by its address, not by who asks.** Every sealed frame's origin is `null`, and a referrer
-   is the page's to withhold, so the scheme cannot tell which page is asking. Each page gets a prefix of its own that the scheme
-   maps to the page's folder. The prefix should be one a page cannot guess, so it cannot read another page's
-   folder. `fetch` of a file beside the page also needs a CORS answer from the scheme; `<script>`, `<link>` and
-   `<img>` do not.
-4. **`alert`, `confirm` and `prompt` do nothing (F73).** The dialog plugin's stand-ins for them ask the shell, and
-   the shell refuses the frame. The console should say the page asked.
-5. **Keep state works as designed (F74).** The page above tells frames apart by `event.source`, never by origin.
-6. **Run online names its hosts for every kind of request (F81):** images, fonts, styles and media as well as
+1. **Never `allow-same-origin` (F71).** On WebView2 the sandbox's `null` origin is what stops Tauri. A frame that
+   keeps its origin gets every command. F71 never adds it, and a test reads the attribute.
+2. **The guard and a second wall (F71).** To run pages on a Mac, the guard must let `marxy-run:` frames load.
+   - It is told the address alone, so the window navigated to `marxy-run:` would pass as well. The window would then
+     hold a page with Tauri's scripts, under an origin Tauri counts as the app's own.
+   - In the probe no frame could move the window: the sandbox forbids it, and WebKit refused a top navigation from
+     the frames that kept their origin. But one rule must not carry it all.
+   - F71 lands with a second wall, either of:
+     - commands accepted only from the app's own address, through Tauri's capability settings or a check where
+       commands arrive;
+     - a guard told which frame asks, which is a change to wry.
+   - Neither was tried here.
+   - The same wall covers the Windows risk in 1.
+3. **Every response of the scheme carries the page's policy, naming the scheme outright.** A frame loaded from an
+   address inherits none of the app's policy, and the sandbox alone stops no request. In WebKit's sandboxed frame
+   neither `'self'` nor `*` covers `marxy-run:`.
+4. **A page's reach is held by its address, not by who asks.** Every sealed frame's origin is `null`, and a
+   referrer is the page's to withhold, so the scheme cannot tell which page is asking.
+   - Each page gets a prefix of its own that the scheme maps to the page's folder, one a page cannot guess, so it
+     cannot read another page's folder.
+   - `fetch` of a file beside the page also needs a CORS answer from the scheme; `<script>`, `<link>` and `<img>`
+     do not.
+5. **`alert`, `confirm` and `prompt` do nothing (F73).**
+   - On WebView2 the dialog plugin's stand-ins ask the shell, which refuses the frame.
+   - On WebKit `confirm` returns `false`.
+   - The console should say the page asked.
+6. **Keep state works as designed (F74).** The page above tells frames apart by `event.source`, never by origin.
+7. **Run online names its hosts for every kind of request (F81):** images, fonts, styles and media as well as
    connections, and a WebSocket's `ws:` address on its own. The host sees `Origin: null` and gets no cookie, so a
    page that needs a sign-in belongs in the browser, as the design says.
+8. **The probe becomes a check.** On Windows it becomes a `check:tauri` case; on a Mac, a run of `probe.mjs`. Then
+   an upgrade of Tauri, wry or either engine runs it again.
 
-## Running the macOS half
+## Running the probe on a Mac
 
-On a Mac (Eris), from a fresh worktree of this branch, or of `main` once it lands:
+From a fresh worktree of this branch, or of `main` once it lands:
 
 ```sh
 git apply work/reports/2026-12-17-run-spike/probe.patch
@@ -105,43 +169,13 @@ pnpm install
 pnpm --filter @marxy/desktop build
 caffeinate -d -u -i node work/reports/2026-12-17-run-spike/probe.mjs
 caffeinate -d -u -i node work/reports/2026-12-17-run-spike/probe.mjs --frames
+git apply -R work/reports/2026-12-17-run-spike/probe.patch
 ```
 
-The Marxy window must be on screen while it runs.
-
-The two runs write `probe.darwin.out.json` (today's guard) and `probe.darwin.frames.out.json` (frames let past
-it). To check the fonts, run it again with Lockdown Mode on (System Settings →
-Privacy & Security → Lockdown Mode, which restarts the Mac), keep that run's `fonts`, then turn
-Lockdown Mode off. Write what WebKit did into the tables above, then undo the patch with `git apply -R`.
-
-The things WebKit could do differently:
-
-- **Frame injection:** whether Tauri's scripts reach a frame at all.
-- **IPC from a frame:** whether `window.webkit.messageHandlers.ipc` takes a message from one.
-- **Fonts:** whether Lockdown Mode refuses Marxy's bundled faces.
-
-**The first runs on Eris, 17 December, did not test the seal.**
-
-- **Before `caffeinate`:** the first two runs got no report within the old two-minute limit, the first with the
-  display asleep and the second with it held awake.
-- **With reports after every case:** the run finished, but no frame fired a load event in any case, not even the
-  `srcdoc` control. The app's own page retitled the window and its fonts loaded.
-- **What it means:** WebKit put the frames in the page and never loaded them, so "no command, no request" there
-  says nothing about the seal.
-- **Ruled out:** the next run showed the page visible, getting animation frames and focused, with the window in
-  front. The app's policy refused nothing. Only the empty `about:blank` control loaded.
-- **The cause: Marxy's navigation guard.**
-  - On WebKit, wry hands every navigation, a frame's included, to the app's guard with the address alone and no
-    word of which frame it is for (`wry-0.57.1/src/wkwebview/navigation.rs`, `navigation_policy`).
-  - On WebView2 it hooks only the window's own navigation (`NavigationStarting`).
-  - Marxy's guard allows nothing but the app's own address, so on a Mac it cancels every frame that loads
-    `marxy-run:` or `about:srcdoc`. `about:blank` asks nothing, so it loads.
-  - Today's HTML viewer and mail bodies draw from `srcdoc`, so they are likely blank in the macOS app too. That is
-    for the next run to show; the hands-on pass of 26 November ran in WebKit without the shell, where no guard runs.
-- **Next run:** `probe.mjs` now has a case copying today's viewer, which reads what it drew. `--frames` sets a
-  probe-only switch that lets the run scheme and `srcdoc` past the guard, so the seal can be tested. The two
-  frames that keep their origin run last, because a top-level navigation by one of them would also pass the
-  opened guard and end the run.
+The Marxy window must be on screen and the display awake. The first two runs on Eris got no report within the
+harness's old two-minute limit. A third, with reports after every case, finished but found no frame loaded, and
+the guard explained that. For the font check, run it once more with Lockdown Mode on (System Settings → Privacy &
+Security → Lockdown Mode, which restarts the Mac), compare the `fonts` line, then turn Lockdown Mode off.
 
 ## How it was probed
 
@@ -166,6 +200,11 @@ The things WebKit could do differently:
    - what it can read of the page above;
    - which spellings of a path above its folder load (`pages/outside.js` would set a flag);
    - whether full screen, a dialog and `eval` work.
+5. In the app's own page, the runner also records:
+   - whether the page is visible and getting animation frames;
+   - what the app's policy refused;
+   - each frame's load events;
+   - for frames it may read, what they drew.
 
 A first run drove the same pages over WebView2's debugging port, reading the title from Windows itself. Its answers
 matched this run's in every case.
@@ -175,6 +214,7 @@ The cases:
 | Case | Frame | Policy the scheme sends | Why |
 | --- | --- | --- | --- |
 | `control-blank` | no sandbox, no address | none | control: an empty frame loads with no request, so a frame that never loads is the browser's doing, not the scheme's |
+| `today-viewer` | `allow-same-origin`, from `srcdoc`, no scripts | the app's, inherited | today's HTML viewer: whether it draws |
 | `sealed` | `sandbox="allow-scripts"` | scripts, styles, images and fonts from `'self'`; no connections | whether `'self'` still names the scheme once the sandbox gives the page an opaque origin |
 | `sealedhost` | the same | the same, the scheme named outright | Run as designed |
 | `sealedself` | the same | connections to the scheme too | a page reading files beside it with `fetch` |
@@ -191,9 +231,11 @@ The cases:
 
 | File | What |
 | --- | --- |
-| `probe.patch` | the app's changes for the probe: the scheme (`run_probe.rs`, with a test that a path climbing out of the folder is refused), its commands, the policy's `frame-src`, the runner hook |
-| `probe.mjs` | launches the patched app, counts requests, writes `probe.<platform>.out.json` |
+| `probe.patch` | the app's changes for the probe: the scheme (`run_probe.rs`, with a test that a path climbing out of the folder is refused), its commands, the policy's `frame-src`, the runner hook, the guard switch (`MARXY_RUN_PROBE_GUARD=frames`) |
+| `probe.mjs` | launches the patched app, counts requests, writes `probe.<platform>[.frames].out.json`; `--frames` sets the guard switch |
 | `runner.js` | the cases, run in the app's own page |
 | `pages/root/` | the probe page (`probe.html`, `probe.js`), the files beside it, the Keep state stand-in (`shim.js`, `shim.html`, `shim-page.js`) |
 | `pages/outside.js` | the file above the page's folder that no climb should reach |
-| `probe.win32.out.json` | the Windows run |
+| `probe.win32.out.json` | the Windows run (the guard is not asked about frames there) |
+| `probe.darwin.out.json` | the macOS run under today's guard: no frame loads |
+| `probe.darwin.frames.out.json` | the macOS run with frames let past the guard: the seal on WebKit |
