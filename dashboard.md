@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 20:00 PT. Week of 2026-12-11.
+Updated Dec 17, 20:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -20,7 +20,7 @@ none
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
-- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (ci has not passed; failed checks: macos, windows, linux, ci)
+- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (ci has not passed; merge state is UNKNOWN, not CLEAN)
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
@@ -54,6 +54,9 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1038 feat(viewers): the file card's actions at its top, and bytes by choice named for what they are
+- #1040 docs(research): Marxy on iOS and Android
+- #1037 feat(kits): Kits arranges the rail, in the drawer beside it
 - #1026 feat(render): the article takes the direction of its first strong block
 - #1024 refactor(tests): one Chromium launcher for the browser tests
 - #1030 docs(work): triage the owner's reports of 17 December
@@ -156,9 +159,6 @@ none
 - #939 test(scale): make the transform and list-parse growth checks robust on a loaded runner
 - #940 perf(buffer): block Source text and edit fold read only the block
 - #936 feat(frame): the spine places its marks from the page's geometry table
-- #932 refactor(kinds): split the table lens into modules
-- #933 refactor(archive): split the archive viewer into modules
-- #931 feat(view): the holds keep the place the geometry table last saw; a link followed during an open wins
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 4m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 3h ago, inconclusive: slept
+- macos: inconclusive (slept), 4h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 53m ago
+- last usage reading: 1h ago
 - automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
