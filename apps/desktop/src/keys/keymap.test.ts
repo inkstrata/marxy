@@ -1,7 +1,7 @@
 // The keymap holds every chord of today to the command it ran before the keymap owned them, and Marxy's chords shared by
 // design are listed, each with why, so a new one fails here until it is meant.
 //
-// `test/fixtures/keys/chords-of-today.json` was written from main at 4a324758, before this module existed, by a script run
+// `test/fixtures/keys/chords-of-today.json` was written from main at 68892742, before this module existed, by a script run
 // over that tree: every keyed command's chords in the registry's order, the pane chords with what each ran, the Line's chords
 // with what each opened, and what the registry's dispatcher ran for every one of those chords (each command whose `when`
 // held, in the order it tried them) on a Mac and elsewhere, with the page's keys, without them, and in a field. It is not
