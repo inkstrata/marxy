@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 09:37 PT. Week of 2026-12-11.
+Updated Dec 18, 10:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1058 refactor(menu): one owner of the right-click, and the menu key is a command
 - #1057 feat(metadata): say where a file came from, from its Mark of the Web or macOS where-from
 - #1051 refactor(keys): one keymap owns which chord runs which command
 - #1054 feat(explorer): one column and a glance sheet in a narrow window
@@ -149,7 +150,6 @@ none
 - #952 fix(state): damaged state files set aside first; refused writes said once and retried
 - #956 fix(outline): the cursor follows a moved section
 - #955 docs(work): Look as a kit: the controls in the Drawer and the Side, the open document as the preview
-- #951 fix(open): ask before an open lands over text typed while it was read
 - #953 fix(document): undo and redo put back exact bytes after stray bytes joined into a character
 - #957 fix(read-as): a reread keeps each pane's own place
 - #963 fix(changes): Part moves and removes refuse an edit that would change the page's blocks
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 22m ago
+- main CI: pending, 0m ago
 - windows: skipped (Marxy is running), verify failed, 4h ago
 - macos: inconclusive (slept), 17h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 47m ago
-- automation this week: 129% of the weekly limit
+- last usage reading: 1h ago
+- automation this week: 141% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
