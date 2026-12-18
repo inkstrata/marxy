@@ -20,6 +20,9 @@ export const filesPageOf = (folder: string | null): string => (folder ? `${PREFI
 /** The glance of `path`: a read-only look at one file in the Side, drawn by the explorer (`explorer/glance-page.ts`). */
 export const glancePageOf = (path: string): string => `${PREFIX}glance:${path}`;
 
+/** The page that stands in the Side while a kit's panel has it and no document was beside: it draws nothing (kits/side.ts). */
+export const SIDE_STAND_IN = `${PREFIX}side`;
+
 /** The address of the reply page of `path`'s notes. */
 export const replyPageOf = (path: string): string => `${PREFIX}reply:${path}`;
 
@@ -34,7 +37,7 @@ export const appPageSubject = (path: string): string | null => {
 };
 
 /** What each page is called in a tab, the window's title and the crumb; a page is made by viewers/app-pages.ts. */
-const LABELS: Readonly<Record<string, string>> = { 'hue-test': 'The hue test', tray: 'Tray' };
+const LABELS: Readonly<Record<string, string>> = { 'hue-test': 'The hue test', tray: 'Tray', side: 'The Side' };
 
 /** The page's name as a tab says it, or null where no page has this address. */
 export function appPageLabel(path: string): string | null {
