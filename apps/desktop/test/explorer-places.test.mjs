@@ -25,7 +25,11 @@ const ready = (p, dir) => p.waitForSelector(`${col(dir)}[data-marxy-ex-state="re
 const colsDrawn = (p) => p.evaluate(() => [...document.querySelectorAll('[data-marxy-ex-col]')].map((e) => e.getAttribute('data-marxy-ex-col')));
 const cursor = (p, dir) => p.evaluate((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent ?? null, dir);
 const address = (p) => p.evaluate(() => window.__marxyHandle.panes().focused.path());
-const atAddress = (p, a) => p.waitForFunction((x) => window.__marxyHandle.panes().focused.path() === x, a);
+const atAddress = (p, a) =>
+  p.waitForFunction((x) => window.__marxyHandle.panes().focused.path() === x, a, { timeout: 10_000 }).catch(async (e) => {
+    const now = await p.evaluate(() => `${window.__marxyHandle.panes().focused.path()} focus=${document.activeElement?.className} notices=${[...document.querySelectorAll('.marxy-notice-text')].map((n) => n.textContent).join('|')}`);
+    throw new Error(`${e.message}\nwanted ${a}, at ${now}`);
+  });
 const field = (p) => p.$('.marxy-ex-path');
 const crumbs = (p) => p.evaluate(() => [...document.querySelectorAll('.marxy-ex-crumb')].map((e) => e.textContent));
 const notices = (p) => p.evaluate(() => [...document.querySelectorAll('.marxy-notice-text')].map((e) => e.textContent));
@@ -291,7 +295,10 @@ test('c copies the path under the cursor, f finds in a folder that is a place, a
       const w = window.__marxyHandle.shell.lastPasteboardWrite;
       return w ? new TextDecoder().decode(w['public.utf8-plain-text'] ?? new Uint8Array()) : null;
     });
-    await p.waitForFunction(() => window.__marxyHandle.shell.lastPasteboardWrite != null);
+    await p.waitForFunction(() => window.__marxyHandle.shell.lastPasteboardWrite != null, null, { timeout: 10_000 }).catch(async (e) => {
+      const now = await p.evaluate(() => `focus=${document.activeElement?.className} cursor=${document.querySelector('.marxy-l-cur')?.textContent} notices=${[...document.querySelectorAll('.marxy-notice-text')].map((n) => n.textContent).join('|')}`);
+      throw new Error(`${e.message}\n${now}`);
+    });
     assert.equal(await wrote(), '/Users/ada/Desk/inner');
     // The Desk is not a place: Find says so and opens nothing.
     await p.keyboard.press('f');
