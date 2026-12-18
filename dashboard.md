@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 16:00 PT. Week of 2026-12-11.
+Updated Dec 17, 16:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -22,17 +22,17 @@ none
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): PR #1027 open (main is red: fix it first)
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
-- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; main...)
+- 11 History, read-only: a file's commits in Versions through the three gi... (M): PR #1022 open (main is red: fix it first)
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
-- 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...)
+- 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): PR #993 open (main is red: fix it first)
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
 - 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (no approval of the current head; waits for the owner: CODEOWNERS paths packages/core/src/...)
+- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): PR #1001 open (main is red: fix it first)
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): merged #1021
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): merged #1020
@@ -42,7 +42,7 @@ none
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
 - 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
 - 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
-- 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): PR #1013 open (waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....)
+- 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): PR #1013 open (main is red: fix it first)
 - 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): not started
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
@@ -160,10 +160,6 @@ none
 - #917 test(browser): third slice, 26 more browser test files wait on conditions
 
 ## Waiting for you
-- PR #1022 feat(versions): History, a file's git commits read-only: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
-- PR #1013 docs(auto): browser-nightly 240 minutes; triage reads red-f...: waits for the owner: CODEOWNERS paths .claude/skills/night/SKILL.md, scripts/auto/README....
-- PR #1001 fix(render): a raw HTML block is a part of the page: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
-- PR #993 fix(export): keep heading ids, the list of notes and the co...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
@@ -172,13 +168,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 2d ago
+- main CI: in_progress, 2d ago
 - windows: ok, verify failed, 7d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: inconclusive (slept), 2h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 2d ago
+- last usage reading: 9m ago
 - automation this week: 99% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
