@@ -381,6 +381,16 @@ earlier copy in the data folder (`versions/`): 20 per file by default (`version_
 entries are not kept. The Versions panel compares a copy with the document, restores it (as a staged
 change), keeps it, opens it or deletes it, and exports all copies as a zip.
 
+Below the copies, History lists the commits of the file's git repository that touched it, newest first (200 at most):
+when, who, and the first line of the message. Opening one shows the file as that commit had it, in a scratch tab beside
+the file; History never writes, stages or fetches anything. It runs only git's three plain reads, in a clean
+environment, so a repository's own settings, signature programs and hooks are never started; a partial clone's
+missing version is said to be missing on this computer, and a repository another account owns, a file on a network
+path, a repository whose settings include another file or whose objects are borrowed from another folder (alternates:
+what they name is not checked, and may be a share), a folder whose `.git` points elsewhere and a
+submodule are not read. A rename ends the list: earlier commits under the old name are not shown. Without git on the
+computer the section says so.
+
 ## Compare
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words

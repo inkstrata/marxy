@@ -203,6 +203,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `open_with_system` | open an opened file in its default app, or show it in the file manager | `commands/os.rs` |
 | `note_recent` | add an opened document to the system's Recent list (Windows) | `commands/recent.rs` |
 | `reveal_in_editor` | run the `external_editor` template from `config.toml` | `commands/os.rs` |
+| `history_log`, `history_read` | a file's commits, and its bytes as one commit held them, from the repository it sits in (see History below) | `commands/history.rs`, `history/` |
 | `run_command` | run one of the reader's `[[command]]` entries from `config.toml` | `commands/run.rs` |
 | `fetch_remote_image` | fetch one https image into memory, served as `marxy-remote://` | `remote.rs` |
 
@@ -401,6 +402,48 @@ handle, which must be open on the very file the canonical check resolved. Ranges
 64 MB needs a range. `?decoded` answers PNG from the first decoder that reads the file (an SVGZ's unpacked SVG, as `image/svg+xml`), cached on disk under a name ending in what it holds (`.png`, `.svg`). A decoder that panics on a hostile file refuses that file (422), and any panic in answering a request is a 500: the request always completes.
 The archive, table, font and media commands open their file through the same rule and handle check
 (`served::open_judged`); `open_with_system` and `run_command`'s working folder are limited to the same set.
+
+## History (`src/history/`)
+
+`history_log` and `history_read` read a file the page opened out of the git repository it sits in, for the Versions
+panel's History section. They run `git`, and only three reads of it, each an argument vector Marxy builds (a path is
+data after `--`, with `--literal-pathspecs`): `rev-list` (does `HEAD` name a commit), `log` with plain placeholders
+(`%H`, `%at`, `%an`, `%s`; at most 200 commits) and `cat-file --batch` (one `<commit>:<path>` blob, at most 64 MB). No
+`-p`, `diff`, `status`, `checkout`, `%G` placeholder, `--textconv` or `--filters` is ever run, because those start the
+programs a repository's settings and attributes name.
+
+- The child's environment is built from an empty one: `PATH` (git's own folder), `SYSTEMROOT` on Windows, an empty
+  `HOME`, no system or user git settings, no prompt, no pager, `GIT_NO_REPLACE_OBJECTS`, and `GIT_NO_LAZY_FETCH=1` with
+  `GIT_ALLOW_PROTOCOL=none`. In a partial clone a read of an old file would otherwise fetch it over the network and run
+  the program `remote.<name>.uploadpack` names (or a remote that is itself a command); with the two set git says the
+  object is missing, and History says the version is not on this computer. Nothing is fetched.
+- `log` is forced to `--no-show-signature`, with `log.showSignature` and the four signature programs overridden, because
+  a repository that sets `log.showSignature=true` makes `log` start the PGP, SSH and x509 programs it names. `core.fsmonitor`,
+  the pager and the hooks folder are overridden too.
+- `git` is found by testing for the file (Git for Windows' folders, `PATH`, the places each system installs it), never
+  through a shell, and never `/usr/bin/git` on macOS, which without the command-line tools is a stub that offers an
+  install. With none, History says so.
+- `safe.directory` is never overridden: a repository another account owns is refused as git refuses it. The repository
+  is found by walking up for `.git`, and these are refused before git runs: a file on a network path (UNC, including the
+  `\\?\UNC\` and `\\.\UNC\` forms, and any other `\\.\` or `\\?\` device path); a `.git` file whose folder does not
+  name it back (only a linked worktree's does; a submodule's is refused too); a `.git` folder holding a `commondir`
+  file (it names another repository's folder); a path read from a repository file (a worktree's back-pointer or
+  `commondir`) that is on a network path, checked before anything is opened; and any repository whose settings
+  (`config`, `config.worktree`) have an `include` or `includeIf` section at all, or whose `objects/info/alternates` has
+  any entry. Those two are refused whole, not followed: an include can bring in a file that includes a share, and
+  alternates are followed through their own alternates, so what they name cannot be checked by reading the first
+  level. The settings are scanned for the word `include`, with quotes, backslashes and white space ignored, so a
+  repository that merely mentions it is refused too. The mailmap, which
+  `log` reads whatever it prints, is switched off (`log.mailmap`, `mailmap.file`, `mailmap.blob`, `--no-mailmap`), and the
+  log is pinned to UTF-8 output, because a repository can name a mailmap on a share or ask for UTF-16.
+- On Windows the real `mingw64\bin\git.exe` is run, not the `cmd\git.exe` that wraps it, and a call past 20 seconds or
+  past its output cap ends git's whole process tree (`taskkill` from the Windows folder's `System32`, not found through `PATH`).
+- Not guarded: `.git/info/grafts` and `.git/shallow` change the history git shows (a graft hides or joins commits), and
+  renames are not followed, so a file's list stops where it was renamed.
+- `history/tests.rs` is the check that this holds: it builds hostile repositories (signed commits of all three kinds with
+  `log.showSignature=true`, every program-naming setting, a partial clone whose settings name a program for the fetch,
+  and one whose remote is a command) with the system's git, shows that bare git starts the planted programs, and fails if
+  any marker or spawn appears under the reads. In CI a computer without git fails it; elsewhere it is skipped.
 
 ## Archives and decoders
 

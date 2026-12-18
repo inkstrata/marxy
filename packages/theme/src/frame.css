@@ -611,6 +611,7 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 .marxy-ex-col.marxy-ex-active .marxy-l-cur { background: var(--marxy-color-accent-wash); box-shadow: inset 3px 0 0 var(--marxy-color-accent); }
 .marxy-ex-measure { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
 .marxy-ex-facts { flex: none; box-sizing: border-box; width: 260px; padding: 14px 16px; overflow-y: auto; font-size: calc(11.5 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
+.marxy-ex-head-lines { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--marxy-frame-hair); font: 400 calc(13 * var(--marxy-c)) / 1.5 var(--marxy-face-mono); color: var(--marxy-color-text-strong); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50%; overflow: hidden; }
 .marxy-ex-ft { margin: 0 0 10px; font: 600 calc(13.5 * var(--marxy-c)) / 1.35 var(--marxy-face-chrome); color: var(--marxy-color-text-strong); overflow-wrap: anywhere; }
 .marxy-ex-fact { display: flex; flex-direction: column; margin-bottom: 8px; }
 .marxy-ex-fl { font-size: calc(10.5 * var(--marxy-c)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--marxy-color-text-faint); }

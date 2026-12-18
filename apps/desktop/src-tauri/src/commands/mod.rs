@@ -8,6 +8,7 @@ pub mod computer;
 pub mod font;
 pub mod fs;
 pub mod held;
+pub mod history;
 pub mod image;
 pub mod media;
 pub mod os;
