@@ -1,0 +1,418 @@
+View in English
+
+Apple Developer
+
+Get Started
+
+Explore Get Started
+
+Overview
+
+Learn
+
+Apple Developer Program
+
+Stay Updated
+
+Latest News
+
+Hello Developer
+
+Platforms
+
+Explore Platforms
+
+Apple Platforms
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Featured
+
+Design
+
+Distribution
+
+Games
+
+Accessories
+
+Web
+
+Home
+
+CarPlay
+
+Technologies
+
+Explore Technologies
+
+Overview
+
+Xcode
+
+Swift
+
+SwiftUI
+
+Featured
+
+Accessibility
+
+AI & Machine Learning
+
+App Intents
+
+Apple Intelligence
+
+Games
+
+Security
+
+Xcode Cloud
+
+Community
+
+Explore Community
+
+Overview
+
+Meet with Apple events
+
+Community events
+
+Developer Forums
+
+Open Source
+
+Featured
+
+WWDC
+
+Swift Student Challenge
+
+Developer Stories
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Centers
+
+Documentation
+
+Explore Documentation
+
+Documentation Library
+
+Technology Overviews
+
+Sample Code
+
+Human Interface Guidelines
+
+Videos
+
+Release Notes
+
+Featured Updates
+
+iOS
+
+iPadOS
+
+macOS
+
+watchOS
+
+visionOS
+
+tvOS
+
+Xcode
+
+Downloads
+
+Explore Downloads
+
+All Downloads
+
+Operating Systems
+
+Applications
+
+Design Resources
+
+Featured
+
+Xcode
+
+TestFlight
+
+Fonts
+
+SF Symbols
+
+Icon Composer
+
+Support
+
+Explore Support
+
+Overview
+
+Help Guides
+
+Developer Forums
+
+Feedback Assistant
+
+Contact Us
+
+Featured
+
+Account Help
+
+App Review Guidelines
+
+App Review Help
+
+App Store Connect Help
+
+Upcoming Requirements
+
+Agreements and Guidelines
+
+System Status
+
+Quick Links
+
+Events
+
+News
+
+Forums
+
+Sample Code
+
+Videos
+
+News
+
+Open Menu
+
+Close Menu
+
+Hello Developer
+
+Developer Stories
+
+Software Releases
+
+News and Updates
+
+December 7, 2023
+
+25 hours of Xcode Cloud now included with the Apple Developer Program
+
+Xcode Cloud, the continuous integration and delivery service built into Xcode, accelerates the development and delivery of high-quality apps. It brings together cloud-based tools that help you build apps, run automated tests in parallel, deliver apps to testers, and view and manage user feedback.
+
+We’re pleased to announce that as of January 2024, all Apple Developer Program memberships will include 25 compute hours per month on Xcode Cloud as a standard, with no additional cost. If you’re already subscribed to Xcode Cloud for free, no additional action is required on your part. And if you haven’t tried Xcode Cloud yet, now is the perfect time to start building your app for free in just a few minutes.
+
+Learn more about Xcode Cloud
+
+Developer Footer
+
+News
+
+25 hours of Xcode Cloud now included with the Apple Developer Program
+
+Platforms
+
+Open Menu
+Close Menu
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+visionOS
+
+watchOS
+
+App Store
+
+Tools
+
+Open Menu
+Close Menu
+
+Swift
+
+SwiftUI
+
+Swift Playground
+
+TestFlight
+
+Xcode
+
+Xcode Cloud
+
+Icon Composer
+
+SF Symbols
+
+Technologies
+
+Open Menu
+Close Menu
+
+Accessibility
+
+Accessories
+
+AI & Machine Learning
+
+Apple In-App Purchase
+
+Apple Intelligence
+
+Audio & Video
+
+Augmented Reality
+
+Business
+
+Design
+
+Distribution
+
+Education
+
+Games
+
+Health & Fitness
+
+Localization
+
+Maps & Location
+
+Security
+
+Safari & Web
+
+Resources
+
+Open Menu
+Close Menu
+
+Documentation
+
+Downloads
+
+Sample Code
+
+Videos
+
+Documentation Archive
+
+Support
+
+Open Menu
+Close Menu
+
+Help Guides & Articles
+
+Contact Us
+
+Forums
+
+Feedback & Bug Reporting
+
+System Status
+
+Account
+
+Open Menu
+Close Menu
+
+Apple Developer
+
+App Store Connect
+
+Certificates, IDs, & Profiles
+
+Feedback Assistant
+
+Programs
+
+Open Menu
+Close Menu
+
+Apple Developer Program
+
+Apple Developer Enterprise Program
+
+App Store Small Business Program
+
+MFi Program
+
+Mini Apps Partner Program
+
+News Partner Program
+
+Video Partner Program
+
+Security Bounty Program
+
+Security Research Device Program
+
+Events
+
+Open Menu
+Close Menu
+
+Meet with Apple
+
+Apple Developer Centers
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Academies
+
+WWDC
+
+Read the latest news.
+
+Get the Apple Developer app.
+Follow us on bilibili, LinkedIn, WeChat, and YouTube.
+
+Light
+
+Dark
+
+Auto
+
+Copyright © 2026 Apple Inc. All rights reserved.
+
+Terms of Use
+Privacy Policy
+Agreements and Guidelines

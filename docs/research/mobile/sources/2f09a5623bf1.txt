@@ -1,0 +1,307 @@
+Home
+
+Release notes
+
+About
+
+Features
+
+Newly available
+
+Widely available
+
+Limited availability
+
+Discouraged
+
+Opposed
+
+Most wanted
+
+All features
+
+Missing only in
+
+Chromium
+
+Firefox
+
+Safari
+
+Implemented only in
+
+Chromium
+
+Firefox
+
+Safari
+
+Features in latest releases
+
+Chrome
+
+159
+
+Chrome Android
+
+159
+
+Edge
+
+Firefox
+
+162
+
+Firefox for Android
+
+162
+
+Safari
+
+Safari on iOS
+
+File system access
+
+Limited availability
+
+Copy ID
+
+This feature has received a negative standards position from at least one browser vendor — It's very unlikely to ever become Baseline in this current form.
+
+The showOpenFilePicker(), showDirectoryPicker(), and showSaveFilePicker() methods request access to files and directories on the user's device and returns a handle for reading and writing to them.
+
+Browser support (view on caniuse.com)
+
+Chrome
+
+86
+Released on 2020-10-20
+
+Chrome Android
+
+132
+Released on 2025-01-14
+
+Edge
+
+86
+Released on 2020-10-09
+
+Firefox
+
+Not supported
+
+Position: negative
+
+Bugs:
+
+1246236
+
+1909237
+
+Firefox for Android
+
+Not supported
+
+Position: negative
+
+Safari
+
+Not supported
+
+Position: oppose
+
+(concerns: security)
+
+Safari on iOS
+
+Not supported
+
+Position: oppose
+
+(concerns: security)
+
+MDN documentation
+
+Window: showOpenFilePicker() method
+
+Window: showDirectoryPicker() method
+
+Window: showSaveFilePicker() method
+
+File System API
+
+Specifications
+
+File System Access,
+from Web Platform Incubator Community Group (W3C).
+
+Usage (according to Chrome Platform Status)
+
+~0.005% of page loads. More data at chromestatus.com.
+
+Web Platform Tests (WPT)
+
+View the latest WPT test results for this feature
+
+Surveys
+
+State of JS 2025
+>
+features
+>
+browser apis pain points
+
+State of JS 2024
+>
+features
+>
+browser apis pain points
+
+State of HTML 2026
+>
+usage
+>
+html interoperability features
+
+State of HTML 2026
+>
+usage
+>
+html interoperability features features only
+
+State of HTML 2026
+>
+system capabilities
+>
+system capabilities features
+
+State of HTML 2026
+>
+system capabilities
+>
+system capabilities pain points
+
+State of HTML 2026
+>
+system capabilities
+>
+system capabilities pain points features
+
+State of HTML 2026
+>
+all features
+>
+all features
+
+State of HTML 2025
+>
+usage
+>
+html interoperability features
+
+State of HTML 2025
+>
+usage
+>
+html interoperability features features only
+
+State of HTML 2025
+>
+system capabilities
+>
+system capabilities features
+
+State of HTML 2025
+>
+system capabilities
+>
+system capabilities pain points
+
+State of HTML 2025
+>
+system capabilities
+>
+system capabilities pain points features
+
+State of HTML 2025
+>
+system capabilities
+>
+system capabilities pain points interop issues 1
+
+State of HTML 2025
+>
+system capabilities
+>
+system capabilities pain points limitations 1
+
+State of HTML 2025
+>
+features
+>
+all features
+
+State of HTML 2025
+>
+all features
+>
+all features
+
+State of HTML 2024
+>
+usage
+>
+html interoperability features
+
+State of HTML 2024
+>
+reading list
+>
+reading list
+
+State of HTML 2024
+>
+mobile web apps
+>
+mobile web apps features
+
+State of HTML 2024
+>
+features
+>
+all features
+
+State of HTML 2023
+>
+usage
+>
+html interoperability features
+
+State of HTML 2023
+>
+reading list
+>
+reading list
+
+State of HTML 2023
+>
+mobile web apps
+>
+mobile web apps features
+
+State of HTML 2023
+>
+features
+>
+all features
+
+View as JSON
+|
+Edit this feature
+|
+Report an issue
+|
+Web-features entry:
+source,
+dist

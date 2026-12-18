@@ -1,0 +1,1453 @@
+Przejdź do głównej treści
+
+Essentials
+
+Tworzenie aplikacji opartych na AI
+
+Twórz aplikacje na Androida oparte na AI za pomocą interfejsów Gemini API i innych narzędzi.
+
+Rozpocznij
+
+Rozpocznij
+
+Utwórz pierwszą aplikację. Użyj Compose do tworzenia interfejsu i aplikacji adaptacyjnych, aby obsługiwać różne formaty urządzeń.
+
+Witaj świecie!
+
+Aplikacje adaptacyjne
+
+Compose dla interfejsu
+
+Środowisko IDE oparte na AI
+
+Zarabianie w Google Play ↗️
+
+Weryfikacja programisty
+
+Zarejestrowane sklepy z aplikacjami
+
+Optymalizacja według formatu
+
+Twórz aplikacje, które optymalizują wygodę użytkowników na telefonach, tabletach, urządzeniach składanych, w samochodach, na urządzeniach XR i innych.
+
+Telefony, tablety, urządzenia składane
+
+Android do samochodu
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Twórz według kategorii
+
+Dowiedz się, jak tworzyć aplikacje na potrzeby konkretnych przypadków użycia, korzystając z wytycznych Google.
+
+Gry
+
+Aparat i multimedia
+
+Media społecznościowe i wiadomości
+
+Zdrowie i fitness
+
+Produktywność
+
+Aplikacje dla dużych firm
+
+Poznaj aktualności
+
+Bądź na bieżąco z najnowszymi wydaniami przez cały rok, dołącz do naszych programów testowych i przekazuj nam swoje opinie.
+
+Ostatnie aktualizacje
+
+Aktualizacje eksperymentalne
+
+Wersja testowa Android Studio
+
+Biblioteki Jetpack i Compose
+
+Wersje na Wear OS
+
+Piaskownica prywatności ↗️
+
+Projektowanie i planowanie
+
+Doskonałe wrażenia
+
+Zapewniaj najlepsze wrażenia najlepszym użytkownikom.
+
+Więcej informacji
+
+Projektowanie interfejsu
+
+Zaprojektuj atrakcyjny interfejs użytkownika zgodnie ze sprawdzonymi metodami dotyczącymi Androida.
+
+Projektowanie na Androida
+
+Urządzenia mobilne
+
+Korzystanie na komputerze
+
+Gogle XR i okulary XR
+
+Okulary z AI
+
+Widżety
+
+Wear OS
+
+Android TV
+
+Android do samochodu
+
+Architektura
+
+Zaprojektuj solidną, łatwą do testowania i utrzymania logikę aplikacji oraz usług.
+
+Wprowadzenie
+
+Biblioteki
+
+Nawigacja
+
+Modularyzacja
+
+Testowanie
+
+Kotlin Multiplatform
+
+Jakość
+
+Zaplanuj jakość aplikacji i dostosuj ją do wytycznych Sklepu Play.
+
+Przegląd
+
+Wartość podstawowa
+
+Wrażenia użytkownika
+
+Ułatwienia dostępu
+
+Jakość techniczna
+
+Doskonałe wrażenia
+
+Bezpieczeństwo
+
+Chroń użytkowników przed zagrożeniami i zapewnij im bezpieczne korzystanie z Androida.
+
+Przegląd
+
+Prywatność
+
+Uprawnienia
+
+Tożsamość
+
+Zapobieganie oszustwom
+
+Programowanie
+
+Tworzenie większej liczby aplikacji za pomocą agentów na Androidzie
+
+Przekształcaj prompty w prawdziwe doświadczenia na Androidzie, korzystając z ulubionych agentów.
+
+Więcej informacji
+
+Pobieranie interfejsu wiersza poleceń Androida
+
+Mięśnie głębokie
+
+Pobierz przykłady i dokumentację potrzebnych funkcji.
+
+Sample
+
+Obsługa wielu urządzeń
+
+Interfejsy użytkownika
+
+Praca w tle
+
+Dane i pliki
+
+Połączenia
+
+Wszystkie główne obszary ⤵️
+
+Narzędzia i przepływ pracy
+
+Użyj IDE, aby napisać i skompilować aplikację, lub utwórz własny potok.
+
+Pisanie i debugowanie kodu
+
+Kompilowanie projektów
+
+Testowanie aplikacji
+
+Wydajność
+
+Narzędzia wiersza poleceń
+
+Interfejs API wtyczki Gradle
+
+Android Bench
+
+Tworzenie za pomocą agentów
+
+Technologia urządzenia
+
+Pisz kod na urządzeniach różnego formatu. Połącz urządzenia i udostępniaj dane.
+
+Telefony, tablety, urządzenia składane
+
+Googlebook
+
+ChromeOS
+
+Android do samochodu
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+We dwójkę raźniej
+
+Wszystkie urządzenia ⤵️
+
+Biblioteki
+
+Przejrzyj dokumentację interfejsu API ze wszystkimi szczegółami.
+
+Platforma Android
+
+Biblioteki Jetpack
+
+Biblioteki Compose
+
+Usługi Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Google Play
+
+Konsola Play
+
+Opublikuj aplikację lub grę i rozwijaj swoją firmę w Google Play.
+
+Więcej informacji ↗️
+
+Otwórz Konsolę Play
+
+Fundamentals (Podstawowe informacje),
+
+Dowiedz się, jak zachęcać użytkowników do korzystania z aplikacji, zarabiać na niej i ją zabezpieczać.
+
+Generowanie przychodu w Google Play
+
+Play Integrity
+
+Android Vitals
+
+Zasady Google Play
+
+Programy Google Play ↗️
+
+Centrum deweloperów gier
+
+Programuj i udostępniaj gry. Uzyskaj narzędzia, pliki do pobrania i przykłady.
+
+Przegląd
+
+Play Asset Delivery
+
+Usługi gier Play
+
+Gry Play na PC
+
+Wytyczne dotyczące programu Level Up
+
+Wszystkie przewodniki po Google Play ⤵️
+
+Biblioteki
+
+Przejrzyj dokumentację interfejsu API ze wszystkimi szczegółami.
+
+Play Feature Delivery
+
+Aktualizacje w aplikacji w Google Play
+
+Opinie w aplikacji w Google Play
+
+Play Install Referrer
+
+Usługi Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Wszystkie biblioteki Google Play ⤵️
+
+Narzędzia i zasoby
+
+Narzędzia do publikowania i promowania aplikacji oraz zarządzania nią.
+
+Pakiety Android App Bundle
+
+Marka i marketing
+
+Interfejsy API Konsoli Play ↗️
+
+Blog
+
+blog dla deweloperów aplikacji na Androida
+
+Przeczytaj najnowsze
+
+Poznaj autorów →
+
+Odkrywaj kategorie
+
+Wiadomości o usługach
+
+Bądź na bieżąco z najnowszymi aktualizacjami, nowymi funkcjami i materiałami zza kulis, które pokazują, jak się rozwijamy.
+
+Społeczność
+
+Poznaj historie naszych użytkowników, najważniejsze funkcje i projekty, które łączą nas wszystkich.
+
+Instrukcje
+
+Te szczegółowe przewodniki zawierają zarówno szybkie wskazówki, jak i zaawansowane samouczki, które pomogą Ci pracować wydajniej i szybciej.
+
+Prawdziwe historie
+
+Rzeczywiste wyniki od rzeczywistych użytkowników. Dowiedz się, jak różne zespoły korzystają z naszych narzędzi, aby osiągać swoje cele.
+
+Wydarzenia i programy
+
+Poznaj szczegóły nadchodzących webinarów, warsztatów, spotkań i specjalnych inicjatyw, które pomogą Ci rozwijać firmę.
+
+Dokumentacja
+
+Uzyskaj dostęp do szczegółowych instrukcji, dokumentacji interfejsów API i specyfikacji technicznych, które pomogą Ci tworzyć i integrować usługi.
+
+/
+
+English
+
+Deutsch
+
+Español
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Android Studio
+
+Zaloguj się
+
+Develop
+
+Devices
+
+Compatibility
+
+Essentials
+
+Więcej
+
+Projektowanie i planowanie
+
+Więcej
+
+Programowanie
+
+Więcej
+
+Google Play
+
+Więcej
+
+Blog
+
+Więcej
+
+Android Studio
+
+Wszystkie urządzenia ⍈
+
+Zgodność urządzeń
+
+Informacje o zgodności urządzeń
+
+Informacje o zgodności ekranu
+
+Tryb zgodności urządzenia
+
+Obsługa różnych gęstości pikseli
+
+Obsługa wielu plików APK ⍈
+
+Wspieraj różne języki i kultury
+
+Obsługa różnych wersji platformy
+
+Filtry w Google Play ⍈
+
+Obsługa wersji 64-bitowej
+
+Obsługa rozmiaru stron 16 KB
+
+Tworzenie aplikacji opartych na AI
+
+Rozpocznij
+
+Rozpocznij
+
+Witaj świecie!
+
+Aplikacje adaptacyjne
+
+Compose dla interfejsu
+
+Środowisko IDE oparte na AI
+
+Zarabianie w Google Play ↗️
+
+Weryfikacja programisty
+
+Zarejestrowane sklepy z aplikacjami
+
+Optymalizacja według formatu
+
+Telefony, tablety, urządzenia składane
+
+Android do samochodu
+
+Android TV
+
+Android XR
+
+Googlebook
+
+ChromeOS
+
+Wear OS
+
+Twórz według kategorii
+
+Gry
+
+Aparat i multimedia
+
+Media społecznościowe i wiadomości
+
+Zdrowie i fitness
+
+Produktywność
+
+Aplikacje dla dużych firm
+
+Poznaj aktualności
+
+Ostatnie aktualizacje
+
+Aktualizacje eksperymentalne
+
+Wersja testowa Android Studio
+
+Biblioteki Jetpack i Compose
+
+Wersje na Wear OS
+
+Piaskownica prywatności ↗️
+
+Doskonałe wrażenia
+
+Więcej informacji
+
+Projektowanie interfejsu
+
+Projektowanie na Androida
+
+Urządzenia mobilne
+
+Korzystanie na komputerze
+
+Gogle XR i okulary XR
+
+Okulary z AI
+
+Widżety
+
+Wear OS
+
+Android TV
+
+Android do samochodu
+
+Architektura
+
+Wprowadzenie
+
+Biblioteki
+
+Nawigacja
+
+Modularyzacja
+
+Testowanie
+
+Kotlin Multiplatform
+
+Jakość
+
+Przegląd
+
+Wartość podstawowa
+
+Wrażenia użytkownika
+
+Ułatwienia dostępu
+
+Jakość techniczna
+
+Doskonałe wrażenia
+
+Bezpieczeństwo
+
+Przegląd
+
+Prywatność
+
+Uprawnienia
+
+Tożsamość
+
+Zapobieganie oszustwom
+
+Tworzenie większej liczby aplikacji za pomocą agentów na Androidzie
+
+Więcej informacji
+
+Pobieranie interfejsu wiersza poleceń Androida
+
+Mięśnie głębokie
+
+Sample
+
+Obsługa wielu urządzeń
+
+Interfejsy użytkownika
+
+Praca w tle
+
+Dane i pliki
+
+Połączenia
+
+Wszystkie główne obszary ⤵️
+
+Narzędzia i przepływ pracy
+
+Pisanie i debugowanie kodu
+
+Kompilowanie projektów
+
+Testowanie aplikacji
+
+Wydajność
+
+Narzędzia wiersza poleceń
+
+Interfejs API wtyczki Gradle
+
+Android Bench
+
+Tworzenie za pomocą agentów
+
+Technologia urządzenia
+
+Telefony, tablety, urządzenia składane
+
+Googlebook
+
+ChromeOS
+
+Android do samochodu
+
+Android TV
+
+Android XR
+
+Wear OS
+
+Android Health
+
+We dwójkę raźniej
+
+Wszystkie urządzenia ⤵️
+
+Biblioteki
+
+Platforma Android
+
+Biblioteki Jetpack
+
+Biblioteki Compose
+
+Usługi Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Konsola Play
+
+Więcej informacji ↗️
+
+Otwórz Konsolę Play
+
+Fundamentals (Podstawowe informacje),
+
+Generowanie przychodu w Google Play
+
+Play Integrity
+
+Android Vitals
+
+Zasady Google Play
+
+Programy Google Play ↗️
+
+Centrum deweloperów gier
+
+Przegląd
+
+Play Asset Delivery
+
+Usługi gier Play
+
+Gry Play na PC
+
+Wytyczne dotyczące programu Level Up
+
+Wszystkie przewodniki po Google Play ⤵️
+
+Biblioteki
+
+Play Feature Delivery
+
+Aktualizacje w aplikacji w Google Play
+
+Opinie w aplikacji w Google Play
+
+Play Install Referrer
+
+Usługi Google Play ↗️
+
+Google Play SDK Index ↗️
+
+Wszystkie biblioteki Google Play ⤵️
+
+Narzędzia i zasoby
+
+Pakiety Android App Bundle
+
+Marka i marketing
+
+Interfejsy API Konsoli Play ↗️
+
+blog dla deweloperów aplikacji na Androida
+
+Przeczytaj najnowsze
+
+Poznaj autorów →
+
+Odkrywaj kategorie
+
+Wiadomości o usługach
+
+Społeczność
+
+Instrukcje
+
+Prawdziwe historie
+
+Wydarzenia i programy
+
+Dokumentacja
+
+Google używa technologii AI do tłumaczenia treści na Twój preferowany język. Tłumaczenia wygenerowane przez AI mogą zawierać błędy.
+
+Android Developers
+
+Develop
+
+Devices
+
+Compatibility
+
+Obsługa stron o rozmiarze 16 KB
+
+Zadbaj o dobrą organizację dzięki kolekcji
+
+Zapisuj i kategoryzuj treści zgodnie ze swoimi preferencjami.
+
+W przeszłości Android obsługiwał tylko strony pamięci o rozmiarze 4 KB, co optymalizowało wydajność pamięci systemowej pod kątem średniej ilości pamięci całkowitej, jaką zwykle miały urządzenia z Androidem. Od Androida 15 AOSP obsługuje urządzenia skonfigurowane do używania rozmiaru strony 16 KB (urządzenia 16 KB). Jeśli Twoja aplikacja używa bibliotek NDK bezpośrednio lub pośrednio za pomocą pakietu SDK, musisz ją przebudować, aby działała na urządzeniach o rozmiarze strony 16 KB.
+
+Producenci urządzeń nadal tworzą urządzenia z większą ilością pamięci fizycznej (RAM). Wiele z nich będzie korzystać ze stron o rozmiarze 16 KB (a w przyszłości większych), aby zoptymalizować wydajność urządzenia. Dodanie obsługi urządzeń ze stronami o rozmiarze 16 KB umożliwia uruchamianie aplikacji na tych urządzeniach i korzystanie z powiązanych z tym ulepszeń wydajności. Bez ponownej kompilacji aplikacje nie będą działać na urządzeniach 16 KB w przyszłych wersjach Androida.
+
+Aby pomóc Ci dodać obsługę w aplikacji, przygotowaliśmy wskazówki dotyczące sprawdzania, czy zmiana ma wpływ na Twoją aplikację, ponownego jej kompilowania (w odpowiednich przypadkach) oraz testowania aplikacji w środowisku 16 KB przy użyciu emulatorów (w tym obrazów systemu Android 15 dla emulatora Androida).
+
+Wymagania dotyczące zgodności z Google Play
+
+Z myślą o zapewnieniu prawidłowego działania aplikacji w najnowszych wersjach Androida wszystkie aplikacje kierowane na Androida 15 (API na poziomie 35) i nowsze wersje muszą obsługiwać strony pamięci o rozmiarze 16 KB na urządzeniach 64-bitowych w Google Play. Od 1 lutego 2027 r. nie będziesz mieć możliwości publikowania aktualizacji aplikacji, które nie obsługują stron pamięci o rozmiarze 16 KB.
+
+Rysunek 1. Ostrzeżenie o zgodności w Konsoli Google Play.
+
+Korzyści i wzrost skuteczności
+
+Urządzenia skonfigurowane z użyciem stron o rozmiarze 16 KB zużywają średnio nieco więcej pamięci, ale zyskują też różne ulepszenia wydajności zarówno systemu, jak i aplikacji:
+
+Krótszy czas uruchamiania aplikacji, gdy system jest pod presją pamięci: średnio o 3,16% krótszy, a w przypadku niektórych testowanych aplikacji o znacznie więcej (do 30%).
+
+Zmniejszone zużycie energii podczas uruchamiania aplikacji: średnio o 4,56%
+
+Szybsze uruchamianie aparatu: średnio o 4,48% szybsze uruchomienia z pamięci i o 6,60% szybsze uruchomienia „na zimno”
+
+Skrócony czas uruchamiania systemu: skrócenie o 8% (około 950 milisekund)
+
+Te ulepszenia bazują na naszych wstępnych testach. Wyniki na rzeczywistych urządzeniach mogą się różnić. W miarę kontynuowania testów będziemy przeprowadzać dodatkową analizę potencjalnych zysków w przypadku aplikacji.
+
+Sprawdzanie, czy problem dotyczy Twojej aplikacji
+
+Jeśli Twoja aplikacja używa kodu natywnego, zrekompiluj ją, aby obsługiwała urządzenia 16-kilobajtowe. Jeśli nie masz pewności, czy Twoja aplikacja używa kodu natywnego, możesz za pomocą narzędzia APK Analyzer sprawdzić, czy zawiera ona kod natywny, a następnie sprawdzić wyrównanie segmentów ELF w przypadku znalezionych bibliotek współdzielonych. Android Studio udostępnia też funkcje, które pomagają automatycznie wykrywać problemy z wyrównaniem.
+
+Jeśli Twoja aplikacja używa tylko kodu napisanego w języku programowania Java lub Kotlin, w tym wszystkich bibliotek i pakietów SDK, to już obsługuje urządzenia 16-bitowe. Zalecamy jednak przetestowanie aplikacji w środowisku 16 KB, aby sprawdzić, czy nie występują nieoczekiwane regresje w jej działaniu.
+
+Czy Twoja aplikacja używa kodu natywnego?
+
+Aplikacja używa kodu natywnego, jeśli:
+
+Twoja aplikacja używa kodu C/C++ (natywnego). Jeśli Twoja aplikacja używa Android NDK, oznacza to, że używa kodu natywnego.
+
+Twoja aplikacja jest połączona z zewnętrznymi bibliotekami natywnymi lub zależnościami (np. pakietami SDK), które ich używają.
+
+Twoja aplikacja została utworzona za pomocą kreatora aplikacji innej firmy, który używa bibliotek natywnych na urządzeniu.
+
+Identyfikowanie bibliotek natywnych za pomocą narzędzia APK Analyzer
+
+APK Analyzer to narzędzie, które umożliwia ocenę różnych aspektów skompilowanego pliku APK. Aby sprawdzić, czy aplikacja używa kodu natywnego (niezależnie od tego, czy jest zgodna z trybem 16 KB):
+
+Otwórz Android Studio, a następnie kliknij Plik > Otwórz i wybierz dowolny projekt.
+
+Na pasku menu kliknij Build > Analyze APK… (Kompilacja > Analizuj plik APK…).
+
+Wybierz plik APK, który chcesz przeanalizować.
+
+Zajrzyj do folderu lib, który zawiera pliki obiektów udostępnionych (.so), jeśli takie istnieją. Jeśli są obecne jakieś pliki obiektów udostępnionych, aplikacja używa kodu natywnego. W kolumnie Wyrównanie wyświetlane są komunikaty ostrzegawcze dotyczące plików, które mają problemy z wyrównaniem. Jeśli nie ma żadnych udostępnionych plików obiektów ani folderu lib, aplikacja nie używa kodu natywnego.
+
+Wykrywanie problemów z wyrównaniem za pomocą automatycznych kontroli
+
+Android Studio wyświetla ostrzeżenie, jeśli gotowe biblioteki lub pakiety APK nie są zgodne z rozmiarem 16 KB. Użyj narzędzia APK Analyzer, aby sprawdzić, które biblioteki wymagają aktualizacji lub czy konieczne są zmiany w kodzie.
+
+Lint w Android Studio wyróżnia też biblioteki natywne, które nie są zgodne z trybem 16 KB.
+
+Sprawdzanie wyrównania segmentów ELF w przypadku bibliotek współdzielonych
+
+W przypadku bibliotek udostępnionych sprawdź, czy ich segmenty ELF są prawidłowo wyrównane przy użyciu wyrównania ELF 16 KB.
+
+Używanie narzędzia APK Analyzer (zalecane)
+
+Najprostszym sposobem na sprawdzenie wyrównania bibliotek udostępnionych jest użycie narzędzia APK Analyzer w Android Studio. Jeśli plik obiektu udostępnionego nie jest wyrównany do 16 KB, w kolumnie Wyrównanie pojawi się komunikat ostrzegawczy.
+
+Używanie skryptu check_elf_alignment.sh (Linux lub macOS)
+
+Jeśli tworzysz aplikacje na Linuksie lub macOS i wolisz używać skryptu, możesz użyć skryptu check_elf_alignment.sh:
+
+Zapisz skrypt check_elf_alignment.sh w pliku.
+
+Uruchom skrypt na pliku APK aplikacji:
+
+check_elf_alignment.sh APK_NAME.apk
+
+Skrypt zwraca wartość ALIGNED lub UNALIGNED dla wszystkich zasobów wspólnych arm64-v8a.
+
+Jeśli jakieś biblioteki współdzielone arm64-v8a lub x86_64 są UNALIGNED, musisz zaktualizować ich pakiety, a następnie ponownie skompilować aplikację i przetestować ją, wykonując czynności opisane w tej sekcji.
+
+Bezpośrednie używanie narzędzi wiersza poleceń
+
+Aby sprawdzić wyrównanie segmentów ELF za pomocą narzędzi wiersza poleceń, wykonaj te czynności:
+
+Upewnij się, że narzędzia Android SDK Build-Tools w wersji 35.0.0 lub nowszej oraz Android NDK są zainstalowane za pomocą SDK Managera w Android Studio lub narzędzia wiersza poleceń sdkmanager.
+
+Wyodrębnij plik APK aplikacji:
+
+Linux lub macOS
+
+unzip APK_NAME.apk -d /tmp/my_apk_out
+
+Windows (PowerShell)
+
+Expand-Archive -Path .\APK_NAME.apk -DestinationPath ~\tmp\my_apk_out
+
+W katalogu tymczasowym, do którego został wyodrębniony plik APK, sprawdź zawartość katalogu lib pod kątem plików obiektów udostępnionych (.so). Są to te same pliki obiektów udostępnionych, które można zobaczyć podczas identyfikowania bibliotek natywnych za pomocą narzędzia APK Analyzer. Uruchom to polecenie w przypadku każdego pliku obiektu udostępnionego (w systemie Linux zastąp darwin-x86_64 ciągiem linux-x86_64):
+
+Linux lub macOS
+
+SDK_ROOT_LOCATION/Android/sdk/ndk/NDK_VERSION/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objdump -p SHARED_OBJECT_FILE.so | grep LOAD
+
+Windows (PowerShell)
+
+SDK_ROOT_LOCATION\Android\sdk\ndk\NDK_VERSION\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-objdump.exe -p SHARED_OBJECT_FILE.so | Select-String -Pattern "LOAD"
+
+Gdzie SDK_ROOT_LOCATION to ścieżka do katalogu, w którym zainstalowano pakiet Android SDK, SHARED_OBJECT_FILE to nazwa sprawdzanego pliku obiektu udostępnionego, a NDK_VERSION to wersja zainstalowanego pakietu Android NDK (np. 28.0.12433566). W przypadku każdego sprawdzanego pliku dane wyjściowe będą wyglądać mniej więcej tak:
+
+LOAD off 0x0000000000000000 vaddr 0x0000000000000000 paddr 0x0000000000000000 align 2**14
+LOAD off 0x0000000000042a90 vaddr 0x0000000000043a90 paddr 0x0000000000043a90 align 2**14
+LOAD off 0x0000000000046230 vaddr 0x0000000000048230 paddr 0x0000000000048230 align 2**14
+
+Sprawdź wiersze wyjściowe, aby upewnić się, że segmenty obciążenia nie mają wartości mniejszych niż 2**14. Jeśli którykolwiek z segmentów wczytywania ma wartość 2**13, 2**12 lub niższą, musisz zaktualizować pakiety tych bibliotek, a następnie ponownie skompilować aplikację i powtórzyć test, wykonując czynności opisane w tej sekcji.
+
+Następnie uruchom narzędzie wiersza poleceń zipalign na pliku APK aplikacji:
+
+Linux lub macOS
+
+SDK_ROOT_LOCATION/Android/sdk/build-tools/35.0.0/zipalign -v -c -P 16 4 APK_NAME.apk
+
+Windows (PowerShell)
+
+SDK_ROOT_LOCATION\Android\sdk\build-tools\35.0.0\zipalign.exe -v -c -P 16 4 APK_NAME.apk
+
+SDK_ROOT_LOCATION to ścieżka do katalogu, w którym zainstalowano pakiet Android SDK, a APK_NAME to nazwa pliku APK aplikacji. Jeśli wszystkie zasoby wspólne są prawidłowo wyrównane, ostatni wiersz danych wyjściowych będzie zawierał komunikat „Verification successful” (Weryfikacja zakończona powodzeniem).
+
+Jeśli weryfikacja się nie powiedzie, niektóre zasoby wspólne trzeba będzie ponownie wyrównać. W takim przypadku musisz zaktualizować pakowanie tych zasobów, a następnie ponownie skompilować aplikację i jeszcze raz ją przetestować, wykonując czynności opisane w tej sekcji.
+
+Sprawdzanie flagi zabezpieczeń RELRO
+
+Aby ograniczyć luki w zabezpieczeniach, nowoczesne linkery używają flagi Relocation Read-Only (RELRO), aby po zakończeniu dynamicznych relokacji sekcje docelowe relokacji (takie jak .got i .data.rel.ro) udostępnionego pliku obiektowego były tylko do odczytu.
+Włącz flagę RELRO w kompilacji.
+
+Gdy segment GNU_RELRO współdzieli zapisywalny segment LOAD z kolejnymi zapisywalnymi danymi (takimi jak .data lub .bss), adres końcowy segmentu GNU_RELRO (VirtAddr + MemSiz) musi być wyrównany do 16 KB (0x4000). W przeciwnym razie, gdy Android Linker oznaczy stronę 16 KB zawierającą koniec GNU_RELRO jako tylko do odczytu, wszystkie sąsiadujące zapisywalne dane znajdujące się w pozostałej części tej samej strony 16 KB również staną się tylko do odczytu, co spowoduje awarię aplikacji w czasie działania z błędem segmentacji (SIGSEGV), gdy te dane zostaną zapisane.
+Zwykle dzieje się tak, gdy plik .so został utworzony za pomocą łańcucha narzędzi NDK w wersji 27 lub starszej bez włączenia odpowiednich flag.
+
+Używanie narzędzia APK Analyzer (zalecane)
+
+Możesz użyć narzędzia APK Analyzer w Android Studio, aby bezpośrednio sprawdzić stan wyrównania RELRO plików obiektów udostępnionych.
+
+Używanie narzędzi wiersza poleceń
+
+Jeśli wolisz sprawdzić wyrównanie ręcznie lub chcesz zautomatyzować ten proces, wykonaj te czynności:
+
+Krok 1. Sprawdź nagłówki programu
+
+Uruchom to polecenie w przypadku każdego udostępnionego pliku obiektu (w systemie Linux zastąp darwin-x86_64 ciągiem linux-x86_64):
+
+Linux lub macOS
+
+SDK_ROOT_LOCATION/Android/sdk/ndk/NDK_VERSION/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf -Wl SHARED_OBJECT_FILE.so | grep 'LOAD\|RELRO\|Type'
+
+Windows (PowerShell)
+
+SDK_ROOT_LOCATION\Android\sdk\ndk\NDK_VERSION\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-readelf.exe -Wl SHARED_OBJECT_FILE.so | Select-String -Pattern 'LOAD|RELRO|Type'
+
+Jeśli istnieje segment RELRO, wyświetlany jest ciąg GNU_RELRO.
+
+Krok 2. Sprawdź zgodność RELRO z rozmiarem 16 KB
+
+Plik obiektu udostępnionego jest zgodny z rozmiarem 16 KB w odniesieniu do RELRO, jeśli spełniony jest dowolny z tych warunków:
+
+Brak segmentu GNU_RELRO w nagłówkach programu.
+
+Adres końcowy GNU_RELRO jest wyrównany do 16 KB: suma adresu wirtualnego (VirtAddr) i rozmiaru pamięci (MemSiz) podzielona przez 16 KB (0x4000) daje resztę (modulo) równą 0: (VirtAddr + MemSiz) % 0x4000 == 0.
+
+Po GNU_RELRO nie ma żadnych danych do zapisu w tym samym segmencie LOAD:
+GNU_RELRO zajmuje całą pozostałą część zawierającego go segmentu LOAD
+(czyli LOAD.VirtAddr + LOAD.MemSiz == RELRO.VirtAddr + RELRO.MemSiz), więc
+żadne sekcje .data ani .bss do zapisu nie współdzielą strony końcowej.
+
+Przykłady
+
+Poniższe przykłady pokazują, jak oceniać dane wyjściowe llvm-readelf w przypadku różnych konfiguracji GNU_RELRO.
+
+Przykład 1. Niewyrównany plik .so (niezgodny z zasadami)
+
+W tym przykładzie GNU_RELRO udostępnia segment RW LOAD z kolejnymi danymi do zapisu, a jego adres końcowy nie jest wielokrotnością 0x4000:
+
+Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
+LOAD 0x000000 0x0000000000000000 0x0000000000000000 0x0cfaf0 0x0cfaf0 R E 0x4000
+LOAD 0x0cfaf0 0x00000000000dfaf0 0x00000000000dfaf0 0x02510 0x04510 RW 0x4000
+GNU_RELRO 0x0cfaf0 0x00000000000dfaf0 0x00000000000dfaf0 0x01510 0x01510 R 0x1
+
+Formuła: (VirtAddr + MemSiz) % 0x4000 == 0
+
+Wynik: (0xdfaf0 + 0x01510) % 0x4000 = 0xE1000 % 0x4000 == 0x1000
+
+Ponieważ wartość 0x1000 nie jest równa 0, a zawierający go segment LOAD wykracza poza 0xE1000 (kończy się na 0xdfaf0 + 0x04510 = 0xE4000), ten plik .so nie jest zgodny z rozmiarem 16 KB. Na urządzeniu z rozmiarem strony 16 KB linker zaokrągla zakres ochrony RELRO do granic strony 16 KB, oznaczając zakres od 0xDC000 (poprzedni podział strony) do 0xE4000 jako tylko do odczytu. Jednak sekcje .data i .bss pliku .so, w których można zapisywać dane, znajdują się w podzakresie od 0xE1000 do 0xE4000, co powoduje błąd segmentacji, gdy są modyfikowane w czasie działania. Skompiluj ponownie ten plik .so zgodnie z opisem w sekcji Kompilowanie aplikacji z użyciem wyrównania ELF 16 KB.
+
+Przykład 2. Wyrównany plik .so z segmentem RELRO (zgodny)
+
+W tym przykładzie koniec segmentu GNU_RELRO przypada na granicę strony 16 KB:
+
+Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
+LOAD 0x000000 0x0000000000000000 0x0000000000000000 0x0cfaf0 0x0cfaf0 R E 0x4000
+LOAD 0x0cfaf0 0x00000000000dfaf0 0x00000000000dfaf0 0x01510 0x03510 RW 0x4000
+GNU_RELRO 0x0cfaf0 0x00000000000dfaf0 0x00000000000dfaf0 0x00510 0x00510 R 0x1
+
+Formuła: (VirtAddr + MemSiz) % 0x4000 == 0
+
+Wynik: (0xdfaf0 + 0x00510) % 0x4000 = 0xE0000 % 0x4000 == 0
+
+Ponieważ reszta wynosi 0, ochrona RELRO kończy się dokładnie na granicy strony 0xE0000, pozostawiając nienaruszone dane do zapisu zaczynające się od 0xE0000.
+
+Przykład 3. Plik .so bez segmentu RELRO (zgodny)
+
+Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
+LOAD 0x000000 0x0000000000000000 0x0000000000000000 0x000680 0x000680 R E 0x4000
+LOAD 0x000680 0x0000000000004680 0x0000000000004680 0x0001d8 0x0001d8 RW 0x4000
+
+Ten plik .so nie ma segmentu GNU_RELRO, więc nie dotyczą go problemy z granicami stron RELRO (choć ze względów bezpieczeństwa nadal zalecamy włączenie RELRO).
+
+Przykład 4. GNU_RELRO we własnym segmencie LOAD (zgodne z zasadami)
+
+W tym przykładzie GNU_RELRO nie kończy się na granicy 16 KB, ale nadal jest zgodny, ponieważ w tym samym segmencie LOAD nie ma po nim żadnych danych do zapisu:
+
+Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
+LOAD 0x000000 0x0000000000000000 0x0000000000000000 0x000680 0x000680 R E 0x4000
+LOAD 0x000680 0x0000000000004680 0x0000000000004680 0x0001d8 0x000980 RW 0x4000
+GNU_RELRO 0x000680 0x0000000000004680 0x0000000000004680 0x0001d8 0x000980 R 0x1
+
+Formuła: (VirtAddr + MemSiz) % 0x4000 == 0
+
+Wynik: (0x4680 + 0x0980) % 0x4000 = 0x5000 % 0x4000 == 0x1000
+
+Chociaż wartość 0x1000 nie jest równa 0, ten plik .so jest zgodny z trybem 16 KB.
+Porównanie GNU_RELRO z zawierającym go segmentem LOAD (drugi wpis LOAD) pokazuje, że oba zaczynają się o VirtAddr 0x4680 i kończą pod tym samym adresem (0x4680 + 0x0980 = 0x5000).
+
+Ponieważ cały segment LOAD zawiera tylko dane RELRO, w podzakresie od 0x5000 do 0x8000 nie ma zapisywalnych danych .data ani .bss (biblioteka nie zawiera zapisywalnych danych innych niż RELRO lub każdy kolejny zapisywalny segment LOAD zaczyna się na granicy osobnej strony 16 KB w punkcie 0x8000 lub dalej). Ochrona tylko do odczytu konsolidatora nie będzie nakładać się na żadne dane do zapisu, więc nie wystąpi błąd segmentacji.
+
+Tworzenie aplikacji z obsługą urządzeń ze stronami pamięci 16 KB
+
+Jeśli Twoja aplikacja używa kodu natywnego, wykonaj czynności opisane w poniższych sekcjach, aby upewnić się, że obsługuje ona urządzenia z rozmiarem strony 16 KB:
+
+Aktualizowanie pakietów bibliotek udostępnionych
+
+Kompilowanie aplikacji z użyciem wyrównania ELF 16 KB
+
+Poprawianie kodu i rozwiązywanie problemów ze środowiskiem wykonawczym
+
+Optymalizacja niestandardowych alokatorów pamięci (jeśli dotyczy)
+
+Sprawdzanie, czy pakiety SDK obsługują strony pamięci o rozmiarze 16 KB
+
+Wskazówka: jeśli zaktualizujesz narzędzia do najnowszych wersji (AGP w wersji 8.5.1 lub nowszej i NDK w wersji r28 lub nowszej) i będziesz używać gotowych zależności zgodnych z rozmiarem 16 KB, aplikacja będzie domyślnie zgodna z rozmiarem 16 KB i będzie można przejść do kroku Naprawianie kodu i rozwiązywanie problemów z czasem działania.
+
+Aktualizowanie pakietów bibliotek udostępnionych
+
+Przejdź na wtyczkę Androida do obsługi Gradle w wersji 8.5.1 lub nowszej i używaj nieskompresowanych bibliotek współdzielonych.
+
+Użyj bundletool, aby sprawdzić wyrównanie zamka błyskawicznego
+
+Aby sprawdzić wyrównanie pakietu, użyj:
+
+bundletool dump config --bundle=<my .aab> | grep alignment
+
+Jeśli widzisz PAGE_ALIGNMENT_16K, oznacza to, że pakiet wymaga wyrównania do 16 KB. Jeśli widzisz PAGE_ALIGNMENT_4K, oznacza to, że plik APK utworzony z tego pakietu AAB ma mieć pliki .so wyrównane do 4 KB w pliku ZIP.
+
+Wtyczka Androida do obsługi Gradle w wersji 8.5.1 lub nowszej
+
+Urządzenia z pamięcią 16 KB wymagają, aby aplikacje dostarczane z nieskompresowanymi zasobami wspólnymi były wyrównane do granicy 16 KB w pliku ZIP. Aby to zrobić, musisz uaktualnić wtyczkę Androida do obsługi Gradle (AGP) do wersji 8.5.1 lub nowszej. Szczegółowe informacje o procesie uaktualniania znajdziesz w sekcji Asystent uaktualniania wtyczki Android do Gradle.
+
+AGP w wersji 8.5 lub starszej,
+
+Uwaga: w AGP w wersjach od 8.3 do 8.5 aplikacje są domyślnie wyrównane do 16 KB.
+Jednak bundletool domyślnie nie wyrównuje plików APK. Może się więc wydawać, że aplikacja działa, ale po utworzeniu z pakietu w Google Play nie będzie można jej zainstalować.
+
+Jeśli nie możesz uaktualnić AGP do wersji 8.5.1 lub nowszej, możesz zamiast tego przejść na skompresowane biblioteki udostępnione. Zaktualizuj konfigurację Gradle, aby Gradle kompresował biblioteki udostępnione podczas pakowania aplikacji. Pozwoli to uniknąć problemów z instalacją aplikacji związanych z niewyrównanymi bibliotekami udostępnionymi.
+
+Dynamiczny
+
+W pliku build.gradle dodaj tę opcję:
+
+android {
+...
+packagingOptions {
+jniLibs {
+useLegacyPackaging true
+}
+}
+}
+
+Kotlin
+
+W pliku build.gradle.kts dodaj tę opcję:
+
+android {
+...
+packagingOptions {
+jniLibs {
+useLegacyPackaging = true
+}
+}
+}
+
+AGP w wersji 8.0 lub starszej,
+
+Jeśli używasz AGP w wersji 8.0 lub starszej, musisz też wyłączyć opcję nieskompresowanej biblioteki natywnej dla pakietów aplikacji w pliku gradle.properties:
+
+android.bundle.enableUncompressedNativeLibs=false
+
+Ostrzeżenie: gdy używasz skompresowanych bibliotek udostępnionych, aplikacja zajmuje więcej miejsca po zainstalowaniu, ponieważ biblioteki są wyodrębniane z pliku APK i kopiowane na dysk.
+Instalacja aplikacji może częściej kończyć się niepowodzeniem, ponieważ wzrost wykorzystania miejsca na dysku oznacza, że na urządzeniu jest mniej miejsca. Aby tego uniknąć, przejdź na AGP w wersji 8.5.1 lub nowszej.
+
+Skompiluj aplikację, używając wyrównania ELF 16 KB
+
+Urządzenia z 16 KB wymagają, aby segmenty ELF zasobów wspólnych były prawidłowo wyrównane przy użyciu wyrównania ELF 16 KB, aby aplikacja mogła działać.
+
+Jeśli Twoja gra działa na silniku gry Unity, zapoznaj się z przewodnikiem po Unity.
+Jeśli Twoja gra działa na silniku Unreal, zapoznaj się z przewodnikiem po Unreal.Jeśli używasz natywnego silnika gry, kontynuuj czytanie tego przewodnika.
+
+Uwaga: jeśli aplikacja nie wyodrębnia bibliotek natywnych do systemu plików (extractNativeLibs ustawione na false), po skompilowaniu z użyciem wyrównania ELF 16 KB prawdopodobnie zauważysz niewielki wzrost rozmiaru pliku binarnego aplikacji. Optymalizacje menedżera pakietów w Androidzie 15 eliminują koszty czasu działania wynikające z tego wzrostu.
+
+Aby skompilować aplikację z uwzględnieniem obsługi stron 16 KB przez pliki ELF, wykonaj czynności opisane w jednej z poniższych sekcji, w zależności od używanej wersji Android NDK.
+
+Ważne: jeśli Twoja aplikacja używa gotowych bibliotek udostępnionych, musisz je również zrekompilować w ten sam sposób i ponownie zaimportować do aplikacji biblioteki dostosowane do stron 16 KB.
+
+Android NDK r28 lub nowszy
+
+NDK w wersji r28 i nowszych domyślnie kompiluje kod pod kątem obsługi stron 16 KB.
+
+Android NDK r27 i starsze wersje
+
+Aby obsługiwać kompilowanie bibliotek współdzielonych dostosowanych do stron 16 KB za pomocą Android NDK w wersji r27 lub starszej, użyj tych flag linkera:
+
+-Wl,-z,max-page-size=16384
+-Wl,-z,common-page-size=16384
+
+Aby zaktualizować pliki konfiguracji systemu kompilacji:
+
+ndk-build
+
+Jeśli używasz ndk-build, zaktualizuj Android.mk, aby włączyć wyrównanie ELF do 16 KB:
+
+LOCAL_LDFLAGS += -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
+
+CMake
+
+Jeśli używasz CMake, zaktualizuj CMakeLists.txt, aby włączyć wyrównanie ELF 16 KB:
+
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
+"-Wl,-z,max-page-size=16384"
+"-Wl,-z,common-page-size=16384"
+)
+
+Uwaga: nawet jeśli aplikacja dynamicznie łączy się ze standardową biblioteką C++ (libc++_shared.so) z NDK w wersji r26 lub starszej, z których niektóre nie mają wyrównania 16 KB (libc++_shared.so), nadal musisz zaktualizować wyrównanie wszystkich innych bibliotek i kod, aby uniknąć zależności od PAGE_SIZE. Aby umożliwić testowanie na tych starszych wersjach NDK na urządzeniach z 16 KB, wersje do wczesnych testów NDK LTS r23 i r25 są dostępne w Android CI z bibliotekami libc++_shared.so dostosowanymi do 16 KB.Uwaga: jeśli nie możesz przejść na nowszą wersję Android NDK, możesz zaktualizować aplikację, aby statycznie skompilować standardową bibliotekę C++ do biblioteki udostępnionej. Szczegółowe informacje o statycznym łączeniu ze standardową biblioteką C++ znajdziesz w sekcji Obsługa biblioteki C++. Zapoznaj się też z sekcją Ważne uwagi.
+
+Poprawianie kodu i rozwiązywanie problemów z czasem działania
+
+Nawet jeśli aplikacja jest dostosowana do stron o rozmiarze 16 KB, mogą w niej występować błędy, jeśli w kodzie znajdują się miejsca, w których zakłada się, że urządzenie używa określonego rozmiaru strony. Aby uniknąć takich sytuacji, wykonaj te czynności:
+
+Usuń wszystkie zakodowane na stałe zależności, które odwołują się do stałej PAGE_SIZE, lub instancje w logice kodu, które zakładają, że rozmiar strony urządzenia wynosi 4 KB (4096).
+
+Użyj w zamian zasady getpagesize() lub sysconf(_SC_PAGESIZE).
+
+Poszukaj zastosowań mmap() i innych interfejsów API, które wymagają argumentów wyrównanych do strony, i w razie potrzeby zastąp je alternatywnymi rozwiązaniami.
+
+W niektórych przypadkach, jeśli aplikacja używa wartości PAGE_SIZE jako wygodnej wartości, która nie jest powiązana z rozmiarem strony, nie spowoduje to awarii aplikacji w trybie 16 KB. Jeśli jednak ta wartość zostanie przekazana do jądra za pomocą mmap bez MAP_FIXED, jądro nadal będzie używać całej strony, co spowoduje marnowanie pamięci. Z tego powodu w NDK r28 i nowszych PAGE_SIZE jest domyślnie niezdefiniowane w 64-bitowych interfejsach ABI (arm64-v8a i x86_64). W NDK r27 PAGE_SIZE jest niezdefiniowane w 64-bitowych ABI tylko wtedy, gdy zdefiniowano __BIONIC_NO_PAGE_SIZE_MACRO (bezpośrednio lub przez włączenie ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES w CMake lub APP_SUPPORT_FLEXIBLE_PAGE_SIZES w ndk-build). Samo przekazanie flag linkera nie powoduje cofnięcia definicji PAGE_SIZE.
+
+Jeśli Twoja aplikacja używa PAGE_SIZE w ten sposób i nigdy nie przekazuje tej wartości bezpośrednio do jądra, zamiast PAGE_SIZE utwórz nową zmienną o nowej nazwie, aby odzwierciedlić, że jest ona używana do innych celów i nie odzwierciedla rzeczywistej strony pamięci.
+
+Optymalizacja niestandardowych alokatorów pamięci
+
+Uwaga: ta sekcja dotyczy tylko sytuacji, gdy Twoja aplikacja, silnik gry lub biblioteka natywna implementuje niestandardowe zarządzanie pamięcią, stertę lub alokator slab (np. w niestandardowych silnikach gier, wbudowanych bazach danych lub środowiskach wykonawczych z jemalloc lub mimalloc).
+Jeśli Twoja aplikacja używa standardowego alokatora pamięci Androida (scudo), możesz pominąć tę sekcję.
+
+W systemach 16 KB najmniejsza jednostka pamięci fizycznej przydzielana przez system operacyjny jest 4 razy większa niż w systemach 4 KB. Jeśli niestandardowy alokator został zaprojektowany z uwzględnieniem założeń dotyczących 4 KB, może rozpraszać małe obiekty na wielu stronach 16 KB i niepotrzebnie zachowywać pustą pamięć. Może to znacznie zwiększyć wykorzystanie pamięci fizycznej (RSS) i obniżyć wydajność skompresowanej przestrzeni wymiany (ZRAM).
+
+Jeśli Twój kod zarządza własnymi pulami pamięci, postępuj zgodnie z tymi zaleceniami:
+
+1. Unikaj zakodowanych na stałe progów bajtów do zwolnienia pamięci
+
+Wiele alokatorów używa stałych limitów bajtów, aby określić, kiedy zwolnić pamięć z powrotem do systemu operacyjnego za pomocą madvise(MADV_DONTNEED) (na przykład zwalniaj pamięć tylko wtedy, gdy aktywne obiekty zajmują mniej niż 8 KB).
+
+W systemie 16 KB nawet pojedynczy aktywny obiekt o rozmiarze 16 bajtów przypina całą stronę 16 KB (czyli większą niż 8 KB). W efekcie próg zwolnienia nigdy nie jest osiągany, a alokator nigdy nie zwraca otaczającej nieużywanej pamięci do jądra.
+
+Co zrobić: nigdy nie używaj zakodowanych na stałe stałych bajtowych w heurystyce zwalniania stron.
+Dynamicznie skaluj progi zwalniania w czasie działania na podstawie rzeczywistego rozmiaru strony za pomocą sysconf(_SC_PAGESIZE).
+
+2. Najpierw wypełnij już używane strony (alokacja „najpierw gęstość”).
+
+Jeśli alokator przydziela pamięć w kolejności FIFO lub cyklicznej, nowe alokacje są rozproszone na wielu częściowo wypełnionych stronach o rozmiarze 16 KB. Pojedynczy obiekt na stronie przechowuje wszystkie 16 KB w fizycznej pamięci RAM.
+
+Co zrobić: zawsze przydzielaj nowe obiekty z najbardziej zapełnionej (najgęstszej) strony lub płyty, zanim dotkniesz pustych lub rzadko używanych stron. Koncentrowanie nowych alokacji na już zapełnionych stronach pozwala na naturalne opróżnianie rzadko używanych stron do zera aktywnych obiektów, dzięki czemu cała strona o rozmiarze 16 KB może zostać zwolniona i przekazana systemowi operacyjnemu.
+
+3. Wyrównaj pule pamięci do 16 KB i utrzymuj umiarkowane rozmiary pul.
+
+Wielostronicowe zakresy zaprojektowane dla systemów 4 KB mogą zawierać nadmierną ilość niezwolnionej pamięci w jądrach 16 KB. Dodatkowo klasy rozmiarów, które nie dzielą się równomiernie na 16 KB, powodują fragmentację na końcu każdej strony.
+
+Co zrobić:
+
+Upewnij się, że wszystkie pule pamięci, granice bloków i wyrównania buforów są dokładnymi wielokrotnościami rozmiaru strony środowiska wykonawczego.
+
+Ponownie oceń rozmiary wielostronicowych zakresów dla klas małych obiektów, aby uniknąć przydzielania zbyt dużych bloków, które blokują nieużywaną pamięć.
+
+4. Natychmiastowe zwalnianie pamięci fizycznej na potrzeby dużych buforów w pamięci podręcznej
+
+Niestandardowe alokatory często przechowują duże buforu (> 64 KB) w puli w pamięci, dzięki czemu można ich używać ponownie bez konieczności ponoszenia kosztów wywołań systemowych mmap lub munmap. Jednak przechowywanie tych nieaktualnych buforów w pamięci marnuje megabajty fizycznej pamięci RAM podczas oczekiwania na licznik czasu wykluczenia.
+
+Co zrobić: zachowaj zakres adresów pamięci wirtualnej zarezerwowany do szybkiego ponownego użycia, ale podczas zwracania bufora do pamięci podręcznej natychmiast wywołaj madvise(..., MADV_DONTNEED) lub madvise(..., MADV_FREE). System operacyjny natychmiast odzyskuje fizyczną pamięć RAM, a aplikacja może od razu ponownie użyć adresu wirtualnego bez konieczności ponownego przydzielania.
+
+5. Zerowanie pamięci przy zwalnianiu zamiast przy przydzielaniu na potrzeby kompresji ZRAM
+
+Android używa skompresowanej przestrzeni wymiany (ZRAM), aby przechowywać aplikacje działające w tle w pamięci. Na urządzeniach z rozmiarem strony 16 KB, jeśli strona zawiera choćby 1 aktywny obiekt, cała strona 16 KB pozostaje w pamięci lub jest przenoszona do ZRAM. Pozostałe niepotrzebne dane (takie jak nieaktualne wskaźniki i ciągi znaków) w uprzednio zwolnionych częściach tej strony słabo się kompresują.
+
+Jeśli alokator zeruje pamięć (np. ze względów bezpieczeństwa lub w przypadku alokacji zainicjowanych zerem), rozważ zerowanie przy cofaniu alokacji (free()), a nie przy alokacji:
+
+Przypięte strony kosztują mniej: nieużywana pamięć na częściowo wypełnionych stronach o rozmiarze 16 KB jest kompresowana do niemal zera w ZRAM, więc przypięte strony nie marnują fizycznej przestrzeni wymiany.
+
+Minimalne obciążenie pamięci podręcznej: w momencie wywołania funkcji free() pamięć jest już aktywna w pamięci podręcznej procesora, co pozwala uniknąć dodatkowych braków danych w pamięci podręcznej w późniejszym czasie.
+
+Podsumowanie rekomendacji
+
+Obszar
+Rekomendacja
+Oczekiwany wpływ
+
+Progi usuwania
+Dynamicznie skaluj progi wersji za pomocą sysconf(_SC_PAGESIZE).
+Zapobiega trwałemu zakleszczeniu logiki zwalniania.
+
+Kolejność przydzielania
+Przydziel najpierw z najgęstszej (prawie pełnej) strony lub płyty.
+Zmniejsza pamięć rezydentną (RSS) przez pakowanie aktywnych obiektów.
+
+Rozmiar rozpiętości
+Dopasuj klasy rozmiarów do wielokrotności 16 KB i unikaj zbyt dużych bloków.
+Eliminuje fragmentację stron końcowych i zmniejsza marnowanie pamięci.
+
+Pamięci podręczne buforów
+Podczas buforowania dużych buforów natychmiast wywołaj madvise(MADV_DONTNEED).
+Eliminuje niepotrzebne wykorzystanie pamięci RAM, zachowując jednocześnie szybkie ponowne użycie pamięci wirtualnej.
+
+Swap / ZRAM
+Zeruj pamięć na free() zamiast podczas alokacji.
+Poprawia współczynniki kompresji ZRAM, dzięki czemu przypięte strony zajmują mniej miejsca.
+
+Sprawdzanie, czy pakiety SDK obsługują strony pamięci o rozmiarze 16 KB
+
+Wiele pakietów SDK jest zgodnych ze stronami pamięci o rozmiarze 16 KB, zwłaszcza jeśli tworzysz je samodzielnie lub korzystasz z najnowszych gotowych wersji. Niektóre gotowe pakiety SDK lub wersje pakietów SDK nie są jednak zgodne z rozmiarem 16 KB, dlatego sprawdź na stronie każdego dostawcy pakietu SDK, której wersji należy używać z rozmiarem 16 KB.
+
+Przetestuj aplikację w środowisku 16 KB
+
+Po utworzeniu aplikacji z obsługą urządzeń ze stronami pamięci 16 KB przetestuj ją w środowisku 16 KB, aby sprawdzić, czy nie występują w niej żadne regresje. W tym celu wykonaj następujące czynności:
+
+Skonfiguruj pakiet SDK Androida 15 lub nowszy.
+
+Skonfiguruj jedno z tych środowisk testowych:
+
+Konfigurowanie narzędzia Android Emulator z obrazem systemu Android 15 opartym na stronach 16 KB
+
+Używanie Cuttlefish ze stroną o rozmiarze 16 KB na ARM64
+
+Symulowanie Cuttlefish ze stroną o rozmiarze 16 KB na x86-64
+
+Włączanie trybu 16 KB na urządzeniu za pomocą opcji programisty
+
+Używanie Samsung Remote Test Lab na urządzeniach obsługujących strony o rozmiarze 16 KB
+
+Uruchom urządzenie testowe, a następnie wykonaj to polecenie, aby sprawdzić, czy używa ono środowiska 16 KB:
+
+adb shell getconf PAGE_SIZE
+
+Polecenie powinno zwrócić wartość 16384.
+
+Uruchom to polecenie zipalign, aby sprawdzić, czy aplikacja jest wyrównana do 16 KB. APK_NAME to nazwa pliku APK aplikacji:
+
+zipalign -c -P 16 -v 4 APK_NAME.apk
+
+Dokładnie przetestuj aplikację, zwracając szczególną uwagę na obszary, na które mogą mieć wpływ zmiany instancji kodu odwołujących się do konkretnych rozmiarów stron.
+
+Konfigurowanie narzędzia Android Emulator z obrazem systemu opartym na 16 KB
+
+Aby skonfigurować środowisko 16 KB za pomocą emulatora Androida, wykonaj te czynności:
+
+W Android Studio kliknij Narzędzia > Menedżer SDK.
+
+Na karcie Platformy SDK wybierz Pokaż szczegóły pakietu, a następnie rozwiń sekcję Android VanillaIceCream lub nowszą i wybierz jeden z tych obrazów systemu emulatora lub oba, w zależności od tego, jakie urządzenia wirtualne chcesz utworzyć:
+
+Obraz systemu interfejsów API Google Experimental 16 KB Page Size ARM 64 v8a
+
+Obraz systemu Intel x86_64 Atom z interfejsami API Google, eksperymentalny rozmiar strony 16 KB
+
+Uwaga: jeśli planujesz emulować obsługiwane urządzenie Google Pixel, potrzebujesz tylko obrazu systemu ARM 64 v8a.
+
+Kliknij Apply > OK (Zastosuj > OK), aby pobrać wybrane obrazy systemu.
+
+Wykonaj czynności opisane w sekcji Konfigurowanie urządzenia wirtualnego z Androidem 15, a gdy pojawi się prośba o wybranie obrazu systemu, wybierz pobrany obraz systemu 16 KB. Jeśli nie jest on zalecany automatycznie, obraz systemu 16 KB znajdziesz na karcie Inne obrazy.
+
+Uruchamianie emulatora
+
+Po zakończeniu konfigurowania narzędzia Android Emulator i urządzeń wirtualnych uruchom emulator z menu urządzenia docelowego lub z wiersza poleceń.
+
+Włączanie trybu 16 KB na urządzeniu za pomocą opcji programisty
+
+Włącz opcję programisty Uruchom ze stroną 16 KB, aby uruchomić urządzenie w trybie 16 KB.
+
+W wersjach QPR Androida 15 możesz skorzystać z opcji dla programistów dostępnej na niektórych urządzeniach, aby uruchomić urządzenie w trybie 16 KB i przeprowadzić testowanie na urządzeniu.
+Zanim skorzystasz z opcji programisty, otwórz Ustawienia > System > Aktualizacje oprogramowania i zastosuj wszystkie dostępne aktualizacje.
+
+Ta opcja dla programistów jest dostępna na tych urządzeniach:
+
+Pixel 8 i 8 Pro (z Androidem 15 QPR1 lub nowszym)
+
+Pixel 8a (z Androidem 15 QPR1 lub nowszym)
+
+Pixel 9, 9 Pro i 9 Pro XL (z Androidem 15 QPR2 lub nowszym)
+
+Pixel 9a (z Androidem 16 lub nowszym)
+
+Tryb zgodności wstecznej 16 KB
+
+Ostrzeżenie w trybie zgodności z rozmiarem strony
+
+Opcja zgodności wstecznej 16 KB jest dostępna, gdy urządzenie działa z jądrem 16 KB. Menedżer pakietów uruchamia aplikację w trybie zgodności wstecznej z rozmiarem 16 KB, gdy spełnione są te warunki:
+
+Jeśli aplikacja zawiera pliki ELF (z rozszerzeniem .so) z wyrównaniem segmentu LOAD o rozmiarze 4 KB.
+
+Jeśli skompresowany plik APK zawiera nieskompresowane pliki ELF, które są wyrównane do 4 KB.
+
+Jeśli menedżer pakietów włączył dla aplikacji tryb zgodności wstecznej 16 KB, przy pierwszym uruchomieniu aplikacji pojawi się ostrzeżenie, że działa ona w trybie zgodności wstecznej 16 KB.
+
+Tryb zgodności wstecznej z rozmiarem strony 16 KB umożliwia działanie niektórych aplikacji, ale aby zapewnić najlepszą niezawodność i stabilność, aplikacje powinny być dostosowane do rozmiaru strony 16 KB.
+
+Na stronie z informacjami o aplikacji w sekcji Zaawansowane włącz lub wyłącz ustawienie Uruchamiaj aplikację w trybie zgodności z rozmiarem strony, aby włączyć lub wyłączyć tryb zgodności wstecznej 16 KB w przypadku konkretnej aplikacji. To ustawienie jest widoczne tylko wtedy, gdy urządzenie działa ze stronami o rozmiarze 16 KB.
+
+Ustawienie trybu zgodności z rozmiarem strony
+
+Aby wymusić zgodność wsteczną ze stronami o rozmiarze 16 KB w przypadku każdej aplikacji na urządzeniu:
+
+adb shell setprop bionic.linker.16kb.app_compat.enabled true
+adb shell setprop pm.16kb.app_compat.disabled false
+
+Aby wymusić wyłączenie zgodności wstecznej 16 KB w przypadku każdej aplikacji na urządzeniu:
+
+adb shell setprop bionic.linker.16kb.app_compat.enabled false
+adb shell setprop pm.16kb.app_compat.disabled true
+
+W Androidzie 17 możesz też wymusić wyłączenie zgodności wstecznej z rozmiarem 16 KB w przypadku każdej aplikacji i spowodować natychmiastowe przerwanie działania niezgodnego pliku binarnego:
+
+adb shell setprop bionic.linker.16kb.app_compat.enabled fatal
+adb shell setprop pm.16kb.app_compat.disabled true
+
+Ustaw właściwość android:pageSizeCompat na wartość „enabled” lub „disabled”, aby włączyć lub wyłączyć tryb zgodności wstecznej dla konkretnej aplikacji w jej pliku AndroidManifest.xml. Gdy ta właściwość jest ustawiona, aplikacja nie wyświetla ostrzeżeń o trybie zgodności wstecznej podczas uruchamiania.
+
+Dodatkowe materiały
+
+Treść strony i umieszczone na niej fragmenty kodu podlegają licencjom opisanym w Licencji na treści. Java i OpenJDK są znakami towarowymi lub zastrzeżonymi znakami towarowymi należącymi do firmy Oracle lub jej podmiotów stowarzyszonych.
+
+Ostatnia aktualizacja: 2026-12-09 UTC.
+
+X
+
+Obserwuj @AndroidDev na X
+
+YouTube
+
+Zajrzyj na kanał Android Developers w YouTube
+
+LinkedIn
+
+Nawiąż kontakt ze społecznością deweloperów aplikacji na Androida w serwisie LinkedIn
+
+Więcej informacji o Androidzie
+
+Android
+
+Android dla firm
+
+Zabezpieczenia
+
+Źródło
+
+Wiadomości
+
+Blog
+
+Podcasty
+
+Odkrywaj
+
+Gry
+
+Systemy uczące się
+
+Zdrowie i fitness
+
+Aparat i multimedia
+
+Prywatność
+
+5G
+
+Urządzenia z Androidem
+
+Duże ekrany
+
+Wear OS
+
+Urządzenia z ChromeOS
+
+Android do samochodu
+
+Android TV
+
+Wersje
+
+Android 17
+
+Android 16
+
+Android 15
+
+Android 14
+
+Android 13
+
+Android 12
+
+Android 11
+
+Dokumentacja i pliki do pobrania
+
+Przewodnik po Android Studio
+
+Przewodniki dla programistów
+
+Dokumentacja API
+
+Pobierz Studio
+
+Android NDK
+
+Pomoc
+
+Zgłoś problem z platformą
+
+Zgłoś problem z dokumentacją
+
+Google Play support
+
+Weź udział w badaniach
+
+Android
+
+Chrome
+
+Firebase
+
+Google Cloud Platform
+
+Wszystkie usługi
+
+Prywatność
+
+Licencja
+
+Wytyczne dotyczące marki
+
+Manage cookies
+
+Otrzymuj e-mailem wiadomości i porady
+
+Subskrybuj
+
+English
+
+Deutsch
+
+Español
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Polski
+
+Português
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

@@ -48,10 +48,11 @@ export type Control =
   | { readonly kind: 'toggle' }
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
   | { readonly kind: 'range'; readonly min: number; readonly max: number; readonly step: number; readonly unit: string }
-  /** `list`: the words typed are written as a list of strings, in order (`rail`). */
-  | { readonly kind: 'text'; readonly placeholder: string; readonly list?: boolean }
+  | { readonly kind: 'text'; readonly placeholder: string }
   /** Tables (`[[kind]]`, `[linux]`): shown with what they hold, edited in config.toml. */
-  | { readonly kind: 'table' };
+  | { readonly kind: 'table' }
+  /** Set in another part of the app (`where`, opened by the command `command`): the row says so and links there. */
+  | { readonly kind: 'elsewhere'; readonly where: string; readonly command: string };
 
 export interface Coupling {
   /** The control is disabled, and says `reason`, while `key` has `value` (the effective value). */
@@ -191,11 +192,11 @@ export const SETTINGS: readonly SettingRow[] = [
     key: 'rail',
     category: 'appearance',
     label: 'Rail',
-    description: 'Its buttons, top to bottom; a dash starts a group. A panel left out keeps its command in the Line.',
-    words: ['rail', 'buttons', 'panels', 'order', 'icons', 'alt'],
-    control: { kind: 'text', placeholder: 'places - metadata outline links', list: true },
+    description: 'Its buttons, top to bottom, arranged in Kits beside it. A kit left off the rail keeps its command in the Line.',
+    words: ['rail', 'buttons', 'panels', 'order', 'icons', 'alt', 'kits', 'arrange'],
+    control: { kind: 'elsewhere', where: 'Kits', command: 'branch.kits' },
     default: null,
-    defaultLabel: 'Every panel',
+    defaultLabel: 'Marxy’s order',
     read: (c) => (c.rail === null ? null : c.rail.join(' ')),
     resettable: true,
   },
@@ -543,7 +544,6 @@ export function writeFor(row: SettingRow, input: string | boolean | number): { r
   if (c.kind === 'text') {
     const text = String(input).trim();
     if (text === '') return { remove: true };
-    if (c.list) return { toml: `[${text.split(/[\s,]+/).map(tomlString).join(', ')}]` };
     return { toml: tomlString(text) };
   }
   return null;

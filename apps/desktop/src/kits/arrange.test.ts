@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseConfig } from '@marxy/theme';
-import { fullOrder, moveKit, placeKit, placesOf, railToml, ruleAbove, tidy, toggleOnRail, toggleRule } from './arrange.ts';
+import { fullOrder, movedCount, moveKit, placeKit, placesOf, railToml, ruleAbove, tidy, toggleOnRail, toggleRule } from './arrange.ts';
 import { kitOf } from './registry.ts';
 
 const own = fullOrder(null);
@@ -68,4 +68,13 @@ test('the places a kit takes: the rail, the drawer, a page of its own', () => {
   assert.equal(marks('look'), 'RP');
   assert.equal(marks('clip'), 'D');
   assert.equal(marks('kits'), 'D');
+});
+
+test('how many buttons a rail moved from Marxy\'s order: a trade is two, a rule alone none, one left off one', () => {
+  assert.equal(movedCount(null, notesOff), 0);
+  assert.equal(movedCount(own, notesOff), 0);
+  assert.equal(movedCount(moveKit(own, 'search', -1, notesOff), notesOff), 2);
+  assert.equal(movedCount(toggleRule(own, 'outline'), notesOff), 0);
+  assert.equal(movedCount(toggleOnRail(own, 'versions', notesOff), notesOff), 1);
+  assert.equal(movedCount(['places', 'metadata'], notesOff), 6, 'six buttons left off');
 });

@@ -1,0 +1,591 @@
+Skip to content
+
+Navigation Menu
+
+Sign in
+
+Products
+
+Platform
+
+GitHubRepository hosting, code review, and collaboration
+
+CopilotAI coding agent for tasks, projects, and automated work
+
+Build & Ship
+
+ActionsCI/CD and automation
+
+Code QualityQuality analysis, fixes, and enforcement
+
+CodespacesCloud development environments
+
+Secure
+
+Code SecurityVulnerability detection and remediation
+
+Secret ProtectionSecret scanning and leak prevention
+
+All Features
+
+Developers
+
+Learn
+
+Documentation
+
+Training
+
+Certifications
+
+Build
+
+Build with Copilot
+
+Customize Copilot
+
+Integrations
+
+Explore
+
+Trending repos
+
+GitHub Sponsors
+
+Developer articles
+
+Changelog
+
+Changelog Your source for the latest features, improvements, and fixes across GitHub products, all in one place.
+
+Businesses
+
+By Stage
+
+Enterprises
+
+Small and medium teams
+
+Startups
+
+Nonprofits
+
+By Industry
+
+Healthcare
+
+Financial services
+
+Manufacturing
+
+Government
+
+See all industries
+
+Evaluate GitHub
+
+Why GitHub
+
+Customer Stories
+
+Business insights
+
+Trust Center
+
+Add-ons
+
+GitHub Advanced SecurityEnterprise-grade code security
+
+Copilot for businessEnterprise-grade AI features
+
+Premium SupportEnterprise-grade 24/7 support
+
+Resources
+
+Learn & Connect
+
+Documentation
+
+Resource center
+
+Blog
+
+Events & webinars
+
+Community Forum
+
+Customer Stories
+
+Integrations
+
+Support
+
+Customer support
+
+Training
+
+GitHub Status
+
+Company
+
+About
+
+Partners
+
+Changelog
+
+GitHub Universe
+
+GitHub Universe The event for developers, by developers — talks, workshops, and what’s next for GitHub.
+
+Pricing
+
+Search/
+
+Sign in
+Sign up
+Appearance settings
+
+You signed in with another tab or window. Reload to refresh your session.
+You signed out in another tab or window. Reload to refresh your session.
+You switched accounts on another tab or window. Reload to refresh your session.
+
+Dismiss alert
+
+tauri-apps
+
+plugins-workspace
+
+Repository navigation
+
+Code
+
+Issues374 ( 374 )
+
+Pull requests102 ( 102 )
+
+Actions
+
+Security and quality2 ( 2 )
+
+Insights
+
+More items
+
+Dialog Plugin pick_folder not implemented #933
+
+New issue
+Copy link
+
+New issue
+Copy link
+
+Open
+
+Open
+
+Dialog Plugin pick_folder not implemented#933
+
+Copy link
+
+Labels
+
+platform: androidAndroid specific issuesplatform: iosiOS specific issuesplugin: dialogtype: feature requestNew feature or enhancement
+
+Description
+
+raketenben
+
+opened on Feb 7, 2024
+
+Issue body actions
+
+Hello, I've been trying to open a folder selection dialog via the dialog plugin on Android.
+
+The Folder selection works no problem on Desktop, but the compiler is unable to find the "pick_folder" method once i try to compile to android. "pick_file" on the other hand seems to work just fine.
+
+Is there a reason "pick_folder" is not implemented for android?
+
+tauri ="2.0.0-beta"
+
+tauri-plugin-dialog = "2.0.0-beta"
+
+👍React with 👍11Reacted by aramrw, Livio Ardoin, immorrtalz, lanyeeee, david-mkl, Juliusz Gonera, Kelve T. Henrique, khanh-nguyen-TEQ, ilotoki0804, Daniele Dellafiore and 1 more
+
+Activity
+
+amrbashir
+added
+platform: androidAndroid specific issues
+on Feb 7, 2024
+
+handexing commented on Mar 8, 2024
+
+handexing
+
+on Mar 8, 2024
+
+More actions
+
+I also encountered this problem, have you solved it?
+
+😕React with 😕2Reacted by Livio Ardoin and aramrw
+
+FabianLars
+added
+type: feature requestNew feature or enhancement
+on Mar 8, 2024
+
+FabianLars
+added
+plugin: dialog
+on Apr 23, 2024
+
+FabianLars
+added
+platform: iosiOS specific issues
+on Sep 24, 2024
+
+aramrw commented on Oct 22, 2024
+
+aramrw
+
+on Oct 22, 2024
+
+More actions
+
++1 really would like this feature as well
+
+I'm also curious as to why it was the only one not added yet
+
+👍React with 👍5Reacted by Livio Ardoin, lanyeeee, Julian Carrier, Juliusz Gonera and fokx
+
+immorrtalz commented on Oct 26, 2024
+
+immorrtalz
+
+on Oct 26, 2024 · Hidden as spam
+
+show comment More actions
+
+MonsieurLazar commented on Nov 3, 2024
+
+MonsieurLazar
+
+on Nov 3, 2024
+
+More actions
+
+Is anyone working on this?
+
+immorrtalz commented on Nov 3, 2024
+
+immorrtalz
+
+on Nov 3, 2024
+
+More actions
+
+I don't think so(
+
+AmadeusWM commented on Jul 30, 2025
+
+AmadeusWM
+
+on Jul 30, 2025
+
+More actions
+
+I wrote an android folder picker implementation for the dialog plugin here. However, the folder picker returns a content:// URI instead of the actual filesystem path, and these content URI's are not yet supported by the FS plugin (only file:// URI's are supported if I understand correctly). We can, however, convert the URI to an actual filesystem path like this:
+
+if (DocumentsContract.isTreeUri(uri)) {
+val docId = DocumentsContract.getTreeDocumentId(uri)
+val split = docId.split(":")
+return if (split.size > 1 && "primary".equals(split[0], ignoreCase = true)) {
+"${Environment.getExternalStorageDirectory()}/${split[1]}"
+} else {
+null
+}
+}
+
+This path can be used by the FS plugin. But I'm not sure if this is an acceptable approach. If we want to use the content:// URI's as android intends them to be used, the FS plugin will need a couple of changes.
+
+🎉React with 🎉1Reacted by taeuscherpferd
+
+FabianLars commented on Jul 31, 2025
+
+FabianLars
+
+on Jul 31, 2025
+
+Last edited by FabianLars
+
+Member
+
+More actions
+
+The fs plugin supports content:// urls. We get those from the file picker as well. But you're probably still correct, i'd assume it needs changes to support content:// urls for directories as well.
+
+FabianLars
+marked [feat] To implement a folder picker on Android tauri#14587 as a duplicate of this issue on Nov 30, 2025
+
+aiueo13 commented on Dec 4, 2025
+
+aiueo13
+
+on Dec 4, 2025
+
+Last edited by aiueo13
+
+Contributor
+
+More actions
+
+Implementing a directory picker for Android comes with one major challenge: handling the URIs that represent directories.
+
+After outlining the problem, I would like to present the two solutions I am currently considering.
+
+I would appreciate feedback on which approach seems preferable, as well as any alternative ideas or possible improvements.
+
+Note: I am using a translation tool, so please excuse any awkward expressions.
+
+Problem
+
+The current Tauri file-system path type, tauri_plugin_fs::FilePath, can store only a single path or URI (file:// or content://).
+
+However, directory URIs on Android require multiple related URIs to be stored together, which leads to a mismatch with the existing design.
+
+There are three primary URIs involved in representing a directory:
+
+Tree URI
+
+The URI returned by the directory picker.
+
+Document URI
+
+A URI that provides metadata about an entry (e.g., its name, size, or file descriptor).
+
+Child Document URI
+
+A URI that is valid only when the entry is a directory and is used to retrieve its child files or subdirectories.
+
+Both a Document URI and a Child Document URI can be constructed from a Tree URI.
+
+However, when obtaining entries through operations such as readDir or mkdir, the Tree URI cannot be retrieved; only the other two URIs are available.
+
+Furthermore, these two URIs cannot be used to reconstruct each other or the original Tree URI.
+
+Therefore, Tauri’s current tauri_plugin_fs::FsPath, which can hold only a single URI, is unable to correctly represent directory URIs on Android.
+
+Solution
+
+There are two possible solutions to this problem.
+
+Adding DirectoryHandle and openDir
+
+The directory picker in the dialog plugin would return a Tree URI.
+
+Then, the fs plugin’s openDir function would accept that Tree URI and return a DirectoryHandle.
+
+A DirectoryHandle would provide methods such as DirectoryHandle.readDir and mkdir, but it would not expose any directory URIs.
+
+Instead, all URIs would be kept internal and abstracted away.
+
+For this reason, operations like readDir would return another DirectoryHandle rather than a raw URI.
+
+This approach is necessary because, as explained earlier, entries under a Tree URI cannot be fully represented using a single URI.
+
+Add custom FS URI
+
+The second solution is to define a Custom FS URI that embeds arbitrary data—such as a Document URI and a Child Document URI—directly within the URI string itself.
+
+This makes it possible to represent a directory using a single URI.
+
+The advantage of this approach is that it does not require introducing new concepts such as openDir or DirectoryHandle.
+
+All that’s needed is to extend the existing readDir return value to include a simple { path: string }.
+
+Additionally, we introduce a new ContentProvider, which is the component commonly used in the Android file system to handle content:// URIs of Custom fs URI.
+
+This provider would accept the Custom FS URI, extract the underlying Document URI, and perform transparent operations using it.
+
+In other words, Tauri maintainers and plugin developers can continue to obtain metadata (such as file or directory names) and file descriptors using the same APIs as before.
+
+No changes to existing code are required.
+
+Only directory-listing operations need special handling to process the embedded data.
+
+I’d really like to hear everyone’s thoughts.
+Thank you :>
+
+👍React with 👍3Reacted by AmadeusWM, immorrtalz and hanaTsuk1
+
+👀React with 👀1Reacted by Pascal
+
+AmadeusWM commented on Dec 5, 2025
+
+AmadeusWM
+
+on Dec 5, 2025
+
+Last edited by AmadeusWM
+
+More actions
+
+Implementing a directory picker for Android comes with one major challenge: handling the URIs that represent directories. After outlining the problem, I would like to present the two solutions I am currently considering. I would appreciate feedback on which approach seems preferable, as well as any alternative ideas or possible improvements.
+
+Note: I am using a translation tool, so please excuse any awkward expressions.
+
+Problem
+
+The current Tauri file-system path type, tauri_plugin_fs::FilePath, can store only a single path or URI (file:// or content://). However, directory URIs on Android require multiple related URIs to be stored together, which leads to a mismatch with the existing design.
+
+There are three primary URIs involved in representing a directory:
+
+1. **Tree URI**
+The URI returned by the directory picker.
+
+2. **Document URI**
+A URI that provides metadata about an entry (e.g., its name, size, or file descriptor).
+
+3. **Child Document URI**
+A URI that is valid only when the entry is a directory and is used to retrieve its child files or subdirectories.
+
+Both a Document URI and a Child Document URI can be constructed from a Tree URI. However, when obtaining entries through operations such as readDir or mkdir, the Tree URI cannot be retrieved; only the other two URIs are available. Furthermore, these two URIs cannot be used to reconstruct each other or the original Tree URI.
+
+Therefore, Tauri’s current tauri_plugin_fs::FsPath, which can hold only a single URI, is unable to correctly represent directory URIs on Android.
+
+Solution
+
+There are two possible solutions to this problem.
+
+Adding DirectoryHandle and openDir
+
+The directory picker in the dialog plugin would return a Tree URI. Then, the fs plugin’s openDir function would accept that Tree URI and return a DirectoryHandle.
+
+A DirectoryHandle would provide methods such as DirectoryHandle.readDir and mkdir, but it would not expose any directory URIs. Instead, all URIs would be kept internal and abstracted away. For this reason, operations like readDir would return another DirectoryHandle rather than a raw URI.
+
+This approach is necessary because, as explained earlier, entries under a Tree URI cannot be fully represented using a single URI.
+
+Add custom FS URI
+
+The second solution is to define a Custom FS URI that embeds arbitrary data—such as a Document URI and a Child Document URI—directly within the URI string itself. This makes it possible to represent a directory using a single URI.
+
+The advantage of this approach is that it does not require introducing new concepts such as openDir or DirectoryHandle. All that’s needed is to extend the existing readDir return value to include a simple { path: string }.
+
+Additionally, we introduce a new ContentProvider, which is the component commonly used in the Android file system to handle content:// URIs of Custom fs URI. This provider would accept the Custom FS URI, extract the underlying Document URI, and perform transparent operations using it.
+
+In other words, Tauri maintainers and plugin developers can continue to obtain metadata (such as file or directory names) and file descriptors using the same APIs as before. No changes to existing code are required. Only directory-listing operations need special handling to process the embedded data.
+
+I’d really like to hear everyone’s thoughts. Thank you :>
+
+I'm very interested in your second solution, since it'll be compatible with previous usage of the filesystem plugin. I've made a quick prototype to test it out and for my usecase this seems to be working great! It's almost fully compatible with my previous codebase. Only thing I couldn't get working for now is file watching using a ContentObserver, so I've settled for a polling-based approach in the prototype. I'm just leaving this here for if anyone wants to continue exploring the approach.
+
+Great idea!
+
+👀React with 👀1Reacted by Pascal
+
+aiueo13 commented on Dec 9, 2025
+
+aiueo13
+
+on Dec 9, 2025
+
+Contributor
+
+More actions
+
+Thank you. If anything, I also currently find the second option preferable, since it requires fewer surface-level changes and additions. However, I’m concerned that introducing custom URIs might add complexity, which could make maintaining Tauri even more difficult.
+
+Does anyone know which approach is generally preferred in the context of Tauri?
+
+almino commented on Jan 27, 2026
+
+almino
+
+on Jan 27, 2026
+
+More actions
+
+I want to build an Obsidian-like app to organize my family’s health records and my nursing school notes. Nothing fancy — just CommonMark and YAML files with loosely structured data for appointments, the people involved, and links between related information. The files will live in Nextcloud via Android’s native WebDAV support.
+
+For now, I’ll only be using the app on Linux, and later I can explore better ways to integrate with Nextcloud without depending on Tauri opening Android’s native folders. That said, this feature is key if the app is going to work properly on Android in the future and be easy for anyone to use for free. I also plan to open-source the code, so having this in place makes a big difference for accessibility and long-term viability.
+
+👍React with 👍1Reacted by Pascal
+
+ildella commented on Apr 13, 2026
+
+ildella
+
+on Apr 13, 2026
+
+More actions
+
+Found PR #2322 by Mo0nbase in the end closed with no explanation
+
+Legend-Master
+linked a pull request that will close this issue feat(dialog): add `showFolderPicker` to iOS and android targets #2322on Aug 13, 2026
+
+Sign up for free to join this conversation on GitHub. Already have an account? Sign in to comment
+
+Metadata
+
+Metadata
+
+Assignees
+
+No one assigned
+
+Labels
+
+platform: androidAndroid specific issuesplatform: iosiOS specific issuesplugin: dialogtype: feature requestNew feature or enhancement
+
+Type
+
+No type
+
+Projects
+
+No projects
+
+Milestone
+
+No milestone
+
+Relationships
+
+None yet
+
+Development
+
+No branches or pull requests
+
+Issue actions
+
+Open in GitHub Copilot app
+
+Footer
+
+© 2026 GitHub, Inc.
+
+Footer navigation
+
+Terms
+
+Privacy
+
+Security
+
+Status
+
+Community
+
+Docs
+
+Contact
+
+Manage cookies
+
+Do not share my personal information
+
+You can’t perform that action at this time.

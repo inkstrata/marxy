@@ -5,6 +5,7 @@ import { besideCommands } from './beside.ts';
 import { showRenderedCommands } from '../read-as/show-rendered.ts';
 import { blockEditCommands } from './block-edit.ts';
 import { collectionCommands } from './collection.ts';
+import { columnsCommands } from './columns.ts';
 import { compareCommands } from './compare.ts';
 import { exportCommands } from './export.ts';
 import { dataCommands } from './data.ts';
@@ -75,6 +76,7 @@ export function commands(): readonly Command[] {
     ...frameCommands(),
     ...editorCommands(),
     ...collectionCommands(),
+    ...columnsCommands(),
     ...kindCommands(),
     ...logCommands(),
     ...kindToolCommands(),

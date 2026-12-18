@@ -19,7 +19,7 @@ export interface KitDef {
    */
   readonly rail?: { readonly glyph: RailIconName; readonly at: 'group' | 'foot'; readonly gap?: boolean };
   /**
-   * The proposal that switches it (Settings › Proposals). Off, the kit has no button, no `Alt+N` and its command does not
+   * The proposal that switches it, in Kits (not among Settings' Proposals). Off, the kit has no button, no `Alt+N` and its command does not
    * run; on, it takes its place in the rail as any row does.
    */
   readonly proposal?: ProposalId;

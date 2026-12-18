@@ -15,6 +15,8 @@ import { filesPageOf } from '../../document/page-address.ts';
 import { openFromList } from '../../frame/glance.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
 import { kindLabel } from '../../frame/model/facts.ts';
+import { bytesChosen } from '../../read-as/bytes-choice.ts';
+import { isColumnsPage, showInColumns } from '../../commands/columns.ts';
 import { inOrder, moved } from '../../frame/model/places.ts';
 import { splitRoots } from '../../frame/model/tree.ts';
 import { nextName, openSet, openTabs } from '../../frame/sets.ts';
@@ -61,7 +63,7 @@ function readingNote(handle: AppHandle, path: string): { as: string; g?: boolean
   const pane = handle.panes().panes.find((p) => p.path() === path);
   if (!pane) return null;
   const viewer = pane.content.viewer();
-  if (viewer?.kind === 'card' && viewer.owns(pane.view.mode)) return { as: 'no reading: bytes' };
+  if (viewer?.kind === 'card' && viewer.owns(pane.view.mode)) return { as: bytesChosen(path) ? 'bytes, your choice' : 'no reading: bytes' };
   const detected = pane.content.detected();
   if (!detected) return null;
   const decisive = detected.reasons.find((r) => r.decisive) ?? detected.reasons[0];
@@ -196,7 +198,20 @@ const panel: PanelDef<PlacesState> = {
       ctx.st.q = typeof a.q === 'string' && passes(f, parseFilter(a.q)) ? a.q : '';
     } else if (typeof a.q === 'string') ctx.st.q = a.q;
   },
-  buttons: (ctx) => [{ label: '+', icon: 'plus', title: 'Open a file, add a folder, save a set', run: (e) => addMenu(ctx, e.currentTarget as Element) }],
+  buttons: (ctx) => {
+    const columns = ctx.handle.frame().tabs.model.tabs.find((t) => isColumnsPage(t.path)) ?? null;
+    return [
+      {
+        label: 'Columns',
+        icon: 'columns',
+        // Pressed while a column tab is open, so the head says whether the columns are showing; a press brings them up.
+        pressed: columns !== null,
+        title: columns ? 'The columns are open: show them' : 'Show in columns (Mod+Shift+O)',
+        run: () => void (columns ? ctx.handle.frame().tabs.show(columns.id) : showInColumns(ctx.handle)),
+      },
+      { label: '+', icon: 'plus', title: 'Open a file, add a folder, save a set', run: (e) => addMenu(ctx, e.currentTarget as Element) },
+    ];
+  },
   render(ctx, body, top) {
     const { handle, st } = ctx;
     const frame = handle.frame();

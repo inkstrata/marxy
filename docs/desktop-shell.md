@@ -128,7 +128,10 @@ record (`node scripts/gate-licences.mjs`).
    `dev.marxy.app.data-<hash of the folder>` (`data_dir.rs`), so the run has its own
    single-instance lock and its own folders.
 2. Registers the navigation guard, the clipboard, dialog and single-instance plugins, and two URI
-   schemes: `marxy-file` (`file_scheme.rs`) and `marxy-remote` (`remote.rs`).
+   schemes: `marxy-file` (`file_scheme.rs`) and `marxy-remote` (`remote.rs`). The guard keeps the
+   window on the app's own address. On macOS, WebKit also asks it about every frame in the page, by
+   address alone, so it lets through `about:srcdoc`: the HTML and mail viewers draw into a frame
+   from its own text, and that frame would otherwise stay empty.
 3. `setup`: schedules the sweep of stale index files 20 s after launch, restores the window's
    bounds from `window.json` and shows it (`window_state.rs`), installs the Windows drop listener
    (`drop_windows.rs`), and on macOS builds the menu.

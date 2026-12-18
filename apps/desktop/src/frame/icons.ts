@@ -10,6 +10,7 @@ const PATHS = {
   // The right panel, mirroring `fold`: the head's door and the panel's own hide button, at the same spot.
   panel: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M10.5 2.75v10.5"/>',
   split: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M8 2.75v10.5"/>',
+  columns: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M5.9 2.75v10.5M10.1 2.75v10.5"/>',
   back: '<path d="M10 3.5 5.5 8 10 12.5"/>',
   forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
   chevron: '<path class="marxy-chev" d="M6 4 10 8 6 12"/>',

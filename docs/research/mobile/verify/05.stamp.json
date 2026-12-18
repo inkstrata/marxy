@@ -1,0 +1,79 @@
+{
+ "chapter": "05-rust-on-mobile.md",
+ "pass": 2,
+ "stamped": "2026-12-18",
+ "findings": {
+  "RST-01": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "7785f710564d"
+  },
+  "RST-02": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "4cc7d4f66e72"
+  },
+  "RST-03": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "2c63caf49bc6"
+  },
+  "RST-04": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "b39d59dab832"
+  },
+  "RST-05": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "7d6575f2e992"
+  },
+  "RST-06": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "3279615a155e"
+  },
+  "RST-07": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "418a6a08eb0a"
+  },
+  "RST-08": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "517c8fa86639"
+  },
+  "RST-09": {
+   "tags": [
+    "confirmed",
+    "unverified"
+   ],
+   "hash": "057c184fdf3e"
+  },
+  "RST-10": {
+   "tags": [
+    "confirmed",
+    "likely"
+   ],
+   "hash": "39cd0be92053"
+  },
+  "RST-11": {
+   "tags": [
+    "confirmed"
+   ],
+   "hash": "b41516bed382"
+  }
+ }
+}

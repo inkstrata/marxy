@@ -1,0 +1,80 @@
+Hacks
+
+Hacks on YouTube
+@mozhacks on Twitter
+Hacks RSS Feed
+Download Firefox
+
+Introducing Uniffi for React Native: Rust-Powered Turbo Modules
+
+By
+Mark Mayo, Tony Haile
+
+Posted on
+
+December 4, 2024
+in
+Developer Tools and Featured Article
+
+Today Mozilla and Filament are releasing Uniffi for React Native, a new tool we’ve been using to build React Native Turbo Modules in Rust, under an open source license. This allows millions of developers writing cross-platform React Native apps to use Rust – a modern programming language known for its safety and performance benefits to build single implementations of their app’s core logic to work seamlessly across iOS and Android.
+
+This is a big win for us and for Filament who co-developed the library with Mozilla and James Hugman, the lead developer. We think it will be awesome for many other developers too. Less code is good. Memory safety is good. Performance is good. We get all three, plus the joy of using a language we love in more places.
+
+For those familiar with React Native, it’s a great framework for creating cross-platform apps, but it has its challenges. React Native apps rely on a single JavaScript thread, which can slow things down when handling complex tasks. Developers have traditionally worked around this by writing code twice – once for iOS and once for Android – or by using C++, which can be difficult to manage. Uniffi for React Native offers a better solution by enabling developers to offload heavy tasks to Rust, which is now easy to integrate with React Native. As a result, you’ve got faster, smoother apps and a streamlined development process.
+
+How Uniffi for React Native works
+
+Unifii for React Native is a uniFFI bindings generator for using Rust from React Native via Turbo Modules. It lets us work at an abstraction level high enough to stay focused on our applications’s needs rather than getting lost in the gory technical details of bespoke native cross-platform development It provides tooling to generate:
+
+Typescript and JSI C++ to call Rust from Typescript and back again
+
+A Turbo-Module that installs the bindings into a running React Native library.
+
+We’re stoked about this work continuing. In 2020, we started with Uniffi as a modern day ‘write once; run anywhere’ toolset for Rust. Uniffi has come a long way since we developed the technology as a bit of a hack to get us a single implementation of Firefox Sync’s core (in Rust) that we could then deploy to both our Android and iOS apps! Since then Mozilla has used uniffi-rs to successfully deploy Rust in mobile and desktop products used by hundreds of millions of users. This Rust code runs important subsystems such as bookmarks and history sync, Firefox Suggest, telemetry and experimentation. Beyond Mozilla, Uniffi is used in Android (in AOSP), high-profile security products and some complex libraries familiar to the community.
+
+Currently the Uniffi for React Native project is an early release. We don’t have a cool landing page or examples in the repo (coming!), but open source contributor Johannes Marbach has already been sponsored by Unomed to use Uniffi for React Native to create a React Native Library for the Matrix SDK .
+
+Need an idea on how you might give it a whirl? I’ve got two uses that we’re very excited about:
+
+1) Use Rust to offload computationally heavy code to a multi-threaded/memory-safe subsystem to escape single-threaded JS performance bottlenecks in React Native. If you know, you know.
+
+2) Leverage the incredible library of Rust crates in your React Native app. One of the Filament devs showed how powerful this is, recently. With a rudimentary knowledge of Rust, they were able to find a fast blurhashing library on crates.io to replace a slow Typescript implementation and get it running the same day. We’re hoping we can really improve the tooling even more to make this kind of optimization as easy as possible.
+
+Uniffi represents a step forward in cross-platform development, combining the power of Rust with the flexibility of React Native to unlock new possibilities for app developers.
+
+We’re excited to have the community explore what’s possible. Please check out the library on Github and jump into the conversation on Matrix.
+
+Disclosure: in addition to this collaboration, Mozilla Ventures is an investor in Filament.
+
+About
+Mark Mayo
+
+Technologist at Mozilla Innovations
+
+More articles by Mark Mayo…
+
+About
+Tony Haile
+
+CEO at Filament
+
+More articles by Tony Haile…
+
+Discover great resources for web development
+
+Sign up for the Mozilla Developer Newsletter:
+
+E-mail
+
+I'm okay with Mozilla handling my info as explained in this Privacy Policy.
+
+Sign up now
+
+Thanks! Please check your inbox to confirm your subscription.
+
+If you haven’t previously confirmed a subscription to a Mozilla-related newsletter you may have to do so. Please check your inbox or your spam filter for an email from us.
+
+Except where otherwise noted, content on this site is licensed
+under the
+Creative Commons Attribution Share-Alike License v3.0
+or any later version.

@@ -1,6 +1,6 @@
 // The floor: a file with no reading opens as a card of what is known about it, with every byte beside
 // it. Read is the card and the hex view; Source is the hex view alone, as for any file that is not text. Finding no
-// reading is not a guess, so the head is quiet. The way out: Open in default app, Show in folder, Copy path.
+// reading is not a guess, so the head is quiet. The ways out are a bar at the card's top: Open, Reveal, Copy path.
 import { firstBytes } from '@marxy/core/src/viewer/bytes.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
@@ -13,7 +13,8 @@ import { notify } from '../notices/index.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { entryLine, heldEntry, isArchiveEntry } from '../document/entries.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
-import { dateWords, encodingWords, isProgramFile, kindWords, sizeLine, whyLines, type ViewedFile } from './file.ts';
+import { dateWords, encodingWords, isProgramFile, kindWords, readsAsWords, sizeLine, whyLines, type ViewedFile } from './file.ts';
+import { isMac } from '../platform.ts';
 import { asItIs } from './exports.ts';
 import { nextViewerId } from './signal.ts';
 import { createHexView, type HexView } from './hex.ts';
@@ -76,6 +77,52 @@ export interface CardOptions {
   readonly kind?: string;
   /** Why it is shown as it is, in place of what its head and name say. */
   readonly reasons?: readonly string[];
+  /** The reader chose to read the file as its bytes (Read as): the card names what the app would read it as instead. */
+  readonly chosen?: boolean;
+}
+
+/** What a card says when the reader chose the bytes: whose choice it was, and the key that undoes it. */
+function chosenLine(readsAs: string | null): string {
+  return readsAs ? `You chose its bytes; it reads as ${readsAs}. r reads it another way.` : 'You chose to read it as its bytes: r reads it another way.';
+}
+
+/** "Show in Finder", "Show in Explorer": what the system calls showing a file in its folder. */
+function revealWords(): string {
+  if (isMac()) return 'Show in Finder';
+  return typeof navigator !== 'undefined' && /^win/i.test(navigator.platform) ? 'Show in Explorer' : 'Show in its folder';
+}
+
+/**
+ * The ways out of a page that cannot show the file as the reader may want it: Open (the system's default app), Reveal
+ * (its folder) and Copy path, in that order, short words with the whole action as the tooltip. One bar for every card,
+ * so the buttons are in the same place on each.
+ */
+export function fileActions(
+  shell: AppShell,
+  path: string,
+  pane: () => HTMLElement | undefined,
+  o: { readonly program?: boolean } = {},
+): HTMLElement {
+  const acts = el('div', 'marxy-fcard-acts');
+  acts.setAttribute('role', 'toolbar');
+  acts.setAttribute('aria-label', 'File');
+  const button = (words: string, title: string, run: () => void): HTMLButtonElement => {
+    const b = el('button', 'marxy-btn', words);
+    b.type = 'button';
+    b.title = title;
+    b.addEventListener('click', run);
+    return b;
+  };
+  const open = button('Open', o.program ? 'A program: Marxy does not start programs. Reveal shows it in its folder.' : 'Open in the default app', () => void handOver(shell, path, 'open', pane()));
+  open.setAttribute('data-marxy-primary', '');
+  open.disabled = !!o.program;
+  const reveal = button('Reveal', revealWords(), () => void handOver(shell, path, 'reveal', pane()));
+  const copy = button('Copy path', 'Copy its full path', () => {
+    const handle = appHandle();
+    if (handle) void writeCopy(buildAppContext(handle), { text: path }, 'Copied the path');
+  });
+  acts.append(open, reveal, copy);
+  return acts;
 }
 
 /** The card's actions: hand the file to the system, or say plainly that this build cannot. */
@@ -98,45 +145,32 @@ export function fileCardElement(o: CardOptions, pane: () => HTMLElement | undefi
   const card = el('div', 'marxy-fcard');
   const name = basename(file.path);
   const entry = isArchiveEntry(file.path) ? heldEntry(file.path) : null;
-  const kicker = facts ? (o.kicker ?? 'An image this system cannot draw') : o.about ? o.about.kicker : (o.why?.kicker ?? 'No reading for this file');
+  // A file the app reads, shown as its bytes because the reader chose so: none of the unknown-file reasons are true of it.
+  const readsAs = o.chosen ? readsAsWords(file) : null;
+  const kicker = o.chosen ? 'Bytes, your choice' : facts ? (o.kicker ?? 'An image this system cannot draw') : o.about ? o.about.kicker : (o.why?.kicker ?? 'No reading for this file');
   const where = entry ? `in ${basename(entry.archive)}, held in memory` : `${dirname(file.path)}/`;
   card.append(el('p', 'marxy-fcard-kicker', kicker), el('h1', 'marxy-fcard-name', name), el('p', 'marxy-fcard-where', where));
+  // An entry has no place on disk to hand over or show: its line says what it is instead, under the facts.
+  if (!entry) card.append(fileActions(shell, file.path, pane, { program: isProgramFile(file) }));
   const facts_ = el('div', 'marxy-fcard-facts');
   const why = el('span', 'marxy-fcard-why');
-  for (const line of o.reasons ?? o.about?.reasons ?? whyLines(file, facts)) why.append(el('span', '', line));
-  if (o.why) why.append(el('span', '', o.why.line));
+  for (const line of readsAs ? [] : (o.reasons ?? o.about?.reasons ?? whyLines(file, facts))) why.append(el('span', '', line));
+  if (o.chosen) why.append(el('span', '', chosenLine(readsAs)));
+  else if (o.why) why.append(el('span', '', o.why.line));
   const head = firstBytes(file.head);
   const first = el('span');
   first.append(el('code', 'marxy-fact-code', head.hex), el('span', 'marxy-fact-quiet', ` “${head.text}”`));
   if (o.about) facts_.append(...aboutRows(o.about.rows));
   facts_.append(
     factRow('size', sizeLine(file)),
-    factRow('kind', o.kind ?? kindWords(file, facts)),
+    factRow('kind', readsAs ?? o.kind ?? kindWords(file, facts)),
     factRow('why', why),
-    factRow('encoding', o.about?.noHex ? 'text: its own lines are Source' : encodingWords(file)),
+    // A text file read as bytes is still text: the not-text words are for a file that is not.
+    ...(readsAs && file.row.kind !== 'binary' ? [] : [factRow('encoding', o.about?.noHex ? 'text: its own lines are Source' : encodingWords(file))]),
     ...(o.about?.hideBytes ? [] : [factRow('first bytes', first)]),
     factRow('modified', dateWords(file.mtimeMs)),
     ...(file.createdMs ? [factRow('created', dateWords(file.createdMs))] : []),
   );
-  const acts = el('div', 'marxy-fcard-acts');
-  const program = isProgramFile(file);
-  const open = el('button', 'marxy-btn', 'Open in default app');
-  open.type = 'button';
-  open.setAttribute('data-marxy-primary', '');
-  open.title = program ? 'A program: Marxy does not start programs. Show it in its folder instead.' : 'Opens it in the program the system uses for this kind of file';
-  open.disabled = program;
-  open.addEventListener('click', () => void handOver(shell, file.path, 'open', pane()));
-  const reveal = el('button', 'marxy-btn', 'Show in folder');
-  reveal.type = 'button';
-  reveal.addEventListener('click', () => void handOver(shell, file.path, 'reveal', pane()));
-  const copy = el('button', 'marxy-btn', 'Copy path');
-  copy.type = 'button';
-  copy.addEventListener('click', () => {
-    const handle = appHandle();
-    if (handle) void writeCopy(buildAppContext(handle), { text: file.path }, 'Copied the path');
-  });
-  acts.append(open, reveal, copy);
-  // An entry has no place on disk to hand over or show: the line says what it is instead.
   if (entry) {
     card.append(facts_, el('p', 'marxy-fcard-note', entryLine(entry)));
     return card;
@@ -147,7 +181,7 @@ export function fileCardElement(o: CardOptions, pane: () => HTMLElement | undefi
       : facts?.format === 'heic'
         ? 'The app reads it and changes nothing. macOS draws HEIC itself, and Windows does with its HEIF and HEVC extensions; elsewhere this card is the floor.'
         : 'The app reads it and changes nothing. The bytes are beside it, every one, as they are on disk.';
-  card.append(facts_, acts, el('p', 'marxy-fcard-note', note));
+  card.append(facts_, el('p', 'marxy-fcard-note', note));
   if (o.back) {
     const p = el('p', 'marxy-fcard-note');
     const b = el('button', 'marxy-linkish', o.back.words);
@@ -190,12 +224,14 @@ export function createCardViewer(o: CardOptions): PaneViewer {
     requestAnimationFrame(() => view.draw());
   }
 
+  const readsAs = o.chosen ? readsAsWords(file) : null;
   const reading = readingCard({
     file,
     facts: () => facts,
-    shownAs: () => (o.about ? o.about.shownAs : facts ? 'a file card and the bytes' : 'no reading · a file card and the bytes'),
+    shownAs: () => (readsAs ? 'its bytes, your choice' : o.about ? o.about.shownAs : facts ? 'a file card and the bytes' : 'no reading · a file card and the bytes'),
+    said: readsAs ? () => `your choice: it reads as ${readsAs}` : undefined,
     other: () => o.back ?? null,
-    reasons: o.reasons ?? o.about?.reasons ? () => (o.reasons ?? o.about?.reasons)! : undefined,
+    reasons: readsAs ? () => [chosenLine(readsAs)] : o.reasons ?? o.about?.reasons ? () => (o.reasons ?? o.about?.reasons)! : undefined,
   });
   const byte = byteCard({ file, selected: () => hex?.selected() ?? null, bytesAt: (at, n) => hex?.bytesAt(at, n) ?? null });
 

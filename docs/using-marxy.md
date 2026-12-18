@@ -235,7 +235,7 @@ field or editor takes it first. Leaving puts the frame back as it was.
 ## Panels
 
 The rail holds eight panels in this order (a ninth, Notes, when its proposal is on), with Look and Settings at its foot; Alt+1 to Alt+8 show them (Alt+9 Notes), and
-the same key again folds the drawer back to the rail. `rail` in config.toml (Settings › Appearance › Rail)
+the same key again folds the drawer back to the rail. `rail` in config.toml (arranged in Kits, below; Settings › Appearance › Rail says how it stands and opens Kits)
 orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outline", "search"]`, a `"-"`
 starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
 has no button and no Alt+N; its command stays in the Line, and a panel that kept a chord from an earlier
@@ -319,7 +319,10 @@ the limit it goes in as the text it is.
 - **Folders in columns.** A folder opens as the column page, in a tab of its own: This computer, then a
   column for each folder down to it, and a file's facts at the end. Opened from a folder crumb's menu
   ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
-  page's own head. In a folder inside a place where most entries are images, each image's row starts with
+  page's own head. *Show in columns* (Mod+Shift+O, or the Columns button in Places' head) opens it from
+  anywhere: at the open file's folder with the cursor on the file, or at This computer from a page that is
+  no file. There is one column tab at a time: shown again from another file, it moves there. The Columns
+  button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
   focus kept in the columns, its name and its facts as one line at its head, and it follows the cursor once that rests on a
@@ -383,7 +386,7 @@ the disk's version; "Take the version on disk" discards the edits.
   text returns (an undo, an outside change and back, a reload); two such notes are two notes. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or
   write out as `<name>.reply.md`. It is a tab too, one for each file, and follows the file's notes as they change.
-- **Notes in the rail** (the proposal `notes`, off by default): a ninth button, Notes (Alt+9 in the
+- **Notes in the rail** (the proposal `notes`, off by default, switched in Kits with `s`): a ninth button, Notes (Alt+9 in the
   rail's own order; `rail` moves it), whose badge counts the notes in the focused file. Its panel lists
   every note, grouped by file: this file, then the other files of its place, then the rest; after them,
   the tray's pieces. `o` or Enter goes to a note, in place when it is this file's and beside, at its
@@ -478,7 +481,7 @@ once. A changed row has a dot that resets it.
 | Appearance | Theme | `theme` | a bundled theme or a theme folder (Ink) |
 | Appearance | Variant | `variant` | Dark, Light, Follow the system (Dark) |
 | Appearance | Interface text size | `chrome_size` | 11–26 px (the theme's) |
-| Appearance | Rail | `rail` | the panels' buttons in order, a `-` between groups, typed as words (every panel) |
+| Appearance | Rail | `rail` | how the rail stands ("2 buttons moved") and *Arrange in Kits*; the order is set in Kits (Marxy's order) |
 | Appearance | Colour by language | `syntax` | table (each language's own colours) |
 | Reading | Text size | `size` | 15–50 px (20) |
 | Reading | Measure | `measure` | 45–80 characters (66) |
@@ -493,7 +496,7 @@ once. A changed row has a dot that resets it.
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |
 | Privacy | Earlier copies kept of each file | `version_copies` | 5, 20, 100 (20) |
-| Proposals | one switch per optional feature | `proposals` | inline table of the switches that differ from their defaults |
+| Proposals | one switch per optional way of working; a kit's proposal (Notes) is switched in Kits, and a search for it finds the way there | `proposals` | inline table of the switches that differ from their defaults |
 | Advanced | Your commands | `command` | `[[command]]` tables: `name`, `run = [program, args…]`, `prints` |
 | Advanced | Linux font weight offset | `linux` | `[linux] weight_offset` |
 
@@ -518,7 +521,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
 | `compare_files` | on | Compare two files from the tab menu |
 | `table_aids` | on | table aids |
 | `log_zone` | on | log times in your own time zone |
-| `notes` | off | Notes in the rail: every note, by file, then the tray |
+| `notes` | off | Notes in the rail: every note, by file, then the tray; a kit, switched in Kits, not under Proposals |
 
 ## Menus and notices
 
