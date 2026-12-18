@@ -110,12 +110,13 @@ test('past twelve rows, the rows that can wait go behind "All actions…", the l
   const rows = [
     row('Open'),
     row('Open too', { wait: true }), // a Do row: never waits
-    row('Beside', { group: 'elsewhere', wait: true }),
     ...Array.from({ length: 6 }, (_, i) => row(`Copy ${i + 1}`, { group: 'copy' })),
     row('Places', { group: 'find', wait: true }),
     row('Metadata', { group: 'find', wait: true }),
     row('Pin', { group: 'change' }),
     row('Close', { group: 'view' }),
+    // Written last, drawn second: the groups' order, not the order written, decides what goes first.
+    row('Beside', { group: 'elsewhere', wait: true }),
   ];
   assert.equal(rows.length, 13);
   const shaped = shapeMenu(rows, ctx);
@@ -126,7 +127,7 @@ test('past twelve rows, the rows that can wait go behind "All actions…", the l
   assert.ok(flat.some((r) => r.title === 'Open too'), 'a Do row stays');
   assert.ok(flat.some((r) => r.title === 'Beside'), 'only as many as it takes');
   // Twelve exactly: nothing waits, and no "All actions…" is added.
-  const twelve = shapeMenu(rows.slice(1), ctx);
+  const twelve = shapeMenu(rows.slice(1), ctx); // without 'Open'
   assert.equal(twelve.groups.flat().length, 12);
   assert.deepEqual(twelve.waiting, []);
 });
@@ -136,6 +137,10 @@ test('a menu whose rows cannot wait stays long: nothing it must show is hidden',
   const shaped = shapeMenu(rows, ctx);
   assert.equal(shaped.groups.flat().length, 20);
   assert.deepEqual(shaped.waiting, []);
+  // A Do row marked as able to wait still stays: what a click does is never behind "All actions…".
+  const withDo = shapeMenu([row('Open', { wait: true }), ...Array.from({ length: 13 }, (_, i) => row(`Close ${i + 1}`, { group: 'view' }))], ctx);
+  assert.deepEqual(withDo.waiting, []);
+  assert.equal(withDo.groups[0]?.[0]?.title, 'Open');
 });
 
 test('every verb of the page\'s menu and the bar has its group and its words', () => {

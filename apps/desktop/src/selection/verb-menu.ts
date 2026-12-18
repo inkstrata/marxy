@@ -108,9 +108,8 @@ export function shapeMenu(rows: readonly VerbMenuRow[], ctx: AppContext): Shaped
     if (isAllActionsRow(row)) all ??= row;
     else if (row.command === null || row.command.when(ctx)) kept.push(row);
   }
-  const rank = (row: VerbMenuRow): number => MENU_GROUPS.indexOf(row.group ?? 'do');
-  // Stable: rows of one group keep the order the surface wrote them in.
-  const ordered = kept.map((row, i) => ({ row, i })).sort((a, b) => rank(a.row) - rank(b.row) || a.i - b.i).map((x) => x.row);
+  // In the groups' order; rows of one group keep the order the surface wrote them in.
+  const ordered = MENU_GROUPS.flatMap((group) => kept.filter((row) => (row.group ?? 'do') === group));
   // From the end of the menu up, each row that can wait goes, until the menu fits ("All actions…" counted once it is there).
   const moved = new Set<number>();
   const count = (): number => ordered.length - moved.size + (all !== null || moved.size > 0 ? 1 : 0);
