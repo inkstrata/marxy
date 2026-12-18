@@ -1,13 +1,17 @@
 # Keys
 
 Every key and chord, by where it applies. "Mod" is Ctrl on Windows and Linux and Cmd on macOS. The
-authoritative lists are in code: each command's `key` in the registry (`apps/desktop/src/commands/`,
-gathered by `commands()` in `commands/index.ts`), the pane chords (`PANE_CHORDS` in
-`apps/desktop/src/pane/keys.ts`) and the Line's chords (`apps/desktop/src/palette/chords.ts`).
+authoritative list is in code: each command's `key` and `keys` in the registry (`apps/desktop/src/commands/`,
+gathered by `commands()` in `commands/index.ts`), read by the keymap (`apps/desktop/src/keys/keymap.ts`).
 
 ## How keys are dispatched
 
-1. Pane chords and the Line's chords are caught first, on the window, by physical key.
+The keymap (`apps/desktop/src/keys/keymap.ts`) owns which chord runs which command, and every place that shows a
+chord asks it. Three listeners hear the keys, in this order:
+
+1. Pane chords (`PANE_CHORDS`, `apps/desktop/src/pane/keys.ts`) and the Line's chords (`palette/chords.ts`) are caught
+   first, on the window: the pane chords by physical key. Their tables say only how a chord is heard; the keymap says
+   which command it runs.
 2. Then the command registry (`installCommandKeys`, `apps/desktop/src/selection/bind.ts`): the first
    command whose key matches and whose condition holds runs. Then the focused viewer's own keys.
 

@@ -42,13 +42,19 @@ export interface AppContext {
 export interface Command {
   readonly id: string;
   readonly title: string;
+  /** Its chord, shown wherever the command is (read through keys/keymap.ts, which owns which chord runs which command). */
   readonly key?: string;
-  /** Further chords that run the same command. */
+  /** Further chords that run the same command, not shown. */
   readonly keys?: readonly string[];
   /** Runs even when focus is in an editable, such as Source mode's editor. */
   readonly global?: boolean;
   /** A held key runs it again for every repeat (movement, text size, tab cycling); without it only the first press of a held key runs. */
   readonly repeats?: true;
+  /**
+   * `line`: its chords are heard by the Line's own listener, at the window's capture phase and before the Line's code has
+   * loaded (palette/chords.ts), so the registry's dispatcher leaves them to it.
+   */
+  readonly heardBy?: 'line';
   readonly group: 'document' | 'selection' | 'view' | 'app' | 'transform';
   /** `false`: a door with a row of its own elsewhere (the toolbar's Transform button), so the palette does not list it. */
   readonly listed?: false;

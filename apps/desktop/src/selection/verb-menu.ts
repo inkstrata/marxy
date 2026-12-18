@@ -5,6 +5,7 @@
 
 import type { AppContext, Command } from '../commands/registry.ts';
 import { keyLabel } from '../palette/commands.ts';
+import { COPY_CHORD, shownChord } from '../keys/keymap.ts';
 import { BAR_VERBS, copyDefault, menuVerbs, verbKindIn } from './verbs.ts';
 import { isMac } from '../platform.ts';
 
@@ -74,7 +75,7 @@ export function verbMenuRows(ctx: AppContext, registered: readonly Command[], wi
     return {
       command,
       title: command.title,
-      chord: command.id === copyId ? 'Mod+C' : command.key,
+      chord: command.id === copyId ? COPY_CHORD : shownChord(command),
       ...(detail === null ? {} : { detail }),
     };
   });
@@ -82,15 +83,15 @@ export function verbMenuRows(ctx: AppContext, registered: readonly Command[], wi
   // Opened from the keyboard on a part, the verb bar's own verbs follow, so the menu names every verb the bar does.
   for (const [id, , only] of withBarVerbs ? BAR_VERBS : []) {
     const command = registered.find((c) => c.id === id);
-    if (id === 'cursor.menu' || !command?.key || !command.when(ctx) || (only === 'section' && ctx.selection.kind !== 'section')) continue;
+    if (id === 'cursor.menu' || !command || shownChord(command) === undefined || !command.when(ctx) || (only === 'section' && ctx.selection.kind !== 'section')) continue;
     if (rows.some((r) => r.command?.id === id)) continue;
     // The operation that does what the bar's verb does is that verb's row: it shows the bar's key.
     const same = rows.findIndex((r) => r.command?.id === BAR_EQUIVALENT[id]);
     if (same >= 0) {
-      if (rows[same]!.command?.id !== copyId) rows[same] = { ...rows[same]!, chord: command.key };
+      if (rows[same]!.command?.id !== copyId) rows[same] = { ...rows[same]!, chord: shownChord(command) };
       continue;
     }
-    rows.push({ command, title: command.title, chord: command.key });
+    rows.push({ command, title: command.title, chord: shownChord(command) });
   }
   const shownIds = new Set(shown.map((c) => c.id));
   // An operation (`op.*`, `fromOperation`'s ids) that applies and is not on a row: the palette lists it.

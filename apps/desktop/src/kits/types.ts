@@ -32,10 +32,6 @@ export interface KitDef {
   readonly command: string;
   /** The command's title in the Line, when it is not "<name>: show the panel". */
   readonly title?: string;
-  /** Its chord when its place in the rail does not give it one. */
-  readonly key?: string;
-  /** Chords kept from the branch it replaced. */
-  readonly keys?: readonly string[];
   /** A branch's command runs from a text field or Source too (panels' always do). */
   readonly global?: boolean;
   /** Shown by its key, the keys go to its field (Search). */

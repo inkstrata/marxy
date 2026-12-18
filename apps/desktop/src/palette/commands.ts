@@ -3,6 +3,7 @@
 import type { AppContext, Command } from '../commands/registry.ts';
 import { fuzzyScore } from './search.ts';
 import { isMac } from '../platform.ts';
+import { chordsOf } from '../keys/keymap.ts';
 
 /** The palette's command groups, in the order the `>` list shows them. */
 export const PALETTE_GROUPS = ['Navigate', 'File', 'View', 'Copy', 'Source', 'Extract', 'Transform'] as const;
@@ -185,8 +186,6 @@ export function chordMatches(event: ChordEvent, spec: string, mac: boolean): boo
   return /^[a-z]$/i.test(key) && !event.altKey && [...event.key].length === 1 && event.key.charCodeAt(0) > 0x7f && event.code === `Key${key.toUpperCase()}`;
 }
 
-const specsOf = (cmd: Command): readonly string[] => (cmd.key === undefined ? (cmd.keys ?? []) : [cmd.key, ...(cmd.keys ?? [])]);
-
 /**
  * A key of the page: one character with no Mod, Ctrl or Alt (`j`, `Shift+J`, `]`), or a sequence of
  * them (`g g`). It types a character anywhere else, so it runs only where the dispatcher says the page has the keys.
@@ -206,12 +205,12 @@ export interface KeyOptions {
   readonly pageKeys?: boolean;
 }
 
-/** The command a key press runs: first whose `key` or `keys` match, that may run here, and whose `when` holds. */
+/** The command a key press runs: first whose chords (`chordsOf`) match, that may run here, and whose `when` holds; none heard by another listener. */
 export function commandForKey(event: ChordEvent, cmds: readonly Command[], ctx: AppContext, opts: KeyOptions): Command | undefined {
   const mac = opts.mac ?? isMac();
   for (const cmd of cmds) {
-    if (opts.inEditable && cmd.global !== true) continue;
-    const specs = specsOf(cmd).filter((spec) => opts.pageKeys === true || !isPageKey(spec));
+    if (cmd.heardBy !== undefined || (opts.inEditable && cmd.global !== true)) continue;
+    const specs = chordsOf(cmd).filter((spec) => opts.pageKeys === true || !isPageKey(spec));
     if (!specs.some((spec) => chordMatches(event, spec, mac))) continue;
     if (!cmd.when(ctx)) continue;
     return cmd;
@@ -231,7 +230,8 @@ export function sequenceFor(
   mac: boolean,
 ): { readonly command: Command } | { readonly prefix: string } | null {
   for (const cmd of cmds) {
-    for (const spec of specsOf(cmd)) {
+    if (cmd.heardBy !== undefined) continue;
+    for (const spec of chordsOf(cmd)) {
       const steps = spec.split(' ');
       if (steps.length !== 2) continue;
       const [first, second] = steps as [string, string];
