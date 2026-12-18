@@ -18,6 +18,14 @@ import { LEAVES_THIS_MAC, NOTHING_ELSE, bytesText, pathOf, storedOnThisMac, type
 import { partChoiceCount } from '../render/parts.ts';
 import { forgetPartReadings } from '../render/readings-file.ts';
 import { button as marxyButton } from '../frame/dom.ts';
+import { runCommand } from '../frame/branches/run.ts';
+import { movedCount } from '../kits/arrange.ts';
+import { kitOn } from '../kits/rail.ts';
+import { KITS } from '../kits/registry.ts';
+import type { KitDef } from '../kits/types.ts';
+
+/** The proposals that switch a kit: switched in Kits, with the other kits, not listed among the ways of working here. */
+const KIT_PROPOSALS: ReadonlySet<string> = new Set((KITS as readonly KitDef[]).flatMap((k) => (k.proposal === undefined ? [] : [k.proposal])));
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -262,7 +270,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       }
       for (const c of drawnCategories()) {
         if (c.id === 'proposals') {
-          if (proposals.length > 0) paneEl.append(group(c.title, proposals));
+          if (proposals.length > 0) paneEl.append(group(c.title, proposals, kitsNote()));
           continue;
         }
         const inCategory = hits.filter((h) => h.row.category === c.id);
@@ -275,16 +283,33 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       const parts = c.id === 'proposals' ? proposalRows('') : rows.map((r) => buildRow(stateOf(r)));
       if (c.id === 'privacy') parts.push(privacyPanel());
       if (c.id === 'advanced') parts.push(advancedPanel());
-      if (parts.length > 0) paneEl.append(group(c.title, parts));
+      if (parts.length > 0) paneEl.append(group(c.title, parts, c.id === 'proposals' ? kitsNote() : undefined));
     }
   }
 
-  function group(title: string, rows: HTMLElement[]): HTMLElement {
+  function group(title: string, rows: HTMLElement[], note?: HTMLElement): HTMLElement {
     const section = el('section', 'marxy-dsec marxy-settings-group');
     const head = el('div', 'marxy-dlab');
     head.append(el('span', '', title));
-    section.append(head, ...rows);
+    section.append(head);
+    if (note) section.append(note);
+    section.append(...rows);
     return section;
+  }
+
+  /** A button that opens Kits in the drawer, in place of Settings. */
+  function toKits(label: string): HTMLButtonElement {
+    const b = marxyButton(label);
+    b.type = 'button';
+    b.addEventListener('click', () => void runCommand(handle, 'branch.kits'));
+    return b;
+  }
+
+  /** The line at the head of Proposals: kits are not switched here. */
+  function kitsNote(): HTMLElement {
+    const p = el('p', 'marxy-dnote marxy-settings-kits-note', 'Kits are switched in Kits. ');
+    p.append(toKits('Open Kits'));
+    return p;
   }
 
   function buildRow(state: SettingState, via?: string): HTMLElement {
@@ -350,7 +375,18 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   function proposalRows(q: string): HTMLElement[] {
     const words = q.trim().toLowerCase();
     const shown = PROPOSALS.filter((p) => words === '' || 'proposals'.startsWith(words) || p.name.toLowerCase().includes(words) || p.description.toLowerCase().includes(words) || p.id.includes(words.replace(/ /g, '_')));
-    return shown.map((p) => {
+    // A kit's proposal is switched in Kits: browsing does not list it, and a search that names it finds the way there.
+    return shown.filter((p) => !KIT_PROPOSALS.has(p.id) || (words !== '' && !'proposals'.startsWith(words))).map((p) => {
+      if (KIT_PROPOSALS.has(p.id)) {
+        const r = el('div', 'marxy-setting');
+        r.dataset.marxySetting = `proposals.${p.id}`;
+        const text = el('div', 'marxy-setting-text');
+        text.append(el('span', 'marxy-setting-label', p.name), el('p', 'marxy-setting-desc', `${p.description} A kit: switched in Kits, with the others.`));
+        const control = el('div', 'marxy-setting-control');
+        control.append(toKits('Open Kits'));
+        r.append(el('div', 'marxy-setting-dot-cell'), text, control);
+        return r;
+      }
       const key = `proposals.${p.id}`;
       const id = `marxy-setting-proposal-${p.id}`;
       const on = read.config.proposals[p.id];
@@ -486,6 +522,18 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       input.addEventListener('change', () => void change(row, input.value));
       return input;
     }
+    if (c.kind === 'elsewhere') {
+      // Set somewhere else: what it is now, and the way there.
+      const wrap = el('div', 'marxy-settings-table-control');
+      const out = mark(el('span', 'marxy-settings-table-summary', elsewhereSummary(row)));
+      out.id = id;
+      out.tabIndex = -1;
+      const go = marxyButton(`Arrange in ${c.where}`);
+      go.type = 'button';
+      go.addEventListener('click', () => void runCommand(handle, c.command));
+      wrap.append(out, go);
+      return wrap;
+    }
     // A table: what it holds, and the way to the file.
     const wrap = el('div', 'marxy-settings-table-control');
     const summary =
@@ -501,6 +549,13 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     open.disabled = !exists;
     wrap.append(out, open);
     return wrap;
+  }
+
+  /** What a row set elsewhere holds now, in a few words. */
+  function elsewhereSummary(row: SettingRow): string {
+    if (row.key !== 'rail') return '';
+    const n = movedCount(read.config.rail, (id) => (KITS as readonly KitDef[]).some((k) => k.id === id && kitOn(k)));
+    return read.config.rail === null ? 'Marxy’s order' : n === 0 ? 'Your order, as Marxy’s' : `${plural(n, 'button', 'buttons')} moved`;
   }
 
   // ---- Privacy -------------------------------------------------------------------------------------------------------------
