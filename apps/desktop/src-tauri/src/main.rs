@@ -2261,7 +2261,13 @@ mod tests {
     fn a_frame_drawn_from_its_own_text_loads_and_no_other_about_address_does() {
         for debug in [false, true] {
             assert!(navigation_allowed(&"about:srcdoc".parse().unwrap(), debug));
-            for no in ["about:blank", "about:srcdoc?x", "about:srcdoc#top", "about:config", "about:"] {
+            for no in [
+                "about:blank",
+                "about:srcdoc?x",
+                "about:srcdoc#top",
+                "about:config",
+                "about:",
+            ] {
                 assert!(!navigation_allowed(&no.parse().unwrap(), debug), "{no}");
             }
         }
