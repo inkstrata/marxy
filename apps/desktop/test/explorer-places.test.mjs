@@ -104,10 +104,13 @@ test('a path typed in the field goes there, and Back and Forward walk three jump
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('Alt+ArrowLeft');
     await atAddress(p, 'marxy:files:/Users/ada/Downloads');
+    await ready(p, '/Users/ada/Downloads');
     await p.keyboard.press('Alt+ArrowLeft');
     await atAddress(p, 'marxy:files:/Users/ada/Desk');
+    await ready(p, '/Users/ada/Desk');
     await p.keyboard.press('Alt+ArrowLeft');
     await atAddress(p, `marxy:files:${DOCS}`);
+    await ready(p, DOCS);
     await p.keyboard.press('Alt+ArrowRight');
     await atAddress(p, 'marxy:files:/Users/ada/Desk');
   });
@@ -284,12 +287,12 @@ test('c copies the path under the cursor, f finds in a folder that is a place, a
     await at(p, '/Users/ada/Desk');
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('c');
-    await p.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem' || c.method === 'clipboardWrite'));
-    const wrote = await p.evaluate(() => {
-      const c = window.__marxyHandle.shell.calls.filter((x) => x.method === 'clipboardWriteItem' || x.method === 'clipboardWrite').at(-1);
-      return JSON.stringify(c.args).includes('/Users/ada/Desk/');
+    const wrote = () => p.evaluate(() => {
+      const w = window.__marxyHandle.shell.lastPasteboardWrite;
+      return w ? new TextDecoder().decode(w['public.utf8-plain-text'] ?? new Uint8Array()) : null;
     });
-    assert.equal(wrote, true);
+    await p.waitForFunction(() => window.__marxyHandle.shell.lastPasteboardWrite != null);
+    assert.equal(await wrote(), '/Users/ada/Desk/inner');
     // The Desk is not a place: Find says so and opens nothing.
     await p.keyboard.press('f');
     await p.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((e) => /not in one/.test(e.textContent)));
