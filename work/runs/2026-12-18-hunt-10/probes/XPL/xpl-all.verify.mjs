@@ -31,10 +31,10 @@ test('02/03 back', async () => {
     await p.waitForSelector('.marxy-ex-tcol [role="row"].marxy-ex-trow');
     let target = `${T}/b.txt`;
     if (variant === 'sub') {
-      await p.waitForFunction(() => document.querySelector('.marxy-ex-tcol .marxy-l-cur .marxy-l-nm')?.textContent === 'sub');
+      for (let i = 0; i < 5; i++) { if ((await cur(p)).cur === 'sub') break; await p.keyboard.press('ArrowDown'); }
       await p.keyboard.press('ArrowRight');
       await p.waitForFunction(() => document.querySelector('.marxy-ex-here')?.textContent === 'sub');
-      await p.waitForFunction(() => document.querySelector('.marxy-ex-tcol .marxy-l-cur .marxy-l-nm')?.textContent === 'inner.txt');
+      for (let i = 0; i < 5; i++) { if ((await cur(p)).cur === 'inner.txt') break; await p.keyboard.press('ArrowDown'); }
       target = `${T}/sub/inner.txt`;
     } else {
       for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowDown'); if ((await cur(p)).cur === 'a.txt') break; } target = `${T}/a.txt`;

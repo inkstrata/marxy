@@ -1,0 +1,9 @@
+--- run 1
+mid {"path":"/r/A.txt","mode":"source","unf":true,"dirty":false,"text":"aaa\nTYPED0"}
+lateTypingAfterDiscard {"panes":[{"path":"/r/C.txt","mode":"rendered","unf":false,"dirty":false,"text":null},{"path":"/r/B.txt","mode":"rendered","unf":false,"dirty":false,"text":null}],"notices":[],"tabs":["/r/A.txt","/r/C.txt","/r/B.txt"],"heldUnsaved":[]}
+--- run 2
+mid {"path":"/r/A.txt","mode":"source","unf":true,"dirty":false,"text":"aaa\nTYPED0"}
+lateTypingAfterDiscard {"panes":[{"path":"/r/C.txt","mode":"rendered","unf":false,"dirty":false,"text":null},{"path":"/r/B.txt","mode":"rendered","unf":false,"dirty":false,"text":null}],"notices":[],"tabs":["/r/A.txt","/r/C.txt","/r/B.txt"],"heldUnsaved":[]}
+--- run 3
+mid {"path":"/r/A.txt","mode":"source","unf":true,"dirty":false,"text":"aaa\nTYPED0"}
+lateTypingAfterDiscard {"panes":[{"path":"/r/C.txt","mode":"rendered","unf":false,"dirty":false,"text":null},{"path":"/r/B.txt","mode":"rendered","unf":false,"dirty":false,"text":null}],"notices":[],"tabs":["/r/A.txt","/r/C.txt","/r/B.txt"],"heldUnsaved":[]}

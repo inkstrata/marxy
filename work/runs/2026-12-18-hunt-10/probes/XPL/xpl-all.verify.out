@@ -2,4 +2,5 @@ V01 plain a.txt {"here":"T","table":false,"cur":"a.txt","tab":"marxy:files:/User
 V01 hidden .env {"here":"T","table":false,"cur":null,"tab":"marxy:files:/Users/ada/T#pick=.env"}
 V top BEFORE {"here":"T","table":true,"cur":"a.txt","tab":"marxy:files:/Users/ada/T"}
 V top AFTER {"here":"T","table":true,"cur":null,"tab":"marxy:files:/Users/ada/T"}
-    name: 'TimeoutError',
+V sub BEFORE {"here":"sub","table":true,"cur":"inner.txt","tab":"marxy:files:/Users/ada/T"}
+V sub AFTER {"here":"T","table":true,"cur":null,"tab":"marxy:files:/Users/ada/T"}
