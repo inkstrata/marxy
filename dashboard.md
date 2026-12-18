@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 18:56 PT. Week of 2026-12-11.
+Updated Dec 17, 19:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1031 revert(render): a raw HTML block is a part of the page (#1001)
 - #1013 docs(auto): browser-nightly 240 minutes; triage reads red-files on a green run
 - #1027 feat(explorer): pictures in rows of any image folder
 - #1028 fix(left): a wheel over the drawer's head, title or foot stays off the page
@@ -158,14 +159,12 @@ none
 - #931 feat(view): the holds keep the place the geometry table last saw; a link followed during an open wins
 - #929 chore(viewers): mark the bounded queue loops
 - #926 feat(core): a JSON node index with lazy expansion and leaf decoding on demand
-- #925 test(timing): make timing-sensitive unit tests robust on a loaded runner
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
 - PR #1034 docs(work): design the Keys and Kits kits: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan has no intake
 - PR #1032 docs(work): HTML pages design: Run, a Pages kit, a studio,...: labelled hold
-- PR #1031 revert(render): a raw HTML block is a part of the page (#10...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
@@ -174,13 +173,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 2h ago
+- main CI: in_progress, 1m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: inconclusive (slept), 2h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 10m ago
-- automation this week: 105% of the weekly limit
+- last usage reading: 13m ago
+- automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
