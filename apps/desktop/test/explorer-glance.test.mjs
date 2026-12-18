@@ -21,6 +21,9 @@ const files = {
   [`${DIR}/e.bin`]: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]),
   [`${DIR}/f-cloud.txt`]: 'remote words\n',
   [`${DIR}/h-code.js`]: 'const answer = 42;\n',
+  [`${DIR}/k.txt`]: 'x'.repeat(100 * 1024),
+  [`${DIR}/k2.txt`]: 'x'.repeat(100 * 1024),
+  [`${DIR}/m.md`]: `# Long\n\n${Array.from({ length: 300 }, (_, i) => `Paragraph ${i} of the long note.`).join('\n\n')}\n`,
   [`${DIR}/sub/inner.txt`]: 'deeper\n',
 };
 
@@ -263,7 +266,8 @@ test('a Side with unsaved edits is never glanced over: no prompt, no save, the s
       h.panes().focus(h.panes().panes[0]);
     });
     await p.focus(`${col(DIR)} .marxy-ex-body`);
-    const writes = () => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method)).length);
+    // The document's own writes: Marxy's state files (positions.json, layout.json) are written when they will.
+    const writes = () => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => /^write/.test(c.method) && !String(c.args[0]).startsWith('/data/')).length);
     const before = await writes();
     await on(p, 'a.md');
     await p.keyboard.press('Space');
@@ -287,10 +291,10 @@ test('code is drawn highlighted, not as plain text', async () => {
   });
 });
 
-test('a 2 MB file of one line, and one of many, glance within their cut and stay usable', async () => {
-  await withGlance(async (p) => {
-    await atGlance(p);
-    for (const name of ['g-line.txt', 'd-big.txt']) {
+for (const name of ['g-line.txt', 'd-big.txt']) {
+  test(`${name} (2 MB or more) glances within its cut and the window stays usable`, async () => {
+    await withGlance(async (p) => {
+      await atGlance(p);
       await on(p, name);
       const t0 = Date.now();
       await p.keyboard.press('Space');
@@ -304,6 +308,67 @@ test('a 2 MB file of one line, and one of many, glance within their cut and stay
       const was = await cursor(p);
       await p.keyboard.press('ArrowUp');
       await p.waitForFunction(([d, n]) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent !== n, [DIR, was]);
-    }
+    });
+  });
+}
+
+/** The state files Marxy wrote when the window was quit: [path, text] for each. */
+const quitWrites = async (p) => {
+  await p.evaluate(() => window.__marxyHandle.shell.quit(0));
+  return p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic').map((c) => [c.args[0], new TextDecoder().decode(c.args[1])]));
+};
+/** Glances m.md, scrolls it with the wheel, and waits for the scroll to be noted. */
+async function glanceAndScroll(p) {
+  await atGlance(p);
+  await on(p, 'm.md');
+  await p.keyboard.press('Space');
+  await landed(p, 'm.md');
+  const box = await p.evaluate(() => { const r = window.__marxyHandle.panes().panes[1].host.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await p.mouse.move(box.x, box.y);
+  await p.mouse.wheel(0, 800);
+  await p.waitForFunction(() => window.__marxyHandle.panes().panes[1].view.position().byteOffset > 0);
+}
+
+test('Compare reads the file from disk, not the glance’s cut copy of it', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'k.txt');
+    await p.keyboard.press('Space');
+    await landed(p, 'k.txt');
+    const said = await p.evaluate(async ([a, b]) => {
+      const { compareTwoFiles } = await import('/src/commands/compare.ts');
+      const out = [];
+      await compareTwoFiles(a, b, (text) => void out.push(text));
+      return out;
+    }, [`${DIR}/k2.txt`, `${DIR}/k.txt`]);
+    assert.match(said.join(' '), /hold the same bytes/, 'two files of the same bytes are the same, whatever the glance holds');
+  });
+});
+
+test('a glance is no column and no tab in layout.json', async () => {
+  await withGlance(async (p) => {
+    await glanceAndScroll(p);
+    const layout = (await quitWrites(p)).filter(([path]) => /layout\.json$/.test(path));
+    assert.ok(layout.length > 0, 'the layout was written');
+    assert.ok(!layout.at(-1)[1].includes('m.md'), `the layout names the glanced file: ${layout.at(-1)[1]}`);
+  });
+});
+
+test('a glance’s scroll place is never kept in positions.json', async () => {
+  await withGlance(async (p) => {
+    await glanceAndScroll(p);
+    const writes = await quitWrites(p);
+    assert.ok(!writes.some(([path, text]) => /positions\.json$/.test(path) && text.includes('m.md')), 'positions.json names the glanced file');
+  });
+});
+
+test('scrolling the glance does not keep its tab, and closing the glance removes it', async () => {
+  await withGlance(async (p) => {
+    await glanceAndScroll(p);
+    assert.deepEqual((await tabsOf(p)).filter((t) => t.name === 'm.md').map((t) => t.glance), [true], 'still a glance tab after the wheel');
+    await p.focus(`${col(DIR)} .marxy-ex-body`);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 1);
+    assert.equal((await tabsOf(p)).filter((t) => t.name === 'm.md').length, 0, 'the tab left the row');
   });
 });
