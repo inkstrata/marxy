@@ -27,8 +27,8 @@ look, with both kits in it. `check.mjs` clicks through it in headless Edge, and 
   places. Before a reader's key can mean anything, one module owns which chord runs which command, and every
   place that shows a chord asks it (section 6, piece 1). On a Mac the menu bar's shortcuts come from Rust and
   must follow too.
-- **Nine pieces** (section 6). **Fourteen decisions** in section 7, each with a recommended answer: R30 for Keys,
-  R31 for Kits.
+- **Nine pieces** (section 6). **Fourteen decisions** in section 7, ruled on 17 December as recommended; the
+  pieces are F63 to F70 in the tracker.
 
 ## 1. Today
 
@@ -315,40 +315,42 @@ Notes on cost:
 
 ## 7. Decisions for the owner
 
-Waiting on the owner: R30 (Keys) and R31 (Kits) in the tracker. Each with a recommended answer.
+Ruled on 17 December 2026: the owner chose every recommended answer (R30, R31). The pieces are F63 to F70 in the
+tracker, in the order of T7: Kits (F63, F64), then the keymap alone (F65), then F66 to F69, then F70. Piece 9 is not
+a row of its own: `docs/` follows each piece in the same commit, as AGENTS.md asks, so its lines went into F64 and F67.
 
 ### R30: Keys
 
-- [ ] **K1. Where.** A page, `marxy:keys`, with the keyboard at its head (recommended); or the keyboard in the
+- [x] **K1. Where.** A page, `marxy:keys`, with the keyboard at its head (recommended); or the keyboard in the
       Side, which waits for a kit's panel in the Side (F49); or a section of Settings, a list with no keyboard.
-- [ ] **K2. What can be changed.** Every command's chords: the registry's, the pane chords and the Line's, page keys
+- [x] **K2. What can be changed.** Every command's chords: the registry's, the pane chords and the Line's, page keys
       and two-key sequences (recommended). The panels' list keys, viewers' keys and Source editor's keys are
       listed, not changed. Or those too, later, each as a command of its own.
-- [ ] **K3. A line in `[keys]`.** Replaces the command's chords whole (recommended); or adds to Marxy's, with a
+- [x] **K3. A line in `[keys]`.** Replaces the command's chords whole (recommended); or adds to Marxy's, with a
       separate way to remove one.
-- [ ] **K4. Clashes.** One chord, one command, in one place: taking a chord takes it from the other, said in
+- [x] **K4. Clashes.** One chord, one command, in one place: taking a chord takes it from the other, said in
       its row and a notice with Undo (recommended). Marxy's own shared chords are a written list a test holds.
       Or allow a shared chord, with a warning, as the first-wins dispatch does today.
-- [ ] **K5. Command ids are the file's names.** They become stable: renaming one keeps the old as an alias
+- [x] **K5. Command ids are the file's names.** They become stable: renaming one keeps the old as an alias
       for a release, and a test fails on a removed id (recommended). Or the file names commands by title.
-- [ ] **K6. How it opens.** `?` on the page and Mod+Alt+K, both free, and the Line (recommended); or the Line
+- [x] **K6. How it opens.** `?` on the page and Mod+Alt+K, both free, and the Line (recommended); or the Line
       alone.
-- [ ] **K7. Sets of keys** (like VS Code's, like Vim's). Not now: the file can be shared as text (recommended);
+- [x] **K7. Sets of keys** (like VS Code's, like Vim's). Not now: the file can be shared as text (recommended);
       or a few, offered in Keys' head.
 
 ### R31: Kits
 
-- [ ] **T1. The word.** The branch is called Kits, and the reader meets the word (recommended); or it is called
+- [x] **T1. The word.** The branch is called Kits, and the reader meets the word (recommended); or it is called
       Rail, and *kit* stays in code as ruled on 8 December.
-- [ ] **T2. Where.** A Drawer branch beside the rail, so a move is seen in the rail (recommended); or a page.
-- [ ] **T3. How it opens.** A right-click on the rail, the Line, and Settings' Rail row (recommended); or a third
+- [x] **T2. Where.** A Drawer branch beside the rail, so a move is seen in the rail (recommended); or a page.
+- [x] **T3. How it opens.** A right-click on the rail, the Line, and Settings' Rail row (recommended); or a third
       button at the rail's foot, above Look.
-- [ ] **T4. Settings' Rail row.** Becomes a link to Kits, its text field gone (recommended); or both.
-- [ ] **T5. A kit's proposal.** Switched in Kits only, still written in `proposals` (recommended); or in both
+- [x] **T4. Settings' Rail row.** Becomes a link to Kits, its text field gone (recommended); or both.
+- [x] **T5. A kit's proposal.** Switched in Kits only, still written in `proposals` (recommended); or in both
       places.
-- [ ] **T6. Off the rail and switched off** stay two things: a kit on with no button keeps its command and keys
+- [x] **T6. Off the rail and switched off** stay two things: a kit on with no button keeps its command and keys
       (recommended); or one switch, off meaning gone.
-- [ ] **T7. When.** Kits first, in the plan of 19 December (6, 7); then Keys' piece 1 alone, then 2 to 5, then 8
+- [x] **T7. When.** Kits first, in the plan of 19 December (6, 7); then Keys' piece 1 alone, then 2 to 5, then 8
       and 9 (recommended). Or Keys' piece 1 first, since it is structure that touches much; or not yet.
 
 ## 8. What this report did not do
