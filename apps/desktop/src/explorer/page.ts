@@ -170,7 +170,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     root.classList.toggle('marxy-ex-narrow', narrow);
     for (const c of cols) setWidth(c);
     // The sheet belongs to the narrow window: once there is room the glance is asked for again, in the Side.
-    if (!narrow && sheetHandle) closeGlance();
+    if (!narrow && sheetPath !== null) closeGlance();
     if (narrow) reveal();
   }
 

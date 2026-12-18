@@ -329,7 +329,7 @@ the limit it goes in as the text it is.
   file (about 150 ms). Of a file longer than 2 MB it shows the first 2 MB and says so; a file kept online says so and offers
   *Fetch* (it is never read to glance at it); a file Marxy does not read shows its card, with *Open in default app*. **Space or
   Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
-  in the columns' own pane, read whole. A window too narrow to split says so and glances at nothing, and so does a Side holding unsaved edits or no file (the glance never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
+  in the columns' own pane, read whole. In a window too narrow to split, the columns are one column of tall rows and Space raises the glance as a sheet over the page instead, which Esc or Space lowers; a Side holding unsaved edits or no file (the glance never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
   as plain text; it is not rendered as the Read view would draw it. **Metadata follows the cursor** in the columns: it names the
   row under it and gives what the listing knows (kind, size, when it changed, its place, a link), reading nothing from the file;
   with the glance focused it gives the glance's own account (kind, size, and how much of the file is shown: the whole file or

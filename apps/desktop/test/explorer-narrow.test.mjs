@@ -1,4 +1,5 @@
-// The explorer in a window too narrow for the Side (about 600 px): one column of tall rows, the glance a sheet over the page
+// The explorer in a window too narrow for the Side (where the split is refused, `splitRefusal` in pane/fit.ts; about 950 px
+// with a panel beside the page, so 600 px is well inside it): one column of tall rows, the glance a sheet over the page
 // that Esc lowers, Enter still opening the file. Playwright WebKit over the memory shell.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';

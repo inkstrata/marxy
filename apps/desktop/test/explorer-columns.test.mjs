@@ -122,7 +122,7 @@ test('the page scrolls sideways to keep the cursor’s column in view, stopping 
       return { left: c.left >= s.left - 1, right: c.right <= s.right + 1, scroll: document.querySelector('.marxy-ex-cols').scrollLeft };
     }, DOCS);
     assert.deepEqual({ ...(await seen()), scroll: 0 }, { left: true, right: true, scroll: 0 });
-    await p.setViewportSize({ width: 1000, height: 900 });
+    await p.setViewportSize({ width: 1200, height: 900 });
     await p.keyboard.press('ArrowDown');
     await p.waitForFunction(() => document.querySelector('.marxy-ex-cols').scrollLeft > 0);
     const now = await seen();
