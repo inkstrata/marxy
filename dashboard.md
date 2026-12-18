@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 17, 23:30 PT. Week of 2026-12-11.
+Updated Dec 18, 00:00 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
-- day: day-20261215-0849: queue 13 unstarted (2 started, 1 skipped), ready rows 6, hunt yield none (not run), stopped: pieces done, light-only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-day.md))
-- now: now-20261217-1620: queue 8 listed unstarted but none buildable, ready rows not built, hunt yield 0, stopped: queue stale (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-now.md))
-- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
+- day: day-20261215-0849: queue 13 unstarted (2 started, 1 skipped), ready rows 6, hunt yield none (not run), stopped: pieces done, light-only (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-day.md))
+- now: now-20261217-1620: queue 8 listed unstarted but none buildable, ready rows not built, hunt yield 0, stopped: queue stale (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-now.md))
+- friday: friday-20261204-1408: queue 1 unstarted (L27, waits on the scale-store PR), ready rows many, hunt yield 0, stopped: queue leftovers waiting... (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-04-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 
 ## Asks
 none
@@ -20,8 +20,8 @@ none
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
-- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (merge state is DIRTY, not CLEAN)
-- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): PR #1048 open (no approval of the current head; merge state is DIRTY, not CLEAN)
+- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
+- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): PR #1048 open (no approval of the current head; ci has not passed)
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
@@ -47,12 +47,14 @@ none
 - 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): merged #1049
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): not started
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): not started
-- 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): PR #1050 open (no approval of the current head; ci has not passed)
+- 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
 - 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
+**2026-12-18**
+- #1050 feat(kits): a kit's panel in the Side
 **2026-12-17**
 - #1049 feat(explorer): Metadata follows the explorer's cursor
 - #1039 feat(typeset): set the nearest paragraph first, set a jump's target on demand, bound work on dense pages
@@ -158,7 +160,6 @@ none
 - #944 test(scale): timing checks hold on a loaded runner
 - #943 perf(save): the save check hashes with the CPU's SHA instructions
 - #942 perf(view): a Markdown page builds its whole block list only when the table cannot answer
-- #941 refactor(archive): finish splitting the archive viewer into modules
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
