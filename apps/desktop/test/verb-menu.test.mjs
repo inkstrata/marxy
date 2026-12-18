@@ -131,7 +131,7 @@ test('nothing of the menu is in the DOM at rest, after it closes, or after a ver
     await page.keyboard.press('Escape');
     assert.equal(await menuExists(page), false, 'after Escape');
     await page.locator('#doc pre[data-marxy-s]').first().click({ button: 'right' });
-    await page.locator('.marxy-verb-menu [role="menuitem"]').first().click();
+    await page.locator('.marxy-verb-menu [data-row-key="op.copy-code-clean"]').click();
     await page.waitForFunction(() => window.__marxyOpsBoot.handle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
     assert.equal(await menuExists(page), false, 'after running a verb');
     // A click outside, and a scroll, close it too.
@@ -147,7 +147,7 @@ test('nothing of the menu is in the DOM at rest, after it closes, or after a ver
   }
 });
 
-test("right-click a table cell offers the table's verbs, TSV first, and choosing it copies the TSV", async () => {
+test("right-click a table cell offers the table's verbs, TSV first among the copies, and choosing it copies the TSV", async () => {
   const file = '28-llm-answer.md';
   const bytes = readFileSync(join(corpusDir, file));
   const ast = parseMarkdown(bytes, { file });
@@ -160,14 +160,15 @@ test("right-click a table cell offers the table's verbs, TSV first, and choosing
     await page.locator('#doc td').nth(1).click({ button: 'right' });
     const rows = await menuRows(page);
     const verbs = rows.filter((r) => r.id !== 'palette.all-actions');
-    assert.equal(verbs[0]?.title, 'Copy table as TSV', rows.map((r) => r.title).join(' | '));
-    assert.equal(verbs[0]?.key, (await modKey(page)) === 'Meta' ? '⌘C' : 'Ctrl+C', 'the default verb shows Mod+C');
-    assert.ok(verbs[0]?.shortcut?.endsWith('+C'), 'aria-keyshortcuts names the chord');
-    assert.ok(verbs.some((r) => r.title === 'Align table pipes'), rows.map((r) => r.title).join(' | '));
-    assert.ok(verbs.length <= 7, `${verbs.length} verb rows`);
+    const copyRows = rows.filter((r) => r.id?.startsWith('op.copy'));
+    assert.equal(copyRows[0]?.title, 'Copy as TSV', rows.map((r) => r.title).join(' | '));
+    assert.equal(copyRows[0]?.key, (await modKey(page)) === 'Meta' ? '⌘C' : 'Ctrl+C', 'the default verb shows Mod+C');
+    assert.ok(copyRows[0]?.shortcut?.endsWith('+C'), 'aria-keyshortcuts names the chord');
+    assert.ok(verbs.some((r) => r.title === 'Align the pipes'), rows.map((r) => r.title).join(' | '));
+    assert.ok(rows.length <= 12, `${rows.length} rows: at most twelve`);
     const label = await page.locator('.marxy-verb-menu').getAttribute('aria-label');
     assert.equal(label, 'Table');
-    await page.locator('.marxy-verb-menu [role="menuitem"]').first().click();
+    await page.locator('.marxy-verb-menu [data-row-key="op.copy-table-tsv"]').click();
     await page.waitForFunction(() => window.__marxyOpsBoot.handle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
     const copies = await clipboard(page);
     assert.equal(copies.length, 1);
@@ -177,7 +178,7 @@ test("right-click a table cell offers the table's verbs, TSV first, and choosing
   }
 });
 
-test("right-click a task item's text offers Toggle task, which changes only the marker bytes", async () => {
+test("right-click a task item's text offers Tick or untick, which changes only the marker bytes", async () => {
   const file = '03-ai-plan.md';
   const words = 'Attestation policy decided';
   const source = readFileSync(join(corpusDir, file), 'utf8');
@@ -196,9 +197,9 @@ test("right-click a task item's text offers Toggle task, which changes only the 
     const { x, y } = await wordsPoint(page, words);
     await page.mouse.click(x, y, { button: 'right' });
     const rows = await menuRows(page);
-    assert.ok(rows.some((r) => r.title === 'Toggle task'), rows.map((r) => r.title).join(' | '));
+    assert.equal(rows[0]?.title, 'Tick or untick', rows.map((r) => r.title).join(' | '));
     assert.equal(await page.locator('.marxy-verb-menu').getAttribute('aria-label'), 'Task');
-    await page.locator('.marxy-verb-menu [role="menuitem"]', { hasText: 'Toggle task' }).click();
+    await page.locator('.marxy-verb-menu [role="menuitem"]', { hasText: 'Tick or untick' }).click();
     await page.waitForFunction(() => window.marxyDocumentEdit?.().dirty === true);
     const { now, orig } = await page.evaluate(() => ({
       now: [...window.__marxyOpsBoot.handle.openDocument().buffer.bytes],
@@ -302,6 +303,10 @@ test('focus returns to the focused block after Escape and after a verb runs', as
     assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'PRE', 'after Escape');
     await page.keyboard.press('Enter');
     assert.equal(await menuExists(page), true);
+    // Down to the block's copy verb, then run it.
+    const copyAt = (await menuRows(page)).findIndex((r) => r.id === 'op.copy-code-clean');
+    assert.ok(copyAt >= 0);
+    for (let i = 0; i < copyAt; i++) await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.__marxyOpsBoot.handle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
     assert.equal(await menuExists(page), false);
@@ -410,7 +415,7 @@ test('a contextmenu event inside the article is always prevented; WebKit never s
   }
 });
 
-test('right-click a link selects it and never follows it; the menu offers Jump to source', async () => {
+test("right-click a link selects it and never follows it; the menu offers the link's own verbs first", async () => {
   const page = await boot('09-gfm-everything.md');
   try {
     const link = page.locator('#doc p a[href]').first();
@@ -421,9 +426,12 @@ test('right-click a link selects it and never follows it; the menu offers Jump t
     });
     assert.deepEqual(state, { kind: 'node', type: 'link' });
     const rows = await menuRows(page);
-    assert.deepEqual(rows.map((r) => r.id), ['view.jump-to-source'], rows.map((r) => r.title).join(' | '));
-    assert.equal(rows[0].key, null, 'no copy chord: no default verb applies to an inline node');
-    assert.equal(await page.locator('.marxy-verb-menu').getAttribute('aria-label'), 'Link');
+    const ids = rows.map((r) => r.id);
+    assert.equal(ids[0], 'link.open-external', rows.map((r) => r.title).join(' | '));
+    assert.ok(!ids.includes('link.go'), 'a web address is not Go');
+    for (const id of ['link.copy-address', 'view.jump-to-source']) assert.ok(ids.includes(id), `${id} in ${ids.join(' | ')}`);
+    assert.ok(!rows.some((r) => r.key === 'Ctrl+C' || r.key === '⌘C'), 'no copy chord: no default verb applies to an inline node');
+    assert.equal(await page.locator('.marxy-verb-menu').getAttribute('aria-label'), 'example.invalid', 'the head names where it leads');
     const calls = await page.evaluate(() => window.__marxyOpsBoot.handle.shell.calls.map((c) => c.method));
     assert.ok(!calls.includes('openExternal'), calls.join(','));
     assert.equal(await page.evaluate(() => window.__marxyOpsBoot.handle.openDocument()?.path), '/corpus/09-gfm-everything.md');

@@ -282,7 +282,7 @@ test('a cell: ⌘C copies its decoded value with no guard, Source field copies i
     // The cell's menu, in order; Jump to source selects the raw field in Source, byte for byte.
     await page.click('td[data-marxy-decoded]', { button: 'right' });
     await page.waitForSelector('[data-row-key="table.jump"]');
-    assert.deepEqual(await page.$$eval('.marxy-verb-menu-item .marxy-verb-menu-title', (i) => i.map((x) => x.textContent)), ['Copy', 'Copy as…', 'Source field (CSV)', 'Column stats', 'Sort by this column', 'Jump to source', 'Open in Source']);
+    assert.deepEqual(await page.$$eval('.marxy-verb-menu-item .marxy-verb-menu-title', (i) => i.map((x) => x.textContent)), ['Copy', 'Copy as…', 'Copy source field', 'Jump to source', 'Open in Source', 'Column stats', 'Sort by…']);
     await page.click('[data-row-key="table.jump"]');
     await page.waitForFunction(() => !document.querySelector('.marxy-table-lens'));
     const selection = await page.evaluate(async () => {

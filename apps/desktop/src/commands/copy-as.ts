@@ -127,7 +127,8 @@ function targetCommand(target: CopyTarget): Command {
     id: `copy-as.${target.id}`,
     title: `Copy as ${target.name}`,
     group: 'selection',
-    when: (ctx) => ctx.document !== null,
+    // Source copies its own text, with or without a document of blocks (copyAsInput), as the menu that lists it does.
+    when: (ctx) => ctx.document !== null || inSourceMode(),
     async run(ctx) {
       const input = await copyAsInput();
       if (!input) {

@@ -2,7 +2,7 @@
 import { appHandle } from '../commands/app-handle.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { buildAppContext } from '../selection/bind.ts';
-import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
+import { openVerbMenu, type MenuAnchor, type MenuGroup, type VerbMenuRow } from '../selection/verb-menu.ts';
 
 export interface MenuItem {
   readonly title: string;
@@ -11,6 +11,10 @@ export interface MenuItem {
   readonly detail?: string;
   /** Says something and does nothing. */
   readonly note?: boolean;
+  /** Its group in the menu's one order; by default the first. */
+  readonly group?: MenuGroup;
+  /** It may wait behind "All actions…" when the menu is full. */
+  readonly wait?: boolean;
 }
 
 export function anchorBelow(el: Element): MenuAnchor {
@@ -27,6 +31,8 @@ function rowsOf(items: readonly MenuItem[]): VerbMenuRow[] {
     note: item.note || item.run === undefined,
     key: `frame.menu.${i}`,
     run: item.run,
+    ...(item.group === undefined ? {} : { group: item.group }),
+    ...(item.wait === true ? { wait: true } : {}),
   }));
 }
 
@@ -36,5 +42,5 @@ export function menuOf(label: string, items: readonly MenuItem[], at?: MenuAncho
 }
 
 export function openMenu(at: MenuAnchor, label: string, items: readonly MenuItem[]): boolean {
-  return openVerbMenu(at, buildAppContext(appHandle()), { registered: [], allActions: () => {}, rows: rowsOf(items), label });
+  return openVerbMenu(at, buildAppContext(appHandle()), { registered: [], rows: rowsOf(items), label });
 }

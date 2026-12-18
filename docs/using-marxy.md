@@ -108,7 +108,7 @@ The verb bar at the foot of the pane shows the part's address (`notes.md:12–18
 quote with its source (`C`), edit it in place (`e`), tick a task (`t`), see it as stored (`x`) or with
 its markup put back (`X`), fold (`z`), show only it (`v`), open it alone (`o`), read it another way
 (`r`), move it (Alt+↑/↓), promote or demote a heading (`<` `>`), remove it (`d`), collect it into the
-tray (`y`) or write a margin note on it (`n`). Enter opens the full verb menu, which lists the bar's verbs after the operations; a right-click opens the operations alone. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
+tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading), *Open in the browser* (a web address) and *Copy address*; a right-click selects the link and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
 While the bar shows, the page keeps a foot as tall as it, in the page's ground, so no line of the page is under the bar, and a part the cursor moves to is scrolled clear of it.
 
 **Lenses** show only the parts that hold something: headings only, open tasks, code and fenced parts,
@@ -204,9 +204,9 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   go. A document with unsaved changes is never left behind: leaving it asks first.
 - `g t` and `g T` move through tabs (also Ctrl+Tab and Ctrl+Shift+Tab on macOS). The + button and a
   double-click on the empty row open the finder. Split shows the current document beside, or closes the other pane.
-- Right-click (or Shift+F10) opens the tab menu: Close, Close the others, Close the tabs to the right,
-  Open beside, Copy its path, Show in Places, Compare with the other file, Keep this tab (on a glance
-  tab), Reopen the closed tab, and for files with staged changes Read its changes, Save or Discard.
+- Right-click (or Shift+F10) opens the tab menu: Show (a tab not in front), Open beside, Keep as a tab (on a
+  glance tab), Copy path, Show in Places, Compare with the other file, for files with staged changes Save, Read
+  changes or Discard changes, then Close, Close others, Close to the right and Reopen the closed tab.
 
 ### Panes
 
@@ -552,7 +552,14 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the keys; items are disabled, never hidden, when their command cannot run. Windows and Linux have no
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
-  (right-click or Shift+F10).
+  (right-click or Shift+F10). Every one has the same shape: a head that names what it acts on (a long path is
+  cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then
+  the thing's own verbs; the same thing opened elsewhere; what can be copied; where else it is; what changes
+  something; the view's own arrangement), a thin rule between two groups; and *All actions…* last. A menu shows
+  at most twelve rows: past that, the rows that can wait move behind *All actions…*, which then lists them. A verb
+  that cannot run now is left out, never greyed. Each row shows its key, as Keys has it.
+- A row that leads to more (*Copy as…*, *Read as…*, *Sort by…* in the table lens) opens a second menu in the
+  first one's place, its head led by `‹`: ← or Backspace (or a click on the head) goes back, Esc closes both.
 - Notices sit at the foot of each pane, at most three at a time: Done (fades after 4 s), Not done and
   Note (stay until dismissed), Needs you (takes focus; used for unsaved-work questions, never a modal).
   Mod+Alt+N focuses the newest; Esc dismisses it. One event says one notice: opening an archive's entry,

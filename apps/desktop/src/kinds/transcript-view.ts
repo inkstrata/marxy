@@ -448,38 +448,38 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     else if (target.turn) rows.push({ command: null, key: 'transcript.copy-turn', title: 'Turn (plain text)', run: () => copyTurn(target.turn!) });
     const node = target.tool ?? target.turn;
     if (node) rows.push({ command: null, key: 'transcript.copy-source-lines', title: 'Source lines (JSONL)', run: () => copySourceLines(node) });
-    openVerbMenu(at, ctx(), { registered: [], allActions: () => {}, rows, label: 'Copy as' });
+    openVerbMenu(at, ctx(), { registered: [], rows, label: 'Copy as' });
   }
 
-  /** The `turn` and `tool` verbs, in their menu order: only verbs that read. Null on neither. */
+  /** The `turn` and `tool` verbs, in the menu's groups: only verbs that read. Null on neither. */
   function menuFor(target: { turn?: DerivedTurn; tool?: DerivedTool; fold?: HTMLElement }, at: MenuAnchor): ContextMenu | null {
     const rows: VerbMenuRow[] = [];
     if (target.tool) {
       const tool = target.tool;
-      rows.push({ command: null, key: 'transcript.copy-output', title: 'Copy output', chord: 'Mod+C', run: () => copyOutput(tool) });
-      rows.push({ command: null, key: 'transcript.copy-as', title: 'Copy as…', chord: 'Mod+Shift+C', run: () => openCopyAs({ tool }, at) });
-      rows.push({ command: null, key: 'transcript.copy-source-lines', title: 'Source lines (JSONL)', run: () => copySourceLines(tool) });
+      rows.push({ command: null, key: 'transcript.copy-output', group: 'copy', title: 'Copy output', chord: 'Mod+C', run: () => copyOutput(tool) });
+      rows.push({ command: null, key: 'transcript.copy-as', group: 'copy', title: 'Copy as…', chord: 'Mod+Shift+C', run: () => openCopyAs({ tool }, at) });
+      rows.push({ command: null, key: 'transcript.copy-source-lines', group: 'copy', title: 'Copy source lines', run: () => copySourceLines(tool) });
+      rows.push({ command: null, key: 'transcript.jump', group: 'find', title: 'Jump to source', run: () => jump(tool.src.start, tool.src.end) });
       if (target.fold) {
         const fold = target.fold;
         const isOpen = fold.querySelector(':scope > .marxy-tool-line')?.getAttribute('aria-expanded') === 'true';
-        rows.push({ command: null, key: 'transcript.fold', title: isOpen ? 'Collapse' : 'Expand', run: () => setFold(fold, !isOpen) });
+        rows.push({ command: null, key: 'transcript.fold', group: 'view', title: isOpen ? 'Collapse' : 'Expand', run: () => setFold(fold, !isOpen) });
       }
-      rows.push({ command: null, key: 'transcript.jump', title: 'Jump to source', run: () => jump(tool.src.start, tool.src.end) });
     } else if (target.turn) {
       const turn = target.turn;
-      rows.push({ command: null, key: 'transcript.copy-turn', title: 'Copy turn', chord: 'Mod+C', run: () => copyTurn(turn) });
-      rows.push({ command: null, key: 'transcript.copy-as', title: 'Copy as…', chord: 'Mod+Shift+C', run: () => openCopyAs({ turn }, at) });
-      rows.push({ command: null, key: 'transcript.copy-source-lines', title: 'Source lines (JSONL)', run: () => copySourceLines(turn) });
-      rows.push({ command: null, key: 'transcript.copy-prompts', title: 'Copy your prompts', run: copyPrompts });
-      rows.push({ command: null, key: 'transcript.jump', title: 'Jump to source', run: () => jump(turn.src.start, turn.src.end) });
+      rows.push({ command: null, key: 'transcript.copy-turn', group: 'copy', title: 'Copy turn', chord: 'Mod+C', run: () => copyTurn(turn) });
+      rows.push({ command: null, key: 'transcript.copy-as', group: 'copy', title: 'Copy as…', chord: 'Mod+Shift+C', run: () => openCopyAs({ turn }, at) });
+      rows.push({ command: null, key: 'transcript.copy-source-lines', group: 'copy', title: 'Copy source lines', run: () => copySourceLines(turn) });
+      rows.push({ command: null, key: 'transcript.copy-prompts', group: 'copy', title: 'Copy prompts', run: copyPrompts });
+      rows.push({ command: null, key: 'transcript.jump', group: 'find', title: 'Jump to source', run: () => jump(turn.src.start, turn.src.end) });
     } else return null;
-    rows.push({ command: null, key: 'transcript.open-source', title: 'Open in Source', chord: opts.keymap?.().shown('view.toggle-mode'), run: () => opts.openSource() });
+    rows.push({ command: null, key: 'transcript.open-source', group: 'view', title: 'Open in Source', chord: opts.keymap?.().shown('view.toggle-mode'), run: () => opts.openSource() });
     return { label: target.tool ? 'Tool' : 'Turn', rows, at, context: ctx() };
   }
 
   function openMenu(target: { turn?: DerivedTurn; tool?: DerivedTool; fold?: HTMLElement }, at: MenuAnchor): void {
     const menu = menuFor(target, at);
-    if (menu) openVerbMenu(at, ctx(), { registered: [], allActions: () => {}, rows: menu.rows, label: menu.label });
+    if (menu) openVerbMenu(at, ctx(), { registered: [], rows: menu.rows, label: menu.label });
   }
 
   /** What the keys act on from `node`: the unit it is in, else the selected turn. */

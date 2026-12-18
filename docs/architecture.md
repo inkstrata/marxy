@@ -324,7 +324,7 @@ Folders under `apps/desktop/src/`:
 | `view/` | Read's page in a pane: show, mode switching, progressive mount; a table reading's rows, its sort and its row filter; a big file's lines; the Foot under a viewer's page |
 | `render/` | rendering passes: highlighting and its worker, colour tiers, maths, images, diagrams, long lines (a run of more than 4096 characters with no space gets a `<wbr>` every 4096 and `font-kerning: none` through `marxy-long-run`, in Markdown, mail and Word/RTF pages), incremental replacement, invisible characters, link labels |
 | `source/` | the CodeMirror editor and its frame, language support, replace, folding, editorconfig, stray bytes, notes about a file |
-| `selection/` | the Markdown cursor, pointer selection, the verb bar and verb menu (which draws every menu), the page's menu as the right-click's owner asks for it (`page-menu.ts`), the key dispatcher |
+| `selection/` | the Markdown cursor, pointer selection, the verb bar and verb menu (which draws every menu in one shape, `shapeMenu`: a head, its rows' groups in one order with a rule between, at most twelve rows, a verb whose command cannot run left out, a menu a row opens drawn in its place with a way back), the page's menu as the right-click's owner asks for it (`page-menu.ts`; its verbs' groups and words are `VERB_ROWS` in `verbs.ts`), what a selected link leads to (`link-address.ts`), the key dispatcher |
 | `parts/` | the parts cursor over readings and viewers |
 | `depths/` | x-ray, reveal, folds, "only this" and lenses |
 | `commands/` | the command registry and every command family |

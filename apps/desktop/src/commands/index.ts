@@ -31,6 +31,7 @@ import { paneSplitSameCommands } from './pane-split-same.ts';
 import { fromOperation, type Command } from './registry.ts';
 import { selectionNavigationCommands } from './selection-nav.ts';
 import { cursorCommands } from './cursor.ts';
+import { linkCommands } from './link.ts';
 import { depthCommands } from './depths.ts';
 import { changesCommands } from './changes.ts';
 import { sourceEditCommands } from './source-edit.ts';
@@ -53,6 +54,7 @@ export function commands(): readonly Command[] {
   return partsAware([
     ...selectionNavigationCommands(),
     ...cursorCommands(),
+    ...linkCommands(),
     ...depthCommands(),
     ...partsCommands(),
     ...changesCommands(),
