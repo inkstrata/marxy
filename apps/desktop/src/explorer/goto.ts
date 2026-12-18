@@ -93,7 +93,7 @@ export function createGoTo(o: GoToOptions): GoTo {
       kit.say(there);
       return;
     }
-    await kit.open(filesPageOf(there.folder, there.pick));
+    await kit.open(filesPageOf(there.folder, there.pick), { here: true });
     if (!o.destroyed()) close(true);
   }
 

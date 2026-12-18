@@ -11,6 +11,7 @@ import { buildAppContext } from '../selection/bind.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { canRun, runCommand } from '../frame/branches/run.ts';
 import { byteOfLine } from '../line/refs.ts';
+import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
 import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { folderOf, type KitFolder } from './context-folder.ts';
@@ -28,6 +29,8 @@ export interface KitDoc {
 export interface KitOpen {
   readonly beside?: boolean;
   readonly line?: number;
+  /** Navigate this pane's own page: the tab shows `path` in place of what it showed, and the step is kept for Back and Forward. */
+  readonly here?: boolean;
 }
 
 /**
@@ -159,6 +162,7 @@ export function kitContextOf(handle: AppHandle): KitContext {
     side: sidePanelOf(handle, () => context),
     async open(path: string, o?: KitOpen) {
       const where = o?.beside ? { target: 'other' as const } : {};
+      if (o?.here && !o.beside) intend(handle.panes().focused.host, path, 'here');
       if (o?.line === undefined) return handle.open(path, where);
       // A line is a byte offset only once the file's bytes are here: open it first when no pane holds it yet.
       let at = byteAt(path, o.line);

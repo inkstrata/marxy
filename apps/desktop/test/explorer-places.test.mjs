@@ -291,15 +291,12 @@ test('c copies the path under the cursor, f finds in a folder that is a place, a
     await at(p, '/Users/ada/Desk');
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('c');
-    const wrote = () => p.evaluate(() => {
-      const w = window.__marxyHandle.shell.lastPasteboardWrite;
-      return w ? new TextDecoder().decode(w['public.utf8-plain-text'] ?? new Uint8Array()) : null;
+    await p.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((e) => /Copied its path/.test(e.textContent)));
+    const copied = await p.evaluate(async () => {
+      const r = await window.__marxyHandle.shell.clipboardRead('public.utf8-plain-text');
+      return r ? new TextDecoder().decode(r.bytes) : null;
     });
-    await p.waitForFunction(() => window.__marxyHandle.shell.lastPasteboardWrite != null, null, { timeout: 10_000 }).catch(async (e) => {
-      const now = await p.evaluate(() => `focus=${document.activeElement?.className} cursor=${document.querySelector('.marxy-l-cur')?.textContent} notices=${[...document.querySelectorAll('.marxy-notice-text')].map((n) => n.textContent).join('|')}`);
-      throw new Error(`${e.message}\n${now}`);
-    });
-    assert.equal(await wrote(), '/Users/ada/Desk/inner');
+    assert.equal(copied, '/Users/ada/Desk/inner');
     // The Desk is not a place: Find says so and opens nothing.
     await p.keyboard.press('f');
     await p.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((e) => /not in one/.test(e.textContent)));

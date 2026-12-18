@@ -143,7 +143,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       }
       const b = el('button', 'marxy-ex-crumb', c.label);
       b.type = 'button';
-      b.addEventListener('click', () => void kit.open(c.address));
+      b.addEventListener('click', () => void kit.open(c.address, { here: true }));
       crumbs.append(b);
     });
   }
