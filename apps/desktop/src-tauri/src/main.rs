@@ -1001,8 +1001,14 @@ fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 
 /// The app's own origin only; a debug build also loads from the dev server, on whatever port it was given. In a
 /// release build a page on localhost is some other local server, never the app.
+///
+/// On macOS the guard is also asked about every frame inside the page: WebKit puts a frame's navigation to it as it
+/// does the window's, by the address alone. The HTML and mail viewers draw a page into a frame from its own text
+/// (`srcdoc`, `viewers/sandbox.ts`), whose address is `about:srcdoc`; refused, that frame stays empty. The address
+/// loads nothing from anywhere, only the text the app gave the frame, so it is let through, and only it.
 fn navigation_allowed(url: &tauri::Url, debug: bool) -> bool {
     match url.scheme() {
+        "about" => url.as_str() == "about:srcdoc",
         "tauri" => url.host_str() == Some("localhost"),
         "http" | "https" => match url.host_str() {
             Some("tauri.localhost") => url.port().is_none(),
@@ -2248,6 +2254,22 @@ mod tests {
         ] {
             assert!(!navigation_allowed(&no.parse().unwrap(), false), "{no}");
             assert!(!navigation_allowed(&no.parse().unwrap(), true), "{no}");
+        }
+    }
+
+    #[test]
+    fn a_frame_drawn_from_its_own_text_loads_and_no_other_about_address_does() {
+        for debug in [false, true] {
+            assert!(navigation_allowed(&"about:srcdoc".parse().unwrap(), debug));
+            for no in [
+                "about:blank",
+                "about:srcdoc?x",
+                "about:srcdoc#top",
+                "about:config",
+                "about:",
+            ] {
+                assert!(!navigation_allowed(&no.parse().unwrap(), debug), "{no}");
+            }
         }
     }
 
