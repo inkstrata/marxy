@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 19:30 PT. Week of 2026-12-11.
+Updated Dec 17, 20:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -20,7 +20,7 @@ none
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
-- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (no approval of the current head; ci has not passed)
+- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (ci has not passed; failed checks: macos, windows, linux, ci)
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
@@ -54,6 +54,11 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1026 feat(render): the article takes the direction of its first strong block
+- #1024 refactor(tests): one Chromium launcher for the browser tests
+- #1030 docs(work): triage the owner's reports of 17 December
+- #1032 docs(work): HTML pages design: a trust ladder, a Pages kit, Lockdown, and which to build
+- #1034 docs(work): design the Keys and Kits kits
 - #1031 revert(render): a raw HTML block is a part of the page (#1001)
 - #1013 docs(auto): browser-nightly 240 minutes; triage reads red-files on a green run
 - #1027 feat(explorer): pictures in rows of any image folder
@@ -140,12 +145,9 @@ none
 - #947 fix(nightly): Windows reds: proposal count, sh check, prose growth timing
 - #948 fix(copy): Copy as markdown of a whole file leaves the byte-order mark out
 **2026-12-11**
-- #927 refactor(scale): mark bounded layout reads and queries in typeset, book viewer, memory shell
 - #945 test(scale): the transform growth checks hold on a loaded Windows runner
-- #928 perf(core): offset table with checkpoints, no per-unit tables
 - #944 test(scale): timing checks hold on a loaded runner
 - #943 perf(save): the save check hashes with the CPU's SHA instructions
-- #930 feat(core): cap undo history by bytes and bound the line diff
 - #934 refactor(core): split readRtf into a scanner, handlers, a text pipeline and a block assembler
 - #935 refactor(open): split createOpenPath into modules over one shared state
 - #937 feat(find): find matches a per-block rendered-text cache
@@ -157,8 +159,6 @@ none
 - #932 refactor(kinds): split the table lens into modules
 - #933 refactor(archive): split the archive viewer into modules
 - #931 feat(view): the holds keep the place the geometry table last saw; a link followed during an open wins
-- #929 chore(viewers): mark the bounded queue loops
-- #926 feat(core): a JSON node index with lazy expansion and leaf decoding on demand
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 32m ago
+- main CI: pending, 4m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
 - macos: inconclusive (slept), 3h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 23m ago
+- last usage reading: 53m ago
 - automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
