@@ -109,6 +109,25 @@ function backToCharStart(raw: Uint8Array, at: number): number {
 }
 
 /**
+ * `textForStore` for a glance: the same detection and the same decoding, but nothing is held or forgotten for `path`, which is the
+ * whole file's state to keep. A cut ends inside a character at worst: that partial character is dropped before the bytes are judged.
+ */
+export async function textForGlance(shell: EncodingShell, path: string, raw: Uint8Array, cut: boolean): Promise<Uint8Array> {
+  let bytes = raw;
+  if (cut) {
+    for (let k = 0; k < 4 && k < raw.length; k++) {
+      const head = raw.subarray(0, raw.length - k);
+      if (firstNotUtf8Offset(head) < 0) {
+        bytes = head;
+        break;
+      }
+    }
+  }
+  if (!shell.decodeText || !needsDecoding(path, bytes, null)) return bytes;
+  return (await shell.decodeText(bytes, encodingChoiceOf(path))).text;
+}
+
+/**
  * The bytes the store holds for `raw`, read from `path`: `raw` itself when it is UTF-8 (nothing is held), else its text as
  * UTF-8, with how it was read held for the page. A shell without `decodeText` reads every file as UTF-8, as before.
  */

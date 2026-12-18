@@ -1,14 +1,11 @@
 // What the glance shows of a file, with no DOM: its bytes read on rest as text (marked when cut) or, when they are not text,
-// as the file card's facts. The page (glance-page.ts) draws it.
+// as the file card's facts. The page (glance-page.ts) draws the card and the online word; a text file is the Side's own document (document/open-glance.ts).
 import { firstBytes, magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { pageText, textOfHead } from '../document/encoding.ts';
 import { readAsWords } from '../frame/model/places.ts';
 
-/** The most a glance reads of a file: the shell's own cap for a read on rest. */
-export const GLANCE_MAX = 2 * 1024 * 1024;
-
-/** The words that mark a glance of a file cut at `GLANCE_MAX`. */
-export const CUT_WORDS = 'first 2 MB';
+export { CUT_WORDS, GLANCE_MAX } from '../document/open-glance.ts';
+import { GLANCE_MAX } from '../document/open-glance.ts';
 
 export type GlanceBody =
   | { readonly kind: 'text'; readonly text: string; readonly cut: boolean }

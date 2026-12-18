@@ -8,7 +8,8 @@ export function layoutRowOf(frame: Frame | null): LayoutRow | null {
   if (!frame) return null;
   const model = frame.tabs.model;
   return {
-    paths: () => model.tabs.map((t) => t.path).filter((p) => !isTransient(p)),
+    // The explorer's glance tab is a look, not a tab to come back to; a real tab of the same file is.
+    paths: () => model.tabs.filter((t) => !t.glance).map((t) => t.path).filter((p) => !isTransient(p)),
     restore(paths) {
       model.adopt(paths);
       paths.forEach((path, i) => {

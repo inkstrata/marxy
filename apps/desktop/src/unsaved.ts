@@ -2,6 +2,7 @@
 // shows the store and not yet folded into it, and a file staged by a replace that no pane shows (a held store, which is
 // dirty by definition, left/held.ts). Every place that marks, offers or counts unsaved work asks here; none reads
 // `snapshot().dirty` alone.
+import { wholeStoreFor } from './document/open-glance.ts';
 import type { AppHandle } from './app-types.ts';
 import type { DocumentStore } from './document/store.ts';
 import { heldStores } from './left/held.ts';
@@ -16,10 +17,8 @@ export function hasUnsaved(handle: Handle, store: DocumentStore): boolean {
 
 /** The store a pane shows for `path`, else a held one: the store whose bytes are the file as the reader has it. */
 export function storeAt(handle: Handle, path: string): DocumentStore | null {
-  for (const p of handle.panes().panes) {
-    const s = p.content.store();
-    if (s && s.snapshot().path === path) return s;
-  }
+  const shown = wholeStoreFor(handle.panes().panes, path);
+  if (shown) return shown;
   return heldStores().find((s) => s.snapshot().path === path) ?? null;
 }
 

@@ -325,15 +325,13 @@ the limit it goes in as the text it is.
   button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
-  focus kept in the columns, its name and its facts as one line at its head, and it follows the cursor once that rests on a
-  file (about 150 ms). Of a file longer than 2 MB it shows the first 2 MB and says so; a file kept online says so and offers
+  focus kept in the columns, and it follows the cursor once that rests on a
+  file (about 150 ms). The file is the Side's document, read as Read draws it (Markdown rendered, code highlighted) but read-only: nothing typed or saved changes it, the file is not marked opened, and the glance is not watched. It is never kept: not in the saved layout (as a column or a tab), not as a reading place in positions.json, and scrolling it does not keep its tab, which goes when the glance does. Compare and Read with encoding read the file from disk, never the glance's cut copy. Of a file longer than 2 MB it shows the first 2 MB and says so (a line past 64 KB is drawn only to there, and that is said too); a file kept online says so and offers
   *Fetch* (it is never read to glance at it); a file Marxy does not read shows its card, with *Open in default app*. **Space or
   Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
-  in the columns' own pane, read whole. In a window too narrow to split, the columns are one column of tall rows and Space raises the glance as a sheet over the page instead, which Esc or Space lowers. A Side holding unsaved edits or no file says so and the glance shows nothing (it never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
-  as plain text; it is not rendered as the Read view would draw it. **Metadata follows the cursor** in the columns: it names the
+  in the columns' own pane, read whole. In a window too narrow to split, the columns are one column of tall rows and Space raises the glance as a sheet over the page instead, which Esc or Space lowers; the sheet draws the file as plain text, and the Side (a window wide enough for two panes) draws it as Read does. A Side holding unsaved edits or no file says so and the glance shows nothing (it never goes over them). **Metadata follows the cursor** in the columns: it names the
   row under it and gives what the listing knows (kind, size, when it changed, its place, a link), reading nothing from the file;
-  with the glance focused it gives the glance's own account (kind, size, and how much of the file is shown: the whole file or
-  its first 2 MB, as plain text).
+  with the glance focused it reads the glanced document as it reads any open file, except that a cut file gives its real size and says only its first 2 MB is shown (its lines and words are those of what is shown).
   **v** (or the *Table* switch in the head) turns the folder the columns end in into a table, and turns it back with
   the cursor on the same row: Name, Kind, Size and Changed, in the explorer's own order (folders first, names by number
   and without regard to case) until a header is clicked. A click on a header sorts by it and a second click turns the

@@ -15,6 +15,7 @@ import type { AppShell } from '../app-types.ts';
 import { isAppPage } from '../document/page-address.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
+import { isGlanceStore } from '../document/open-glance.ts';
 import { layoutLeftOut } from '../notices/config-copy.ts';
 import { notify } from '../notices/index.ts';
 import { canShowTwoColumns } from '../pane/fit.ts';
@@ -56,6 +57,8 @@ function layoutOf(panes: Pick<AppPanes, 'panes' | 'focused' | 'ratio'>, row: Lay
     const path = pane.path();
     // A scratch document is never kept: layout.json names files, and a scratch is not one; nor is an archive's entry or a page of the app's own.
     if (path === null || isUntitled(path) || isArchiveEntry(path) || isAppPage(path)) continue;
+    // A glance is a look, not a place to come back to: it is no column, and its tab is no tab.
+    if (isGlanceStore(pane.content.store())) continue;
     if (pane === panes.focused) focused = columns.length;
     columns.push({ path, mode: pane.view.mode });
   }
