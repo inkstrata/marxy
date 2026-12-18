@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 09:14 PT. Week of 2026-12-11.
+Updated Dec 18, 09:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 0m ago
-- windows: skipped (Marxy is running), verify failed, 3h ago
-- macos: inconclusive (slept), 16h ago, inconclusive: slept
+- main CI: pending, 16m ago
+- windows: skipped (Marxy is running), verify failed, 4h ago
+- macos: inconclusive (slept), 17h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 25m ago
+- last usage reading: 41m ago
 - automation this week: 129% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
