@@ -17,6 +17,7 @@ const files = {
   [`${T}/case.txt`]: bytes(10),
   [`${T}/locked.txt`]: bytes(1),
   [`${T}/m.md`]: bytes(1),
+  [`${T}/.hid`]: bytes(50),
   [`${T}/sub/inner.txt`]: 'inside\n',
   '/Users/ada/Plain/p.txt': 'p\n',
 };
@@ -124,6 +125,26 @@ test('the keys are the columns’ keys: arrows, Home, End, PageDown, and the cur
     await p.keyboard.press('.');
     await p.waitForFunction(() => document.querySelector('.marxy-ex-tcol'));
     assert.equal(await p.evaluate(() => document.querySelector('.marxy-ex-th-size').getAttribute('aria-sort')), 'descending', 'hiding names keeps the sort');
+  });
+});
+
+test('a sort after the hidden names are shown or hidden again lists exactly the names the setting shows', async () => {
+  await withTable(async (p) => {
+    await at(p, T);
+    await p.keyboard.press('v');
+    await tableReady(p);
+    await click(p, 'size');
+    assert.deepEqual(await tableNames(p), ['sub', 'b.txt', 'Case.txt', 'case.txt', 'a.txt', 'm.md', 'locked.txt']);
+    await p.keyboard.press('.');
+    await p.waitForFunction(() => [...document.querySelectorAll('.marxy-ex-tcol .marxy-l-nm')].some((e) => e.textContent === '.hid'));
+    assert.deepEqual(await tableNames(p), ['sub', 'b.txt', '.hid', 'Case.txt', 'case.txt', 'a.txt', 'm.md', 'locked.txt']);
+    await click(p, 'name');
+    assert.deepEqual(await tableNames(p), ['sub', '.hid', 'a.txt', 'b.txt', 'Case.txt', 'case.txt', 'locked.txt', 'm.md']);
+    await p.keyboard.press('.');
+    await p.waitForFunction(() => ![...document.querySelectorAll('.marxy-ex-tcol .marxy-l-nm')].some((e) => e.textContent === '.hid'));
+    await p.click('.marxy-ex-th-name');
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-th-name')?.getAttribute('aria-sort') === 'descending');
+    assert.deepEqual(await tableNames(p), ['sub', 'm.md', 'locked.txt', 'case.txt', 'Case.txt', 'b.txt', 'a.txt']);
   });
 });
 
