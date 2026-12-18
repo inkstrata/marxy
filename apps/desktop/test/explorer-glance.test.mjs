@@ -256,12 +256,14 @@ test('a Side with unsaved edits is never glanced over: no prompt, no save, the s
   });
 });
 
-test('a 2 MB glance is drawn in a bounded time', async () => {
+test('a 2 MB glance draws a screenful first, in a few tens of ms, and the rest as it is scrolled to', async () => {
   await withGlance(async (p) => {
     await atGlance(p);
     await on(p, 'd-big.txt');
     await p.keyboard.press('Space');
     await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
+    const first = await p.evaluate(() => document.querySelector('.marxy-gl-text').textContent.length);
+    assert.ok(first < 200_000, `first draw: ${first} characters`);
     const ms = await p.evaluate(() => {
       const pre = document.querySelector('.marxy-gl-text');
       const text = pre.textContent;
@@ -270,7 +272,12 @@ test('a 2 MB glance is drawn in a bounded time', async () => {
       pre.getBoundingClientRect();
       return performance.now() - t0;
     });
-    console.log(`glance draw of 2 MB: ${ms.toFixed(1)} ms`);
-    assert.ok(ms < 1000, `${ms} ms`);
+    console.log(`glance first draw of a 2 MB file: ${ms.toFixed(1)} ms`);
+    assert.ok(ms < 100, `${ms} ms`);
+    await p.waitForFunction(() => {
+      const b = document.querySelector('.marxy-gl-body');
+      b.scrollTop = b.scrollHeight;
+      return document.querySelector('.marxy-gl-text').textContent.length >= 2 * 1024 * 1024 - 64;
+    });
   });
 });

@@ -13,6 +13,10 @@ import { isProgram } from '../viewers/file.ts';
 import { cardBytes, cardKind, CUT_WORDS, GLANCE_MAX, glanceBody } from './glance-model.ts';
 import { isPlainAbsolute } from './model.ts';
 
+/** The text drawn at a time, and how near the end of what is drawn the next chunk is added. */
+const CHUNK = 64 * 1024;
+const NEAR_END = 1500;
+
 /** A file's size and time as the shell's stat gives them; null when it would not. */
 type Stat = { readonly size: number; readonly mtimeMs: number } | null;
 
@@ -106,8 +110,24 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
       return;
     }
     const pre = el('pre', 'marxy-gl-text');
-    pre.textContent = shown.text;
     body.replaceChildren(pre);
+    drawInChunks(pre, shown.text);
+  };
+
+  /** The text goes into `pre` a chunk at a time, the next as the reader nears the end: 2 MB laid out at once holds the page for a second. */
+  const drawInChunks = (pre: HTMLElement, text: string): void => {
+    let at = 0;
+    const next = (): void => {
+      if (at >= text.length) return;
+      const nl = text.indexOf('\n', Math.min(text.length, at + CHUNK));
+      const end = nl < 0 ? text.length : nl + 1;
+      pre.append(text.slice(at, end));
+      at = end;
+    };
+    next();
+    body.addEventListener('scroll', () => {
+      while (at < text.length && body.scrollTop + body.clientHeight >= body.scrollHeight - NEAR_END) next();
+    });
   };
 
   const failed = (e: unknown): void => {

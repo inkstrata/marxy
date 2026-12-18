@@ -309,7 +309,7 @@ the limit it goes in as the text it is.
   file (about 150 ms). Of a file longer than 2 MB it shows the first 2 MB and says so; a file kept online says so and offers
   *Fetch* (it is never read to glance at it); a file Marxy does not read shows its card, with *Open in default app*. **Space or
   Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
-  in the columns' own pane, read whole. A window too narrow to split says so and glances at nothing. The glance shows the file
+  in the columns' own pane, read whole. A window too narrow to split says so and glances at nothing, and so does a Side holding unsaved edits or no file (the glance never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
   as plain text; it is not rendered as the Read view would draw it.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
