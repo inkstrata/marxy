@@ -8,6 +8,7 @@ import type { FileOrigin } from '@marxy/shell-api';
 import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
 import { PART_WORDS, namesPart } from '@marxy/core/src/reading/parts.ts';
 import { fileTypeFor } from '@marxy/core/src/kind/registry.ts';
+import { glanceFactsOf } from '../../document/open-glance.ts';
 import { magicOf } from '@marxy/core/src/viewer/bytes.ts';
 import { walk } from '@marxy/core/src/transforms/prose.ts';
 import type { Reason } from '@marxy/core/src/kind/detect.ts';
@@ -434,9 +435,12 @@ function textAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement):
       if (canRun(handle, 'view.toggle-show-whitespace')) await runCommand(handle, 'view.toggle-show-whitespace');
     })();
   };
-  const size = held ? held.fileBytes : buffer.bytes.length;
+  // A glance holds the first part of the file: the size is the file's, and the counts are said to be of what is shown.
+  const glanced = glanceFactsOf(store);
+  const size = glanced?.size ?? (held ? held.fileBytes : buffer.bytes.length);
   body.append(sec('The file', 'as stored'));
-  body.append(kv('Size', buffer.bytes.length === 0 ? 'Empty: 0 bytes' : `${nf(size)} bytes · ${plural(facts.lines, 'line')} · ${plural(words, 'word')}`, { title: sizeFact(size) }));
+  const cutWords = glanced?.cut ? ` · only ${glanced.words} is shown, read-only: ${plural(facts.lines, 'line')} · ${plural(words, 'word')} in it` : null;
+  body.append(kv('Size', buffer.bytes.length === 0 ? 'Empty: 0 bytes' : cutWords !== null ? `${nf(size)} bytes${cutWords}` : `${nf(size)} bytes · ${plural(facts.lines, 'line')} · ${plural(words, 'word')}`, { title: sizeFact(size) }));
   const enc = held ? encodingFactWords(held, facts.eol.toUpperCase()) : `${encodingFact(buffer).label}, ${buffer.bom ? 'with a byte order mark' : 'no byte order mark'}`;
   body.append(kv('Bytes', enc, held?.how === 'guess' ? { vcls: 'marxy-l-odd' } : undefined));
   const oddEnds = facts.eol === 'mixed' || (facts.lines > 0 && !facts.finalNewline);

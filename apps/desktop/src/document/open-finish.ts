@@ -69,7 +69,7 @@ export function createFinish(c: OpenCtx) {
     const deferred = inSource ? null : view.deferredWork(file);
     // A scratch document is in no repository: it is not indexed, watched or offered a theme beside it. Nor is an
     // archive's entry, which is in memory only.
-    const scratch = isUntitled(file) || isArchiveEntry(file);
+    const scratch = isUntitled(file) || isArchiveEntry(file) || s.glance !== null;
     await whenIdle(async () => {
       await deferred?.();
       if (!scratch) holdFolder(file, s.current?.snapshot().buffer.bytes);

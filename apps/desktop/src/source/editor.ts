@@ -33,6 +33,8 @@ export interface SourceEditorOptions {
    * element that is not hidden, and a long page of paragraphs costs seconds to restyle.
    */
   readonly beforeMount?: () => void;
+  /** Why a change the reader types is refused now (a read-only store's words), or null when the document takes it: asked at each change. */
+  readonly refusal?: () => string | null;
 }
 
 export interface SourceEditor {

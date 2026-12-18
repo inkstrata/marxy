@@ -12,6 +12,7 @@ import { writeCopy } from '../../commands/copy-write.ts';
 import { collectionFile, collectionOf } from '../../collection/load.ts';
 import { canRun, commandById, runCommand } from '../../frame/branches/run.ts';
 import { filesPageOf } from '../../document/page-address.ts';
+import { wholeStoreFor } from '../../document/open-glance.ts';
 import { openFromList } from '../../frame/glance.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
 import { kindLabel } from '../../frame/model/facts.ts';
@@ -228,7 +229,7 @@ const panel: PanelDef<PlacesState> = {
     const loose: PlaceFile[] = [];
     for (const path of tabs) {
       if (known.has(path)) continue;
-      const store = handle.panes().panes.find((p) => p.path() === path)?.content.store();
+      const store = wholeStoreFor(handle.panes().panes, path);
       loose.push({ path, root: null, size: store?.snapshot().buffer.bytes.length ?? 0, mtimeMs: 0 });
     }
     const all = [...known.values(), ...loose].filter((f) => st.dots || !isDot(f));

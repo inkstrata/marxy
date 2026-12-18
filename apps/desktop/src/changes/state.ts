@@ -1,6 +1,7 @@
 // The unsaved state of every open document, for whoever draws it: the window's unsaved chip
 // and spine marks ask `changesSummary(path)` and listen with `onChangesSummary`. Each store a pane shows is followed; its
 // patch is worked out only when asked, and kept until its bytes or its disk copy change.
+import { wholeStoreFor } from '../document/open-glance.ts';
 import type { AppHandle } from '../app-types.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { changesOf, NO_CHANGES, type Changes } from './patch.ts';
@@ -15,13 +16,9 @@ let handleRef: AppHandle | null = null;
 const listeners = new Set<(path: string, movedFrom?: string) => void>();
 const cache = new WeakMap<DocumentStore, { readonly bytes: Uint8Array; readonly disk: Uint8Array | null; readonly changes: Changes | null }>();
 
-/** The store a pane shows for `path`, or null when none is open. */
+/** The store a pane shows for `path`, or null when none is open whole (a glance's cut copy is never the file). */
 export function storeFor(path: string): DocumentStore | null {
-  for (const pane of handleRef?.panes().panes ?? []) {
-    const store = pane.content.store();
-    if (store && store.snapshot().path === path) return store;
-  }
-  return null;
+  return wholeStoreFor(handleRef?.panes().panes ?? [], path);
 }
 
 /** The store's changes now: null when too large to compare. */
