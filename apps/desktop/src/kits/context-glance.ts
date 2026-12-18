@@ -1,8 +1,9 @@
 // The explorer's glance, as a kit is given it: a read-only look at one file in the Side, opened with the focus kept where it
 // was, replaced by the next file the cursor rests on, and taken away so the Side is as it was found: its earlier tab back, or
-// one pane again when there was none. The glance is a page of the app's own (`marxy:glance:<path>`, explorer/glance-page.ts)
-// in the window's one glance tab, so it has no store, nothing is read whole, nothing is typed into it and nothing is marked
-// opened. This module owns the Side while the glance is up; a page asks it through the kit context and reaches no pane.
+// one pane again when there was none. A file is the Side's document in the window's one glance tab, opened with the
+// `glance` option (document/open-glance.ts): read on rest, read-only, drawn as Read draws it, marked opened by no one. A file kept
+// online or named binary is a page of the app's own instead (`marxy:glance:<path>`, explorer/glance-page.ts).
+// This module owns the Side while the glance is up; a page asks it through the kit context and reaches no pane.
 import type { AppHandle } from '../app-types.ts';
 import { fileTypeFor } from '@marxy/core/src/kind/registry.ts';
 import { GLANCE_MAX } from '../document/open-glance.ts';

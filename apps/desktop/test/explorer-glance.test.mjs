@@ -20,6 +20,7 @@ const files = {
   [`${DIR}/g-line.txt`]: Buffer.from('x'.repeat(2 * 1024 * 1024)),
   [`${DIR}/e.bin`]: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]),
   [`${DIR}/f-cloud.txt`]: 'remote words\n',
+  [`${DIR}/h-code.js`]: 'const answer = 42;\n',
   [`${DIR}/sub/inner.txt`]: 'deeper\n',
 };
 
@@ -276,6 +277,16 @@ test('a Side with unsaved edits is never glanced over: no prompt, no save, the s
   });
 });
 
+test('code is drawn highlighted, not as plain text', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'h-code.js');
+    await p.keyboard.press('Space');
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes[1]?.host.querySelector('article .marxy-tok-keyword') !== null);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes[1].host.querySelector('article .marxy-tok-keyword').textContent), 'const');
+  });
+});
+
 test('a 2 MB file of one line, and one of many, glance within their cut and stay usable', async () => {
   await withGlance(async (p) => {
     await atGlance(p);
@@ -284,6 +295,7 @@ test('a 2 MB file of one line, and one of many, glance within their cut and stay
       const t0 = Date.now();
       await p.keyboard.press('Space');
       await landed(p, name);
+      if (name === 'g-line.txt') await p.waitForFunction(() => document.body.innerText.includes('start of a very long line'));
       console.log(`glance of ${name} landed in ${Date.now() - t0} ms`);
       const held = await p.evaluate(() => window.__marxyHandle.panes().panes[1].host.innerText.length);
       assert.ok(held > 0 && held <= 2 * 1024 * 1024 + 1024, `${name}: ${held} characters drawn`);

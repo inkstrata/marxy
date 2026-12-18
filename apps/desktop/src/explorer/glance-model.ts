@@ -1,5 +1,5 @@
 // What the glance shows of a file, with no DOM: its bytes read on rest as text (marked when cut) or, when they are not text,
-// as the file card's facts. The page (glance-page.ts) draws it.
+// as the file card's facts. The page (glance-page.ts) draws the card and the online word; a text file is the Side's own document (document/open-glance.ts).
 import { firstBytes, magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { pageText, textOfHead } from '../document/encoding.ts';
 import { readAsWords } from '../frame/model/places.ts';

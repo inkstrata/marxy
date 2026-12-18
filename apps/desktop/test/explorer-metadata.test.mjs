@@ -76,20 +76,16 @@ test('a folder under the cursor is described as a folder', async () => {
   });
 });
 
-test('with the glance focused, Metadata gives the glance’s account: what is shown of the file', async () => {
+test('with the glance focused, Metadata reads the glanced document as it reads any: the file itself', async () => {
   await withFrame({ files, open: ['/Users/ada/Documents/a.txt'] }, async (p) => {
     await atExplorer(p);
     await p.keyboard.press('Space');
-    await p.waitForSelector('[data-marxy-app-page="glance"] .marxy-gl-text');
-    await p.click('[data-marxy-app-page="glance"] .marxy-gl-body');
+    await p.waitForFunction((f) => window.__marxyHandle.panes().panes[1]?.path() === f && window.__marxyHandle.panes().panes[1].host.querySelector('article h1'), `${DIR}/a.md`);
+    const box = await p.evaluate(() => { const r = window.__marxyHandle.panes().panes[1].host.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await p.mouse.click(box.x, box.y);
     await named(p, 'a.md');
-    await p.waitForFunction((sel) => /whole file/.test(document.querySelector(sel)?.textContent ?? ''), BODY);
-    assert.equal((await account(p)).facts.Shown, 'the whole file, as plain text');
-    // A file longer than the glance reads says how much of it is drawn.
-    await p.focus(`${col} .marxy-ex-body`);
-    await p.click(`${col} [role="option"]:has-text("c-big.txt")`);
-    await p.click('[data-marxy-app-page="glance"] .marxy-gl-body');
-    await p.waitForFunction((sel) => /first 2 MB/.test(document.querySelector(sel)?.textContent ?? ''), BODY);
-    assert.equal((await account(p)).facts.Shown, 'first 2 MB, as plain text');
+    const first = await account(p);
+    assert.equal(first.facts.Kind, 'Markdown');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.document()?.snapshot().path), `${DIR}/a.md`, 'the focused pane holds the document Metadata reads');
   });
 });

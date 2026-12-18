@@ -326,14 +326,12 @@ the limit it goes in as the text it is.
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
   focus kept in the columns, its name and its facts as one line at its head, and it follows the cursor once that rests on a
-  file (about 150 ms). Of a file longer than 2 MB it shows the first 2 MB and says so; a file kept online says so and offers
+  file (about 150 ms). The file is the Side's document, read as Read draws it (Markdown rendered, code highlighted) but read-only: nothing typed or saved changes it, nothing is marked opened or remembered, and it is not watched. Of a file longer than 2 MB it shows the first 2 MB and says so (a line past 64 KB is drawn only to there, and that is said too); a file kept online says so and offers
   *Fetch* (it is never read to glance at it); a file Marxy does not read shows its card, with *Open in default app*. **Space or
   Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
-  in the columns' own pane, read whole. A window too narrow to split says so and glances at nothing, and so does a Side holding unsaved edits or no file (the glance never goes over them). A long file is drawn a screenful at a time as it is scrolled. The glance shows the file
-  as plain text; it is not rendered as the Read view would draw it. **Metadata follows the cursor** in the columns: it names the
+  in the columns' own pane, read whole. A window too narrow to split says so and glances at nothing, and so does a Side holding unsaved edits or no file (the glance never goes over them). **Metadata follows the cursor** in the columns: it names the
   row under it and gives what the listing knows (kind, size, when it changed, its place, a link), reading nothing from the file;
-  with the glance focused it gives the glance's own account (kind, size, and how much of the file is shown: the whole file or
-  its first 2 MB, as plain text).
+  with the glance focused it reads the glanced document as it reads any open file.
   **v** (or the *Table* switch in the head) turns the folder the columns end in into a table, and turns it back with
   the cursor on the same row: Name, Kind, Size and Changed, in the explorer's own order (folders first, names by number
   and without regard to case) until a header is clicked. A click on a header sorts by it and a second click turns the
