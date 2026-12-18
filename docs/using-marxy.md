@@ -304,7 +304,7 @@ opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
 item holding its plain text, and its HTML when the form has one: Copy as Rich text writes the selection's
 sanitised HTML beside its plain text (CF_HTML on Windows); no form writes RTF. Select all then Copy on a long
-page still being drawn copies the whole document, not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the file). Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
+page still being drawn copies the whole document (and a long table drawn in part, every row of it), not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the file). Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
 carries HTML (from a browser, Word, Teams or a chat tool) is read through the shell and goes in as
 Markdown, with its links, lists, headings, tables and code; Mod+Alt+Shift+V pastes the plain text
 unconverted. This needs the native clipboard of macOS or Windows; on Linux the editor pastes the plain
