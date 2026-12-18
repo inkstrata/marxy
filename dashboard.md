@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 22:00 PT. Week of 2026-12-11.
+Updated Dec 17, 22:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -20,8 +20,8 @@ none
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
 - 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
 - 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
-- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (ready to merge)
-- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): not started
+- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): PR #1036 open (merge state is UNKNOWN, not CLEAN)
+- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): PR #1048 open (no approval of the current head; ci has not passed)
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1046 fix(desktop): draw HTML pages and mail bodies on macOS
 - #1043 docs(work): the sealed frame for HTML pages holds on Windows and macOS
 - #1044 feat(explorer): Show in columns from any file, and Places says when the columns are open
 - #1045 docs(work): design a menu on every right-click
@@ -114,7 +115,6 @@ none
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
 - #969 fix(source): every writer of a whole store folds every pane's Source first
 - #961 fix(encoding): Compare and Export read a path's text and bytes through one owner
-- #938 test(browser): hosted Windows budgets and Chromium for the full-suite run
 - #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 4m ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 8d ago, installer exit 0; kept D:\Dev\marxy\builds\20261210-0549-7aa74d49\Mar...
-- macos: inconclusive (slept), 5h ago, inconclusive: slept
+- macos: inconclusive (slept), 6h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 106% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
