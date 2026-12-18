@@ -4,6 +4,7 @@
 // in it (front matter, a patch's header, a viewer's own metadata), what it holds (each count a lens on the page), and the
 // part under the cursor. Worked out when drawn from the file as it is; nothing is kept but the panel's own state.
 import type { Document, ListItem, Node } from '@marxy/core';
+import type { FileOrigin } from '@marxy/shell-api';
 import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
 import { PART_WORDS, namesPart } from '@marxy/core/src/reading/parts.ts';
 import { fileTypeFor } from '@marxy/core/src/kind/registry.ts';
@@ -31,6 +32,7 @@ import { partGuessed } from '../../frame/model/guess.ts';
 import { levelOf } from '../../kinds/log-filter.ts';
 import { notesFor } from '../../notes/store.ts';
 import { notify } from '../../notices/index.ts';
+import { originWords } from '../../frame/model/origin.ts';
 import { choosePart, partLongName, partsNow, type PartNow } from '../../render/parts.ts';
 import { bytesChosen } from '../../read-as/bytes-choice.ts';
 import { onColourChoice } from '../../render/colour-tier.ts';
@@ -57,6 +59,8 @@ export interface MetadataState {
   /** The store's disk bytes each mtime was asked for. */
   statOf: Map<string, Uint8Array | null>;
   sizes: Map<string, number>;
+  /** Where the system recorded each file as coming from, by path, for the disk bytes it was asked for. */
+  origins: Map<string, { disk: Uint8Array | null; origin: FileOrigin | null | undefined }>;
   /** A file with no reading's first bytes, by path. */
   heads: Map<string, Uint8Array | null>;
   /** Files whose other readings are listed, not folded under one row. */
@@ -124,6 +128,35 @@ function modifiedOf(ctx: Ctx, path: string): string {
   }
   const ms = st.mtimes.get(path);
   return ms ? modifiedWords(ms) : 'Not said';
+}
+
+/**
+ * The rows saying where the file came from, when the system recorded it: the host and the zone or quarantine flag, and the
+ * page that linked to it. Asked of the shell once per version of the file; the addresses are text, never links.
+ */
+function originRows(ctx: Ctx, path: string, body: HTMLElement): void {
+  if (isUntitled(path) || isArchiveEntry(path)) return;
+  const st = ctx.st;
+  const disk = ctx.pane()?.content.store()?.snapshot().disk ?? null;
+  let hit = st.origins.get(path);
+  if (!hit || hit.disk !== disk) {
+    hit = { disk, origin: undefined };
+    st.origins.set(path, hit);
+    const asked = hit;
+    void ctx.handle.shell
+      .fileOrigin(path)
+      .then((o) => {
+        asked.origin = o;
+        if (o) ctx.redraw();
+      })
+      .catch(() => {
+        asked.origin = null;
+      });
+  }
+  const words = originWords(hit.origin);
+  if (!words) return;
+  body.append(kv('From', words.from, { title: words.title }));
+  if (words.via) body.append(kv('Linked from', words.via, { title: words.title }));
 }
 
 // ---- Shown at ---------------------------------------------------------------------------------------------------------
@@ -411,6 +444,7 @@ function textAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement):
   body.append(kv('Indent', INDENT_WORDS[facts.indent], facts.indent === 'mixed' ? { vcls: 'marxy-l-odd' } : undefined));
   body.append(kv('Modified', isArchiveEntry(path) ? 'As the archive says' : modifiedOf(ctx, path)));
   body.append(kv('In', whereWords(path), { title: path }));
+  originRows(ctx, path, body);
 
   // Odd: invisible and ambiguous characters, each kind a lens on the parts that hold them.
   const hidden = memo(st, `odd|${path}`, sig, () => scanHidden(buffer, parsed ? snap.ast : null, !markdown, 400));
@@ -626,6 +660,7 @@ function bytesAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement,
   body.append(sec('The file', 'as stored'));
   if (factsCard) body.append(factsCard);
   else body.append(kv('Size', plural(st.sizes.get(path) ?? b.length, 'byte')), kv('Modified', modifiedOf(ctx, path)), kv('In', whereWords(path), { title: path }));
+  originRows(ctx, path, body);
   body.append(
     kv('Begins', b.length ? (printable ? `"${String.fromCharCode(...head4)}"` : head4.map(H).join(' ')) : 'nothing: it is empty'),
     kv('Words in it', `${plural(rd8.runs, 'run')} of readable text`),
@@ -661,6 +696,7 @@ function viewerAccount(ctx: Ctx, pane: PaneView, viewer: PaneViewer, path: strin
   const facts = host('facts', cards.facts ?? (viewer.binary ? undefined : textFactsCard));
   if (facts) body.append(sec('The file', 'as stored'), facts);
   else body.append(sec('The file', 'as stored'), kv('Modified', modifiedOf(ctx, path)), kv('In', whereWords(path), { title: path }));
+  originRows(ctx, path, body);
   const meta = host('frontmatter', cards.frontmatter);
   if (meta) body.append(sec('Written in it', named(cards.frontmatter)), meta);
   const notes = host('notes', cards.notes);
@@ -705,7 +741,7 @@ function safe<T>(fn: () => T, fallback: T): T {
 const panel: PanelDef<MetadataState> = {
   id: 'metadata',
   rest: 'Tab comes here. J K move, V shows only that part of the page.',
-  init: () => ({ memo: new Map(), mtimes: new Map(), statOf: new Map(), heads: new Map(), ladder: new Set(), sizes: new Map() }),
+  init: () => ({ memo: new Map(), mtimes: new Map(), statOf: new Map(), heads: new Map(), ladder: new Set(), sizes: new Map(), origins: new Map() }),
   subject: subjectOf,
   take(ctx, arg) {
     // The Line keeps `&`'s reading (`{ q, reading }`: '' the one found, 'bytes', a kind, 'page') and `%`'s lens (`{ q, lens }`).

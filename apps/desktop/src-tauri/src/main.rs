@@ -1646,6 +1646,7 @@ fn main() {
             commands::fs::read_dir,
             commands::fs::stat_file,
             commands::fs::real_path,
+            commands::origin::file_origin,
             read_head,
             commands::browse::mark_browsed,
             commands::browse::browse_dir,

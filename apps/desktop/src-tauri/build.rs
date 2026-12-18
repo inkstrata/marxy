@@ -28,6 +28,7 @@ const COMMANDS: &[&str] = &[
     "read_dir",
     "stat_file",
     "real_path",
+    "file_origin",
     "read_head",
     "mark_browsed",
     "browse_dir",
