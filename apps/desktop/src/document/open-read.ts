@@ -14,6 +14,7 @@ import { yieldToEventLoop } from '../startup/yield.ts';
 import { type RenderEvidence } from '../startup/measure.ts';
 import type { Landing } from '../view/rendered-view.ts';
 import { bytesChosen } from '../read-as/bytes-choice.ts';
+import { textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { LARGE_OPEN_BYTES, paintThenGo, readingWords, WORKING } from '../render/working.ts';
 import { encodedIo, textForStore } from './encoding.ts';
 import { openDocumentStore, openUntitledStore, parserOfPath, type DocumentStore, type Preparsed } from './store.ts';
@@ -23,6 +24,7 @@ import { editsOnlyInSource, entryGone, entrySignals, heldEntry, isArchiveEntry, 
 import type { OpenOptions } from './open.ts';
 import { TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { viewerMemory } from './open-viewer.ts';
+import { glanceStore, readGlance, sayCut } from './open-glance.ts';
 
 /** A document of at least this many bytes is read in slices while another pane is on screen; below it the work is a frame or less. */
 const SLICED_BYTES = 64 * 1024;
@@ -64,20 +66,39 @@ export function createReading(c: OpenCtx) {
     const applying = config.applyOnce(document.documentElement, { kinds: kind === 'launch' });
     const untitled = isUntitled(file);
     // A store kept warm from the last time this pane left the file: held from here, so nothing evicts it while the open runs.
-    const claimed = deps.stores && !untitled && !isArchiveEntry(file) && file !== currentPath() && !bytesChosen(file) ? deps.stores.claim(file) : null;
+    const glance = s.glance;
+    const claimed = deps.stores && !glance && !untitled && !isArchiveEntry(file) && file !== currentPath() && !bytesChosen(file) ? deps.stores.claim(file) : null;
     s.claimedOpen = claimed;
     // Shown in another pane (or kept warm): its store is the document, unsaved edits and all, and is not read again.
-    const shown = claimed ?? deps.stores?.held(file) ?? null;
+    const shown = claimed ?? (glance ? null : deps.stores?.held(file)) ?? null;
     // Every open passes here (launch, a link, history, the restored layout, a drop): the shell reads only what the
     // reader opened, so it is told before the first read. A refusal is the read's to report.
-    if (!untitled && !isArchiveEntry(file)) await shell.markOpened?.(file).catch(() => undefined);
+    if (!untitled && !isArchiveEntry(file) && !glance) await shell.markOpened?.(file).catch(() => undefined);
     // Read as › Bytes: the floor's card and the bytes, never read whole, whatever another pane holds.
     if (!untitled && !isArchiveEntry(file) && bytesChosen(file)) {
       await applying;
       return c.viewer.showViewerFor(file, null, at);
     }
     let bytes: Uint8Array;
-    if (shown && shown !== s.current) {
+    let glanceCut = false;
+    if (glance) {
+      // A glance reads the head on rest, nothing more: a name that says binary is the viewer's, as it is for any open.
+      if (fileTypeFor(file).kind === 'binary') {
+        await applying;
+        return c.viewer.showViewerFor(file, null, at);
+      }
+      const kit = deps.kit?.() ?? null;
+      if (!kit) throw new Error('A glance needs the explorer’s read on rest.');
+      const read = await readGlance(kit, file, glance.max);
+      bytes = await textForStore(shell, file, read.bytes, null);
+      glanceCut = read.cut;
+      // Bytes that are not text are the viewer's card, not a page of text.
+      if (textTest(bytes.subarray(0, 8192)).nul > 0) {
+        await applying;
+        return c.viewer.showViewerFor(file, null, at);
+      }
+      noteSniffed(file, bytes);
+    } else if (shown && shown !== s.current) {
       if (claimed) {
         // Both asked: the mark is taken either way, and the kept stat let go.
         const marked = deps.stores!.takeUnseen(claimed);
@@ -139,7 +160,7 @@ export function createReading(c: OpenCtx) {
     }
     await applying;
     let lands: Landing | undefined = at;
-    if (lands === undefined && !untitled) {
+    if (lands === undefined && !untitled && !glance) {
       const stored = persistence.storedFor(file, bytes.length, bytes);
       // As `restorePersistedPosition` lands it: a Source place is its line's block, a Rendered one keeps its fraction.
       if (stored) lands = stored.mode === 'source' ? stored.byteOffset : stored;
@@ -239,9 +260,11 @@ export function createReading(c: OpenCtx) {
       if (untitled) return openUntitledStore(io, file, bytes);
       const made = openDocumentStore(io, file, bytes, preparsed, { lazy: opensInSource || derivedRead || plainLazy, chosen });
       if (isArchiveEntry(file)) return readOnlyStore(made, (text) => notify({ kind: 'refused', text }, { pane: paneOf(doc) }));
+      if (glance) return glanceStore(made, doc);
       return asLines && bytes.length >= LINES_READ_ONLY_FROM ? editsOnlyInSource(made, () => notify({ kind: 'refused', text: LINES_READ_ONLY_WORDS, transient: true }, { pane: paneOf(doc) })) : made;
     };
-    const opened = claimed ?? (deps.stores ? deps.stores.acquire(file, make) : make());
+    // A glance's store is never the registry's: a pane asking for the whole file must not be handed a cut one.
+    const opened = claimed ?? (deps.stores && !glance ? deps.stores.acquire(file, make) : make());
     // A store another pane holds was parsed under the choice it was opened with: Show as is the file's, so it follows.
     if (!parsedHere && !untitled) await opened.rechoose(chosen);
     s.current = opened;
@@ -253,6 +276,7 @@ export function createReading(c: OpenCtx) {
     if (parsedHere) await shell.mark('parsed', Date.now(), preparsed ? parsedAs : undefined);
     // A different document starts with no notices in this pane; another pane's are its own.
     clearNotices(paneOf(doc));
+    if (glanceCut) sayCut(doc);
     // A text file whose Read is a page of the app's own (an SVG's image page, a message, an RTF document, a web page): its viewer, over the
     // store's own bytes. A web page shown as a kind is drawn as that kind; one whose HTML the reader trusted has it drawn in
     // the page itself, sanitised, which is what the grant allows.

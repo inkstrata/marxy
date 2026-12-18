@@ -24,6 +24,7 @@ import type { StoreRegistry } from './registry.ts';
 import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
+import type { GlanceOpen } from './open-glance.ts';
 import { isArchiveEntry } from './entries.ts';
 import { createOpenState, gate, TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { createKind } from './open-kind.ts';
@@ -55,6 +56,8 @@ export interface OpenOptions {
   readonly onLanded?: () => void;
   readonly onCommitted?: () => void;
   readonly reread?: boolean;
+  /** Read at most `max` bytes on rest and show the file read-only, saying so when it is cut (`open-glance.ts`); the file is not marked opened, watched or remembered. */
+  readonly glance?: GlanceOpen;
   readonly onGivenUp?: () => void;
   readonly scratch?: { readonly bytes: Uint8Array; readonly label?: string; readonly saveIn?: string };
 }
@@ -244,7 +247,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     try {
       await c.read.readAndShow(file, at, chunks.promise, scratch, again && s.detected !== null ? 'keep' : 'now');
       chunks.release();
-      if (!isUntitled(file) && !isArchiveEntry(file) && !isAppPage(file)) {
+      if (!isUntitled(file) && !isArchiveEntry(file) && !isAppPage(file) && !s.glance) {
         persistence.trackOpen(file, () => index.rootFor(file));
         // Not for a reload of what is already open: the list is of what the reader opened.
         if (!again) void shell.noteRecent?.(file);
@@ -316,6 +319,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       /** The open once, and what follows it: stopped for a newer open (its history entry undone), landed, or asking about typing. */
       const attempt = async (answered: boolean): Promise<void> => {
         s.running = opts?.scratch ? 0 : ticket;
+        s.glance = opts?.glance ?? null;
         let typed: boolean;
         try {
           typed = await openReplacing(file, opts?.at, opts?.scratch, false, true, answered);
@@ -404,6 +408,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     open,
     replace: (file, opts) =>
       serially(async () => {
+        s.glance = opts?.glance ?? null;
         await openAsking(file, opts?.at, opts?.scratch);
         if (currentPath() === file) opts?.onLanded?.();
       }),

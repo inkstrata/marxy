@@ -4,7 +4,9 @@
 // in the window's one glance tab, so it has no store, nothing is read whole, nothing is typed into it and nothing is marked
 // opened. This module owns the Side while the glance is up; a page asks it through the kit context and reaches no pane.
 import type { AppHandle } from '../app-types.ts';
-import { appPageName, glancePageOf, isAppPage } from '../document/page-address.ts';
+import { fileTypeFor } from '@marxy/core/src/kind/registry.ts';
+import { GLANCE_MAX } from '../document/open-glance.ts';
+import { glancePageOf } from '../document/page-address.ts';
 import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
 import { sideOwnerOf } from './side.ts';
@@ -48,9 +50,6 @@ interface Up {
   readonly earlier: string | null;
 }
 
-/** Whether `path` is the address of a glance. */
-const isGlance = (path: string | null): boolean => path !== null && isAppPage(path) && appPageName(path) === 'glance';
-
 export function glanceOf(handle: AppHandle): KitGlance {
   let up: Up | null = null;
   const owner = sideOwnerOf(handle);
@@ -64,8 +63,11 @@ export function glanceOf(handle: AppHandle): KitGlance {
     return run;
   };
 
+  /** What the Side may be showing as the glance: the file asked for last, and the one before it while a replacing open is under way. */
+  let shownAs: readonly string[] = [];
+
   /** The pane showing the glance beside `home`, if the window still has one. */
-  const sideOf = (u: Up): Pane | null => handle.panes().panes.find((p) => p !== u.home && isGlance(p.path())) ?? null;
+  const sideOf = (u: Up): Pane | null => handle.panes().panes.find((p) => p !== u.home && p.path() !== null && shownAs.includes(p.path()!)) ?? null;
 
   const current = (): Up | null => {
     if (up && (!handle.panes().panes.includes(up.home) || sideOf(up) === null)) up = null;
@@ -80,6 +82,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
     if (!u) return;
     const panes = handle.panes();
     const side = sideOf(u);
+    shownAs = [];
     if (!side) return;
     const address = side.path()!;
     const tabs = handle.frame().tabs;
@@ -91,7 +94,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
     }
     // The glance's tab leaves the row once no pane shows it.
     const gone = tabs.model.byPath(address);
-    if (gone && !panes.panes.some((p) => p.path() === address)) {
+    if (gone?.glance && !panes.panes.some((p) => p.path() === address)) {
       tabs.model.remove(gone.id);
       tabs.render();
     }
@@ -121,9 +124,14 @@ export function glanceOf(handle: AppHandle): KitGlance {
         u = { home, earlier: side?.path() ?? null };
       }
       const slot = u.home.slot === 0 ? 1 : 0;
-      const address = glancePageOf(path);
+      // A file kept online or named binary is not read: its page of the glance's own says so, or draws the card. Any other is
+      // the file itself, opened read-only on rest, so it is drawn as Read draws it.
+      const plain = about.onlineOnly || fileTypeFor(path).kind === 'binary';
+      const address = plain ? glancePageOf(path) : path;
       asked = { path, about };
+      shownAs = [...shownAs, address];
       const opened = await panes.openIn(slot, address, {
+        glance: plain ? undefined : { max: GLANCE_MAX },
         // The tab this lands in is the window's one glance tab, whichever way the window's tabs are set to open.
         onCommitted: () => {
           const pane = panes.panes[slot];
@@ -132,10 +140,12 @@ export function glanceOf(handle: AppHandle): KitGlance {
       });
       if (opened === null) {
         asked = null;
+        shownAs = shownAs.slice(0, -1);
         if (fresh) owner.free('glance');
         if (fresh) notify({ kind: 'info', fades: true, text: 'There is no room beside this page for a glance · make the window wider' });
         return false;
       }
+      shownAs = [address];
       up = u;
       return true;
     }),

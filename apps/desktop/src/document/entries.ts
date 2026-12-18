@@ -244,11 +244,11 @@ export function entrySignals(path: string): ContentSignals | null {
 
 /**
  * The entry's store, read-only: an edit, a commit from Source, a save or a rename is refused and said, and nothing
- * changes. Reads pass through untouched.
+ * changes. Reads pass through untouched. `words` is what is said (an entry's by default).
  */
-export function readOnlyStore(store: DocumentStore, say: (text: string) => void): DocumentStore {
+export function readOnlyStore(store: DocumentStore, say: (text: string) => void, words: (path: string) => string = entryRefusal): DocumentStore {
   const path = store.snapshot().path;
-  const refuse = (): void => say(entryRefusal(path));
+  const refuse = (): void => say(words(path));
   return Object.assign(Object.create(store) as DocumentStore, {
     apply: async () => {
       refuse();
@@ -260,11 +260,11 @@ export function readOnlyStore(store: DocumentStore, say: (text: string) => void)
     },
     save: async () => {
       refuse();
-      return { result: 'failed' as const, error: Object.assign(new Error(entryRefusal(path)), { code: 'refused' }) };
+      return { result: 'failed' as const, error: Object.assign(new Error(words(path)), { code: 'refused' }) };
     },
     rename: async () => {
       refuse();
-      throw Object.assign(new Error(entryRefusal(path)), { code: 'refused' });
+      throw Object.assign(new Error(words(path)), { code: 'refused' });
     },
   });
 }
