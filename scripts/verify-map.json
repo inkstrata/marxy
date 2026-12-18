@@ -57,6 +57,7 @@
     "packages/shell-api": ["shell-boundary.test.mjs"],
     "packages/theme": ["leave-source-layout.test.mjs","own-pages-column.test.mjs","column-place.test.mjs","bundled-themes.test.mjs","chrome-surfaces.test.mjs","look.test.mjs","reader-config.test.mjs","studio-themes.test.mjs","user-theme.test.mjs","variant-render.test.mjs","import-cycles.test.mjs","release-csp.test.mjs"],
     "packages/typeset": ["post-passes.test.mjs","typeset-defaults.test.mjs","typeset-idle.test.mjs","typeset-off.test.mjs","import-cycles.test.mjs"],
+    "packages/typeset/scripts": ["typeset-distance-measure.test.mjs"],
     "scripts": []
   }
 }

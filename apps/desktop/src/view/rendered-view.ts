@@ -2569,7 +2569,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     await controller.ready;
     const { viewportMs, hyphenationLoadMs, typeset: set } = controller.stats;
     await shell.mark('typeset_viewport', Date.now(), `ms=${viewportMs.toFixed(1)} hyphenation_load_ms=${hyphenationLoadMs.toFixed(1)} set=${set}`);
-    // `typeset_done`: every paragraph of the whole document considered. Never awaited, so first
+    // `typeset_done`: every paragraph the background was to set has been (on a page too dense to set whole, that is the
+    // paragraphs within its reach, and the rest wait until scrolled to). Never awaited, so first
     // text and `ready` do not wait for it. A large document's later chunks reopen `done` as they are
     // adopted, so this follows the mount to its last chunk, then `done` to its last promise. A cancelled
     // mount or a destroyed controller (another document) emits nothing.
