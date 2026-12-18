@@ -39,7 +39,7 @@ import { showRendered } from '../../read-as/show-rendered.ts';
 import { markdownPastLines } from '@marxy/core/src/reading/lines.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { encodingFact } from '../../source/frame-facts.ts';
-import type { PaneViewer } from '../../viewers/types.ts';
+import type { PaneViewer, ViewerSubject } from '../../viewers/types.ts';
 import { eolWords, hexRows, INDENT_WORDS, logShapeFor, readable, storedFacts, utf8Trial, type StoredFacts } from '../doc-model.ts';
 import { linkCount } from '../doc-links.ts';
 import { byteOfLine, cardContext, copyText, depthTarget, emptyFor, followSignals, goByte, hostCard, hostedFor, lineOfByte, lineStarts, subjectOf, whereWords, type HostedCards } from '../doc-shared.ts';
@@ -671,6 +671,14 @@ function viewerAccount(ctx: Ctx, pane: PaneView, viewer: PaneViewer, path: strin
   }
 }
 
+/** A page's own subject (the row under the explorer's cursor): its name and the facts the page already holds. */
+function subjectAccount(about: ViewerSubject, body: HTMLElement): void {
+  body.append(hero(about.name, about.note));
+  if (about.facts.length === 0) return;
+  body.append(sec('The file', 'as the listing has it'));
+  for (const f of about.facts) body.append(kv(f.label, f.value, { title: f.value }));
+}
+
 /** The page's account, as the page has it folded under its first line: the same sentences, open here. */
 function howShown(pane: PaneView, body: HTMLElement): void {
   const lines = accountLinesIn(pane.host);
@@ -739,6 +747,12 @@ const panel: PanelDef<MetadataState> = {
     }
     const viewer = pane.content.viewer();
     const owned = viewer?.owns(pane.view.mode) ? viewer : null;
+    // A page with a cursor of its own (the explorer's) is asked first: Metadata follows the cursor, not the page's address.
+    const about = owned ? safe(() => owned.subject?.() ?? null, null) : null;
+    if (about) {
+      subjectAccount(about, body);
+      return;
+    }
     // The file card with no Reading card of its own is a file that could not be opened: its own cards say why.
     if (owned?.kind === 'card' && safe(() => !!owned.cards(pane.view.mode).reading, false)) bytesAccount(ctx, pane, path, body, bytesChosen(path));
     else if (owned) viewerAccount(ctx, pane, owned, path, body);

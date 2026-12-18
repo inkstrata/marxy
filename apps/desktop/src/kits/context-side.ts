@@ -193,7 +193,7 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       const covered = new Set<HTMLElement>();
       const cover = (): void => {
         for (const c of host.children) {
-          if (c instanceof HTMLElement && c !== layer && !c.matches('.marxy-head') && !covered.has(c)) {
+          if (c instanceof HTMLElement && c !== layer && !covered.has(c)) {
             covered.add(c);
             c.setAttribute('inert', '');
           }

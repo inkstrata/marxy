@@ -18,6 +18,9 @@ import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
   opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
 } from './model.ts';
+import { viewerChanged } from '../viewers/signal.ts';
+import type { AppPageHandle } from '../viewers/app-pages.ts';
+import { explorerSubject } from './subject.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
 
 const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
@@ -64,7 +67,7 @@ interface Col {
   pictured: PictureHow | null;
 }
 
-export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<() => void> {
+export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<AppPageHandle> {
   const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
   // Show in columns from an open file names the file: its folder is listed with the cursor on it.
   const named = filesSubjectOf(subject);
@@ -323,9 +326,21 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     drawCrumbs();
   }
 
+  /** Metadata follows the cursor: told once a turn however many columns moved, never reading a file. */
+  let aboutQueued = false;
+  function aboutMoved(): void {
+    if (aboutQueued || destroyed) return;
+    aboutQueued = true;
+    queueMicrotask(() => {
+      aboutQueued = false;
+      if (!destroyed) viewerChanged();
+    });
+  }
+
   function setCursor(c: Col, key: string | null): void {
     c.cursor = key;
     c.win?.mark('marxy-l-cur', key, true);
+    aboutMoved();
   }
 
   // ---- the facts column ----
@@ -491,6 +506,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     const c = cols[i];
     if (!c) return;
     active = i;
+    aboutMoved();
     c.body.focus({ preventScroll: true });
     reveal();
   }
@@ -603,6 +619,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const at = cols.findIndex((c) => c.el.contains(e.target as Node));
       if (at < 0) return;
       active = at;
+      aboutMoved();
       cols.forEach((c, k) => c.el.classList.toggle('marxy-ex-active', k === at));
     },
     { signal: keys.signal },
@@ -630,7 +647,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();
 
-  return () => {
+  const destroy = (): void => {
     destroyed = true;
     if (glanceWanted) void kit.glance.close();
     dropRest();
@@ -640,5 +657,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       c.win?.stop();
       c.pictures?.dispose();
     }
+  };
+  return {
+    destroy,
+    subject: () => {
+      const c = cols[active];
+      return explorerSubject(c && c.win && c.cursor !== null ? c.rows[c.win.indexOf(c.cursor)] : undefined, c?.dir ?? null, kit.places());
+    },
   };
 }
