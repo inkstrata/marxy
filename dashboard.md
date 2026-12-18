@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 06:24 PT. Week of 2026-12-11.
+Updated Dec 18, 06:25 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -24,7 +24,7 @@ none
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
-- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
+- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): not started
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1053 perf(explorer): sort the table from the kept folder order
 - #1035 feat(history): renames, submodules, grafts, shallow, stale reads
 - #1041 test(browser): sixth slice of timer waits off 40 files
 - #1052 feat(explorer): go to a folder by typing its path, add it as a place, jumps as steps of Back
@@ -146,7 +147,6 @@ none
 - #952 fix(state): damaged state files set aside first; refused writes said once and retried
 - #956 fix(outline): the cursor follows a moved section
 - #955 docs(work): Look as a kit: the controls in the Drawer and the Side, the open document as the preview
-- #946 fix(source): a position that splits a CRLF moves before the CR
 - #951 fix(open): ask before an open lands over text typed while it was read
 - #953 fix(document): undo and redo put back exact bytes after stray bytes joined into a character
 - #957 fix(read-as): a reread keeps each pane's own place
@@ -171,8 +171,8 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 3h ago
-- windows: skipped (Marxy is running), verify failed, 25m ago
+- main CI: queued, 0m ago
+- windows: skipped (Marxy is running), verify failed, 26m ago
 - macos: inconclusive (slept), 13h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 3d ago
