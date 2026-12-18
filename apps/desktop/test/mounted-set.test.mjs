@@ -2,7 +2,9 @@
 // every mounted record's top in the table is the page's, in grid units; the reading position the view reads (from the
 // few blocks the table finds around the reading line) is the one a block list of the whole page gives; and the view
 // puts a place back where the whole list would. Also: an open that lands deep in a long page, notes in the margin, an
-// item that grows inside a list that does not, a reader told the frame after the table moved, and a place read inside
+// item that grows inside a list that does not, a change of a few blocks (the first, the last, one taken out, a long list
+// moved down) splicing the table rather than building it again
+// (only the boxes around the change read), a reader told the frame after the table moved, and a place read inside
 // one long list costing the same at four times the items, and the holds (a width change, a landing, a change made in
 // place) keeping the place the table last saw with the whole list emptied, and what it saw let go at the top or, while
 // the page is hidden, once the reading line has left it. Every place compared is checked to have come
@@ -349,6 +351,134 @@ test('one block that grows is read alone: the table reads a handful of boxes, no
     assert.ok(r.reads <= 8, `${r.reads} tops read`);
     assert.ok(r.rects <= 16, `${r.rects} boxes asked of the page in all`);
     assert.deepEqual(r.diff, []);
+  });
+});
+
+test('a change that replaces a few blocks splices the table: it is not built again, and only the boxes around the change are read', async () => {
+  const parts = Array.from({ length: 1200 }, (_, n) => (n % 30 === 0 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
+  await withApp({ files: { '/r/long.md': `${parts.join('\n\n')}\n` }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
+    await typesetIdle(page);
+    await install(page);
+    await quiet(page);
+    const stats = () => page.evaluate(() => {
+      const set = window.__marxyHandle.panes().panes[0].view.mountedSet();
+      return { builds: set.stats.builds, splices: set.stats.splices, reads: set.stats.reads, count: set.table().count };
+    });
+    const write = (from, to) => page.evaluate(async ({ from, to }) => {
+      const handle = window.__marxyHandle;
+      const path = handle.currentPath();
+      const text = new TextDecoder().decode(await handle.shell.readFile(path));
+      await handle.shell.writeFileAtomic(path, new TextEncoder().encode(text.replace(from, to)));
+      handle.shell.emit([{ kind: 'modified', path }]);
+    }, { from, to });
+    const before = await stats();
+    assert.ok(before.count > 1000, `${before.count} records`);
+    // A paragraph and a heading written in the middle of the page by another program: every block below moves.
+    await write('## Part 600\n', 'A paragraph another program wrote in the middle of the page.\n\n## Part 599½\n\n## Part 600\n');
+    await page.waitForFunction(() => document.getElementById('doc').textContent.includes('another program wrote'));
+    await agrees(page, 'blocks added in the middle', { positions: false });
+    const added = await stats();
+    console.log(`tops read after a change in the middle of ${before.count} records: ${added.reads - before.reads}`);
+    assert.equal(added.builds, before.builds, 'the table was spliced, not built again');
+    assert.equal(added.splices, before.splices + 1, 'one splice');
+    assert.equal(added.count, before.count + 2, 'two records more');
+    // Built again, every block in the page is measured anew: a read for each of more than a thousand.
+    assert.ok(added.reads - before.reads <= 60, `${added.reads - before.reads} tops read after the change`);
+
+    await write('A paragraph another program wrote in the middle of the page.\n\n## Part 599½\n\n', '');
+    await page.waitForFunction(() => !document.getElementById('doc').textContent.includes('another program wrote'));
+    await agrees(page, 'the blocks taken out again');
+    const removed = await stats();
+    assert.equal(removed.builds, before.builds, 'spliced again, not built');
+    assert.equal(removed.count, before.count, 'the records it had');
+  });
+});
+
+test('a change to the first block, to the last block and a block taken out of the middle each splice the table to what a build from the new parse gives', async () => {
+  const parts = Array.from({ length: 400 }, (_, n) => (n % 30 === 5 ? `## Part ${n}` : `${sentence(n)} ${sentence(n + 1)}`));
+  await withApp({ files: { '/r/long.md': `${parts.join('\n\n')}\n` }, open: ['/r/long.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
+    await typesetIdle(page);
+    await install(page);
+    await quiet(page);
+    // The table against a build from the parse the page shows: one record per top-level block, each where its block starts
+    // and of its kind, the last ending at the file's end; the heights are checked against the page by `agrees`.
+    const bytesDiff = () => page.evaluate(() => {
+      const view = window.__marxyHandle.panes().panes[0].view;
+      const table = view.mountedSet().table();
+      const ast = view.document().ast;
+      const out = [];
+      if (table.count !== ast.children.length) out.push(`${table.count} records for ${ast.children.length} blocks`);
+      if (table.byteLength !== ast.src.end) out.push(`the records end at ${table.byteLength}, the file at ${ast.src.end}`);
+      for (let i = 0; i < ast.children.length && out.length < 6; i++) {
+        const want = i === 0 ? 0 : ast.children[i].src.start;
+        if (table.startByte(i) !== want || table.record(i).kind !== ast.children[i].type) {
+          out.push(`record ${i}: ${table.record(i).kind} at ${table.startByte(i)}, block ${ast.children[i].type} at ${want}`);
+        }
+      }
+      return out;
+    });
+    const stats = () => page.evaluate(() => {
+      const s = window.__marxyHandle.panes().panes[0].view.mountedSet().stats;
+      return { builds: s.builds, splices: s.splices };
+    });
+    const write = (edit) => page.evaluate(async (edit) => {
+      const handle = window.__marxyHandle;
+      const path = handle.currentPath();
+      const text = new TextDecoder().decode(await handle.shell.readFile(path));
+      const next = edit === 'first'
+        ? text.replace(/^Sentence 0 /, 'The first sentence, rewritten from outside and long enough to wrap onto another line of the page. Sentence 0 ')
+        : edit === 'last'
+          ? text.replace(/\n$/, ' A last sentence added from outside, long enough to wrap onto another line of the page.\n')
+          : text.replace(/\n\nSentence 200 [^\n]*/, '');
+      await handle.shell.writeFileAtomic(path, new TextEncoder().encode(next));
+      handle.shell.emit([{ kind: 'modified', path }]);
+    }, edit);
+    const spliced = async (step, edit) => {
+      const before = await stats();
+      const end = await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.document().ast.src.end);
+      await write(edit);
+      // The page shows the new parse: every edit here changes the file's length.
+      await page.waitForFunction((end) => window.__marxyHandle.panes().panes[0].view.document().ast.src.end !== end, end);
+      await agrees(page, step);
+      assert.deepEqual(await bytesDiff(), [], `the records after ${step}`);
+      const after = await stats();
+      assert.equal(after.builds, before.builds, `${step}: the table was not built again`);
+      assert.equal(after.splices, before.splices + 1, `${step}: the table was spliced`);
+    };
+
+    await page.evaluate(() => { window.__marxyHandle.panes().panes[0].view.scroller.scrollTop = 3000; });
+    await scrollSettled(page);
+    await spliced('a change to the first block', 'first');
+    await spliced('a change to the last block', 'last');
+    await spliced('a block taken out of the middle', 'middle');
+  });
+});
+
+test('a long list moved down the file by a splice above it: places inside it are read and put back where the whole page puts them', async () => {
+  const items = Array.from({ length: 1500 }, (_, i) => `- Item ${i} of a long list, one block of the page.`).join('\n');
+  const prose = (from) => Array.from({ length: 10 }, (_, n) => `${sentence(from + n)} ${sentence(from + n + 1)}`).join('\n\n');
+  await withApp({ files: { '/r/list.md': `${prose(0)}\n\n${items}\n\n${prose(20)}\n` }, open: ['/r/list.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
+    await typesetIdle(page);
+    await install(page);
+    // Places read and put back all down the page: the list's items are listed, where each one starts with them.
+    await agrees(page, 'opening');
+    const splices = () => page.evaluate(() => window.__marxyHandle.panes().panes[0].view.mountedSet().stats.splices);
+    const before = await splices();
+    // A paragraph of some forty items' bytes written just above the list: every item starts that much further on.
+    await page.evaluate(async (added) => {
+      const handle = window.__marxyHandle;
+      const path = handle.currentPath();
+      const text = new TextDecoder().decode(await handle.shell.readFile(path));
+      const at = text.indexOf('- Item 0 ');
+      await handle.shell.writeFileAtomic(path, new TextEncoder().encode(`${text.slice(0, at)}${added}\n\n${text.slice(at)}`));
+      handle.shell.emit([{ kind: 'modified', path }]);
+    }, `Written above the list by another program. ${sentence(90).repeat(18)}`);
+    await page.waitForFunction(() => document.getElementById('doc').textContent.includes('Written above the list'));
+    assert.equal(await splices(), before + 1, 'the table was spliced');
+    await agrees(page, 'a splice above the list');
   });
 });
 
