@@ -27,11 +27,11 @@ export function gridDistance(box: Box, band: Band, unit: number): number {
 }
 
 /**
- * The run of `ordered` (document order) nearest the band: up to `count` items, taken one at a time from whichever edge
- * of the run is nearer by weighted distance, so the run grows outward from where the band is and is always contiguous.
- * `boxOf` reads an item's box, or null for one with no box (a folded section): it goes with the item next to it.
- * `ahead` is the direction of the last scroll: 1 down, -1 up, 0 unknown. Returns the run as `[start, end)` into
- * `ordered`, and the items in the order they were picked (nearest first).
+ * Up to `count` items of `ordered` (document order) nearest the band, taken one at a time from whichever edge of the
+ * growing run is nearer by weighted distance. `boxOf` reads an item's box, or null for one with no box (a folded
+ * section, an article not shown): such an item is never picked, and is not where the reading is, so it neither ranks at
+ * 0 nor holds up the items behind it. Each item is read at most once in a call. `ahead` is the direction of the last
+ * scroll: 1 down, -1 up, 0 unknown. Returns the picked items, nearest first, and their indices in `ordered`.
  */
 export function nearestRun<T>(
   ordered: readonly T[],
@@ -40,55 +40,113 @@ export function nearestRun<T>(
   band: Band,
   ahead: -1 | 0 | 1,
   unit: number,
-): { readonly start: number; readonly end: number; readonly picked: T[] } {
+): { readonly picked: T[]; readonly indices: number[] } {
   const n = ordered.length;
   const take = Math.min(count, n);
-  if (take <= 0) return { start: 0, end: 0, picked: [] };
-  // The first item that is not wholly above the band: bisection over items that stack down the page, skipping forward
-  // past one with no box to the next that has one.
-  const probe = (i: number): Box | null => {
-    for (let j = i; j < n; j++) {
-      const box = boxOf(ordered[j]!);
-      if (box !== null) return box;
+  const picked: T[] = [];
+  const indices: number[] = [];
+  if (take <= 0) return { picked, indices };
+  const boxes = new Map<number, Box | null>();
+  const at = (i: number): Box | null => {
+    let box = boxes.get(i);
+    if (box === undefined) {
+      box = boxOf(ordered[i]!);
+      boxes.set(i, box);
     }
-    return null;
+    return box;
   };
+  const nextBoxed = (i: number): number => {
+    let j = i;
+    while (j < n && at(j) === null) j++;
+    return j;
+  };
+  const prevBoxed = (i: number): number => {
+    let j = i;
+    while (j >= 0 && at(j) === null) j--;
+    return j;
+  };
+  // The first item that is not wholly above the band: bisection over items that stack down the page.
   let lo = 0;
   let hi = n;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    const box = probe(mid);
-    if (box === null || box.bottom > band.top) hi = mid;
+    const j = nextBoxed(mid);
+    if (j >= n || at(j)!.bottom > band.top) hi = mid;
     else lo = mid + 1;
   }
-  let below = lo;
-  let above = lo - 1;
+  let below = nextBoxed(lo);
+  let above = prevBoxed(lo - 1);
   const weightBelow = ahead > 0 ? AHEAD_WEIGHT : 1;
   const weightAbove = ahead < 0 ? AHEAD_WEIGHT : 1;
-  /** The last distance read on each side: an item with no box rides along at it. */
-  let seenBelow = 0;
-  let seenAbove = 0;
-  const costBelow = (): number => {
-    const box = boxOf(ordered[below]!);
-    if (box !== null) seenBelow = gridDistance(box, band, unit);
-    return seenBelow * weightBelow;
-  };
-  const costAbove = (): number => {
-    const box = boxOf(ordered[above]!);
-    if (box !== null) seenAbove = gridDistance(box, band, unit);
-    return seenAbove * weightAbove;
-  };
-  const picked: T[] = [];
-  while (picked.length < take) {
-    const canBelow = below < n;
-    const canAbove = above >= 0;
-    if (!canBelow && !canAbove) break;
+  while (picked.length < take && (below < n || above >= 0)) {
+    const costBelow = below < n ? gridDistance(at(below)!, band, unit) * weightBelow : Infinity;
+    const costAbove = above >= 0 ? gridDistance(at(above)!, band, unit) * weightAbove : Infinity;
     // A tie goes to the side the reader is heading for, else down the page.
-    const downFirst = ahead >= 0;
-    const useBelow = !canAbove || (canBelow && (downFirst ? costBelow() <= costAbove() : costBelow() < costAbove()));
-    picked.push(useBelow ? ordered[below++]! : ordered[above--]!);
+    const useBelow = ahead >= 0 ? costBelow <= costAbove : costBelow < costAbove;
+    const i = useBelow ? below : above;
+    picked.push(ordered[i]!);
+    indices.push(i);
+    if (useBelow) below = nextBoxed(below + 1);
+    else above = prevBoxed(above - 1);
   }
-  return { start: above + 1, end: below, picked };
+  return { picked, indices };
+}
+
+/**
+ * `nearestRun` that remembers which items had no box: a folded section can hold tens of thousands of paragraphs, and
+ * reading each again at every step costs a call apiece. An item found without a box is not read again for `HIDDEN_FOR`
+ * picks; the margin observer sets it as soon as it is shown, so waiting costs nothing.
+ */
+const HIDDEN_FOR = 16;
+export class Picker<T extends object> {
+  private tick = 0;
+  private readonly hiddenAt = new WeakMap<T, number>();
+  private readonly read: (item: T) => Box | null;
+  constructor(read: (item: T) => Box | null) {
+    this.read = read;
+  }
+  pick(ordered: readonly T[], count: number, band: Band, ahead: -1 | 0 | 1, unit: number): { readonly picked: T[]; readonly indices: number[] } {
+    const now = ++this.tick;
+    return nearestRun(
+      ordered,
+      count,
+      (item) => {
+        const hidden = this.hiddenAt.get(item);
+        if (hidden !== undefined && now - hidden < HIDDEN_FOR) return null;
+        const box = this.read(item);
+        if (box === null) this.hiddenAt.set(item, now);
+        return box;
+      },
+      band,
+      ahead,
+      unit,
+    );
+  }
+}
+
+/**
+ * Puts `found` into `queue` in document order. Paragraphs that arrive after the last (a page mounting in chunks) are
+ * pushed; one that comes back out of order (a paragraph set again) is placed by bisection, which costs a search and
+ * a shift, not a sort of the queue.
+ */
+export function insertInOrder(queue: HTMLElement[], found: readonly HTMLElement[]): void {
+  const follows = (a: HTMLElement, b: HTMLElement): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  for (const p of found) {
+    const last = queue[queue.length - 1];
+    if (last === undefined || follows(last, p)) {
+      queue.push(p);
+      continue;
+    }
+    let lo = 0;
+    let hi = queue.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (follows(queue[mid]!, p)) lo = mid + 1;
+      else hi = mid;
+    }
+    // scale: one splice for one out-of-order paragraph
+    queue.splice(lo, 0, p);
+  }
 }
 
 /**

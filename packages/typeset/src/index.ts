@@ -13,7 +13,7 @@ import { DEFAULT_RAGGED, breakRagged } from './ragged.ts';
 import { insertSlashBreaks } from './slash-break.ts';
 export { insertSlashBreaks };
 import { collectTokens, type Token } from './runs.ts';
-import { nearestRun, unpromptedReach } from './distance.ts';
+import { BackgroundQueue } from './background-queue.ts';
 import { idleScheduler, type Scheduler } from './scheduler.ts';
 
 export { snapBlocks, snapInSlices, snapToGrid } from './grid.ts';
@@ -223,7 +223,17 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   const hanging = opts.hanging ?? 'left';
   const stats: TypesetStats = { paragraphs: 0, typeset: 0, fallbacks: 0, short: 0, viewportMs: 0, hyphenationLoadMs: 0, reasons: {} };
   let hyphenators: Record<'en-us' | 'en-gb', Hyphenator> | null = null;
-  let queue: HTMLElement[] = [];
+  const pending = new BackgroundQueue({
+    band: () => {
+      const root = scroller();
+      const top = root === null ? 0 : viewTop(root);
+      return { top, bottom: top + (root === null || root === pageScroller() ? window.innerHeight : root.clientHeight) };
+    },
+    heading: () => heading,
+    unit: opts.lineBox / 2,
+    reachFor: opts.reachFor,
+    elements: () => article.getElementsByTagName('*').length,
+  });
   let generation = 0;
   let observer: IntersectionObserver | null = null;
   /**
@@ -805,70 +815,14 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
   const watchChanges = (): void => changes?.observe(article, { subtree: true, childList: true, characterData: true });
   watchChanges();
 
-  /** What the background may set unprompted on this page, and what it has. */
-  let reach = Infinity;
-  let spent = 0;
-  /** The page grew since `reach` was worked out: a large document arrives in chunks, so its size is read again as they come. */
-  let reachStale = true;
-  const reachNow = (): number => {
-    if (reachStale) {
-      reachStale = false;
-      // scale: one walk of the page's elements, only after paragraphs were adopted
-      reach = (opts.reachFor ?? unpromptedReach)(article.getElementsByTagName('*').length);
-    }
-    return reach;
-  };
-  /** Takes up to `count` paragraphs out of the queue, the ones nearest the reading line first. */
-  const nextRun = (count: number): HTMLElement[] => {
-    if (count <= 0 || queue.length === 0) return [];
-    const root = scroller();
-    const top = root === null ? 0 : viewTop(root);
-    const bottom = top + (root === null || root === pageScroller() ? window.innerHeight : root.clientHeight);
-    const run = nearestRun(
-      queue,
-      count,
-      (p) => {
-        // scale: a bisection and the edges of one run, reads only, so one layout
-        const r = p.getBoundingClientRect();
-        return r.width > 0 || r.height > 0 ? r : null;
-      },
-      { top, bottom },
-      heading,
-      opts.lineBox / 2,
-    );
-    queue.splice(run.start, run.end - run.start);
-    return run.picked;
-  };
-
-  /** Puts paragraphs into the queue in document order, which the nearest-first pick relies on. */
-  const insertQueued = (found: readonly HTMLElement[]): void => {
-    const last = queue[queue.length - 1];
-    const inOrder = found.every((p, i) => (i === 0 ? last === undefined || last.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING : found[i - 1]!.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING));
-    for (const p of found) queue.push(p);
-    // scale: only when late paragraphs arrive out of order (a paragraph set again), once per call
-    if (!inOrder) queue.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  };
-
   const typesetThrough = (target: Element): Promise<void> => {
     const bg = background;
-    if (bg === null || bg.mine !== generation || killed() || queue.length === 0) return Promise.resolve();
+    if (bg === null || bg.mine !== generation || killed()) return Promise.resolve();
     // scale: one box read
-    const box = target.getBoundingClientRect();
-    const run = nearestRun(
-      queue,
-      TARGET_BATCH,
-      (p) => {
-        // scale: a bisection and the edges of one run, reads only
-        const r = p.getBoundingClientRect();
-        return r.width > 0 || r.height > 0 ? r : null;
-      },
-      { top: box.top, bottom: box.bottom },
-      0,
-      opts.lineBox / 2,
-    );
-    queue.splice(run.start, run.end - run.start);
+    const picked = pending.takeAround(target.getBoundingClientRect(), TARGET_BATCH);
+    if (picked.length === 0) return Promise.resolve();
     let batch: Batch = { moved: false, set: [] };
-    inBatch(() => keepPlace(() => (batch = setBatch(run.picked)), run.picked));
+    inBatch(() => keepPlace(() => (batch = setBatch(picked)), picked));
     if (batch.moved) opts.onPass?.('visible', batch.set);
     return Promise.resolve();
   };
@@ -987,15 +941,13 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     // The rest in chunks that leave the frame to the reader, held in document order and taken nearest the reading line first
     // (`nextRun`), the direction the reader is going counting for more.
     const firstSet = new Set(first);
-    queue = all.filter((p) => !firstSet.has(p));
-    spent = 0;
-    reachStale = true;
+    pending.start(all.filter((p) => !firstSet.has(p)));
     if (typeof IntersectionObserver !== 'undefined') {
       observer?.disconnect();
       observer = new IntersectionObserver(
         (entries) => {
           if (mine !== generation || abortIfKilled()) return;
-          const queued = new Set(queue);
+          const queued = new Set(pending.items);
           const near = entries.filter((e) => e.isIntersecting && queued.has(e.target as HTMLElement));
           if (near.length === 0) return;
           // What is on screen is set in this task, before it paints, and of the rest of the margin, nearest first, as many
@@ -1015,7 +967,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
           now.push(...margin.slice(0, room));
           const soon = margin.slice(room);
           const gone = new Set(now);
-          queue = queue.filter((p) => !gone.has(p));
+          pending.items = pending.items.filter((p) => !gone.has(p));
           for (const p of soon) {
             observer?.unobserve(p);
             onScreen?.observe(p);
@@ -1027,15 +979,15 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
         },
         { rootMargin: '200% 0px' },
       );
-      for (const p of queue) observer.observe(p);
+      for (const p of pending.items) observer.observe(p);
       onScreen?.disconnect();
       onScreen = new IntersectionObserver((entries) => {
         if (mine !== generation || abortIfKilled()) return;
-        const queued = new Set(queue);
+        const queued = new Set(pending.items);
         const now = entries.filter((e) => e.isIntersecting && queued.has(e.target as HTMLElement)).map((e) => e.target as HTMLElement);
         if (now.length === 0) return;
         const taken = new Set(now);
-        queue = queue.filter((p) => !taken.has(p));
+        pending.items = pending.items.filter((p) => !taken.has(p));
         let batch: Batch = { moved: false, set: [] };
         timed(now.length, () => inBatch(() => keepPlace(() => (batch = setBatch(now)), now)));
         if (batch.moved) opts.onPass?.('visible', batch.set);
@@ -1068,9 +1020,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
             ? Math.max(1, Math.floor((idleTake * budget) / IDLE_SLICE_MS))
             : Math.max(1, Math.min(BUSY_MOST, Math.floor(room / perParagraph)));
       // A page too dense to set whole (`unpromptedReach`) is set only as far as its budget goes; the rest is set as it is scrolled to.
-      const allowed = Math.max(0, Math.min(take, reachNow() - spent));
-      for (const p of nextRun(allowed)) batch.push(p);
-      spent += batch.length;
+      for (const p of pending.take(take)) batch.push(p);
       if (batch.length > 0) {
         let did: Batch = { moved: false, set: [] };
         const set = (): void =>
@@ -1096,14 +1046,15 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       }
       // The observer is no longer disconnected when the queue empties: paragraphs adopted later
       // are observed by it, and once every paragraph is set it observes nothing.
-      if (queue.length > 0 && spent < reachNow()) {
+      // Nothing taken from a queue that still has paragraphs means none of them can be read now (all hidden): wait for them to be shown.
+      if (batch.length > 0 && pending.hasWork) {
         bg.running = true;
         scheduler.schedule(step);
       } else resolveDone();
     };
     const bg = { mine, step, running: false };
     background = bg;
-    if (queue.length > 0 && spent < reachNow()) {
+    if (pending.hasWork) {
       bg.running = true;
       if (relaid && scheduler.after !== undefined) afterPaint(() => scheduler.schedule(step));
       else scheduler.schedule(step);
@@ -1162,8 +1113,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     const bg = background;
     if (bg === null || bg.mine !== generation || found.length === 0) return;
     reopenDone();
-    insertQueued(found);
-    reachStale = true;
+    pending.add(found);
     for (const p of found) observer?.observe(p);
     if (!bg.running) {
       bg.running = true;
@@ -1176,7 +1126,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     background = null;
     observer?.disconnect();
     onScreen?.disconnect();
-    queue = [];
+    pending.clear();
     // Not watched while it un-sets: a record for each of the page's breaks would only be dropped.
     changes?.disconnect();
     if (!discard) {

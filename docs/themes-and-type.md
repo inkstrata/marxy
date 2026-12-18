@@ -291,7 +291,9 @@ attaches it (`startTypeset`) to the rendered article.
   element in one task, for a jump that must land on set text. A page too dense to set whole is not: the background
   sets at most `120,000,000 / elements` paragraphs nobody asked for (never fewer than 600), since each batch is a
   layout of the whole article and the cost grows with paragraphs times elements; the rest stay in the native
-  wrapping until scrolled to, and `done` resolves when that reach is spent. The first pass tells the caller (`onPass`, with the paragraphs
+  wrapping until scrolled to, and `done` resolves when that reach is spent. The reach bounds the count of paragraphs,
+  not the time they take: a dense page still takes tens of seconds of task time to reach it. A paragraph with no
+  box (a folded section, an article not shown) is neither read again at each step nor set until it has one. The first pass tells the caller (`onPass`, with the paragraphs
   it set) whenever it set any; a later pass only when a set paragraph changed height; a caller
   that is throwing the page away calls `destroy({ discard: true })`, which reverts nothing (the view does, when a
   document is replaced or closed). The view answers a later pass that set paragraphs with the grid pass over the

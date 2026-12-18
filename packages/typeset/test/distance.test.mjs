@@ -103,3 +103,28 @@ test('a page past its reach is set that far and no further, and done still resol
   assert.ok(r.set < r.total * 0.6, `${r.set} of ${r.total} set`);
   await page.close();
 });
+
+test('the order is by height: tall gaps above the reader leave the paragraphs below set first', async () => {
+  const text = 'The reader keeps a place on the page while paragraphs are set line by line and hyphenation balances the rag across ordinary prose, over several lines of text. '.repeat(3);
+  const above = Array.from({ length: 12 }, () => `<p data-marxy-s="0" data-marxy-e="1" style="margin-bottom:2500px">${text}</p>`).join('');
+  const below = Array.from({ length: 40 }, () => `<p data-marxy-s="0" data-marxy-e="1">${text}</p>`).join('');
+  const page = await harness.open(`${above}<p data-marxy-s="0" data-marxy-e="1" id="reader">${text}</p>${below}`, { height: 600 });
+  const r = await page.evaluate(async () => {
+    const doc = document.getElementById('doc');
+    const reader = document.getElementById('reader');
+    window.scrollTo(0, reader.getBoundingClientRect().top + window.scrollY - 20);
+    await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const jobs = [];
+    const controller = window.typeset.attach(doc, { lineBox: window.lineBox, lastLineMinWidth: 0.33, scheduler: { schedule: (work) => jobs.push(work) } });
+    await controller.ready;
+    const ps = [...doc.querySelectorAll('p')];
+    const at = ps.indexOf(reader);
+    const was = new Set(ps.filter((p) => p.classList.contains('marxy-set')));
+    jobs.shift()(() => Number.POSITIVE_INFINITY);
+    const fresh = ps.filter((p) => p.classList.contains('marxy-set') && !was.has(p));
+    return { above: fresh.filter((p) => ps.indexOf(p) < at).length, below: fresh.filter((p) => ps.indexOf(p) > at).length };
+  });
+  assert.equal(r.above, 0, `${r.above} paragraphs above, a screen and more away, were set before those just below`);
+  assert.ok(r.below >= 6, `${r.below} below`);
+  await page.close();
+});

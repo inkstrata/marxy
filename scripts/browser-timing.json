@@ -8,6 +8,7 @@
     "outline-rows.test.mjs",
     "plain-text-large.test.mjs",
     "source-open-stall.test.mjs",
-    "split-cost.test.mjs"
+    "split-cost.test.mjs",
+    "typeset-distance-measure.test.mjs"
   ]
 }
