@@ -210,9 +210,10 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
         e.stopPropagation();
         void after(leave);
       }, { signal: stop.signal });
-      // The window narrowing below two columns asks the Side back before it gives a pane up (`pane/narrow.ts`).
+      // The window narrowing below two columns asks the Side back before it gives a pane up (`pane/narrow.ts`); it asks while
+      // the width is being observed, so the layout changes in a task of its own, not inside the observer's turn.
       host.addEventListener('marxy:side-give', (e) => {
-        (e as CustomEvent<{ wait: Promise<void>[] }>).detail.wait.push(after(leave));
+        (e as CustomEvent<{ wait: Promise<void>[] }>).detail.wait.push(new Promise<void>((r) => setTimeout(r, 0)).then(() => after(leave)));
       }, { signal: stop.signal });
       host.append(layer);
       up = u;
