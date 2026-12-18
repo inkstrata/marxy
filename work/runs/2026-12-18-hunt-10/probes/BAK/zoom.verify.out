@@ -1,0 +1,4 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/BAK/zoom.verify.mjs"
+closeIdx=0 zoomed: zoom=300 % slots=0,1
+closeIdx=0 after close: zoom=100 % slots=0
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2132

@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/CHD/altgr.verify.mjs"
+~ shift (US) true
+dialog/compare after US ~: 0
+~ AltGr as ctrl+alt false
+~ AltGr with AltGraph state? (cannot be set synthetically; Chromium on Windows reports ctrlKey+altKey)
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2134

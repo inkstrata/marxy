@@ -1,0 +1,11 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/CHD/held-keys.verify.mjs"
+CHD-04 pieces before 5
+CHD-04 pieces after one held d (4 events) 1
+CHD-05 tabs before 5
+CHD-05 tabs after one held Delete (3 events) 2
+CHD-02 hidden before false
+CHD-02 after one hold of 1 events true
+CHD-02 after one hold of 2 events true
+CHD-02 after one hold of 3 events false
+CHD-02 after one hold of 4 events false
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2133

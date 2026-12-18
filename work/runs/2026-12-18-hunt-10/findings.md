@@ -232,3 +232,300 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Evidence: probe probes/UNO/p7.mjs (output probes/UNO/version-compare.out): pane 0 Source "aaa\nTYPED0", copy "aaa\n", `showVersionChanges(store.snapshot(), copy, ...)` as versions.ts does -> notice "No difference". Code reading: the callers pass `store.snapshot()` with no `foldWholeStore` (versions.ts:294, scopes-rows.ts:445-447); `restore` in the same file folds (versions/restore.ts:24), so only Compare is missed.
 - Confidence: high
 - Found by: catcher UNO, 2026-12-18
+
+### CHD-01 · In Fit, holding 1, 2 or Space answers round after round, and Ctrl+1 or Cmd+1 answers too
+- Severity: S3 wrong result
+- Domain: studio
+- Where: apps/desktop/src/studio/fit.ts:363-392
+- Repro: Studio, Fit…; hold Space (or 1 or 2) for a second; or press Ctrl+1 / Cmd+1
+- Expected: a held key answers one comparison (docs/keys.md: "A held key runs its command once"); a chord with Ctrl or Cmd is not the bare answer key
+- Actual: each auto-repeat answers the next round, so the eye test runs through to the summary on one held key and the answers recorded are the ones the reader never looked at; Ctrl+1 and Cmd+1 choose side 1 as the bare key does
+- Evidence: probes/CHD/fit-repeat.mjs and fit-repeat2.mjs (+ .out): keydown ' ' with repeat:true moved "line spacing" to "line length" to "weight" on successive repeats; Ctrl+1 and Meta+1 moved "Comparison 1 of 3" forward. The key owner checks only `e.key` (no `e.repeat`, no ctrlKey/metaKey/altKey). Synthetic events dispatched on .marxy-studio in the browser build.
+- Confidence: high
+- Found by: catcher CHD, 2026-12-18
+
+### BAK-01 · Hidden names switched on in the column page are off again after opening a file and taking Back
+- Severity: S3 wrong but with a workaround
+- Domain: explorer
+- Where: apps/desktop/src/explorer/page.ts:101 (`let showHidden = false`), :779 (`toggleHidden`)
+- Repro: open `marxy:files:<a folder with a .dotfile>`; press `.` (Hidden names pressed, the dotfile listed); Enter on a file so it opens in the pane; Alt+Left
+- Expected: the folder comes back as it was left, hidden names still shown (the kept view already keeps table and sort for the page)
+- Actual: the page is made again with `showHidden = false`: the button is unpressed and the dotfiles are gone from the list; the reader presses `.` again after every Back, reopen of the tab or move to the other pane
+- Evidence: probe probes/BAK/hidden.mjs prints `after .: pressed=true` with `.secret` listed, then after the file and Back `pressed=false` with no `.secret`. `keepView`/`viewOf` hold only `{ table, sort }`; the hidden flag is never written. Same cause as XPL-02/XPL-03 (state held only in the page), a different state.
+- Confidence: high
+- Found by: catcher BAK, 2026-12-18
+
+### HTX-01 · Copy as Slack and Jira wiki put the document's hidden HTML comments into the message
+- Severity: S2 wrong result
+- Domain: transforms, copy-as
+- Where: packages/core/src/transforms/markup.ts:56 (`SLACK.inlineHtml`, `SLACK.raw`), :99-100 (`JIRA.raw`), :161 (`htmlBlock` case)
+- Repro: a file with `Visible text`, a blank line, `<!-- TODO: private note, do not share -->`, a blank line, `More <!-- inline secret --> text`; Copy as (Mod+Shift+C) > Slack, or Jira wiki; paste
+- Expected: the comment is invisible in the render and in HTML, so it is left out of what is pasted (as to-html and to-plain leave it out)
+- Actual: Slack gets `&lt;!-- TODO: private note, do not share --&gt;` and `More &lt;!-- inline secret --&gt; text`, which Slack shows as visible text; Jira gets `{noformat}<!-- TODO: private note -->{noformat}` as a visible block. Inline comments are dropped in Jira only. to-html prints `<p>Visible text</p><p>More  text</p>`.
+- Evidence: probes/HTX/p5.mts (run with `node --experimental-strip-types`); the Dialect treats every `html` and `htmlBlock` node as shown markup, never checking for a comment
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-02 · Plain text conversion drops every word inside raw HTML blocks (details/summary, div)
+- Severity: S2 wrong result
+- Domain: transforms, copy-as
+- Where: packages/core/src/operations/copy-plain.ts (reached by transforms/convert.ts:15 `toPlain` and copy-as.ts `copyAsFromText().plain()`)
+- Repro: a file `<details><summary>Hi</summary>` / blank / `Body text` / blank / `</details>`, then `<div align="center">` / `<b>Centered</b> title` / `</div>`; Convert > Plain text, or Source selection > Copy as > Plain text
+- Expected: the words the reader sees: Hi, Body text, Centered title
+- Actual: `Body text` only; "Hi" and "Centered title" are gone. Inline `<img alt="pic">` also leaves a double space and no alt (`Para  and  end  x`).
+- Evidence: probes/HTX/p3.mts (to-plain): output `"Body text\n\nPara  and  end  x"`; README-style `<p align="center">` titles vanish from the copy
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-03 · Copy as Jira wiki glues the words on either side of a `<br>` (and every cell line break)
+- Severity: S3 wrong text
+- Domain: transforms, copy-as
+- Where: packages/core/src/transforms/markup.ts:98 (`JIRA.inlineHtml: () => ''`), with convert.ts `tableCell` which writes `<br>` for a line break
+- Repro: `line<br>two` as a paragraph; or a table cell `x<br>y`; Copy as > Jira wiki. (Convert > "Delimited text to table" makes such cells from a spreadsheet copy.)
+- Expected: a Jira line break (`\\`) or a space
+- Actual: `linetwo`, and the table row `|xy|z|`. Slack gives `x y` in a table cell but `A&lt;br&gt;B` in a paragraph.
+- Evidence: probes/HTX/p3.mts first two cases
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-04 · Copy as Jira wiki drops raw HTML links and pictures (badges, anchors) without a trace
+- Severity: S3 wrong result
+- Domain: transforms, copy-as
+- Where: packages/core/src/transforms/markup.ts:98 (`JIRA.inlineHtml`), :56 (`SLACK.inlineHtml` shows the tag source instead)
+- Repro: `<a href="https://x.com">site</a> <img src="p.png" alt="pic">`; Copy as > Jira wiki / Slack
+- Expected: a link `[site|https://x.com]` and a picture or its alt, as the Markdown forms get
+- Actual: Jira: `site ` (link and picture gone, no alt); Slack: the tags as escaped literal text (`&lt;a href=...`). x-links also leaves `<a href>` out of its list (probes/HTX/p4.mts).
+- Evidence: probes/HTX/p3.mts third case, p4.mts first case
+- Confidence: medium (the code comment says it is by design; the docs promise to check)
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-05 · Smart punctuation rewrites link destinations, autolinks and comments (a dash between digits, `...`)
+- Severity: S2 wrong result
+- Domain: transforms
+- Where: packages/core/src/transforms/clean.ts:262-268 (`smartPunct` through `mapInline`, which does not step around link destinations or autolinks)
+- Repro: `[r](report_2020-2021.pdf) <http://x.com/a...b> ![i](img_1-2.png "t")`; Clean > Smart punctuation
+- Expected: destinations unchanged (only prose and the title change)
+- Actual: `[r](report_2020–2021.pdf) <http://x.com/a…b> ![i](img_1–2.png “t”)`: the file and URL are now different names; `<!-- see 1-2 -->` becomes `1–2`. This is not NBR-06 (quotes inside tags): it is the dash and ellipsis rules, in link destinations and autolinks, which `case.ts` guards with `LOCATOR` and smartPunct does not.
+- Evidence: probes/HTX/p1.mts cases 1-2
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-06 · Straight punctuation rewrites link destinations and autolinks (en dash, ellipsis, curly quotes in a URL)
+- Severity: S2 wrong result
+- Domain: transforms
+- Where: packages/core/src/transforms/clean.ts:276-282 (`straightPunct`)
+- Repro: `[W](https://en.wikipedia.org/wiki/Foo–Bar) <https://x.com/a…b>`; Clean > Straight punctuation
+- Expected: the destinations are kept (an en dash in a Wikipedia title is part of the address)
+- Actual: `Foo-Bar` and `a...b`: the links point at pages that do not exist
+- Evidence: probes/HTX/p1.mts case 3
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-07 · Title case and Sentence case on headings turn `&amp;` into `&Amp;` and change the `{#id}` of a heading
+- Severity: S2 wrong result
+- Domain: transforms
+- Where: packages/core/src/transforms/case.ts:48 (`KEEP` has no `&`/`;`/`{#`), :87-95 (`headingText`)
+- Repro: `# fish &amp; chips &nbsp;and &copy; stuff {#my-id}` then Title case headings; and `# Setup Guide {#Setup}` with `[x](#Setup)` then Sentence case headings
+- Expected: entities and the id stay as written
+- Actual: `# Fish &Amp; Chips &Nbsp;and &Copy; Stuff {#My-id}` (the page shows literal `&Amp;`; the id is `My-id`); and `# Setup guide {#setup}` while the link still says `#Setup`. NBR-03 and NBR-04 are Uppercase/Lowercase, NBR-09 is setext; this is the two heading transforms on ATX headings.
+- Evidence: probes/HTX/p6.mts
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-08 · Collapse blank lines squeezes the blank lines inside a raw `<pre>` block
+- Severity: S3 wrong result
+- Domain: transforms
+- Where: packages/core/src/transforms/clean.ts:150-165 (`collapseBlank` over `mapProseWithTail`; an HTML block is not a protected span)
+- Repro: `<pre>`, `a`, three blank lines, `b`, `</pre>`; Clean > Collapse blank lines
+- Expected: the preformatted text keeps its lines
+- Actual: `<pre>\na\n\nb   \n</pre>`: two of the blank lines in the reader's `<pre>` are gone
+- Evidence: probes/HTX/p1.mts case 4
+- Confidence: medium
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-09 · Strip bold, Strip citations and Strip emoji edit link destinations and HTML attributes
+- Severity: S3 wrong result
+- Domain: transforms
+- Where: packages/core/src/transforms/clean.ts:22-28 (`stripEmoji`), :74-96 (`stripCitations` markers), :113-120 (`stripBold`), all through `mapInline`
+- Repro: `[a](http://x.com/a**b**c) <a title="**x**">k</a>` Strip bold; `<a href="x[1]">k</a> ![alt[1]](u)` Strip citations; `# T {#🚀-x}` and `[a](http://x/🚀)` Strip emoji
+- Expected: destinations, attributes and ids are not prose
+- Actual: `[a](http://x.com/abc) <a title="x">`; `<a href="x">`; `{#-x}` and `http://x/` (the heading and the link no longer match their targets)
+- Evidence: probes/HTX/p1.mts cases 5, 6, 14
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### HTX-10 · Copy as "Quote with source" writes a source link that breaks on `#`, `%`, `<T>` in the file path or title
+- Severity: S3 wrong result
+- Domain: copy-as
+- Where: packages/core/src/operations/copy-as.ts:86-87 (`destination`, `label`)
+- Repro: file `/docs/C# notes 100%.md` with first heading `Array<T> generics`; Copy as > Quote with source
+- Expected: a working link whose label reads as the title
+- Actual: `[C# & ...](/docs/C#%20notes%20100%.md)`: `#` starts a fragment, a bare `%` is not an escape; a heading `&lt;div&gt;` gives the label `<div> and code`, a raw HTML tag that swallows the label. `label` escapes only `[ ] \`, not `<`, `&`, `*`, `_` or a backtick.
+- Evidence: probes/HTX/p3.mts last three cases
+- Confidence: high
+- Found by: catcher HTX, 2026-12-18
+
+### BAK-02 · Clicking to another tab and back sends a column page to the folder it was opened at, and its tab names that folder all along
+- Severity: S2 wrong result
+- Domain: explorer, tabs
+- Where: apps/desktop/src/explorer/page.ts:79-84 (the folder is the address given at mount; `sync`, `choose` never tell the tab), apps/desktop/src/viewers/app-pages.ts:79 (a page is made again from `appPageSubject(path)` each time its viewer is made)
+- Repro: open `marxy:files:/demo` (Mod+Shift+O on a file, or Places); in columns (not the table) press Down three times and Right twice so the columns reach `/demo/data`; click another file's tab; click the columns tab again
+- Expected: the columns stand where they were left, or at least the tab's name says the folder the page shows
+- Actual: while on the page its crumbs read `This computer > / > demo > data` but the tab and window title stay `demo`; after the other tab and back the page is `demo` again with the deeper columns gone
+- Evidence: probe probes/BAK/cols-switch.mjs prints `deeper: crumbs=...›demo›data cols=4 title=demo — Marxy` then, after opening a file and the same address again, `crumbs=This computer›/›demo cols=3`. Adds to XPL-03 (same cause: the folder lives only in the page) but a different place: the column view, not the table, and a tab click, not Back; the same loss meets a move of the tab to the other pane, a split and unsplit, which remake the viewer from the address.
+- Confidence: high
+- Found by: catcher BAK, 2026-12-18
+
+### BAK-03 · Closing the left pane (or showing the tab in the other pane) drops everything the tab kept: image zoom, loaded network images, a chosen mail part, a data tree's root
+- Severity: S3 wrong but with a workaround
+- Domain: viewers, tabs
+- Where: apps/desktop/src/viewers/tab-state.ts:66 (`const key = \`${pane.slot}:${tab.id}\``), :48-59 (a tab the pane's slot did not show gets `fresh()`)
+- Repro: two panes: a note on the left, `fixtures/demo/images/boat-ribs.jpg` on the right; focus the image, press `=` three times (300 %); close the left pane (Close pane, or Close on its only tab)
+- Expected: the image tab keeps its zoom; the page says its network images, mail part and header choice are kept "until its tab closes"
+- Actual: the surviving pane is now slot 0, so its state key is `0:<id>` and not `1:<id>`: a new empty state, zoom back to fit. The same happens to an HTML page's or message's loaded remote images (the reader is shown the offer again and the images fetch again), the mail part chosen (html or text), "all headers", the card shown in place of an image, and Draw from here on a data tree; and when the tab is shown in the other pane ("Show in the other pane") or the split is made the other way round.
+- Evidence: probe probes/BAK/unsplit-zoom.mjs prints `zoomed: zoomText=300 %` with the image in slot 1, then `left pane closed: zoomText=100 %` with `0:boat-ribs.jpg`. Cause by code reading: the state is `byTab` keyed by slot plus tab id, and `WindowTabs.paneClosed` moves the right pane's history to slot 0 without re-keying it (frame/window-tabs.ts:276-281). html-page.ts:57 / remote-images.ts promise the loaded images stay "for this page until its tab closes". Not driven: remote images and mail part (the code path is the same `tabState`).
+- Confidence: high
+- Found by: catcher BAK, 2026-12-18
+
+### CHD-02 · In the columns page a held "." (or v, Space, c) flickers hidden files or the table on and off
+- Severity: S3 wrong result
+- Domain: explorer
+- Where: apps/desktop/src/explorer/page.ts:798-860
+- Repro: open any folder in columns; with a column focused, hold "." (also v, Space, c, +, o)
+- Expected: a held key runs its command once (docs/keys.md); the column page's toggles run once per press
+- Actual: every auto-repeat flips the toggle again; where the key is released decides the state, and a held "v" swaps columns and table repeatedly
+- Evidence: probes/CHD/explorer-keys.mjs (+ .out): keydown "." with repeat:true flipped "Show or hide hidden names" aria-pressed false to true to false on two successive repeats. The handler tests ctrl/meta/alt/isComposing but never `e.repeat`.
+- Confidence: high
+- Found by: catcher CHD, 2026-12-18
+
+### CHD-03 · The columns page's "~" (compare beside) does nothing on German, French, Spanish and Italian layouts
+- Severity: S3 wrong result
+- Domain: explorer
+- Where: apps/desktop/src/explorer/page.ts:798 (guard) and :850 (case '~')
+- Repro: on a layout where ~ is AltGr+key (German AltGr++, Spanish, Italian, Portuguese ABNT varies), focus a file in the columns, press ~
+- Expected: docs/using-marxy.md lists `~` as "compare this file with disk, an earlier copy or another file"; the reader gets Compare beside
+- Actual: the browser reports AltGr as ctrlKey+altKey, and the handler returns at `e.ctrlKey || e.metaKey || e.altKey` before the switch, so the key is not heard (same for any AltGr character: `@` and `\` would be too). On a US layout it works.
+- Evidence: probes/CHD/explorer-keys.mjs (+ .out): keydown {key:'~', shiftKey:true} returns defaultPrevented true; keydown {key:'~', ctrlKey:true, altKey:true} returns false. Same shape as KEY-05's AltGr, at a different site.
+- Confidence: high
+- Found by: catcher CHD, 2026-12-18
+
+### CHD-04 · Holding d on the Tray page removes piece after piece
+- Severity: S2 data loss
+- Domain: tray
+- Where: apps/desktop/src/tray/page.ts:136-138
+- Repro: collect five pieces (with notes if you like); open the Tray page; focus a piece row; hold d
+- Expected: one piece is removed per press (docs/keys.md: a held key runs its command once)
+- Actual: `dropPiece(i)` then focus moves to the row now at i, so each auto-repeat removes the next piece; a held d empties the tray from that row down, with the notes typed on them. No undo is offered.
+- Evidence: probes/CHD/tray-d-repeat.test.mjs (+ .out): 5 pieces, 3 keydown "d" events with repeat:true on the focused row, 2 pieces left. The handler checks ctrlKey/metaKey/altKey but not `e.repeat`. Same shape in the panels' verb rows (left/frame.ts onKey runs any verb key, e.g. Versions "d" delete copy, Places "d" remove, with no repeat check); the Notes panel's "d" removed only one in the same probe.
+- Confidence: high
+- Found by: catcher CHD, 2026-12-18
+
+### BAK-04 · An HTML page read halfway, then looked at in Source and returned to, is back at the top, and stays there after a tab switch
+- Severity: S3 wrong but with a workaround
+- Domain: viewers, position
+- Where: apps/desktop/src/viewers/page-place.ts:9 and :72-76 (`stored(length, SCROLL_STAMP)` returns nothing once the one place kept for the path is Source's), apps/desktop/src/position/reading-persistence.ts:116,147 (Source's moves are noted under the same path)
+- Repro: plant or open a tall `.html` (200 paragraphs); scroll the page to about 3000 px; Mod+E to Source; move in Source (Ctrl+End, Ctrl+Home, PageDown twice); Mod+E to Read
+- Expected: the page is where it was left (the page keeps its place across Back, tab clicks and launches, the viewer says)
+- Actual: Read comes back at 0; the zero is then noted as the place, so a click to another tab and back, Back, or a restart finds it at the top too. Without moving in Source, the toggle keeps 3000 (control run)
+- Evidence: probes/BAK/html-source.mjs prints `scrolled read: html=3000/7028`, then `back in read after source visit: html=0/7028` and `after another tab and back: html=0/7028`; probes/BAK/html-source-control.mjs (no keys in Source) prints 3000 three times. The one entry per path in positions.json is overwritten by the Source's position, whose stamp is not `scroll`, so the page's fraction is refused. Not the file-page places of hunt 08 PLC/NBE: this is the page-place fraction for an HTML file or message.
+- Confidence: high
+- Found by: catcher BAK, 2026-12-18
+
+### CHD-05 · Holding Delete on a focused tab closes tab after tab
+- Severity: S3 wrong result
+- Domain: frame
+- Where: apps/desktop/src/frame/tab-row.ts:648-669 (the Delete branch); same file's Enter/Space branch ignores Ctrl, Alt, Meta too
+- Repro: open five files; Tab to the tab row; hold Delete
+- Expected: one tab closes per press; a held key runs once
+- Actual: each auto-repeat closes the tab and focus moves to the next, so a held Delete closes the whole row (clean tabs close with no question)
+- Evidence: probes/CHD/tab-delete-repeat.mjs (+ .out): 5 tabs, 3 keydown Delete with repeat:true, 2 tabs left. No `e.repeat` check.
+- Confidence: high
+- Found by: catcher CHD, 2026-12-18
+
+### SNP-01 · Copy release notes in Source copies the old newest release, not the one just typed
+- Severity: S3 wrong result
+- Domain: kinds (changelog)
+- Where: apps/desktop/src/commands/kind-tools.ts:50-58 (`focusedChangelog` reads `snapshot()` with no fold), :123-131 (`copyReleaseNotes`), :140-145 (`when: hasRelease`, not limited to Read)
+- Repro: open a CHANGELOG.md holding "## 1.0.0"; switch to Source; type a new "## 2.0.0" section above it; run "Copy release notes" from the palette
+- Expected: the notes of 2.0.0 (the newest version the editor shows), or the text folded first
+- Actual: the clipboard gets the 1.0.0 section and the notice says "the newest version"; the typed 2.0.0 is not looked at
+- Evidence: probe probes/SNP/kind.mjs (output probes/SNP/kind.out): mode source, unfolded edits true, command offered, copied "## 1.0.0\n\n- first\n" while the editor holds the 2.0.0 section above it. The command has no `foldWholeStore`/`foldSource` and no check for Source (compare `table-lens.ts:90`, `export.ts:319`).
+- Confidence: high
+- Found by: catcher SNP, 2026-12-18
+
+### SNP-02 · Copy commands and Copy output on a terminal session in Source leave out the typed commands
+- Severity: S3 wrong result
+- Domain: kinds (terminal)
+- Where: apps/desktop/src/commands/kind-tools.ts:14-20 (`focusedTerminal` takes `store.snapshot().buffer.text`), :42-50 (`copyOf`), :172-185 (`when: canCopy`, offered in Source)
+- Repro: open a .session file with two prompt lines; switch to Source; type a third prompt line "ian@eris ~ % echo typed" and its output at the top; run "Copy commands" (or "Copy output")
+- Expected: the typed command is among the copied commands (or the typing is folded in first)
+- Actual: only the two saved commands are copied ("git status\nls"); the typed command is missing; no notice that Source holds text not yet in the file
+- Evidence: probe probes/SNP/kind.mjs (probes/SNP/kind.out): source mode, unfolded edits true, copied "git status\nls" while the editor has three commands. Same cause as SNP-01, a different command pair.
+- Confidence: high
+- Found by: catcher SNP, 2026-12-18
+
+### CHD-06 · The verb menu's own Enter and Space ignore a held key and any modifier, so the Enter that opened it also runs its first row
+- Severity: S3 wrong result
+- Domain: selection
+- Where: apps/desktop/src/selection/verb-menu.ts:297-306 (the `Enter` / `' '` case of `onKey`)
+- Repro: Read a file with a code block; click the block; press Enter and keep it down past the auto-repeat delay (about half a second)
+- Expected: the menu opens and waits (a held key runs once; the dispatcher already drops the repeat of the opening Enter)
+- Actual: the capture-phase `onKey` on window hears the next auto-repeat Enter, which runs the highlighted first row ("Copy code"): the menu closes at once and the part is copied, or whichever verb is first runs (it may be Edit or Collect for other parts). The same handler also runs a row on Ctrl+Enter, Alt+Enter, Cmd+Space, since no modifier is read.
+- Evidence: probes/CHD/verbmenu-repeat.mjs (+ .out): after Enter the menu lists 10 rows; one keydown Enter with repeat:true later the menu is gone and the notice reads "Copied code". Synthetic event on window in the browser build.
+- Confidence: high
+- Found by: catcher CHD, 2026-12-18
+
+### CHD-07 · Holding Mod+. in the Line pins and unpins the same file on every auto-repeat
+- Severity: S3 wrong result
+- Domain: line
+- Where: apps/desktop/src/palette/view.ts:1892-1915
+- Repro: Mod+K, type a word that finds a file, hold Ctrl+. (Cmd+. on a Mac)
+- Expected: one pin per press (a held key runs once)
+- Actual: no `event.repeat` check; `togglePin` runs on each repeat, so the pin ends on or off by when the key is let go. The handler also ignores Shift and Alt, so Mod+Shift+. and Mod+Alt+. pin too, while Mod+. is the only chord the scope footer (`line/scopes.ts:60`) promises.
+- Evidence: code reading only (not probed: reaching the content phase with hits was out of budget); the same missing check was proved at CHD-02, CHD-04, CHD-05.
+- Confidence: medium
+- Found by: catcher CHD, 2026-12-18
+
+### CHD-08 · The side panels' "~" (compare) in Versions and Places is not heard on a layout where ~ is AltGr
+- Severity: S3 wrong result
+- Domain: left
+- Where: apps/desktop/src/left/frame.ts:559-561 (`e.ctrlKey` and `e.altKey` return), verbs at left/panels/versions.ts:320 and left/panels/places.ts:318-320
+- Repro: German, Spanish or Italian layout; open Versions (or Places with two files ticked); put the cursor on a row; press ~ (AltGr plus its key)
+- Expected: Compare, as the row's own hint ("~ compare") and docs/using-marxy.md say
+- Actual: AltGr arrives as ctrlKey+altKey; `onKey` returns before looking up the verb, so nothing happens. Same cause as CHD-03, in the panel owner instead of the columns page; any AltGr verb key would fail the same way.
+- Evidence: code reading: `if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.isComposing) return;` precedes `verbsOf(row).find((x) => x[0] === k)`; CHD-03's probe shows the event shape.
+- Confidence: medium
+- Found by: catcher CHD, 2026-12-18
+
+### SNP-03 · The Line's "Go to line N" in Source counts the saved file's lines, so with typed text it lands on the wrong line and refuses lines the editor has
+- Severity: S3 wrong result
+- Domain: line
+- Where: apps/desktop/src/line/go.ts:18-22 (`paneText` reads `store.snapshot().buffer.bytes`), :109-120 (`landAtLine`), :72-82 (`landAt` then `jumpToSource(byte)` with a store byte in a Source editor); apps/desktop/src/line/scopes-rows.ts:164-170 (`gotoRows` takes `n` and the preview from the same bytes), :110, :227 (heading and other rows)
+- Repro: open a 10-line .txt; Source; type four lines at the top (editor now has 14 lines plus the end); Line (Mod+K), ":5", Enter
+- Expected: the caret on line 5 of what the editor shows; ":14" accepted
+- Actual: the caret lands on editor line 4 (store byte 24 is not editor offset 24 once text is typed above); ":14" answers "A line from 1 to 10"; the preview shows the saved file's line. Nothing is folded, so the next key edits the wrong line.
+- Evidence: probe probes/SNP/line.mjs (output probes/SNP/line.out): after typing "typed a/b/c/row 0" above the file, `landAtLine(5)` in Source leaves the caret on "row 0" (editor line 4) with unfolded edits still true. Heading rows (scopes-rows.ts:94-110) feed `landAt(start)` the same way. Note that Outline's `goByte` is fine: `open(path,{at})` leaves Source and folds first (probe probes/SNP/go.mjs).
+- Confidence: high
+- Found by: catcher SNP, 2026-12-18
+
+### SNP-04 · "Read as" another way, with Source typed and not folded, does nothing and says nothing, yet the choice is kept
+- Severity: S3 wrong state
+- Domain: read-as
+- Where: apps/desktop/src/read-as/ladder.ts:149-173 (`readAs`: `setBytesChosen` / `setArchiveChosen` before `reopen`), apps/desktop/src/read-as/reopen.ts:8-16 (`open(path,{reread:true})`), apps/desktop/src/document/open.ts:353 (an open of the current path with unsaved changes returns with no notice); the `dirty`-only guard at `read-as/show-rendered.ts:33` is B89's, this is its sibling
+- Repro: open a .txt; Source; type a line; Line (Mod+K), "As", choose the bytes reading (or Metadata's Reading card)
+- Expected: a notice that Source holds text not yet in the file (as `showRendered` gives for dirty), or the typing folded first; no choice recorded
+- Actual: the pane stays as it was, no notice; `bytesChosen('/r/A.txt')` is now true, so the Reading card and the next open of the file use bytes though the page never changed
+- Evidence: probe probes/SNP/readas.mjs (output probes/SNP/readas.out): editor "TYPED\naaa\nbbb\n", store "aaa\nbbb\n", unfolded true, notices empty, `chosen:true`.
+- Confidence: medium
+- Found by: catcher SNP, 2026-12-18
+
+### SNP-05 · The Clip panel's "Copy the text as written", its byte count and its section copies leave out text typed in Source
+- Severity: S3 wrong result
+- Domain: frame (Clip branch)
+- Where: apps/desktop/src/frame/branches/clip.ts:78-81 ("This file": `store.snapshot().buffer`, `bytes.text`, `bytes.bytes.length`), :31-41 (`sectionHere`: the section text and the heading found from the store's parse at the pane's position), :63-85 (rows built from it); the same panel's section "The whole file" is headed "as Source holds it" (:51) and its rows run `copy-as.*`, which read the editor
+- Repro: open a Markdown file; Source; type a paragraph at the end; open the Clip panel; "Copy the text as written"
+- Expected: the file as Source shows it, with its byte count (the panel says Source's text is what the first group copies), or a note that typed text is not in yet
+- Actual: the clipboard gets the saved text without the typed paragraph and the row says "44 bytes", the saved size; "Copy it as Markdown", "Copy its code blocks" and "Copy its links" for This section also read the store, and pick the section from the pane's Source position against the store's headings
+- Evidence: probe probes/SNP/clip.mjs (output probes/SNP/clip.out): unfolded true, labels "as Source holds it" / "44 bytes", copied text lacks "typed paragraph" which the editor holds. No fold in clip.ts (`rg foldWholeStore` finds none). The Source-position-versus-store-heading half of `sectionHere` was not probed.
+- Confidence: high
+- Found by: catcher SNP, 2026-12-18
