@@ -31,6 +31,7 @@ import { hasUnsaved } from '../../unsaved.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { CLEAR_AGES, copiesWords, inAllWords, sizeWords, skippedWords, whenWords, whyWords } from '../versions-model.ts';
 import { btns, empty, h, kv, row, sec, sg } from '../ui.ts';
+import { newHistoryState, renderHistory, type HistoryState } from './versions-history.ts';
 import { isAppPage } from '../../document/page-address.ts';
 
 export interface VersionsState {
@@ -41,6 +42,7 @@ export interface VersionsState {
   copies: number | null;
   data: string | null;
   reading: Set<string>;
+  history: HistoryState;
   wired?: boolean;
 }
 
@@ -259,6 +261,9 @@ function render(ctx: Ctx, body: HTMLElement): void {
     } else body.append(row({ tw: '', nm: 'Reading the copies kept…', cls: 'dim' }));
   }
 
+  // ---- History: the file's commits, from git, after the copies Marxy kept
+  if (!isUntitled(path)) renderHistory(st.history, handle, path, `${path}#${st.gen}`, body, () => ctx.redraw());
+
   // ---- Backup
   loadAll(ctx);
   const copies = st.copies ?? VERSIONS_PER_FILE;
@@ -324,7 +329,7 @@ function copyRow(ctx: Ctx, store: DocumentStore | null, path: string, v: ListedV
 const panel: PanelDef<VersionsState> = {
   id: 'versions',
   rest: ABOUT,
-  init: () => ({ gen: 0, list: null, all: null, copies: null, data: null, reading: new Set() }),
+  init: () => ({ gen: 0, list: null, all: null, copies: null, data: null, reading: new Set(), history: newHistoryState() }),
   subject: (ctx) => {
     const path = ctx.doc()?.path;
     return path ? basename(path) : '';

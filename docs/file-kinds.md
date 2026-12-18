@@ -291,8 +291,9 @@ and runs (`word.ts` for .docx, `slides.ts` for .pptx, `odf.ts` for .odt and .odp
 the Markdown page's headings, lists, tables and footnotes.
 
 - **Word and OpenDocument text:** headings from heading styles, a Title and outline levels; paragraphs; numbered and
-  bulleted lists from the numbering part, nested, a list resuming its numbers after an interruption; tables (merged
-  cells padded, a cell's paragraphs as lines); links (relationship links and `HYPERLINK` fields); bold, italic, struck,
+  bulleted lists from the numbering part, nested, a list resuming its numbers after an interruption, and an OpenDocument list that continues another carrying on its count; tables (merged
+  cells padded, a cell's paragraphs as lines, a list in a cell as one line an item, numbered or bulleted as the list is,
+  a comment in a cell set under the table); links (relationship links and `HYPERLINK` fields); bold, italic, struck,
   subscript, superscript, and runs in a fixed-width face or a code style as code; paragraphs in a code style as one code
   block, in a quote style as a quote; footnotes and endnotes numbered together at the end; comments set under the
   paragraph they are on with their author and date; text boxes after their paragraph; tracked insertions as written and

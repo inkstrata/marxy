@@ -397,6 +397,13 @@ export function withProvenance(
     // fails on an element the policy also lists as transparent, is unwrapped as before (sanitize-html.ts).
     elements.span = { attributes: { [names.fmPart]: FM_SPAN_PART }, requires: [names.fmPart] };
   }
+  // A raw HTML block is a part of the page, so the renderer wraps it in a `div` that carries its bytes. As with the span,
+  // a document's own `div` lacks the secret name: where the policy unwraps `div` it is unwrapped as before, and where
+  // `div` is an element (the wide list) it keeps the rule it had.
+  elements.div = {
+    attributes: { ...elements.div?.attributes },
+    ...(policy.transparent.includes('div') ? { requires: [names.start] } : {}),
+  };
   if (names.emphasis !== undefined) {
     const p = elements.p;
     if (p !== undefined) elements.p = { ...p, attributes: { ...p.attributes, [names.emphasis]: EMPHASIS_WHOLE } };
@@ -416,6 +423,24 @@ export function withProvenance(
     elements,
   };
 }
+
+/**
+ * The policy for a page written to a file (Export as a web page) from markup that has already been through the
+ * renderer's pass: heading ids keep the words the slugger made from them and the footnote ids and back links keep their
+ * `marxy-` names, so the page's own `#anchor` links resolve. Never for markup a document wrote: it only runs on a copy of
+ * what the pane shows, and the page lives in a file, not in the app's DOM.
+ */
+export const EXPORT_POLICY: Policy = {
+  ...DEFAULT_POLICY,
+  name: 'marxy-export',
+  elements: Object.fromEntries(
+    Object.entries(DEFAULT_POLICY.elements).map(([tag, rule]) => [
+      tag,
+      (HEADINGS as readonly string[]).includes(tag) ? { ...rule, attributes: { ...rule.attributes, id: { kind: 'pattern', pattern: HEADING_ID } } } : rule,
+    ]),
+  ),
+  reservedIdPrefix: undefined,
+};
 
 /** What the pipeline's output is held to by the checks: the default list plus the public provenance names. */
 export const RENDERED_POLICY: Policy = withProvenance(DEFAULT_POLICY);

@@ -14,5 +14,5 @@ export function fileHtml(bytes: Uint8Array, markdown: boolean): string {
   doc.body.append(box);
   const r = doc.createRange();
   r.selectNodeContents(box);
-  return htmlFromRange(r);
+  return htmlFromRange(r, false, 'shown', true);
 }

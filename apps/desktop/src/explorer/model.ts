@@ -6,6 +6,7 @@ import { basename, isWindowsPath } from '@marxy/core/src/index-model/paths.ts';
 import type { BrowseEntry, BrowseListing, Computer, ComputerVolume } from '@marxy/shell-api';
 import { filesPageOf } from '../document/page-address.ts';
 import { modifiedWords } from '../frame/model/metadata.ts';
+import { pageText, textOfHead } from '../document/encoding.ts';
 import { leftOutWhy, readAsWords } from '../frame/model/places.ts';
 import { sizeWords } from '../frame/model/versions.ts';
 
@@ -181,6 +182,7 @@ export function factsOf(row: Row, places: readonly string[]): { readonly title: 
   facts.push({ label: 'Kind', value: entry.isDir ? 'folder' : readAsWords(entry.path).words });
   if (!entry.isDir) facts.push({ label: 'Size', value: sizeWords(entry.size) });
   if (entry.mtimeMs) facts.push({ label: 'Changed', value: modifiedWords(entry.mtimeMs) });
+  if (entry.onlineOnly) facts.push({ label: 'Online', value: 'Kept online: not on this computer, so it is not read here. Opening it fetches it.' });
   const place = places.find((p) => entry.path === plainPath(p) || entry.path.startsWith(under(plainPath(p))));
   facts.push({ label: 'Place', value: place ? basename(plainPath(place)) || place : 'none' });
   if (entry.link) {
@@ -191,4 +193,32 @@ export function factsOf(row: Row, places: readonly string[]): { readonly title: 
   if (why) facts.push({ label: 'Search', value: why });
   if (entry.hidden) facts.push({ label: 'Hidden', value: 'a hidden name' });
   return { title: row.name, facts };
+}
+
+/** How long the cursor rests on a file before its first lines are read. */
+export const REST_MS = 150;
+/** The most bytes read for the first lines: a screen of text, not the file. */
+export const HEAD_BYTES = 4096;
+const HEAD_LINES = 14;
+const HEAD_CHARS = 700;
+
+/** Whether resting on `row` reads its head: a file of a kind Marxy reads as text, with something in it, not kept online. */
+export function readsHead(row: Row): boolean {
+  const e = row.entry;
+  if (row.kind !== 'file' || !e || e.isDir || e.onlineOnly || e.size === 0) return false;
+  return !readAsWords(e.path).words.startsWith('binary');
+}
+
+/** The first lines of the bytes read from a file's start; null when they are not text (a NUL byte) or hold no words. */
+export function headOf(path: string, bytes: Uint8Array): string | null {
+  // A cut inside a multi-byte character leaves a replacement mark at the end: drop it.
+  const text = pageText(textOfHead(path, bytes, true)).replace(/\uFFFD$/, '').replace(/\r\n?/g, '\n');
+  // Not text: a NUL left after decoding (a UTF-16 file has none). Leading blank lines do not count toward the cut.
+  if (text.includes('\0')) return null;
+  const body = text.replace(/^(?:[ \t]*\n)+/, '');
+  // Walk to the end of the last line kept; the text is at most HEAD_BYTES long.
+  let end = 0;
+  for (let n = 0; n < HEAD_LINES && end !== -1; n++) end = body.indexOf('\n', end + 1);
+  const lines = (end === -1 ? body : body.slice(0, end)).slice(0, HEAD_CHARS).trimEnd();
+  return lines.trim() === '' ? null : lines;
 }

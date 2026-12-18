@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { sanitizeHtml } from './sanitize-html.ts';
-import { DEFAULT_POLICY, WIDE_POLICY } from './policy.ts';
+import { DEFAULT_POLICY, EXPORT_POLICY, WIDE_POLICY } from './policy.ts';
 
 test('WIDE_POLICY.urlSchemes is the same object as DEFAULT_POLICY.urlSchemes', () => {
   assert.equal(WIDE_POLICY.urlSchemes, DEFAULT_POLICY.urlSchemes);
@@ -49,4 +49,15 @@ test('picture stays transparent and source stays absent under wide', () => {
   assert.doesNotMatch(wide, /<picture/);
   assert.doesNotMatch(wide, /<source/);
   assert.match(wide, /src="local.png"/);
+});
+
+test('EXPORT_POLICY keeps a heading id past ASCII and the footnote ids, which the default refuses', () => {
+  const html = '<h2 id="café-notes">Café notes</h2><ol><li id="marxy-fn-1">n <a href="#marxy-fnref-1">x</a></li></ol>';
+  assert.match(sanitizeHtml(html, EXPORT_POLICY).html, /<h2 id="café-notes">/);
+  assert.match(sanitizeHtml(html, EXPORT_POLICY).html, /<li id="marxy-fn-1">/);
+  assert.doesNotMatch(sanitizeHtml(html, DEFAULT_POLICY).html, /id=/);
+});
+
+test('EXPORT_POLICY still refuses a heading id with script-shaped punctuation', () => {
+  assert.doesNotMatch(sanitizeHtml('<h2 id="a b&quot;>">x</h2>', EXPORT_POLICY).html, /id=/);
 });

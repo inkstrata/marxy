@@ -61,6 +61,8 @@
     "allow-fetch-remote-image",
     "allow-font-facts",
     "allow-font-glyph",
+    "allow-history-log",
+    "allow-history-read",
     "allow-media-facts",
     "allow-media-envelope",
     "allow-decode-text",

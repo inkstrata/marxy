@@ -8,6 +8,7 @@ import type { DecodedText, EncodingReadings } from '@marxy/core/src/encoding/byt
 import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import type { ArchiveEntryRef, Shell } from '@marxy/shell-api';
+import type { HistoryLog } from './versions/history.ts';
 import type { OpenOptions } from './document/open.ts';
 import type { DocumentStore } from './document/store.ts';
 import type { IndexService } from './index/service.ts';
@@ -108,6 +109,13 @@ export type AppShell = Pick<
    * its stdin and `cwd` as its folder (null: the app's). Throws an Error whose `code` is a `CommandRunCode`.
    */
   runCommand?(id: string, input: Uint8Array, cwd: string | null): Promise<CommandRun>;
+  /**
+   * Tauri shell only: the commits that touched a file the page opened, newest first, read from the repository it sits in by
+   * three fixed reads of git (src-tauri/src/history); nothing is written and nothing the repository names is run.
+   */
+  historyLog?(path: string): Promise<HistoryLog>;
+  /** The file's bytes as `commit` held them. Throws an Error whose `code` and `message` `historyReadWords` says; never fetches. */
+  historyRead?(path: string, commit: string): Promise<Uint8Array>;
   /** Opens an http, https or mailto address in the system's browser or mail app, on the reader's press. */
   openExternal?(url: string): Promise<void>;
   /**

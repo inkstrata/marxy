@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BrowseEntry, ComputerVolume } from '@marxy/shell-api';
 import {
-  chainOf, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, listingRows, opensColumn, plainPath, rootOf,
+  chainOf, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, headOf, listingRows, readsHead, opensColumn, plainPath, rootOf,
 } from './model.ts';
 
 const GB = 1_000_000_000;
@@ -94,4 +94,36 @@ test('the facts say what the listing knows, and a volume says how full it is', (
   assert.match(factsOf(vol, []).facts.map((x) => x.value).join(' '), /4\.\d MB|free of/);
   const denied = listingRows({ total: 1, entries: [entry('/p/x', { noAccess: true })] }, false)[0]!;
   assert.match(factsOf(denied, []).facts[0]!.value, /No access/);
+});
+
+test('the head is the first lines of text, cut at a screen, and nothing for bytes that are not text', () => {
+  const enc = new TextEncoder();
+  assert.equal(headOf('/a/b.txt', enc.encode('one\r\ntwo\n')), 'one\ntwo');
+  assert.equal(headOf('/a/b.txt', enc.encode(Array.from({ length: 40 }, (_, i) => `l${i}`).join('\n')))?.split('\n').length, 14);
+  assert.ok((headOf('/a/b.txt', enc.encode('x'.repeat(5000)))?.length ?? 0) <= 700);
+  assert.equal(headOf('/a/b.txt', new Uint8Array([97, 0, 98])), null);
+  assert.equal(headOf('/a/b.txt', enc.encode('  \n\n')), null);
+  assert.equal(headOf('/a/b.txt', enc.encode('caf\u00e9').slice(0, 4)), 'caf');
+});
+
+test('only a text file that is here and not empty is read for its head', () => {
+  const row = (path: string, o: Partial<BrowseEntry> = {}) => ({ key: path, name: path, path, kind: 'file' as const, dim: false, entry: entry(path, o) });
+  assert.equal(readsHead(row('/a/b.txt')), true);
+  assert.equal(readsHead(row('/a/b.md')), true);
+  assert.equal(readsHead(row('/a/b.png')), false);
+  assert.equal(readsHead(row('/a/b.txt', { onlineOnly: true })), false);
+  assert.equal(readsHead(row('/a/b.txt', { size: 0 })), false);
+  assert.equal(readsHead(row('/a', { isDir: true })), false);
+});
+
+test('a file kept online says so in its facts', () => {
+  const r = { key: '/a/b.txt', name: 'b.txt', path: '/a/b.txt', kind: 'file' as const, dim: false, entry: entry('/a/b.txt', { onlineOnly: true }) };
+  assert.ok(factsOf(r, []).facts.some((f) => f.label === 'Online'));
+});
+
+test('the head skips leading blank lines and reads UTF-16 text', () => {
+  const enc = new TextEncoder();
+  assert.equal(headOf('/a/b.txt', enc.encode(`${'\n'.repeat(20)}hello\nthere`)), 'hello\nthere');
+  const utf16 = new Uint8Array([0xff, 0xfe, ...[...'hi\nyou'].flatMap((c) => [c.charCodeAt(0), 0])]);
+  assert.equal(headOf('/a/u.txt', utf16), 'hi\nyou');
 });

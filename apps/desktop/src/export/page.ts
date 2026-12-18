@@ -42,6 +42,48 @@ function innerRun(el: HTMLElement, start: number, end: number): [Element, Elemen
   return outer.length ? [outer[0]!, outer.at(-1)!] : null;
 }
 
+/** The containers a run of items or rows is set back in; any other wrapper has no meaning on its own page. */
+const CONTAINERS: ReadonlySet<string> = new Set(['ol', 'ul', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'dl']);
+
+/**
+ * A run of items or rows taken from inside a container, set in the container's own tags again (an `ol` with the number
+ * its first item has, a `table` and its `tbody`), up to the block `top` the page was cut from, so it stays a list or a table.
+ */
+function inContainers(html: string, container: Element, top: Element, r: Range): string {
+  let out = html;
+  let from: Node = r.startContainer.childNodes[r.startOffset] ?? container;
+  let listed = false;
+  for (let node: Element | null = container; node; node = node === top ? null : node.parentElement) {
+    if (!top.contains(node)) break;
+    const tag = node.localName;
+    let attrs = '';
+    // A list inside an item of another list is the run's list: the outer one is not wrapped around it.
+    if (!CONTAINERS.has(tag) || (listed && (tag === 'ol' || tag === 'ul'))) {
+      from = node;
+      continue;
+    }
+    if (tag === 'ol') {
+      const base = Number.parseInt(node.getAttribute('start') ?? '1', 10) || 1;
+      const at = [...node.children].indexOf(from as Element);
+      const n = base + Math.max(0, at);
+      if (n !== 1) attrs = ` start="${n}"`;
+    }
+    out = `<${tag}${attrs}>${out}</${tag}>`;
+    if (tag === 'ol' || tag === 'ul') listed = true;
+    from = node;
+  }
+  return out;
+}
+
+/**
+ * A page's markup with every id, and every `#` link to one, given `prefix`: so the pages of several files set in one
+ * document each keep their own anchors and footnotes. Only attributes inside tags are touched, and a bare `#` (the top of the page) is left as it is; the sanitised text has
+ * no raw `<`.
+ */
+export function withIdPrefix(html: string, prefix: string): string {
+  return html.replace(/<[^<>]*>/g, (tag) => tag.replace(/(\sid="|\shref="#)([^"]+)"/g, (_m, head: string, value: string) => `${head}${prefix}${value}"`));
+}
+
 /** The page's markup for the whole or a part, sanitised; folded sections as shown or open; notes as asides after their block. */
 export function partHtml(article: HTMLElement, o: PartOptions): string {
   const out: string[] = [];
@@ -52,8 +94,11 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
   };
   // A note by address is on the line its address opens with (`:12#col`), else on no line: those go at the page's end.
   const notes = (o.notes ?? []).map((n) => ({ text: n.text, address: n.address, l0: n.address === undefined ? n.l0 : Number(/^:(\d+)/.exec(n.address)?.[1] ?? 0) - 1 }));
-  for (const el of topBlocks(article)) {
-    const [s, e] = span(el);
+  const tops = topBlocks(article);
+  for (let t = 0; t < tops.length; t++) {
+    const el = tops[t]!;
+    const [s, e0] = span(el);
+    let e = e0;
     if (o.range && (e <= o.range.start || s >= o.range.end)) continue;
     if (o.folds === 'shown' && hiddenOnPage(el)) {
       folded++;
@@ -61,13 +106,35 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
     }
     say();
     const r = document.createRange();
-    if (o.range && (s < o.range.start || e > o.range.end)) {
+    let wrap: Element | null = null;
+    let bound: Element = el;
+    // The list of notes is not a block of its own: its items are, so the run of them in the part is taken as one, with
+    // the rule and the list whole when the part holds every note.
+    const list = el.parentElement?.matches('ol.marxy-footnotes') ? el.parentElement : null;
+    if (list) {
+      let tail = el;
+      while (tops[t + 1]?.parentElement === list && (!o.range || span(tops[t + 1]!)[0] < o.range.end)) tail = tops[++t]!;
+      e = span(tail)[1];
+      const rule = list.previousElementSibling?.localName === 'hr' ? list.previousElementSibling : null;
+      const all = list.firstElementChild === el && list.lastElementChild === tail;
+      if (all && (!o.range || (o.range.start <= span(el)[0] && o.range.end >= e))) {
+        r.setStartBefore(rule ?? list);
+        r.setEndAfter(list);
+      } else {
+        r.setStartBefore(el);
+        r.setEndAfter(tail);
+        wrap = list;
+        bound = list;
+      }
+    } else if (o.range && (s < o.range.start || e > o.range.end)) {
       const run = innerRun(el, o.range.start, o.range.end);
       if (!run) continue;
       r.setStartBefore(run[0]);
       r.setEndAfter(run[1]);
+      wrap = el.contains(r.commonAncestorContainer) ? (r.commonAncestorContainer as Element) : null;
     } else r.selectNode(el);
-    out.push(htmlFromRange(r, true, o.folds));
+    const html = htmlFromRange(r, true, o.folds, true);
+    out.push(wrap ? inContainers(html, wrap, bound, r) : html);
     const first = o.lineOf(Math.max(s, o.range?.start ?? s));
     const last = o.lineOf(Math.max(first, Math.min(e, o.range?.end ?? e) - 1));
     for (let i = 0; i < notes.length; i++) {
