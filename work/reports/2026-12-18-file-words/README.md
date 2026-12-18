@@ -178,10 +178,14 @@ checked against it. B104, B108 and B158 are taken in where they touch the same l
 F58 (names for files Marxy cannot read), F59 (kits that cannot act) and F60 (zip sizes) write their words by this
 rule once F94 lands.
 
-## For the owner to rule
+## The owner's ruling
 
-1. **The rule as written**, or changes to it.
-2. **"No reading"** as the one phrase, and **"Unknown kind"** for a file nothing identifies.
-3. **"probably"** after the noun ("Verse, probably") rather than before it ("Probably verse").
-4. **The file card's encoding row and closing note** removed from view (the first into *Why?*, the second to its foot).
-5. **The media line** cut to format, length and size, with the codec and rates left to the Media card.
+The owner approved the report as written on 18 December 2026 ("Approve as written"):
+
+1. the rule as written;
+2. "No reading" as the one phrase, and "Unknown kind" for a file nothing identifies;
+3. "probably" after the noun ("Verse, probably");
+4. the file card's encoding row moved into *Why?* and its closing note to the disclosure's foot;
+5. the media line cut to format, length and size.
+
+F94 writes the rule into `docs/principles.md`; the proposed words in Part 2 are the words to build.
