@@ -394,6 +394,32 @@ test('a change that replaces a few blocks splices the table: it is not built aga
   });
 });
 
+test('a long list moved down the file by a splice above it: places inside it are read and put back where the whole page puts them', async () => {
+  const items = Array.from({ length: 1500 }, (_, i) => `- Item ${i} of a long list, one block of the page.`).join('\n');
+  const prose = (from) => Array.from({ length: 10 }, (_, n) => `${sentence(from + n)} ${sentence(from + n + 1)}`).join('\n\n');
+  await withApp({ files: { '/r/list.md': `${prose(0)}\n\n${items}\n\n${prose(20)}\n` }, open: ['/r/list.md'], full: false, viewport: { width: 1280, height: 900 } }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
+    await typesetIdle(page);
+    await install(page);
+    // Places read and put back all down the page: the list's items are listed, where each one starts with them.
+    await agrees(page, 'opening');
+    const splices = () => page.evaluate(() => window.__marxyHandle.panes().panes[0].view.mountedSet().stats.splices);
+    const before = await splices();
+    // A paragraph of some forty items' bytes written just above the list: every item starts that much further on.
+    await page.evaluate(async (added) => {
+      const handle = window.__marxyHandle;
+      const path = handle.currentPath();
+      const text = new TextDecoder().decode(await handle.shell.readFile(path));
+      const at = text.indexOf('- Item 0 ');
+      await handle.shell.writeFileAtomic(path, new TextEncoder().encode(`${text.slice(0, at)}${added}\n\n${text.slice(at)}`));
+      handle.shell.emit([{ kind: 'modified', path }]);
+    }, `Written above the list by another program. ${sentence(90).repeat(18)}`);
+    await page.waitForFunction(() => document.getElementById('doc').textContent.includes('Written above the list'));
+    assert.equal(await splices(), before + 1, 'the table was spliced');
+    await agrees(page, 'a splice above the list');
+  });
+});
+
 test('an item that grows inside a list padded back to the size it had: positions in the list follow the item', async () => {
   const parts = Array.from({ length: 200 }, (_, n) => (n === 100
     ? Array.from({ length: 12 }, (_, i) => `- ${sentence(n + i)}`).join('\n')
