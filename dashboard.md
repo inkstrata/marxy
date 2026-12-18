@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 11:30 PT. Week of 2026-12-11.
+Updated Dec 18, 12:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
