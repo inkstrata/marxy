@@ -39,6 +39,7 @@ import { buildAppContext } from '../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { isMac } from '../platform.ts';
 import type { Keymap } from '../keys/keymap.ts';
+import type { ContextMenu, ContextMenus } from '../menu/context.ts';
 import { keyLabel } from '../palette/commands.ts';
 import { plural } from '../frame/dom.ts';
 import { yieldToMain } from '../scheduler/index.ts';
@@ -99,6 +100,8 @@ export interface TranscriptMountOptions {
   readonly openSource: () => Promise<void>;
   /** Which chord runs which command: the chord of Open in Source, in the head line and the menu (none without it). */
   readonly keymap?: () => Keymap;
+  /** The right-click's owner: the view gives its turns' menu there, and takes it back when destroyed. */
+  readonly contextMenus?: () => ContextMenus;
 }
 
 export interface TranscriptView {
@@ -448,8 +451,8 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     openVerbMenu(at, ctx(), { registered: [], allActions: () => {}, rows, label: 'Copy as' });
   }
 
-  /** The `turn` and `tool` verbs, in their menu order: only verbs that read. */
-  function openMenu(target: { turn?: DerivedTurn; tool?: DerivedTool; fold?: HTMLElement }, at: MenuAnchor): void {
+  /** The `turn` and `tool` verbs, in their menu order: only verbs that read. Null on neither. */
+  function menuFor(target: { turn?: DerivedTurn; tool?: DerivedTool; fold?: HTMLElement }, at: MenuAnchor): ContextMenu | null {
     const rows: VerbMenuRow[] = [];
     if (target.tool) {
       const tool = target.tool;
@@ -469,9 +472,21 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       rows.push({ command: null, key: 'transcript.copy-source-lines', title: 'Source lines (JSONL)', run: () => copySourceLines(turn) });
       rows.push({ command: null, key: 'transcript.copy-prompts', title: 'Copy your prompts', run: copyPrompts });
       rows.push({ command: null, key: 'transcript.jump', title: 'Jump to source', run: () => jump(turn.src.start, turn.src.end) });
-    } else return;
+    } else return null;
     rows.push({ command: null, key: 'transcript.open-source', title: 'Open in Source', chord: opts.keymap?.().shown('view.toggle-mode'), run: () => opts.openSource() });
-    openVerbMenu(at, ctx(), { registered: [], allActions: () => {}, rows, label: target.tool ? 'Tool' : 'Turn' });
+    return { label: target.tool ? 'Tool' : 'Turn', rows, at, context: ctx() };
+  }
+
+  function openMenu(target: { turn?: DerivedTurn; tool?: DerivedTool; fold?: HTMLElement }, at: MenuAnchor): void {
+    const menu = menuFor(target, at);
+    if (menu) openVerbMenu(at, ctx(), { registered: [], allActions: () => {}, rows: menu.rows, label: menu.label });
+  }
+
+  /** What the keys act on from `node`: the unit it is in, else the selected turn. */
+  function keyTargetOf(node: EventTarget | null): { turn?: DerivedTurn; tool?: DerivedTool; fold?: HTMLElement; at: MenuAnchor } {
+    const target = targetOf(node);
+    const turn = target.turn ?? selectedTurn() ?? undefined;
+    return { turn, tool: target.tool, fold: target.fold, at: anchorOf(target.fold ?? (selected === null ? null : rowEls[selected]!) ?? null) };
   }
 
   async function jump(start: number, end: number): Promise<void> {
@@ -559,13 +574,15 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     else if (!turnEl) selectTurn(null);
   });
 
-  root.addEventListener('contextmenu', (event) => {
-    // The app's menu never opens here: its verbs act on a page, and this view is not one to act on.
-    event.preventDefault();
-    event.stopPropagation();
-    const target = targetOf(event.target);
+  // The view's own menu, never the page's, whose verbs act on a page this view is not; a right-click on no turn opens nothing.
+  const offMenu = opts.contextMenus?.().provideMenu(root, ({ target: node, point }) => {
+    if (point === null) {
+      const { at, ...target } = keyTargetOf(node);
+      return menuFor(target, at);
+    }
+    const target = targetOf(node);
     if (target.turnEl && !target.tool) selectTurn(rowEls.indexOf(target.turnEl), false);
-    openMenu(target, { x: event.clientX, y: event.clientY });
+    return menuFor(target, point);
   });
 
   root.addEventListener('keydown', (event) => {
@@ -584,8 +601,9 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       else if (turn) void copyTurn(turn);
       else handled = false;
     } else if (event.key === 'Escape' && selected !== null && !event.altKey && !isMod(event)) selectTurn(null);
-    else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey) || (event.key === 'Enter' && !target.fold && turn)) {
-      openMenu({ turn, tool: target.tool, fold: target.fold }, anchorOf(target.fold ?? (selected === null ? null : rowEls[selected]!) ?? null));
+    else if (event.key === 'Enter' && !target.fold && turn) {
+      const { at, ...on } = keyTargetOf(event.target);
+      openMenu(on, at);
     } else handled = false;
     if (!handled) return;
     event.preventDefault();
@@ -682,6 +700,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       if (closed) return;
       closed = true;
       closeVerbMenu();
+      offMenu?.();
       document.removeEventListener('copy', onCopy, true);
       views.delete(article);
       root.remove();

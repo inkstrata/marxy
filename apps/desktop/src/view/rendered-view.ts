@@ -19,6 +19,7 @@ import { yieldToMain } from '../scheduler/index.ts';
 import type { AppShell } from '../app.ts';
 import type { AppContext } from '../commands/registry.ts';
 import type { Keymap } from '../keys/keymap.ts';
+import type { ContextMenus } from '../menu/context.ts';
 import type { PieceSource } from '../frontispiece/pieces.ts';
 import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
@@ -135,6 +136,8 @@ export interface RenderedViewDeps {
   context?(): AppContext;
   /** Which chord runs which command: a derived page names the chords it offers (a transcript's Open in Source). */
   keymap?(): Keymap;
+  /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
+  contextMenus?(): ContextMenus;
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -2701,6 +2704,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       jumpToSource: (start, end) => jumpToSourceRange(start, end),
       openSource: () => requestSwitchTo('source'),
       keymap: deps.keymap,
+      contextMenus: deps.contextMenus,
     });
     if (!pageHidden()) shown.blocks = derived.blocks();
   }

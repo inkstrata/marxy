@@ -1,5 +1,6 @@
 // A menu of plain actions at an element, in the verb menu's chrome and keys.
 import { appHandle } from '../commands/app-handle.ts';
+import type { ContextMenu } from '../menu/context.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 
@@ -17,8 +18,8 @@ export function anchorBelow(el: Element): MenuAnchor {
   return { x: Math.round(box.left), y: Math.round(box.bottom + 4), top: Math.round(box.top) };
 }
 
-export function openMenu(at: MenuAnchor, label: string, items: readonly MenuItem[]): boolean {
-  const rows: VerbMenuRow[] = items.map((item, i) => ({
+function rowsOf(items: readonly MenuItem[]): VerbMenuRow[] {
+  return items.map((item, i) => ({
     command: null,
     title: item.title,
     chord: item.chord,
@@ -27,5 +28,13 @@ export function openMenu(at: MenuAnchor, label: string, items: readonly MenuItem
     key: `frame.menu.${i}`,
     run: item.run,
   }));
-  return openVerbMenu(at, buildAppContext(appHandle()), { registered: [], allActions: () => {}, rows, label });
+}
+
+/** The same menu, for a surface to give the right-click's owner (menu/context.ts); at `at`, or where the owner puts it. */
+export function menuOf(label: string, items: readonly MenuItem[], at?: MenuAnchor): ContextMenu {
+  return { label, rows: rowsOf(items), ...(at === undefined ? {} : { at }) };
+}
+
+export function openMenu(at: MenuAnchor, label: string, items: readonly MenuItem[]): boolean {
+  return openVerbMenu(at, buildAppContext(appHandle()), { registered: [], allActions: () => {}, rows: rowsOf(items), label });
 }

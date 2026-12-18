@@ -7,12 +7,15 @@ import { writeCopy } from '../../commands/copy-write.ts';
 import { notify } from '../../notices/index.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../../selection/verb-menu.ts';
+import type { ContextMenu } from '../../menu/context.ts';
 import { recordAt, scale, viewLength, yieldNow, type Core } from './model.ts';
 
 /** What the events and the lens's own verbs need of the selection and the menus. */
 export interface Actions {
   openCopyAs(at?: MenuAnchor): void;
   openCellMenu(at?: MenuAnchor): void;
+  /** The selected cell's menu, at `at` (under the cell by default); null with no cell selected. */
+  cellMenu(at?: MenuAnchor): ContextMenu | null;
   copyValue(): Promise<void>;
 }
 
@@ -133,8 +136,8 @@ export function installActions(m: Core): Actions {
   }
 
   /** The `cell` verbs, in their menu order. */
-  function openCellMenu(at: MenuAnchor = anchorOfSelection()): void {
-    if (!m.selected) return;
+  function cellMenu(at: MenuAnchor = anchorOfSelection()): ContextMenu | null {
+    if (!m.selected) return null;
     const cell = selectedCell();
     const col = m.selected.col;
     const r = recordAt(m, m.selected.pos);
@@ -151,7 +154,12 @@ export function installActions(m: Core): Actions {
       rows.push({ command: null, key: 'table.jump', title: 'Jump to source', run: () => fn.jumpToSource(m.scan.records.start.data[r]!, m.scan.records.end.data[r]!) });
     }
     rows.push({ command: null, key: 'table.open-source', title: 'Open in Source', run: () => m.lens.close() });
-    openVerbMenu(at, buildAppContext(appHandle()), { registered: [], allActions: () => {}, rows, label: 'Cell' });
+    return { label: 'Cell', rows, at, context: buildAppContext(appHandle()) };
+  }
+
+  function openCellMenu(at?: MenuAnchor): void {
+    const menu = cellMenu(at);
+    if (menu) openVerbMenu(menu.at!, menu.context!, { registered: [], allActions: () => {}, rows: menu.rows, label: menu.label });
   }
 
   /** Leaves the grid and selects bytes `[start, end)` in Source: a cell lands on its whole raw field. */
@@ -171,5 +179,5 @@ export function installActions(m: Core): Actions {
     editor.view.focus();
   };
 
-  return { openCopyAs, openCellMenu, copyValue };
+  return { openCopyAs, openCellMenu, cellMenu, copyValue };
 }

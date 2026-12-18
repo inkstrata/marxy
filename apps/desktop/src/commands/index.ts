@@ -43,6 +43,7 @@ import { frameCommands } from './frame.ts';
 import { partsAware, partsCommands } from '../parts/commands.ts';
 import { lookCommands } from '../look/commands.ts';
 import { lineCommands } from '../line/commands.ts';
+import { menuCommands } from './menu.ts';
 
 export type { AppContext, Command } from './registry.ts';
 export { fromOperation } from './registry.ts';
@@ -91,6 +92,7 @@ export function commands(): readonly Command[] {
     ...transformCommands(),
     ...transformClipboardCommands(),
     ...lookCommands(),
+    ...menuCommands(),
     ...lineCommands(),
     ...OPERATIONS.map(fromOperation),
   ]);

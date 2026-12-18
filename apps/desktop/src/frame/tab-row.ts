@@ -24,7 +24,8 @@ import { buildAppContext } from '../selection/bind.ts';
 import { commandChordText } from './branch-info.ts';
 import { icon } from './icons.ts';
 import { intend, takeIntent } from './intent.ts';
-import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
+import { anchorBelow, menuOf, openMenu, type MenuItem } from './menu.ts';
+import type { ContextMenu } from '../menu/context.ts';
 import { cutName, fairShare, folderHints, graphemesOf, isTransient, type Cut } from './tabs.ts';
 import type { Frame, FramePane, TabRow } from './types.ts';
 import { WINDOW_TAB_CAP, WindowTabs, type WindowTab } from './window-tabs.ts';
@@ -297,6 +298,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     render,
     destroy() {
       offHeld();
+      offMenu();
       offPanes();
       offProposals();
       resized?.disconnect();
@@ -307,7 +309,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     },
   };
 
-  function tabMenu(tab: WindowTab, at: Element): void {
+  /** A tab's menu, under the tab, whether a right-click or the keys asked for it. */
+  function tabMenu(tab: WindowTab, at: Element): ContextMenu {
     const path = tab.path;
     const two = panes().panes.length > 1;
     const items: MenuItem[] = [
@@ -332,7 +335,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     }
     if (tab.glance) items.push({ title: 'Keep this tab', run: () => { model.keep(tab.id); render(); } });
     if (model.canReopen) items.push({ title: 'Reopen the closed tab', chord: handle.keymap().shown('tab.reopen'), run: () => row.reopen() });
-    openMenu(anchorBelow(at), nameOf(path), items);
+    return menuOf(nameOf(path), items, anchorBelow(at));
   }
 
   async function closeOthers(id: number): Promise<void> {
@@ -442,10 +445,6 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     });
     open.addEventListener('auxclick', (e) => {
       if (e.button === 1) void row.close(tab.id);
-    });
-    node.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      tabMenu(tab, node);
     });
     const close = button('marxy-tab-close', dirty ? 'Close (unsaved changes)' : 'Close', icon('close'));
     close.tabIndex = -1;
@@ -669,11 +668,13 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
         const left = [...strip.querySelectorAll<HTMLElement>('.marxy-tab')];
         focusTab(left[Math.min(at, left.length - 1)] ?? null);
       });
-    } else if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
-      e.preventDefault();
-      const tab = model.byId(id);
-      if (tab) tabMenu(tab, node);
     }
+  });
+  // A tab's menu; anywhere else on the row the right-click is not the row's.
+  const offMenu = handle.contextMenus().provideMenu(strip, ({ target }) => {
+    const node = target.closest<HTMLElement>('.marxy-tab');
+    const tab = node && strip.contains(node) ? model.byId(Number(node.dataset.marxyTab)) : undefined;
+    return node && tab ? tabMenu(tab, node) : undefined;
   });
   strip.addEventListener('dblclick', (e) => {
     if (e.target === strip) frame().openFinder();
