@@ -1,0 +1,4 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/CHD/tab-delete-repeat.mjs"
+tabs before [ 'pg16-upgrade', 'a.md', 'b.md', 'c.md', 'd.md' ]
+tabs after 3 auto-repeats of Delete [ 'c.md', 'd.md' ]
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2131

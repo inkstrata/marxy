@@ -1,0 +1,11 @@
+== UNO-01 a
+before {"panes":["marxy:files:/r#pick=A.txt","/r/B.txt"],"tabs":["/r/A.txt","marxy:files:/r#pick=A.txt","/r/B.txt"],"notices":[]}
+after columns, dismiss=false {"panes":["/r/B.txt"],"tabs":["/r/A.txt","/r/B.txt"],"notices":[]}
+no Dismiss button present: true
+== UNO-01 b
+before {"panes":["marxy:files:/r#pick=A.txt","/r/B.txt"],"tabs":["/r/A.txt","marxy:files:/r#pick=A.txt","/r/B.txt"],"notices":[]}
+after columns, dismiss=true {"panes":["/r/B.txt"],"tabs":["/r/A.txt","/r/B.txt"],"notices":[]}
+no Dismiss button present: true
+== UNO-03
+compare typed (as Versions calls it) {"panes":["/r/A.txt","/r/B.txt"],"tabs":["/r/A.txt","/r/B.txt"],"notices":["DoneNo differenceDismiss"]}
+control, folded by leaving Source {"panes":["/r/A.txt","untitled"],"tabs":["/r/A.txt","/r/B.txt","untitled"],"notices":["DoneOpened as a new document (not saved)Dismiss"]} ["aaa\nTYPED0","# A.txt\n\nThe comparison you asked for: the copy from 18 Dec 2026, 12.22 (the − l"]

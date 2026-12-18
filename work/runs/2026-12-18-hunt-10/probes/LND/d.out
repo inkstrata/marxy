@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/LND/d.mjs"
+MB 1.5964031219482422
+g0 want 1534092 
+  0,1534092,1534092,360
+g100 want 1227045 
+  0,1227045,1227045,360
+g500 want 138399 
+  0,138399,138399,360
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2200
+done

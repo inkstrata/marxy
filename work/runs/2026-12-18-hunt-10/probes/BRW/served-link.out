@@ -1,0 +1,5 @@
+roots [ '/Users/ada/Documents' ]
+allowAssetScope []
+cols ["","/","/Users","/Users/ada","/Users/ada/Documents","/Users/ada/Documents/out"]
+ℹ pass 1
+ℹ fail 0

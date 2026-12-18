@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/CHD/linepin.verify.mjs"
+start []
+press ["/demo/patches/pg16-plan-tldr.diff"]
+repeat 1 []
+repeat 2 ["/demo/patches/pg16-plan-tldr.diff"]
+Ctrl+Shift+.  []
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2134

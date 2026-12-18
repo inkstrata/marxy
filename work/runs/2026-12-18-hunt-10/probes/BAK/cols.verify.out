@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/BAK/cols.verify.mjs"
+deeper: crumbs=This computer›/›demo›data cols=4 title=demo — Marxy tabs=pg16-upgrade-plan.md|demo
+tab count 2
+on first tab: crumbs=undefined cols=0 title=pg16-upgrade-plan.md — Marxy tabs=pg16-upgrade-plan.md
+columns tab clicked: crumbs=undefined cols=0 title=pg16-upgrade-plan.md — Marxy tabs=pg16-upgrade-plan.md
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2132

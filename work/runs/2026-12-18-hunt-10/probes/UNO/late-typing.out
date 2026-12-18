@@ -1,0 +1,3 @@
+mid {"path":"/r/A.txt","mode":"source","unf":true,"dirty":false,"text":"aaa\nTYPED0"}
+lateTypingAfterDiscard {"panes":[{"path":"/r/C.txt","mode":"rendered","unf":false,"dirty":false,"text":null},{"path":"/r/B.txt","mode":"rendered","unf":false,"dirty":false,"text":null}],"notices":[],"tabs":["/r/A.txt","/r/C.txt","/r/B.txt"],"heldUnsaved":[]}
+lateTypingCleanBaseline {"panes":[{"path":"/r/A.txt","mode":"source","unf":true,"dirty":false,"text":"aaa\nLATE"},{"path":"/r/B.txt","mode":"rendered","unf":false,"dirty":false,"text":null}],"notices":["Needs youA.txt has changes that are not saved.Save and openOpen without savingDismiss"],"tabs":["/r/A.txt","/r/B.txt"],"heldUnsaved":["/r/A.txt"]}

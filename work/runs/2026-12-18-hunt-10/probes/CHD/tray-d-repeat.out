@@ -1,0 +1,3 @@
+PROBE pieces before 5
+PROBE pieces after 3 auto-repeats of d 2
+ℹ fail 0

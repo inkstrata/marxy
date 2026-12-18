@@ -1,0 +1,3 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+const B='\uFEFF';
+for (const [id,s] of [['normalize-headings','Setext\n======\n\ntext\n'],['normalize-headings',B+'Setext\n======\n\ntext\n'],['normalize-headings',B+'Setext\n------\n\ntext\n'],['normalize-headings','x\n\nSetext\n======\n'],['normalize-headings',B+'# T\n\nSub\n---\n'],['normalize-headings',B+'# Closed #\n'],['title-headings',B+'Setext here\n===\n'],['upper',B+'Setext here\n===\n'],['sentence-headings',B+'## the Title Here ##\n']] as const) { console.log(id.padEnd(18), JSON.stringify(s),'\n    ->',JSON.stringify(runTransform(id,s))); }

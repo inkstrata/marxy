@@ -1,0 +1,14 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+import { COPY_TARGETS, copyAsFromText } from '../../../../../packages/core/src/operations/copy-as.ts';
+const R=(id:string,t:string)=>{console.log('==',id,JSON.stringify(t));console.log(JSON.stringify(runTransform(id,t)));};
+R('to-jira','| a | b |\n| - | - |\n| x<br>y | z |\n\nline<br>two\n');
+R('to-slack','| a | b |\n| - | - |\n| x<br>y | z |\n');
+R('to-jira','[![badge](https://img.shields.io/b.svg)](https://ci.example.com) and <a href="https://x.com">site</a> <img src="p.png" alt="pic">\n');
+R('to-plain','<details><summary>Hi</summary>\n\nBody text\n\n</details>\n\n<div align="center">\n<b>Centered</b> title\n</div>\n\nPara <img src="p.png" alt="pic"> and <!-- c --> end &nbsp;x\n');
+R('to-plain','# Head\n\nSome <span>x</span>\n\n- [ ] task\n- item\n\n1. one\n\n[ref]: http://x.com\n\n[^1]: note\n');
+R('to-slack','text[^1] and [r][ref] and ![alt](a b.png)\n\n[ref]: http://x.com/r "T"\n[^1]: note body\n');
+const f=(t:string,path?:string)=>{ for(const id of ['quote']){const tg=COPY_TARGETS.find(x=>x.id===id)!; console.log(JSON.stringify(tg.build(copyAsFromText(t,path?{path}:{})).text));}};
+f('# C# <b> & snake_case_x *notes*\n\nbody\n','/docs/C# notes 100%.md');
+f('# &lt;div&gt; and `code`\n\nbody\n','/docs/a.md');
+f('```\ncode\n```\n','/d/a_b.md');
+R('slug','Hello, <b>World</b> &amp; Co');

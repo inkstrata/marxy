@@ -1,0 +1,3 @@
+control ["A","B"]
+off kit between ["A","-","H","-","B"] ruleAbove B = true
+count of rules 2

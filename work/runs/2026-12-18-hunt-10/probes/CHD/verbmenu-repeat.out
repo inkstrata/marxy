@@ -1,0 +1,4 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/CHD/verbmenu-repeat.mjs"
+after Enter {"menu":true,"rows":["Copy codeCtrl+C","Copy as markdownC","Copy as rich text","Jump to source\\","Copy the part with its source:","X-ray: the part as the file st","Edit the part in placeE","Collect the part in the trayY","Write a note on the part, in t","All actions…"],"active":"DIV","notice":""}
+after auto-repeat Enter {"menu":false,"rows":[],"active":"BODY","notice":"DoneCopied code, 130 BDismiss"}
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2132

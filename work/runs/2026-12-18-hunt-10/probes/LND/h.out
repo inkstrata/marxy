@@ -1,0 +1,10 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/LND/h.mjs"
+wantA 1076420 wantB 1615190
+round 0 A ["/demo/a.md",1076420,674326]
+round 0 B ["/demo/b.md",1615190,1013356]
+round 1 A ["/demo/a.md",1076420,675466]
+round 1 B ["/demo/b.md",1615190,1013446]
+round 2 A ["/demo/a.md",1076420,675196]
+round 2 B ["/demo/b.md",1615190,1013866]
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2210
+done
