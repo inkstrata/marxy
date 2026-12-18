@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 17, 22:30 PT. Week of 2026-12-11.
+Updated Dec 17, 23:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261215-0030: queue 12 unstarted, ready rows 6, hunt yield 0 confirmed (no hunt), stopped: carry-over only (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-15-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-17**
+- #1039 feat(typeset): set the nearest paragraph first, set a jump's target on demand, bound work on dense pages
 - #1046 fix(desktop): draw HTML pages and mail bodies on macOS
 - #1043 docs(work): the sealed frame for HTML pages holds on Windows and macOS
 - #1044 feat(explorer): Show in columns from any file, and Places says when the columns are open
@@ -157,7 +158,6 @@ none
 - #943 perf(save): the save check hashes with the CPU's SHA instructions
 - #942 perf(view): a Markdown page builds its whole block list only when the table cannot answer
 - #941 refactor(archive): finish splitting the archive viewer into modules
-- #939 test(scale): make the transform and list-parse growth checks robust on a loaded runner
 - #940 perf(buffer): block Source text and edit fold read only the block
 
 ## Waiting for you
