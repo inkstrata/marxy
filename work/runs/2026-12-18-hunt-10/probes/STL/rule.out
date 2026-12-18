@@ -1,0 +1,3 @@
+rule above B true
+["A","-","H","-","B"] true
+["A","-","H","B"] true

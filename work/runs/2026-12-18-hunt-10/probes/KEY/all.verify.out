@@ -1,0 +1,8 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/KEY/all.verify.mjs"
+KEY-02 synthetic repeat flags (first real) open: [true,false,true,false,true]
+KEY-04 DE Ctrl+Shift+7 prevented false open false
+KEY-01 rows: COMMANDS | esc | NAVIGATE | Next tab | Ctrl+Tab | Next tab | g t | Next tab |  | Navigate |  | Enter runs it. |  | Key Ctrl+Tab |  | ↑ | ↓ | move | Enter | run | Esc | close
+KEY-01 tabs before false,true after synthetic Ctrl+Tab false,true
+KEY-03 rows: COMMANDS | esc | SOURCE | Toggle comment | Ctrl+Shift+C | Toggle comment |  | Source |  | Enter runs it. |  | Key Ctrl+Shift+C |  | ↑ | ↓ | move | Enter | run | Esc | close
+KEY-03 menu after Ctrl+Shift+C: true
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2117

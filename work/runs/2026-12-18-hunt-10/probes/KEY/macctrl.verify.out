@@ -1,0 +1,4 @@
+mac  d       true
+mac  Ctrl+d  true
+mac  Ctrl+Cmd+s vs Mod+S true
+win  Ctrl+d vs d false

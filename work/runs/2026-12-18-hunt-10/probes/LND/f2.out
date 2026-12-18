@@ -1,0 +1,7 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/LND/f2.mjs" "--size" "700x900"
+find wait0 P5000 0,359,1274447
+find wait150 P5000 0,359,1274417
+find wait700 P5000 0,359,1274357
+find wait2000 P5000 0,359,1274297
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2207
+done

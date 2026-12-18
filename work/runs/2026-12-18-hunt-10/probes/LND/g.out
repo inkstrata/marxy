@@ -1,0 +1,8 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/LND/g.mjs"
+want 2244804
+gap 0 after reopen ["/demo/big.md",2244804,1281946]
+gap 60 after reopen ["/demo/big.md",2244804,1281946]
+gap 250 after reopen ["/demo/big.md",2244804,1281946]
+gap 800 after reopen ["/demo/big.md",2244804,1281946]
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2209
+done

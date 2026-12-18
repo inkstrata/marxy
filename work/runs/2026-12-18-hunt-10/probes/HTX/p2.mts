@@ -1,0 +1,10 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+const H=(t:string)=>runTransform('to-html',t);
+const a='Text[^Note] and [Link][Ref]\n\n[^Note]: N\n\n[Ref]: http://x.com/Abc\n';
+const l=runTransform('lower',a);
+console.log(JSON.stringify(l)); console.log(H(a)); console.log(H(l));
+const t='# Heading Two {#My-Id}\n\n[x](#My-Id)\n';
+console.log(H(t));
+const c='A <b>x</b>\n\n[a](http://x/a_1-2.md)\n';
+for (const id of ['title-headings','sentence-headings']) console.log(id, JSON.stringify(runTransform(id,'Setext Head {#Id}\n====\n\n## my head `x` &amp; "q" {#Q}\n')));
+for (const id of ['strip-bold','normalize-bullets','wrap-80','strip-hr','smart-punct']) console.log(id, JSON.stringify(runTransform(id,'* a\n* b\n\n<div>\n**x** - 1-2 "q"\n\n* in html\n</div>\n\n<ul>\n<li>1-2</li></ul>\n')));

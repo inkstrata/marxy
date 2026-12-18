@@ -1,0 +1,2 @@
+import { readTyped } from '../../../../../apps/desktop/src/explorer/model.ts';
+for (const t of ['C:\\foo\\','c:/Foo','C:\\foo.','C:\\foo \\bar','C:/foo/bar ', '~root/x','~\\x','~/..','C:\\a\\.\\b','C:\\a//b','C:\\a\\\\b','/','C:/','C:\\a\\b:stream','C:\\CON','C:\\a\\b...\\c','\\a\\b','/a/b','C:\\\\','\\\\?\\C:\\x','//?/C:/x','C:\\a/\\b','"C:\\a b"','c:','C:\\a\\..','C:\\a\\..\\','C:\\a\\...','~ ','~x\\y', 'C:\\Users\\.', '/mnt/c/..foo', 'C:/a/b/']) console.log(JSON.stringify(t), JSON.stringify(readTyped(t,'C:\\Users\\me')));
