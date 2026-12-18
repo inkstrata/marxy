@@ -9,7 +9,7 @@ import type { KitDef } from './types.ts';
 
 const rows: readonly KitDef[] = KITS;
 
-test('the rail: eight panels in four groups, Notes (a proposal) in a fifth, then Look and Settings at its foot; Clip has no button', () => {
+test('the rail: eight panels in four groups, Notes (a proposal) in a fifth, then Look and Settings at its foot; Clip and Kits have no button', () => {
   const groups: string[][] = [];
   for (const m of railKits('group')) {
     if (m.rail?.gap || groups.length === 0) groups.push([]);
@@ -19,12 +19,13 @@ test('the rail: eight panels in four groups, Notes (a proposal) in a fifth, then
   assert.deepEqual(rows.filter((m) => m.proposal).map((m) => [m.id, m.proposal]), [['notes', 'notes']]);
   assert.deepEqual(railKits('foot').map((m) => m.id), ['look', 'settings']);
   assert.equal(rows.find((m) => m.id === 'clip')?.rail, undefined);
+  assert.equal(rows.find((m) => m.id === 'kits')?.rail, undefined);
   for (const m of rows) if (m.rail) assert.equal(m.rail.glyph, m.id, `${m.id} draws its own glyph`);
 });
 
 test('the panels are core\'s, in core\'s order, and each loads its own module', () => {
   assert.deepEqual(rows.filter((m) => m.panel).map((m) => m.id), [...LEFT_PANELS]);
-  assert.deepEqual(rows.filter((m) => m.branch).map((m) => m.id), ['clip', 'settings']);
+  assert.deepEqual(rows.filter((m) => m.branch).map((m) => m.id), ['clip', 'kits', 'settings']);
   assert.deepEqual(rows.filter((m) => m.open).map((m) => m.id), ['look']);
   for (const m of rows) assert.equal([m.panel, m.branch, m.open].filter(Boolean).length, 1, `${m.id} brings one thing`);
 });
@@ -44,6 +45,7 @@ test('names, and the tip\'s second line', () => {
       ['notes', 'Notes', 'Every note you wrote, and the tray'],
       ['look', 'Look', 'Themes, type and measure, in the Studio'],
       ['clip', 'Clip', null],
+      ['kits', 'Kits', 'Every kit, and the rail’s order'],
       ['settings', 'Settings', 'Every line of config.toml'],
     ],
   );
@@ -65,6 +67,7 @@ test('commands and chords: Alt+1 to Alt+8 by the rail, the kept chords, and Look
       ['left.notes', null, []],
       ['branch.look', 'Mod+Alt+T', []],
       ['branch.clip', 'Mod+Alt+C', []],
+      ['branch.kits', null, []],
       ['view.settings', 'Mod+,', []],
     ],
   );
