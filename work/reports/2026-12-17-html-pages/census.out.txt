@@ -1,0 +1,21 @@
+pages                                   26
+carry scripts                           22
+  only scripts written in the page      18
+  a script from another host            1
+load Google Fonts                       9
+keep state in the browser's storage     6
+ask the network from a script           2
+show under 500 characters without scripts  16
+bytes in all                            1594691
+
+text  scripts  page
+   17  yes      docs/research/reader-typography/lab/layout/hyphenation.html
+   21  yes      work/reports/2026-12-04-mods/prototype.html
+   23  yes      work/reports/2026-12-10-explorer-concepts/prototype.html
+   24  yes      work/reports/2026-12-12-git-kit/prototype.html
+   24  yes      docs/research/reader-typography/lab/layout/gutter.html
+   25  yes      work/reports/2026-12-08-explorer/prototype.html
+   44  yes      docs/research/reader-typography/lab/metrics.html
+   46  yes      docs/research/reader-typography/lab/linebreak-lab.html
+  289  yes      work/reports/2026-12-12-look-kit/prototype.src.html
+  313  yes      docs/research/reader-typography/lab/layout/faces.html
