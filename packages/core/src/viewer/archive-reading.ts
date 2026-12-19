@@ -21,6 +21,8 @@ export interface EntryReading {
   readonly fromBytes: boolean;
   /** The bytes say other than the name: `ext` is what the name says. */
   readonly disagrees: boolean;
+  /** Finer than `disagrees`, for a card of one file: two picture names that spell different formats (a WebP called `.png`). An archive's list does not use it. */
+  readonly formatDiffers: boolean;
   readonly ext: string;
   /** Drawn as itself in the plan: a picture the webview draws from bytes. */
   readonly picture: boolean;
@@ -33,7 +35,13 @@ const FORMAT_EXT: Readonly<Record<string, string>> = {
   OpenEXR: 'exr', PDF: 'pdf', 'a zip archive': 'zip', gzip: 'gz', 'a 7z archive': '7z', 'a Windows program': 'exe', 'an SQLite database': 'sqlite',
   'a font': 'ttf', 'a WOFF font': 'woff', 'a WOFF2 font': 'woff2', 'a font collection': 'ttc', 'WAV audio': 'wav', 'an MP4 container': 'mp4', 'QuickTime video': 'mov',
   'MP3 audio': 'mp3', 'Matroska or WebM video': 'mkv', 'a program (ELF)': 'elf', 'a macOS program': 'dylib', WebAssembly: 'wasm', Ogg: 'ogg', 'FLAC audio': 'flac',
-  Photoshop: 'psd',
+  Photoshop: 'psd', 'a Windows shortcut': 'lnk', 'Radiance HDR': 'hdr',
+};
+
+/** The pictures whose extension names one format, spelled one way: a `.png` that holds a WebP differs, a `.jpeg` that holds a JPEG does not. */
+const PICTURE_EXT: Readonly<Record<string, string>> = {
+  png: 'png', jpg: 'jpg', jpeg: 'jpg', jfif: 'jpg', gif: 'gif', webp: 'webp', bmp: 'bmp', ico: 'ico', avif: 'avif', heic: 'heic', heif: 'heic',
+  tif: 'tif', tiff: 'tif', jxl: 'jxl', qoi: 'qoi', exr: 'exr', hdr: 'hdr',
 };
 
 /** Pictures the webview draws from bytes, by the format their magic names. */
@@ -87,6 +95,7 @@ const of = (row: FileTypeRow | null, ext: string, more: Partial<EntryReading> = 
   row: row?.id ?? null,
   fromBytes: false,
   disagrees: false,
+  formatDiffers: false,
   ext,
   picture: row?.id === 'svg',
   encrypted: false,
@@ -95,7 +104,7 @@ const of = (row: FileTypeRow | null, ext: string, more: Partial<EntryReading> = 
 
 /** An encrypted entry: nothing of it is read. */
 export const ENCRYPTED_READING: EntryReading = {
-  label: 'encrypted', group: 'Encrypted', row: null, fromBytes: false, disagrees: false, ext: '', picture: false, encrypted: true,
+  label: 'encrypted', group: 'Encrypted', row: null, fromBytes: false, disagrees: false, formatDiffers: false, ext: '', picture: false, encrypted: true,
 };
 
 /** Rows whose files are another format's container: a workbook, an office file or a jar is a zip; m4a and mp4 one box. */
@@ -139,7 +148,10 @@ export function readingOfHead(path: string, head: Uint8Array): EntryReading {
     const program = row?.id === 'executable' || row?.id === 'program';
     const label = magic && (row === null || program) ? magic.format : row && !program ? rowLabel(row) : 'no reading';
     const picture = row?.id === 'image' && magic !== null && DRAWN.has(magic.format);
-    return of(row, ext, { label, group: row ? rowGroup(row) : NO_READING, fromBytes: true, disagrees, picture });
+    const a = PICTURE_EXT[ext];
+    const b = PICTURE_EXT[fext ?? ''];
+    const formatDiffers = nameBinary?.id === 'image' && byFormat?.id === 'image' && !!a && !!b && a !== b;
+    return of(row, ext, { label, group: row ? rowGroup(row) : NO_READING, fromBytes: true, disagrees, formatDiffers, picture });
   }
   // Text: a binary name over text bytes is text no row names (`contentTypeFor`), and says so.
   const shebang = /^#!\s*(?:\/usr\/bin\/env\s+)?(?:\S*\/)?(\S+)/.exec(new TextDecoder().decode(head.subarray(0, 128)))?.[1];

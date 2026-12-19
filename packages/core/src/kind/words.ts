@@ -19,7 +19,7 @@ export interface KindWords {
   readonly noun: string;
   /** "Workbook": the noun as a title, no article. */
   readonly title: string;
-  /** "Workbook", "PDF document": what a card leads with when it says what a file is. Unused until the file card is rewritten to lead with a verdict; kept so the shape is settled once. */
+  /** "Workbook", "PDF document": what a card leads with when it says what a file is. The file card leads with it. */
   readonly verdict: string;
   /** The noun takes no article: "audio", "CSV", "MIDI notes". */
   readonly bare: boolean;
@@ -131,3 +131,6 @@ export const rowNoun = (id: string): string | undefined => {
   const w = ROW_KIND_WORDS[id];
   return w ? aNoun(w) : undefined;
 };
+
+/** A file-type row's verdict form ("PDF document", "Workbook"), or undefined for a row the table does not name. */
+export const rowVerdict = (id: string): string | undefined => ROW_KIND_WORDS[id]?.verdict;

@@ -12,7 +12,7 @@ import { writeCopy } from '../commands/copy-write.ts';
 import { el, factRow } from '../frame/dom.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { buildAppContext } from '../selection/bind.ts';
-import { dateWords, formatName, sizeLine, whyLines, type ViewedFile } from './file.ts';
+import { dateWords, formatName, sizeLine, sourceWords, whyLines, type ViewedFile } from './file.ts';
 import { entryWhere } from '../document/entries.ts';
 import { viewerChanged } from './signal.ts';
 
@@ -45,12 +45,8 @@ export function readingCard(o: {
       line.append('Shown as ', el('b', '', o.shownAs()));
       const from = el('p', 'marxy-card-note');
       const facts = o.facts();
-      // Guessed is the name's silence, whether or not the app reads facts of the kind (a PDF's come from pdf.js).
-      const said = o.said
-        ? el('span', '', o.said())
-        : o.file.guessed
-        ? el('span', 'marxy-guessed', 'guessed from its first bytes; the name did not say')
-        : el('span', '', facts ? 'from its first bytes and its name' : o.file.magic ? 'from its first bytes and its name' : 'from its first bytes: no format the app reads');
+      // Where the verdict came from: what decided, and only that.
+      const said = o.said ? el('span', '', o.said()) : el('span', o.file.guessed ? 'marxy-guessed' : '', sourceWords(o.file, 'reading'));
       const why = el('button', 'marxy-linkish', open ? 'hide why' : 'why?');
       why.type = 'button';
       why.setAttribute('aria-expanded', String(open));
@@ -106,10 +102,10 @@ export function factsCard(file: ViewedFile, hideBytes = false): CardDef {
       if (hideBytes) bytes.append('not shown: the file holds a private key');
       else {
         const head = firstBytes(file.head, file.magic && file.magic.len > 0 ? Math.min(file.magic.len, 12) : 4);
-        bytes.append('not text · starts ', el('code', 'marxy-fact-code', head.hex));
+        bytes.append(el('code', 'marxy-fact-code', head.hex));
       }
       const where = entryWhere(file.path);
-      body.append(factRow('size', sizeLine(file), sizeTitle(file.size)), factRow('bytes', bytes), factRow('modified', dateWords(file.mtimeMs)), ...(file.createdMs ? [factRow('created', dateWords(file.createdMs))] : []), factRow('path', where ?? file.path, where ? 'In memory, not on disk' : file.path));
+      body.append(factRow('size', sizeLine(file), sizeTitle(file.size)), factRow('first bytes', bytes), factRow('modified', dateWords(file.mtimeMs)), ...(file.createdMs ? [factRow('created', dateWords(file.createdMs))] : []), factRow('path', where ?? file.path, where ? 'In memory, not on disk' : file.path));
     },
   };
 }
