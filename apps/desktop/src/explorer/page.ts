@@ -485,7 +485,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** The cursor goes where the address says: the picked name, else the row the view was left on; a column not listed yet waits for `load`. */
   function landCursor(c: Col): void {
     landIn = null;
-    const r = pick ? c.rows.find((row) => basename(row.path) === pick) : saved?.cursor ? c.rows.find((row) => row.key === saved!.cursor) : undefined;
+    let r = pick ? c.rows.find((row) => basename(row.path) === pick) : saved?.cursor ? c.rows.find((row) => row.key === saved!.cursor) : undefined;
+    // A picked hidden file is not listed while hidden names are off: they are shown, so the cursor has a row to land on.
+    if (!r && pick && !showHidden && c.listing?.entries.some((e) => e.hidden === true && basename(e.path) === pick)) {
+      applyHidden(true);
+      r = c.rows.find((row) => basename(row.path) === pick);
+    }
     if (!r) return;
     choose(cols.indexOf(c), r);
     focusCol(cols.indexOf(c));
@@ -865,8 +870,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     else void kit.copy(text, 'Copied its path');
   }
 
-  function toggleHidden(): void {
-    showHidden = !showHidden;
+  /** Hidden names on or off: every listed column is made again from its listing. */
+  function applyHidden(on: boolean): void {
+    showHidden = on;
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
     remember();
     for (const c of cols) {
@@ -874,6 +880,29 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       rebase(c);
       c.rows = rowsOf(c);
       paint(c);
+    }
+  }
+
+  function toggleHidden(): void {
+    const before = cols.map((c) => c.rows);
+    applyHidden(!showHidden);
+    // A cursor on a name that is no longer listed moves to the nearest row that is, and the columns right of it close.
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i]!;
+      if (c.state !== 'ready' || c.cursor === null || c.rows.some((r) => r.key === c.cursor)) continue;
+      const old = before[i] ?? [];
+      const at = old.findIndex((r) => r.key === c.cursor);
+      let near: Row | undefined;
+      for (let d = 1; d < old.length && !near; d++) {
+        near = [old[at + d], old[at - d]].find((r) => r !== undefined && c.rows.some((x) => x.key === r.key));
+      }
+      const target = near ? c.rows.find((x) => x.key === near!.key) : c.rows[0];
+      if (target) choose(i, target);
+      else {
+        setCursor(c, null);
+        sync(dirs.slice(0, i));
+      }
+      break;
     }
     drawFacts();
     reveal();

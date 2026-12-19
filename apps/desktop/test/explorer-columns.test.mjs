@@ -19,6 +19,10 @@ const files = {
   '/Users/ada/Documents/a.txt': 'plain\n',
   '/Users/ada/Documents/.secret': 'hidden\n',
   '/Users/ada/Private/a.md': '# Private\n',
+  '/Users/ada/Hid/.env': 'KEY=1\n',
+  '/Users/ada/Hid/a.txt': 'a\n',
+  '/Users/ada/Hid/z.txt': 'z\n',
+  '/Users/ada/Hid/.hid/in.txt': 'in\n',
   [`/Users/ada/Wide/${'w'.repeat(70)}.md`]: '# Wide\n',
   '/Users/ada/Wide/b.md': '# B\n',
   '/Users/ada/Nest/sub/one.txt': 'one\n',
@@ -28,6 +32,7 @@ const files = {
   ...many,
 };
 const DOCS = '/Users/ada/Documents';
+const PICK = '#pick=';
 
 const col = (dir) => `[data-marxy-ex-col="${dir}"]`;
 const ready = (p, dir) => p.waitForSelector(`${col(dir)}[data-marxy-ex-state="ready"] [role="option"]`);
@@ -230,6 +235,31 @@ test('. shows and hides hidden names, dim, and the tool says the same', async ()
     await p.keyboard.press('.');
     await p.waitForFunction((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === 2, DOCS);
     assert.equal(await p.getAttribute('.marxy-ex-tools button', 'aria-pressed'), 'false');
+  });
+});
+
+test('Show in columns on a hidden file shows hidden names and puts the cursor on it', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:/Users/ada/Hid${PICK}.env`, '/Users/ada/Hid');
+    assert.equal(await cursor(p, '/Users/ada/Hid'), '.env');
+    assert.equal(await p.getAttribute('.marxy-ex-tools button', 'aria-pressed'), 'true');
+  });
+});
+
+test('hiding names with the cursor on a hidden folder moves the cursor to a listed row and closes the column past it', async () => {
+  await withColumns(async (p) => {
+    const HID = '/Users/ada/Hid';
+    await at(p, `marxy:files:${HID}`, HID);
+    await p.keyboard.press('.');
+    await p.waitForFunction((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === 4, HID);
+    await p.click(`${col(HID)} [role="option"]:has-text(".hid")`);
+    await ready(p, `${HID}/.hid`);
+    assert.ok((await colsDrawn(p)).includes(`${HID}/.hid`));
+    await p.focus(`${col(HID)} .marxy-ex-body`);
+    await p.keyboard.press('.');
+    await p.waitForFunction((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === 2, HID);
+    assert.notEqual(await cursor(p, HID), null);
+    assert.ok(!(await colsDrawn(p)).includes(`${HID}/.hid`), 'the hidden folder\'s column is gone');
   });
 });
 
