@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 23:00 PT. Week of 2026-12-11.
+Updated Dec 18, 23:32 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -173,12 +173,12 @@ none
 
 ## Health
 - main CI: success, 3h ago
-- windows: skipped (Marxy is running), verify failed, 17h ago
-- macos: inconclusive (slept), 30h ago, inconclusive: slept
+- windows: skipped (Marxy is running), verify failed, 18h ago
+- macos: inconclusive (slept), 31h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 7h ago
+- last usage reading: 16m ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
