@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 19, 00:00 PT. Week of 2026-12-11.
+Updated Dec 19, 00:30 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
-- day: day-20261218-0848: queue 6 unstarted, ready rows 0 started, hunt yield 0, stopped: CI macOS runner scarcity (main red, merges held) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-day.md))
-- now: now-20261217-1846: queue 2 unstarted (F43 after F41; F51 blocked), ready rows 1 (Q2), hunt yield none run, stopped: queue done to its block... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-now.md))
-- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- night: no run yet
+- day: no run yet
+- now: no run yet
+- friday: no run yet
+- plan: no run yet
 
 ## Asks
 none
@@ -173,12 +173,12 @@ none
 
 ## Health
 - main CI: success, 4h ago
-- windows: skipped (Marxy is running), verify failed, 18h ago
-- macos: inconclusive (slept), 31h ago, inconclusive: slept
+- windows: skipped (Marxy is running), verify failed, 19h ago
+- macos: inconclusive (slept), 32h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 44m ago
+- last usage reading: 1h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
