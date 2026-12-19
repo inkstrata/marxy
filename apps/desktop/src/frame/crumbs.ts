@@ -13,7 +13,7 @@ import { setMarked } from './model/metadata-marks.ts';
 import { isTransient } from './tabs.ts';
 import type { ViewerCrumb } from '../viewers/types.ts';
 import { isArchiveEntry } from '../document/entries.ts';
-import { fileEnvOf } from '../files/env.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
 import type { Frame, FramePane } from './types.ts';
 

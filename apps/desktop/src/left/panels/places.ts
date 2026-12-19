@@ -25,7 +25,7 @@ import type { Frame } from '../../frame/types.ts';
 import { notify } from '../../notices/index.ts';
 import { proposalOn } from '../../proposals/state.ts';
 import { buildAppContext } from '../../selection/bind.ts';
-import { fileEnvOf } from '../../files/env.ts';
+import { fileEnvOf } from '../../files/env-of.ts';
 import { fileMenu, tickedMenu, type FileEnv, type FileMenu } from '../../files/menu.ts';
 import { inferHomeFromConfig } from '../../theme/user-theme.ts';
 import { KIND_GROUPS, census, kindCount, foldersTo, groupOf, isDot, nameOf, parseFilter, passes, relOf, sorter, treeOf, type KindGroup, type Order, type PlaceFile, type TreeDir } from '../places-model.ts';

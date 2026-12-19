@@ -10,7 +10,7 @@ import { changesOf } from '../../changes/patch.ts';
 import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { isArchiveEntry } from '../../document/entries.ts';
-import { fileEnvOf } from '../../files/env.ts';
+import { fileEnvOf } from '../../files/env-of.ts';
 import { fileMenu } from '../../files/menu.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { activeFind } from '../../find/view.ts';

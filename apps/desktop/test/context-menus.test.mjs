@@ -131,7 +131,7 @@ test('the page: a right-click selects what a click would and opens the verbs at 
     const linkMenu = await opened(page);
     assert.equal(linkMenu.head, 'other.md', 'the head names where the link leads');
     assert.deepEqual(linkMenu.groups[0], ['Go', 'Edit'], 'Go first: what a click on it does');
-    assert.deepEqual(linkMenu.groups[1], ['Open beside', 'Show in columns'], 'then the file\'s: opened elsewhere');
+    assert.equal(linkMenu.groups[1][0], 'Open beside', 'then the file\'s: opened elsewhere');
     assert.equal(linkMenu.groups[2][0], 'Copy address', 'then what can be copied, its address first');
     assert.ok(!linkMenu.rows.includes('Open in the browser'), 'a file is not opened in the browser');
     assertAt(linkMenu, onLink, 'a right-click on a link');

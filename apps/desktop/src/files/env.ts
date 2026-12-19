@@ -1,9 +1,10 @@
 // The app's calls for the file menu and the file commands (`FileEnv`): what they may ask of the window (the file in
 // front, the panes, the pins, a file's unsaved changes) and what they do (open, copy, hand to the system). Made from the
 // app handle by whoever already holds it (a panel, the tab row, the head, the composition root), so the menu itself
-// reaches for nothing.
+// reaches for nothing. The command context is given (`env-of.ts` builds it), since the commands' own list imports this.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
+import type { AppContext, Command } from '../commands/registry.ts';
 import { palette } from '../commands/app-handle.ts';
 import { compareTwoFiles } from '../commands/compare.ts';
 import { showInColumns } from '../commands/columns.ts';
@@ -12,18 +13,22 @@ import { discardAll, openChangesPage } from '../changes/page.ts';
 import { heldEntry, isArchiveEntry } from '../document/entries.ts';
 import { filesPageOf, isAppPage } from '../document/page-address.ts';
 import { isUntitled } from '../document/untitled.ts';
-import { canRun, runCommand } from '../frame/branches/run.ts';
 import { saveHeld, unseenHeld } from '../left/held.ts';
 import { notify } from '../notices/index.ts';
 import { proposalOn } from '../proposals/state.ts';
-import { buildAppContext } from '../selection/bind.ts';
 import { isProgram } from '../viewers/file.ts';
 import { handOver, osOf, type FileEnv } from './commands.ts';
 
 /** A tab that is no file: a scratch document or a page of the app's own. */
 const scratch = (path: string): boolean => isUntitled(path) || isAppPage(path);
 
-export function fileEnvOf(handle: AppHandle): FileEnv {
+export function fileEnvIn(handle: AppHandle, context: () => AppContext): FileEnv {
+  /** Runs the registered command `id` in the focused pane's context, when it may run now. */
+  const run = (id: string): Promise<void> | undefined => {
+    const command = (handle.commands() as readonly Command[]).find((c) => c.id === id);
+    const ctx = context();
+    return command?.when(ctx) ? command.run(ctx) : undefined;
+  };
   const front = (): string | null => {
     const path = handle.currentPath();
     return path === null || scratch(path) || isArchiveEntry(path) ? null : path;
@@ -55,7 +60,7 @@ export function fileEnvOf(handle: AppHandle): FileEnv {
     openBeside: (path) => void handle.open(path, { target: 'other' }),
     readAs: (path) => void there(path, () => left()?.show('metadata', { card: 'reading' }, false)),
     metadata: (path) => void there(path, () => left()?.show('metadata', undefined, false)),
-    exportFile: (path) => void there(path, () => (canRun(handle, 'document.export') ? runCommand(handle, 'document.export') : undefined)),
+    exportFile: (path) => void there(path, () => run('document.export')),
     showInPlaces: (path) => left()?.show('places', { reveal: path }, false),
     showInColumns: (path) => void showInColumns(handle, path),
     openInColumns: (dir) => void handle.open(filesPageOf(dir)),
@@ -68,7 +73,7 @@ export function fileEnvOf(handle: AppHandle): FileEnv {
       p.togglePin(path);
       notify({ kind: 'done', text: was ? `Unpinned ${basename(path)}` : `Pinned ${basename(path)}. It is at the top of Places.`, fades: true });
     },
-    copy: (text, said) => void writeCopy(buildAppContext(handle), { text }, said),
+    copy: (text, said) => void writeCopy(context(), { text }, said),
     handOver: (path, how) => void handOver(handle.shell, path, how, (text, kind) => notify({ kind, text }), { program: isProgram(path), asked: true }),
   };
 }

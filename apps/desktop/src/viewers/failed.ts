@@ -5,7 +5,7 @@ import { appHandle } from '../commands/app-handle.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { FILE_COMMANDS } from '../files/commands.ts';
-import { fileEnvOf } from '../files/env.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { failedWhy } from './failed-why.ts';
 import { nextViewerId } from './signal.ts';
 import type { PaneViewer } from './types.ts';

@@ -24,7 +24,7 @@ import { icon } from './icons.ts';
 import { intend, takeIntent } from './intent.ts';
 import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { isArchiveEntry } from '../document/entries.ts';
-import { fileEnvOf } from '../files/env.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FileEnv } from '../files/menu.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { cutName, fairShare, folderHints, graphemesOf, isTransient, type Cut } from './tabs.ts';

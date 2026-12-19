@@ -10,7 +10,7 @@ import { appHandle } from '../commands/app-handle.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
 import { FILE_COMMANDS, handOver as handTo, osOf, revealWords } from '../files/commands.ts';
-import { fileEnvOf } from '../files/env.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { entryLine, heldEntry, isArchiveEntry } from '../document/entries.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
 import { dateWords, encodingWords, isProgramFile, kindWords, readsAsWords, sizeLine, whyLines, type ViewedFile } from './file.ts';

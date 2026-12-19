@@ -25,7 +25,7 @@ import { mountSpine } from './spine.ts';
 import { followSpineJoins } from './spine-joins.ts';
 import type { Frame, FramePane, Head } from './types.ts';
 import { isArchiveEntry } from '../document/entries.ts';
-import { fileEnvOf } from '../files/env.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FilePlace, type FileRow } from '../files/menu.ts';
 import type { ContextMenu } from '../menu/context.ts';
 

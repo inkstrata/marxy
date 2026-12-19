@@ -4,7 +4,7 @@
 // (`FileEnv`), so it reaches nothing global and runs in a test as it runs in the app.
 import { basename, dirname, relativePath } from '@marxy/core/src/index-model/paths.ts';
 import type { AppShell } from '../app-types.ts';
-import type { Command } from '../commands/registry.ts';
+import type { AppContext, Command } from '../commands/registry.ts';
 import type { NoticeKind } from '../notices/index.ts';
 
 /** The system's file manager by its name, for Reveal's words. */
@@ -166,10 +166,10 @@ export async function handOver(shell: Pick<AppShell, 'openInSystem' | 'markOpene
  * The file verbs as the Line lists them, on the file in front: each is the file command, given the focused pane's file
  * and the app's calls (`env`, read when it runs). Show in columns is `view.show-in-columns`, already the Line's.
  */
-export function fileCommands(env: () => FileEnv | null): readonly Command[] {
+export function fileCommands(env: (ctx: AppContext) => FileEnv | null): readonly Command[] {
   const on = (cmd: FileCommand, title: string): Command => {
-    const target = (): { file: FileTarget; env: FileEnv } | null => {
-      const e = env();
+    const target = (ctx: AppContext): { file: FileTarget; env: FileEnv } | null => {
+      const e = env(ctx);
       const path = e?.front() ?? null;
       return e && path !== null ? { file: { path }, env: e } : null;
     };
@@ -177,13 +177,13 @@ export function fileCommands(env: () => FileEnv | null): readonly Command[] {
       id: cmd.id,
       title,
       group: 'document',
-      when: () => {
-        const t = target();
+      when: (ctx) => {
+        const t = target(ctx);
         return t !== null && cmd.when(t.file, t.env);
       },
       run: async (ctx) => {
         ctx.closePalette();
-        const t = target();
+        const t = target(ctx);
         if (t && cmd.when(t.file, t.env)) cmd.run(t.file, t.env);
       },
     };

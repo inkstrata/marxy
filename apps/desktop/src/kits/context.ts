@@ -18,7 +18,7 @@ import { folderOf, type KitFolder } from './context-folder.ts';
 import { glanceOf, type KitGlance } from './context-glance.ts';
 import { sidePanelOf, type KitSidePanel } from './context-side.ts';
 import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
-import { fileEnvOf } from '../files/env.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FileRow } from '../files/menu.ts';
 
 /** The focused pane's open document: its path and its store. */
