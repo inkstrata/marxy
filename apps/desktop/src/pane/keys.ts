@@ -8,6 +8,7 @@
 
 import { closeVerbMenu } from '../selection/verb-menu.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
+import { mayAct } from '../keys/event.ts';
 import { keymapOf, type Keymap } from '../keys/keymap.ts';
 import { railNth } from '../kits/rail.ts';
 
@@ -181,7 +182,7 @@ export function installPaneKeys(deps: PaneKeysDeps): () => void {
     if (!command) return;
     // A held chord would strobe what it toggles (the workspace, a panel's drawer): only the first press counts and the
     // repeats are swallowed, unless the command says it wants them, as the selection's keys do.
-    if (event.repeat && !command.repeats) {
+    if (!mayAct(event, { repeats: command.repeats, modifiers: true })) {
       event.preventDefault();
       event.stopPropagation();
       return;

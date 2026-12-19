@@ -26,6 +26,7 @@ import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FileEnv } from '../files/menu.ts';
+import { mayAct } from '../keys/event.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { cutName, fairShare, folderHints, graphemesOf, isTransient, type Cut } from './tabs.ts';
 import type { Frame, FramePane, TabRow } from './types.ts';
@@ -657,10 +658,11 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     else if (e.key === 'End') to(nodes.length - 1);
     else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      void row.show(id);
+      if (mayAct(e)) void row.show(id);
     } else if (e.key === 'Delete') {
+      // Held, Delete would close tab after tab: it closes one.
       e.preventDefault();
-      void row.close(id).then(() => {
+      if (mayAct(e)) void row.close(id).then(() => {
         const left = [...strip.querySelectorAll<HTMLElement>('.marxy-tab')];
         focusTab(left[Math.min(at, left.length - 1)] ?? null);
       });
