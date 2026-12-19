@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 03:30 PT. Week of 2026-12-11.
+Updated Dec 19, 04:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1078 fix(depths): folds and x-rays follow a moved last section
 - #1082 fix(notes): a note on a repeated line follows its own section through a move
 - #1080 fix(parts): a log with no recognised line head is one entry per line
 - #1069 test: mend the two Windows nightly reds (Settings proposal count, re-registered watch)
@@ -142,7 +143,6 @@ none
 - #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
-- #969 fix(source): every writer of a whole store folds every pane's Source first
 - #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
@@ -181,6 +181,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 7% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
