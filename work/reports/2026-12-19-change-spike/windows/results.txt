@@ -1,0 +1,170 @@
+-- | start | q1
+Q1 | SHQueryRecycleBinW(C:\) | ok; items=34 bytes=44888100537
+Q1 | SHQueryRecycleBinW(D:\) | ok; items=378 bytes=4338381873
+Q1 | SHQueryRecycleBinW(G:\) | ok; items=86 bytes=158850131907
+Q1 | SHQueryRecycleBinW(\\localhost\D$\) | ERR HRESULT 0x80070003 (The system cannot find the path specified.); items=0 bytes=0
+Q1 | SHQueryRecycleBinW(\\localhost\IPC$\) | ERR HRESULT 0x80070003 (The system cannot find the path specified.); items=0 bytes=0
+Q1 | GetDriveTypeW(C:\) | 3 (3=fixed 4=remote 2=removable)
+Q1 | GetDriveTypeW(D:\) | 3 (3=fixed 4=remote 2=removable)
+Q1 | GetDriveTypeW(\\localhost\D$\) | 4 (3=fixed 4=remote 2=removable)
+Q1 | IFileOperation recycle, local NTFS, FOF_NO_UI|RECYCLEONDELETE | call=ok; sink=[PreDelete flags=0x282 ; PostDelete flags=0x282 hr=0x00270008 new=D:\$RECYCLE.BIN\<sid>\$RQTRLSY.txt / $RQTRLSY ; AnyOperationsAborted=false]; exists_after=false
+Q1 | recycle, local NTFS [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RJW2DNX.txt / $RJW2DNX; exists_after=false
+Q1 | share path used | \\localhost\D$\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q1-50560
+Q1 | write through the share | ok
+Q1 | IFileOperation recycle on the share, FOF_NO_UI|RECYCLEONDELETE | call=ok; sink=[PreDelete flags=0x202 ; PostDelete flags=0x202 hr=0x00270008 new=(no new item) ; AnyOperationsAborted=false]; exists_after=false
+Q1 |    is share-q1 in any bin afterwards? | false (any origin, so a share path counts)
+Q1 | recycle on the share [RecycleItem] | call=ERR HRESULT 0x8027003A (); exists_after=true
+Q1 | SHFileOperationW(FO_DELETE, ALLOWUNDO|NOCONFIRMATION|SILENT) on the share | rc=0x0 aborted=false exists_after=false
+Q1 | IFileOperation DeleteItem on the share with NO recycle flag | call=ok; sink=[PreDelete flags=0x202 ; PostDelete flags=0x202 hr=0x00270008 new=(no new item) ; AnyOperationsAborted=false]; exists_after=false
+Q1 | sparse 400 GB file on D: (bin cap on D: ASSUMED about 100 GB, 5 percent of the disk; not read from the registry) | ok
+Q1 | IFileOperation recycle of the 400 GB item, FOF_NO_UI|RECYCLEONDELETE | call=ok; sink=[PreDelete flags=0x282 ; PostDelete flags=0x282 hr=0x00270008 new=(no new item) ; AnyOperationsAborted=false]; exists_after=false
+Q1 | recycle of the 400 GB item [RecycleItem] | call=ERR HRESULT 0x80270037 (); exists_after=true
+Q1 |    in the bin afterwards (RecycleItem)? | false
+Q1 |    is big-q1 in the bin afterwards? (IFileOperation case earlier) | false
+-- | start | q2
+Q2 | recycle [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RKNLS4Z.txt / $RKNLS4Z; exists_after=false
+Q2 | bin enumeration of the item | display=D:\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q2-50560\restoreme-q2; displaced_from=D:\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q2-50560; fs_path=D:\$RECYCLE.BIN\<sid>\$RKNLS4Z.txt
+Q2 | undelete verb (IContextMenu::InvokeCommand "undelete", CMIC_MASK_FLAG_NO_UI) | ok
+Q2 | restored | exists=true content=Some("content-A")
+Q2 | bin cleaned of the spike's own items | left=false
+Q2 | recycle a folder with one file [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RXT8YVW / $RXT8YVW; exists_after=false
+Q2 | folder in the bin | display=D:\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q2-50560\folder-q2 from=D:\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q2-50560; restore=ok
+Q2 | folder restored | exists=true inner=true
+-- | start | q3
+Q3 | Explorer's own Ctrl+Z | NOT ANSWERABLE from a program: needs a person pressing Ctrl+Z in an Explorer window. Every recycle here went through RecycleItem with TSF_NORMAL, or IFileOperation without the undo-record flag; no call with FOFX_ADDUNDORECORD was made. The undo stack lives inside explorer.exe and has no query API. Left for a session with a screen.
+-- | start | q6
+Q6 | fs::rename file onto existing file (what std does) | ok; b now holds Some("A")
+Q6 | MoveFileExW without REPLACE_EXISTING onto existing file | ERR HRESULT 0x800700B7 (Cannot create a file when that file already exists.); b Some("B") a_exists=true
+Q6 | FileRenameInfoEx flags=0 (no replace) by handle, onto existing file | ERR HRESULT 0x800700B7 (Cannot create a file when that file already exists.); b Some("B") a_exists=true
+Q6 | FileRenameInfoEx flags=REPLACE_IF_EXISTS|POSIX_SEMANTICS (3) by handle | ok; b Some("A") a_exists=false
+Q6 | FileRenameInfoEx flags=0 to a free name | ok; dir=[free.txt]
+Q6 | MoveFileExW dir onto existing empty dir (no replace flag) | ERR HRESULT 0x800700B7 (Cannot create a file when that file already exists.)
+Q6 | fs::rename dir onto existing EMPTY dir | ok; dir=[db, free.txt]
+Q6 | fs::rename dir onto existing NON-empty dir | ERR os error 145 (The directory is not empty. (os error 145)); dd=[keep.txt]
+Q6 | FileRenameInfoEx flags=0 dir onto existing non-empty dir | ERR HRESULT 0x800700B7 (Cannot create a file when that file already exists.)
+Q6 | other filesystems | C:, D:, G: all NTFS; no exFAT, FAT32, ReFS or removable disk here; a VHD needs admin. exFAT/FAT32 parts NOT RUN.
+Q6 | MoveFileExW no-replace on a UNC path (SMB loopback to this NTFS disk) | ERR HRESULT 0x800700B7 (Cannot create a file when that file already exists.); sb Some("B")
+Q6 | FileRenameInfoEx flags=0 on a UNC path | ERR HRESULT 0x80070057 (The parameter is incorrect.)
+-- | start | q7
+Q7 | MoveFileExW (no replace) Readme.txt -> README.TXT, a change of case only | ok; dir=[README.TXT]
+Q7 | FileRenameInfoEx flags=0, README.TXT -> readme.txt | ok; dir=[readme.txt]
+Q7 | fs::rename, readme.txt -> Readme.txt | ok; dir=[Readme.txt]
+Q7 | no-replace rename Readme.txt -> OTHER.TXT (a different file, same name when folded) | ERR HRESULT 0x800700B7 (Cannot create a file when that file already exists.); dir=[Other.txt, Readme.txt]
+Q7 | Path::exists on another spelling | probing README.TXT while Readme.txt exists -> true
+Q7 | fsutil file setCaseSensitiveInfo enable | exit=Some(0) Failed to set case sensitive attribute information for file D:\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q7-50560\cs, error: 0x00000005 Access is denied.
+Q7 | two names differing only in case in that folder | write X.txt: ok; dir=[x.txt]
+Q7 | NFC (e-acute) vs NFD (e + combining acute), both written | ok; dir=[Other.txt, Readme.txt, café.txt, café.txt, cs]
+-- | start | q8
+Q8 | create file symlink (unprivileged) | ERR os error 1314 (A required privilege is not held by the client. (os error 1314))
+Q8 | mklink /J junction | Junction created for D:\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q8-50560\junc <<===>> D:\Dev\marxy-wt\change-spike\work\reports\2026-12-19-change-spike\windows\scratch\q8-50560\targetdir
+Q8 | metadata without following | lnk-file: ERR os error 2 (The system cannot find the file specified. (os error 2))
+Q8 | metadata without following | lnk-dir: ERR os error 2 (The system cannot find the file specified. (os error 2))
+Q8 | metadata without following | lnk-dangling: ERR os error 2 (The system cannot find the file specified. (os error 2))
+Q8 | metadata without following | junc: attrs=0x410 symlink=true is_dir=false
+Q8 | rename junc (fs::rename) | ok; target intact=true inner intact=true
+Q8 | recycle junc [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RF48E2K / $RF48E2K; exists_after=false
+Q8 |    after recycling junc | target intact=true inner intact=true in_bin=true
+Q8 | fs::remove_file on file symlink | ERR os error 2 (The system cannot find the file specified. (os error 2)); target intact=true
+Q8 | fs::remove_file on dangling symlink | ERR os error 2 (The system cannot find the file specified. (os error 2))
+Q8 | fs::remove_file on directory symlink | ERR os error 2 (The system cannot find the file specified. (os error 2)); inner intact=true
+Q8 | fs::remove_dir on directory symlink | ERR os error 2 (The system cannot find the file specified. (os error 2)); inner intact=true
+Q8 | fs::remove_dir on junction | ok; inner intact=true
+Q8 | fs::remove_file on junction | ERR os error 5 (Access is denied. (os error 5)); inner intact=true
+Q8 | fs::remove_dir_all on junction | ok; inner intact=true junction_gone=true
+Q8 | a disk mounted in a folder | NOT RUN: mounting needs admin.
+-- | start | q9
+Q9 | fs::copy | ok
+Q9 | modified time kept | true (src SystemTime { intervals: 134075862891125385 } dst SystemTime { intervals: 134075862891125385 })
+Q9 | created time kept | false
+Q9 | read-only attribute kept | src=true dst=true
+Q9 | Zone.Identifier stream (mark of the web) kept | Ok("[ZoneTransfer]\r\nZoneId=3\r\n")
+Q9 | other named stream kept | Ok("second stream")
+Q9 | clone instead of copy | none on NTFS; only ReFS (Dev Drive) does block cloning; no ReFS volume present. NOT RUN.
+Q9 | extended attributes (EA) | std exposes none; not tested.
+-- | start | q10
+Q10 | OneDrive root present | C:\Users\<user>\OneDrive exists=true
+Q10 | attribute scan of OneDrive, depth 3, no file opened | entries=162 RECALL_ON_DATA_ACCESS(0x400000)=149 UNPINNED(0x100000)=2 PINNED(0x80000)=2 OFFLINE(0x1000)=0 reparse dirs not followed=0 sample=["Microsoft Edge.lnk attrs=0x400020", "Desktop_SHORTCUT attrs=0x400020", "Getting started with OneDrive.pdf attrs=0x400020"]
+Q10 | rename / trash / move of a placeholder | NOT RUN: any placeholder here is the owner's real file and creating a cloud file is out of bounds. Established: kept-online is visible from GetFileAttributesW alone, with no fetch. Rename-fetch, trash destination and move-out behaviour need a sacrificial placeholder from the owner.
+-- | start | q11
+Q11 | read-only (0x1): fs::rename | ok; dir=[m1r.txt]
+Q11 | read-only (0x1): fs::remove_file | ok; exists_after=false
+Q11 | read-only (0x1): recycle, FOF_NO_UI|RECYCLEONDELETE [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RUJLRJO.txt / $RUJLRJO; exists_after=false
+Q11 | hidden (0x2): fs::rename | ok; dir=[m1r.txt]
+Q11 | hidden (0x2): fs::remove_file | ok; exists_after=false
+Q11 | hidden (0x2): recycle, FOF_NO_UI|RECYCLEONDELETE [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$R1778WZ.txt / $R1778WZ; exists_after=false
+Q11 | system (0x4): fs::rename | ok; dir=[m1r.txt]
+Q11 | system (0x4): fs::remove_file | ok; exists_after=false
+Q11 | system (0x4): recycle, FOF_NO_UI|RECYCLEONDELETE [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$R91W3RG.txt / $R91W3RG; exists_after=false
+Q11 | read-only+system+hidden (0x7): fs::rename | ok; dir=[m1r.txt]
+Q11 | read-only+system+hidden (0x7): fs::remove_file | ok; exists_after=false
+Q11 | read-only+system+hidden (0x7): recycle, FOF_NO_UI|RECYCLEONDELETE [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RWL48D4.txt / $RWL48D4; exists_after=false
+Q11 | macOS locked flag (uchg) | macOS part, NOT RUN here.
+-- | start | q12
+Q12 | open with share none (0): fs::rename | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32)); dir=[held.txt]
+Q12 | open with share none (0): fs::remove_file | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32)); exists_after=true
+Q12 | open with share none (0): recycle [RecycleItem] | call=ERR HRESULT 0x80270027 (); exists_after=true
+Q12 | open with share read|write (3, no delete): fs::rename | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32)); dir=[held.txt]
+Q12 | open with share read|write (3, no delete): fs::remove_file | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32)); exists_after=true
+Q12 | open with share read|write (3, no delete): recycle [RecycleItem] | call=ERR HRESULT 0x80270027 (); exists_after=true
+Q12 | open with share read|write|delete (7, Rust std's default): fs::rename | ok; dir=[moved.txt]
+Q12 | open with share read|write|delete (7, Rust std's default): fs::remove_file | ok; exists_after=false
+Q12 | folder with one file open (share 3): fs::rename of the folder | ERR os error 5 (Access is denied. (os error 5)); parent=[tree]
+Q12 | same folder: recycle [RecycleItem] | call=ERR HRESULT 0x80270028 (); exists_after=true
+Q12 |    after the recycle attempt | folder exists=true contents=[a.txt, b.txt, sub, z-locked.txt] sub=[c.txt, d.txt]
+Q12 | same folder: fs::remove_dir_all (permanent delete) | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32))
+Q12 |    after remove_dir_all | folder exists=true contents=[z-locked.txt] sub=[]
+Q12 | folder is another process's current directory: fs::rename | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32))
+Q12 |    same folder: recycle [RecycleItem] | call=ERR HRESULT 0x80270027 (); exists_after=true
+Q12 |    fs::remove_dir_all | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32))
+-- | start | q13
+Q13 | create a path of 315 chars (MAX_PATH 260) | ok
+Q13 | write the file (std prefixes \\?\ itself) | ok
+Q13 | GetFileAttributesW with the plain long path | none
+Q13 | fs::rename in the long folder | ok
+Q13 | MoveFileExW plain long path (no prefix) | ERR HRESULT 0x80070003 (The system cannot find the path specified.)
+Q13 | plain long path exists (Path::exists, std prefixes it) | true
+Q13 | recycle of the long path, plain form [RecycleItem] | call=ERR HRESULT 0x80270038 (); exists_after=true
+Q13 | recycle of the long path, \\?\ form [RecycleItem] | call=ERR HRESULT 0x80070057 (The parameter is incorrect.); exists_after=true
+Q13 |    in the bin? | not found
+Q13 | IFileOperation recycle of the long path, plain form | ok; PreDelete flags=0x202 ; PostDelete flags=0x202 hr=0x00270008 new=(no new item) ; AnyOperationsAborted=false; exists_after=false
+Q13 |    in the bin? | not found
+Q13 | recycle the top folder of the over-260 tree [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RMTEH38 / $RMTEH38; exists_after=false
+Q13 |    after | exists=false
+Q13 | create name ending in a dot without prefix | ok
+Q13 | create name ending in a dot with \\?\ prefix | ok
+Q13 |    name ending in a dot: exists plain/prefixed | true/true; dir=[dot, dot.]
+Q13 |    name ending in a dot: recycle (prefixed) | ERR HRESULT 0x80070057 (The parameter is incorrect.); still there=true
+Q13 |    name ending in a dot: recycle (plain path) | ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RC1N76K / $RC1N76K
+Q13 |    name ending in a dot: rename (prefixed) to ok.txt | ok
+Q13 |    name ending in a dot: delete (prefixed remove_file) | ok; still there=false
+Q13 |    name ending in a dot: delete (plain remove_file) | ERR os error 2 (The system cannot find the file specified. (os error 2)); still there=true
+Q13 | create name ending in a space without prefix | ok
+Q13 | create name ending in a space with \\?\ prefix | ok
+Q13 |    name ending in a space: exists plain/prefixed | true/true; dir=[dot., space, space ]
+Q13 |    name ending in a space: recycle (prefixed) | ERR HRESULT 0x80070057 (The parameter is incorrect.); still there=true
+Q13 |    name ending in a space: recycle (plain path) | ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RFVVB0Y / $RFVVB0Y
+Q13 |    name ending in a space: rename (prefixed) to ok.txt | ok
+Q13 |    name ending in a space: delete (prefixed remove_file) | ok; still there=false
+Q13 |    name ending in a space: delete (plain remove_file) | ERR os error 2 (The system cannot find the file specified. (os error 2)); still there=true
+Q13 | create reserved name NUL.txt without prefix | ok
+Q13 | create reserved name NUL.txt with \\?\ prefix | ok
+Q13 |    reserved name NUL.txt: exists plain/prefixed | true/true; dir=[NUL.txt, dot., space ]
+Q13 |    reserved name NUL.txt: recycle (prefixed) | ERR HRESULT 0x80070057 (The parameter is incorrect.); still there=true
+Q13 |    reserved name NUL.txt: recycle (plain path) | ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$R70H8NK.txt / $R70H8NK
+Q13 |    reserved name NUL.txt: rename (prefixed) to ok.txt | ERR os error 2 (The system cannot find the file specified. (os error 2))
+Q13 |    reserved name NUL.txt: delete (prefixed remove_file) | ok; still there=false
+Q13 |    reserved name NUL.txt: delete (plain remove_file) | ok; still there=false
+Q13 | bin cleaned of this question's own items | left=false
+-- | start | q14
+Q14 | a watch-style handle on the folder: rename a file inside | ok; dir=[doc2.md]
+Q14 |    rename the watched folder itself | ok; parent=[watched2]
+Q14 |    recycle the watched folder [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RTMD08Y / $RTMD08Y; exists_after=false
+Q14 |    after recycle attempt | exists=false parent=[]
+Q14 | a viewer holding the file open for reading with share read|write|delete: rename | ok
+Q14 |    recycle [RecycleItem] | call=ok, recycled item answered: D:\$RECYCLE.BIN\<sid>\$RKGK4EH.bin / $RKGK4EH.bin; exists_after=false
+Q14 | a viewer holding the file with share READ only: rename | ERR os error 32 (The process cannot access the file because it is being used by another process. (os error 32))
+Q14 | a video playing in the app's WebView2 | NOT RUN: needs the app and a person; the rows above (share 7) are the expected case.
+-- | start | q2x
+Q2 | about to undelete onto a taken name (NO_UI flag set) | the call is expected to block; a watcher reads this process's window title after 6 s
+Q2 | undelete onto a taken name: still blocked after 6 s; this process's window title | "Replace or Skip Files"; the name still holds the newcomer: Some("content-B-newcomer")
+-- | purged stems | [""]
