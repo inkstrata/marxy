@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 19, 00:30 PT. Week of 2026-12-11.
+Updated Dec 19, 00:37 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: no run yet
-- day: no run yet
-- now: no run yet
-- friday: no run yet
-- plan: no run yet
+- night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
+- day: day-20261218-0848: queue 6 unstarted, ready rows 0 started, hunt yield 0, stopped: CI macOS runner scarcity (main red, merges held) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-day.md))
+- now: now-20261217-1846: queue 2 unstarted (F43 after F41; F51 blocked), ready rows 1 (Q2), hunt yield none run, stopped: queue done to its block... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 
 ## Asks
 none
@@ -162,8 +162,8 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
+- PR #1070 test(desktop): mend the browser nightly's red files; guards...: waits for the owner: CODEOWNERS paths scripts/verify.mjs
 - PR #1067 docs(work): design the verbs that change files: labelled hold
-- PR #1033 plan(week): 2026-12-18: plan has no intake
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
@@ -179,6 +179,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 7m ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
