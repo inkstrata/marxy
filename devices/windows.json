@@ -1,8 +1,8 @@
 {
   "os": "windows",
-  "sha": "68892742f66f462566aec70d5889202cf75ee18d",
-  "startedAt": "2026-12-18T13:15:02.467Z",
-  "finishedAt": "2026-12-18T13:59:20.025Z",
+  "sha": "a834d80db2a20826f704b7facda778c7eb4eaeac",
+  "startedAt": "2026-12-19T13:15:03.860Z",
+  "finishedAt": "2026-12-19T14:02:02.747Z",
   "verify": {
     "ok": false,
     "steps": [
@@ -14,27 +14,27 @@
       {
         "name": "typecheck",
         "ok": true,
-        "seconds": 42
+        "seconds": 38
       },
       {
         "name": "lint",
         "ok": true,
-        "seconds": 22
+        "seconds": 15
       },
       {
         "name": "check",
         "ok": true,
-        "seconds": 20
+        "seconds": 30
       },
       {
         "name": "golden",
         "ok": true,
-        "seconds": 4
+        "seconds": 6
       },
       {
         "name": "fidelity",
         "ok": true,
-        "seconds": 14
+        "seconds": 19
       },
       {
         "name": "licences",
@@ -44,62 +44,62 @@
       {
         "name": "unit-core",
         "ok": true,
-        "seconds": 279
+        "seconds": 303
       },
       {
         "name": "unit-theme",
         "ok": true,
-        "seconds": 89
+        "seconds": 76
       },
       {
         "name": "unit-typeset",
         "ok": true,
-        "seconds": 69
+        "seconds": 83
       },
       {
         "name": "unit-scripts",
         "ok": true,
-        "seconds": 104
+        "seconds": 113
       },
       {
         "name": "unit-desktop",
         "ok": true,
-        "seconds": 97
+        "seconds": 131
       },
       {
         "name": "unit-desktop-browser",
         "ok": true,
-        "seconds": 140
+        "seconds": 294
       },
       {
         "name": "lint-rust",
         "ok": true,
-        "seconds": 74
+        "seconds": 96
       },
       {
         "name": "cargo",
-        "ok": false,
-        "seconds": 223
+        "ok": true,
+        "seconds": 208
       },
       {
         "name": "aesthetics",
         "ok": true,
-        "seconds": 772
+        "seconds": 624
       },
       {
         "name": "mutations",
         "ok": true,
-        "seconds": 5
+        "seconds": 9
       },
       {
         "name": "build",
-        "ok": true,
-        "seconds": 536
+        "ok": false,
+        "seconds": 594
       },
       {
         "name": "tauri",
         "ok": false,
-        "seconds": 156
+        "seconds": 161
       }
     ]
   },
