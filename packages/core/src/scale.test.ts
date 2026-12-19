@@ -20,7 +20,7 @@ import { BLOCKS } from './parse/testing/structured.ts';
 import { indexJson, jsonExpand } from './reading/json-index.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
-import { indexSome, recordRows, rowCount } from './reading/rows.ts';
+import { indexSome, recordRows, rowCount, rowRange } from './reading/rows.ts';
 import { lineStartAt } from './sourcemap/line-starts.ts';
 import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
@@ -325,6 +325,23 @@ test('indexing a CR-only JSON Lines file to its end grows with the file, not fas
         const rows = recordRows(bytes);
         indexSome(rows);
         return rowCount(rows);
+      },
+      { small: SMALL, runs },
+    ),
+  );
+});
+
+test('reading every row of a mixed-ending JSON Lines file from last to first grows with the file, not faster', () => {
+  // LF lines and one lone CR near the end: a row's end found by searching from its start would scan to that CR each time.
+  holds('rowRange last to first', (runs) =>
+    growth(
+      (n) => enc(`${fill(n, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\n`)}{"t":0}\r{"t":1}\n`),
+      (bytes) => {
+        const rows = recordRows(bytes);
+        indexSome(rows);
+        let sum = 0;
+        for (let r = rowCount(rows) - 1; r >= 0; r--) sum += rowRange(rows, r).end;
+        return sum;
       },
       { small: SMALL, runs },
     ),

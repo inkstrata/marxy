@@ -22,31 +22,32 @@ export function splitLines(text: string): string[] {
   return text.split(LINE_ENDINGS);
 }
 
-/** For one array of bytes, where the next LF and the next CR were last found (`bytes.length` when there is none ahead). */
-const nextSeen = new WeakMap<Uint8Array, { lf: number; lfFrom: number; cr: number; crFrom: number }>();
-
 /**
- * The next CRLF, CR or LF in `bytes` at or after `from`, as the half-open byte range it occupies, or undefined when
- * the rest is one unfinished line. The byte twin of `nextLineEnding`: a reader that walks a file's bytes line by line
- * cuts them where this does, so its line N is Source's line N in a file of any mix of endings.
- * The next LF and the next CR are each searched for again only once the walk has passed them (or turned back before where they were searched from), so a walk from the start
- * costs one pass over the file whatever its endings (a file with no CR never searches for one twice).
+ * A walk over the line breaks of `bytes`, CRLF, CR and LF alike (the byte twin of `nextLineEnding`): `next(from)` gives the
+ * next break at or after `from` as the half-open range it occupies, or undefined when the rest is one unfinished line.
+ * A reader that cuts a file's bytes line by line cuts them where this does, so its line N is Source's line N whatever the
+ * mix of endings. The next LF and the next CR are remembered by the walk itself, so calls that go forward cost one pass
+ * over the file between them; a call that goes back is answered, but searches afresh. Held by the reader that walks, for
+ * as long as it holds those bytes; the bytes are not to change under it.
  */
-export function nextLineBreakByte(bytes: Uint8Array, from: number): { start: number; end: number } | undefined {
-  let seen = nextSeen.get(bytes);
-  if (seen === undefined) nextSeen.set(bytes, (seen = { lf: -1, lfFrom: 0, cr: -1, crFrom: 0 }));
-  // A cached position serves a `from` between where it was searched from and where it was found; anything else searches.
-  if (from < seen.lfFrom || seen.lf < from) {
-    seen.lfFrom = from;
-    const at = bytes.indexOf(0x0a, from);
-    seen.lf = at < 0 ? bytes.length : at;
-  }
-  if (from < seen.crFrom || seen.cr < from) {
-    seen.crFrom = from;
-    const at = bytes.indexOf(0x0d, from);
-    seen.cr = at < 0 ? bytes.length : at;
-  }
-  if (seen.cr < seen.lf) return { start: seen.cr, end: bytes[seen.cr + 1] === 0x0a ? seen.cr + 2 : seen.cr + 1 };
-  if (seen.lf < bytes.length) return { start: seen.lf, end: seen.lf + 1 };
-  return undefined;
+export function lineBreakWalk(bytes: Uint8Array): (from: number) => { start: number; end: number } | undefined {
+  let lf = -1;
+  let lfFrom = 0;
+  let cr = -1;
+  let crFrom = 0;
+  return (from) => {
+    if (from < lfFrom || lf < from) {
+      lfFrom = from;
+      const at = bytes.indexOf(0x0a, from);
+      lf = at < 0 ? bytes.length : at;
+    }
+    if (from < crFrom || cr < from) {
+      crFrom = from;
+      const at = bytes.indexOf(0x0d, from);
+      cr = at < 0 ? bytes.length : at;
+    }
+    if (cr < lf) return { start: cr, end: bytes[cr + 1] === 0x0a ? cr + 2 : cr + 1 };
+    if (lf < bytes.length) return { start: lf, end: lf + 1 };
+    return undefined;
+  };
 }

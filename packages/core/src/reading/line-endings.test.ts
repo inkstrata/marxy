@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { indexSome, parseSome, recordRows, rowCount, rowRange, rowHtml } from './rows.ts';
-import { nextLineBreakByte } from '../parse/line-endings.ts';
+import { lineBreakWalk } from '../parse/line-endings.ts';
 import { parseToml, parseYaml, type TreeNode } from './tree.ts';
 import { parseJsonc } from './tree-jsonc.ts';
 
@@ -65,19 +65,20 @@ test('JSON Lines with CRLF, a lone CR and an LF in one file is one record per li
 });
 
 test('a CRLF is one line break, not two', () => {
-  assert.deepEqual(nextLineBreakByte(enc('ab\r\ncd'), 0), { start: 2, end: 4 });
-  assert.deepEqual(nextLineBreakByte(enc('ab\r\ncd'), 4), undefined);
+  const next = lineBreakWalk(enc('ab\r\ncd'));
+  assert.deepEqual(next(0), { start: 2, end: 4 });
+  assert.deepEqual(next(4), undefined);
   const rows = recordRows(enc('{"a":1}\r\n{"a":2}\r\n{"a":3}\r\n'));
   indexSome(rows);
   assert.equal(rowCount(rows), 3);
 });
 
 test('breaks are found from any start, also one before an earlier search', () => {
-  const bytes = enc('a\rb\nc\r\nd');
-  assert.equal(nextLineBreakByte(bytes, 4)!.start, 5);
-  assert.equal(nextLineBreakByte(bytes, 0)!.start, 1);
-  assert.equal(nextLineBreakByte(bytes, 2)!.start, 3);
-  assert.equal(nextLineBreakByte(bytes, 8), undefined);
+  const next = lineBreakWalk(enc('a\rb\nc\r\nd'));
+  assert.equal(next(4)!.start, 5);
+  assert.equal(next(0)!.start, 1);
+  assert.equal(next(2)!.start, 3);
+  assert.equal(next(8), undefined);
 });
 
 test('a bad JSON Lines record names its line when the file ends lines at CR', () => {
