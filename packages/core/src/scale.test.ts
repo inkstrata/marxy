@@ -20,6 +20,7 @@ import { BLOCKS } from './parse/testing/structured.ts';
 import { indexJson, jsonExpand } from './reading/json-index.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
+import { indexSome, recordRows, rowCount } from './reading/rows.ts';
 import { lineStartAt } from './sourcemap/line-starts.ts';
 import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
@@ -315,6 +316,20 @@ for (const [path, make] of Object.entries(READINGS)) {
     holds(`readingOf ${path}`, (runs) => growth((n) => enc(make(n)), (bytes) => readingOf(path, bytes), { small: SMALL, runs }));
   });
 }
+
+test('indexing a CR-only JSON Lines file to its end grows with the file, not faster', () => {
+  holds('recordRows index to end', (runs) =>
+    growth(
+      (n) => enc(fill(n, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\r`)),
+      (bytes) => {
+        const rows = recordRows(bytes);
+        indexSome(rows);
+        return rowCount(rows);
+      },
+      { small: SMALL, runs },
+    ),
+  );
+});
 
 test('the Markdown-marks check of plain text grows with the text, whatever its lines', () => {
   for (const [shape, line] of Object.entries({ words: 'tide and the harbour wall', 'unclosed targets': '[a](b'.repeat(40) })) {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { indexSome, parseSome, recordRows, rowCount, rowRange, rowHtml } from './rows.ts';
+import { nextLineBreakByte } from '../parse/line-endings.ts';
 import { parseToml, parseYaml, type TreeNode } from './tree.ts';
 import { parseJsonc } from './tree-jsonc.ts';
 
@@ -53,10 +54,37 @@ for (const mode of ['cr', 'mixed'] as const) {
   });
 }
 
-test('a bad JSON Lines record names its line when the file ends lines at CR', () => {
-  const rows = recordRows(enc('{"a":1}\r{"a":2}\r{oops\r{"a":4}\r'));
+test('JSON Lines with CRLF, a lone CR and an LF in one file is one record per line', () => {
+  const text = '{"a":1}\r\n{"a":2}\r{"a":3}\n{"a":4}\r';
+  const rows = recordRows(enc(text));
   indexSome(rows);
   parseSome(rows);
+  assert.equal(rowCount(rows), 4);
+  assert.equal(rows.badRows, 0);
+  for (let r = 0; r < 4; r++) assert.equal(text.slice(rowRange(rows, r).start, rowRange(rows, r).start + 7), `{"a":${r + 1}}`);
+});
+
+test('a CRLF is one line break, not two', () => {
+  assert.deepEqual(nextLineBreakByte(enc('ab\r\ncd'), 0), { start: 2, end: 4 });
+  assert.deepEqual(nextLineBreakByte(enc('ab\r\ncd'), 4), undefined);
+  const rows = recordRows(enc('{"a":1}\r\n{"a":2}\r\n{"a":3}\r\n'));
+  indexSome(rows);
+  assert.equal(rowCount(rows), 3);
+});
+
+test('breaks are found from any start, also one before an earlier search', () => {
+  const bytes = enc('a\rb\nc\r\nd');
+  assert.equal(nextLineBreakByte(bytes, 4)!.start, 5);
+  assert.equal(nextLineBreakByte(bytes, 0)!.start, 1);
+  assert.equal(nextLineBreakByte(bytes, 2)!.start, 3);
+  assert.equal(nextLineBreakByte(bytes, 8), undefined);
+});
+
+test('a bad JSON Lines record names its line when the file ends lines at CR', () => {
+  const rows = recordRows(enc('{"a":1}\r{oops\r{"a":3}\r{"a":4}\r'));
+  indexSome(rows);
+  parseSome(rows);
+  assert.equal(rowCount(rows), 4);
   assert.equal(rows.badRows, 1);
-  assert.match(rowHtml(rows, 2), /line 3/);
+  assert.match(rowHtml(rows, 1), /line 2/);
 });

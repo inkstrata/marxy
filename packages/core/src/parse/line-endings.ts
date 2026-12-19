@@ -22,17 +22,31 @@ export function splitLines(text: string): string[] {
   return text.split(LINE_ENDINGS);
 }
 
+/** For one array of bytes, where the next LF and the next CR were last found (`bytes.length` when there is none ahead). */
+const nextSeen = new WeakMap<Uint8Array, { lf: number; lfFrom: number; cr: number; crFrom: number }>();
+
 /**
  * The next CRLF, CR or LF in `bytes` at or after `from`, as the half-open byte range it occupies, or undefined when
  * the rest is one unfinished line. The byte twin of `nextLineEnding`: a reader that walks a file's bytes line by line
  * cuts them where this does, so its line N is Source's line N in a file of any mix of endings.
+ * The next LF and the next CR are each searched for again only once the walk has passed them (or turned back before where they were searched from), so a walk from the start
+ * costs one pass over the file whatever its endings (a file with no CR never searches for one twice).
  */
 export function nextLineBreakByte(bytes: Uint8Array, from: number): { start: number; end: number } | undefined {
-  // Two native searches, the second only as far as the first reached: a line costs its length, and a file of LF lines
-  // never searches on for a CR it does not hold.
-  const lf = bytes.indexOf(0x0a, from);
-  const stop = lf < 0 ? bytes.length : lf;
-  const cr = from < stop ? bytes.subarray(from, stop).indexOf(0x0d) : -1;
-  if (cr >= 0) return { start: from + cr, end: bytes[from + cr + 1] === 0x0a ? from + cr + 2 : from + cr + 1 };
-  return lf < 0 ? undefined : { start: lf, end: lf + 1 };
+  let seen = nextSeen.get(bytes);
+  if (seen === undefined) nextSeen.set(bytes, (seen = { lf: -1, lfFrom: 0, cr: -1, crFrom: 0 }));
+  // A cached position serves a `from` between where it was searched from and where it was found; anything else searches.
+  if (from < seen.lfFrom || seen.lf < from) {
+    seen.lfFrom = from;
+    const at = bytes.indexOf(0x0a, from);
+    seen.lf = at < 0 ? bytes.length : at;
+  }
+  if (from < seen.crFrom || seen.cr < from) {
+    seen.crFrom = from;
+    const at = bytes.indexOf(0x0d, from);
+    seen.cr = at < 0 ? bytes.length : at;
+  }
+  if (seen.cr < seen.lf) return { start: seen.cr, end: bytes[seen.cr + 1] === 0x0a ? seen.cr + 2 : seen.cr + 1 };
+  if (seen.lf < bytes.length) return { start: seen.lf, end: seen.lf + 1 };
+  return undefined;
 }
