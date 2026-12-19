@@ -123,7 +123,10 @@ test('a reading by name before the head arrives, and readings that disagree with
   assert.equal(readingOfHead('x/book.xlsx', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])).disagrees, false, 'a workbook is a zip');
   assert.equal(readingOfHead('x/report.pdf', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])).disagrees, true, 'a zip under a PDF name');
   const webp = new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ');
-  assert.equal(readingOfHead('x/photo.png', webp).disagrees, true, 'a WebP under a PNG name');
+  const asPng = readingOfHead('x/photo.png', webp);
+  assert.equal(asPng.disagrees, false, 'an archive entry: a WebP called .png is still a picture');
+  assert.equal(asPng.formatDiffers, true, 'but its card says the formats differ');
+  assert.equal(readingOfHead('x/photo.JPG', webp).disagrees, false);
   assert.equal(readingOfHead('x/photo.webp', webp).disagrees, false);
   assert.equal(readingOfHead('x/photo.PNG', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])).disagrees, false);
   assert.equal(readingOfHead('x/photo.jpeg', new Uint8Array([0xff, 0xd8, 0xff, 0xe0])).disagrees, false, 'jpeg and jpg are one format');

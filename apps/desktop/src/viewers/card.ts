@@ -13,7 +13,7 @@ import { FILE_COMMANDS, handOver as handTo, osOf, revealWords } from '../files/c
 import { fileEnvOf } from '../files/env-of.ts';
 import { entryLine, heldEntry, isArchiveEntry } from '../document/entries.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
-import { dateWords, isProgramFile, nameDisagrees, readsAsWords, sizeLine, sourceWords, verdictWords, whyLines, type ViewedFile } from './file.ts';
+import { dateWords, isProgramFile, readsAsWords, sizeLine, sourceWords, verdictWords, whyLines, type ViewedFile } from './file.ts';
 import { asItIs } from './exports.ts';
 import { nextViewerId } from './signal.ts';
 import { createHexView, type HexView } from './hex.ts';
@@ -140,7 +140,7 @@ export function fileCardElement(o: CardOptions, pane: () => HTMLElement | undefi
   const entry = isArchiveEntry(file.path) ? heldEntry(file.path) : null;
   // A file the app reads, shown as its bytes because the reader chose so: none of the unknown-file reasons are true of it.
   const readsAs = o.chosen ? readsAsWords(file) : null;
-  const kicker = o.chosen ? 'Read as bytes' : facts ? (nameDisagrees(file) ? NO_READING : (o.kicker ?? 'An image this system cannot draw')) : o.about ? o.about.kicker : (o.why?.kicker ?? NO_READING);
+  const kicker = o.chosen ? 'Read as bytes' : facts ? (o.kicker ?? 'An image this system cannot draw') : o.about ? o.about.kicker : (o.why?.kicker ?? NO_READING);
   const where = entry ? `in ${basename(entry.archive)}, held in memory` : `${dirname(file.path)}/`;
   card.append(el('p', 'marxy-fcard-kicker', kicker), el('h1', 'marxy-fcard-name', name), el('p', 'marxy-fcard-where', where));
   // An entry has no place on disk to hand over or show: its line says what it is instead, under the facts.

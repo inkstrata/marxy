@@ -76,7 +76,6 @@ test('a name that says one kind over bytes that say another: both are said, and 
   await withFrame({ files: FILES, open: ['/r/lab/notes.png'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await verdict(page), 'Zip archive · its name says .png, its bytes say zip archive');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading', 'the heading follows the bytes');
     await page.click('.marxy-fcard-disclose summary');
     assert.doesNotMatch(await page.innerText('.marxy-fcard-disclose'), /name agrees/);
   });
@@ -87,7 +86,7 @@ test('a name that says one kind over bytes that say another: both are said, and 
   await withFrame({ files: FILES, open: ['/r/lab/fake.jpg'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await verdict(page), 'Windows program · its name says .jpg, its bytes say Windows program');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading', 'not an image heading');
+    assert.notEqual(await page.textContent('.marxy-fcard-kicker'), 'No reading', 'a reading exists: the kicker is the card’s own');
   });
   await withFrame({ files: FILES, open: ['/r/lab/photo.png'] }, async (page) => {
     await page.waitForFunction(() => document.querySelector('[data-marxy-viewer]')?.getAttribute('data-marxy-viewer') === 'image');

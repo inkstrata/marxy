@@ -82,7 +82,10 @@ function bytesVerdict(file: ViewedFile): string {
 
 /** The name says one kind and the first bytes another: core's reading of the head says which (an entry in an archive is judged the same way). */
 export function nameDisagrees(file: ViewedFile): boolean {
-  return !!file.named && !file.guessed && !!file.magic && readingOfHead(file.path, file.head).disagrees;
+  return !!file.named && !file.guessed && !!file.magic && (() => {
+    const r = readingOfHead(file.path, file.head);
+    return r.disagrees || r.formatDiffers;
+  })();
 }
 
 /** The first bytes name the kind, whatever the name says: a signature that is not a container's, or one the name contradicts. */

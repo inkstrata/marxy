@@ -21,6 +21,8 @@ export interface EntryReading {
   readonly fromBytes: boolean;
   /** The bytes say other than the name: `ext` is what the name says. */
   readonly disagrees: boolean;
+  /** Finer than `disagrees`, for a card of one file: two picture names that spell different formats (a WebP called `.png`). An archive's list does not use it. */
+  readonly formatDiffers: boolean;
   readonly ext: string;
   /** Drawn as itself in the plan: a picture the webview draws from bytes. */
   readonly picture: boolean;
@@ -36,7 +38,7 @@ const FORMAT_EXT: Readonly<Record<string, string>> = {
   Photoshop: 'psd', 'a Windows shortcut': 'lnk', 'Radiance HDR': 'hdr',
 };
 
-/** The pictures whose extension names one format, spelled one way: a `.png` that holds a WebP says otherwise, a `.jpeg` that holds a JPEG does not. */
+/** The pictures whose extension names one format, spelled one way: a `.png` that holds a WebP differs, a `.jpeg` that holds a JPEG does not. */
 const PICTURE_EXT: Readonly<Record<string, string>> = {
   png: 'png', jpg: 'jpg', jpeg: 'jpg', jfif: 'jpg', gif: 'gif', webp: 'webp', bmp: 'bmp', ico: 'ico', avif: 'avif', heic: 'heic', heif: 'heic',
   tif: 'tif', tiff: 'tif', jxl: 'jxl', qoi: 'qoi', exr: 'exr', hdr: 'hdr',
@@ -93,6 +95,7 @@ const of = (row: FileTypeRow | null, ext: string, more: Partial<EntryReading> = 
   row: row?.id ?? null,
   fromBytes: false,
   disagrees: false,
+  formatDiffers: false,
   ext,
   picture: row?.id === 'svg',
   encrypted: false,
@@ -101,18 +104,14 @@ const of = (row: FileTypeRow | null, ext: string, more: Partial<EntryReading> = 
 
 /** An encrypted entry: nothing of it is read. */
 export const ENCRYPTED_READING: EntryReading = {
-  label: 'encrypted', group: 'Encrypted', row: null, fromBytes: false, disagrees: false, ext: '', picture: false, encrypted: true,
+  label: 'encrypted', group: 'Encrypted', row: null, fromBytes: false, disagrees: false, formatDiffers: false, ext: '', picture: false, encrypted: true,
 };
 
 /** Rows whose files are another format's container: a workbook, an office file or a jar is a zip; m4a and mp4 one box. */
 const ZIP_BASED = new Set(['spreadsheet', 'office', 'office-document', 'archive', 'archive-other', 'book']);
 const SOUND = new Set(['audio', 'video']);
-function agrees(named: FileTypeRow, byFormat: FileTypeRow, nameExt: string, formatExt: string): boolean {
-  if (named.id === byFormat.id) {
-    const a = PICTURE_EXT[nameExt];
-    const b = PICTURE_EXT[formatExt];
-    return named.id !== 'image' || !a || !b || a === b;
-  }
+function agrees(named: FileTypeRow, byFormat: FileTypeRow): boolean {
+  if (named.id === byFormat.id) return true;
   if (byFormat.id === 'archive' && ZIP_BASED.has(named.id)) return true;
   return SOUND.has(named.id) && SOUND.has(byFormat.id);
 }
@@ -141,7 +140,7 @@ export function readingOfHead(path: string, head: Uint8Array): EntryReading {
     const fext = magic ? FORMAT_EXT[magic.format] : undefined;
     const byFormat = fext ? (fileTypeForExtension(fext) ?? null) : null;
     const nameBinary = named?.kind === 'binary' ? named : null;
-    const agree = nameBinary !== null && (byFormat === null ? magic === null : agrees(nameBinary, byFormat, ext, fext ?? ''));
+    const agree = nameBinary !== null && (byFormat === null ? magic === null : agrees(nameBinary, byFormat));
     const row = agree ? nameBinary : byFormat;
     const disagrees = named !== null && !agree && (magic !== null || named.kind !== 'binary');
     // A program, or bytes no row reads, is said by its magic as it begins: "a Windows program", "a GPT disk".
@@ -149,7 +148,10 @@ export function readingOfHead(path: string, head: Uint8Array): EntryReading {
     const program = row?.id === 'executable' || row?.id === 'program';
     const label = magic && (row === null || program) ? magic.format : row && !program ? rowLabel(row) : 'no reading';
     const picture = row?.id === 'image' && magic !== null && DRAWN.has(magic.format);
-    return of(row, ext, { label, group: row ? rowGroup(row) : NO_READING, fromBytes: true, disagrees, picture });
+    const a = PICTURE_EXT[ext];
+    const b = PICTURE_EXT[fext ?? ''];
+    const formatDiffers = nameBinary?.id === 'image' && byFormat?.id === 'image' && !!a && !!b && a !== b;
+    return of(row, ext, { label, group: row ? rowGroup(row) : NO_READING, fromBytes: true, disagrees, formatDiffers, picture });
   }
   // Text: a binary name over text bytes is text no row names (`contentTypeFor`), and says so.
   const shebang = /^#!\s*(?:\/usr\/bin\/env\s+)?(?:\S*\/)?(\S+)/.exec(new TextDecoder().decode(head.subarray(0, 128)))?.[1];
