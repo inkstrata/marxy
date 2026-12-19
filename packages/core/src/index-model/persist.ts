@@ -3,7 +3,7 @@
 import type { IndexEntry } from '../contracts/index-entry.ts';
 import type { IndexNotice } from './ceiling.ts';
 
-export const INDEX_SNAPSHOT_VERSION = 1 as const;
+export const INDEX_SNAPSHOT_VERSION = 2 as const;
 
 /** On-disk shape of one root's index. The host chooses the file path. */
 export interface IndexSnapshot {
@@ -15,7 +15,7 @@ export interface IndexSnapshot {
   /**
    * When Marxy first indexed this root (epoch ms). Set once and carried by every later snapshot of
    * the root, so a folder added today does not count every file in it as changed.
-   * Optional: a snapshot written before it existed still parses, and the version stays 1.
+   * Optional: a snapshot written before it existed still parses, and the version stays as it was.
    */
   readonly baselineMs?: number;
 }

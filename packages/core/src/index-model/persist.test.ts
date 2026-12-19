@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildIndex,
+  INDEX_SNAPSHOT_VERSION,
   invalidateByMtime,
   parseSnapshot,
   serializeSnapshot,
@@ -55,15 +56,15 @@ test('a new file or a missing file also invalidates the snapshot', () => {
 
 test('garbage or a version mismatch is not a snapshot', () => {
   assert.equal(parseSnapshot('{'), undefined);
-  assert.equal(parseSnapshot(JSON.stringify({ version: 2, root, generatedAtMs: 1, entries: [] })), undefined);
+  assert.equal(parseSnapshot(JSON.stringify({ version: 3, root, generatedAtMs: 1, entries: [] })), undefined);
 });
 
-test('a snapshot with baselineMs round-trips; one without still parses, and the version stays 1', () => {
+test('a snapshot with baselineMs round-trips; one without still parses, and the version stays as it was', () => {
   const snapshot = { ...snapshotFromBuild(buildIndex(root, [fresh]), 2_000), baselineMs: 1_000 };
   const parsed = parseSnapshot(serializeSnapshot(snapshot));
   assert.ok(parsed);
   assert.equal(parsed.baselineMs, 1_000);
-  assert.equal(parsed.version, 1);
+  assert.equal(parsed.version, INDEX_SNAPSHOT_VERSION);
   const without = parseSnapshot(serializeSnapshot(snapshotFromBuild(buildIndex(root, [fresh]), 2_000)));
   assert.ok(without);
   assert.equal(without.baselineMs, undefined);
@@ -80,7 +81,7 @@ test('a snapshot written without readerKind still parses and stays current', () 
   const legacy = { ...old, entries: old.entries.map(({ readerKind: _dropped, ...rest }) => rest) };
   const parsed = parseSnapshot(JSON.stringify(legacy));
   assert.ok(parsed);
-  assert.equal(parsed.version, 1);
+  assert.equal(parsed.version, INDEX_SNAPSHOT_VERSION);
   assert.equal(parsed.entries[0]?.readerKind, undefined);
   assert.equal(snapshotIsCurrent(invalidateByMtime(parsed, [{ path: fresh.path, mtimeMs: fresh.mtimeMs, size: fresh.size }])), true);
   assert.equal(parseSnapshot(serializeSnapshot(old))?.entries[0]?.readerKind, 'article');

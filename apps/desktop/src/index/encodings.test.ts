@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { walkRoot } from './walk.ts';
+import { createIndexService } from './service.ts';
 import { createMemoryShell } from '../shell/memory.ts';
 import { textOfPath } from '../document/encoding.ts';
 import { sectionPreview } from '../render/palette-preview.ts';
@@ -61,5 +62,46 @@ test('the index gives a Shift_JIS file its Japanese headings at places in the te
   const open = await textOfPath(shell, '/r/j.md', null);
   const second = e.headings[1]!;
   assert.equal(new TextDecoder().decode(open.subarray(second.byteOffset, second.byteOffset + 3)), '## ');
-  assert.ok(second.byteOffset > bytes.indexOf(0x0a, 12), 'the text is longer than the file: the place is the text\'s, not the raw bytes\'');
+  // Each Japanese character is 2 bytes in the file and 3 in the text, so the text's place is later than the file's.
+  assert.equal(second.byteOffset, new TextEncoder().encode('# 日本語\n\nbody body\n\n').length);
+  assert.ok(second.byteOffset > bytes.length - 10, 'a place in the text, not the file\'s raw bytes');
+});
+
+const SERVICE_FILES = () => ({ '/r/.git/HEAD': new TextEncoder().encode('ref\n'), '/r/u16.md': utf16('# Caf\u00e9 notes\n\nbody\n') });
+const snapshotFile = async (shell: ReturnType<typeof createMemoryShell>): Promise<string> => {
+  const name = (await shell.readDir('/data')).map((f) => f.path).find((p) => /index-[0-9a-f]+\.json$/.test(p));
+  assert.ok(name, 'the root\'s snapshot was written');
+  return name;
+};
+
+test('a changed UTF-16 file is read again with its real title and headings', async () => {
+  const shell = createMemoryShell(SERVICE_FILES());
+  const index = createIndexService(shell);
+  await index.ensureRoot('/r', { watch: true });
+  await index.settled();
+  await shell.writeFileAtomic('/r/u16.md', utf16('# Caf\u00e9 revised\n\n## Part \u00e9\n'));
+  index.applyEvents([{ kind: 'modified', path: '/r/u16.md' }]);
+  await index.settled();
+  const e = index.entries().find((x) => x.path === '/r/u16.md')!;
+  assert.equal(e.title, 'Caf\u00e9 revised');
+  assert.deepEqual(e.headings.map((h) => h.text), ['Caf\u00e9 revised', 'Part \u00e9']);
+});
+
+test('a snapshot written before headings were read as the file opens is walked again, not reused', async () => {
+  const shell = createMemoryShell(SERVICE_FILES());
+  const first = createIndexService(shell);
+  await first.ensureRoot('/r');
+  await first.settled();
+  const path = await snapshotFile(shell);
+  const written = JSON.parse(new TextDecoder().decode(await shell.readFile(path)));
+  const wrong = (version: number) => new TextEncoder().encode(JSON.stringify({ ...written, version, entries: written.entries.map((e: { path: string }) => (e.path === '/r/u16.md' ? { ...e, title: 'stale', headings: [{ level: 1, text: 'stale', byteOffset: 0 }] } : e)) }));
+  const titleAfter = async (version: number): Promise<string | undefined> => {
+    await shell.writeFileAtomic(path, wrong(version));
+    const index = createIndexService(shell);
+    await index.ensureRoot('/r');
+    await index.settled();
+    return index.entries().find((x) => x.path === '/r/u16.md')?.title;
+  };
+  assert.equal(await titleAfter(1), 'Caf\u00e9 notes', 'the old version is discarded and the file walked');
+  assert.equal(await titleAfter(written.version), 'stale', 'a snapshot of the current version is still reused (the check above bites)');
 });
