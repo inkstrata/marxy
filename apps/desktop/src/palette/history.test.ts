@@ -6,6 +6,8 @@ import {
   flushPaletteHistoryFromApp,
   historyFromSession,
   loadPaletteHistory,
+  moveInHistory,
+  pinDocumentOnPaletteSession,
   parseHistoryFile,
   resetPaletteHistoryMirror,
   serializeHistoryFile,
@@ -229,4 +231,17 @@ test('history.json that did not parse is copied aside before it is written over;
   await flushPaletteHistoryFromApp(held as never, undefined);
   assert.ok(writes.length > 0 && writes.every((p) => p.includes('.bad-')), writes.join(', '));
   assert.equal(new TextDecoder().decode(await held.readFile('/data/history.json')), '{{ no');
+});
+
+test('a rename moves the mirror kept for history.json and the pins waiting for the quit flush', async () => {
+  const shell = createMemoryShell({});
+  await loadPaletteHistory(shell as never, '/repo');
+  trackDocumentOpen('/repo/a.md', '/repo');
+  trackDocumentOpen('/repo/b.md', '/repo');
+  pinDocumentOnPaletteSession(emptySession('/repo'), '/repo/a.md');
+  moveInHistory({ from: '/repo/a.md', to: '/repo/c.md', folder: false });
+  await flushPaletteHistoryFromApp(shell as never, emptySession('/repo'));
+  const written = parseHistoryFile(await shell.readFile('/data/history.json')).envelope;
+  assert.deepEqual(written.opens.map((o) => o.path).sort(), ['/repo/b.md', '/repo/c.md']);
+  assert.deepEqual(written.pins, ['/repo/c.md']);
 });

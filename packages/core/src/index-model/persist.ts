@@ -3,7 +3,7 @@
 import type { IndexEntry } from '../contracts/index-entry.ts';
 import type { IndexNotice } from './ceiling.ts';
 
-export const INDEX_SNAPSHOT_VERSION = 1 as const;
+export const INDEX_SNAPSHOT_VERSION = 2 as const;
 
 /** On-disk shape of one root's index. The host chooses the file path. */
 export interface IndexSnapshot {
@@ -15,7 +15,7 @@ export interface IndexSnapshot {
   /**
    * When Marxy first indexed this root (epoch ms). Set once and carried by every later snapshot of
    * the root, so a folder added today does not count every file in it as changed.
-   * Optional: a snapshot written before it existed still parses, and the version stays 1.
+   * Optional: a snapshot written before it existed still parses, and the version stays as it was.
    */
   readonly baselineMs?: number;
 }
@@ -42,6 +42,13 @@ export function serializeSnapshot(snapshot: IndexSnapshot): string {
 export function parseSnapshot(json: string): IndexSnapshot | undefined {
   try {
     const value = JSON.parse(json) as Partial<IndexSnapshot>;
+    // An older version's entries were built by an older reader (its headings may be wrong): they are dropped so the walk makes
+    // them again, and what is the root's own (when it was first indexed) is kept. A newer version is not ours to read.
+    if (typeof value.version === 'number' && value.version >= 1 && value.version < INDEX_SNAPSHOT_VERSION) {
+      const { baselineMs, root, generatedAtMs } = value;
+      if (typeof root !== 'string' || typeof generatedAtMs !== 'number') return undefined;
+      return { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs, entries: [], ...(typeof baselineMs === 'number' && Number.isFinite(baselineMs) ? { baselineMs } : {}) };
+    }
     if (value.version !== INDEX_SNAPSHOT_VERSION) return undefined;
     if (typeof value.root !== 'string' || !Array.isArray(value.entries)) return undefined;
     if (typeof value.generatedAtMs !== 'number') return undefined;
