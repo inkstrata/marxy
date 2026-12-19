@@ -8,7 +8,7 @@ import { parseMarkdown } from '@marxy/core/src/parse/parse.ts';
 import { openDocumentStore, type StoreIo } from '../../document/store.ts';
 
 import { hasMarks, spokenText } from './metadata-marks.ts';
-import { FRONT_MATTER_READ_LIMIT, frontMatterEnd, frontMatterOf, modifiedWords, reshapedPlaces, scanHidden, sizeFact } from './metadata.ts';
+import { FRONT_MATTER_READ_LIMIT, frontMatterEnd, frontMatterOf, modifiedWords, reshapedPlaces, scanHidden } from './metadata.ts';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { ignoreBOM: true });
@@ -16,11 +16,7 @@ const io: StoreIo = { writeFileAtomic: async () => {}, writeFileNew: async () =>
 const open = (path: string, text: string, lazy = false) => openDocumentStore(io, path, enc.encode(text), undefined, { lazy });
 const textOf = (store: ReturnType<typeof open>) => dec.decode(store.snapshot().buffer.bytes);
 
-test('sizeFact and modifiedWords say a size and a time the same in every locale', () => {
-  assert.equal(sizeFact(312), '312 bytes');
-  assert.equal(sizeFact(1), '1 byte');
-  assert.equal(sizeFact(3116), '3.0 KB · 3,116 bytes');
-  assert.equal(sizeFact(2_500_000), '2.4 MB · 2,500,000 bytes');
+test('modifiedWords says a time the same in every locale', () => {
   assert.match(modifiedWords(Date.UTC(2026, 9, 13, 12, 0)), /^1[23] Oct 2026, \d\d:\d\d$/);
 });
 

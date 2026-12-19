@@ -1,11 +1,12 @@
 // What a viewed file is, gathered before its page is drawn: its size and date, its head (never the whole file), what the
 // head said, the registry's row, and the sentences the file card and the Reading card say of it.
 import { fileTypeFor, guessedFromBytes, nameTypeOf, type ContentSignals, type FileType, type FileTypeRow } from '@marxy/core/src/kind/registry.ts';
-import { firstBytes, magicOf, sizeWords, textTest, type Magic } from '@marxy/core/src/viewer/bytes.ts';
+import { firstBytes, magicOf, textTest, type Magic } from '@marxy/core/src/viewer/bytes.ts';
 import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
+import { sizeWords } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;

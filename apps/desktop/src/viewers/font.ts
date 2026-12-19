@@ -38,7 +38,7 @@ import {
   type FontFacts,
   type GlyphFacts,
 } from '@marxy/core/src/viewer/font.ts';
-import { magicOf, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+import { magicOf } from '@marxy/core/src/viewer/bytes.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { el, factRow } from '../frame/dom.ts';
@@ -56,6 +56,7 @@ import { treeParts } from '../parts/moves.ts';
 import { bytesBox } from '../parts/xray-box.ts';
 import { offsetLabel } from '@marxy/core/src/viewer/hex.ts';
 import css from './font.css?inline';
+import { sizeWords } from '@marxy/core';
 
 /** A table's run of the file's bytes, from the font's own table directory; null `at` where it has none apart. */
 interface TableRun {

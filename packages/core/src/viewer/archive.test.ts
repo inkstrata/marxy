@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateRawSync, gunzipSync } from 'node:zlib';
-import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, shortSize, visibleRows } from './archive.ts';
+import { sizeWords } from './size.ts';
+import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, visibleRows } from './archive.ts';
 import { listArchiveBytes, type ArchiveEntryLike } from './archive-read.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
@@ -17,7 +18,7 @@ const entry = (path: string, o: Partial<ArchiveEntryLike> = {}): ArchiveEntryLik
 test('the demo zip reads as 11 files in 7 folders, 20.0 MB unpacked from 39.1 KB', async () => {
   const listing = (await listArchiveBytes(demo('tidemark-0.5.0.zip'), 'tidemark-0.5.0.zip', inflate))!;
   const sums = archiveSums(listing);
-  assert.deepEqual([sums.files, sums.folders, shortSize(listing.size), shortSize(sums.unpacked)], [11, 7, '39.1 KB', '20.0 MB']);
+  assert.deepEqual([sums.files, sums.folders, sizeWords(listing.size), sizeWords(sums.unpacked)], [11, 7, '39.1 KB', '20 MB']);
   assert.equal(ratioWords(sums.unpacked, listing.size), '524 : 1 on 39.1 KB');
   const tree = archiveTree(listing.entries);
   const top = [...tree.kids.values()][0]!;
@@ -35,7 +36,7 @@ test('a tar.gz sums the same way; folders an archive never names are made from p
   const listing = (await listArchiveBytes(demo('notes-backup.tar.gz'), 'notes-backup.tar.gz', inflate))!;
   assert.equal(listing.format, 'tar.gz');
   const sums = archiveSums(listing);
-  assert.deepEqual([sums.files, sums.folders, shortSize(listing.size), shortSize(sums.unpacked)], [5, 3, '811 bytes', '969 bytes']);
+  assert.deepEqual([sums.files, sums.folders, sizeWords(listing.size), sizeWords(sums.unpacked)], [5, 3, '811 bytes', '969 bytes']);
   const tree = archiveTree([entry('a/b/c.txt'), entry('a/d.txt', { size: 5 })]);
   const a = tree.kids.get('a/')!;
   assert.equal(a.dir, true);
@@ -66,9 +67,9 @@ test('each row says why it cannot open, and its date as the archive gave it', ()
   assert.equal(entryDate(null), '');
   const zoned = entryDate('2026-10-14T21:00:00Z');
   assert.match(zoned, /^1[45] Oct 2026, \d\d:00$/);
-  assert.equal(shortSize(418), '418 bytes');
-  assert.equal(shortSize(1), '1 byte');
-  assert.equal(shortSize(20 * 1024 * 1024), '20.0 MB');
+  assert.equal(sizeWords(418), '418 bytes');
+  assert.equal(sizeWords(1), '1 byte');
+  assert.equal(sizeWords(20 * 1024 * 1024), '20 MB');
 });
 
 // The folder count as it was first written, joining every prefix of every path: the reference the tree of segments

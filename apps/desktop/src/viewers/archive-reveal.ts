@@ -5,7 +5,7 @@
 // The few bytes this needs are read with `readRange` from the archive on disk: its tail for the end record, the central
 // directory for each entry's method, and an entry's local header when it is the cursor's. Nothing is unpacked for it.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { archiveSums, shortSize, type ArchiveLede } from '@marxy/core/src/viewer/archive.ts';
+import { archiveSums, type ArchiveLede } from '@marxy/core/src/viewer/archive.ts';
 import {
   archiveStrip,
   flagWords,
@@ -32,6 +32,7 @@ import { el, factRow } from '../frame/dom.ts';
 import { setMarked } from '../frame/model/metadata-marks.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { bytesBox, textBox } from '../parts/xray-box.ts';
+import { sizeTitle, sizeWords } from '@marxy/core';
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
 
@@ -345,7 +346,7 @@ export function archiveReveal(h: RevealHooks): ArchiveReveal {
     const s = archiveSums(listing);
     const files = listing.entries.filter((e) => e.kind === 'file');
     body.append(factRow('form', h.lede.form));
-    if (!(s.unknownSize && s.unpacked === 0)) body.append(factRow('unpacked', shortSize(s.unpacked)));
+    if (!(s.unknownSize && s.unpacked === 0)) body.append(factRow('unpacked', sizeWords(s.unpacked), sizeTitle(s.unpacked)));
     if (s.unpacked > 0) {
       const pct = (listing.size / s.unpacked) * 100;
       body.append(factRow('packs', `to ${pct < 1 ? 'under 1' : Math.round(pct)}% of its unpacked size`));

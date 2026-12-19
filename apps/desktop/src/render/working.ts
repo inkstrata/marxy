@@ -1,8 +1,9 @@
 // A large open says what it is doing while it works: "Reading 2.0 MB…" in the pane's head, in the grey of a tier,
 // from the moment its bytes are in until its page is. The open path writes it on the pane;
 // the head shows it in place of what it says of how the file is shown.
-import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+
 import type { HeadSay } from '../viewers/types.ts';
+import { sizeWords } from '@marxy/core';
 
 export const WORKING = 'data-marxy-working';
 

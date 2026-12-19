@@ -2,11 +2,12 @@
 // under a name the reader chooses, and for an archive its listing as text. Nothing is converted: the app would be
 // inventing a page that is not there.
 import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
-import { firstBytes, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+import { firstBytes } from '@marxy/core/src/viewer/bytes.ts';
 import type { ArchiveListing } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { ViewedFile } from './file.ts';
 import type { ViewerExport } from './types.ts';
+import { sizeWords } from '@marxy/core';
 
 /** The most Export copies through the page: the read cap of a document, so a copy never holds more than an open would. */
 export const EXPORT_BYTES_MAX = 256 * 1024 * 1024;

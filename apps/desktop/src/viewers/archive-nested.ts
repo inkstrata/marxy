@@ -5,10 +5,11 @@
 // a gzip stream inflated only as far as `boundedInflate` lets it), so a nested bomb is never walked.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { ENTRY_CAP, listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes, type HeadWant } from '@marxy/core/src/viewer/archive-read.ts';
-import { shortSize } from '@marxy/core/src/viewer/archive.ts';
+
 import type { ArchiveHead, ArchiveListing } from '@marxy/shell-api';
 import type { HeldEntry } from '../document/entries.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from './archive-bytes.ts';
+import { sizeWords } from '@marxy/core';
 
 /** Levels listed, the archive on disk counted: an entry held at this depth or deeper is not listed. */
 export const NESTED_LEVELS = 3;
@@ -27,7 +28,7 @@ export function nestedRefusal(e: HeldEntry): string | null {
   if (!nestedListed(e.depth)) return 'An archive three levels down is not listed, so a nested bomb is never walked.';
   const size = e.size ?? e.bytes.length;
   if (e.size !== undefined || size > ENTRY_CAP) {
-    return `${basename(e.name)} is ${shortSize(size)}: an archive inside an archive is listed only up to ${shortSize(ENTRY_CAP)}, so a nested bomb is never walked.`;
+    return `${basename(e.name)} is ${sizeWords(size)}: an archive inside an archive is listed only up to ${sizeWords(ENTRY_CAP)}, so a nested bomb is never walked.`;
   }
   // core's reader reads neither in the page; the Rust shell does, but only from a file on disk.
   if (BZIP2_OR_XZ(e.bytes)) return `${basename(e.name)} is packed with bzip2 or xz, which is read only from an archive on disk, not from one held in memory.`;

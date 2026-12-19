@@ -7,7 +7,7 @@
 // on rest (`files.rest`: a file directly in a folder the reader went into, at most 2 MB, never one kept online), so nothing is
 // marked opened and nothing can be typed. An address that names no plain absolute path is refused here, before the shell.
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
-import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+
 import { el, factRow } from '../frame/dom.ts';
 import { modifiedWords } from '../frame/model/metadata.ts';
 import type { KitContext } from '../kits/context.ts';
@@ -18,6 +18,7 @@ import { cardBytes, cardKind, CUT_WORDS, GLANCE_MAX, glanceBody } from './glance
 import { readAsWords } from '../frame/model/places.ts';
 import { isPlainAbsolute } from './model.ts';
 import { glanceSubject } from './subject.ts';
+import { sizeWords } from '@marxy/core';
 
 /** The text drawn at a time, and how near the end of what is drawn the next chunk is added. */
 const CHUNK = 64 * 1024;

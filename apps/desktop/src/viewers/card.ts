@@ -3,7 +3,7 @@
 // reading is not a guess, so the head is quiet. The ways out are a bar at the card's top: Open, Reveal, Copy path.
 import { firstBytes } from '@marxy/core/src/viewer/bytes.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
-import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
@@ -18,6 +18,7 @@ import { asItIs } from './exports.ts';
 import { nextViewerId } from './signal.ts';
 import { createHexView, type HexView } from './hex.ts';
 import type { PaneViewer, ViewerPlace, ViewMode } from './types.ts';
+import { sizeTitle, sizeWords } from '@marxy/core';
 
 /** One thing a file says of itself, as the card shows it; times and sizes are worded by the card. */
 export interface AboutRow {
@@ -50,7 +51,8 @@ export interface CardAbout {
 export function aboutRows(rows: readonly AboutRow[]): HTMLElement[] {
   return rows.map((r) => {
     const value = r.size !== undefined ? sizeWords(r.size) : r.time !== undefined ? dateWords(r.time) : r.value;
-    if (!r.note) return factRow(r.label, value);
+    const tip = r.size !== undefined ? sizeTitle(r.size) : undefined;
+    if (!r.note) return factRow(r.label, value, tip);
     const v = el('span');
     v.append(value, el('br'), el('span', 'marxy-fact-quiet', r.note));
     return factRow(r.label, v);
@@ -149,7 +151,7 @@ export function fileCardElement(o: CardOptions, pane: () => HTMLElement | undefi
   first.append(el('code', 'marxy-fact-code', head.hex), el('span', 'marxy-fact-quiet', ` “${head.text}”`));
   if (o.about) facts_.append(...aboutRows(o.about.rows));
   facts_.append(
-    factRow('size', sizeLine(file)),
+    factRow('size', sizeLine(file), sizeTitle(file.size)),
     factRow('kind', readsAs ?? o.kind ?? kindWords(file, facts)),
     factRow('why', why),
     // A text file read as bytes is still text: the not-text words are for a file that is not.
