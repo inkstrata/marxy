@@ -889,6 +889,31 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     destroyed: () => destroyed,
   });
 
+  // A right-click on a row makes it the cursor row and opens the file menu for it: a file's, with Glance where Space would
+  // glance; a folder's, a drive's or Home's, the folder menu. Nothing opens: the next column and the facts wait for the
+  // next key or click, as their drawing scrolls the page sideways and a scroll closes a menu. The menu key opens the
+  // cursor row's.
+  const offMenu = kit.fileMenu(root, (target) => {
+    const node = target.closest<HTMLElement>('.marxy-ex-row');
+    const c = cols.find((x) => (node ? x.body.contains(node) : x.body === target));
+    if (!c?.win) return null;
+    const key = node ? (node.dataset.marxyExRow ?? null) : c.cursor;
+    const r = key === null ? undefined : c.rows[c.win.indexOf(key)];
+    if (!r) return null;
+    if (node && c.cursor !== r.key) {
+      setCursor(c, r.key);
+      bringCursor(c);
+      c.body.focus({ preventScroll: true });
+    }
+    if (opensColumn(r)) return { path: r.path, folder: true };
+    if (r.kind !== 'file') return null;
+    return {
+      path: r.path,
+      online: r.entry?.onlineOnly === true,
+      ...(glances(r) ? { own: [{ title: glancing() ? 'Close the glance' : 'Glance', bind: 'Space', run: () => toggleGlance(r, c) }] } : {}),
+    };
+  });
+
   // ---- start: This computer, then the columns down to the address ----
   fitNarrow();
   const sizes = new ResizeObserver(fitNarrow);
@@ -918,6 +943,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   const destroy = (): void => {
     destroyed = true;
+    offMenu();
     if (glanceWanted) void closeGlance();
     sizes.disconnect();
     dropRest();

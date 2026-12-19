@@ -7,14 +7,13 @@ import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { writeCopy } from '../commands/copy-write.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
-import { buildAppContext } from '../selection/bind.ts';
+import { FILE_COMMANDS, handOver as handTo, osOf, revealWords } from '../files/commands.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { entryLine, heldEntry, isArchiveEntry } from '../document/entries.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
 import { dateWords, encodingWords, isProgramFile, kindWords, readsAsWords, sizeLine, whyLines, type ViewedFile } from './file.ts';
-import { isMac } from '../platform.ts';
 import { asItIs } from './exports.ts';
 import { nextViewerId } from './signal.ts';
 import { createHexView, type HexView } from './hex.ts';
@@ -86,11 +85,6 @@ function chosenLine(readsAs: string | null): string {
   return readsAs ? `You chose its bytes; it reads as ${readsAs}. r reads it another way.` : 'You chose to read it as its bytes: r reads it another way.';
 }
 
-/** "Show in Finder", "Show in Explorer": what the system calls showing a file in its folder. */
-function revealWords(): string {
-  if (isMac()) return 'Show in Finder';
-  return typeof navigator !== 'undefined' && /^win/i.test(navigator.platform) ? 'Show in Explorer' : 'Show in its folder';
-}
 
 /**
  * The ways out of a page that cannot show the file as the reader may want it: Open (the system's default app), Reveal
@@ -116,26 +110,19 @@ export function fileActions(
   const open = button('Open', o.program ? 'A program: Marxy does not start programs. Reveal shows it in its folder.' : 'Open in the default app', () => void handOver(shell, path, 'open', pane()));
   open.setAttribute('data-marxy-primary', '');
   open.disabled = !!o.program;
-  const reveal = button('Reveal', revealWords(), () => void handOver(shell, path, 'reveal', pane()));
+  const reveal = button('Reveal', revealWords(osOf(typeof navigator === 'undefined' ? '' : navigator.platform)), () => void handOver(shell, path, 'reveal', pane()));
   const copy = button('Copy path', 'Copy its full path', () => {
+    // The file menu's Copy path, on this file.
     const handle = appHandle();
-    if (handle) void writeCopy(buildAppContext(handle), { text: path }, 'Copied the path');
+    if (handle) FILE_COMMANDS.copyPath.run({ path }, fileEnvOf(handle));
   });
   acts.append(open, reveal, copy);
   return acts;
 }
 
-/** The card's actions: hand the file to the system, or say plainly that this build cannot. */
-export async function handOver(shell: AppShell, path: string, how: 'open' | 'reveal', pane: HTMLElement | undefined): Promise<void> {
-  if (!shell.openInSystem) {
-    notify({ kind: 'info', text: 'This build cannot hand a file to another program: the desktop app can.' }, { pane });
-    return;
-  }
-  try {
-    await shell.openInSystem(path, how);
-  } catch (e) {
-    notify({ kind: 'error', text: `${basename(path)} could not be ${how === 'open' ? 'opened' : 'shown in its folder'}: ${e instanceof Error ? e.message : String(e)}` }, { pane });
-  }
+/** The card's actions: the file handed to the system (files/commands.ts), what it says said in the card's pane. */
+export function handOver(shell: AppShell, path: string, how: 'open' | 'reveal', pane: HTMLElement | undefined): Promise<void> {
+  return handTo(shell, path, how, (text, kind) => notify({ kind, text }, { pane }));
 }
 
 /** The card itself, for Read: the file's facts, why it has no reading, its first bytes, and the ways out. */

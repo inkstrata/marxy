@@ -348,12 +348,15 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   }
 
   /**
-   * A row's menu: its verbs in groups (verb-place.ts), its name at the head; a row that only folds, its fold. The one
+   * A row's menu: its own where it gives one (a file's: the file menu), else its verbs in groups (verb-place.ts), its name
+   * at the head; a row that only folds, its fold. The one
    * menu of a row, whether Enter, the foot's "all", a right-click or the menu key asks for it.
    */
   function rowMenu(row: HTMLElement): ContextMenu | null {
-    const vs = verbsOf(row);
     const o = rowOptions(row);
+    const own = o?.menu ? safe(() => o.menu?.() ?? null, null) : null;
+    if (own) return { label: own.label, rows: own.rows };
+    const vs = verbsOf(row);
     if (vs.length > 0) return { label: nameOf(row), rows: verbRows(vs, ([, , run]) => run()) };
     if (!o?.toggle) return null;
     return menuOf(nameOf(row), [{ title: o.open ? 'Fold' : 'Unfold', run: () => o.toggle?.({}) }]);

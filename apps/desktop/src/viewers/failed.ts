@@ -2,10 +2,10 @@
 // file and not the one shown before it. It says why in plain words and gives the path; there are no bytes to put beside it.
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { writeCopy } from '../commands/copy-write.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { el, factRow } from '../frame/dom.ts';
-import { buildAppContext } from '../selection/bind.ts';
+import { FILE_COMMANDS } from '../files/commands.ts';
+import { fileEnvOf } from '../files/env-of.ts';
 import { failedWhy } from './failed-why.ts';
 import { nextViewerId } from './signal.ts';
 import type { PaneViewer } from './types.ts';
@@ -16,9 +16,10 @@ export function createFailedViewer(o: { readonly path: string; readonly error: u
   const id = nextViewerId();
   let page: HTMLElement | null = null;
 
+  // The file menu's Copy path, on this file.
   const copyPath = (): void => {
     const handle = appHandle();
-    if (handle) void writeCopy(buildAppContext(handle), { text: path }, 'Copied the path');
+    if (handle) FILE_COMMANDS.copyPath.run({ path }, fileEnvOf(handle));
   };
 
   function card(): HTMLElement {

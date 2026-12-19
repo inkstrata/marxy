@@ -18,6 +18,8 @@ import { folderOf, type KitFolder } from './context-folder.ts';
 import { glanceOf, type KitGlance } from './context-glance.ts';
 import { sidePanelOf, type KitSidePanel } from './context-side.ts';
 import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
+import { fileEnvOf } from '../files/env-of.ts';
+import { fileMenu, type FileRow } from '../files/menu.ts';
 
 /** The focused pane's open document: its path and its store. */
 export interface KitDoc {
@@ -86,10 +88,25 @@ export interface KitContext {
   readonly folder: KitFolder;
   /** A kit's panel in the Side (`KitSidePanel`): drawn in front of what is beside, which comes back when it leaves. */
   readonly side: KitSidePanel;
+  /**
+   * A right-click (or the menu key) in `el` opens the file menu (files/menu.ts) for the file or folder `at` names under
+   * it, as a row of the columns has it; `at` answers null where nothing is a file, and the right-click goes on outward.
+   * Returns what takes it back, called when the page goes.
+   */
+  fileMenu(el: Element, at: (target: Element) => KitFileAsk | null): () => void;
+}
+
+/** The file or folder a kit's right-click is about, and the kit's own rows in its menu (a column's Glance). */
+export interface KitFileAsk {
+  readonly path: string;
+  readonly folder?: boolean;
+  /** Kept online, not on the disk: the menu keeps only Open, which says it fetches, and what reads nothing. */
+  readonly online?: boolean;
+  readonly own?: readonly FileRow[];
 }
 
 /** The context's members, all of them: a test holds the context to these, so a new one is a decision made here. */
-export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder', 'side'] as const satisfies readonly (keyof KitContext)[];
+export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder', 'side', 'fileMenu'] as const satisfies readonly (keyof KitContext)[];
 
 /** The byte line `line` (1-based) of `path` starts at, read from the pane that holds it; null when none does yet. */
 function byteAt(path: string, line: number): number | null {
@@ -188,6 +205,13 @@ export function kitContextOf(handle: AppHandle): KitContext {
       return path !== null && store ? { path, store } : null;
     },
     places: () => handle.index.roots(),
+    fileMenu: (el: Element, at: (target: Element) => KitFileAsk | null) =>
+      handle.contextMenus().provideMenu(el, ({ target }) => {
+        const ask = at(target);
+        if (!ask) return undefined;
+        const menu = fileMenu(ask, 'column', fileEnvOf(handle));
+        return { label: menu.label, rows: menu.rows };
+      }),
     copy: (text: string, said: string) => writeCopy(buildAppContext(handle), { text }, said),
     async textOf(path: string) {
       const held = storeFor(path)?.snapshot().buffer.text;
