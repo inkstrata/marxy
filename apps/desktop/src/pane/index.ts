@@ -13,7 +13,8 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
-import type { Moved } from '../files/moved.ts';
+import { createMoved, type Moved } from '../files/moved.ts';
+import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { RenderedSelection } from '../selection/view.ts';
 import { createRenderedView, type RenderedView, type RenderedViewDeps, type ViewHost } from '../view/rendered-view.ts';
@@ -38,8 +39,6 @@ export interface PanesDeps {
   readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
   readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin'>;
-  /** What follows a path when a file is renamed or moved: the watcher says so once, and each holder carries its own. */
-  readonly moved: Moved;
   /** The selection on the first pane's article. */
   selection(): RenderedSelection | null;
   /** The registry context commands on the first pane's article run in. */
@@ -59,6 +58,8 @@ function hostFor(parts: PaneParts, slot: Slot): ViewHost {
 
 /** The panes, and what every view they made and have not destroyed has running (the harness's leak check). */
 export type AppPanes = PaneSet<AppPane> & {
+  /** What follows a path when a file or folder is renamed or moved (`files/moved.ts`): the watcher and the file verbs say so once, each holder registers its own. */
+  readonly moved: Moved;
   debugCounts(): { typesetters: number; resizeObservers: number };
   /**
    * Shows `bytes` as a scratch document: in the other pane when two are open (D's rule), else the
@@ -83,6 +84,7 @@ const WARM_MAX_BYTES = 16 * 1024 * 1024;
 
 export function createPanes(deps: PanesDeps): AppPanes {
   const { shell } = deps;
+  const moved = createMoved();
   /** Stores whose folder could not be watched: nothing would tell a warm one its file changed. */
   const unwatched = new WeakSet<DocumentStore>();
   const stores = createStoreRegistry({
@@ -123,7 +125,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const watches = oneWatchPerStore((store) =>
     watchDocument(store, () => viewsOver(store), {
       shell,
-      pathMoved: (from, to) => deps.moved.move(from, to),
+      pathMoved: (from, to, again) => moved.move(from, to, { again }),
       open: async (path, at, view) => {
         const pane = showing(store).find((p) => p.view === view);
         await pane?.follow(path, at);
@@ -177,6 +179,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     live.add(view);
     openPath = createOpenPath({
       ...deps.open,
+      pathMoved: (from, to, again) => moved.move(from, to, { again }),
       shell,
       view,
       stores,
@@ -219,7 +222,12 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
   // Its earlier copies are filed under the new name when a file is renamed (the key is made from the path).
-  const offVersionsMoved = versions ? deps.moved.register('earlier copies', (move) => versions.moved(move)) : () => {};
+  const offMoved = [
+    moved.register('reading place', (move) => deps.open.persistence.moved(move)),
+    moved.register('kind chosen', kindsMoved(shell, deps.open.index)),
+    moved.register('trust', (move) => deps.view.trust.moved(move)),
+    versions && moved.register('earlier copies', (move) => versions.moved(move)),
+  ];
   const destroyPanes = panes.destroy;
   installScroll(panes);
   // Each pane painted from the look engine with its own context, once looks are on.
@@ -237,11 +245,12 @@ export function createPanes(deps: PanesDeps): AppPanes {
     void panes.focused.content.refreshTitle();
   });
   return Object.assign(panes, {
+    moved,
     destroy() {
       offEncoding();
       stores.clearWarm();
       looks.stop();
-      offVersionsMoved();
+      for (const off of offMoved) off?.();
       void versions?.stop();
       destroyPanes();
     },

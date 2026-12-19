@@ -2017,7 +2017,7 @@ export function mountPaletteFromHandle(
   });
   setPaletteCloser(() => controller.close());
   // What a rename carries: the history mirror kept for history.json, and this palette's own session.
-  const offMoved = handle.moved.register('recent files and pins', (move) => {
+  const offMoved = handle.panes().moved.register('recent files and pins', (move) => {
     moveInHistory(move);
     controller.moved(move);
   });

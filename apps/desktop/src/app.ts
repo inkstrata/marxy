@@ -39,8 +39,6 @@ import { flushingOnExit } from './startup/exit-flush.ts';
 import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
-import { createMoved } from './files/moved.ts';
-import { kindsMoved } from './commands/kind.ts';
 import { kitContextOf, type KitContext } from './kits/context.ts';
 export type { AppAction, AppHandle, AppShell, OpenDocument, OpenDocumentState } from './app-types.ts';
 
@@ -89,11 +87,6 @@ export async function startApp(
     inUse: () => [...panes.panes.flatMap((p) => p.content.currentPath() ?? []), ...(frame?.tabs.model.tabs.map((t) => t.path) ?? [])],
   });
   const measure = createLaunchMeasure(shell, argv);
-  // What follows a path when a file is renamed or moved: each holder says how it carries its own (the palette's, the
-  // earlier copies' and the notes' and encoding's are registered where they live).
-  const moved = createMoved();
-  moved.register('reading place', (move) => persistence.moved(move));
-  moved.register('kind chosen', kindsMoved(shell, index));
   resetDismissedNotices();
   // Made below, once the panes they read exist; read only when the page changes.
   let selection: RenderedSelection | null = null;
@@ -112,7 +105,6 @@ export async function startApp(
     panes: () => panes.panes.map((p) => ({ host: p.host, path: p.content.currentPath() })),
     showSource: async (byteOffset, host) => at(host)?.view.showSource(byteOffset),
   });
-  moved.register('trust', (move) => trust.moved(move));
   wireTrustRevokeCommands({
     grantsForPath: () => (focused().currentPath() ? trust.grantsFor(focused().currentPath()!) : null),
     revokeHtml: trust.revokeHtml,
@@ -131,7 +123,6 @@ export async function startApp(
       contextMenus: () => contextMenus,
     },
     open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => kitRef },
-    moved,
     selection: () => selection,
     context: () => buildAppContext(handleRef),
   });
@@ -193,7 +184,6 @@ export async function startApp(
     keymap,
     contextMenus: () => contextMenus,
     shell,
-    moved,
     // The layout is waited for only briefly: `ready` is about the document, and never hangs on a stuck read.
     ready: measure.ready.then(() => Promise.race([layoutRestored, new Promise<void>((r) => setTimeout(r, 5000))])),
     async open(path, opts) {

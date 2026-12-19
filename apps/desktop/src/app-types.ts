@@ -8,7 +8,6 @@ import type { DecodedText, EncodingReadings } from '@marxy/core/src/encoding/byt
 import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import type { ArchiveEntryRef, Shell } from '@marxy/shell-api';
-import type { Moved } from './files/moved.ts';
 import type { HistoryLog } from './versions/history.ts';
 import type { OpenOptions } from './document/open.ts';
 import type { DocumentStore } from './document/store.ts';
@@ -264,8 +263,6 @@ export type AppHandle = {
    * flush of history.json read. Before it is called there is no palette session.
    */
   setPaletteSession(session: () => PaletteSession): void;
-  /** What follows a path when a file or folder is renamed or moved (`files/moved.ts`): the watcher and the file verbs say so, each holder registers. */
-  readonly moved: Moved;
   /** The palette index: one walk per repository root, every root opened so far published. */
   readonly index: IndexService;
   /**

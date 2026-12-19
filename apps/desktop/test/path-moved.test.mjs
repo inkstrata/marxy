@@ -75,9 +75,22 @@ async function bootApp(page, files, argv, { mountPalette = false } = {}) {
 
 const json = (value) => b64(Buffer.from(JSON.stringify(value)));
 
-/** The state file at `path` as the shell holds it now, parsed. */
-const stateOf = (page, path) =>
-  page.evaluate(async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p))), path);
+/** Polls `fn` in the page until it answers true: an async function given to waitForFunction is a promise, and passes at once. */
+async function eventually(page, fn, arg, what, ms = 8000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    if (await page.evaluate(fn, arg)) return;
+    if (Date.now() > end) {
+      const seen = await page.evaluate(async () => {
+        const out = {};
+        for (const f of ['kinds', 'trust', 'positions']) out[f] = new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(`/data/${f}.json`).catch(() => new Uint8Array()));
+        return out;
+      });
+      assert.fail(`never true: ${what}; state files: ${JSON.stringify(seen)}`);
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
 
 async function bootWithState(page, a) {
   await bootApp(
@@ -85,7 +98,7 @@ async function bootWithState(page, a) {
     {
       [a]: b64(longMd),
       '/data/trust.json': json({ version: 1, documents: { [a]: { html: true, at: 1 } } }),
-      '/data/kinds.json': json({ version: 1, kinds: { [a]: 'code' } }),
+      '/data/kinds.json': json({ version: 1, kinds: { [a.toLowerCase()]: 'code' } }),
       '/data/positions.json': json({ version: 1, positions: { [a]: { byteOffset: 400, fraction: 0.1, mode: 'rendered', at: 1 } } }),
     },
     [a],
@@ -99,7 +112,21 @@ const renameOnDisk = (page, from, to, bytes) =>
     const shell = window.__marxyHandle.shell;
     await shell.writeFileAtomic(to, new Uint8Array(bytes));
     shell.emit([{ kind: 'renamed', path: from, to }]);
-  }, { from, to, bytes: [...longMd] });
+  }, { from, to, bytes: [...bytes] });
+
+/** What the three state files keep, as strings of keys, once the pause before positions.json is written has passed. */
+const stateKeys = (page, want) =>
+  eventually(
+    page,
+    async ({ files, want }) => {
+      const read = async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)));
+      const [kinds, trust, positions] = await Promise.all(files.map(read));
+      const keys = { kinds: Object.keys(kinds.kinds).join(), trust: Object.keys(trust.documents).join(), positions: Object.keys(positions.positions).join() };
+      return keys.kinds === want.kinds && keys.trust === want.trust && keys.positions === want.positions && trust.documents[want.trust]?.html === true && kinds.kinds[want.kinds] === 'code';
+    },
+    { files: ['/data/kinds.json', '/data/trust.json', '/data/positions.json'], want },
+    `the state files list only ${JSON.stringify(want)}`,
+  );
 
 test('a file renamed by another program keeps its place in Recent, its pin, its kind, its trust, its reading place and its earlier copies', async () => {
   const browser = await openBrowser();
@@ -115,58 +142,69 @@ test('a file renamed by another program keeps its place in Recent, its pin, its 
       const kept = await versionRecorder().store.keep(a, new Uint8Array(bytes), 'before save');
       if (kept.result !== 'kept') throw new Error(`keep: ${JSON.stringify(kept.result)}`);
     }, { a, bytes: [...longMd] });
-    await renameOnDisk(page, a, b);
+    await renameOnDisk(page, a, b, longMd);
     await page.waitForFunction((b) => window.__marxyHandle.currentPath() === b, b, { timeout: 5000 });
 
-    // Recent and the pin.
-    await page.waitForFunction(
-      ({ a, b }) => {
-        const s = window.__marxyHandle.palette.session;
-        return s.mru[0] === b && !s.mru.includes(a) && s.pinned.includes(b) && !s.pinned.includes(a);
-      },
-      { a, b },
-      { timeout: 5000 },
-    );
-    // Earlier copies: listed under the new name, with the bytes kept, and none left under the old.
-    const copies = await page.evaluate(async ({ a, b }) => {
+    await eventually(page, ({ a, b }) => {
+      const s = window.__marxyHandle.palette.session;
+      return s.mru[0] === b && !s.mru.includes(a) && s.pinned.includes(b) && !s.pinned.includes(a);
+    }, { a, b }, 'Recent and the pin follow');
+    await eventually(page, async ({ a, b }) => {
       const { versionRecorder } = await import('/src/versions/recorder.ts');
       const store = versionRecorder().store;
       const listed = await store.list(b);
-      return { kind: listed.kind, n: listed.versions?.length, bytes: listed.versions?.[0]?.bytes, old: (await store.list(a)).kind };
-    }, { a, b });
-    assert.deepEqual(copies, { kind: 'ok', n: 1, bytes: 'ok', old: 'none' });
-    // The kind, the trust and the reading place are in their files under the new name (the last waits out its short pause).
-    await page.waitForFunction(async ({ a, b }) => {
-      const read = async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)));
-      const [kinds, trust, positions] = await Promise.all([read('/data/kinds.json'), read('/data/trust.json'), read('/data/positions.json')]);
-      return kinds.kinds[b.toLowerCase()] === 'code' && !(a in kinds.kinds) && trust.documents[b]?.html === true && !(a in trust.documents) && positions.positions[b]?.byteOffset === 400 && !(a in positions.positions);
-    }, { a, b }, { timeout: 8000 });
-    assert.equal(await page.evaluate((b) => window.__marxyHandle.document().snapshot().path === b, b), true);
+      return listed.kind === 'ok' && listed.versions.length === 1 && listed.versions[0].bytes === 'ok' && (await store.list(a)).kind === 'none';
+    }, { a, b }, 'the earlier copy is listed under the new name only');
+    // The kind (kinds.json keeps the folded spelling), the trust and the reading place: under the new name, and none left under the old.
+    await stateKeys(page, { kinds: b.toLowerCase(), trust: b, positions: b });
   } finally {
     await browser.close();
   }
 });
 
-test('a file renamed only in the case keeps what it had, and two files renamed one after the other each keep their own', async () => {
+test('a file renamed only in the case keeps what it had, and two renames in a row each carry it on', async () => {
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
     const a = '/r/notes.md';
     await bootWithState(page, a);
     await page.evaluate((a) => window.__marxyHandle.palette.togglePin(a), a);
-    await renameOnDisk(page, a, '/r/Notes.md');
+    await renameOnDisk(page, a, '/r/Notes.md', longMd);
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/Notes.md', undefined, { timeout: 5000 });
-    await renameOnDisk(page, '/r/Notes.md', '/r/final.md');
+    await renameOnDisk(page, '/r/Notes.md', '/r/final.md', longMd);
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/final.md', undefined, { timeout: 5000 });
-    await page.waitForFunction(() => {
+    await eventually(page, () => {
       const s = window.__marxyHandle.palette.session;
-      return s.pinned.length === 1 && s.pinned[0] === '/r/final.md' && s.mru[0] === '/r/final.md' && !s.mru.includes('/r/notes.md');
-    }, undefined, { timeout: 5000 });
-    await page.waitForFunction(async () => {
-      const read = async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)));
-      const [trust, positions] = await Promise.all([read('/data/trust.json'), read('/data/positions.json')]);
-      return Object.keys(trust.documents).join() === '/r/final.md' && positions.positions['/r/final.md']?.byteOffset === 400 && Object.keys(positions.positions).length === 1;
-    }, undefined, { timeout: 8000 });
+      return s.pinned.length === 1 && s.pinned[0] === '/r/final.md' && s.mru[0] === '/r/final.md' && !s.mru.includes('/r/notes.md') && !s.mru.includes('/r/Notes.md');
+    }, undefined, 'one pin and one line in Recent, under the last name');
+    await stateKeys(page, { kinds: '/r/final.md', trust: '/r/final.md', positions: '/r/final.md' });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a picture renamed by another program keeps its line in Recent, its pin and its kind', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const [a, b] = ['/r/dot.png', '/r/moved.png'];
+    await bootApp(page, { '/r/a.md': b64(longMd), [a]: b64(png), '/data/kinds.json': json({ version: 1, kinds: { [a]: 'data' } }) }, ['/r/a.md'], { mountPalette: true });
+    await page.evaluate(async (a) => {
+      await window.__marxyHandle.open(a);
+      window.__marxyHandle.palette.togglePin(a);
+    }, a);
+    await page.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a && document.querySelector('[data-marxy-viewer]') !== null, a, { timeout: 8000 });
+    await renameOnDisk(page, a, b, png);
+    await page.waitForFunction((b) => window.__marxyHandle.panes().focused.path() === b, b, { timeout: 8000 });
+    await eventually(page, ({ a, b }) => {
+      const s = window.__marxyHandle.palette.session;
+      return s.mru[0] === b && !s.mru.includes(a) && s.pinned.join() === b;
+    }, { a, b }, 'Recent and the pin follow a picture');
+    await eventually(page, async (b) => {
+      const kinds = JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/data/kinds.json'))).kinds;
+      return Object.keys(kinds).join() === b && kinds[b] === 'data';
+    }, b, 'the picture keeps its kind under the new name');
   } finally {
     await browser.close();
   }

@@ -67,3 +67,24 @@ test('holders run in the order they registered, moves in the order they were sai
     console.warn = warn;
   }
 });
+
+test('a Windows folder moves its files whatever the case and the slashes they were kept with', () => {
+  const move = folder('C:\\Users\\Me\\Docs', 'D:/Archive/docs');
+  assert.equal(remap(move, 'c:/users/me/docs/Sub/Note.md'), 'D:/Archive/docs/Sub/Note.md');
+  assert.equal(remap(move, 'C:\\Users\\Me\\Docs\\a.md'), 'D:/Archive/docs/a.md');
+  assert.equal(remap(move, 'C:/Users/Me/Docs'), 'D:/Archive/docs');
+  assert.equal(remap(move, 'C:/Users/Me/DocsX/a.md'), null);
+  assert.equal(remap(move, 'C:/Users/Me/Other/a.md'), null);
+  // The same letters on another system are another path: a backslash is a file-name character, and case counts.
+  assert.equal(remap(folder('/Users/Me/Docs', '/x'), '/users/me/docs/a.md'), null);
+  assert.equal(remap(folder('/a/b', '/x'), '/a\\b/c.md'), null);
+});
+
+test('a Windows file renamed only in case moves its entry, and a record keeps no second copy of it', () => {
+  const move = file('C:/Docs/Notes.md', 'C:\\Docs\\notes.md');
+  assert.deepEqual(remapRecord({ 'c:/docs/NOTES.md': 1, 'C:/Docs/z.md': 2 }, move), { 'C:/Docs/z.md': 2, 'C:/Docs/notes.md': 1 });
+  // The key already spelled as the new name is the file itself, not a stranger to drop.
+  assert.equal(remapRecord({ 'C:/Docs/notes.md': 1 }, move), null);
+  assert.equal(lands(folder('C:/a', 'C:/B'), 'c:/b/x.md'), true);
+  assert.equal(lands({ ...folder('C:/a', 'C:/B'), again: true }, 'c:/b/x.md'), false);
+});
