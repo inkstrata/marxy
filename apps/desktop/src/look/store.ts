@@ -36,6 +36,7 @@ let state: LookState = defaultLookState();
 let on = false;
 let loaded = false;
 let shell: Shell | null = null;
+let tell: (n: NoticeInput) => unknown = notify;
 let dir = '';
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pending: Promise<void> = Promise.resolve();
@@ -102,8 +103,12 @@ function schedule(): void {
   timer = setTimeout(() => void flushLooks(), WRITE_AFTER_MS);
 }
 
+/** The file `write` is on, so a refusal names that file and not look.toml for every one. */
+let writing = LOOK_STATE_FILE;
+
 async function write(path: string, text: string): Promise<void> {
   const s = shell!;
+  writing = path.startsWith(`${dir}/`) ? path.slice(dir.length + 1) : path;
   const before = await s.readFile(path).catch(() => new Uint8Array());
   const after = encoder.encode(text);
   await s.writeFileAtomic(path, after);
@@ -129,6 +134,7 @@ export function flushLooks(): Promise<void> {
   dirtyMine.clear();
   removedMine.clear();
   pending = pending.then(async () => {
+    writing = LOOK_STATE_FILE;
     try {
       for (const id of mine) {
         if (snapshot.mine.some((m) => m.id === id)) await write(joinPath(joinPath(dir, LOOKS_DIR), lookFileName(id)), toFile(snapshot, id));
@@ -136,7 +142,7 @@ export function flushLooks(): Promise<void> {
       for (const id of removed) await write(joinPath(joinPath(dir, LOOKS_DIR), lookFileName(id)), removedLookFile(id));
       if (!unreadable) await write(joinPath(dir, LOOK_STATE_FILE), stateToToml(snapshot, wasOn));
     } catch (e) {
-      notify({ kind: 'error', text: `${LOOK_STATE_FILE} could not be written · ${e instanceof Error ? e.message : String(e)} · the look is in force until Marxy closes` });
+      tell({ kind: 'error', text: `${writing} could not be written · ${e instanceof Error ? e.message : String(e)} · the look is in force until Marxy closes` });
     }
   });
   return pending;
@@ -148,6 +154,7 @@ export function flushLooks(): Promise<void> {
  */
 export async function loadLooks(from: Shell, say: (n: NoticeInput) => unknown = notify): Promise<void> {
   shell = from;
+  tell = say;
   try {
     const paths = from.configPaths ? await from.configPaths() : null;
     dir = paths ? dirname(paths.config) : '';
