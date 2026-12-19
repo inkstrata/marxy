@@ -1,5 +1,5 @@
 // Start the app, then the parts that follow first text: the index feed, the collection, the watches, the menu and the summoned
-// palette. Moved out of main.ts, which stays a few lines (test/shell-boundary.test.mjs); main.ts re-exports it.
+// palette. Moved out of main.ts, which stays a few lines (scripts/shell-boundary.test.mjs); main.ts re-exports it.
 import { startApp, type AppHandle, type AppShell } from './app.ts';
 import { startCollection, type CollectionHandle } from './collection/load.ts';
 import { keepFresh, type TreeWatchHandle } from './collection/watch.ts';
