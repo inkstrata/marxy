@@ -7,7 +7,7 @@ import { holdEntry } from '../document/entries.ts';
 import { el } from '../frame/dom.ts';
 import { intend } from '../frame/intent.ts';
 import type { CardDef } from '../frame/cards/types.ts';
-import { whyLines, type ViewedFile } from './file.ts';
+import { sourceWords, whyLines, type ViewedFile } from './file.ts';
 import { EXPORT_BYTES_MAX } from './exports.ts';
 import type { ViewerExport } from './types.ts';
 import { sizeWords } from '@marxy/core';
@@ -52,7 +52,7 @@ export function tablesReadingCard(o: {
         why.textContent = open ? 'hide why' : 'why?';
         why.setAttribute('aria-expanded', String(open));
       });
-      from.append(el('span', '', 'from its first bytes and its name'), ' · ', why);
+      from.append(el('span', o.file.guessed ? 'marxy-guessed' : '', sourceWords(o.file, 'reading')), ' · ', why);
       body.append(line, from, list);
       const tiers = el('ol', 'marxy-tiers');
       o.tiers.forEach((t, i) => {
