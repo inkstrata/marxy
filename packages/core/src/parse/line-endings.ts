@@ -21,3 +21,17 @@ export function nextLineEnding(raw: string, from: number): { start: number; end:
 export function splitLines(text: string): string[] {
   return text.split(LINE_ENDINGS);
 }
+
+/**
+ * The next CRLF, CR or LF in `bytes` at or after `from`, as the half-open byte range it occupies, or undefined when
+ * the rest is one unfinished line. The byte twin of `nextLineEnding`: a reader that walks a file's bytes line by line
+ * cuts them where this does, so its line N is Source's line N in a file of any mix of endings.
+ */
+export function nextLineBreakByte(bytes: Uint8Array, from: number): { start: number; end: number } | undefined {
+  for (let index = from; index < bytes.length; index++) {
+    const b = bytes[index];
+    if (b === 0x0a) return { start: index, end: index + 1 };
+    if (b === 0x0d) return { start: index, end: bytes[index + 1] === 0x0a ? index + 2 : index + 1 };
+  }
+  return undefined;
+}
