@@ -1,6 +1,7 @@
 // Where an archive's bytes are: by kind, by folder, and the biggest files with what each packed to. One pass over the
 // listing; the lists keep only the few that rank, in a bounded structure, so an archive of 100,000 entries costs one
 // walk and a few dozen rows. Pure: the page draws what this returns.
+import type { ArchiveNode } from './archive.ts';
 import type { ArchiveEntryLike, ArchiveListingLike } from './archive-read.ts';
 
 /** Rows kept in each ranked list. */
@@ -17,22 +18,21 @@ export interface KindSize {
 export interface FolderSize {
   /** The folder's path, with its slash. */
   readonly path: string;
+  /** Files below it, at any depth. */
   readonly files: number;
-  /** Its own files' unpacked sizes, not what its subfolders hold (so the rows never count a byte twice). */
+  /** Their unpacked sizes: everything below the folder. */
   readonly bytes: number;
 }
 
 export interface ArchiveSizes {
   /** Kinds by bytes, largest first; past `KINDS_SHOWN` the rest is one row, "other kinds". */
   readonly kinds: readonly KindSize[];
-  /** The folders holding the most bytes in files of their own, largest first. */
+  /** The folders with the most bytes below them, largest first; a folder that only wraps one folder holding all its bytes is left out. */
   readonly folders: readonly FolderSize[];
   /** The files of the largest unpacked size, largest first. */
   readonly files: readonly ArchiveEntryLike[];
-  /** Files the archive names a size for, and the sum of their sizes. */
-  readonly sized: number;
-  /** A zip's files kept at full size (packed no smaller than unpacked): how many, and their bytes. Null with no packed sizes. */
-  readonly stored: { readonly files: number; readonly bytes: number } | null;
+  /** Files whose packed size is no smaller than their unpacked size (a zip keeps no more than that): how many, and their bytes. Null with no packed sizes. */
+  readonly noSmaller: { readonly files: number; readonly bytes: number } | null;
 }
 
 /** Keeps the `limit` greatest items by `weight`, largest first, in one array that never grows past `limit`. */
@@ -53,21 +53,16 @@ export function keepLargest<T>(limit: number): { push(item: T, weight: number): 
   };
 }
 
-/** Is this zip entry kept at full size: packed, and no smaller than what it unpacks to. */
-export const isStored = (e: ArchiveEntryLike): boolean => e.packed !== null && e.size !== null && e.size > 0 && e.packed >= e.size;
+/** Did packing leave this entry no smaller than it unpacks to (stored, or deflate that did not help). */
+export const packsNoSmaller = (e: ArchiveEntryLike): boolean => e.packed !== null && e.size !== null && e.size > 0 && e.packed >= e.size;
 
-/** The folder an entry's path sits in, with its slash; '' at the top. */
-const parentOf = (path: string): string => path.slice(0, path.lastIndexOf('/') + 1);
-
-/** `kindOf` says what an entry reads as (the page's reading of it). */
-export function archiveSizes(listing: ArchiveListingLike, kindOf: (e: ArchiveEntryLike) => string, n = RANKED): ArchiveSizes {
+/** `kindOf` says what an entry reads as (the page's reading of it); `tree` is the listing's tree, whose folders carry their totals. */
+export function archiveSizes(listing: ArchiveListingLike, kindOf: (e: ArchiveEntryLike) => string, tree: ArchiveNode, n = RANKED): ArchiveSizes {
   const kinds = new Map<string, { files: number; bytes: number }>();
-  const folders = new Map<string, { files: number; bytes: number }>();
   const top = keepLargest<ArchiveEntryLike>(n);
-  let sized = 0;
   let anyPacked = false;
-  let storedFiles = 0;
-  let storedBytes = 0;
+  let plainFiles = 0;
+  let plainBytes = 0;
   for (const e of listing.entries) {
     if (e.kind !== 'file') continue;
     const bytes = e.size ?? 0;
@@ -77,22 +72,13 @@ export function archiveSizes(listing: ArchiveListingLike, kindOf: (e: ArchiveEnt
       kc.files++;
       kc.bytes += bytes;
     } else kinds.set(k, { files: 1, bytes });
-    const dir = parentOf(e.path);
-    if (dir !== '') {
-      const fc = folders.get(dir);
-      if (fc) {
-        fc.files++;
-        fc.bytes += bytes;
-      } else folders.set(dir, { files: 1, bytes });
-    }
     if (e.size === null) continue;
-    sized++;
     top.push(e, e.size);
     if (e.packed !== null) {
       anyPacked = true;
-      if (isStored(e)) {
-        storedFiles++;
-        storedBytes += e.size;
+      if (packsNoSmaller(e)) {
+        plainFiles++;
+        plainBytes += e.size;
       }
     }
   }
@@ -101,6 +87,21 @@ export function archiveSizes(listing: ArchiveListingLike, kindOf: (e: ArchiveEnt
   const rest = byBytes.slice(KINDS_SHOWN);
   if (rest.length > 0) shown.push({ kind: 'other kinds', files: rest.reduce((s, r) => s + r.files, 0), bytes: rest.reduce((s, r) => s + r.bytes, 0) });
   const biggest = keepLargest<FolderSize>(n);
-  for (const [path, v] of folders) biggest.push({ path, ...v }, v.bytes);
-  return { kinds: shown, folders: biggest.items(), files: top.items(), sized, stored: anyPacked ? { files: storedFiles, bytes: storedBytes } : null };
+  // Each folder of the tree once; its totals were summed when the tree was made.
+  const walk = (at: ArchiveNode): void => {
+    for (const k of at.kids.values()) {
+      if (!k.dir) continue;
+      // A folder holding all its bytes in one folder only wraps it: the list shows where the bytes split.
+      if (k.size > 0 && !hasKidHolding(k)) biggest.push({ path: k.path, files: k.files, bytes: k.size }, k.size);
+      walk(k);
+    }
+  };
+  walk(tree);
+  return { kinds: shown, folders: biggest.items(), files: top.items(), noSmaller: anyPacked ? { files: plainFiles, bytes: plainBytes } : null };
+}
+
+/** Does one folder below `n` hold all of `n`'s bytes? */
+function hasKidHolding(n: ArchiveNode): boolean {
+  for (const k of n.kids.values()) if (k.dir && k.size === n.size) return true;
+  return false;
 }

@@ -1,13 +1,13 @@
 // The cards an archive adds to the panel: its contents (format, unpacked size, the largest entries), its own comment, and
 // the count by what each entry reads as.
 import { ratioOf, ratioWords } from '@marxy/core/src/viewer/archive.ts';
-import { archiveSizes, isStored, type ArchiveSizes } from '@marxy/core/src/viewer/archive-sizes.ts';
-import type { ArchiveLede, ArchiveSums } from '@marxy/core/src/viewer/archive.ts';
+import { archiveSizes, packsNoSmaller, type ArchiveSizes } from '@marxy/core/src/viewer/archive-sizes.ts';
+import type { ArchiveLede, ArchiveNode, ArchiveSums } from '@marxy/core/src/viewer/archive.ts';
 import type { CareSaid } from '@marxy/core/src/viewer/archive-care.ts';
 import type { EntryReading } from '@marxy/core/src/viewer/archive-reading.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
-import { el, factRow } from '../frame/dom.ts';
+import { el, factRow, plural } from '../frame/dom.ts';
 import { setMarked, spokenText } from '../frame/model/metadata-marks.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { n2 } from './archive-state.ts';
@@ -17,6 +17,7 @@ import { sizeTitle, sizeWords } from '@marxy/core';
 export interface ArchiveCardsDeps {
   readonly listing: ArchiveListing;
   readonly sums: ArchiveSums;
+  readonly tree: ArchiveNode;
   readonly lede: ArchiveLede;
   readonly readingOf: (e: ArchiveEntry) => EntryReading;
   readonly care: () => ReadonlyMap<number, readonly CareSaid[]>;
@@ -47,7 +48,7 @@ function rankList(into: HTMLElement, heading: string, rows: readonly Ranked[], g
     row.title = r.title;
     const nm = el('span', 'marxy-arch-big-name');
     setMarked(nm, r.name);
-    const bar = el('span', 'marxy-arch-bar');
+    const bar = el('span', 'marxy-rank-bar');
     const fill = el('i');
     fill.style.width = `${Math.max(2, Math.round((Number.isFinite(r.share) ? r.share : 0) * 100))}%`;
     bar.append(fill);
@@ -66,7 +67,7 @@ export function archiveCards(d: ArchiveCardsDeps): { readonly contents: CardDef;
   let sized: { rev: number; sizes: ArchiveSizes } | null = null;
   const sizesOf = (): ArchiveSizes => {
     const rev = d.rev();
-    if (sized?.rev !== rev) sized = { rev, sizes: archiveSizes(listing, (e) => d.readingOf(e as ArchiveEntry).group) };
+    if (sized?.rev !== rev) sized = { rev, sizes: archiveSizes(listing, (e) => d.readingOf(e as ArchiveEntry).group, d.tree) };
     return sized.sizes;
   };
 
@@ -85,7 +86,7 @@ export function archiveCards(d: ArchiveCardsDeps): { readonly contents: CardDef;
       cardBody.append(factRow('extracted', 'never; an entry opens into memory on request'));
       if (listing.truncated) cardBody.append(factRow('listed', listing.truncated));
       const z = sizesOf();
-      if (z.stored && z.stored.files > 0) cardBody.append(factRow('stored as is', `${n2(z.stored.files)} ${z.stored.files === 1 ? 'file' : 'files'}, ${sizeWords(z.stored.bytes)}`, sizeTitle(z.stored.bytes)));
+      if (z.noSmaller && z.noSmaller.files > 0) cardBody.append(factRow('not smaller packed', `${plural(z.noSmaller.files, 'file')}, ${sizeWords(z.noSmaller.bytes)}`, sizeTitle(z.noSmaller.bytes)));
       const top = z.kinds[0]?.bytes ?? 0;
       rankList(cardBody, 'By kind', z.kinds.map((k) => ({ name: k.kind, tail: `${sizeWords(k.bytes)} · ${n2(k.files)}`, title: sizeTitle(k.bytes), share: k.bytes / top })));
       const topFolder = z.folders[0]?.bytes ?? 0;
@@ -96,7 +97,7 @@ export function archiveCards(d: ArchiveCardsDeps): { readonly contents: CardDef;
         'Biggest files',
         z.files.map((e) => {
           const size = e.size ?? 0;
-          const how = isStored(e) ? 'stored' : e.packed !== null ? `${sizeWords(e.packed)} packed${ratioOf(size, e.packed) ? ` · ${ratioOf(size, e.packed)}` : ''}` : '';
+          const how = packsNoSmaller(e) ? 'not smaller packed' : e.packed !== null ? `${sizeWords(e.packed)} packed${ratioOf(size, e.packed) ? ` · ${ratioOf(size, e.packed)}` : ''}` : '';
           return { name: basename(e.path), tail: how ? `${sizeWords(size)} · ${how}` : sizeWords(size), title: spokenText(e.path), share: size / topFile, index: e.index };
         }),
         d.goToIndex,

@@ -25,6 +25,7 @@ import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
 import { sanitizeHtml } from './sanitize/sanitize-html.ts';
+import { archiveTree } from './viewer/archive.ts';
 import { archiveSizes } from './viewer/archive-sizes.ts';
 import type { ArchiveListingLike } from './viewer/archive-read.ts';
 import { cpuMsPerRun, describeGrowth, type Growth, growth } from './testing/growth.ts';
@@ -391,5 +392,5 @@ test('the sizes of an archive of many entries (by kind, by folder, the biggest f
       mtime: null, encrypted: false, method: null, rawName: null, link: null, offset: null, crc: null, host: null, mode: null, flags: null, comment: null,
     })),
   });
-  holds('archiveSizes', (runs) => growth(make, (l) => archiveSizes(l, (e) => e.path.slice(e.path.lastIndexOf('.'))), { small: 4_000, runs }));
+  holds('archiveSizes', (runs) => growth(make, (l) => archiveSizes(l, (e) => e.path.slice(e.path.lastIndexOf('.')), archiveTree(l.entries)), { small: 4_000, runs }));
 });

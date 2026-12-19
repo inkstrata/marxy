@@ -196,11 +196,6 @@ export function entryDate(mtime: string | null): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** The largest files, for the Archive card. */
-export function largestEntries(listing: ArchiveListingLike, n = 4): ArchiveEntryLike[] {
-  return listing.entries.filter((e) => e.kind === 'file' && e.size !== null).sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, n);
-}
-
 const FORMS: Readonly<Record<string, string>> = {
   zip: 'A ZIP archive', tar: 'A tar archive', 'tar.gz': 'A tar archive, gzipped', 'tar.bz2': 'A tar archive, packed with bzip2',
   'tar.xz': 'A tar archive, packed with xz', gz: 'A gzip file', bz2: 'A bzip2 file', xz: 'An xz file', '7z': 'A 7z archive',

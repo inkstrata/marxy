@@ -71,12 +71,12 @@ const ranks = (page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank')].map((list) => ({
       heading: list.previousElementSibling.textContent,
-      rows: [...list.children].map((r) => [r.children[0].textContent, r.children[1].textContent, parseFloat(r.querySelector('.marxy-arch-bar i').style.width)]),
+      rows: [...list.children].map((r) => [r.children[0].textContent, r.children[1].textContent, parseFloat(r.querySelector('.marxy-rank-bar i').style.width)]),
     })),
   );
 const factsOf = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.marxy-drawer [data-marxy-card="contents"] .marxy-fact')].map((e) => [e.children[0].textContent, e.children[1].textContent])));
 
-test('a zip says its bytes by kind, its biggest folders and files with packed sizes, and what it stored as it was', async () => {
+test('a zip says its bytes by kind, its biggest folders and files with packed sizes, and what packed no smaller', async () => {
   await withFrame({ files: { '/r/README.md': '# Here\n', [ZIP]: BYTES }, open: [ZIP] }, async (page) => {
     await page.waitForSelector('.marxy-arow');
     await showCardPanel(page, 'contents');
@@ -89,21 +89,36 @@ test('a zip says its bytes by kind, its biggest folders and files with packed si
     assert.equal(kinds.rows[0][2], 100);
     assert.ok(kinds.rows.every(([, , w]) => w > 0 && w <= 100));
     // Folders hold their own files' bytes: the logs' folder is the biggest.
-    assert.deepEqual(folders.rows.map((r) => r[0]), ['pack/log/', 'pack/img/', 'pack/src/', 'pack/']);
-    // Files, ranked by size: the log packs to a sliver, the jpeg was stored.
+    assert.deepEqual(folders.rows.map((r) => r[0]), ['pack/', 'pack/log/', 'pack/img/', 'pack/src/']);
+    // Files, ranked by size: the log packs to a sliver, the jpeg did not shrink.
     assert.deepEqual(files.rows.map((r) => r[0]), ['run.log', 'photo.jpg', 'old.log', 'main.rs', 'README.md']);
     assert.match(files.rows[0][1], /^546\.9 KB · .* packed · [\d,]+ : 1$/);
-    assert.equal(files.rows[1][1], '58.6 KB · stored');
+    assert.equal(files.rows[1][1], '58.6 KB · not smaller packed');
+    // The bars are drawn to the width of the row they sit in: the largest fills its track, the next is in proportion, and the archive list's own bars are as they were.
+    const bars = await page.evaluate(() =>
+      [...document.querySelectorAll('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank:last-of-type .marxy-arch-ranked')].map((r) => {
+        const track = r.querySelector('.marxy-rank-bar').getBoundingClientRect();
+        return [r.querySelector('.marxy-rank-bar i').getBoundingClientRect().width, track.width, r.getBoundingClientRect().width];
+      }),
+    );
+    assert.ok(Math.abs(bars[0][0] - bars[0][1]) < 1.5, `the largest bar fills its track: ${bars[0]}`);
+    assert.ok(bars[0][1] > bars[0][2] * 0.9, `the track spans the row: ${bars[0]}`);
+    assert.ok(Math.abs(bars[1][0] / bars[0][0] - 58.6 / 546.9) < 0.03, `the second is in proportion: ${bars[1][0] / bars[0][0]}`);
+    const listBar = await page.evaluate(() => {
+      const b = document.querySelector('.marxy-atree .marxy-arch-bar');
+      return b ? [b.getBoundingClientRect().width, getComputedStyle(b).backgroundColor, parseFloat(getComputedStyle(b).fontSize) * 3.5] : null;
+    });
+    assert.ok(listBar && Math.abs(listBar[0] - listBar[2]) < 1, `the list's bar stays 3.5em: ${listBar}`);
     const facts = await factsOf(page);
     assert.match(facts.packed, /KB$/);
-    assert.equal(facts['stored as is'], '1 file, 58.6 KB');
+    assert.equal(facts['not smaller packed'], '1 file, 58.6 KB');
     // A click on a ranked file goes to its row.
     await page.click('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank:last-of-type button:has-text("photo.jpg")');
     await page.waitForFunction(() => document.querySelector('.marxy-arow[aria-selected="true"] .marxy-arch-name')?.textContent === 'photo.jpg');
   });
 });
 
-test('a tar.gz keeps no packed sizes, so it says none and calls nothing stored', async () => {
+test('a tar.gz keeps no packed sizes, so it says none and says nothing of what packed no smaller', async () => {
   const TAR = '/r/notes-backup.tar.gz';
   await withFrame({ files: { '/r/README.md': '# Here\n', [TAR]: readFileSync(join(demo, 'notes-backup.tar.gz')) }, open: [TAR] }, async (page) => {
     await page.waitForSelector('.marxy-arow');
@@ -111,7 +126,7 @@ test('a tar.gz keeps no packed sizes, so it says none and calls nothing stored',
     await page.waitForSelector('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank');
     const facts = await factsOf(page);
     assert.equal(facts.packed, undefined);
-    assert.equal(facts['stored as is'], undefined);
+    assert.equal(facts['not smaller packed'], undefined);
     const [, , files] = await ranks(page);
     assert.ok(files.rows.every((r) => !/packed|stored/.test(r[1])), JSON.stringify(files.rows));
   });
