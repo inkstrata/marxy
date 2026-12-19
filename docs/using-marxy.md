@@ -348,7 +348,7 @@ the limit it goes in as the text it is.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
   field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
   case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
-  and may name a file, in which case its folder is listed with the cursor on the file. A path that is not there, is not allowed,
+  and may name a file, in which case its folder is listed with the cursor on the file. The path the page opens is the folder as the computer names it, not as it was typed: `notes`, `Notes` and `Notes.` are one folder and one place, and `C://` is the drive. A path that is not there, is not allowed,
   or is not spelled as a plain absolute path (a network share, `\\?\`, a drive without its separator such as `C:foo`, a path
   with `.` or `..` in it) is refused with a short notice and the page stays where it was. **Tab** completes the folder name
   typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).
