@@ -267,7 +267,8 @@ function writer(removed: RemovalSink, maxOpen: number): Writer {
   return {
     separate() {
       // Only between two runs of text: a tag already separates what it touches.
-      if (tail === 'text') gap = true;
+      // Not inside `pre` or `code`: their text is exact, a space there would be a changed byte on the page.
+      if (tail === 'text' && !counts.get('pre') && !counts.get('code')) gap = true;
     },
     text(value) {
       // `"` and `>` too: code in text must never read as an attribute to a pass that rewrites the finished HTML by pattern.

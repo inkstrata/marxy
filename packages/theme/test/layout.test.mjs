@@ -328,3 +328,17 @@ test('a sanitised <ol start="-3"> shows -3, -2, and a mid-list <li value="10"> s
   valued.forEach((png, i) => assert.ok(png.equals(refValued[i]), `marker ${i + 1} of the list with <li value="10"> does not look like ${[1, 10, 11][i]}`));
   assert.ok(!negative[0].equals(valued[0]), '-3 and 1 look the same');
 });
+
+// a raw HTML block sits in a wrapper that carries its bytes; the docs kind's callout rule still reaches a quote inside it.
+test('a raw blockquote callout in a docs file is drawn as a callout, as a Markdown one is', async () => {
+  const html = renderMarkdown('> **Note** native\n\n<blockquote><p><strong>Note</strong> raw</p></blockquote>\n');
+  const page = await openPage(browser, html, { width: 1280 });
+  const grounds = await page.evaluate(() => {
+    document.documentElement.dataset.marxyKind = 'docs';
+    return [...document.querySelectorAll('#doc blockquote')].map((q) => getComputedStyle(q).backgroundColor);
+  });
+  await page.close();
+  assert.equal(grounds.length, 2);
+  assert.notEqual(grounds[0], 'rgba(0, 0, 0, 0)', 'the native callout has a ground');
+  assert.equal(grounds[1], grounds[0], 'the raw one has the same ground');
+});
