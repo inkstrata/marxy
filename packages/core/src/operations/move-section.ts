@@ -12,7 +12,7 @@
 // heading of the same or a higher level begins, or at the end of the file. A section never moves across a heading of a
 // higher level: the first child has no sibling above it, the last has none below it.
 //
-// The join (question 2 of the card). A section normally ends with its own line ending, so `second + first` is the swap.
+// The join. A section normally ends with its own line ending, so `second + first` is the swap.
 // The last section of a file may end with none; moved up, it would run into the heading below it. So the line endings at
 // the end of the first section stay where the first section's ending was: they go between the two, and the section that
 // becomes last ends as the file did, byte for byte. Moved back, the original bytes return exactly.
@@ -111,13 +111,18 @@ export interface Swapped {
 /**
  * `first` and `second` in the other order. Each keeps its own bytes; the exception is the join: a `second` that ends on
  * text (the last section of a file with no final line ending) takes the line endings `first` ended with, so the file still
- * ends the way it did.
+ * ends the way it did. When `second` ends the file (`endsFile`) and has fewer line endings than `first`, `first`'s go between
+ * the two and the file ends with `second`'s own.
  */
-export function swapSections(first: string, second: string): Swapped {
+export function swapSections(first: string, second: string, endsFile = false): Swapped {
   const tail = trailingBreaks(first);
-  if (tail !== '' && trailingBreaks(second) === '') {
+  const end = trailingBreaks(second);
+  // The second ends the file and has fewer line endings than the first (none, or one against a blank line): the first's go
+  // between the two, so the blank line stays between the sections and the file ends as it did.
+  if (tail !== '' && (end === '' || (endsFile && end.length < tail.length))) {
     const body = first.slice(0, first.length - tail.length);
-    return { text: second + tail + body, firstAt: second.length + tail.length };
+    const head = second.slice(0, second.length - end.length);
+    return { text: head + tail + body + end, firstAt: head.length + tail.length };
   }
   return { text: second + first, firstAt: second.length };
 }
@@ -127,9 +132,9 @@ export function swapSections(first: string, second: string): Swapped {
  * section begins at byte `split`). `firstAtByte` is where, in bytes from the start of the range, the first section's bytes
  * begin in the result; the second's begin at 0. A host uses it to say where the section it moved has landed.
  */
-export function swapRange(text: string, rangeStart: number, split: number): { readonly text: string; readonly firstAtByte: number } {
+export function swapRange(text: string, rangeStart: number, split: number, endsFile = false): { readonly text: string; readonly firstAtByte: number } {
   const at = textIndex(text).toIndex(split - rangeStart);
-  const swapped = swapSections(text.slice(0, at), text.slice(at));
+  const swapped = swapSections(text.slice(0, at), text.slice(at), endsFile);
   return { text: swapped.text, firstAtByte: new TextEncoder().encode(swapped.text.slice(0, swapped.firstAt)).length };
 }
 
@@ -175,7 +180,7 @@ function make(id: string, title: string, direction: MoveDirection): Operation {
     run(input: OperationInput): OperationResult {
       const swap = swapOf(input);
       if (swap === null) return { replacement: input.text, summary: 'Not moved: there is no section to trade places with' };
-      return { replacement: swapRange(input.text, input.range.start, swap.split).text };
+      return { replacement: swapRange(input.text, input.range.start, swap.split, swap.range.end === input.document.src.end).text };
     },
   };
 }
