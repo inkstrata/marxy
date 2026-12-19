@@ -42,6 +42,13 @@ export function serializeSnapshot(snapshot: IndexSnapshot): string {
 export function parseSnapshot(json: string): IndexSnapshot | undefined {
   try {
     const value = JSON.parse(json) as Partial<IndexSnapshot>;
+    // An older version's entries were built by an older reader (its headings may be wrong): they are dropped so the walk makes
+    // them again, and what is the root's own (when it was first indexed) is kept. A newer version is not ours to read.
+    if (typeof value.version === 'number' && value.version >= 1 && value.version < INDEX_SNAPSHOT_VERSION) {
+      const { baselineMs, root, generatedAtMs } = value;
+      if (typeof root !== 'string' || typeof generatedAtMs !== 'number') return undefined;
+      return { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs, entries: [], ...(typeof baselineMs === 'number' && Number.isFinite(baselineMs) ? { baselineMs } : {}) };
+    }
     if (value.version !== INDEX_SNAPSHOT_VERSION) return undefined;
     if (typeof value.root !== 'string' || !Array.isArray(value.entries)) return undefined;
     if (typeof value.generatedAtMs !== 'number') return undefined;

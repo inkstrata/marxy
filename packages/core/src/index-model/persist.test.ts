@@ -86,3 +86,13 @@ test('a snapshot written without readerKind still parses and stays current', () 
   assert.equal(snapshotIsCurrent(invalidateByMtime(parsed, [{ path: fresh.path, mtimeMs: fresh.mtimeMs, size: fresh.size }])), true);
   assert.equal(parseSnapshot(serializeSnapshot(old))?.entries[0]?.readerKind, 'article');
 });
+
+test('a snapshot of an older version keeps its root and baseline and gives up its entries, so they are walked again', () => {
+  const old = parseSnapshot(JSON.stringify({ version: 1, root, generatedAtMs: 5, baselineMs: 77, entries: [{ path: `${root}/a.md` }] }));
+  assert.ok(old);
+  assert.equal(old.version, INDEX_SNAPSHOT_VERSION);
+  assert.equal(old.baselineMs, 77);
+  assert.equal(old.root, root);
+  assert.deepEqual(old.entries, []);
+  assert.equal(parseSnapshot(JSON.stringify({ version: 0, root, generatedAtMs: 5, entries: [] })), undefined);
+});

@@ -105,3 +105,18 @@ test('a snapshot written before headings were read as the file opens is walked a
   assert.equal(await titleAfter(1), 'Caf\u00e9 notes', 'the old version is discarded and the file walked');
   assert.equal(await titleAfter(written.version), 'stale', 'a snapshot of the current version is still reused (the check above bites)');
 });
+
+test('an older snapshot keeps the folder\'s baseline while its entries are walked again', async () => {
+  const shell = createMemoryShell(SERVICE_FILES());
+  const first = createIndexService(shell);
+  await first.ensureRoot('/r');
+  await first.settled();
+  const path = await snapshotFile(shell);
+  const written = JSON.parse(new TextDecoder().decode(await shell.readFile(path)));
+  await shell.writeFileAtomic(path, new TextEncoder().encode(JSON.stringify({ ...written, version: 1, baselineMs: 1234, entries: [] })));
+  const index = createIndexService(shell);
+  await index.ensureRoot('/r');
+  await index.settled();
+  assert.equal(index.baselineMs('/r'), 1234);
+  assert.equal(index.entries().find((x) => x.path === '/r/u16.md')?.title, 'Caf\u00e9 notes');
+});
