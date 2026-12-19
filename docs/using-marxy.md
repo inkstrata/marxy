@@ -271,6 +271,12 @@ panel: Search's matches while a query stands, Transforms' staged edits, a dot on
 file is unsaved, links that lead nowhere once Links has found them, and the notes you wrote on this file
 on Notes.
 
+A kit knows when it cannot act on the focused tab (Outline on a file shown as bytes, Transforms on a picture, Metadata on
+a page of Marxy's own). Its drawer then draws one line, the reason and what the kit does act on, with no controls; its
+command from the palette or a key says the same line in a notice and does not open it; and its rail button stays in its
+place, dimmed, with the reason as its tip in place of what the kit is for. Each kit's check is in its row of the kit table, and
+the words are `kits/applies.ts`'s alone.
+
 Keys inside a panel: Tab on the page hands the keys to the panel and Esc or Tab gives them back;
 `j` `k` and the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens a row's verb
 menu, `O` opens beside, Space ticks, `/` goes to the field.

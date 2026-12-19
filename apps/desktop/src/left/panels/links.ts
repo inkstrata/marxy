@@ -6,6 +6,7 @@ import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { headingForFragment, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
 import type { PlacedLink } from '../doc-model.ts';
 import { linksOfPane, pointingHere, type Inbound } from '../doc-links.ts';
+import { NOT_READ_FOR_LINKS } from '../../kits/applies.ts';
 import { byteOfLine, copyText, emptyFor, goByte, lineStarts, subjectOf } from '../doc-shared.ts';
 import { anchorBelow, openMenu } from '../../frame/menu.ts';
 import { onLinksFound } from '../../frame/model/links-found.ts';
@@ -157,7 +158,7 @@ const panel: PanelDef<LinksState> = {
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
     if (!pane || path === null) {
-      body.append(emptyFor(ctx));
+      body.append(emptyFor(ctx, 'links'));
       return;
     }
     if (!mayRead(path, pane.content.store()?.snapshot().buffer.bytes.length ?? 0)) {
@@ -186,7 +187,7 @@ const panel: PanelDef<LinksState> = {
           return;
         }
       }
-      body.append(empty(viewer?.kind === 'card' ? 'Bytes are not read for links. Read as reads the file another way.' : 'This kind of file is not read for links.'));
+      body.append(emptyFor(ctx, 'links', NOT_READ_FOR_LINKS));
       return;
     }
     if (found === undefined) {

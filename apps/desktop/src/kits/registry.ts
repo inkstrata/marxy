@@ -7,11 +7,13 @@
 // and the order the commands are listed in, which is why Clip, with no button, sits between Look and Settings as its
 // command always has.
 import type { PanelId } from '../left/types.ts';
+import { anywhere, forExport, forFiles, forLinks, forParts, forText } from './applies.ts';
 import type { KitDef } from './types.ts';
 
 export const KITS = [
   {
     id: 'places',
+    applies: anywhere('every folder you read from'),
     name: 'Places',
     line: 'The folders you read from',
     rail: { glyph: 'places', at: 'group' },
@@ -20,6 +22,7 @@ export const KITS = [
   },
   {
     id: 'metadata',
+    applies: forFiles('an open file'),
     name: 'Metadata',
     line: 'What this file is, and how it is read',
     rail: { glyph: 'metadata', at: 'group', gap: true },
@@ -28,6 +31,7 @@ export const KITS = [
   },
   {
     id: 'outline',
+    applies: forParts('a file with headings, columns, keys or pages'),
     name: 'Outline',
     line: 'Its headings and parts',
     rail: { glyph: 'outline', at: 'group' },
@@ -36,6 +40,7 @@ export const KITS = [
   },
   {
     id: 'links',
+    applies: forLinks('a file with links in it'),
     name: 'Links',
     line: 'Where its links lead, and what points here',
     rail: { glyph: 'links', at: 'group' },
@@ -44,6 +49,7 @@ export const KITS = [
   },
   {
     id: 'search',
+    applies: anywhere('an open file or a place'),
     name: 'Search',
     line: 'Find and replace, in a file or a place',
     rail: { glyph: 'search', at: 'group', gap: true },
@@ -53,6 +59,7 @@ export const KITS = [
   },
   {
     id: 'transforms',
+    applies: forText('text you can change'),
     name: 'Transforms',
     line: 'Change the text, staged as a patch',
     rail: { glyph: 'transforms', at: 'group' },
@@ -61,6 +68,7 @@ export const KITS = [
   },
   {
     id: 'export',
+    applies: forExport('a file, the files ticked in Places, or the tray'),
     name: 'Export',
     line: 'Save it as a page, a PDF or text',
     rail: { glyph: 'export', at: 'group', gap: true },
@@ -69,6 +77,7 @@ export const KITS = [
   },
   {
     id: 'versions',
+    applies: forFiles('a file, saved or not'),
     name: 'Versions',
     line: 'Copies kept before each save',
     rail: { glyph: 'versions', at: 'group' },
@@ -79,6 +88,7 @@ export const KITS = [
   {
     // The first kit built on the kit context alone: its panel is handed no app handle (left/panels/notes.ts).
     id: 'notes',
+    applies: anywhere('any file'),
     name: 'Notes',
     line: 'Every note you wrote, and the tray',
     rail: { glyph: 'notes', at: 'group', gap: true },
@@ -89,6 +99,7 @@ export const KITS = [
   },
   {
     id: 'look',
+    applies: anywhere('any file'),
     name: 'Look',
     line: 'Themes, type and measure, in the Studio',
     rail: { glyph: 'look', at: 'foot' },
@@ -100,6 +111,7 @@ export const KITS = [
   {
     // No button: Clip is shown by its command alone.
     id: 'clip',
+    applies: anywhere('any file'),
     name: 'Clip',
     command: 'branch.clip',
     title: 'Clip (in the drawer)',
@@ -108,6 +120,7 @@ export const KITS = [
   {
     // No button either: opened from the rail's right-click, the Line and Settings. It arranges the rail it sits beside.
     id: 'kits',
+    applies: anywhere('every kit'),
     name: 'Kits',
     line: 'Every kit, and the rail’s order',
     command: 'branch.kits',
@@ -116,6 +129,7 @@ export const KITS = [
   },
   {
     id: 'settings',
+    applies: anywhere('every setting'),
     name: 'Settings',
     line: 'Every line of config.toml',
     rail: { glyph: 'settings', at: 'foot' },
