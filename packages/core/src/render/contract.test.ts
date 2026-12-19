@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import type { Document, Node, Source } from '../contracts/ast.ts';
 import { parseMarkdown } from '../parse/parse.ts';
 import { policyFor } from '../sanitize/policy.ts';
+import { sanitizeHtml } from '../sanitize/sanitize-html.ts';
 import { bylineRanges } from './frontmatter.ts';
 import { renderDocumentSafeHtml, renderSafeHtml } from './pipeline.ts';
 
@@ -16,7 +17,7 @@ const files = readdirSync(corpus).filter((file) => file.endsWith('.md')).sort();
 
 /**
  * Node types that render to an element of their own. `text`, `softBreak`, `html`,
- * `htmlBlock` makes none; `frontmatter` makes a `<dl>` (its rows and spans carry `data-marxy-fm-*` and no range); a tight list item's paragraph makes none (its item's
+ * `htmlBlock` makes a wrapper `<div>` for what is left of it once sanitised, and none when nothing is; `frontmatter` makes a `<dl>` (its rows and spans carry `data-marxy-fm-*` and no range); a tight list item's paragraph makes none (its item's
  * `<li>` is the element); a reference to an undefined footnote is set as text.
  */
 const ELEMENT_TYPES: ReadonlySet<string> = new Set([
@@ -37,6 +38,7 @@ function expectedPairs(document: Document): string[] {
       !(node.type === 'paragraph' && tight) &&
       !(node.type === 'footnoteReference' && !labels.has(node.label));
     if (own) pairs.push(key(node.src));
+    if (node.type === 'htmlBlock' && sanitizeHtml(node.value).html.trim().length > 0) pairs.push(key(node.src));
     // A fenced block's `<code>` carries the content range, inside the `<pre>` that carries the fence.
     if (node.type === 'codeBlock') pairs.push(key(node.content));
     // A byline value carries its own bytes, inside the head that carries the front matter.
