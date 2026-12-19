@@ -11,7 +11,7 @@ import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import { lineFor, reasonOf } from '../kits/applies.ts';
-import { focusAt } from '../kits/context.ts';
+import { focusAt } from './focus-at.ts';
 import { onRail, railGroups } from '../kits/rail.ts';
 import type { KitContext } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';

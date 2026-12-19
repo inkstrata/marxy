@@ -4,7 +4,7 @@
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
 import { lineFor } from '../kits/applies.ts';
-import { focusAt } from '../kits/context.ts';
+import { focusAt } from '../left/focus-at.ts';
 import { kitOn, railKey } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';

@@ -16,7 +16,7 @@ import { onPartsChange } from '../parts/cursor.ts';
 import { onNotesMargin } from '../proposals/notes-in-place.ts';
 import { onPartChoice } from '../render/parts.ts';
 import { lineFor, refusalLine } from '../kits/applies.ts';
-import { focusAt } from '../kits/context.ts';
+import { focusAt } from './focus-at.ts';
 import type { Refusal } from '../kits/applies.ts';
 import { kitOf, type KitId } from '../kits/registry.ts';
 import { buildAppContext } from '../selection/bind.ts';
