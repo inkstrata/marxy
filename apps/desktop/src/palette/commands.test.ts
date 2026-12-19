@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import type { AppContext, Command } from '../commands/registry.ts';
 import { commandForKey, drillText, isPageKey, keyLabel, PALETTE_GROUPS, paletteCommands, paletteGroupOf, sequenceFor } from './commands.ts';
 import { documentCommands } from '../commands/document.ts';
+import { commands } from '../commands/index.ts';
+import { shownChord } from '../keys/keymap.ts';
 import { setAppHandle } from '../commands/app-handle.ts';
 import type { AppHandle } from '../app.ts';
 import { DISK_CHANGED_CHOOSE } from '../notices/disk.ts';
@@ -89,6 +91,14 @@ test('"Read this file as" collapses to one row that opens its own list', () => {
   assert.equal(drillText('palette.drill.show-as'), 'Read this file as ');
   assert.equal(drillText('palette.drill.show-as', '>read lo'), 'Read this file as lo', 'a typed remainder is kept');
   assert.equal(drillText('document.save'), undefined);
+});
+
+test('the Line shows no chord off a Mac that only a Mac has', () => {
+  const next = commands().find((c) => c.id === 'tab.next')!;
+  const comment = commands().find((c) => c.id === 'source.toggle-comment')!;
+  assert.equal(shownChord(next, false), undefined);
+  assert.equal(shownChord(comment, false), undefined);
+  assert.equal(keyLabel(shownChord(next, true)!, true), '⌃⇥');
 });
 
 test('keyLabel spells a chord for a Mac and for Linux', () => {
