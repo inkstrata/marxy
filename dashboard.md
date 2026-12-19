@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 16:00 PT. Week of 2026-12-11.
+Updated Dec 18, 16:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1064 fix(outline): moving a section keeps the blank line between the two
 - #1047 docs(work): a rule for what the app says about a file, and the words it changes
 - #1065 feat(menu): right-click in the left section: a panel's rows, head, empty body and foot, Kits', Clip's and Settings' rows, the rail's buttons
 - #1063 docs(work): hunt 10's rows ready to build
@@ -134,7 +135,6 @@ none
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
 - #969 fix(source): every writer of a whole store folds every pane's Source first
-- #961 fix(encoding): Compare and Export read a path's text and bytes through one owner
 - #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
@@ -171,13 +171,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 11m ago
-- windows: skipped (Marxy is running), verify failed, 10h ago
-- macos: inconclusive (slept), 23h ago, inconclusive: slept
+- main CI: pending, 22m ago
+- windows: skipped (Marxy is running), verify failed, 11h ago
+- macos: inconclusive (slept), 24h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 12m ago
+- last usage reading: 42m ago
 - automation this week: 149% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
