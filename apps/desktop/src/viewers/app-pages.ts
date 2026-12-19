@@ -22,6 +22,8 @@ export interface AppPageHandle {
   subject(): ViewerSubject | null;
   /** Go to folder (Mod+Shift+G): the page's path becomes a field to type into. */
   goTo?(): void;
+  /** The tab's address moved to another of the same page (Back, Forward): the page answers in place, keeping what it can. */
+  retarget?(subject: string | null): void;
 }
 
 const PAGES: Readonly<Record<string, AppPage>> = {
@@ -42,7 +44,8 @@ const PAGES: Readonly<Record<string, AppPage>> = {
 const FILLS: ReadonlySet<string> = new Set(['files', 'glance', 'side']);
 
 export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
-  const { path, kit } = o;
+  let { path } = o;
+  const { kit } = o;
   const made = PAGES[appPageName(path)];
   if (!made) throw new Error(`Marxy has no page called ${appPageName(path)}.`);
   if (!kit) throw new Error(`The page ${appPageName(path)} was opened with nothing to act in the app with.`);
@@ -51,10 +54,19 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
   let letGo: (() => void) | null = null;
   let aboutNow: (() => ViewerSubject | null) | null = null;
   let goNow: (() => void) | null = null;
+  let retargetNow: ((subject: string | null) => void) | null = null;
   let destroyed = false;
 
   return {
-    path,
+    get path() {
+      return path;
+    },
+    retarget(next) {
+      if (!retargetNow || appPageName(next) !== appPageName(path)) return false;
+      path = next;
+      retargetNow(appPageSubject(next));
+      return true;
+    },
     kind: 'app',
     group: 'bytes',
     binary: true,
@@ -79,6 +91,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
               if (typeof made !== 'function') {
                 aboutNow = () => made.subject();
                 if (made.goTo) goNow = () => made.goTo!();
+                if (made.retarget) retargetNow = (subject) => made.retarget!(subject);
               }
             }
           })
@@ -104,6 +117,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
       letGo = null;
       aboutNow = null;
       goNow = null;
+      retargetNow = null;
       page?.remove();
       page = null;
     },
