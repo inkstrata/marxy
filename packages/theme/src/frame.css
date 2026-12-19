@@ -974,6 +974,10 @@ body[data-marxy-frame] #marxy-main[data-marxy-split] .marxy-pane > .marxy-foot {
 .marxy-arch-largest { display: grid; gap: 2px; }
 .marxy-arch-big { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; padding: 2px 6px; border: 0; border-radius: 4px; background: none; font: inherit; line-height: 1.4; text-align: left; color: var(--marxy-color-text-secondary); cursor: pointer; }
 .marxy-arch-big:hover { background: var(--marxy-frame-chrome-2); }
+.marxy-arch-rank { display: grid; gap: 2px; }
+.marxy-arch-ranked { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 2px 6px; line-height: 1.4; color: var(--marxy-color-text-secondary); }
+.marxy-rank-bar { grid-column: 1 / -1; position: relative; height: 3px; border-radius: 2px; background: var(--marxy-frame-hair); overflow: hidden; }
+.marxy-rank-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--marxy-color-accent); opacity: 0.6; }
 .marxy-arch-big-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marxy-arch-big-size { font-size: calc(11 * var(--marxy-c)); font-variant-numeric: tabular-nums; color: var(--marxy-color-text-faint); }
 /* Reveal on an archive (viewers/archive-reveal.ts): the file as stored as a strip, three more columns, the record. */

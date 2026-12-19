@@ -26,6 +26,9 @@ import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
 import { sanitizeHtml } from './sanitize/sanitize-html.ts';
+import { archiveTree } from './viewer/archive.ts';
+import { archiveSizes } from './viewer/archive-sizes.ts';
+import type { ArchiveListingLike } from './viewer/archive-read.ts';
 import { cpuMsPerRun, describeGrowth, type Growth, growth } from './testing/growth.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -416,3 +419,14 @@ for (const stray of [false, true]) {
     holds('foldText', (runs) => growth(make, ({ buffer, text }) => foldText(fresh(buffer), stray ? text.replace('\uFFFD', '\uDCFF') : text), { small: SMALL * 4, runs }));
   });
 }
+
+test('the sizes of an archive of many entries (by kind, by folder, the biggest files) grow with the entries, not faster', () => {
+  const make = (n: number): ArchiveListingLike => ({
+    format: 'zip', comment: null, truncated: null, skipped: 0, declared: null, size: n, unpacked: null, directory: null,
+    entries: Array.from({ length: n }, (_, i) => ({
+      index: i, path: `d${i % 997}/e${i % 13}/f${i}.${['rs', 'md', 'png', 'log'][i % 4]}`, kind: 'file' as const, size: (i * 7919) % 100_003, packed: (i * 31) % 50_021,
+      mtime: null, encrypted: false, method: null, rawName: null, link: null, offset: null, crc: null, host: null, mode: null, flags: null, comment: null,
+    })),
+  });
+  holds('archiveSizes', (runs) => growth(make, (l) => archiveSizes(l, (e) => e.path.slice(e.path.lastIndexOf('.')), archiveTree(l.entries)), { small: 4_000, runs }));
+});
