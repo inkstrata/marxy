@@ -13,6 +13,7 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
+import type { Moved } from '../files/moved.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { RenderedSelection } from '../selection/view.ts';
 import { createRenderedView, type RenderedView, type RenderedViewDeps, type ViewHost } from '../view/rendered-view.ts';
@@ -37,6 +38,8 @@ export interface PanesDeps {
   readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
   readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin'>;
+  /** What follows a path when a file is renamed or moved: the watcher says so once, and each holder carries its own. */
+  readonly moved: Moved;
   /** The selection on the first pane's article. */
   selection(): RenderedSelection | null;
   /** The registry context commands on the first pane's article run in. */
@@ -120,6 +123,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const watches = oneWatchPerStore((store) =>
     watchDocument(store, () => viewsOver(store), {
       shell,
+      pathMoved: (from, to) => deps.moved.move(from, to),
       open: async (path, at, view) => {
         const pane = showing(store).find((p) => p.view === view);
         await pane?.follow(path, at);
@@ -214,6 +218,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // Local versions: each store the panes open is followed, and a copy kept before each save and before each
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
+  // Its earlier copies are filed under the new name when a file is renamed (the key is made from the path).
+  const offVersionsMoved = versions ? deps.moved.register('earlier copies', (move) => versions.moved(move)) : () => {};
   const destroyPanes = panes.destroy;
   installScroll(panes);
   // Each pane painted from the look engine with its own context, once looks are on.
@@ -235,6 +241,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       offEncoding();
       stores.clearWarm();
       looks.stop();
+      offVersionsMoved();
       void versions?.stop();
       destroyPanes();
     },

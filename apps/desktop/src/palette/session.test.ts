@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { IndexEntry } from '@marxy/core';
-import { emptySession, recentExcluding, recordOpen, togglePin, goBack, goForward, OPENS_CAP } from './session.ts';
+import { emptySession, moveInSession, recentExcluding, recordOpen, togglePin, goBack, goForward, OPENS_CAP } from './session.ts';
 import { paletteResults, prepareIndex } from './search.ts';
 
 function entry(path: string, title = path): IndexEntry {
@@ -139,4 +139,29 @@ test('recentExcluding is the MRU, newest first, without the documents on screen'
   assert.deepEqual(recentExcluding(session, ['/repo/d.md', '/repo/b.md']), ['/repo/c.md', '/repo/a.md']);
   assert.deepEqual(recentExcluding(session, []), ['/repo/d.md', '/repo/c.md', '/repo/b.md', '/repo/a.md']);
   assert.deepEqual(recentExcluding(emptySession('/repo'), ['/repo/a.md']), []);
+});
+
+test('a rename carries a file\'s line in Recent, its pin, its steps in the history and its read time', () => {
+  let s = emptySession('/r');
+  for (const p of ['/r/a.md', '/r/b.md', '/r/a.md']) s = recordOpen(s, p, undefined, 5);
+  s = togglePin(s, '/r/a.md');
+  const next = moveInSession(s, { from: '/r/a.md', to: '/r/a2.md', folder: false });
+  assert.deepEqual(next.mru, ['/r/a2.md', '/r/b.md']);
+  assert.deepEqual(next.pinned, ['/r/a2.md']);
+  assert.deepEqual(next.history, ['/r/a2.md', '/r/b.md', '/r/a2.md']);
+  assert.equal(next.historyIndex, 2);
+  assert.deepEqual(Object.keys(next.readAt).sort(), ['/r/a2.md', '/r/b.md']);
+  assert.equal(moveInSession(s, { from: '/r/zz.md', to: '/r/y.md', folder: false }), s);
+});
+
+test('a folder moved carries every path under it, and two steps made one by the rename are one step', () => {
+  let s = emptySession('/r');
+  for (const p of ['/r/d/a.md', '/r/e/a.md', '/r/d/b.md']) s = recordOpen(s, p, undefined, 5);
+  s = togglePin(s, '/r/d/b.md');
+  const next = moveInSession(s, { from: '/r/d', to: '/r/e', folder: true });
+  assert.deepEqual(next.mru, ['/r/e/b.md', '/r/e/a.md']);
+  assert.deepEqual(next.pinned, ['/r/e/b.md']);
+  // /r/d/a.md and /r/e/a.md are now one file: its two neighbouring steps are one, and the index follows.
+  assert.deepEqual(next.history, ['/r/e/a.md', '/r/e/b.md']);
+  assert.equal(next.historyIndex, 1);
 });
