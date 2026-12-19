@@ -777,7 +777,7 @@ const panel: PanelDef<MetadataState> = {
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
     if (!pane || path === null) {
-      body.append(emptyFor(ctx));
+      body.append(emptyFor(ctx, 'metadata'));
       return;
     }
     if (!mayRead(path, pane.content.store()?.snapshot().buffer.bytes.length ?? 0)) {

@@ -157,7 +157,7 @@ const panel: PanelDef<LinksState> = {
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
     if (!pane || path === null) {
-      body.append(emptyFor(ctx));
+      body.append(emptyFor(ctx, 'links'));
       return;
     }
     if (!mayRead(path, pane.content.store()?.snapshot().buffer.bytes.length ?? 0)) {
@@ -186,7 +186,7 @@ const panel: PanelDef<LinksState> = {
           return;
         }
       }
-      body.append(empty(viewer?.kind === 'card' ? 'Bytes are not read for links. Read as reads the file another way.' : 'This kind of file is not read for links.'));
+      body.append(emptyFor(ctx, 'links', 'This kind of file is not read for links'));
       return;
     }
     if (found === undefined) {

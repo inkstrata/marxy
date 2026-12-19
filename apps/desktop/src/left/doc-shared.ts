@@ -15,6 +15,8 @@ import { onNotes } from '../notes/store.ts';
 import { onPartsChange } from '../parts/cursor.ts';
 import { onNotesMargin } from '../proposals/notes-in-place.ts';
 import { onPartChoice } from '../render/parts.ts';
+import { focusOf, reasonOf, refusalLine } from '../kits/applies.ts';
+import { kitOf, type KitId } from '../kits/registry.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { onViewerChange } from '../viewers/signal.ts';
 import type { PanelContext, PaneView } from './types.ts';
@@ -33,12 +35,11 @@ export function subjectOf(ctx: PanelContext<unknown>): string {
   return isUntitled(path) ? documentName(path) : basename(path);
 }
 
-/** Why a panel about the open file has nothing to say: nothing open, or one of the app's own pages. */
-export function emptyFor(ctx: PanelContext<unknown>): HTMLElement {
-  const path = ctx.handle.panes().focused.path();
-  return path === null
-    ? empty('Nothing is open. Open a file and this panel gives its account of it.')
-    : empty('This is one of the app’s own pages, not a file, so there is nothing here to account for.');
+/** The line a kit's panel draws when it cannot act on the focused tab: the one owner's words (kits/applies.ts). */
+export function emptyFor(ctx: PanelContext<unknown>, kit: KitId, reason?: string): HTMLElement {
+  const k = kitOf(kit);
+  const focus = focusOf(ctx.handle.panes().focused);
+  return empty(refusalLine(k, reason ?? reasonOf(k, focus) ?? 'Nothing here to show'));
 }
 
 /** Where the file is: its folder, an archive's entry, or not saved yet. */

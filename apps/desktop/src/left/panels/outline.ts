@@ -857,7 +857,7 @@ const panel: PanelDef<OutlineState> = {
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
     if (!pane || path === null) {
-      body.append(emptyFor(ctx));
+      body.append(emptyFor(ctx, 'outline'));
       return;
     }
     const store = pane.content.store();

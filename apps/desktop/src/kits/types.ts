@@ -5,6 +5,7 @@ import type { ProposalId } from '@marxy/theme';
 import type { RailIconName } from '../frame/icons.ts';
 import type { BranchModule } from '../left/host-branch.ts';
 import type { PanelDef } from '../left/types.ts';
+import type { Applies } from './applies.ts';
 import type { SidePanelDef } from './context-side.ts';
 
 export interface KitDef {
@@ -28,6 +29,12 @@ export interface KitDef {
    * For a kit whose badge is the reason to look at it.
    */
   readonly badgeFirst?: boolean;
+  /**
+   * What it applies to: a check on the focused tab that gives the reason it cannot act (kits/applies.ts), and what it does act
+   * on. Where the check gives a reason the drawer draws one line saying so, the command says it in a notice, and the rail button
+   * stays, marked, with the reason as its tip.
+   */
+  readonly applies: Applies;
   /** The command that shows it. */
   readonly command: string;
   /** The command's title in the Line, when it is not "<name>: show the panel". */
