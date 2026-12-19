@@ -7,7 +7,7 @@ import { imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
-import { readingOfHead, rowNoun, rowVerdict, sizeWords } from '@marxy/core';
+import { guessLines, guessVerdict, judgeName, readingOfHead, rowNoun, rowVerdict, sizeWords, type NameGuesses } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;
@@ -28,6 +28,10 @@ export interface ViewedFile {
   /** The reading was found from the bytes when the name said nothing. */
   readonly guessed: boolean;
   readonly magic: Magic | null;
+  /** What the name alone suggests, for a file the registry has no row for and whose bytes name no kind; loaded when needed. */
+  readonly guess?: NameGuesses | null;
+  /** The table holds the name and the bytes say a kind its formats are not: the name and the bytes disagree. */
+  readonly clash?: boolean;
 }
 
 /** The file at `path`, from its stat and its head; `bytes` when the page already holds them (a text file's store). */
@@ -36,6 +40,13 @@ export async function gatherFile(shell: AppShell, path: string, signals: Content
     shell.stat(path).catch(() => null),
     bytes ? Promise.resolve(bytes.subarray(0, VIEW_HEAD_BYTES)) : shell.readHead(path, VIEW_HEAD_BYTES),
   ]);
+  const magic = magicOf(head);
+  const named = nameTypeOf(path);
+  // The name guesses only for a file that is not text and whose bytes name no kind of their own (a container's bytes are shared by
+  // many names, so the name still decides there). The table is loaded here, the first time a card needs it.
+  const binary = signals ? signals.class === 'binary' : textTest(head).nul > 0;
+  const judged = !named && binary ? await judgeName(path, head) : null;
+  const guess = judged?.guess ?? null;
   return {
     path,
     size: bytes?.length ?? stat?.size ?? head.length,
@@ -44,9 +55,11 @@ export async function gatherFile(shell: AppShell, path: string, signals: Content
     head,
     signals,
     row: fileTypeFor(path),
-    named: nameTypeOf(path),
-    guessed: guessedFromBytes(path),
-    magic: magicOf(head),
+    named,
+    guessed: guessedFromBytes(path) && !guess && !judged?.clash,
+    magic,
+    guess,
+    clash: !!judged?.clash && !!magic && magic.len > 0,
   };
 }
 
@@ -82,6 +95,7 @@ function bytesVerdict(file: ViewedFile): string {
 
 /** The name says one kind and the first bytes another: core's reading of the head says which (an entry in an archive is judged the same way). */
 export function nameDisagrees(file: ViewedFile): boolean {
+  if (file.clash) return true;
   return !!file.named && !file.guessed && !!file.magic && (() => {
     const r = readingOfHead(file.path, file.head);
     return r.disagrees || r.formatDiffers;
@@ -90,6 +104,8 @@ export function nameDisagrees(file: ViewedFile): boolean {
 
 /** The first bytes name the kind, whatever the name says: a signature that is not a container's, or one the name contradicts. */
 function bytesDecide(file: ViewedFile): boolean {
+  // The table found the name right for these very bytes (a container its format lives in): the name decides.
+  if (file.guess) return false;
   if (nameDisagrees(file)) return true;
   const m = file.magic;
   return !!m && m.len > 0 && !CONTAINERS.has(m.format) && !OWN_CARDS.has(file.row.id);
@@ -98,6 +114,7 @@ function bytesDecide(file: ViewedFile): boolean {
 /** What the card leads with: the file's kind in the words a person uses ("PNG image", "Workbook", "Unknown kind"). */
 export function verdictWords(file: ViewedFile, facts: ImageFacts | null): string {
   if (file.magic && bytesDecide(file)) return bytesVerdict(file);
+  if (file.guess && !facts) return guessVerdict(file.guess);
   if (facts) return `${formatName(facts.format)} image`;
   if (file.row.id === 'binary' || file.row.kind !== 'binary') return file.magic ? bytesVerdict(file) : 'Unknown kind';
   return rowVerdict(file.row.id) ?? (file.magic ? bytesVerdict(file) : 'Unknown kind');
@@ -112,6 +129,7 @@ export function sourceWords(file: ViewedFile, on: 'card' | 'reading' = 'reading'
   if (nameDisagrees(file)) return `its name says .${extensionOf(file.path)}, its bytes say ${bytesNoun(file)}`;
   if (file.magic && bytesDecide(file)) return 'from its first bytes';
   if (file.named) return 'from its name';
+  if (file.guess) return file.guess.candidates.length > 1 ? 'from its name, which several formats share' : 'from its name';
   if (file.magic) return 'from its first bytes';
   return on === 'card' ? 'not text, and nothing in its name or first bytes says more' : 'not text, and no format Marxy knows';
 }
@@ -148,7 +166,8 @@ export function whyLines(file: ViewedFile, facts: ImageFacts | null): string[] {
   else if (disagrees) lines.push(`The name ends in .${ext}, which says otherwise.`);
   else if (ext && file.named?.kind === 'binary') {
     if (!agrees) lines.push(`The name ends in .${ext}.`);
-  } else if (ext && !file.named) lines.push(`Nor does its name, .${ext}.`);
+  } else if (file.guess) lines.push(...guessLines(file.guess)); // scale: one line per candidate of a name, a dozen at most
+  else if (ext && !file.named) lines.push(`Nor does its name, .${ext}.`);
   else if (!ext) lines.push('The name has no extension.');
   if (!facts && (!file.magic || file.magic.len === 0) && file.magic?.format !== 'a GPT disk') {
     const t = textTest(file.head);

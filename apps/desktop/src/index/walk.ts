@@ -16,6 +16,7 @@ import { invalidateByMtime, type IndexSnapshot } from '@marxy/core/src/index-mod
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { isIgnored } from '@marxy/core/src/index-model/ignore.ts';
 import { noteContent, wantsContent, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
+import { textOfHead } from '../document/encoding.ts';
 import { basename, dirname, joinPath, normalizePath, relativePath } from '@marxy/core/src/index-model/paths.ts';
 
 /** Shell surface the index walk needs (`readDir`, byte reads for headings). */
@@ -143,7 +144,9 @@ export async function walkRoot(
         };
       }
       try {
-        return { ...candidate, bytes: await counted.readHead(candidate.path, HEADING_SCAN_BYTES) };
+        const head = await counted.readHead(candidate.path, HEADING_SCAN_BYTES);
+        // The headings' offsets are places in the text the reader opens, so a file that is not UTF-8 is read as it is opened.
+        return { ...candidate, bytes: textOfHead(candidate.path, head, head.length < candidate.size) };
       } catch {
         return candidate;
       }
