@@ -25,3 +25,10 @@ test('the exact count is the tooltip', () => {
   assert.equal(sizeTitle(49_152), '49,152 bytes');
   assert.equal(sizeTitle(1), '1 byte');
 });
+
+test('a number that is no size reads as a dash, never NaN or a negative', () => {
+  for (const bad of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
+    assert.equal(sizeWords(bad), '\u2014');
+    assert.equal(sizeTitle(bad), '\u2014');
+  }
+});

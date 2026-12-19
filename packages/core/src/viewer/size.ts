@@ -8,6 +8,7 @@ const n2 = (n: number): string => n.toLocaleString('en-GB');
 
 /** "1 byte", "418 bytes", "2.1 KB", "20 MB". */
 export function sizeWords(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '\u2014';
   if (bytes < 1024) return `${n2(bytes)} ${bytes === 1 ? 'byte' : 'bytes'}`;
   let v = bytes / 1024;
   let u = 0;
@@ -20,5 +21,5 @@ export function sizeWords(bytes: number): string {
   return `${Number.isInteger(r) ? String(r) : r.toFixed(1)} ${UNITS[u]}`;
 }
 
-/** The exact count, for a tooltip: "49,152 bytes". */
-export const sizeTitle = (bytes: number): string => `${n2(bytes)} ${bytes === 1 ? 'byte' : 'bytes'}`;
+/** The exact count, for a tooltip: "49,152 bytes". Not a count (NaN, negative): an em dash. */
+export const sizeTitle = (bytes: number): string => !Number.isFinite(bytes) || bytes < 0 ? '\u2014' : `${n2(bytes)} ${bytes === 1 ? 'byte' : 'bytes'}`;

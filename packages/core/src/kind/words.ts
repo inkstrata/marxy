@@ -19,7 +19,7 @@ export interface KindWords {
   readonly noun: string;
   /** "Workbook": the noun as a title, no article. */
   readonly title: string;
-  /** "Workbook", "PDF document": what a card leads with when it says what a file is. */
+  /** "Workbook", "PDF document": what a card leads with when it says what a file is. Unused until the file card is rewritten to lead with a verdict; kept so the shape is settled once. */
   readonly verdict: string;
   /** The noun takes no article: "audio", "CSV", "MIDI notes". */
   readonly bare: boolean;
@@ -55,7 +55,7 @@ export const ROW_KIND_WORDS: Readonly<Record<string, KindWords>> = {
   pdf: entry('PDF', 'PDF document'),
   shortcut: entry('Windows shortcut'),
   program: entry('Windows program or library'),
-  executable: entry('program or library'),
+  executable: entry('program or a library'),
   office: entry('office document'),
   'office-document': entry('office document'),
   'outlook-message': entry('Outlook message'),

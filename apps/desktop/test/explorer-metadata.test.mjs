@@ -100,6 +100,6 @@ test('a cut glance gives the file’s real size and says only its first 2 MB is 
     await p.mouse.click(box.x, box.y);
     await named(p, 'c-big.txt');
     await p.waitForFunction((sel) => /first 2 MB/.test(document.querySelector(sel)?.textContent ?? ''), BODY);
-    assert.match((await account(p)).facts.Size, /^3,145,728 bytes · only first 2 MB is shown/);
+    assert.match((await account(p)).facts.Size, /^3 MB · only first 2 MB is shown/);
   });
 });
