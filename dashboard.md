@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 03:28 PT. Week of 2026-12-11.
+Updated Dec 19, 03:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1082 fix(notes): a note on a repeated line follows its own section through a move
 - #1080 fix(parts): a log with no recognised line head is one entry per line
 - #1069 test: mend the two Windows nightly reds (Settings proposal count, re-registered watch)
 - #1074 docs(spike): the trash, the refusing rename and the delete on Windows
@@ -157,7 +158,6 @@ none
 - #984 fix(state): say a set-aside or refused state file in the app, once
 - #985 test(browser): two checks that read the lazy block list work again
 - #974 fix(open): a link followed as the launch opens wins over its stored place
-- #968 fix(export): keep every cell in JSON Lines with repeated, empty or short headers
 - #972 refactor(look): the Studio's state moves into look/session.ts
 - #973 fix(changes): part moves and deletes keep a blank line, re-indent and renumber
 
@@ -174,13 +174,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 28m ago
-- windows: skipped (Marxy is running), verify failed, 21h ago
-- macos: inconclusive (slept), 34h ago, inconclusive: slept
+- main CI: pending, 0m ago
+- windows: skipped (Marxy is running), verify failed, 22h ago
+- macos: inconclusive (slept), 35h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
 - last usage reading: 1h ago
-- automation this week: 1% of the weekly limit
+- automation this week: 7% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
