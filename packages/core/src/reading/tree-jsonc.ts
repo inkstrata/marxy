@@ -27,7 +27,7 @@ export function parseJsonc(text: string, json5 = false): TreeNode {
     for (;;) {
       while (isSpace(text[i])) i++;
       if (text[i] === '/' && text[i + 1] === '/') {
-        while (i < text.length && text[i] !== '\n') i++;
+        while (i < text.length && text[i] !== '\n' && text[i] !== '\r') i++;
       } else if (text[i] === '/' && text[i + 1] === '*') {
         const close = text.indexOf('*/', i + 2);
         if (close < 0) fail('*/ to close the comment');

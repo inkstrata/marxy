@@ -11,6 +11,7 @@ import { createScan, FIELD_DECODED, FIELD_QUOTED, fieldsOf, fieldValue, RECORD_R
 import { sortSliced, type Pace } from '../data/table-view.ts';
 import { type Budget, budget, figure } from '../util/budget.ts';
 import { parseJson, TreeError, type TreeNode } from './tree.ts';
+import { nextLineBreakByte } from '../parse/line-endings.ts';
 
 /** Rows a table or records reading draws whole; past it the table draws the rows on screen and reads the rest as it scrolls. */
 export const READING_MAX_ROWS = 2000;
@@ -35,7 +36,6 @@ const HEADER_STEPS = 1 << 16;
 /** Rows the page is first set with when there are more than it draws whole: more than a screen. */
 export const FIRST_ROWS = 200;
 
-const LF = 0x0a;
 const CR = 0x0d;
 const utf8 = new TextDecoder();
 
@@ -288,15 +288,15 @@ export function indexSome(rows: ReadingRows, budget: { readonly rows?: number; r
     let made = 0;
     while (p < n && made < limit) {
       if ((made & 1023) === 1023 && budget.until?.()) break;
-      let e = bytes.indexOf(LF, p);
-      if (e < 0) e = n;
+      const brk = nextLineBreakByte(bytes, p);
+      const e = brk ? brk.start : n;
       if (blankLine(bytes, p, e)) noteBlank(rows);
       else {
         rows.starts.push(p);
         rows.bad.push(0);
       }
       made++;
-      p = Math.min(n, e + 1);
+      p = brk ? brk.end : n;
     }
     rows.pos = p;
     rows.indexed = p >= n;
@@ -378,9 +378,10 @@ export function rowAt(rows: ReadingRows, byte: number): number {
 function lineOf(rows: ReadingRows, r: number): { readonly start: number; readonly end: number; readonly textEnd: number } {
   const { bytes } = rows;
   const start = rows.starts.data[r]!;
-  let end = bytes.indexOf(LF, start);
-  if (end < 0) end = bytes.length;
-  const textEnd = end > start && bytes[end - 1] === CR ? end - 1 : end;
+  const brk = nextLineBreakByte(bytes, start);
+  // A CRLF's range runs to its LF, as an LF line's does; a CR alone ends the line where it stands.
+  const textEnd = brk ? brk.start : bytes.length;
+  const end = brk && brk.end - brk.start === 2 ? brk.start + 1 : textEnd;
   return { start, end, textEnd };
 }
 

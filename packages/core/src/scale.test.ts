@@ -304,6 +304,10 @@ const READINGS: Record<string, (bytes: number) => string> = {
   'build.log': (b) => fill(b, (i) => `2026-11-27T10:00:${String(i % 60).padStart(2, '0')}Z INFO worker-${i % 8} ${words(i, 10)}\n`),
   'data.json': (b) => `[${fill(b, (i) => `${i ? ',' : ''}{"id":${i},"name":"${words(i, 3)}","v":[${i},${i * 2}]}`)}]`,
   'notes.txt': (b) => fill(b, (i) => `${words(i, 13)}\n`),
+  // Lines that end at a lone CR: the same walk as the LF files, not a whole-file line.
+  'cr-records.jsonl': (b) => fill(b, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\r`),
+  'cr-config.yaml': (b) => fill(b, (i) => `key${i}: ${words(i, 4)}\r`),
+  'cr-config.toml': (b) => fill(b, (i) => `key${i} = "${words(i, 4)}"\r`),
 };
 
 for (const [path, make] of Object.entries(READINGS)) {
