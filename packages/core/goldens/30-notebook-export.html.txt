@@ -1,9 +1,9 @@
 <h1 id="rooftop-sensor-readings-a-first-look" data-marxy-s="0" data-marxy-e="39">Rooftop sensor readings: a first look</h1>
 <p data-marxy-emphasis="whole" data-marxy-s="41" data-marxy-e="225"><em data-marxy-s="41" data-marxy-e="225">Exploration notebook, exported with <code data-marxy-s="78" data-marxy-e="111">jupyter nbconvert --to markdown</code>. Kernel: Python 3.12. The data are synthetic and were generated for this example; no real stations are involved.</em></p>
 <p data-marxy-s="227" data-marxy-e="614">We want to know whether the sensor on the north roof drifts relative to the one on the south roof. The model is simple: if both sensors see the same air, the difference <code class="marxy-math" data-marxy-s="396" data-marxy-e="418">\Delta T = T_N - T_S</code> should have a mean close to zero, and any slow trend in it is drift. Write the drift rate as <code class="marxy-math" data-marxy-s="512" data-marxy-e="520">\alpha</code> degrees per week, so that over <code class="marxy-math" data-marxy-s="552" data-marxy-e="555">n</code> weeks we expect <code class="marxy-math" data-marxy-s="572" data-marxy-e="613">\Delta T \approx \alpha n + \varepsilon</code>.</p>
-
+<div data-marxy-s="616" data-marxy-e="816">
 <b>Note:</b> every cell below was run top to bottom on a fresh kernel. Cell numbers in the margin of the original notebook were removed by the export.
-
+</div>
 <h2 id="1-setup" data-marxy-s="818" data-marxy-e="829">1. Setup</h2>
 <p data-marxy-s="831" data-marxy-e="917">Install the one package that is not in the base image, then import everything we need.</p>
 <pre class="language-python" data-marxy-lang="python" data-marxy-s="920" data-marxy-e="970"><code class="language-python" data-marxy-s="930" data-marxy-e="967">!pip install --quiet tabulate==0.9.0
@@ -49,7 +49,7 @@ df.shape
     text-align: right;
 }
 </code></pre>
-
+<div data-marxy-s="2352" data-marxy-e="3425">
 <table>
   <thead>
     <tr>
@@ -105,7 +105,7 @@ df.shape
     </tr>
   </tbody>
 </table>
-
+</div>
 <p data-marxy-s="3429" data-marxy-e="3517">A plain-text version of one column’s summary, using the <code data-marxy-s="3485" data-marxy-e="3497">text/plain</code> repr of a <code data-marxy-s="3508" data-marxy-e="3516">Series</code>:</p>
 <pre class="language-python" data-marxy-lang="python" data-marxy-s="3520" data-marxy-e="3558"><code class="language-python" data-marxy-s="3530" data-marxy-e="3555">df[&quot;delta_c&quot;].describe()
 </code></pre>
@@ -238,9 +238,9 @@ sample
 </tr>
 </tbody>
 </table>
-
+<div data-marxy-s="9353" data-marxy-e="9562">
 <b>Caveat:</b> synthetic data build in a drift of exactly 0.02 degrees per week, so a recovery of 0.0213 says the method works, not that real sensors drift.
-
+</div>
 <h2 id="appendix-the-weekly-table" data-marxy-s="9564" data-marxy-e="9593">Appendix: the weekly table</h2>
 <p data-marxy-s="9595" data-marxy-e="9824">The same resample, printed with <code data-marxy-s="9627" data-marxy-e="9652">to_html(justify=&quot;left&quot;)</code> so the header cells carry explicit alignment. This is the output of the last cell of the notebook; the export wrote it straight into the markdown, <code data-marxy-s="9800" data-marxy-e="9809">&lt;style&gt;</code> block and all.</p>
 <pre class="language-python" data-marxy-lang="python" data-marxy-s="9827" data-marxy-e="9916"><code class="language-python" data-marxy-s="9837" data-marxy-e="9913">weekly.head(10).round(3).reset_index().to_html(justify=&quot;left&quot;, index=False)
@@ -251,7 +251,7 @@ sample
     text-align: left;
 }
 </code></pre>
-
+<div data-marxy-s="10081" data-marxy-e="12040">
 <table>
   <thead>
     <tr>
@@ -324,7 +324,7 @@ sample
     </tr>
   </tbody>
 </table>
-
+</div>
 <p data-marxy-s="12044" data-marxy-e="12180">A last stream, written to standard error by a library the notebook imports. It is a warning, not a failure, and the notebook carried on:</p>
 <pre class="language-python" data-marxy-lang="python" data-marxy-s="12183" data-marxy-e="12278"><code class="language-python" data-marxy-s="12193" data-marxy-e="12275">import legacy_plotting  # hypothetical helper module
 legacy_plotting.draw(weekly)

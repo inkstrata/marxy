@@ -139,6 +139,7 @@ export function sanitizeHtml(input: string, policy: Policy = DEFAULT_POLICY, opt
       }
       const name = tag.name.toLowerCase();
       if (own(policy.elements, name) !== undefined && !VOID_ELEMENTS.has(name)) out.close(name);
+      else if (transparent.has(name) && !INLINE_WRAPPERS.has(name)) out.separate();
       index = tag.end;
       continue;
     }
@@ -178,6 +179,7 @@ export function sanitizeHtml(input: string, policy: Policy = DEFAULT_POLICY, opt
 
     if (transparent.has(name)) {
       removed.push({ what: 'element', name, reason: `${name} is not markdown-equivalent; its contents were kept` });
+      if (!INLINE_WRAPPERS.has(name)) out.separate();
       index = tag.end;
       continue;
     }
@@ -225,7 +227,12 @@ function selfClosingHonoured(name: string, tag: StartTag): boolean {
   return VOID_ELEMENTS.has(name) || (tag.selfClosing && FOREIGN_ROOTS.has(name));
 }
 
+/** Wrappers that sit inside a line: dropping one must not put a space into a word. */
+const INLINE_WRAPPERS: ReadonlySet<string> = new Set(['font', 'small', 'span', 'picture']);
+
 interface Writer {
+  /** A dropped block-level wrapper stood here: keep the words either side of it apart. */
+  separate: () => void;
   text: (value: string) => void;
   open: (name: string, attributesText: string) => void;
   close: (name: string) => void;
@@ -245,6 +252,9 @@ function writer(removed: RemovalSink, maxOpen: number): Writer {
   // How many of each name are open, so a close tag with no open element is O(1), not a scan.
   const counts = new Map<string, number>();
   const parts: string[] = [];
+  // Text just written, and whether a dropped block wrapper asks for a space before the next text.
+  let tail: 'text' | 'space' | 'tag' = 'tag';
+  let gap = false;
   const closeOne = (): void => {
     const name = open.pop();
     if (name === undefined) return;
@@ -252,13 +262,24 @@ function writer(removed: RemovalSink, maxOpen: number): Writer {
     if (open.length < maxOpen && dropped.size > 0) dropped.clear();
     counts.set(name, (counts.get(name) ?? 1) - 1);
     parts.push(`</${name}>`);
+    tail = 'tag';
   };
   return {
+    separate() {
+      // Only between two runs of text: a tag already separates what it touches.
+      if (tail === 'text') gap = true;
+    },
     text(value) {
       // `"` and `>` too: code in text must never read as an attribute to a pass that rewrites the finished HTML by pattern.
-      if (value.length > 0) parts.push(value.replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;'));
+      if (value.length === 0) return;
+      if (gap && !/^\s/u.test(value)) parts.push(' ');
+      gap = false;
+      parts.push(value.replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;'));
+      tail = /\s$/u.test(value) ? 'space' : 'text';
     },
     open(name, attributesText) {
+      gap = false;
+      tail = 'tag';
       if (BLOCK_ELEMENTS.has(name)) {
         while (open.length > 0 && !BLOCK_ELEMENTS.has(open[open.length - 1]!)) {
           removed.push({
@@ -283,6 +304,8 @@ function writer(removed: RemovalSink, maxOpen: number): Writer {
       counts.set(name, (counts.get(name) ?? 0) + 1);
     },
     close(name) {
+      gap = false;
+      tail = 'tag';
       const over = dropped.get(name) ?? 0;
       if (over > 0) {
         dropped.set(name, over - 1);

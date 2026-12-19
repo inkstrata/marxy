@@ -211,7 +211,7 @@ test('an ordered list that starts at 7 shows 7, 8, 9', async () => {
       ref.append(li);
     }
     document.getElementById('doc').append(ref);
-    const lists = [...document.querySelectorAll('#doc > ol')];
+    const lists = [...document.querySelectorAll('#doc > ol, #doc > div[data-marxy-s] > ol')];
     return lists.map((ol) => [...ol.children].map((li) => {
       const r = li.getBoundingClientRect();
       const w = parseFloat(getComputedStyle(li, '::before').width);
@@ -256,7 +256,7 @@ for (const size of [20, 28]) {
       document.getElementById('doc').append(probe);
       const half = probe.getBoundingClientRect().height;
       probe.remove();
-      return { half, heights: [...document.querySelectorAll('#doc > ol')].map((ol) => ol.getBoundingClientRect().height), unit };
+      return { half, heights: [...document.querySelectorAll('#doc > ol, #doc > div[data-marxy-s] > ol')].map((ol) => ol.getBoundingClientRect().height), unit };
     });
     await page.close();
     for (const h of r.heights) {
@@ -308,7 +308,7 @@ test('a sanitised <ol start="-3"> shows -3, -2, and a mid-list <li value="10"> s
     };
     make([-3, null]);
     make([null, 10, null]);
-    const lists = [...document.querySelectorAll('#doc > ol')];
+    const lists = [...document.querySelectorAll('#doc > ol, #doc > div[data-marxy-s] > ol')];
     return lists.map((ol) => [...ol.children].map((li) => {
       const r = li.getBoundingClientRect();
       const w = parseFloat(getComputedStyle(li, '::before').width);
