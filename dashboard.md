@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 07:19 PT. Week of 2026-12-11.
+Updated Dec 19, 07:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1086 feat(viewers): file, Reading and Facts cards lead with a verdict and its source
 - #1088 fix(index): the Line reads headings of UTF-16, Shift_JIS and Latin-1 files as they open
 - #1081 fix(explorer): Go to folder keeps the shell's canonical path
 - #1085 feat(archive): sizes by kind, folder and file, with packed sizes
@@ -149,7 +150,6 @@ none
 - #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
-- #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
 - #977 fix(position): keep a place for every page that scrolls
@@ -174,9 +174,9 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 19m ago
+- main CI: pending, 0m ago
 - windows: skipped (Marxy is running), verify failed, 1h ago
-- macos: inconclusive (slept), 38h ago, inconclusive: slept
+- macos: inconclusive (slept), 39h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
