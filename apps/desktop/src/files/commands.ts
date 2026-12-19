@@ -86,13 +86,15 @@ export function osOf(platform: string): FileOs {
 }
 
 /**
- * A Markdown link to `to` from the document `from`: `[name](relative/path)`, the path from `from`'s folder. A space or a
- * bracket in it is escaped, so the link stays one link where it is pasted.
+ * A Markdown link to `to` from the document `from`: `[name](relative/path)`, the path from `from`'s folder. In the
+ * address a `%`, a space, a bracket or an angle bracket is percent-encoded (`%` first, so `100%.md` stays that file); in
+ * the name a square bracket or a backslash is escaped. So the link stays one link, to that file, where it is pasted.
  */
 export function linkText(from: string, to: string): string {
   const rel = relativePath(dirname(from), to) || basename(to);
-  const address = rel.replace(/[ ()<>]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
-  return `[${basename(to)}](${address})`;
+  const address = rel.replace(/[% ()<>[\]]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+  const name = basename(to).replace(/[[\]\\]/g, (c) => `\\${c}`);
+  return `[${name}](${address})`;
 }
 
 /** A file on the disk: neither an archive's entry nor a scratch document or a page of the app's own. */

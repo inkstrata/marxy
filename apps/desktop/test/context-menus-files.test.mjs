@@ -274,3 +274,43 @@ test('a row of the columns: a right-click makes it the cursor row and opens its 
     await page.evaluate(() => window.__unwatch());
   });
 });
+
+test('a second pane\'s head and crumbs take their menus back when the pane closes', async () => {
+  await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
+    await page.evaluate(() => {
+      const menus = window.__marxyHandle.contextMenus();
+      const live = new Set();
+      const provide = menus.provideMenu;
+      window.__unwatch = () => (menus.provideMenu = provide);
+      menus.provideMenu = (el, provider) => {
+        const off = provide.call(menus, el, provider);
+        const mark = {};
+        live.add(mark);
+        return () => {
+          live.delete(mark);
+          off();
+        };
+      };
+      window.__given = () => live.size;
+    });
+    const panes = () => page.evaluate(() => window.__marxyHandle.panes().panes.length);
+    await page.evaluate((p) => window.__marxyHandle.panes().openIn('other', p), PLAN);
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2);
+    const slot = await page.evaluate(() => window.__marxyHandle.panes().panes[1].slot);
+    // The second pane's head gives the file menu.
+    await page.waitForSelector(`[data-marxy-head="${slot}"]`);
+    const head = await rightClick(page, `[data-marxy-head="${slot}"]`);
+    assert.equal(head.head, 'plan.md');
+    await closed(page);
+    const given = await page.evaluate(() => window.__given());
+    assert.ok(given >= 2, `the pane's head and crumbs gave their menus (${given})`);
+    await page.evaluate(() => {
+      const ps = window.__marxyHandle.panes();
+      return ps.close(ps.panes[1]);
+    });
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes.length === 1);
+    assert.equal(await panes(), 1);
+    assert.equal(await page.evaluate(() => window.__given()), 0, 'every menu the pane gave is taken back');
+    await page.evaluate(() => window.__unwatch());
+  });
+});

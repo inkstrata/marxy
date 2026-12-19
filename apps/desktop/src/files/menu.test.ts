@@ -217,6 +217,10 @@ test('Copy link: the path from the open document\'s folder, in Markdown', () => 
   assert.equal(linkText('/r/notes.md', '/r/plan.md'), '[plan.md](plan.md)');
   assert.equal(linkText('/r/a/notes.md', '/r/b/c (1).md'), '[c (1).md](../b/c%20%281%29.md)');
   assert.equal(linkText('C:/Dev/notes.md', 'C:/Dev/docs/x.md'), '[x.md](docs/x.md)');
+  // A `%` is the file's own, not an escape; a square bracket would end the name or the address early.
+  assert.equal(linkText('/r/notes.md', '/r/100%.md'), '[100%.md](100%25.md)');
+  assert.equal(linkText('/r/notes.md', '/r/100%25.md'), '[100%25.md](100%2525.md)');
+  assert.equal(linkText('/r/notes.md', '/r/a [draft].md'), '[a \\[draft\\].md](a%20%5Bdraft%5D.md)');
 });
 
 test('the file commands in the Line act on the file in front, and hand-over says why it cannot', async () => {
