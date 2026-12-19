@@ -15,7 +15,7 @@ const entry = (path: string, o: Partial<ArchiveEntryLike> = {}): ArchiveEntryLik
   offset: null, crc: null, host: null, mode: null, flags: null, comment: null, ...o,
 });
 
-test('the demo zip reads as 11 files in 7 folders, 20.0 MB unpacked from 39.1 KB', async () => {
+test('the demo zip reads as 11 files in 7 folders, 20 MB unpacked from 39.1 KB', async () => {
   const listing = (await listArchiveBytes(demo('tidemark-0.5.0.zip'), 'tidemark-0.5.0.zip', inflate))!;
   const sums = archiveSums(listing);
   assert.deepEqual([sums.files, sums.folders, sizeWords(listing.size), sizeWords(sums.unpacked)], [11, 7, '39.1 KB', '20 MB']);
@@ -29,7 +29,7 @@ test('the demo zip reads as 11 files in 7 folders, 20.0 MB unpacked from 39.1 KB
   assert.equal(rows.at(-1)!.node.name, 'README.md', 'folders first, then files by name');
   assert.equal(visibleRows(tree, new Set(['tidemark-0.5.0/'])).length, 1, 'a folded folder hides what it holds');
   const huge = listing.entries.find((e) => e.path.endsWith('huge.log'))!;
-  assert.equal(entryBar(huge), 'over the 16.0 MB an entry opens with');
+  assert.equal(entryBar(huge), 'over the 16 MB an entry opens with');
 });
 
 test('a tar.gz sums the same way; folders an archive never names are made from paths', async () => {
@@ -61,7 +61,7 @@ test('each row says why it cannot open, and its date as the archive gave it', ()
   assert.equal(entryBar(entry('a.txt', { encrypted: true })), 'encrypted: the app does not ask for archive passwords');
   assert.equal(entryBar(entry('a.txt', { method: 'zstd' })), 'compressed with zstd, which the app does not read');
   assert.equal(entryBar(entry('a', { kind: 'link', link: '../b' })), 'a link to ../b: not followed');
-  assert.equal(entryBar(entry('a.txt', { size: 16 * 1024 * 1024 + 1 })), 'over the 16.0 MB an entry opens with');
+  assert.equal(entryBar(entry('a.txt', { size: 16 * 1024 * 1024 + 1 })), 'over the 16 MB an entry opens with');
   assert.equal(entryBar(entry('a.txt', { size: 16 * 1024 * 1024 })), null, 'exactly the cap opens');
   assert.equal(entryDate('2026-10-14T16:12:00'), '14 Oct 2026, 16:12', 'a clock time is shown as written');
   assert.equal(entryDate(null), '');
