@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 04:00 PT. Week of 2026-12-11.
+Updated Dec 19, 04:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1077 feat(core): one kinds table, one size format, the writing rule
 - #1078 fix(depths): folds and x-rays follow a moved last section
 - #1082 fix(notes): a note on a repeated line follows its own section through a move
 - #1080 fix(parts): a log with no recognised line head is one entry per line
@@ -146,7 +147,6 @@ none
 - #976 fix(nav): history keys on pages with no document; Save As merges doubled history steps
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
-- #970 fix(notes): a note by address is collected and gone to through its part's address
 - #971 fix(parts): a part's range is its own object, not the hull of what was drawn
 - #975 fix(keys): held rail chord acts once; all-wrong rail keeps the default
 - #977 fix(position): keep a place for every page that scrolls
@@ -175,8 +175,8 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: skipped (Marxy is running), verify failed, 22h ago
-- macos: inconclusive (slept), 35h ago, inconclusive: slept
+- windows: skipped (Marxy is running), verify failed, 23h ago
+- macos: inconclusive (slept), 36h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
