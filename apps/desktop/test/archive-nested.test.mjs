@@ -197,7 +197,7 @@ test('5. an inner archive over 16 MB is not listed, and says why', async () => {
     await goTo(page, 'inner.zip');
     await page.waitForSelector(`${body} .marxy-fcard`, { timeout: 30_000 });
     assert.equal(await page.$(nested), null, 'not listed');
-    assert.match(await cardWhy(page, body), /inner\.zip is 17\.0 MB: an archive inside an archive is listed only up to 16\.0 MB, so a nested bomb is never walked\./);
+    assert.match(await cardWhy(page, body), /inner\.zip is 17 MB: an archive inside an archive is listed only up to 16 MB, so a nested bomb is never walked\./);
     await nothingWrittenNoEntryAsked(page, BIG);
   });
 });

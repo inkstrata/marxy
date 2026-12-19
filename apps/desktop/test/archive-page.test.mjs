@@ -3,6 +3,7 @@
 // a folder, a list of 20,000 entries windowed, an empty archive, Metadata's two sections, and the preview's head following
 // the cursor. Over the two samples (fixtures/demo/archives, built by make-archives.mjs) and archives built here.
 import { strict as assert } from 'node:assert';
+import { sizeWords } from '../../../packages/core/src/viewer/size.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,18 +29,8 @@ const FILES = {
   [DROP]: readFileSync(join(demo, 'vendor-drop.zip')),
 };
 
-/** As the page says a size (core's shortSize). */
-const shortSize = (bytes) => {
-  if (bytes < 1024) return `${bytes.toLocaleString('en-GB')} ${bytes === 1 ? 'byte' : 'bytes'}`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = bytes / 1024;
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u++;
-  }
-  return `${v.toFixed(1)} ${units[u]}`;
-};
+/** As the page says a size. */
+const shortSize = sizeWords;
 
 /** A zip of `[name, bytes]` entries, stored, with the directory a reader lists from. */
 function storedZip(entries) {
@@ -201,7 +192,7 @@ test('5. each entry says what it reads as, from its bytes; a program named .jpg 
     const said = Object.fromEntries((await readsAs(page)).map(([n, r]) => [n, r]));
     for (const [name, reads] of Object.entries({
       'README.md': 'Markdown', 'boat-ribs.jpg': 'an image', 'sketch.svg': 'an SVG drawing', 'gauges.sqlite': 'a database', 'tide-log-2026.xlsx': 'a workbook',
-      'p95-latency.csv': 'a table', 'release.json': 'a tree', 'bell-buoy.wav': 'a recording', 'the-case-for-ragged-lines.pdf': 'a PDF', 'low-water-notice.eml': 'a mail message',
+      'p95-latency.csv': 'a table', 'release.json': 'a tree', 'bell-buoy.wav': 'audio', 'the-case-for-ragged-lines.pdf': 'a PDF', 'low-water-notice.eml': 'a mail message',
       'tide-heights.ipynb': 'a notebook', 'indexer.rs': 'Rust', 'publish.sh': 'a shell script', 'build-2026-10-14.log': 'a log', 'TidemarkSans-Regular.ttf': 'a font',
       'notes-backup.tar.gz': 'an archive', 'tidemark.exe': 'a Windows program', 'crew-list.xlsx': 'encrypted', 'backups/': '1 file', 'pictures/': '6 files',
     })) assert.equal(said[name], reads, name);

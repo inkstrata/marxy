@@ -69,7 +69,7 @@ function readingNote(handle: AppHandle, path: string): { as: string; g?: boolean
   const pane = handle.panes().panes.find((p) => p.path() === path);
   if (!pane) return null;
   const viewer = pane.content.viewer();
-  if (viewer?.kind === 'card' && viewer.owns(pane.view.mode)) return { as: bytesChosen(path) ? 'bytes, your choice' : 'no reading: bytes' };
+  if (viewer?.kind === 'card' && viewer.owns(pane.view.mode)) return { as: bytesChosen(path) ? 'bytes, your choice' : 'no reading' };
   const detected = pane.content.detected();
   if (!detected) return null;
   const decisive = detected.reasons.find((r) => r.decisive) ?? detected.reasons[0];
