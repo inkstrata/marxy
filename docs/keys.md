@@ -171,10 +171,14 @@ opens the row's menu: these keys as rows, each with its key. Kits has no chord o
 ## Menus and notices
 
 The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
-transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's; elsewhere the verbs of the page's
-selection, under the selection, the same menu Enter opens. A right-click opens the same menus at the pointer, and those
-of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, and the rail's empty stretch. Each row shows its
-key from the keymap, or a panel row's letter as its foot shows it.
+transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's, the columns page's cursor row's; elsewhere
+the verbs of the page's selection, under the selection, the same menu Enter opens. A right-click opens the same menus at
+the pointer, and those of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, the rail's empty
+stretch, a crumb of a folder or the file, the page's head and the file card. Each row shows its key from the keymap, or
+a panel row's letter as its foot shows it. A file's menu is the same wherever the file is shown
+([using-marxy.md](using-marxy.md#menus-and-notices)); its letters show only where they work: in Places (`o` open, `O`
+open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,
+Space tick) and on the columns page (`o` or Enter, `O`, `c`, `~`, Space glance), each the key the row already had.
 
 In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a
 row such as *Copy as…* or *Sort by…* opened in the first one's place) ← or Backspace goes back to the first; Esc closes
