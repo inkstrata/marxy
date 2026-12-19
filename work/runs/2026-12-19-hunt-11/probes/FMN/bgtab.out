@@ -1,0 +1,2 @@
+MID {"cur":"/r/a.md","tabs":["a.md|/r/a.md","b.md|/r/b.md"],"pinned":["/r/b.md"],"mru":["/r/b.md","/r/a.md"]}   (after /r/b.md renamed to /r/c.md while a.md is in front)
+END {"cur":"/r/b.md","text":"... Pinned 1 b.md ... THIS FILE COULD NOT BE OPENED b.md /r/ why Nothing is at this path now. ..."}   (clicking the b.md tab)

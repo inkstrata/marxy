@@ -35,3 +35,31 @@ ledger, and `git log f3104402..origin/main`. PRS and FLD, also proposed, wait: t
 - Lens: Assume the spliced geometry table drifts from a table built from scratch; edit, undo, fold, move a section and resize in sequences, then compare every block's top and height with a fresh build, and check a landing (find, Line, link, back) still ends where the newest request asked.
 - Start in: apps/desktop/src/view/, apps/desktop/src/depths/, apps/desktop/src/position/, packages/typeset/
 - Model: sonnet
+
+## Round 2
+
+Round 1 confirmed 12 of 14 findings (FMN 4, HKY 4, VCD 3, GEO 1); GEO's main lens converged clean. Round 2 extends what found bugs alone into ground the catchers named as not reached.
+
+### IME · text fields and keys that act on composition, a repeat or AltGr outside the keymap
+- Round: 2
+- Type: pattern
+- Source: HKY-04 (every listed site lacks the `isComposing` guard), HKY not reached (studio tabs, compare, sandbox, pdf page input, sheet, held Escape, `palette/view.ts` Mod+. with AltGr)
+- Lens: Assume every text field and key handler that reads `Enter`, `Escape`, arrow or a letter acts on an IME composition key or on AltGr; list the sites HKY-04 named and every one it did not reach (`rg "isComposing"` against `rg "key === 'Enter'|'Escape'"`), and drive each with synthetic composing events and with ctrlKey+altKey.
+- Start in: apps/desktop/src/
+- Model: sonnet
+
+### REN · what a rename, a folder move or a case change leaves under the old name
+- Round: 2
+- Type: pattern
+- Source: FMN-01, FMN-04, FMN-05 (three holders left on the old path); FMN not reached (a renamed parent folder, a dirty held store, Pin and Recent paths compared case-sensitively on Windows)
+- Lens: Assume every store keyed by a path (notes, kinds, encodings, readings, pins, recents, tab order, held edits, versions, bookmarks, compare targets) is missed by the rename-follow of #1075; list every path-keyed map and persisted file, then rename the file, rename its parent folder, and change its case, and find each holder that keeps the old key.
+- Start in: apps/desktop/src/files/, apps/desktop/src/notes/, apps/desktop/src/document/, apps/desktop/src/left/
+- Model: sonnet
+
+### CRD · the cards and listings VCD did not reach: PDF, media, fonts, tar, 7z, gz
+- Round: 2
+- Type: spec
+- Source: VCD-01 to VCD-03 (cards say more than their source supports); VCD not reached (PDF, media and font cards, tar and 7z listings, a `.gz` over 4 GiB)
+- Lens: Assume a card's lede, size, kind line or verdict states more than its source supports for the kinds VCD did not reach; try empty, truncated, corrupt, encrypted, huge-claimed-size and wrong-extension samples against `docs/file-kinds.md` and the writing rule for what the app says about a file.
+- Start in: apps/desktop/src/viewers/, packages/core/src/viewer/, packages/core/src/kind/, src-tauri/src/archive/, src-tauri/src/font/
+- Model: sonnet
