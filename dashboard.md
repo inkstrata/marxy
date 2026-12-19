@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 20:00 PT. Week of 2026-12-11.
+Updated Dec 18, 20:16 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-18**
+- #1068 feat(files): one file menu wherever a file is shown, and the file's verbs as commands that take the file
 - #1064 fix(outline): moving a section keeps the blank line between the two
 - #1047 docs(work): a rule for what the app says about a file, and the words it changes
 - #1065 feat(menu): right-click in the left section: a panel's rows, head, empty body and foot, Kits', Clip's and Settings' rows, the rail's buttons
@@ -158,7 +159,6 @@ none
 - #965 fix(links): a link to Forms, Location or Cookie, or in another case, lands on its heading
 - #966 fix(transforms): Leave inline maths and fenced selections alone
 - #964 fix(parse): dollar amounts and shell variables stay text, not inline maths
-- #962 fix(tray): a note being typed keeps its field when the tray changes
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -172,7 +172,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 4h ago
+- main CI: in_progress, 0m ago
 - windows: skipped (Marxy is running), verify failed, 14h ago
 - macos: inconclusive (slept), 27h ago, inconclusive: slept
 - linux: no data yet
