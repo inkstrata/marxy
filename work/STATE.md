@@ -17,11 +17,20 @@ encodings, Export, copy).
 
 `main` went red at `d77feabe` (#1001's wrapper took the theme's article rules off raw HTML lists); the revert #1031
 merged on 17 December. No Windows nightly ran from 11 to 17 December: the keyboard-lights program's writes counted as
-input, so presence always read the owner at the machine (fixed in ijdio/home-automation#20). On macOS 14 browser test files still fail (M4). Linux installs for one user (#880) but
+input, so presence always read the owner at the machine (fixed outside this repository). On macOS 14 browser test files still fail (M4). Linux installs for one user (#880) but
 nobody has run it on a desktop (M3). Round 16 and wave 5 never landed; their rows are being rebuilt (M1).
 
-Next (`weeks/2026-12-18.md`): files that explain themselves briefly (R28, B171, F61), the explorer complete for
-reading (F36, F40, F41, F42, F62) and a ruled design for writing to files, delete included (R29).
+**Since then (18 December, `main` at `801e18c7`).** About thirty pull requests merged in a day of sessions the owner
+drove: the explorer's table, places, glance and narrow window (#1048 to #1056), the file card's bar (#1038), *Show in
+columns* (#1044), History's edges (#1035), where a file came from (#1057), one keymap (#1051), one owner and one shape
+for every menu and the panels' menus (#1058, #1059, #1065), and Kits in the drawer (#1037, #1042). Five designs were
+ruled: HTML pages, Keys and Kits, a menu on every right-click, the file words, and the shapes of hunt 10's fixes; hunt
+10 found 58 bugs (#1060). `reports/2026-12-18-where-next/README.md` says where that leaves the project and why the
+week is ordered as it is.
+
+Next (`weeks/2026-12-18.md`): nothing typed is lost and the nightly checks pass again (B195, B174, B199 to B203); what
+the owner ruled on 17 December is built (one file menu, nothing dead in the frame, the file words); and the file verbs
+are designed, delete included (R29), with their first two pieces built (B205, S20).
 
 ## The automation
 
@@ -68,8 +77,12 @@ Symlink cases skip on Windows without Developer Mode. On macOS they run.
 
 **Newest nightly, Windows, `7aa74d49`** (2026-12-10, Osiris): 17 of 20 steps pass; `unit-core`, `unit-scripts` and
 `check:tauri` (119 pass, 1 fail) failed on test faults, fixed since by #947 (B159). The installer built, installed
-and passed its smoke launch. Every nightly from 11 to 17 December stopped on presence (fixed in ijdio/home-automation#20). macOS (Eris) reports each day but slept
+and passed its smoke launch. Every nightly from 11 to 17 December stopped on presence (fixed outside this repository). macOS (Eris) reports each day but slept
 through its install check (17 December, `7bb940be`).
+
+The Windows nightly ran again on 18 December at `68892742`: 17 of 19 steps passed; `tauri` (119 pass, 1 fail) and
+`cargo` (704 pass, 1 fail) failed, on a stale case of the check (B199) and a watch test whose cause is not known
+(B200), and the install check was skipped because Marxy was running.
 
 **Windows, `663a7f7f`** (`runs/2026-11-26-wave-04/logs/wave4-full-verify-2.log`), 18/18 steps: core 4241,
 theme 305, typeset 90, scripts 289, desktop 1268, desktop-browser 44, browser 2536 with no failures (4
@@ -134,18 +147,22 @@ installed-size budgets are in `fixtures/perf-budgets.json` (25 MB Linux, 30 MB m
 
 All of it is in `todo.md`; the week's order is in `weeks/2026-12-18.md`.
 
-- **Open pull requests:** #1030 (the owner's reports of
-  17 December as rows), #1026 (F57), #1024 (B163), drafts #1006 (B161) and #949 (B58); #1032 (a design for HTML pages).
+- **Open pull requests:** #1066 (B195), the file verbs' design on `agent/file-verbs-design` (held for the owner), and
+  the drafts #1006 (B161) and #949 (B58).
 - **Carry over:** M1 (the lost branches' rows, rebuilt on `main`), M3 (Linux on a desktop), M4 (14 browser files
   on macOS), M5 (hosted Windows browser files).
-- **The cycle:** A1, A2.
-- **Next:** the explorer's rest (F35, F36, F40 to F43, F52), History's review rows (B166 to B169), the rests of B89,
-  B112 and B117, the Look kit (F49 to F51), E22's readers; with #1030, R28, B171, F58 to F62, B172 and R29.
+- **The cycle:** A1, A2, A3.
+- **Next:** the two S1 rows (B195, B174) and the red checks (B199 to B203); the ruled designs still to build: the
+  menus (F89 to F93), the file words (F94 to F98, F58 to F60), Keys (F66 to F70), HTML pages (F71 to F81), Look (F50,
+  F51) and the explorer's rest (F35, F42, F52); hunt 10's S2 rows (B177 to B183); the file verbs' design (R29) and
+  their ground (B205, S20); B204, S21, F99 and the drafts pass (R33); B172; the rests of B89, B112 and B117; E22's
+  readers.
 - **Big files:** B58, L33, L22, L23, L10, L28 and the rest in build order.
 - **To try in a real window:** W5 to W12 and B11.
-- **Waiting on the owner:** R14 (the release), B13, R20, R22 (Backup), R25 (Atlas), R27 (the Git kit).
-- **Later:** the S3 rows from hunts 07 to 09 (B130 the cause row with the most findings), F5, F6, F26, F27, F38, S9,
-  S10, S17, P4 to P7.
+- **Waiting on the owner:** R29's nine decisions (the file verbs), R14 (the release) and R34 (how it reaches
+  readers), B13, R20, R22 (Backup), R25 (Atlas), R27 (the Git kit).
+- **Later:** the S3 rows from hunts 07 to 10 (B130 the cause row with the most findings), F5, F6, F26, F27, F38, F82
+  to F85, F100 to F106, R35, S9, S10, S17, P4 to P7.
 
 Lost with the Windows checkout (M1), and what survives of each:
 
@@ -158,8 +175,10 @@ Lost with the Windows checkout (M1), and what survives of each:
 
 ## Risks and loose ends
 
-- **No Windows nightly for a week.** Presence stopped it until 17 December, and `browser-nightly` was red on 16
-  and 17 December, so a regression that PR CI does not run (the theme's browser tests, as #1001 showed) can hide.
+- **No night passes.** The Windows nightly ran again on 18 December and was red on two steps (B199, B200), and
+  `browser-nightly` was red on every night from 10 to 18 December (B201 to B203), so a regression that PR CI does not
+  run (the theme's browser tests, as #1001 showed) can hide. Seven of the nine red cases are a test or a guard gone
+  stale (`reports/2026-12-18-where-next/README.md`, section 3).
 - **Pull-request CI runs only the smoke list of browser files.** New browser files and the theme's browser tests
   run only when a builder dispatches `browser-windows`.
 
