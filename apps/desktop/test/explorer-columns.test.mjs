@@ -284,6 +284,33 @@ test('going into a folder with → is a step of Back: a file opened there, Back 
   });
 });
 
+test('a step into or out of a folder changes the tab’s address without listing the columns to its left again or remaking the page', async () => {
+  await withColumns(async (p) => {
+    const NEST = '/Users/ada/Nest';
+    await at(p, `marxy:files:${NEST}`, NEST);
+    const listed = () => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'browseDir').map((c) => c.args[0]));
+    const mark = await p.evaluate(() => { const c = document.querySelector('[data-marxy-ex-col]'); c.dataset.testMark = 'kept'; return document.querySelectorAll('[data-marxy-ex-col]').length; });
+    assert.ok(mark > 0);
+    const before = (await listed()).length;
+    const path = () => p.evaluate(() => window.__marxyHandle.panes().focused.path());
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    assert.deepEqual((await listed()).slice(before), [`${NEST}/sub`], 'only the new folder is listed');
+    assert.equal(await p.evaluate(() => document.querySelector('[data-marxy-ex-col]').dataset.testMark), 'kept', 'the page is not made again');
+    await p.keyboard.press('ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}`);
+    assert.equal(await focused(p), NEST);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, NEST), 'top.txt');
+    assert.equal(await path(), `marxy:files:${NEST}`, 'the tab names the folder the cursor is in');
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    assert.equal(await p.evaluate(() => document.querySelector('[data-marxy-ex-col]').dataset.testMark), 'kept', 'Back between addresses answers in place');
+    assert.equal(await focused(p), `${NEST}/sub`);
+  });
+});
+
 test('a folder of 100,000 names keeps a few dozen rows in the page and says how much it shows', async () => {
   await withColumns(async (p) => {
     await p.evaluate(() => {

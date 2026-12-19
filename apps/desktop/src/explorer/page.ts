@@ -84,7 +84,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
   // Show in columns from an open file names the file: its folder is listed with the cursor on it.
   const named = filesSubjectOf(subject);
-  const pick = named.pick;
+  let pick = named.pick;
   subject = named.folder;
   column.replaceChildren();
   const root = el('div', 'marxy-ex');
@@ -109,16 +109,18 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** A column to put the cursor on its first row in, once it has listed (→ into a folder that was still reading). */
   let firstIn: Col | null = null;
   // The view this page was left in, if it was: a table or columns, and the table's sort.
-  const saved = viewOf(subject);
+  let saved = viewOf(subject);
   let sort: Sort = saved?.sort ?? DEFAULT_SORT;
   let table = false;
   showHidden = saved?.hidden === true;
   /** Set once the page is drawn for its address: before that nothing the page does is the reader's to keep. */
   let settled = false;
-  /** The row the cursor starts on in the address's column once it has listed (a step of Back, or into a folder). */
-  let restoreIn: Col | null = null;
-  /** The column whose row for `pick` takes the cursor once it has listed. */
-  let pickIn: Col | null = null;
+  /** The addresses this page gave the tab itself, not yet answered. */
+  const announced: { readonly folder: string | null; readonly at: number }[] = [];
+  /** The index of the column that lists the address's folder (0 for This computer). */
+  let addr = 0;
+  /** The column whose row for `pick`, or the kept cursor, takes the cursor once it has listed. */
+  let landIn: Col | null = null;
 
   // ---- the head ----
   const hiddenTool = el('button', 'marxy-btn', 'Hidden names');
@@ -382,22 +384,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
     noteOf(c);
     paint(c);
-    if (pickIn === c) {
-      pickIn = null;
-      const r = pick ? c.rows.find((row) => basename(row.path) === pick) : undefined;
-      if (r) {
-        choose(cols.indexOf(c), r);
-        focusCol(cols.indexOf(c));
-      }
-    }
-    if (restoreIn === c) {
-      restoreIn = null;
-      const r = (saved?.cursor ? c.rows.find((row) => row.key === saved.cursor) : undefined) ?? (saved?.first ? c.rows[0] : undefined);
-      if (r) {
-        choose(cols.indexOf(c), r);
-        focusCol(cols.indexOf(c));
-      }
-    }
+    if (landIn === c) landCursor(c);
     if (firstIn === c) {
       firstIn = null;
       const first = c.rows[0];
@@ -495,20 +482,83 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
   }
 
+  /** The cursor goes where the address says: the picked name, else the row the view was left on; a column not listed yet waits for `load`. */
+  function landCursor(c: Col): void {
+    landIn = null;
+    const r = pick ? c.rows.find((row) => basename(row.path) === pick) : saved?.cursor ? c.rows.find((row) => row.key === saved!.cursor) : undefined;
+    if (!r) return;
+    choose(cols.indexOf(c), r);
+    focusCol(cols.indexOf(c));
+  }
+
   /** The view kept for this address: the table, its sort, hidden names and the cursor of the address's own column. */
   function remember(): void {
     if (!settled) return;
-    const at = cols[start.length];
+    const at = cols[addr];
     keepView(subject, { table, sort, hidden: showHidden, cursor: at?.cursor ?? null });
   }
 
-  /** The folder the page shows is the tab's address: a move into or out of a folder is a step of Back, the page made afresh at it. */
-  function retarget(folder: string, cursor: string | null, first: boolean): boolean {
-    if (folder === subject || destroyed) return false;
+  /** The folder of column `idx` is now the tab's address: a move into or out of a folder is a step of Back, as Go to folder is. The page stays as it is; the tab is only told. */
+  function moveAddress(idx: number): void {
+    const folder = cols[idx]?.dir ?? null;
+    if (destroyed || folder === subject || idx === addr) return;
     remember();
-    keepView(folder, { table, sort, hidden: showHidden, cursor, first });
+    subject = folder;
+    addr = idx;
+    saved = undefined;
+    remember();
+    announced.push({ folder, at: Date.now() });
     void kit.open(filesPageOf(folder), { here: true });
-    return true;
+  }
+
+  /** The tab was taken to another address (Back, Forward): the columns, view and cursor are made right for it, the columns already drawn for the same folders kept. */
+  function retarget(next: string | null): void {
+    const named = filesSubjectOf(next);
+    // The tab answering a move this page made itself: the page is already there (a quick second move is not undone by the first one's answer).
+    const mine = announced.findIndex((a) => a.folder === named.folder && Date.now() - a.at < 5000);
+    if (mine >= 0) {
+      announced.splice(0, mine + 1);
+      return;
+    }
+    announced.length = 0;
+    if (destroyed || named.folder === subject) return;
+    remember();
+    subject = named.folder;
+    pick = named.pick;
+    saved = viewOf(subject);
+    sort = saved?.sort ?? DEFAULT_SORT;
+    const hidden = saved?.hidden === true;
+    const chain = subject ? chainOf(subject, computer.volumes) : [];
+    const to = chain ?? [];
+    first.note.hidden = chain !== null;
+    if (chain === null) {
+      first.note.textContent = `${subject} is not a folder on this computer, so nothing is listed for it.`;
+    }
+    setCursor(first, to[0] ?? null);
+    if (hidden !== showHidden) {
+      showHidden = hidden;
+      hiddenTool.setAttribute('aria-pressed', String(showHidden));
+      for (const c of cols) {
+        if (c.state !== 'ready' || !c.listing) continue;
+        rebase(c);
+        c.rows = rowsOf(c);
+        paint(c);
+      }
+    }
+    table = saved?.table === true && to.length > 0;
+    sync(to);
+    addr = to.length;
+    active = cols.length - 1;
+    cols.forEach((k, at) => k.el.classList.toggle('marxy-ex-active', at === active));
+    landIn = null;
+    const c = cols[addr];
+    if (c && addr > 0 && (pick || saved?.cursor)) {
+      if (c.state === 'ready') landCursor(c);
+      else landIn = c;
+    }
+    (cols[active]!).body.focus({ preventScroll: true });
+    drawFacts();
+    reveal();
   }
 
   /** `v` and the head's switch: the folder under the cursor as a table, or back to columns, the cursor kept. */
@@ -528,9 +578,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   /** Table view: into the folder `r` on its first entry (its listing may still be reading; the cursor goes there once it has listed). */
   function enterFolder(r: Row): void {
-    if (retarget(r.path, null, true)) return;
     sync([...dirs, r.path]);
     firstIn = cols[cols.length - 1]!;
+    moveAddress(cols.length - 1);
     focusCol(cols.length - 1);
   }
 
@@ -540,9 +590,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       setTable(false);
       return;
     }
-    if (retarget(dirs[dirs.length - 2]!, dirs[dirs.length - 1]!, false)) return;
     sync(dirs.slice(0, -1));
     const last = cols.length - 1;
+    moveAddress(last);
     drawFacts();
     focusCol(last);
     bringCursor(cols[last]!);
@@ -562,7 +612,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   function setCursor(c: Col, key: string | null): void {
     c.cursor = key;
     c.win?.mark('marxy-l-cur', key, true);
-    if (c === cols[start.length]) remember();
+    if (c === cols[addr]) remember();
     aboutMoved();
   }
 
@@ -754,7 +804,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
     const next = cols[i + 1];
     if (!next) return;
-    if (next.dir !== null && cols[i]!.cursor !== null && !cols[i]!.cursor!.startsWith('home:') && retarget(next.dir, null, true)) return;
+    const homeRow = cols[i]!.cursor?.startsWith('home:') === true;
+    if (!homeRow) moveAddress(i + 1);
     if (next.state === 'ready' && next.rows[0]) {
       choose(i + 1, next.rows[0]);
       focusCol(i + 1);
@@ -868,7 +919,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         }
         case 'ArrowLeft':
           if (c.tabular) goUp();
-          else if (i > 0) focusCol(i - 1);
+          else if (i > 0) {
+            focusCol(i - 1);
+            moveAddress(i - 1);
+          }
           break;
         case 'Enter':
         case 'o': {
@@ -981,8 +1035,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   sync(start);
   active = cols.length - 1;
   cols[active]!.el.classList.add('marxy-ex-active');
-  if (pick && start.length > 0) pickIn = cols[active]!;
-  else if (start.length > 0 && (saved?.cursor || saved?.first)) restoreIn = cols[active]!;
+  addr = start.length;
+  if (start.length > 0 && (pick || saved?.cursor)) landIn = cols[active]!;
   settled = true;
   if (start.length === 0) cols[0]!.body.focus({ preventScroll: true });
   else cols[active]!.body.focus({ preventScroll: true });
@@ -1006,6 +1060,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   return {
     destroy,
     goTo: () => goto?.open(),
+    retarget,
     subject: () => {
       const c = cols[active];
       return explorerSubject(c && c.win && c.cursor !== null ? c.rows[c.win.indexOf(c.cursor)] : undefined, c?.dir ?? null, kit.places());

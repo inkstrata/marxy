@@ -104,8 +104,6 @@ export interface View {
   readonly hidden?: boolean;
   /** The key of the row the cursor was on in the last column the address names; null or absent when on nothing. */
   readonly cursor?: string | null;
-  /** The page was gone into with a step: the cursor starts on the folder's first row once it has listed. */
-  readonly first?: boolean;
 }
 
 // The page is made afresh when its tab comes back (Back from a file opened in the pane), so the view it was left in is
