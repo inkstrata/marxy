@@ -52,7 +52,9 @@ function rangeOver(element: Element, from: number, to: number): Range | null {
 export function quietRanges(article: Element, kind: string): Range[] {
   const out: Range[] = [];
   if (kind === 'changelog') {
-    for (const heading of article.querySelectorAll(':scope > h2, :scope > h3')) {
+    // The article's own children, read directly: a `:scope > h2` query still visits every node of a big page.
+    for (const heading of article.children) {
+      if (heading.tagName !== 'H2' && heading.tagName !== 'H3') continue;
       const span = versionDateSpan(heading.textContent ?? '');
       const range = span === null ? null : rangeOver(heading, span[0], span[1]);
       if (range !== null) out.push(range);
@@ -84,10 +86,14 @@ export function installQuietDates(handle: AppHandle): () => void {
   const paint = (): void => {
     frame = 0;
     const ranges: Range[] = [];
-    for (const section of main.querySelectorAll('[data-marxy-kind="changelog"], [data-marxy-kind="notes"]')) {
-      // scale: one query inside each of the page's few changelog or notes sections
-      const article = section.querySelector('.marxy-article');
-      if (article) pushAll(ranges, quietRanges(article, section.getAttribute('data-marxy-kind') ?? ''));
+    // The kind is on each pane's host: read from the panes, not by a selector over the whole subtree of `main`, which
+    // visits every node of a big page on each paint.
+    for (const pane of handle.panes().panes) {
+      const kind = pane.host.getAttribute('data-marxy-kind');
+      if (kind !== 'changelog' && kind !== 'notes') continue;
+      // scale: one query inside each pane's host, which stops at the first article
+      const article = pane.host.querySelector('.marxy-article');
+      if (article) pushAll(ranges, quietRanges(article, kind));
     }
     if (ranges.length === 0) registry.delete(QUIET_DATE);
     else registry.set(QUIET_DATE, new ctor(...ranges));
