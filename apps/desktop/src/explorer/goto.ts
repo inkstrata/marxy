@@ -38,7 +38,12 @@ export interface GoToOptions {
  * The shell's canonical answer for a folder, as the page holds a path (no verbatim prefix, forward slashes). What the
  * reader typed is only a spelling of it: `Notes`, `notes` and `Notes.` are one folder, and the page keeps the answer.
  */
-const canonicalOf = (answer: unknown, typed: string): string => (typeof answer === 'string' && answer !== '' ? plainPath(answer.replace(/^\\\\\?\\(?=[A-Za-z]:)/, '')) : typed);
+const canonicalOf = (answer: unknown, typed: string): string => {
+  if (typeof answer !== 'string' || answer === '') return typed;
+  const plain = plainPath(answer.replace(/^\\\\\?\\(?=[A-Za-z]:)/, ''));
+  // The desktop shell hands a drive's root back as `C:`, which is the drive's current folder: the page needs `C:/`.
+  return /^[A-Za-z]:$/.test(plain) ? `${plain}/` : plain;
+};
 
 const codeOf = (e: unknown): string | undefined => (e as { code?: string } | null)?.code;
 

@@ -34,7 +34,8 @@ export function comparablePath(path: string): string {
  * A Windows path: slashes and the verbatim prefix as `comparablePath`, empty and `.` segments dropped and `..` taken back
  * a segment (Windows resolves them by spelling, never through a link, and not above the drive or share), and letters
  * folded to one case. A letter folds only when its upper case is one unit that comes back to it (`é`/`É`); one that
- * would merge with another letter (`ı`, `ſ`) or grow (`ß`) stays exact, so two files are never taken for one.
+ * would merge with another letter (`ı`, `ſ`) or grow (`ß`) stays exact, so two files are never taken for one. A part's
+ * trailing dots and spaces are dropped, as Windows drops them.
  *
  * Any other absolute path: empty and `.` segments dropped; the case and `..` (which a link can send elsewhere) are kept.
  * Anything else is its own key.
@@ -57,10 +58,14 @@ export function fileKey(path: string): string {
     rest = tail;
   }
   const kept: string[] = [];
-  for (const segment of rest) {
-    if (segment === '' || segment === '.') continue;
-    if (segment === '..') kept.pop();
-    else kept.push(segment);
+  for (const raw of rest) {
+    if (raw === '..') {
+      kept.pop();
+      continue;
+    }
+    // Windows drops a name's trailing dots and spaces: `Notes.` and `Notes ` are `Notes`; a part of nothing else is no part.
+    const segment = raw.replace(/[. ]+$/, '');
+    if (segment !== '') kept.push(segment);
   }
   return foldUnits(`${root}/${kept.join('/')}`);
 }
