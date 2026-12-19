@@ -304,10 +304,31 @@ test('a step into or out of a folder changes the tab’s address without listing
     await p.keyboard.press('ArrowDown');
     assert.equal(await cursor(p, NEST), 'top.txt');
     assert.equal(await path(), `marxy:files:${NEST}`, 'the tab names the folder the cursor is in');
-    await p.keyboard.press('Alt+ArrowLeft');
+    await p.keyboard.press('Alt+ArrowRight');
     await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
-    assert.equal(await p.evaluate(() => document.querySelector('[data-marxy-ex-col]').dataset.testMark), 'kept', 'Back between addresses answers in place');
+    assert.equal(await p.evaluate(() => document.querySelector('[data-marxy-ex-col]').dataset.testMark), 'kept', 'Forward between addresses answers in place');
     assert.equal(await focused(p), `${NEST}/sub`);
+  });
+});
+
+test('Back and Forward in place leave the keyboard on the cursor row of the column that holds the cursor', async () => {
+  await withColumns(async (p) => {
+    const NEST = '/Users/ada/Nest';
+    await at(p, `marxy:files:${NEST}`, NEST);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}`);
+    await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, NEST);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, NEST), 'top.txt');
+    await p.keyboard.press('ArrowUp');
+    await p.keyboard.press('Alt+ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, `${NEST}/sub`);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, `${NEST}/sub`), 'two.txt');
   });
 });
 

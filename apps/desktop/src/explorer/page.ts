@@ -116,7 +116,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** Set once the page is drawn for its address: before that nothing the page does is the reader's to keep. */
   let settled = false;
   /** The addresses this page gave the tab itself, not yet answered. */
-  const announced: { readonly folder: string | null; readonly at: number }[] = [];
+  const announced: { readonly folder: string | null }[] = [];
   /** The index of the column that lists the address's folder (0 for This computer). */
   let addr = 0;
   /** The column whose row for `pick`, or the kept cursor, takes the cursor once it has listed. */
@@ -507,20 +507,21 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     addr = idx;
     saved = undefined;
     remember();
-    announced.push({ folder, at: Date.now() });
-    void kit.open(filesPageOf(folder), { here: true });
+    const step = { folder };
+    announced.push(step);
+    // Answered or refused, the step is no longer waiting for an answer.
+    const done = (): void => {
+      const at = announced.indexOf(step);
+      if (at >= 0) announced.splice(at, 1);
+    };
+    void kit.open(filesPageOf(folder), { here: true }).then(done, done);
   }
 
   /** The tab was taken to another address (Back, Forward): the columns, view and cursor are made right for it, the columns already drawn for the same folders kept. */
   function retarget(next: string | null): void {
     const named = filesSubjectOf(next);
-    // The tab answering a move this page made itself: the page is already there (a quick second move is not undone by the first one's answer).
-    const mine = announced.findIndex((a) => a.folder === named.folder && Date.now() - a.at < 5000);
-    if (mine >= 0) {
-      announced.splice(0, mine + 1);
-      return;
-    }
-    announced.length = 0;
+    // The tab answering a move this page made itself: the page is already there, and an answer to an older step never undoes a newer one.
+    if (announced.some((a) => a.folder === named.folder)) return;
     if (destroyed || named.folder === subject) return;
     remember();
     subject = named.folder;
@@ -556,9 +557,14 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (c.state === 'ready') landCursor(c);
       else landIn = c;
     }
-    (cols[active]!).body.focus({ preventScroll: true });
+    cols[active]!.body.focus({ preventScroll: true });
     drawFacts();
     reveal();
+    // The pane takes the focus when the open that brought the tab here finishes: the keyboard goes back to the cursor's column then.
+    setTimeout(() => {
+      if (destroyed || root.contains(document.activeElement)) return;
+      focusCol(cols[addr]?.cursor != null ? addr : Math.min(active, cols.length - 1));
+    }, 0);
   }
 
   /** `v` and the head's switch: the folder under the cursor as a table, or back to columns, the cursor kept. */

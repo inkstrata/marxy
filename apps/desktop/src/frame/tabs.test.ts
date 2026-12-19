@@ -287,3 +287,19 @@ test('jumps in the column page are each a step of Back and Forward in one tab, w
   for (const page of ['marxy:tray', 'marxy:hue-test', 'marxy:reply:/a.md']) u.landed(0, page, 'here');
   assert.equal(u.step(0, -1), '/a.md', 'a page that is not the columns leaves one step only when it is the last');
 });
+
+test('the column page moving to the address just before or after the current step moves through history instead of stacking steps', () => {
+  const t = new WindowTabs();
+  t.landed(0, 'marxy:files:/n');
+  for (let i = 0; i < 4; i++) {
+    t.landed(0, 'marxy:files:/n/sub', 'here');
+    t.landed(0, 'marxy:files:/n', 'here');
+  }
+  assert.equal(t.canBack(0), false);
+  assert.equal(t.step(0, 1), 'marxy:files:/n/sub');
+  t.landed(0, 'marxy:files:/n/sub', 'here');
+  assert.equal(t.step(0, -1), 'marxy:files:/n');
+  t.landed(0, 'marxy:files:/n/other', 'here');
+  assert.equal(t.canForward(0), false);
+  assert.equal(t.step(0, -1), 'marxy:files:/n');
+});
