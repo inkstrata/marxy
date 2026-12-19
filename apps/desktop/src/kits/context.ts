@@ -14,6 +14,9 @@ import { byteOfLine } from '../line/refs.ts';
 import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
 import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { focusOf, type Focus } from './applies.ts';
+import { allNotes } from '../notes/store.ts';
+import { trayPieces } from '../tray/tray.ts';
 import { folderOf, type KitFolder } from './context-folder.ts';
 import { glanceOf, type KitGlance } from './context-glance.ts';
 import { sidePanelOf, type KitSidePanel } from './context-side.ts';
@@ -254,3 +257,12 @@ export function kitContextOf(handle: AppHandle): KitContext {
   });
   return context;
 }
+
+/** Whether Export has something to work on besides the focused tab. */
+function heldBy(handle: AppHandle): boolean {
+  const places = handle.frame()?.left.stateOf('places') as { readonly sel?: ReadonlySet<string> } | undefined;
+  return (places?.sel?.size ?? 0) > 0 || trayPieces().length > 0 || allNotes().size > 0;
+}
+
+/** The focused tab of `handle`, as the checks see it. */
+export const focusAt = (handle: AppHandle): Focus => focusOf(handle.panes().focused, heldBy(handle));

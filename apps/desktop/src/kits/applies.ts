@@ -3,10 +3,7 @@
 // its command gives, and the tip on its rail button. Nothing else words a refusal, so one tab gets the same account from
 // the drawer, the palette and the rail.
 import { aNoun, noReadingFor, VIEWER_KIND_WORDS } from '@marxy/core';
-import type { AppHandle } from '../app-types.ts';
 import type { FramePane } from '../frame/types.ts';
-import { allNotes } from '../notes/store.ts';
-import { trayPieces } from '../tray/tray.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isAppPage } from '../document/page-address.ts';
 import type { KitDef } from './types.ts';
@@ -31,15 +28,6 @@ export interface Focus {
 
 /** What a tab with nothing open looks like. */
 export const NOTHING: Focus = { path: null, page: false, inside: false, text: false, viewer: null, links: false, held: false };
-
-/** Whether Export has something to work on besides the focused tab. */
-function heldBy(handle: AppHandle): boolean {
-  const places = handle.frame()?.left.stateOf('places') as { readonly sel?: ReadonlySet<string> } | undefined;
-  return (places?.sel?.size ?? 0) > 0 || trayPieces().length > 0 || allNotes().size > 0;
-}
-
-/** The focused tab of `handle`, as the checks see it. */
-export const focusAt = (handle: AppHandle): Focus => focusOf(handle.panes().focused, heldBy(handle));
 
 export function focusOf(pane: FramePane | null, held = false): Focus {
   const path = pane?.path() ?? null;

@@ -3,7 +3,8 @@
 // work from a Source editor and on any layout; which command each runs is still its `key` here, as the keymap reads it.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
-import { focusAt, lineFor } from '../kits/applies.ts';
+import { lineFor } from '../kits/applies.ts';
+import { focusAt } from '../kits/context.ts';
 import { kitOn, railKey } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
