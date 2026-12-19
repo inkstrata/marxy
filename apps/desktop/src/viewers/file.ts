@@ -1,11 +1,12 @@
 // What a viewed file is, gathered before its page is drawn: its size and date, its head (never the whole file), what the
 // head said, the registry's row, and the sentences the file card and the Reading card say of it.
 import { fileTypeFor, guessedFromBytes, nameTypeOf, type ContentSignals, type FileType, type FileTypeRow } from '@marxy/core/src/kind/registry.ts';
-import { firstBytes, magicOf, sizeWords, textTest, type Magic } from '@marxy/core/src/viewer/bytes.ts';
+import { firstBytes, magicOf, textTest, type Magic } from '@marxy/core/src/viewer/bytes.ts';
 import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
+import { rowNoun, sizeWords } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;
@@ -48,26 +49,6 @@ export async function gatherFile(shell: AppShell, path: string, signals: Content
   };
 }
 
-const ROW_WORDS: Readonly<Record<string, string>> = {
-  image: 'an image',
-  audio: 'audio',
-  video: 'video',
-  archive: 'an archive',
-  'archive-other': 'an archive',
-  font: 'a font',
-  'font-other': 'a font',
-  midi: 'MIDI notes',
-  pdf: 'a PDF',
-  shortcut: 'a Windows shortcut',
-  program: 'a Windows program or library',
-  executable: 'a program or a library',
-  office: 'an office document',
-  'outlook-message': 'an Outlook message',
-  database: 'a database',
-  spreadsheet: 'a spreadsheet',
-  book: 'a book (EPUB)',
-};
-
 const FORMAT_NAMES: Readonly<Record<string, string>> = {
   png: 'PNG', jpeg: 'JPEG', gif: 'GIF', webp: 'WebP', avif: 'AVIF', bmp: 'BMP', ico: 'ICO', svg: 'SVG', tiff: 'TIFF', tga: 'TGA', exr: 'OpenEXR',
   hdr: 'Radiance HDR', qoi: 'QOI', jxl: 'JPEG XL', heic: 'HEIC', raw: 'camera RAW', pbm: 'PBM', pgm: 'PGM', ppm: 'PPM', pam: 'PAM',
@@ -86,22 +67,11 @@ export function kindWords(file: ViewedFile, facts: ImageFacts | null): string {
     if (file.magic?.format === 'a GPT disk') return 'a disk image';
     return file.magic ? `${file.magic.format}, which the app has no reading for` : 'binary data the app has no reading for';
   }
-  return ROW_WORDS[file.row.id] ?? 'binary data the app has no reading for';
+  return rowNoun(file.row.id) ?? 'binary data the app has no reading for';
 }
 
-/** Rows of text the language id does not name well. */
-const TEXT_ROW_WORDS: Readonly<Record<string, string>> = {
-  csv: 'CSV',
-  jsonl: 'JSON Lines',
-  ipynb: 'a notebook',
-  eml: 'a mail message',
-  svg: 'SVG',
-  certificate: 'a certificate',
-  rtf: 'RTF',
-  log: 'a log',
-  diff: 'a patch',
-  terminal: 'a terminal session',
-};
+/** Rows of text the language id does not name well: their words are the kinds table's. */
+const TEXT_ROWS: ReadonlySet<string> = new Set(['csv', 'jsonl', 'ipynb', 'eml', 'svg', 'certificate', 'rtf', 'log', 'diff', 'terminal']);
 
 /**
  * What the app reads the file as, when the reader chose its bytes instead: "Markdown", "a PDF". Null for a file the app has
@@ -110,8 +80,8 @@ const TEXT_ROW_WORDS: Readonly<Record<string, string>> = {
 export function readsAsWords(file: ViewedFile): string | null {
   const { row } = file;
   if (row.id === 'unknown' || row.id === 'binary') return null;
-  if (row.kind === 'binary') return ROW_WORDS[row.id] ?? null;
-  if (TEXT_ROW_WORDS[row.id]) return TEXT_ROW_WORDS[row.id]!;
+  if (row.kind === 'binary') return rowNoun(row.id) ?? null;
+  if (TEXT_ROWS.has(row.id)) return rowNoun(row.id) ?? null;
   if (row.id.startsWith('text')) return 'plain text';
   return row.lang ? languageName(row.lang) : languageName(row.id);
 }

@@ -1,7 +1,7 @@
 // What a database's page and a workbook's page share: the Reading card with its tiers and caps, a CSV export
 // read a page at a time, and a BLOB opened into memory as an archive's entry is.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { sizeWords } from '@marxy/core/src/viewer/bytes.ts';
+
 import { appHandle } from '../commands/app-handle.ts';
 import { holdEntry } from '../document/entries.ts';
 import { el } from '../frame/dom.ts';
@@ -10,6 +10,7 @@ import type { CardDef } from '../frame/cards/types.ts';
 import { whyLines, type ViewedFile } from './file.ts';
 import { EXPORT_BYTES_MAX } from './exports.ts';
 import type { ViewerExport } from './types.ts';
+import { sizeWords } from '@marxy/core';
 
 export interface Tier {
   readonly name: string;

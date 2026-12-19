@@ -61,6 +61,21 @@ const cat = (...parts) => {
   }
   return out;
 };
+/** The line endings (LF, CR) at the end of `bytes`, as a count. */
+const breaksAtEnd = (bytes) => {
+  let n = bytes.length;
+  while (n > 0 && (bytes[n - 1] === 0x0a || bytes[n - 1] === 0x0d)) n--;
+  return bytes.length - n;
+};
+/** Two neighbouring sections in the other order: the first's line endings go between the two when the second ends on text, or ends the file with fewer. */
+const swapPair = (first, second, endsFile) => {
+  const tail = breaksAtEnd(first);
+  const end = breaksAtEnd(second);
+  if (tail > 0 && (end === 0 || (endsFile && end < tail))) {
+    return cat(second.subarray(0, second.length - end), first.subarray(first.length - tail), first.subarray(0, first.length - tail), second.subarray(second.length - end));
+  }
+  return cat(second, first);
+};
 const bomLength = (bytes) => (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0);
 
 // ---- the files the walk starts from: corpus-like, with CRLF, mixed endings, a BOM and a stray byte ----------
@@ -1479,9 +1494,7 @@ export const OPS = {
           // The reference splice must really change the blocks: the reparse of it is not the two sections' blocks in their new order.
           const first = before.subarray(pair.a0, pair.a1);
           const second = before.subarray(pair.a1, pair.b1);
-          const trailing = (bytes) => { let n = bytes.length; while (n > 0 && (bytes[n - 1] === 0x0a || bytes[n - 1] === 0x0d)) n--; return bytes.length - n; };
-          const tail = trailing(first);
-          const swapped = trailing(second) === 0 && tail > 0 ? cat(second, first.subarray(first.length - tail), first.subarray(0, first.length - tail)) : cat(second, first);
+          const swapped = swapPair(first, second, pair.b1 === before.length);
           const candidate = cat(before.subarray(0, pair.a0), swapped, before.subarray(pair.b1));
           // What each top-level block is, to the byte (type, level, its bytes less the line endings that end it), as a multiset.
           const keys = (bytes) => parseMarkdown(bytes).children.map((b) => {
@@ -1499,12 +1512,8 @@ export const OPS = {
         if (pair === null) world.fail('I6', `${at} moved where the reference has no sibling`);
         const first = before.subarray(pair.a0, pair.a1);
         const second = before.subarray(pair.a1, pair.b1);
-        const trailing = (bytes) => { let n = bytes.length; while (n > 0 && (bytes[n - 1] === 0x0a || bytes[n - 1] === 0x0d)) n--; return bytes.length - n; };
-        const tail = trailing(first);
         // `\r\n` is one break: a tail that begins inside a CRLF pair would cut it; a section starts on a line, so it never does.
-        const want = trailing(second) === 0 && tail > 0
-          ? cat(before.subarray(0, pair.a0), second, first.subarray(first.length - tail), first.subarray(0, first.length - tail), before.subarray(pair.b1))
-          : cat(before.subarray(0, pair.a0), second, first, before.subarray(pair.b1));
+        const want = cat(before.subarray(0, pair.a0), swapPair(first, second, pair.b1 === before.length), before.subarray(pair.b1));
         if (!same(store, want)) {
           let k = 0;
           while (k < want.length && k < store.length && want[k] === store[k]) k++;

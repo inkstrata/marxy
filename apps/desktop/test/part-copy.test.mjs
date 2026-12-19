@@ -27,10 +27,16 @@ const RECORDS = `${REC1}\r\n${REC2}\r\n${REC3}\r\n`;
 const CSV = 'site,height_m\r\nTees,1.42\r\nWear,0.97\r\n';
 
 const LOG = '2026-10-14T16:02:11Z INFO  start\n2026-10-14T16:02:13Z ERROR boom\n    at foo (a.rs:1)\n    at bar (b.rs:2)\n';
+const JSONL_LOG = `${REC1}\n${REC2}\n${REC3}\n`;
+const BARE_LOG = 'starting up\nlistening on 8080\nshutting down\n';
+const MIXED_LOG = 'preamble line\n2026-10-14T16:02:13Z ERROR boom\n    at foo (a.rs:1)\n';
 const PATCH = 'diff --git a/x.txt b/x.txt\n--- a/x.txt\n+++ b/x.txt\n@@ -1 +1 @@\n-one\n+ONE\ndiff --git a/y.txt b/y.txt\n--- a/y.txt\n+++ b/y.txt\n@@ -1 +1 @@\n-a\n+b\n';
 
 const FILES = {
   '/r/app.log': LOG,
+  '/r/json.log': JSONL_LOG,
+  '/r/bare.log': BARE_LOG,
+  '/r/mixed.log': MIXED_LOG,
   '/r/m.patch': PATCH,
   '/r/README.md': '# Here\n',
   '/r/n.ipynb': NB,
@@ -114,6 +120,36 @@ test('a log entry copies its head and its stack, one part', async () => {
     await keys(page, 'g', 'g', 'j', 'c');
     await copied(page, 1);
     assert.equal(await clipboard(page), LOG.split('\n').slice(1, 4).join('\n'));
+  });
+});
+
+test('a log of JSON lines copies one line per c, and j steps a line', async () => {
+  await withFrame({ files: FILES, open: ['/r/json.log'] }, async (page) => {
+    await page.waitForSelector('.marxy-line');
+    await blur(page);
+    await keys(page, 'g', 'g', 'j', 'c');
+    await copied(page, 1);
+    assert.equal(await clipboard(page), REC2);
+  });
+});
+
+test('a log of bare messages copies one line per c, and j steps a line', async () => {
+  await withFrame({ files: FILES, open: ['/r/bare.log'] }, async (page) => {
+    await page.waitForSelector('.marxy-line');
+    await blur(page);
+    await keys(page, 'g', 'g', 'j', 'c');
+    await copied(page, 1);
+    assert.equal(await clipboard(page), 'listening on 8080');
+  });
+});
+
+test('a log with some heads keeps its entries: a headless first line is an entry, the stack joins its head', async () => {
+  await withFrame({ files: FILES, open: ['/r/mixed.log'] }, async (page) => {
+    await page.waitForSelector('.marxy-line');
+    await blur(page);
+    await keys(page, 'g', 'g', 'j', 'c');
+    await copied(page, 1);
+    assert.equal(await clipboard(page), MIXED_LOG.split('\n').slice(1, 3).join('\n'));
   });
 });
 

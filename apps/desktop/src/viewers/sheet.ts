@@ -42,6 +42,7 @@ import { csvExport, tablesReadingCard } from './table-cards.ts';
 import { textBox } from '../parts/xray-box.ts';
 import type { PaneViewer, PartTree, PartUnit, ViewerExport, ViewerPlace, ViewMode } from './types.ts';
 import css from './tables.css?inline';
+import { NO_READING } from '@marxy/core';
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
 const EXPORT_PAGE = 100_000;
@@ -795,7 +796,7 @@ export async function openSheetFor(shell: AppShell, path: string): Promise<{ rea
   try {
     const got = await shell.tablesOpen(path);
     if (got?.book) return { book: got.book };
-    return { kicker: 'No reading for this file', line: 'Its bytes are not a workbook the app reads: xlsx, xlsm, xls or ods.' };
+    return { kicker: NO_READING, line: 'Its bytes are not a workbook the app reads: xlsx, xlsm, xls or ods.' };
   } catch (e) {
     return { kicker: 'A workbook the app cannot read', line: e instanceof Error ? e.message : String(e) };
   }

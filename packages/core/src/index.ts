@@ -43,3 +43,6 @@ export { CATALOGUE, NOT_YET, TRANSFORMS, transformById, runTransform } from './t
 export type { CatalogueEntry, ParsedText, Transform, TransformContext, TransformGroup, TransformKind } from './transforms/registry.ts';
 export { COPY_TARGETS, copyTargets, copyAsFromOperation, copyAsFromText, titleFor } from './operations/copy-as.ts';
 export type { CopyAsInput, CopyAsRegistry, CopyAsResult, CopyTarget } from './operations/copy-as.ts';
+export { ROW_KIND_WORDS, VIEWER_KIND_WORDS, READER_KIND_WORDS, VIEWER_KINDS, NO_READING, noReadingFor, aNoun, aTitle, rowNoun } from './kind/words.ts';
+export type { KindWords, ViewerKind } from './kind/words.ts';
+export { sizeWords, sizeTitle } from './viewer/size.ts';

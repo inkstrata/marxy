@@ -8,7 +8,7 @@ import { MAIL_LIMITS, parseMailDate, parseMessage, textLines, type MailAddress, 
 import { outlookBodyWords, type OutlookFacts } from '@marxy/core/src/mail/outlook.ts';
 import { cleanPage, leftOutLine, type CleanedPage, type PageLink } from '@marxy/core/src/page/clean.ts';
 import { accountElement } from '../frame/account.ts';
-import { ENTRY_OPEN_CAP, shortSize } from '@marxy/core/src/viewer/archive.ts';
+import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
@@ -29,6 +29,7 @@ import { tabState } from './tab-state.ts';
 import { createPagePlace } from './page-place.ts';
 import type { PaneViewer, PartTree, PartUnit, ViewerExport, ViewerMemory, ViewMode } from './types.ts';
 import { appendAll } from '@marxy/core/src/util/spread.ts';
+import { sizeWords } from '@marxy/core';
 
 const enc = new TextEncoder();
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -261,7 +262,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
     if (o.open) return o.open();
     const name = nameOf(a, i);
     if (a.size > ENTRY_OPEN_CAP) {
-      notify({ kind: 'refused', text: `${name} is ${shortSize(a.size)}, over the ${shortSize(ENTRY_OPEN_CAP)} an attachment opens with here.` }, { pane: pane() });
+      notify({ kind: 'refused', text: `${name} is ${sizeWords(a.size)}, over the ${sizeWords(ENTRY_OPEN_CAP)} an attachment opens with here.` }, { pane: pane() });
       return;
     }
     const entry = holdEntry({ archive: path, name, index: i, bytes: a.bytes().slice(), mtimeMs: file.mtimeMs, of: 'message' });
@@ -407,7 +408,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         pic.append(img);
       } else pic.append(el('span', 'marxy-mail-card-kind', kindWord(a)));
       const words = el('span', 'marxy-mail-card-words');
-      words.append(el('span', 'marxy-mail-card-name', name), el('span', 'marxy-mail-card-sub', `${a.type} · ${shortSize(a.size)}`));
+      words.append(el('span', 'marxy-mail-card-name', name), el('span', 'marxy-mail-card-sub', `${a.type} · ${sizeWords(a.size)}`));
       b.append(pic, words, el('span', 'marxy-mail-card-open', 'Open'));
       b.addEventListener('click', () => void openAttachment(i));
       grid.append(b);
@@ -513,7 +514,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         li.append(what);
         if (p.children.length === 0) {
           const inline = m.inline.get(p.cid ?? '') === p && !m.attachments.includes(p);
-          li.append(el('span', 'marxy-mail-tree-size', `${shortSize(p.size)} · ${p.encoding}${inline ? ' · inline' : ''}`));
+          li.append(el('span', 'marxy-mail-tree-size', `${sizeWords(p.size)} · ${p.encoding}${inline ? ' · inline' : ''}`));
         }
         tree.append(li);
       }
@@ -525,7 +526,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         const b = el('button', 'marxy-arch-big');
         b.type = 'button';
         b.title = `Open ${nameOf(a, i)} into memory`;
-        b.append(el('span', 'marxy-arch-big-name', nameOf(a, i)), el('span', 'marxy-arch-big-size', shortSize(a.size)));
+        b.append(el('span', 'marxy-arch-big-name', nameOf(a, i)), el('span', 'marxy-arch-big-size', sizeWords(a.size)));
         b.addEventListener('click', () => void openAttachment(i));
         list.append(b);
       });
@@ -575,7 +576,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         extension: /\.([^./]+)$/.exec(path)?.[1] ?? 'eml',
         async build() {
           const bytes = o.text().slice();
-          return { bytes, preview: `${basename(path)}: ${shortSize(bytes.length)}.\n\nThe message as it travels, headers and every part, byte for byte. Nothing is converted.` };
+          return { bytes, preview: `${basename(path)}: ${sizeWords(bytes.length)}.\n\nThe message as it travels, headers and every part, byte for byte. Nothing is converted.` };
         },
       },
     ];
