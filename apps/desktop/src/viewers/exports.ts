@@ -7,7 +7,7 @@ import type { ArchiveListing } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { ViewedFile } from './file.ts';
 import type { ViewerExport } from './types.ts';
-import { sizeWords } from '@marxy/core';
+import { sizeTitle, sizeWords } from '@marxy/core';
 
 /** The most Export copies through the page: the read cap of a document, so a copy never holds more than an open would. */
 export const EXPORT_BYTES_MAX = 256 * 1024 * 1024;
@@ -20,7 +20,9 @@ const enc = new TextEncoder();
 export async function bytesOf(shell: Pick<AppShell, 'readRange'>, file: ViewedFile): Promise<Uint8Array> {
   const name = basename(file.path);
   if (file.size > EXPORT_BYTES_MAX) {
-    throw new Error(`${name} is ${sizeWords(file.size)}, past the ${sizeWords(EXPORT_BYTES_MAX)} Export copies through the page; Show in folder, and copy it there`);
+    // A file just past the cap rounds to the cap's own words, so it says its exact count then.
+    const cap = sizeWords(EXPORT_BYTES_MAX);
+    throw new Error(`${name} is ${sizeWords(file.size) === cap ? sizeTitle(file.size) : sizeWords(file.size)}, past the ${cap} Export copies through the page; Show in folder, and copy it there`);
   }
   const out = new Uint8Array(file.size);
   let at = 0;

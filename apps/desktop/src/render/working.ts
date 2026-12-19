@@ -1,4 +1,4 @@
-// A large open says what it is doing while it works: "Reading 2.0 MB…" in the pane's head, in the grey of a tier,
+// A large open says what it is doing while it works: "Reading 2 MB…" in the pane's head, in the grey of a tier,
 // from the moment its bytes are in until its page is. The open path writes it on the pane;
 // the head shows it in place of what it says of how the file is shown.
 
@@ -10,7 +10,7 @@ export const WORKING = 'data-marxy-working';
 /** From this size an open is long enough to say so, and gives the frame back between its slices. */
 export const LARGE_OPEN_BYTES = 1024 * 1024;
 
-export const readingWords = (bytes: number): string => `Reading ${sizeWords(bytes).split(' · ')[0]}…`;
+export const readingWords = (bytes: number): string => `Reading ${sizeWords(bytes)}…`;
 
 /**
  * Resolves once a frame has painted, so words just written are seen before a long stretch of work. A hidden page paints

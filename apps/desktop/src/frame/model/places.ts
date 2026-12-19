@@ -2,7 +2,7 @@
 // by its name, and the places in the reader's order. Pure.
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { fileTypeFor, searchSkipReason } from '@marxy/core/src/kind/registry.ts';
-import { NO_READING, rowNoun } from '@marxy/core';
+import { rowNoun } from '@marxy/core';
 
 // Binary rows the places list names; every word is the kinds table's.
 const BINARY_ROWS: ReadonlySet<string> = new Set(['image', 'audio', 'video', 'archive', 'font', 'pdf', 'program', 'executable', 'office', 'database', 'book']);
