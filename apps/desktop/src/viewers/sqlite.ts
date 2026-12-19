@@ -32,8 +32,8 @@ import {
   sqliteVersion,
   storedAs,
 } from '@marxy/core/src/viewer/tables.ts';
-import { firstBytes, sizeWords } from '@marxy/core/src/viewer/bytes.ts';
-import { shortSize } from '@marxy/core/src/viewer/archive.ts';
+import { firstBytes } from '@marxy/core/src/viewer/bytes.ts';
+
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { DbPart, DbRowsPage, DbSummary, TableValue } from '@marxy/shell-api';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
@@ -52,6 +52,7 @@ import { readAlone, setReadAlone } from './table-choices.ts';
 import { bytesBox, textBox } from '../parts/xray-box.ts';
 import type { PaneViewer, PartTree, PartUnit, StripItem, ViewerExport, ViewerPlace, ViewerStrip, ViewMode } from './types.ts';
 import css from './tables.css?inline';
+import { NO_READING, sizeWords } from '@marxy/core';
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
 const SCHEMA = '\u0000schema';
@@ -247,7 +248,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
   /** Opens the BLOB in `column` of row `at` (0-based, stored order) into memory, in a tab of its own. */
   async function openBlob(part: DbPart, column: string, rowid: number | null, at: number, n: number): Promise<void> {
     if (n > BLOB_OPEN_CAP) {
-      notify({ kind: 'refused', text: `This BLOB is ${shortSize(n)}, over the ${shortSize(BLOB_OPEN_CAP)} one may open with.` }, { pane: paneHost });
+      notify({ kind: 'refused', text: `This BLOB is ${sizeWords(n)}, over the ${sizeWords(BLOB_OPEN_CAP)} one may open with.` }, { pane: paneHost });
       return;
     }
     let bytes: Uint8Array;
@@ -502,7 +503,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
     caps: [
       `rows ${n2(DB_PAGE)} at a time`,
       `a cell's text to ${n2(TEXT_CAP)} characters, then cut and said`,
-      `a BLOB as its size; opened on request, up to ${shortSize(BLOB_OPEN_CAP)}`,
+      `a BLOB as its size; opened on request, up to ${sizeWords(BLOB_OPEN_CAP)}`,
       'views run read-only, a page at a time, stopped after 2 s',
       'triggers never run: nothing writes',
     ],
@@ -559,7 +560,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
         factRow('written by', `SQLite ${sqliteVersion(h.writtenBy)}`),
         factRow('schema', `format ${h.schemaFormat} · ${plural(db.schema.length, 'entry', 'entries')} in sqlite_master`),
       );
-      const beside = [db.wal ? `${db.wal.name} (${shortSize(db.wal.bytes)})` : null, db.shm].filter(Boolean).join(', ');
+      const beside = [db.wal ? `${db.wal.name} (${sizeWords(db.wal.bytes)})` : null, db.shm].filter(Boolean).join(', ');
       if (beside) body.append(factRow('beside it', beside));
       if (db.state === 'copy' && db.copyWhy === 'entry') body.append(factRow('read from', 'an entry of an archive, held in memory'));
       else if (db.state === 'copy') body.append(factRow(db.copyWhy === 'locked' ? 'locked' : 'read from', db.copyWhy === 'locked' ? 'by another program: read from a copy in memory' : 'a copy in memory, so no index file is made beside it'));
@@ -603,7 +604,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
         open.type = 'button';
         open.disabled = v.n > BLOB_OPEN_CAP;
         open.addEventListener('click', () => void openBlob(part, c.name, rowid ?? null, at - 1, v.n));
-        body.append(open, el('p', 'marxy-card-note', `Opens into memory, read-only, in a tab of its own, as an archive entry does. Up to ${shortSize(BLOB_OPEN_CAP)}.`));
+        body.append(open, el('p', 'marxy-card-note', `Opens into memory, read-only, in a tab of its own, as an archive entry does. Up to ${sizeWords(BLOB_OPEN_CAP)}.`));
         return;
       }
       if (v && v.k === 'text') {
@@ -928,7 +929,7 @@ export async function openSqliteFor(shell: AppShell, path: string): Promise<{ re
   try {
     const got = await shell.tablesOpen(path, readAlone(path));
     if (got?.db) return { db: got.db };
-    return { kicker: 'No reading for this file', line: 'Its bytes are not a SQLite database the app reads.' };
+    return { kicker: NO_READING, line: 'Its bytes are not a SQLite database the app reads.' };
   } catch (e) {
     return { kicker: 'A database the app cannot read', line: e instanceof Error ? e.message : String(e) };
   }

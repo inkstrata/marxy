@@ -231,7 +231,7 @@ test('a photo is a page with its folder a step away, a HEIC falls to the card, a
     await open('lab/disk-2026-10.img');
     await page.click('.marxy-hexbar-end');
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-hexrow .marxy-hex-o')].some((e) => e.textContent === '7FFFFFF0') && document.querySelector('.marxy-hexrow i[data-marxy-on]')?.textContent === '00');
-    assert.match(await page.textContent('.marxy-fcard'), /2,147,483,648 bytes/);
+    assert.match(await page.textContent('.marxy-fcard'), /2 GB/);
     assert.match(await page.innerText('.marxy-fcard'), /GPT disk/);
   });
 });

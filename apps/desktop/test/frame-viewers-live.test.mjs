@@ -66,7 +66,7 @@ test('a file with no reading is watched: written outside, its card and bytes are
     const grown = Buffer.concat([tmk, Buffer.alloc(4096, 0x41)]);
     grown.write('NEW!', 0x100);
     await writeOutside(page, TMK, grown);
-    await page.waitForFunction(() => /53,248 bytes/.test(document.querySelector('.marxy-fcard')?.innerText ?? ''));
+    await page.waitForFunction(() => /52 KB/.test(document.querySelector('.marxy-fcard')?.innerText ?? ''));
     // The byte picked shows its new value, on the screen it was on.
     await page.waitForFunction(() => document.querySelector('.marxy-hex-b [data-marxy-byte="256"]')?.textContent === '4E');
     assert.equal(await page.getAttribute('.marxy-hex-b [data-marxy-byte="256"]', 'data-marxy-on'), '');
@@ -131,7 +131,7 @@ test('Export of the file card: the file as it is, every byte, under a name chose
     await openExport(page);
     assert.equal(await page.getAttribute('.marxy-export', 'aria-label'), 'Export index.tmk');
     assert.deepEqual(await formats(page), ['The file, as it is']);
-    assert.match(await page.textContent('.marxy-export-pre'), /^index\.tmk: 48\.0 KB · 49,152 bytes, starting 54 4D 4B 31/);
+    assert.match(await page.textContent('.marxy-export-pre'), /^index\.tmk: 48 KB, starting 54 4D 4B 31/);
     assert.equal(await page.textContent('.marxy-export-size'), '49,152 bytes');
     await page.evaluate(() => window.__marxyHandle.shell.queueSaveDialog('/r/copy.tmk'));
     await page.click('.marxy-export-go');

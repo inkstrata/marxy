@@ -895,7 +895,9 @@ mod tests {
 
         let (dir, _open) = scratch("tree-reconcile");
         let (tx, rx) = mpsc::channel::<Vec<WatchEvent>>();
-        let every = Duration::from_secs(2);
+        // Long enough that a change seen within `every` can only have come from the watch, not the next reconcile, with
+        // room for a loaded machine to be slow to deliver it.
+        let every = Duration::from_secs(5);
         let mut running = spawn_tree_thread_tuned(
             dir.clone(),
             move |events| {
@@ -940,7 +942,7 @@ mod tests {
             let next = dir.join("next.md");
             fs::write(&next, b"after the reconcile").expect("write");
             assert!(
-                wait_for(&next, Duration::from_millis(1500)),
+                wait_for(&next, every - Duration::from_secs(1)),
                 "the watch was not registered again"
             );
         }

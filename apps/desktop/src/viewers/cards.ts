@@ -2,6 +2,7 @@
 // shown and why; the fourth card is Image; the metadata slot (Front matter for Markdown) is EXIF, its location named and
 // shown only when asked, for that tab only; Facts as for any file; and a byte picked in the hex view is a passing card,
 // as Selection is.
+import { sizeTitle } from '@marxy/core';
 import { firstBytes, hex2 } from '@marxy/core/src/viewer/bytes.ts';
 import { byteAsText, byteValues } from '@marxy/core/src/viewer/hex.ts';
 import { ORIENTATION_WORDS, orientedSize, percent } from '@marxy/core/src/viewer/image.ts';
@@ -108,7 +109,7 @@ export function factsCard(file: ViewedFile, hideBytes = false): CardDef {
         bytes.append('not text · starts ', el('code', 'marxy-fact-code', head.hex));
       }
       const where = entryWhere(file.path);
-      body.append(factRow('size', sizeLine(file)), factRow('bytes', bytes), factRow('modified', dateWords(file.mtimeMs)), ...(file.createdMs ? [factRow('created', dateWords(file.createdMs))] : []), factRow('path', where ?? file.path, where ? 'In memory, not on disk' : file.path));
+      body.append(factRow('size', sizeLine(file), sizeTitle(file.size)), factRow('bytes', bytes), factRow('modified', dateWords(file.mtimeMs)), ...(file.createdMs ? [factRow('created', dateWords(file.createdMs))] : []), factRow('path', where ?? file.path, where ? 'In memory, not on disk' : file.path));
     },
   };
 }

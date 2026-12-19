@@ -5,7 +5,8 @@ import { readingOf, TREE_MAX_VALUES, treeTierList, type Reading } from '@marxy/c
 import { entryWhere, heldEntry, isArchiveEntry } from '../../document/entries.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { encodingFact, formatCount } from '../../source/frame-facts.ts';
-import { modifiedWords, sizeFact } from '../model/metadata.ts';
+import { sizeTitle, sizeWords } from '@marxy/core';
+import { modifiedWords } from '../model/metadata.ts';
 import { currentRow, outlineModelFor, type OutlineRow } from '../model/outline.ts';
 import { countWords, countsAsMarkdown } from '../model/facts.ts';
 import { el, factRow, plural } from '../dom.ts';
@@ -170,8 +171,8 @@ const facts: CardDef = {
     const bytesValue = el('span', '', bytesNote.join(' · '));
     if (noFinal) bytesValue.append(' · ', el('span', 'marxy-guessed', 'no newline at the end'));
     // An empty file has no line to be on, no words and no line endings: it is said to be empty.
-    if (buffer.bytes.length === 0) body.append(factRow('size', `empty · ${sizeFact(0)}`));
-    else body.append(lineRow, sectionRow, factRow('size', `${plural(words, 'word')} · ${decoded ? `${sizeFact(decoded.fileBytes)} on disk` : sizeFact(buffer.bytes.length)}`), factRow('bytes', bytesValue));
+    if (buffer.bytes.length === 0) body.append(factRow('size', `empty · ${sizeWords(0)}`));
+    else body.append(lineRow, sectionRow, factRow('size', `${plural(words, 'word')} · ${decoded ? `${sizeWords(decoded.fileBytes)} on disk` : sizeWords(buffer.bytes.length)}`, sizeTitle(decoded ? decoded.fileBytes : buffer.bytes.length)), factRow('bytes', bytesValue));
     const modified = factRow('modified', '…');
     if (!isUntitled(ctx.path)) body.append(modified);
     // An archive's entry is in memory: its place is the archive and its name inside it, and its date the archive's.

@@ -1,6 +1,7 @@
 // A data file as a tree: maps, lists and values, each with the span of text it came from, in the order the file writes
 // them. The parsers here (JSON, the parts of YAML and TOML that config files use, XML) refuse what they do not read, with
 // the line and what was expected there, so a file is never shown as something it is not. Pure.
+import { nextLineEnding } from '../parse/line-endings.ts';
 import { budget, figure } from '../util/budget.ts';
 import { own } from '../util/text.ts';
 
@@ -203,10 +204,11 @@ function withoutComment(line: string): string {
 function linesOf(text: string): Line[] {
   const out: Line[] = [];
   let pos = 0;
-  for (const raw of text.split('\n')) {
+  while (pos <= text.length) {
+    const brk = nextLineEnding(text, pos);
     const start = pos;
-    pos += raw.length + 1;
-    const body = raw.replace(/\r$/, '');
+    const body = text.slice(start, brk ? brk.start : text.length);
+    pos = brk ? brk.end : text.length + 1;
     const stripped = withoutComment(body);
     if (stripped.trim() === '') continue;
     const indent = body.length - body.trimStart().length;
@@ -359,7 +361,7 @@ function tomlValue(text: string, i: number, key: string | null, depth: number): 
   }
   if (c === "'") {
     const close = text.indexOf("'", i + 1);
-    if (close < 0 || text.slice(i, close).includes('\n')) fail('a closed literal string');
+    if (close < 0 || /[\r\n]/.test(text.slice(i, close))) fail('a closed literal string');
     return { node: { kind: 'scalar', key, start, end: close + 1, type: 'string', value: text.slice(i + 1, close) }, end: close + 1 };
   }
   if (c === '[') {
@@ -367,7 +369,7 @@ function tomlValue(text: string, i: number, key: string | null, depth: number): 
     const children: TreeNode[] = [];
     for (;;) {
       while (isWs(text[i]) || text[i] === '#') {
-        if (text[i] === '#') while (i < text.length && text[i] !== '\n') i++;
+        if (text[i] === '#') while (i < text.length && text[i] !== '\n' && text[i] !== '\r') i++;
         else i++;
       }
       if (text[i] === ']') return { node: { kind: 'list', key, start, end: i + 1, children }, end: i + 1 };
@@ -375,7 +377,7 @@ function tomlValue(text: string, i: number, key: string | null, depth: number): 
       children.push(got.node);
       i = got.end;
       while (isWs(text[i]) || text[i] === '#') {
-        if (text[i] === '#') while (i < text.length && text[i] !== '\n') i++;
+        if (text[i] === '#') while (i < text.length && text[i] !== '\n' && text[i] !== '\r') i++;
         else i++;
       }
       if (text[i] === ',') i++;
@@ -451,7 +453,7 @@ export function parseToml(text: string): TreeNode {
   while (i < text.length) {
     while (isWs(text[i])) i++;
     if (i >= text.length) break;
-    const lineEnd = text.indexOf('\n', i) < 0 ? text.length : text.indexOf('\n', i);
+    const lineEnd = nextLineEnding(text, i)?.start ?? text.length;
     if (text[i] === '#') {
       i = lineEnd;
       continue;
@@ -491,7 +493,7 @@ export function parseToml(text: string): TreeNode {
     for (let up: MutableNode | null = at; up; up = null) up.end = Math.max(up.end, got.end);
     table.end = Math.max(table.end, got.end);
     i = got.end;
-    const rest = text.slice(i, text.indexOf('\n', i) < 0 ? text.length : text.indexOf('\n', i));
+    const rest = text.slice(i, nextLineEnding(text, i)?.start ?? text.length);
     if (!/^\s*(#.*)?\r?$/.test(rest)) throw new TreeError('the end of the line after the value', i);
   }
   const freeze = (m: MutableNode | TreeNode): TreeNode =>
