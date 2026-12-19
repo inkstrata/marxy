@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 05:30 PT. Week of 2026-12-11.
+Updated Dec 19, 06:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1085 feat(archive): sizes by kind, folder and file, with packed sizes
 - #1084 fix(reading): YAML, TOML, JSONC and JSON Lines readers cut lines at CR as well as LF
 - #1083 docs(work): rows from the review findings of 19 December
 - #1077 feat(core): one kinds table, one size format, the writing rule
@@ -159,7 +160,6 @@ none
 - #984 fix(state): say a set-aside or refused state file in the app, once
 - #985 test(browser): two checks that read the lazy block list work again
 - #974 fix(open): a link followed as the launch opens wins over its stored place
-- #973 fix(changes): part moves and deletes keep a blank line, re-indent and renumber
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -181,6 +181,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 3h ago
+- last usage reading: 4h ago
 - automation this week: 7% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
