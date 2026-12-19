@@ -105,3 +105,136 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S3 (agrees)
 - Fix hint: keep a text anchor or a stamp with the stored place, or say the place moved; start in rendered-view.ts landOn. A test would edit the file on disk while away, press Back, and check the reading-line block.
 - Checked by: verifier geo, 2026-12-19
+
+### REN-01 verdict
+- Verdict: PLAUSIBLE
+- Proof: probes/REN/pure.verify.mjs is pure.verify.mts, output pure.verify.out: recordOpen of C:\r\Notes.md then c:/r/notes.md gives two MRU lines though sameFilePath is true; togglePin with two spellings pins twice (also C:/r/Notes.md vs C:/R/NOTES.md). Code at session.ts:91,115,154 compares exactly. Whether a real session meets two spellings of one file needs the Windows window (CLI arg vs dialog/index case)
+- Severity: S3 (agrees)
+- Fix hint: compare with sameFilePath in recordOpen, markRead, togglePin and remapList's Set; test on session.ts pure functions
+- Checked by: verifier ren, 2026-12-19
+
+### REN-02 verdict
+- Verdict: PLAUSIBLE
+- Proof: pure.verify.out: effectForOpenDocument for C:/r/readme.md to C:/r/README.md returns reload (watch-events.ts:25 needs !samePath(to, open)), while remap() for the same move gives C:/r/README.md, so moved.ts's case-only branch is written for it but never reached. Needs the real Windows watcher to confirm it emits a renamed event with both names for a case change
+- Severity: S3 (agrees)
+- Fix hint: in classifyOne follow when to differs from openPath by spelling (normalizePath compare) even if samePath; test in watch-events tests with Windows paths
+- Checked by: verifier ren, 2026-12-19
+
+### REN-03 verdict
+- Verdict: PLAUSIBLE
+- Proof: code reading, store.ts:115 notes.get(path) and :160 are exact-key Maps while encoding.ts:27 keys by fileKey; catcher's case.out shows notesFor with another spelling empty. Not a duplicate of FMN-05: that is a rename not carrying notes; this is case-folding lookup with no rename. Same-spelling-after-restart needs the real Windows app
+- Severity: S2 (was S2 data loss quiet; reads as S3 since notes are not lost, only hidden)
+- Fix hint: key notes.json lookups by fileKey (keep stored spelling); test notesFor with a second spelling
+- Checked by: verifier ren, 2026-12-19
+
+### REN-04 verdict
+- Verdict: PLAUSIBLE
+- Proof: pure.verify.out: a folder rename event gives ignore for the open file under it, yet moveInSession with folder:true would move pin and Recent to C:/r/dir2/a.md. pane/index.ts:128,182 is the only moved.move caller and passes no folder. docs/data-on-disk.md:64 says a folder takes every path under it, but that sits with the planned file verbs (todo R29). A real external folder rename needs the Windows/macOS window; the file's own watch likely reports removed
+- Severity: S3 (was S2; no data lost, entries stay under the old name)
+- Fix hint: needs a watcher on the folder or the file verbs (R29) to call move with folder:true; test through moved.move
+- Checked by: verifier ren, 2026-12-19
+
+### IME-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IME/ime.verify.mjs (output ime.verify.out): after typing a draft, a synthetic keydown Escape with isComposing:true, and one with keyCode 229, each close the note field; pressing n again opens an empty field (value ""), so the draft is gone (margin.ts:130-137 `finish(false)` never calls keepNote). No doc in docs/ speaks of IME or of Escape in a note; the placeholder's "Escape leaves it" covers a plain Escape, not one that belongs to the IME, so the loss is not sanctioned. Not named by HKY-04. Synthetic events only; a real IME was not driven
+- Severity: S2 data loss (agrees)
+- Fix hint: in margin.ts:87 return early when `e.isComposing || e.keyCode === 229`, as palette/view.ts:1828 does; ideally one shared helper for the guard
+- Checked by: verifier ime, 2026-12-19
+
+### IME-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IME/ime.verify.mjs (output ime.verify.out): with "upp" in the picker filter, a keydown Enter with keyCode 229 (the WebKit shape, isComposing false) takes steps from [Sort lines] to [Sort lines, UPPERCASE]; composing Escapes sent to the filter and then the sheet leave the sheet closed. sheet.ts:575-600 has no composition test. Not named by HKY-04. Synthetic events only
+- Severity: S2 (agrees)
+- Fix hint: early return in transform/sheet.ts `onKeyDown` for isComposing or keyCode 229
+- Checked by: verifier ime, 2026-12-19
+
+### IME-03 verdict
+- Verdict: PLAUSIBLE
+- Proof: code reading confirms studio.ts:564-573 (root Escape runs escape()), fit.ts:364-373 (Escape ends Fit, Enter keeps via keyOwner, name input at :242 stops nothing) and tab-colours.ts:115 (Enter in hex) have no isComposing or 229 test, on this commit. The Studio was not driven; driving needs the Studio open, Fit run to its summary, and a composing Escape/Enter on the name field. Different lines from HKY-04's studio.ts:365, so not a duplicate
+- Severity: S3 (agrees)
+- Fix hint: guard in the Studio's root keydown and in fit's keyOwner
+- Checked by: verifier ime, 2026-12-19
+
+### IME-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/IME/ime.verify.mjs (output ime.verify.out), hex box on a 4 KB .bin: typing "0x" and a keydown Enter with isComposing:true shows the notice "No byte at 0x: the file has 4,096 bytes." (hex.ts:297-304). The PDF (pdf.ts:419-425) and database (sqlite.ts:374-376) boxes have the identical unguarded `e.key !== 'Enter'` shape, read but not driven (needs a PDF and a database in the browser build). Sites not named by HKY-04, so not a duplicate
+- Severity: S3 (agrees)
+- Fix hint: return on isComposing or keyCode 229 in the three handlers
+- Checked by: verifier ime, 2026-12-19
+
+### IME-05 verdict
+- Verdict: PLAUSIBLE
+- Proof: code reading: left/frame.ts:609, explorer/goto.ts:149, explorer/page.ts:802, kits/context-side.ts:225 and viewers/keys.ts:11 test isComposing only, while palette/view.ts:1828-1829 says WebKit sends the confirming keydown with keyCode 229 and isComposing false and tests both. Needs a real WebKit IME on macOS to see it; a synthetic keyCode 229 Enter would prove only that the guard is absent. HKY-04 named none of these as missing the guard (it cites goto.ts as correct), so not a duplicate, though its Actual line states the general WebKit point
+- Severity: S3 (agrees)
+- Fix hint: one shared composing-key test (isComposing || keyCode 229) used by all of these and the palette
+- Checked by: verifier ime, 2026-12-19
+
+### CRD-01 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/all.verify.mjs sweeps 60 s to 25 h at 0.1 s steps: 7,495 inputs give "N min 60 s" or "N h 60 min" (first 119.6 -> "1 min 60 s"; output in probes/CRD/all.verify.out). media.ts:69 and :72 floor then round. Not in todo (F98 and B158 do not cover it).
+- Severity: S3 (agrees)
+- Fix hint: round the total to whole seconds (or minutes) first, then split; add a sweep test to media tests.
+- Checked by: verifier crd-a, 2026-12-19
+
+### CRD-02 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/all.verify.mjs: with durationFrom 'bitrate' the line reads "... · 3 min 20 s" unhedged while the card's length row says "an estimate" and the data rate row prints "128 kbit/s", the very rate assumed (media.ts:94, :175; mediaLine never reads durationFrom). Output in probes/CRD/all.verify.out. Not in todo; F98 rewrites the media line but does not cover this.
+- Severity: S3 (agrees)
+- Fix hint: skip the data rate row when durationFrom is 'bitrate'; say "about" in mediaLine for it.
+- Checked by: verifier crd-a, 2026-12-19
+
+### CRD-03 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/all.verify.mjs: D:20250299 -> "99 Feb 2025", D:20250230 -> "30 Feb 2025" (also never a valid day), "24:60 UTC", "UTC+25:00" (pdf.ts pdfDateWords checks only the month). Output in probes/CRD/all.verify.out.
+- Severity: S3 (agrees)
+- Fix hint: range-check day against the month, hour <24, minute/second <60, offset hours <24 and minutes <60; return null otherwise.
+- Checked by: verifier crd-a, 2026-12-19
+
+### CRD-04 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/all.verify.mjs lists a 100,000 B gz: a 5 GiB+7 trailer lists 1,073,741,831; joined members list 5; zero padding lists 0; a gz cut 10 B short lists 2,102,744,405 (output in probes/CRD/all.verify.out). archive-lede.ts:33 prints that as "<size> unpacked" for any non-null size. Rust single_entry (mod.rs:718-722) reads the same last four bytes, by reading; Rust's own comment at mod.rs:775 says an ISIZE wraps and is not quoted. Not VCD-01 (that is entries with no size).
+- Severity: S2 (agrees; a plain wrong figure, not data loss)
+- Fix hint: single_entry and archive-read.ts:1047 return size null for gz (as for bz2/xz), or only when ISIZE is checked against a full inflate under the cap; test: the four cases above in a core archive test.
+- Checked by: verifier crd-a, 2026-12-19
+
+### CRD-05 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/all.verify.mjs feeds the real 10,240 B output of `tar cf - -T /dev/null` to listArchiveBytes: result null (not a tar); probes/CRD/cards.out shows the card "An archive the app cannot list". The Rust test mod.rs:1137 asserts a zero block is not a tar, so the refusal is pinned by a test, but no doc in docs/ calls it meant; the lede has words for an empty archive (archive-lede.ts:28) that this path can never reach.
+- Severity: S3 (agrees)
+- Fix hint: in looks_like_tar and looksLikeTar accept a block of 512 zeros only when the name ends .tar and the length is a multiple of 512 (or length >= 1024 all zero); a lone zero-filled file stays unlisted.
+- Checked by: verifier crd-a, 2026-12-19
+
+### CRD-06 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/crd-b.verify.mjs (output crd-b.verify.out): a tar of p/ and p/q/ gives "0 files, all inside p/q/. 2 KB in the file, 0 bytes unpacked." with the scale caption over an empty table. archive-lede.ts:20 only short-cuts when there are no entries at all; `wrapOf` (archive.ts:210) follows folders down regardless of files. No doc in docs/ describes folder-only archives
+- Severity: S3 (agrees)
+- Fix hint: in drawLede treat files === 0 as its own sentence ("N folders, no files"); hide the scale caption when no entry has a size; test: open a tar of folders only
+- Checked by: verifier crd-b, 2026-12-19
+
+### CRD-07 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/crd-b.verify.mjs: a tar with two files then 200 junk bytes gives "2 files... 10 bytes unpacked" beside "The listing stopped at a damaged part: failed to read entire block." (that phrase is the tar crate's wording, tar.rs:370 `{e}`; archive-read.ts:751 copies it). drawLede (archive-lede.ts:44-51) ignores listing.truncated when it totals
+- Severity: S3 (agrees)
+- Fix hint: when listing.truncated, say "at least N unpacked"; map the crate's messages to the app's words in tar.rs and archive-read.ts:751
+- Checked by: verifier crd-b, 2026-12-19
+
+### CRD-08 verdict
+- Verdict: PLAUSIBLE
+- Proof: code reading: media.ts:106 `.catch(() => null)` merges a rejected media_facts (commands/media.rs:77-85 returns Err(ShellError::io) on a read failure, Ok(None) for no reader) with "no reader", and media.ts:420 and :510 then say "Its container is not one the app reads". The null path is seen in probes/CRD/cards2.out (an ID3-only MP3 gets the sentence). The rejection path needs the real shell with an unreadable or vanished media file
+- Severity: S3 (agrees)
+- Fix hint: keep the rejection apart from null in mediaFactsFor and say "could not be read: <reason>"; test with a memory shell whose mediaFacts rejects
+- Checked by: verifier crd-b, 2026-12-19
+
+### CRD-09 verdict
+- Verdict: CONFIRMED
+- Proof: probes/CRD/crd-b.verify.mjs: a 12-byte sfnt header with no tables shows "TrueType", "...Invalid font data in ArrayBuffer.. Metadata lists..." (font.ts:520 appends `${d.why}.` to a reason that already ends in a stop) and a tables section with count 0 over an empty table. The doubled stop depends on the webview's message; Chromium's ends in a stop. The "not said to the em" part was read only, not driven
+- Severity: S3 (agrees)
+- Fix hint: strip a trailing stop from d.why before adding one; hide tablesSection when the directory is empty; test: open a header-only ttf
+- Checked by: verifier crd-b, 2026-12-19
+
+### CRD-10 verdict
+- Verdict: DUPLICATE of CRD-04
+- Proof: same cause: `single_entry` (mod.rs:716-722) and `singleEntry` (archive-read.ts:1047) read the last four bytes as ISIZE without checking the stream. My probe probes/CRD/crd-b.verify.mjs (junk.gz, header then 60 bytes of 0x09) shows "144.6 MB unpacked" then "could not be read: the archive is damaged". CRD-04 already lists a cut download whose last four bytes are read as a size. docs/file-kinds.md says nothing about a lone gz's size. The extra "then says damaged" is the same fix: no size until the stream is read
+- Severity: S3 (agrees)
+- Fix hint: as CRD-04; also drop the size when the entry read fails
+- Checked by: verifier crd-b, 2026-12-19

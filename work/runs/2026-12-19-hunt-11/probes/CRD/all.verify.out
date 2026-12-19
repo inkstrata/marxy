@@ -1,0 +1,12 @@
+CRD-01 bad count 7495 first [ 119.6, '1 min 60 s' ] last [ 89999.9, '24 h 60 min' ]
+CRD-02 MP3 · MP3, stereo, 44,100 Hz · 3 min 20 s | length: 3 min 20 s, from its bit rate and size: an estimate | data rate: 128 kbit/s over the whole file
+CRD-03 D:20250299 -> 99 Feb 2025
+CRD-03 D:20250230 -> 30 Feb 2025
+CRD-03 D:20251231246099Z -> 31 Dec 2025, 24:60 UTC
+CRD-03 D:20250302180000+25'00' -> 2 Mar 2025, 18:00 UTC+25:00
+CRD-04 wrapped 5GiB+7 true 100000 listed 1073741831 unpacked null
+CRD-04 joined true 100000 listed 5 unpacked null
+CRD-04 padded true 100000 listed 0 unpacked null
+CRD-04 cut 10 B true 100000 listed 2102744405 unpacked null
+CRD-05 tar bytes 10240
+CRD-05 null

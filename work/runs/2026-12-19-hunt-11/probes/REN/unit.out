@@ -1,0 +1,7 @@
+MRU after two spellings ["c:/r/notes.md","C:/r/Notes.md"]
+pin toggled twice, two spellings ["C:/r/Notes.md","c:/r/notes.md"]
+case-only rename effect (windows) {"action":"reload"}
+case-only rename effect (mac path) {"action":"follow","path":"/r/A.md"}
+folder rename effect {"action":"ignore"}
+remap backslash C:/r/new/a.md C:/r/new/a.md
+remapList dup ["C:/r/x.md","c:/r/X.md"]
