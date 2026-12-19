@@ -94,10 +94,10 @@ export function parseJson(text: string): TreeNode {
         i += 2;
         continue;
       }
-      if (c === '\n' || c === '\r') fail('the string to close before the line ends');
+      if (c === '\n') fail('the string to close before the line ends');
       // The plain run up to the next quote, escape or line break, in one piece.
       let j = i + 1;
-      while (j < text.length && text[j] !== '"' && text[j] !== '\\' && text[j] !== '\n' && text[j] !== '\r') j++;
+      while (j < text.length && text[j] !== '"' && text[j] !== '\\' && text[j] !== '\n') j++;
       out += text.slice(i, j);
       i = j;
     }
