@@ -121,7 +121,7 @@ test('damaged base64 and an indefinite length give a reason; a text file under t
     await open(page, '/r/c/indefinite.der');
     assert.match(await page.innerText('.marxy-fcard-why'), /indefinite length/);
     await open(page, '/r/c/notes.pem');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading for this file');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading');
   });
 });
 

@@ -81,7 +81,7 @@ test('UTF-16 found from its BOM reads right, is said in Facts and the Reading ca
     assert.equal(await encodingMark(page), null, 'a BOM is not a guess');
     const facts = await factsOf(page);
     assert.equal(facts.bytes, 'UTF-16 LE · CRLF · a BOM');
-    assert.match(facts.size, /^2,736 bytes · /, 'its size as stored on disk');
+    assert.match(facts.size, /^2.7 KB · /, 'its size as stored on disk');
     const card = await howText(page);
     assert.match(card, /Encoding\n+UTF-16 LE · found: its byte-order mark · why\?/);
     await page.click('.marxy-drawer .marxy-encoding button:text-is("why?")');

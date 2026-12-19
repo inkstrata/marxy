@@ -3,8 +3,9 @@
 // lifted into a font of its own (the webview draws only a collection's first face). The facts are the shell's
 // (`font_facts`, src-tauri/src/font); nothing here reads a table but the collection's directory. Pure: no DOM, no I/O.
 
-import { shortSize } from './archive.ts';
+
 import { plural } from '../util/count.ts';
+import { sizeWords } from './size.ts';
 
 export interface FontNames {
   readonly copyright: string | null;
@@ -150,8 +151,8 @@ export function weightWords(face: Pick<FontFace, 'weight' | 'widthClass' | 'fixe
 /** The Font card's format row: "WOFF2 · Brotli, 9.8 KB for 22.9 KB", "WOFF · 10 tables, inflated from 4.7 KB". */
 export function containerWords(facts: Pick<FontFacts, 'format' | 'size' | 'unpacked' | 'directory'>): string {
   const name = fontFormatWords(facts.format);
-  if (facts.format === 'woff2' && facts.unpacked) return `${name} · Brotli, ${shortSize(facts.size)} for ${shortSize(facts.unpacked)}`;
-  if (facts.format === 'woff') return `${name} · ${plural(facts.directory.length, 'table')}, inflated from ${shortSize(facts.size)}`;
+  if (facts.format === 'woff2' && facts.unpacked) return `${name} · Brotli, ${sizeWords(facts.size)} for ${sizeWords(facts.unpacked)}`;
+  if (facts.format === 'woff') return `${name} · ${plural(facts.directory.length, 'table')}, inflated from ${sizeWords(facts.size)}`;
   return name;
 }
 
