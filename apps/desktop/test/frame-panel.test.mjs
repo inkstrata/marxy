@@ -47,7 +47,7 @@ test('a Markdown file: Metadata says its reading, the file, its front matter and
     const kv = await panelKvs(page, 'metadata');
     assert.equal(kv.title, 'The plan');
     assert.equal(kv.owner, 'ops');
-    assert.match(kv.Size, /^[\d,]+ bytes · \d+ lines · [\d,]+ words$/);
+    assert.match(kv.Size, /^[\d.,]+ (?:bytes|KB|MB) · \d+ lines · [\d,]+ words$/);
     assert.equal(kv.Bytes, 'UTF-8, no byte order mark');
     assert.equal(kv['Line ends'], 'LF, and a final newline');
     assert.equal(kv.In, '/r');

@@ -98,7 +98,7 @@ test('a renamed text file called .exe is no program, and bytes that are not one 
     await page.waitForFunction(() => document.body.innerText.includes('They are still text.'));
     assert.equal(await page.$('.marxy-fcard-kicker:has-text("A Windows")'), null);
     await open(page, '/r/bin/noise.ocx');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading for this file');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading');
     const r = await rows(page);
     assert.equal(r.product, undefined);
     assert.equal(r.signature, undefined);

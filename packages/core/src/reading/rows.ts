@@ -11,6 +11,7 @@ import { createScan, FIELD_DECODED, FIELD_QUOTED, fieldsOf, fieldValue, RECORD_R
 import { sortSliced, type Pace } from '../data/table-view.ts';
 import { type Budget, budget, figure } from '../util/budget.ts';
 import { parseJson, TreeError, type TreeNode } from './tree.ts';
+import { lineBreakWalk } from '../parse/line-endings.ts';
 
 /** Rows a table or records reading draws whole; past it the table draws the rows on screen and reads the rest as it scrolls. */
 export const READING_MAX_ROWS = 2000;
@@ -35,7 +36,6 @@ const HEADER_STEPS = 1 << 16;
 /** Rows the page is first set with when there are more than it draws whole: more than a screen. */
 export const FIRST_ROWS = 200;
 
-const LF = 0x0a;
 const CR = 0x0d;
 const utf8 = new TextDecoder();
 
@@ -98,6 +98,10 @@ export interface ReadingRows {
   readonly columns: RowColumn[];
   /** Where each data row starts (the header excluded), in file order. */
   readonly starts: Ints;
+  /** JSON Lines: where each row's text ends, before its line break (CR, LF or CRLF), noted as the row is indexed. */
+  readonly stops: Ints;
+  /** JSON Lines: the walk over line breaks that indexing resumes with, kept so a slice does not search the file again. */
+  readonly walk: (from: number) => { start: number; end: number } | undefined;
   /** 1 for a row that does not read: an unreadable CSV record, or a line that is not a JSON object. */
   readonly bad: Bits;
   /** JSON Lines: a run of blank lines as [rows indexed when it was passed, blank lines up to and including it], for a row's line number. */
@@ -141,6 +145,8 @@ function emptyRows(bytes: Uint8Array, form: ReadingRows['form'], delimiter: ',' 
     header,
     columns: [],
     starts: new Ints(),
+    stops: new Ints(),
+    walk: lineBreakWalk(bytes),
     bad: new Bits(),
     blanks: new Ints(64),
     pos,
@@ -288,15 +294,16 @@ export function indexSome(rows: ReadingRows, budget: { readonly rows?: number; r
     let made = 0;
     while (p < n && made < limit) {
       if ((made & 1023) === 1023 && budget.until?.()) break;
-      let e = bytes.indexOf(LF, p);
-      if (e < 0) e = n;
+      const brk = rows.walk(p);
+      const e = brk ? brk.start : n;
       if (blankLine(bytes, p, e)) noteBlank(rows);
       else {
         rows.starts.push(p);
+        rows.stops.push(e);
         rows.bad.push(0);
       }
       made++;
-      p = Math.min(n, e + 1);
+      p = brk ? brk.end : n;
     }
     rows.pos = p;
     rows.indexed = p >= n;
@@ -378,9 +385,9 @@ export function rowAt(rows: ReadingRows, byte: number): number {
 function lineOf(rows: ReadingRows, r: number): { readonly start: number; readonly end: number; readonly textEnd: number } {
   const { bytes } = rows;
   const start = rows.starts.data[r]!;
-  let end = bytes.indexOf(LF, start);
-  if (end < 0) end = bytes.length;
-  const textEnd = end > start && bytes[end - 1] === CR ? end - 1 : end;
+  const textEnd = rows.stops.data[r]!;
+  // A CRLF's range runs to its LF, as an LF line's does; a CR alone ends the line where it stands.
+  const end = bytes[textEnd] === 0x0d && bytes[textEnd + 1] === 0x0a ? textEnd + 1 : textEnd;
   return { start, end, textEnd };
 }
 

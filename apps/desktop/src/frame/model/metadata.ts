@@ -17,20 +17,6 @@ import { codePointLabel, codePointName, formatCount } from '../../source/frame-f
 
 // ---- the words ---------------------------------------------------------------------------------------------------------
 
-const MB = 1024 * 1024;
-
-/** "312 bytes", "4.1 KB", "1.8 MB". */
-function sizeWords(n: number): string {
-  if (n < 1024) return `${n} ${n === 1 ? 'byte' : 'bytes'}`;
-  if (n < MB) return `${(n / 1024).toFixed(n < 10 * 1024 ? 1 : 0)} KB`;
-  return `${(n / MB).toFixed(1)} MB`;
-}
-
-/** "3.1 KB · 3,116 bytes": the size as a reader says it, and the exact count. */
-export function sizeFact(bytes: number): string {
-  return bytes < 1024 ? sizeWords(bytes) : `${sizeWords(bytes)} · ${formatCount(bytes)} bytes`;
-}
-
 const two = (n: number): string => String(n).padStart(2, '0');
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
