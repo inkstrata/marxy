@@ -66,7 +66,7 @@ test('a file with no reading is watched: written outside, its card and bytes are
     const grown = Buffer.concat([tmk, Buffer.alloc(4096, 0x41)]);
     grown.write('NEW!', 0x100);
     await writeOutside(page, TMK, grown);
-    await page.waitForFunction(() => /53,248 bytes/.test(document.querySelector('.marxy-fcard')?.innerText ?? ''));
+    await page.waitForFunction(() => /52 KB/.test(document.querySelector('.marxy-fcard')?.innerText ?? ''));
     // The byte picked shows its new value, on the screen it was on.
     await page.waitForFunction(() => document.querySelector('.marxy-hex-b [data-marxy-byte="256"]')?.textContent === '4E');
     assert.equal(await page.getAttribute('.marxy-hex-b [data-marxy-byte="256"]', 'data-marxy-on'), '');

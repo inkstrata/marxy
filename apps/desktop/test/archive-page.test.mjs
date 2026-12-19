@@ -3,6 +3,7 @@
 // a folder, a list of 20,000 entries windowed, an empty archive, Metadata's two sections, and the preview's head following
 // the cursor. Over the two samples (fixtures/demo/archives, built by make-archives.mjs) and archives built here.
 import { strict as assert } from 'node:assert';
+import { sizeWords } from '../../../packages/core/src/viewer/size.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,18 +29,8 @@ const FILES = {
   [DROP]: readFileSync(join(demo, 'vendor-drop.zip')),
 };
 
-/** As the page says a size (core's shortSize). */
-const shortSize = (bytes) => {
-  if (bytes < 1024) return `${bytes.toLocaleString('en-GB')} ${bytes === 1 ? 'byte' : 'bytes'}`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = bytes / 1024;
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u++;
-  }
-  return `${v.toFixed(1)} ${units[u]}`;
-};
+/** As the page says a size. */
+const shortSize = sizeWords;
 
 /** A zip of `[name, bytes]` entries, stored, with the directory a reader lists from. */
 function storedZip(entries) {
