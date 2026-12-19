@@ -218,7 +218,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   installScroll(panes);
   // Each pane painted from the look engine with its own context, once looks are on.
   const looks = installLookPainter(panes, { shell, ready: deps.view.measure.ready });
-  panes.onSplit((m) => createDivider(panes, m).destroy);
+  panes.onSplit((m) => createDivider(panes, m, deps.view.contextMenus?.()).destroy);
   // An archive's entry no pane shows has no tab left (the frame drops it): its bytes go.
   panes.onChange((e) => {
     if (e.kind === 'open' || e.kind === 'close') releaseEntriesNotShown(panes.panes.map((pane) => pane.path()));

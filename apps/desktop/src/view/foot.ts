@@ -8,6 +8,8 @@
 // running sum, and only the items within the strip's view, plus the current one, are in the DOM. The panel's row window
 // (`left/row-window.ts`) stacks rows of one height downwards; this one lays items of many widths sideways.
 import { el } from '../frame/dom.ts';
+import type { ContextMenus } from '../menu/context.ts';
+import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import type { PaneViewer, StripItem, ViewerStrip, ViewMode } from '../viewers/types.ts';
 
 /** A picture item's width: its tile and the room either side (frame.css's `.marxy-foot-tile`). */
@@ -25,6 +27,8 @@ const GAP_MIN = 16;
 const END_PAD = 12;
 /** Drawn past each edge of the view, so a short scroll shows items already made. */
 const OVER = 240;
+/** The strip's items its menu lists, from the one under the pointer (or the current one) on. */
+const MENU_ITEMS = 4;
 
 interface Cell {
   readonly kind: 'label' | 'item' | 'gap';
@@ -43,8 +47,11 @@ export interface Foot {
   destroy(): void;
 }
 
-/** The Foot for the pane whose viewer mount is `mount`: placed after it, inside the same pane. */
-export function createFoot(mount: HTMLElement): Foot {
+/**
+ * The Foot for the pane whose viewer mount is `mount`: placed after it, inside the same pane. Its right-click (`menus`)
+ * lists a few of its items, from the one under the pointer, then the window's menu.
+ */
+export function createFoot(mount: HTMLElement, menus?: ContextMenus | null): Foot {
   const life = new AbortController();
   const root = el('nav', 'marxy-foot');
   const track = el('div', 'marxy-foot-track');
@@ -359,6 +366,25 @@ export function createFoot(mount: HTMLElement): Foot {
     apply(null);
   }
 
+  const offMenu = menus?.provideMenu(root, ({ target }) => {
+    if (!strip || !items) return undefined;
+    const shown = strip;
+    const under = target.closest('[data-marxy-foot-item]')?.getAttribute('data-marxy-foot-item') ?? current;
+    const from = (under === null ? undefined : placeOf.get(under)) ?? 0;
+    const own: VerbMenuRow[] = items.slice(from, from + MENU_ITEMS).map((item, i) => ({
+      command: null,
+      title: item.text,
+      key: `foot.item.${from + i}`,
+      group: 'view',
+      ...(item.id === current ? { detail: 'shown' } : item.count ? { detail: item.count } : {}),
+      run: () => shown.pick(item.id),
+    }));
+    // The window's rows after the strip's own: past the menu's twelve, they are the ones that wait.
+    const win = menus.windowMenu();
+    const rows = [...own, ...(win?.rows ?? []).map((r) => ((r.group ?? 'do') === 'do' ? r : { ...r, wait: true }))];
+    return { label: shown.label, rows, ...(win?.allActions ? { allActions: win.allActions } : {}) };
+  });
+
   return {
     show(viewer, mode) {
       off?.();
@@ -374,6 +400,7 @@ export function createFoot(mount: HTMLElement): Foot {
     hide,
     destroy() {
       hide();
+      offMenu?.();
       life.abort();
       resize.disconnect();
     },

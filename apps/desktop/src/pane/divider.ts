@@ -3,9 +3,12 @@
 // the palette's split commands all go through `PaneSet.setRatio`, clamped so neither column drops below
 // the 45-character floor (`clampRatio`). Double-click and "Even split" make the
 // panes even; Home does the same (there is no End). Arrow keys and Home are the whole keyboard.
-// How it looks is `.marxy-divider` in the theme's base.css and three `--marxy-*` tokens.
+// How it looks is `.marxy-divider` in the theme's base.css and three `--marxy-*` tokens. Its right-click (or the menu key
+// on it) opens Panes: even them, widen or narrow the focused pane by a step, close the other pane.
 
 import { DEFAULT_RATIO, clampRatio, type SplitMetrics } from '@marxy/core/src/layout/index.ts';
+import type { ContextMenu, ContextMenus } from '../menu/context.ts';
+import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import type { PaneContent, PaneSet } from './pane-set.ts';
 
 /** How far one arrow key or one palette step moves the divider, as a share of the window. */
@@ -28,7 +31,7 @@ export function clampToMain(main: HTMLElement, ratio: number): number {
   return clampRatio(ratio, main.getBoundingClientRect().width, splitMetrics(main));
 }
 
-export function createDivider<C extends PaneContent>(panes: PaneSet<C>, main: HTMLElement): { el: HTMLElement; destroy(): void } {
+export function createDivider<C extends PaneContent>(panes: PaneSet<C>, main: HTMLElement, menus?: ContextMenus | null): { el: HTMLElement; destroy(): void } {
   const el = document.createElement('div');
   el.className = 'marxy-divider';
   el.setAttribute('role', 'separator');
@@ -78,6 +81,24 @@ export function createDivider<C extends PaneContent>(panes: PaneSet<C>, main: HT
     set(next);
   });
 
+  /** Panes: each a step the divider's own keys and double-click take, left out where it would not move it. */
+  function panesMenu(): ContextMenu {
+    const rows: VerbMenuRow[] = [];
+    const item = (title: string, key: string, run: () => void, group: VerbMenuRow['group'] = 'do'): void => {
+      rows.push({ command: null, title, key, group, run });
+    };
+    const moves = (ratio: number): boolean => Math.abs(clampToMain(main, ratio) - panes.ratio) > 0.001;
+    if (moves(DEFAULT_RATIO)) item('Even them', 'panes.even', () => set(DEFAULT_RATIO));
+    // The focused pane is "this": the left one grows as the divider goes right, the right one as it goes left.
+    const grow = panes.focused.slot === 0 ? RATIO_STEP : -RATIO_STEP;
+    if (moves(panes.ratio + grow)) item('Widen this', 'panes.widen', () => set(panes.ratio + grow));
+    if (moves(panes.ratio - grow)) item('Narrow this', 'panes.narrow', () => set(panes.ratio - grow));
+    const other = panes.panes.find((p) => p !== panes.focused);
+    if (other) item('Close the other pane', 'panes.close-other', () => void panes.close(other), 'view');
+    return { label: 'Panes', rows };
+  }
+  const offMenu = menus?.provideMenu(el, () => panesMenu());
+
   // In DOM order between the panes, so Tab reaches it at the boundary it sits on (WCAG 2.4.3).
   main.insertBefore(el, panes.panes[1]?.host ?? null);
   place();
@@ -90,6 +111,7 @@ export function createDivider<C extends PaneContent>(panes: PaneSet<C>, main: HT
     el,
     destroy() {
       off();
+      offMenu?.();
       window.removeEventListener('resize', onResize);
       el.remove();
     },
