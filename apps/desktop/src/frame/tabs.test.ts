@@ -301,5 +301,5 @@ test('the column page moving to the address just before or after the current ste
   assert.equal(t.step(0, -1), 'marxy:files:/n');
   t.landed(0, 'marxy:files:/n/other', 'here');
   assert.equal(t.canForward(0), false);
-  assert.equal(t.step(0, -1), 'marxy:files:/n');
+  assert.equal(t.step(0, -1), 'marxy:files:/n/sub');
 });
