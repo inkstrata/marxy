@@ -7,6 +7,7 @@ import {
   canRestoreStored,
   emptyPositionsEnvelope,
   isNotFound,
+  moveStoredPositions,
   parsePositionsFile,
   readingPositionFromStored,
   serializePositionsFile,
@@ -73,6 +74,15 @@ export class PositionPersistence {
       ...(stamp === undefined ? {} : { stamp }),
     };
     this.envelope = upsertStoredPosition(this.envelope, path, entry);
+    this.scheduleWrite();
+  }
+
+  /** Files moved: each place kept under a path `to` renames goes with it. Written after the usual pause. */
+  async move(to: (path: string) => string | null, lands?: (path: string) => boolean): Promise<void> {
+    if (this.closed || this.readOnly) return;
+    const next = moveStoredPositions(this.envelope, to, lands);
+    if (next === null) return;
+    this.envelope = next;
     this.scheduleWrite();
   }
 

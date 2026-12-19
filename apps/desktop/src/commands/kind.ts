@@ -12,6 +12,7 @@ import {
   clearShowAs,
   emptyKindsEnvelope,
   folderKindGlob,
+  kindPathKey,
   parseKindsFile,
   quarantinePathFor,
   serializeKindsFile,
@@ -29,6 +30,9 @@ import { appHandle } from './app-handle.ts';
 import { readReaderKinds } from '../index/reader-kinds.ts';
 import type { Command } from './registry.ts';
 import { rereadPanes } from '../read-as/reread.ts';
+import { remapRecord, type MovedHolder, type PathMove } from '../files/moved.ts';
+import type { AppShell } from '../app-types.ts';
+import type { IndexService } from '../index/service.ts';
 
 const say = (said: Said | string): void => {
   notify(typeof said === 'string' ? { kind: 'refused', text: said } : said);
@@ -214,4 +218,32 @@ export function kindCommands(): readonly Command[] {
       },
     })),
   ];
+}
+
+/**
+ * What a rename carries of *Show as*: the kind chosen for each file under the path that moved is chosen for it at its new
+ * path (kinds.json keeps each path in its folded spelling, so a rename that changes only the case moves nothing). The file is
+ * read and written only when it holds a choice that moves; a newer Marxy's file is left alone, and the index is told.
+ */
+export function kindsMoved(shell: Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'configPaths'>, index: Pick<IndexService, 'setKinds'>): MovedHolder {
+  return async (move: PathMove) => {
+    if (!shell.configPaths) return;
+    const { data } = await shell.configPaths();
+    if (data === '') return;
+    const file = joinPath(data, 'kinds.json');
+    let bytes: Uint8Array;
+    try {
+      bytes = await shell.readFile(file);
+    } catch (e) {
+      if (notFound(e)) return;
+      throw e;
+    }
+    const loaded = parseKindsFile(bytes);
+    if (loaded.kind === 'quarantined' || loaded.newerVersion) return;
+    const folded: PathMove = { ...move, from: kindPathKey(move.from), to: kindPathKey(move.to) };
+    const kinds = remapRecord(loaded.envelope.kinds, folded);
+    if (kinds === null) return;
+    await shell.writeFileAtomic(file, serializeKindsFile({ ...loaded.envelope, kinds }));
+    void readReaderKinds(shell).then((choices) => index.setKinds(choices));
+  };
 }
