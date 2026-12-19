@@ -162,8 +162,14 @@ export function archiveSums(listing: ArchiveListingLike): ArchiveSums {
 
 /** "524 : 1 on 39.1 KB" for the Archive card's unpacked row; null when it means nothing (nothing unpacked). */
 export function ratioWords(unpacked: number, onDisk: number): string | null {
-  if (unpacked <= 0 || onDisk <= 0) return null;
-  return `${n2(Math.max(1, Math.round(unpacked / onDisk)))} : 1 on ${sizeWords(onDisk)}`;
+  const r = ratioOf(unpacked, onDisk);
+  return r === null ? null : `${r} on ${sizeWords(onDisk)}`;
+}
+
+/** "524 : 1" for what unpacks from what; null when it means nothing. The one ratio the page says, in the card and in a row. */
+export function ratioOf(unpacked: number, packed: number): string | null {
+  if (unpacked <= 0 || packed <= 0) return null;
+  return `${n2(Math.max(1, Math.round(unpacked / packed)))} : 1`;
 }
 
 /** Why an entry cannot open here, or null when it can: the row's note and the refusal said on Enter. */
@@ -189,11 +195,6 @@ export function entryDate(mtime: string | null): string {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** The largest files, for the Archive card. */
-export function largestEntries(listing: ArchiveListingLike, n = 4): ArchiveEntryLike[] {
-  return listing.entries.filter((e) => e.kind === 'file' && e.size !== null).sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, n);
-}
 
 const FORMS: Readonly<Record<string, string>> = {
   zip: 'A ZIP archive', tar: 'A tar archive', 'tar.gz': 'A tar archive, gzipped', 'tar.bz2': 'A tar archive, packed with bzip2',

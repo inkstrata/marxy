@@ -128,7 +128,7 @@ test('a zip opens as its page: the lede, folders with counts and sizes, what eac
     assert.equal(archive.unpacked, '20 MB · 524 : 1 on 39.1 KB');
     assert.equal(archive.locked, 'none of it');
     assert.equal(archive.extracted, 'never; an entry opens into memory on request');
-    assert.deepEqual(await page.$$eval('.marxy-arch-big-name', (els) => els.map((e) => e.textContent)), ['huge.log', 'tidemark.exe', 'index.rs', 'main.rs']);
+    assert.deepEqual((await page.$$eval('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank:last-of-type .marxy-arch-big-name', (els) => els.map((e) => e.textContent))).slice(0, 4), ['huge.log', 'tidemark.exe', 'index.rs', 'main.rs']);
     // Listed by the shell; the archive itself is never read whole.
     assert.deepEqual(await calls(page, 'listArchive'), [[ZIP]]);
     assert.equal((await calls(page, 'readFile')).filter(([p]) => p === ZIP).length, 0);
