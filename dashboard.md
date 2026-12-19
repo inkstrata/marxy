@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 07:30 PT. Week of 2026-12-11.
+Updated Dec 19, 08:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1075 feat(files): what follows a file renamed or moved by another program
 - #1086 feat(viewers): file, Reading and Facts cards lead with a verdict and its source
 - #1088 fix(index): the Line reads headings of UTF-16, Shift_JIS and Latin-1 files as they open
 - #1081 fix(explorer): Go to folder keeps the shell's canonical path
@@ -152,7 +153,6 @@ none
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
-- #977 fix(position): keep a place for every page that scrolls
 - #978 fix(view): keep focus and list order when the Foot strip redraws an item
 - #979 fix(find): a typed space no longer matches across blocks
 - #980 perf(core): offset table of a non-UTF-8 decode keeps checkpoints, not a word per unit
@@ -175,12 +175,12 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: skipped (Marxy is running), verify failed, 1h ago
+- windows: skipped (Marxy is running), verify failed, 2h ago
 - macos: inconclusive (slept), 39h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 5h ago
+- last usage reading: 6h ago
 - automation this week: 7% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
