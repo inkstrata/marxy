@@ -780,7 +780,7 @@ export function createVersionStore(io: VersionsIo, opts: VersionStoreOptions = {
                 refused.push(to);
                 continue;
               }
-              const slots = [...slotsOf(before.versions)].sort((a, b) => a - b);
+              const slots = [...slotsOf(before.versions)];
               for (const slot of slots) {
                 let bytes: Uint8Array;
                 try {
