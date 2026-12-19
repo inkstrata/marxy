@@ -82,6 +82,11 @@ import {
   type PaletteSession,
 } from './session.ts';
 import { isMac } from '../platform.ts';
+import { isArchiveEntry } from '../document/entries.ts';
+import type { ContextMenu, ContextMenus } from '../menu/context.ts';
+import { fileMenu } from '../files/menu.ts';
+import { fileEnvOf } from '../files/env-of.ts';
+import { paletteRowMenu, type RowHow } from './row-menu.ts';
 
 export type PaletteListSection = 'documents' | 'headings' | 'operations';
 /** `scope`: one of the Line's scopes past Go, `>` and `#`, whose rows are `LineRow`s. */
@@ -173,6 +178,10 @@ export interface PaletteDeps {
   readonly focusOrigin?: () => { restore(): void } | null;
   /** What a transform's preview runs on: the selection, else the document's first characters (read only); null when there is none. */
   readonly transformInput?: () => Promise<{ readonly text: string; readonly scope: 'selection' | 'document' } | null>;
+  /** The right-click's owner: a row's menu is given to it (row-menu.ts). Without it a row has none of its own. */
+  readonly contextMenus?: () => ContextMenus | null;
+  /** The file menu of a path, for a row that names a file. */
+  readonly fileMenu?: (path: string) => ContextMenu | null;
 }
 
 /** Where a chosen document opens: in the focused pane (`'here'`) or the other one (`'split'`). */
@@ -1745,6 +1754,28 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     choose(index, { beside: target === 'split' || (isMac() ? mouse.metaKey : mouse.ctrlKey) === true, alt: mouse.altKey === true });
   }, { signal: life.signal });
 
+  // A row's menu: what Enter and its second do, or the file menu of the file it names.
+  const offRowMenu = deps.contextMenus?.()?.provideMenu(list, ({ target }) => {
+    const row = target.closest('.marxy-palette-row');
+    const index = row ? Array.prototype.indexOf.call(list.querySelectorAll('.marxy-palette-row'), row) : -1;
+    if (!row || index < 0) return undefined;
+    const title = row.querySelector('.marxy-palette-title')?.textContent ?? row.textContent ?? '';
+    const scope = model.scope ?? scopeOf(input.value.trimStart()).scope.id;
+    const pick = (how: RowHow) => choose(index, how);
+    if (model.phase === 'content') {
+      const hit = model.contentHits?.[index];
+      return hit === undefined ? undefined : paletteRowMenu({ title, scope: 'grep', path: hit.path, besides: true, choose: pick }, null, dismiss);
+    }
+    const item = model.phase === 'operations' ? undefined : itemAt(index);
+    const ask = item?.type === 'hit'
+      ? { title, scope, path: item.hit.entry.path, besides: true, choose: pick }
+      : item?.type === 'line'
+        ? { title, scope, besides: scope !== 'cmd', ...(item.row.why !== undefined ? { why: item.row.why } : {}), choose: pick }
+        : { title, scope: 'cmd' as const, besides: false, choose: pick };
+    return paletteRowMenu(ask, deps.fileMenu ?? null, dismiss);
+  });
+  if (offRowMenu) life.signal.addEventListener('abort', offRowMenu, { once: true });
+
   esc.addEventListener('click', () => dismiss(), { signal: life.signal });
   /**
    * Whether this open goes beside and cannot: when a second pane cannot be made the palette stays up with
@@ -2003,6 +2034,8 @@ export function mountPaletteFromHandle(
     splitRefusal: () => (panes ? splitRefusal(panes) : null),
     focusOrigin: () => (panes && panes.panes.length > 1 ? focusOrigin(panes) : null),
     transformInput: async () => transformPreviewInput(buildAppContext()),
+    contextMenus: () => (typeof handle.contextMenus === 'function' ? handle.contextMenus() : null),
+    fileMenu: (path) => fileMenu({ path, entry: isArchiveEntry(path) }, 'search', fileEnvOf(handle)),
   });
   setPaletteCloser(() => controller.close());
   setPaletteOpener((query) => controller.open(query));
