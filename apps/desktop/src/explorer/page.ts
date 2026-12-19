@@ -5,7 +5,7 @@
 // folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
 import { mayAct } from '../keys/event.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { filesSubjectOf } from '../document/page-address.ts';
+import { filesPageOf, filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
 import { el } from '../frame/dom.ts';
 import { icon } from '../frame/icons.ts';
@@ -112,13 +112,18 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   const saved = viewOf(subject);
   let sort: Sort = saved?.sort ?? DEFAULT_SORT;
   let table = false;
+  showHidden = saved?.hidden === true;
+  /** Set once the page is drawn for its address: before that nothing the page does is the reader's to keep. */
+  let settled = false;
+  /** The row the cursor starts on in the address's column once it has listed (a step of Back, or into a folder). */
+  let restoreIn: Col | null = null;
   /** The column whose row for `pick` takes the cursor once it has listed. */
   let pickIn: Col | null = null;
 
   // ---- the head ----
   const hiddenTool = el('button', 'marxy-btn', 'Hidden names');
   hiddenTool.type = 'button';
-  hiddenTool.setAttribute('aria-pressed', 'false');
+  hiddenTool.setAttribute('aria-pressed', String(showHidden));
   hiddenTool.title = 'Show or hide hidden names (.)';
   hiddenTool.addEventListener('click', () => toggleHidden());
   const placeTool = el('button', 'marxy-btn', 'Add as a place');
@@ -296,7 +301,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   function sortBy(c: Col, key: SortKey): void {
     sort = nextSort(sort, key);
-    keepView(subject, { table, sort });
+    remember();
     c.rows = rowsOf(c);
     paint(c);
     bringCursor(c);
@@ -380,6 +385,14 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (pickIn === c) {
       pickIn = null;
       const r = pick ? c.rows.find((row) => basename(row.path) === pick) : undefined;
+      if (r) {
+        choose(cols.indexOf(c), r);
+        focusCol(cols.indexOf(c));
+      }
+    }
+    if (restoreIn === c) {
+      restoreIn = null;
+      const r = (saved?.cursor ? c.rows.find((row) => row.key === saved.cursor) : undefined) ?? (saved?.first ? c.rows[0] : undefined);
       if (r) {
         choose(cols.indexOf(c), r);
         focusCol(cols.indexOf(c));
@@ -482,6 +495,22 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
   }
 
+  /** The view kept for this address: the table, its sort, hidden names and the cursor of the address's own column. */
+  function remember(): void {
+    if (!settled) return;
+    const at = cols[start.length];
+    keepView(subject, { table, sort, hidden: showHidden, cursor: at?.cursor ?? null });
+  }
+
+  /** The folder the page shows is the tab's address: a move into or out of a folder is a step of Back, the page made afresh at it. */
+  function retarget(folder: string, cursor: string | null, first: boolean): boolean {
+    if (folder === subject || destroyed) return false;
+    remember();
+    keepView(folder, { table, sort, hidden: showHidden, cursor, first });
+    void kit.open(filesPageOf(folder), { here: true });
+    return true;
+  }
+
   /** `v` and the head's switch: the folder under the cursor as a table, or back to columns, the cursor kept. */
   function setTable(next: boolean): void {
     if (next && cols.length < 2) {
@@ -489,7 +518,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       return;
     }
     table = next;
-    keepView(subject, { table, sort });
+    remember();
     applyMode();
     const last = cols.length - 1;
     drawFacts();
@@ -499,6 +528,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   /** Table view: into the folder `r` on its first entry (its listing may still be reading; the cursor goes there once it has listed). */
   function enterFolder(r: Row): void {
+    if (retarget(r.path, null, true)) return;
     sync([...dirs, r.path]);
     firstIn = cols[cols.length - 1]!;
     focusCol(cols.length - 1);
@@ -510,6 +540,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       setTable(false);
       return;
     }
+    if (retarget(dirs[dirs.length - 2]!, dirs[dirs.length - 1]!, false)) return;
     sync(dirs.slice(0, -1));
     const last = cols.length - 1;
     drawFacts();
@@ -531,6 +562,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   function setCursor(c: Col, key: string | null): void {
     c.cursor = key;
     c.win?.mark('marxy-l-cur', key, true);
+    if (c === cols[start.length]) remember();
     aboutMoved();
   }
 
@@ -722,6 +754,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
     const next = cols[i + 1];
     if (!next) return;
+    if (next.dir !== null && cols[i]!.cursor !== null && !cols[i]!.cursor!.startsWith('home:') && retarget(next.dir, null, true)) return;
     if (next.state === 'ready' && next.rows[0]) {
       choose(i + 1, next.rows[0]);
       focusCol(i + 1);
@@ -783,6 +816,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   function toggleHidden(): void {
     showHidden = !showHidden;
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
+    remember();
     for (const c of cols) {
       if (c.state !== 'ready' || !c.listing) continue;
       rebase(c);
@@ -948,6 +982,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   active = cols.length - 1;
   cols[active]!.el.classList.add('marxy-ex-active');
   if (pick && start.length > 0) pickIn = cols[active]!;
+  else if (start.length > 0 && (saved?.cursor || saved?.first)) restoreIn = cols[active]!;
+  settled = true;
   if (start.length === 0) cols[0]!.body.focus({ preventScroll: true });
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();

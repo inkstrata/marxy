@@ -186,6 +186,25 @@ test('Enter on a file opens it and Back finds the table again, sorted as it was'
   });
 });
 
+test('Back to a table finds the cursor on its row and the hidden names still shown', async () => {
+  await withTable(async (p) => {
+    await at(p, T);
+    await p.keyboard.press('v');
+    await tableReady(p);
+    await p.keyboard.press('.');
+    await p.waitForFunction(() => [...document.querySelectorAll('.marxy-ex-tcol .marxy-l-nm')].some((e) => e.textContent === '.hid'));
+    await p.evaluate(() => [...document.querySelectorAll('.marxy-ex-tcol [role="row"].marxy-ex-trow')].find((r) => r.querySelector('.marxy-l-nm').textContent === 'm.md').click());
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-tcol .marxy-l-cur .marxy-l-nm')?.textContent === 'm.md');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((f) => window.__marxyHandle.panes().focused.path() === f, `${T}/m.md`);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await tableReady(p);
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-tcol .marxy-l-cur .marxy-l-nm')?.textContent === 'm.md');
+    assert.ok((await tableNames(p)).includes('.hid'));
+    assert.equal(await p.getAttribute('.marxy-ex-tools button[aria-pressed]:has-text("Hidden")', 'aria-pressed'), 'true');
+  });
+});
+
 test('a folder of 100,000 names is a table that keeps a few dozen rows in the page, before and after a sort and at the end', async () => {
   await withTable(async (p) => {
     await p.evaluate(() => {
@@ -238,7 +257,7 @@ test('hard names: a very long one, right-to-left, combining marks and case twins
 
 test('an entry that vanishes while the table is sorted leaves the table standing: a folder gone says so, and ← goes up', async () => {
   await withTable(async (p) => {
-    await p.evaluate(() => window.__marxyHandle.shell.plant('/Users/ada/Vanish/gone/x.txt', new Uint8Array(1)));
+    await p.evaluate(() => { window.__marxyHandle.shell.plant('/Users/ada/Vanish/gone/x.txt', new Uint8Array(1)); window.__marxyHandle.shell.plant('/Users/ada/Vanish/keep.txt', new Uint8Array(1)); });
     await at(p, '/Users/ada/Vanish');
     await p.keyboard.press('v');
     await tableReady(p);
@@ -251,6 +270,7 @@ test('an entry that vanishes while the table is sorted leaves the table standing
     assert.equal(await p.evaluate(() => document.querySelector('.marxy-ex-tcol .marxy-ex-say') !== null), true);
     await p.keyboard.press('ArrowLeft');
     await p.waitForFunction(() => document.querySelector('.marxy-ex-here')?.textContent === 'Vanish');
+    await tableReady(p);
     assert.deepEqual(await sortOf(p), ['Name:none', 'Kind:none', 'Size:descending', 'Changed:none']);
   });
 });

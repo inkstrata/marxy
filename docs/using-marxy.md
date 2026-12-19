@@ -338,7 +338,7 @@ the limit it goes in as the text it is.
   order round; sizes and dates start with the biggest and newest. Folders stay first, and a size or date the system did
   not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
   it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
-  on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
+  on screen are drawn, so a folder of 100,000 names stays quick. Going into a folder (**→**, or a click in a narrow window) or up out of one is a step of Back, as *Go to folder* is: the tab's address is the folder shown, and Back to a folder finds the cursor on its row, hidden names as they were, and a table sorted as it was. Going to a file and Back finds the table as it was.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
   field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
   case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
