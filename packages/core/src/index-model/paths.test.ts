@@ -151,10 +151,8 @@ test('dotExtensionOf is extensionOf with its dot, and the bare dot for a trailin
 });
 
 
-test('fileKey drops a Windows part’s trailing dots and spaces, and keeps them elsewhere', () => {
-  assert.equal(fileKey('C:\\Users\\ada\\Notes.'), fileKey('c:/users/ada/notes'));
-  assert.equal(fileKey('C:\\Users\\ada\\Notes \\a.md'), fileKey('C:/Users/ada/Notes/a.md'));
-  assert.equal(fileKey('C:/Users/ada/Notes. ./x'), fileKey('C:/Users/ada/Notes/x'));
-  assert.equal(fileKey('C:/Users/ada/Notes/. /..'), fileKey('C:/Users/ada'));
-  assert.notEqual(fileKey('/home/ada/Notes.'), fileKey('/home/ada/Notes'));
+test('fileKey keeps a part with a trailing dot or space apart from the one without: they can be two files on Windows', () => {
+  assert.notEqual(fileKey('C:/x/dot.'), fileKey('C:/x/dot'));
+  assert.notEqual(fileKey('C:/x/dot '), fileKey('C:/x/dot'));
+  assert.equal(fileKey('C:\\x\\DOT.'), fileKey('c:/x/dot.'));
 });

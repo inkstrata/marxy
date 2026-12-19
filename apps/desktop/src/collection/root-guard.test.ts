@@ -4,12 +4,19 @@ import { judgeRoot, type RootNamer } from './root-guard.ts';
 
 const OWN = ['C:/Users/ada/AppData/Roaming/Marxy', 'C:/Users/ada/AppData/Local/Marxy'];
 
-/** A shell that names only what lies under `C:` (as the desktop shell's scope would) and refuses a share or device path. */
+/** A shell that names (canonically, as the real one does: `Marxy.` comes back `Marxy`) only what lies under `C:` (as the desktop shell's scope would) and refuses a share or device path. */
 const shell: RootNamer = {
   async realPath(path) {
     if (/^(\\\\|\/\/)/.test(path)) throw Object.assign(new Error(`${path} is outside`), { code: 'outside' });
     if (!/^[A-Za-z]:[\\/]/.test(path)) throw Object.assign(new Error('invalid'), { code: 'invalid' });
-    return path.replace(/\\/g, '/').replace(/\/+$/, '');
+    // As Windows names a folder: one separator, no trailing dot or space on a part, `.` and `..` taken, the stored case.
+    const parts: string[] = [];
+    for (const raw of path.replace(/\\/g, '/').split('/').slice(1)) {
+      const part = raw.replace(/[. ]+$/, '');
+      if (raw === '..') parts.pop();
+      else if (part !== '' && raw !== '.') parts.push(part);
+    }
+    return `${path.slice(0, 2)}/${parts.join('/')}`.replace(/\/$/, '');
   },
 };
 
