@@ -6,12 +6,12 @@
 // An extension that several formats share (`.dat`, `.dmp`, `.pak`, `.asset`, `.prt`, ...) has one entry per format: the card
 // says "one of" and lists them. `guess.test.ts` fails on an entry without a source, on an extension the registry already
 // names, and on a collision the table does not list in full.
-import type { NameGuess } from './guess.ts';
+import type { Container, NameGuess } from './guess.ts';
 
 type Row = NameGuess & { readonly ext: string };
 
 const e = (ext: string, kind: string, family: NameGuess['family'], app: string, source: string, confidence: NameGuess['confidence'] = 'high'): Row =>
-  ({ ext, kind, family, app, source, confidence });
+  ({ ext, kind, family, app, source, confidence, containers: ['none'] });
 
 const ADOBE = 'https://helpx.adobe.com/';
 const MS_OFFICE = 'https://learn.microsoft.com/en-us/openspecs/office_file_formats/';
@@ -31,7 +31,27 @@ const SHAPEFILE = 'https://www.esri.com/content/dam/esrisites/sitecore-archive/F
 const MSIX = 'https://learn.microsoft.com/en-us/windows/msix/';
 const GBATEK = 'https://problemkaputt.de/gbatek.htm';
 
-export const NAME_GUESSES: readonly Row[] = [
+const ZIP: readonly Container[] = ['zip'];
+const OLE: readonly Container[] = ['ole'];
+/**
+ * The container the bytes of a name's files are, where the format lives in one that magic names (a zip, an OLE compound file, an
+ * SQLite database, gzip, 7z). The name decides only when the head is that container; any other head leaves the name to be
+ * judged against the bytes, and a head with no known signature is `none`. A name absent here is `none` only.
+ */
+const IN: Readonly<Record<string, readonly Container[]>> = {
+  ...Object.fromEntries(['sketch', 'xd', 'idml', 'kra', 'ora', '3mf', 'usdz', 'fcstd', 'aab', 'apks', 'msix', 'msixbundle', 'appx', 'appxbundle', 'ipa', 'pages', 'numbers', 'xlsb', 'xltx', 'xltm', 'xlam', 'docm', 'dotx', 'dotm', 'pptm', 'ppsx', 'potx', 'vsdx', 'odg', 'odf', 'odb', 'ott', 'ots', 'oxps', 'cbz', 'kmz', 'npz', 'unity3d'].map((x) => [x, ZIP])),
+  ...Object.fromEntries(['xlt', 'dot', 'pps', 'pub', 'vsd', 'mpp', 'hwp', 'msi', 'msp', 'mst', 'wps', 'oft'].map((x) => [x, OLE])),
+  'key/Keynote presentation': ['zip'],
+  pt: ['none', 'zip'],
+  pth: ['none', 'zip'],
+  aup3: ['sqlite'],
+  gpkg: ['sqlite'],
+  mbtiles: ['sqlite'],
+  unitypackage: ['gzip'],
+  cb7: ['7z'],
+};
+
+const ROWS: readonly Row[] = [
   // Design and drawing
   e('sketch', 'Sketch design file', 'design', 'Sketch', 'https://developer.sketch.com/file-format/'),
   e('fig', 'Figma design file', 'design', 'Figma', 'https://help.figma.com/'),
@@ -42,6 +62,7 @@ export const NAME_GUESSES: readonly Row[] = [
   e('xd', 'Adobe XD design', 'design', 'Adobe XD', ADOBE + 'xd/'),
   e('psb', 'large Photoshop document', 'design', 'Adobe Photoshop', ADOBE + 'photoshop/'),
   e('ase', 'Adobe swatch file', 'design', 'Adobe Illustrator or Photoshop', ADOBE + 'illustrator/', 'medium'),
+  e('ase', 'Aseprite sprite', 'design', 'Aseprite', 'https://github.com/aseprite/aseprite/blob/main/docs/ase-file-specs.md', 'medium'),
   e('afdesign', 'Affinity Designer document', 'design', 'Affinity Designer', 'https://affinity.serif.com/'),
   e('afphoto', 'Affinity Photo document', 'design', 'Affinity Photo', 'https://affinity.serif.com/'),
   e('afpub', 'Affinity Publisher document', 'design', 'Affinity Publisher', 'https://affinity.serif.com/'),
@@ -55,12 +76,12 @@ export const NAME_GUESSES: readonly Row[] = [
   e('qxd', 'QuarkXPress document', 'design', 'QuarkXPress', 'https://www.quark.com/'),
   e('wmf', 'Windows metafile picture', 'image', 'a Windows picture viewer', 'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/'),
   e('emf', 'Enhanced metafile picture', 'image', 'a Windows picture viewer', 'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/'),
-  e('pcx', 'PCX picture', 'image', 'an image editor', LOC + 'fdd/fdd000254.shtml', 'medium'),
+  e('pcx', 'PCX picture', 'image', 'an image editor', 'https://en.wikipedia.org/wiki/PCX', 'medium'),
   e('jp2', 'JPEG 2000 picture', 'image', 'an image viewer', 'https://jpeg.org/jpeg2000/'),
   e('j2k', 'JPEG 2000 picture', 'image', 'an image viewer', 'https://jpeg.org/jpeg2000/'),
   e('jxr', 'JPEG XR picture', 'image', 'Windows Photos', 'https://jpeg.org/jpegxr/', 'medium'),
   e('icns', 'macOS icon file', 'image', 'Preview', APPLE + 'appkit/'),
-  e('dpx', 'DPX film frame', 'image', 'a film or colour tool such as DaVinci Resolve', 'https://www.smpte.org/'),
+  e('dpx', 'DPX film frame', 'image', 'a film or colour tool such as DaVinci Resolve', LOC + 'fdd/fdd000178.shtml'),
   e('cr3', 'Canon raw photo', 'image', 'Canon Digital Photo Professional', 'https://www.canon.com/'),
   e('crw', 'Canon raw photo', 'image', 'Canon Digital Photo Professional', 'https://www.canon.com/'),
   e('nrw', 'Nikon raw photo', 'image', 'Nikon NX Studio', 'https://www.nikon.com/'),
@@ -114,6 +135,7 @@ export const NAME_GUESSES: readonly Row[] = [
   e('catproduct', 'CATIA assembly', 'cad', 'CATIA', 'https://www.3ds.com/products/catia'),
   e('catdrawing', 'CATIA drawing', 'cad', 'CATIA', 'https://www.3ds.com/products/catia'),
   e('par', 'Solid Edge part', 'cad', 'Solid Edge', 'https://solidedge.siemens.com/'),
+  e('par', 'Parchive recovery file', 'archive', 'QuickPar or par2cmdline', 'https://parchive.github.io/', 'low'),
   e('psm', 'Solid Edge sheet-metal part', 'cad', 'Solid Edge', 'https://solidedge.siemens.com/'),
   e('fcstd', 'FreeCAD document', 'cad', 'FreeCAD', 'https://wiki.freecad.org/'),
   e('prt', 'Siemens NX part', 'cad', 'Siemens NX', 'https://plm.sw.siemens.com/en-US/nx/', 'medium'),
@@ -157,6 +179,7 @@ export const NAME_GUESSES: readonly Row[] = [
   e('crx', 'Chrome extension package', 'package', 'Chrome', 'https://developer.chrome.com/docs/extensions/'),
   e('pkg', 'macOS installer package', 'package', 'Installer', APPLE + 'xcode/', 'medium'),
   e('pkg', 'FreeBSD package', 'package', 'pkg', 'https://docs.freebsd.org/en/books/handbook/ports/', 'low'),
+  e('pkg', 'PlayStation game package', 'game', 'a PlayStation console', 'https://www.psdevwiki.com/', 'low'),
   e('pkg', 'Arch Linux package', 'package', 'pacman', 'https://wiki.archlinux.org/title/Pacman', 'low'),
   e('mobileprovision', 'Apple provisioning profile', 'package', 'Xcode', APPLE + 'xcode/'),
   e('dex', 'Android Dalvik executable', 'package', 'Android Runtime', 'https://source.android.com/docs/core/runtime/dex-format'),
@@ -170,7 +193,8 @@ export const NAME_GUESSES: readonly Row[] = [
   e('dcu', 'Delphi compiled unit', 'system', 'Delphi', 'https://docwiki.embarcadero.com/', 'medium'),
   e('bpl', 'Delphi runtime package', 'system', 'Delphi', 'https://docwiki.embarcadero.com/', 'medium'),
   e('suo', 'Visual Studio user options', 'system', 'Visual Studio', 'https://learn.microsoft.com/en-us/visualstudio/', 'medium'),
-  e('pdb', 'program debug database', 'system', 'Visual Studio or WinDbg', 'https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/', 'medium'),
+  e('pdb', 'program debug database', 'system', 'Visual Studio or WinDbg', 'https://learn.microsoft.com/en-us/windows/win32/debug/debug-help-library', 'medium'),
+  e('pdb', 'Palm OS database', 'system', 'a Palm desktop tool', 'https://en.wikipedia.org/wiki/PDB_(Palm_OS)', 'low'),
   e('etl', 'Windows event trace log', 'system', 'Windows Performance Analyzer', 'https://learn.microsoft.com/en-us/windows/win32/etw/event-tracing-portal'),
   e('evtx', 'Windows event log', 'system', 'Event Viewer', 'https://learn.microsoft.com/en-us/windows/win32/wes/windows-event-log'),
   e('hlp', 'Windows Help file', 'system', 'WinHelp', 'https://learn.microsoft.com/en-us/windows/win32/api/', 'medium'),
@@ -186,7 +210,7 @@ export const NAME_GUESSES: readonly Row[] = [
   e('lzh', 'LHA archive', 'archive', '7-Zip', 'https://www.7-zip.org/'),
   e('lha', 'LHA archive', 'archive', '7-Zip', 'https://www.7-zip.org/'),
   e('arj', 'ARJ archive', 'archive', '7-Zip', 'https://www.7-zip.org/'),
-  e('ace', 'ACE archive', 'archive', 'WinRAR with a plugin', 'https://www.win-rar.com/', 'medium'),
+  e('ace', 'ACE archive', 'archive', 'an unpacker such as unace or WinRAR 4', 'https://www.win-rar.com/', 'medium'),
   e('sit', 'StuffIt archive', 'archive', 'The Unarchiver', 'https://theunarchiver.com/', 'medium'),
   e('sitx', 'StuffIt X archive', 'archive', 'The Unarchiver', 'https://theunarchiver.com/', 'medium'),
   e('cpio', 'cpio archive', 'archive', 'cpio or 7-Zip', 'https://www.gnu.org/software/cpio/manual/'),
@@ -221,10 +245,10 @@ export const NAME_GUESSES: readonly Row[] = [
   e('ppsx', 'PowerPoint slide show', 'document', 'Microsoft PowerPoint', OPEN_XML),
   e('pps', 'PowerPoint slide show', 'document', 'Microsoft PowerPoint', MS_OFFICE + 'ms-ppt/'),
   e('potx', 'PowerPoint template', 'document', 'Microsoft PowerPoint', OPEN_XML),
-  e('pub', 'Publisher document', 'document', 'Microsoft Publisher', MS_OFFICE + 'ms-pub/'),
-  e('vsd', 'Visio drawing', 'document', 'Microsoft Visio', MS_OFFICE + 'ms-vsd/'),
+  e('pub', 'Publisher document', 'document', 'Microsoft Publisher', MS_OFFICE),
+  e('vsd', 'Visio drawing', 'document', 'Microsoft Visio', MS_OFFICE),
   e('vsdx', 'Visio drawing', 'document', 'Microsoft Visio', OPEN_XML),
-  e('mpp', 'Microsoft Project plan', 'document', 'Microsoft Project', 'https://support.microsoft.com/project'),
+  e('mpp', 'Microsoft Project plan', 'document', 'Microsoft Project', 'https://learn.microsoft.com/en-us/office/client-developer/project/project-home'),
   e('one', 'OneNote section', 'document', 'Microsoft OneNote', MS_OFFICE + 'ms-one/'),
   e('odg', 'OpenDocument drawing', 'document', 'LibreOffice Draw', ODF),
   e('odf', 'OpenDocument formula', 'document', 'LibreOffice Math', ODF),
@@ -232,7 +256,7 @@ export const NAME_GUESSES: readonly Row[] = [
   e('ott', 'OpenDocument text template', 'document', 'LibreOffice Writer', ODF),
   e('ots', 'OpenDocument spreadsheet template', 'document', 'LibreOffice Calc', ODF),
   e('hwp', 'Hangul word processor document', 'document', 'Hancom Office', 'https://www.hancom.com/'),
-  e('xps', 'XPS document', 'document', 'XPS Viewer', 'https://learn.microsoft.com/en-us/windows/win32/api/', 'medium'),
+  e('xps', 'XPS document', 'document', 'XPS Viewer', 'https://www.ecma-international.org/publications-and-standards/standards/ecma-388/', 'medium'),
   e('oxps', 'OpenXPS document', 'document', 'XPS Viewer', 'https://www.ecma-international.org/publications-and-standards/standards/ecma-388/'),
   e('djvu', 'DjVu document', 'document', 'DjVuLibre or a document reader', 'https://djvu.sourceforge.net/'),
   e('djv', 'DjVu document', 'document', 'DjVuLibre or a document reader', 'https://djvu.sourceforge.net/'),
@@ -240,14 +264,15 @@ export const NAME_GUESSES: readonly Row[] = [
   e('azw', 'Kindle e-book', 'document', 'Kindle or Calibre', 'https://wiki.mobileread.com/wiki/AZW'),
   e('azw3', 'Kindle e-book', 'document', 'Kindle or Calibre', 'https://wiki.mobileread.com/wiki/AZW3'),
   e('kfx', 'Kindle KFX e-book', 'document', 'Kindle', 'https://wiki.mobileread.com/wiki/KFX'),
-  e('cbz', 'comic book archive', 'document', 'a comic reader', LOC + 'fdd/fdd000409.shtml', 'medium'),
-  e('cbr', 'comic book archive', 'document', 'a comic reader', LOC + 'fdd/fdd000409.shtml', 'medium'),
-  e('cb7', 'comic book archive', 'document', 'a comic reader', LOC + 'fdd/fdd000409.shtml', 'medium'),
+  e('cbz', 'comic book archive', 'document', 'a comic reader', 'https://en.wikipedia.org/wiki/Comic_book_archive', 'medium'),
+  e('cbr', 'comic book archive', 'document', 'a comic reader', 'https://en.wikipedia.org/wiki/Comic_book_archive', 'medium'),
+  e('cb7', 'comic book archive', 'document', 'a comic reader', 'https://en.wikipedia.org/wiki/Comic_book_archive', 'medium'),
   e('pst', 'Outlook data file', 'email', 'Microsoft Outlook', MS_OFFICE + 'ms-pst/'),
   e('ost', 'Outlook offline data file', 'email', 'Microsoft Outlook', MS_OFFICE + 'ms-pst/'),
-  e('oft', 'Outlook template', 'email', 'Microsoft Outlook', MS_OFFICE + 'ms-oxmsg/'),
+  e('oft', 'Outlook template', 'email', 'Microsoft Outlook', 'https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxmsg/'),
   e('olm', 'Outlook for Mac archive', 'email', 'Outlook for Mac', 'https://support.microsoft.com/outlook'),
   e('nsf', 'Lotus Notes database', 'email', 'HCL Notes', 'https://opensource.hcltechsw.com/'),
+  e('key', 'private key', 'security', 'OpenSSL or a certificate store', 'https://www.rfc-editor.org/rfc/rfc5958'),
   e('kdbx', 'KeePass password database', 'security', 'KeePass or KeePassXC', 'https://keepass.info/help/kb/kdbx_4.html'),
   e('kdb', 'KeePass 1.x password database', 'security', 'KeePass', 'https://keepass.info/'),
   e('p12', 'PKCS #12 certificate bundle', 'security', 'a certificate store', 'https://www.rfc-editor.org/rfc/rfc7292'),
@@ -291,6 +316,8 @@ export const NAME_GUESSES: readonly Row[] = [
   e('dbf', 'dBase table', 'data', 'LibreOffice Calc or Excel', 'https://www.dbase.com/'),
   e('mdb', 'Access database', 'data', 'Microsoft Access', 'https://support.microsoft.com/access'),
   e('accdb', 'Access database', 'data', 'Microsoft Access', 'https://support.microsoft.com/access'),
+  e('bak', 'SQL Server backup', 'data', 'SQL Server Management Studio', 'https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/backup-overview-sql-server', 'medium'),
+  e('bak', 'backup copy of a file', 'data', 'the program that made it', 'https://learn.microsoft.com/en-us/windows/win32/fileio/file-management-functions', 'low'),
   e('ldf', 'SQL Server transaction log', 'data', 'SQL Server', SQL_FILES, 'medium'),
   e('ibd', 'InnoDB table file', 'data', 'MySQL', 'https://dev.mysql.com/doc/refman/en/innodb-file-per-table-tablespaces.html'),
   e('realm', 'Realm database', 'data', 'Realm Studio', 'https://realm.io/', 'medium'),
@@ -326,6 +353,7 @@ export const NAME_GUESSES: readonly Row[] = [
   e('dsf', 'DSD audio', 'audio', 'a DSD player', 'https://dsd-guide.com/sonys-dsf-file-format-spec', 'medium'),
   e('caf', 'Core Audio file', 'audio', 'QuickTime or Logic', 'https://developer.apple.com/library/archive/documentation/MusicAudio/Reference/CAFSpec/CAF_intro/CAF_intro.html'),
   e('mod', 'tracker music module', 'audio', 'OpenMPT or a tracker player', OPENMPT, 'medium'),
+  e('mod', 'camcorder video recording', 'video', 'VLC', VLC, 'low'),
   e('xm', 'tracker music module', 'audio', 'OpenMPT or a tracker player', OPENMPT, 'medium'),
   e('s3m', 'tracker music module', 'audio', 'OpenMPT or a tracker player', OPENMPT),
   e('m4b', 'audiobook', 'audio', 'Apple Books or a podcast player', 'https://developer.apple.com/documentation/quicktime-file-format', 'medium'),
@@ -390,3 +418,5 @@ export const NAME_GUESSES: readonly Row[] = [
   e('3ds', 'Nintendo 3DS game image', 'game', 'a 3DS emulator', 'https://www.3dbrew.org/wiki/NCSD', 'low'),
   e('sms', 'Sega Master System cartridge image', 'game', 'a Sega emulator', 'https://www.smspower.org/', 'medium'),
 ];
+
+export const NAME_GUESSES: readonly Row[] = ROWS.map((r) => ((IN[`${r.ext}/${r.kind}`] ?? IN[r.ext]) ? { ...r, containers: (IN[`${r.ext}/${r.kind}`] ?? IN[r.ext])! } : r));

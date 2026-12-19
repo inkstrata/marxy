@@ -10,8 +10,14 @@ after(() => closeHarness());
 
 // Bytes that are no text and match no signature.
 const opaque = (n = 64) => Buffer.from(Array.from({ length: n }, (_, i) => (i % 5 === 0 ? 0 : 0x80 + (i % 40))));
+const zip = () => Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0, 0, 0]), Buffer.alloc(120, 7)]);
 const FILES = {
-  '/r/design/logo.sketch': opaque(),
+  // A zip, which is what a Sketch file is.
+  '/r/design/logo.sketch': zip(),
+  // A zip under a name that is no zip's: the name and the bytes disagree.
+  '/r/vm/zipped.vmdk': zip(),
+  // A DER private key under a name the registry treats as a secret and the table also knows as Keynote.
+  '/r/keys/server.key': Buffer.from([0x30, 0x82, 0x04, 0xa4, 0x02, 0x01, 0x00, 0x02, 0x82, 0x01, 0x01, 0x00, 0xb3, 0x81, 0xff, ...Array(30).fill(0xfe)]),
   '/r/vm/disk.vmdk': opaque(),
   '/r/mail/winmail.dat': opaque(),
   '/r/lab/weird.zzqq': opaque(),
@@ -56,5 +62,23 @@ test('a name nobody knows stays unknown, and the bytes outrank a known name', as
     assert.match(await verdict(page), /^Unknown kind/);
     await open(page, '/r/lab/really-a-picture.sketch');
     assert.doesNotMatch(await verdict(page), /Sketch|Probably/);
+  });
+});
+
+test('a zip named like a disk image is a disagreement, not a guess; a key name is a key, not Keynote', async () => {
+  await withFrame({ files: FILES, open: ['/r/vm/zipped.vmdk'] }, async (page) => {
+    await page.waitForSelector('.marxy-fcard');
+    assert.equal(await verdict(page), 'Zip archive · its name says .vmdk, its bytes say zip archive');
+    await open(page, '/r/keys/server.key');
+    assert.equal(await verdict(page), 'Probably a private key · from its name');
+    await page.click('.marxy-fcard-disclose summary');
+    assert.doesNotMatch(await page.innerText('.marxy-fcard'), /Keynote/);
+  });
+});
+
+test('text under a name the table knows is read as text, with no card', async () => {
+  await withFrame({ files: FILES, open: ['/r/lab/notes.dmp'] }, async (page) => {
+    await page.waitForFunction(() => document.querySelector('.marxy-tabbar .marxy-tab[aria-selected="true"]')?.textContent?.includes('notes.dmp'));
+    assert.equal(await page.$('.marxy-fcard'), null);
   });
 });

@@ -7,7 +7,7 @@ import { imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
-import { guessLines, guessVerdict, nameGuessOf, readingOfHead, rowNoun, rowVerdict, sizeWords, type NameGuesses } from '@marxy/core';
+import { guessLines, guessVerdict, judgeName, readingOfHead, rowNoun, rowVerdict, sizeWords, type NameGuesses } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;
@@ -30,6 +30,8 @@ export interface ViewedFile {
   readonly magic: Magic | null;
   /** What the name alone suggests, for a file the registry has no row for and whose bytes name no kind; loaded when needed. */
   readonly guess?: NameGuesses | null;
+  /** The table holds the name and the bytes say a kind its formats are not: the name and the bytes disagree. */
+  readonly clash?: boolean;
 }
 
 /** The file at `path`, from its stat and its head; `bytes` when the page already holds them (a text file's store). */
@@ -43,7 +45,8 @@ export async function gatherFile(shell: AppShell, path: string, signals: Content
   // The name guesses only for a file that is not text and whose bytes name no kind of their own (a container's bytes are shared by
   // many names, so the name still decides there). The table is loaded here, the first time a card needs it.
   const binary = signals ? signals.class === 'binary' : textTest(head).nul > 0;
-  const guess = !named && binary && (!magic || magic.len === 0 || CONTAINERS.has(magic.format)) ? await nameGuessOf(path) : null;
+  const judged = !named && binary ? await judgeName(path, head) : null;
+  const guess = judged?.guess ?? null;
   return {
     path,
     size: bytes?.length ?? stat?.size ?? head.length,
@@ -53,9 +56,10 @@ export async function gatherFile(shell: AppShell, path: string, signals: Content
     signals,
     row: fileTypeFor(path),
     named,
-    guessed: guessedFromBytes(path),
+    guessed: guessedFromBytes(path) && !guess && !judged?.clash,
     magic,
     guess,
+    clash: !!judged?.clash && !!magic && magic.len > 0,
   };
 }
 
@@ -91,6 +95,7 @@ function bytesVerdict(file: ViewedFile): string {
 
 /** The name says one kind and the first bytes another: core's reading of the head says which (an entry in an archive is judged the same way). */
 export function nameDisagrees(file: ViewedFile): boolean {
+  if (file.clash) return true;
   return !!file.named && !file.guessed && !!file.magic && (() => {
     const r = readingOfHead(file.path, file.head);
     return r.disagrees || r.formatDiffers;

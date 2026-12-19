@@ -45,8 +45,8 @@ export { COPY_TARGETS, copyTargets, copyAsFromOperation, copyAsFromText, titleFo
 export type { CopyAsInput, CopyAsRegistry, CopyAsResult, CopyTarget } from './operations/copy-as.ts';
 export { ROW_KIND_WORDS, VIEWER_KIND_WORDS, READER_KIND_WORDS, VIEWER_KINDS, NO_READING, noReadingFor, aNoun, aTitle, rowNoun, rowVerdict } from './kind/words.ts';
 export type { KindWords, ViewerKind } from './kind/words.ts';
-export { nameGuessOf, guessVerdict, guessLines } from './kind/guess.ts';
-export type { NameGuess, NameGuesses } from './kind/guess.ts';
+export { nameGuessOf, judgeName, containerOf, guessVerdict, guessLines } from './kind/guess.ts';
+export type { NameGuess, NameGuesses, NameJudged, Container } from './kind/guess.ts';
 export { readingOfHead } from './viewer/archive-reading.ts';
 export type { EntryReading } from './viewer/archive-reading.ts';
 export { sizeWords, sizeTitle } from './viewer/size.ts';
