@@ -21,6 +21,8 @@ const FILES = {
   '/r/lab/module.wasm': Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x07, 0x01, 0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f]),
   // A zip under a picture's name, and a WebP under another picture's name.
   '/r/lab/notes.png': Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0, 0, 0]), Buffer.alloc(120, 7)]),
+  '/r/lab/report.pdf': Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0, 0, 0]), Buffer.alloc(120, 7)]),
+  '/r/lab/fake.jpg': Buffer.concat([Buffer.from('MZ\x90\x00\x03\x00\x00\x00', 'latin1'), Buffer.alloc(200, 1)]),
   '/r/lab/photo.png': readFileSync(join(demo, 'images', 'ferry.webp')),
   '/r/fonts/TidemarkSans-Regular.ttf': readFileSync(join(demo, 'fonts', 'TidemarkSans-Regular.ttf')),
   '/r/images/ferry.webp': readFileSync(join(demo, 'images', 'ferry.webp')),
@@ -74,8 +76,18 @@ test('a name that says one kind over bytes that say another: both are said, and 
   await withFrame({ files: FILES, open: ['/r/lab/notes.png'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await verdict(page), 'Zip archive · its name says .png, its bytes say zip archive');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading', 'the heading follows the bytes');
     await page.click('.marxy-fcard-disclose summary');
     assert.doesNotMatch(await page.innerText('.marxy-fcard-disclose'), /name agrees/);
+  });
+  await withFrame({ files: FILES, open: ['/r/lab/report.pdf'] }, async (page) => {
+    await page.waitForSelector('.marxy-fcard, .marxy-pdf-stage');
+    assert.equal(await verdict(page), 'Zip archive · its name says .pdf, its bytes say zip archive');
+  });
+  await withFrame({ files: FILES, open: ['/r/lab/fake.jpg'] }, async (page) => {
+    await page.waitForSelector('.marxy-fcard');
+    assert.equal(await verdict(page), 'Windows program · its name says .jpg, its bytes say Windows program');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading', 'not an image heading');
   });
   await withFrame({ files: FILES, open: ['/r/lab/photo.png'] }, async (page) => {
     await page.waitForFunction(() => document.querySelector('[data-marxy-viewer]')?.getAttribute('data-marxy-viewer') === 'image');

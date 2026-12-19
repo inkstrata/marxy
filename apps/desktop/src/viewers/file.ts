@@ -7,7 +7,7 @@ import { imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
-import { rowNoun, rowVerdict, sizeWords } from '@marxy/core';
+import { readingOfHead, rowNoun, rowVerdict, sizeWords } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;
@@ -65,11 +65,6 @@ const CONTAINERS: ReadonlySet<string> = new Set(['a zip archive', 'gzip', 'an MP
 /** Rows whose card says what the file claims itself: the row's words stay, whatever the first bytes are called. */
 const OWN_CARDS: ReadonlySet<string> = new Set(['program', 'shortcut']);
 
-/** The image formats a name says by its extension, as `imageFormatOf` names them. */
-const NAME_FORMATS: Readonly<Record<string, string>> = {
-  png: 'png', jpg: 'jpeg', jpeg: 'jpeg', jfif: 'jpeg', gif: 'gif', webp: 'webp', bmp: 'bmp', ico: 'ico', avif: 'avif', heic: 'heic', heif: 'heic', tif: 'tiff', tiff: 'tiff', qoi: 'qoi', jxl: 'jxl', exr: 'exr',
-};
-
 /** What the first bytes are, bare: "PNG", "WebP", "zip archive", "WebAssembly". Null when they name nothing. */
 function bytesNoun(file: ViewedFile): string | null {
   const image = imageFormatOf(file.head);
@@ -85,17 +80,9 @@ function bytesVerdict(file: ViewedFile): string {
   return noun.charAt(0).toUpperCase() + noun.slice(1);
 }
 
-/** The name says one kind and the first bytes another, whichever of them the registry went by. */
+/** The name says one kind and the first bytes another: core's reading of the head says which (an entry in an archive is judged the same way). */
 export function nameDisagrees(file: ViewedFile): boolean {
-  const named = file.named;
-  if (!named || file.guessed || !file.magic) return false;
-  const ext = extensionOf(file.path);
-  const image = imageFormatOf(file.head);
-  if (named.viewer === 'image') {
-    if (image) return NAME_FORMATS[ext] !== undefined && NAME_FORMATS[ext] !== image;
-    return file.magic.len > 0 && ext !== 'svgz' && ext !== 'psd';
-  }
-  return !!image && image !== 'svg';
+  return !!file.named && !file.guessed && !!file.magic && readingOfHead(file.path, file.head).disagrees;
 }
 
 /** The first bytes name the kind, whatever the name says: a signature that is not a container's, or one the name contradicts. */

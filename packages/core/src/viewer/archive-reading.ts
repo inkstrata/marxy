@@ -33,7 +33,13 @@ const FORMAT_EXT: Readonly<Record<string, string>> = {
   OpenEXR: 'exr', PDF: 'pdf', 'a zip archive': 'zip', gzip: 'gz', 'a 7z archive': '7z', 'a Windows program': 'exe', 'an SQLite database': 'sqlite',
   'a font': 'ttf', 'a WOFF font': 'woff', 'a WOFF2 font': 'woff2', 'a font collection': 'ttc', 'WAV audio': 'wav', 'an MP4 container': 'mp4', 'QuickTime video': 'mov',
   'MP3 audio': 'mp3', 'Matroska or WebM video': 'mkv', 'a program (ELF)': 'elf', 'a macOS program': 'dylib', WebAssembly: 'wasm', Ogg: 'ogg', 'FLAC audio': 'flac',
-  Photoshop: 'psd',
+  Photoshop: 'psd', 'a Windows shortcut': 'lnk', 'Radiance HDR': 'hdr',
+};
+
+/** The pictures whose extension names one format, spelled one way: a `.png` that holds a WebP says otherwise, a `.jpeg` that holds a JPEG does not. */
+const PICTURE_EXT: Readonly<Record<string, string>> = {
+  png: 'png', jpg: 'jpg', jpeg: 'jpg', jfif: 'jpg', gif: 'gif', webp: 'webp', bmp: 'bmp', ico: 'ico', avif: 'avif', heic: 'heic', heif: 'heic',
+  tif: 'tif', tiff: 'tif', jxl: 'jxl', qoi: 'qoi', exr: 'exr', hdr: 'hdr',
 };
 
 /** Pictures the webview draws from bytes, by the format their magic names. */
@@ -101,8 +107,12 @@ export const ENCRYPTED_READING: EntryReading = {
 /** Rows whose files are another format's container: a workbook, an office file or a jar is a zip; m4a and mp4 one box. */
 const ZIP_BASED = new Set(['spreadsheet', 'office', 'office-document', 'archive', 'archive-other', 'book']);
 const SOUND = new Set(['audio', 'video']);
-function agrees(named: FileTypeRow, byFormat: FileTypeRow): boolean {
-  if (named.id === byFormat.id) return true;
+function agrees(named: FileTypeRow, byFormat: FileTypeRow, nameExt: string, formatExt: string): boolean {
+  if (named.id === byFormat.id) {
+    const a = PICTURE_EXT[nameExt];
+    const b = PICTURE_EXT[formatExt];
+    return named.id !== 'image' || !a || !b || a === b;
+  }
   if (byFormat.id === 'archive' && ZIP_BASED.has(named.id)) return true;
   return SOUND.has(named.id) && SOUND.has(byFormat.id);
 }
@@ -131,7 +141,7 @@ export function readingOfHead(path: string, head: Uint8Array): EntryReading {
     const fext = magic ? FORMAT_EXT[magic.format] : undefined;
     const byFormat = fext ? (fileTypeForExtension(fext) ?? null) : null;
     const nameBinary = named?.kind === 'binary' ? named : null;
-    const agree = nameBinary !== null && (byFormat === null ? magic === null : agrees(nameBinary, byFormat));
+    const agree = nameBinary !== null && (byFormat === null ? magic === null : agrees(nameBinary, byFormat, ext, fext ?? ''));
     const row = agree ? nameBinary : byFormat;
     const disagrees = named !== null && !agree && (magic !== null || named.kind !== 'binary');
     // A program, or bytes no row reads, is said by its magic as it begins: "a Windows program", "a GPT disk".
