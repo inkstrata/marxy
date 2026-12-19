@@ -18,7 +18,7 @@ import { cardBytes, cardKind, CUT_WORDS, GLANCE_MAX, glanceBody } from './glance
 import { readAsWords } from '../frame/model/places.ts';
 import { isPlainAbsolute } from './model.ts';
 import { glanceSubject } from './subject.ts';
-import { sizeWords } from '@marxy/core';
+import { noReadingFor, sizeWords } from '@marxy/core';
 
 /** The text drawn at a time, and how near the end of what is drawn the next chunk is added. */
 const CHUNK = 64 * 1024;
@@ -98,7 +98,7 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
     reveal.type = 'button';
     reveal.addEventListener('click', () => void kit.glance.handOver(file, 'reveal'));
     acts.append(open, reveal);
-    body.replaceChildren(el('p', 'marxy-gl-say', 'Marxy has no reading for this file'), box, acts);
+    body.replaceChildren(el('p', 'marxy-gl-say', noReadingFor('this file')), box, acts);
   };
 
   state('reading');

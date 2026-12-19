@@ -6,10 +6,10 @@
 // for a card to lead with). A mass or proper noun that takes no article ("audio", "CSV", "MIDI notes") is `bare`.
 //
 // Three tables, because three kinds of id name a reading:
-//  - `ROW_WORDS`: the file-type registry's row ids (`png` is `image`, `xlsx` is `spreadsheet`), for rows the registry
+//  - `ROW_KIND_WORDS`: the file-type registry's row ids (`png` is `image`, `xlsx` is `spreadsheet`), for rows the registry
 //    does not name by language: every binary row with a page or a card, and the text rows the language does not name well;
-//  - `VIEWER_WORDS`: the pane viewers' kinds (`sheet`, `pdf`, `media`);
-//  - `READER_WORDS`: the contract's reader kinds (`article`, `changelog`).
+//  - `VIEWER_KIND_WORDS`: the pane viewers' kinds (`sheet`, `pdf`, `media`);
+//  - `READER_KIND_WORDS`: the contract's reader kinds (`article`, `changelog`).
 // `words.test.ts` fails on a row, viewer or reader kind with no entry. To name a new kind, add its entry here and
 // nowhere else. Core takes no DOM, so a viewer kind list that the desktop types is repeated in `VIEWER_KINDS`.
 import type { Kind } from '../contracts/kinds.ts';
@@ -43,7 +43,7 @@ export function aNoun(w: KindWords): string {
 export const aTitle = (w: KindWords): string => up(aNoun(w));
 
 /** File-type rows by id. */
-export const ROW_WORDS: Readonly<Record<string, KindWords>> = {
+export const ROW_KIND_WORDS: Readonly<Record<string, KindWords>> = {
   image: entry('image'),
   audio: entry('audio', 'Audio', true),
   video: entry('video', 'Video', true),
@@ -57,6 +57,7 @@ export const ROW_WORDS: Readonly<Record<string, KindWords>> = {
   program: entry('Windows program or library'),
   executable: entry('program or library'),
   office: entry('office document'),
+  'office-document': entry('office document'),
   'outlook-message': entry('Outlook message'),
   database: entry('database'),
   spreadsheet: entry('workbook'),
@@ -85,7 +86,7 @@ export const VIEWER_KINDS = ['card', 'image', 'archive', 'pdf', 'sqlite', 'sheet
 export type ViewerKind = (typeof VIEWER_KINDS)[number];
 
 /** Pane viewers by kind. */
-export const VIEWER_WORDS: Readonly<Record<ViewerKind, KindWords>> = {
+export const VIEWER_KIND_WORDS: Readonly<Record<ViewerKind, KindWords>> = {
   card: entry('No reading', 'No reading', true),
   image: entry('image'),
   archive: entry('archive'),
@@ -102,7 +103,7 @@ export const VIEWER_WORDS: Readonly<Record<ViewerKind, KindWords>> = {
 };
 
 /** The contract's reader kinds. */
-export const READER_WORDS: Readonly<Record<Kind, KindWords>> = {
+export const READER_KIND_WORDS: Readonly<Record<Kind, KindWords>> = {
   article: entry('article'),
   report: entry('report'),
   book: entry('book'),
@@ -122,5 +123,11 @@ export const READER_WORDS: Readonly<Record<Kind, KindWords>> = {
 /** The one phrase for a file the app has no reading for. */
 export const NO_READING = 'No reading';
 
-/** The one sentence that explains it: "Marxy has no reading for a PNG image." */
-export const noReadingFor = (what: string): string => `Marxy has no reading for ${what}.`;
+/** The one sentence that explains it: "Marxy has no reading for a PNG image" */
+export const noReadingFor = (what: string): string => `Marxy has no reading for ${what}`;
+
+/** A file-type row's noun with its article ("a workbook"), or undefined for a row the table does not name. */
+export const rowNoun = (id: string): string | undefined => {
+  const w = ROW_KIND_WORDS[id];
+  return w ? aNoun(w) : undefined;
+};

@@ -2,6 +2,10 @@
 // by its name, and the places in the reader's order. Pure.
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { fileTypeFor, searchSkipReason } from '@marxy/core/src/kind/registry.ts';
+import { NO_READING, rowNoun } from '@marxy/core';
+
+// Binary rows the places list names; every word is the kinds table's.
+const BINARY_ROWS: ReadonlySet<string> = new Set(['image', 'audio', 'video', 'archive', 'font', 'pdf', 'program', 'executable', 'office', 'database', 'book']);
 
 
 /** Why search leaves a folder out, or null when it does not. */
@@ -10,11 +14,6 @@ export function leftOutWhy(name: string): string | null {
   if (name.startsWith('.')) return 'a dot folder: search leaves it out unless Settings says to search dot folders';
   return null;
 }
-
-const BINARY_WORDS: Readonly<Record<string, string>> = {
-  image: 'an image', audio: 'audio', video: 'video', archive: 'an archive', font: 'a font', pdf: 'a PDF',
-  program: 'a Windows program or library', executable: 'a program or a library', office: 'an office document', database: 'a database', book: 'a book',
-};
 
 /**
  * How a file opens, said as the Reading card says it: "Markdown", "a log", "data, a tree", "code (rust)", "binary, an
@@ -27,7 +26,7 @@ export function readAsWords(path: string): { readonly words: string; readonly se
   if (type.id === 'unknown') return { words: 'text, set as written', searched: skipped === null, skipped };
   const words =
     type.kind === 'binary'
-      ? `binary${BINARY_WORDS[type.id] ? `, ${BINARY_WORDS[type.id]}` : ''}`
+      ? `binary${BINARY_ROWS.has(type.id) ? `, ${rowNoun(type.id)}` : ''}`
       : type.kind === 'markdown'
       ? 'Markdown'
       : type.kind === 'text'

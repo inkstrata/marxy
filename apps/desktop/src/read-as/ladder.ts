@@ -3,6 +3,7 @@
 // the file again that way and keeps the choice where the app keeps it (kinds.json for a kind, readings.json for Bytes, the viewer's own switch for a file read from its bytes). The pane head's menu, `r`, the Metadata panel and the
 // Line all ask through `readingsFor` and choose through `readAs`.
 import { KINDS, type Kind } from '@marxy/core/src/contracts/kinds.ts';
+import { aTitle, NO_READING, READER_KIND_WORDS, VIEWER_KIND_WORDS, VIEWER_KINDS, type ViewerKind } from '@marxy/core';
 import { appHandle } from '../commands/app-handle.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
 import { isArchiveEntry } from '../document/entries.ts';
@@ -26,39 +27,15 @@ export interface ReadingChoice {
   readonly current: boolean;
 }
 
-/** What a page of the app's own is, in words, as a reading is named. */
-export const VIEWER_NAMES: Readonly<Record<PaneViewer['kind'], string>> = {
-  card: 'No reading',
-  image: 'An image',
-  archive: 'An archive',
-  pdf: 'A PDF',
-  sqlite: 'A database',
-  sheet: 'A workbook',
-  mail: 'A message',
-  page: 'A page',
-  font: 'A font',
-  media: 'A recording',
-  office: 'A document',
-  book: 'A book',
-  app: 'A page of Marxy',
-};
+/** The core list of viewer kinds and the desktop's are held equal here: either one gaining a kind alone is a type error. */
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+export const VIEWER_KINDS_MATCH: Same<PaneViewer['kind'], ViewerKind> = true;
 
-export const KIND_NAMES: Readonly<Record<Kind, string>> = {
-  article: 'An article',
-  report: 'A report',
-  book: 'A book',
-  readme: 'A readme',
-  docs: 'Documentation',
-  code: 'Code',
-  transcript: 'A transcript',
-  data: 'Data',
-  notes: 'Notes',
-  changelog: 'A changelog',
-  log: 'A log',
-  terminal: 'A terminal session',
-  diff: 'A patch',
-  html: 'HTML',
-};
+/** What a page of the app's own is, in words, as a reading is named, from the kinds table. */
+export const VIEWER_NAMES: Readonly<Record<PaneViewer['kind'], string>> = Object.fromEntries(VIEWER_KINDS.map((k) => [k, aTitle(VIEWER_KIND_WORDS[k])])) as Record<PaneViewer['kind'], string>;
+
+/** What a reader kind is called, from the kinds table. */
+export const KIND_NAMES: Readonly<Record<Kind, string>> = Object.fromEntries(KINDS.map((k) => [k, aTitle(READER_KIND_WORDS[k])])) as Record<Kind, string>;
 
 type Handle = NonNullable<ReturnType<typeof appHandle>>;
 type Pane = ReturnType<Handle['panes']>['focused'];
@@ -88,7 +65,7 @@ export function readingsFor(path: string): ReadingChoice[] {
     ];
   }
   if (viewer && !chosenBytes && viewer.kind === 'card') {
-    return [{ ...FLOOR, label: 'Bytes', note: 'no reading found', group: 'The reading found', current: true }];
+    return [{ ...FLOOR, label: 'Bytes', note: NO_READING.toLowerCase(), group: 'The reading found', current: true }];
   }
   const out: ReadingChoice[] = [];
   if (viewer && viewer.binary && !chosenBytes) {

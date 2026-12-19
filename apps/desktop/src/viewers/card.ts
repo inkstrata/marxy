@@ -18,7 +18,7 @@ import { asItIs } from './exports.ts';
 import { nextViewerId } from './signal.ts';
 import { createHexView, type HexView } from './hex.ts';
 import type { PaneViewer, ViewerPlace, ViewMode } from './types.ts';
-import { sizeTitle, sizeWords } from '@marxy/core';
+import { NO_READING, sizeTitle, sizeWords } from '@marxy/core';
 
 /** One thing a file says of itself, as the card shows it; times and sizes are worded by the card. */
 export interface AboutRow {
@@ -136,7 +136,7 @@ export function fileCardElement(o: CardOptions, pane: () => HTMLElement | undefi
   const entry = isArchiveEntry(file.path) ? heldEntry(file.path) : null;
   // A file the app reads, shown as its bytes because the reader chose so: none of the unknown-file reasons are true of it.
   const readsAs = o.chosen ? readsAsWords(file) : null;
-  const kicker = o.chosen ? 'Bytes, your choice' : facts ? (o.kicker ?? 'An image this system cannot draw') : o.about ? o.about.kicker : (o.why?.kicker ?? 'No reading for this file');
+  const kicker = o.chosen ? 'Bytes, your choice' : facts ? (o.kicker ?? 'An image this system cannot draw') : o.about ? o.about.kicker : (o.why?.kicker ?? NO_READING);
   const where = entry ? `in ${basename(entry.archive)}, held in memory` : `${dirname(file.path)}/`;
   card.append(el('p', 'marxy-fcard-kicker', kicker), el('h1', 'marxy-fcard-name', name), el('p', 'marxy-fcard-where', where));
   // An entry has no place on disk to hand over or show: its line says what it is instead, under the facts.

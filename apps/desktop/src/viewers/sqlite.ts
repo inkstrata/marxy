@@ -52,7 +52,7 @@ import { readAlone, setReadAlone } from './table-choices.ts';
 import { bytesBox, textBox } from '../parts/xray-box.ts';
 import type { PaneViewer, PartTree, PartUnit, StripItem, ViewerExport, ViewerPlace, ViewerStrip, ViewMode } from './types.ts';
 import css from './tables.css?inline';
-import { sizeWords } from '@marxy/core';
+import { NO_READING, sizeWords } from '@marxy/core';
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
 const SCHEMA = '\u0000schema';
@@ -929,7 +929,7 @@ export async function openSqliteFor(shell: AppShell, path: string): Promise<{ re
   try {
     const got = await shell.tablesOpen(path, readAlone(path));
     if (got?.db) return { db: got.db };
-    return { kicker: 'No reading for this file', line: 'Its bytes are not a SQLite database the app reads.' };
+    return { kicker: NO_READING, line: 'Its bytes are not a SQLite database the app reads.' };
   } catch (e) {
     return { kicker: 'A database the app cannot read', line: e instanceof Error ? e.message : String(e) };
   }
