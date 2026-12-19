@@ -141,6 +141,43 @@ function turnedAt(from: Uint8Array, to: Uint8Array): number {
   return -1;
 }
 
+/** The line endings (LF, CR) that end `b` from `end` back. */
+function breaksBefore(b: Uint8Array, from: number, end: number): number {
+  let i = end;
+  while (i > from && (b[i - 1] === 0x0a || b[i - 1] === 0x0d)) i--;
+  return end - i;
+}
+
+/**
+ * `to` as `from` with its two sections traded where their line endings are not the same (a section that ends the file
+ * with fewer than the one it trades with: the first's go between the two, the file ends as it did): where the second
+ * began and the bytes of each section's text without its line endings, or null. Section A moves to `bodyB + tailA`, B to 0.
+ */
+function turnedWithJoin(from: Uint8Array, to: Uint8Array): { k: number; bodyA: number; bodyB: number; tailA: number } | null {
+  const n = from.length;
+  if (n !== to.length) return null;
+  let budget = 1 << 22;
+  for (let k = 1; k < n && budget > 0; k++) {
+    if (from[k - 1] !== 0x0a) continue;
+    const tailA = breaksBefore(from, 0, k);
+    const tailB = breaksBefore(from, k, n);
+    const bodyA = k - tailA;
+    const bodyB = n - k - tailB;
+    if (bodyA === 0 || bodyB === 0) continue;
+    // `to` is bodyB, then A's line endings, then bodyA, then B's.
+    const runs: [number, number, number][] = [[k, 0, bodyB], [0, bodyB + tailA, bodyA]];
+    let ok = true;
+    for (const [a, b, len] of runs) {
+      for (let i = 0; i < len && ok; i++) if (--budget < 0 || from[a + i] !== to[b + i]) ok = false;
+    }
+    if (!ok) continue;
+    for (let i = 0; i < tailA && ok; i++) if (to[bodyB + i] !== from[bodyA + i]) ok = false;
+    for (let i = 0; i < tailB && ok; i++) if (to[n - tailB + i] !== from[n - tailB + i]) ok = false;
+    if (ok) return { k, bodyA, bodyB, tailA };
+  }
+  return null;
+}
+
 /**
  * `r` in the bytes after `change`: an edit before it moves it, one inside it (or replacing it whole) moves its end; one
  * that took its start away from before it, or removed all of it, is null: the part is gone. A reload carries no splice:
@@ -158,6 +195,17 @@ export function mapRange(change: Transition, r: Range, bytes?: { readonly before
     if (r.end <= e.start || r.start >= e.start + n) return r;
     if (r.start >= e.start && r.end <= split) return { start: r.start + n - k, end: r.end + n - k };
     if (r.start >= split && r.end <= e.start + n) return { start: r.start - k, end: r.end - k };
+    return null;
+  }
+  const join = k > 0 ? null : turnedWithJoin(e.from, e.to);
+  if (join) {
+    const { k: at, bodyA, bodyB, tailA } = join;
+    const n = e.from.length;
+    const split = e.start + at;
+    if (r.end <= e.start || r.start >= e.start + n) return r;
+    // A part inside the first section's text goes after the second's; one inside the second's text goes to the front.
+    if (r.start >= e.start && r.end <= e.start + bodyA) return { start: r.start + bodyB + tailA, end: r.end + bodyB + tailA };
+    if (r.start >= split && r.end <= split + bodyB) return { start: r.start - at, end: r.end - at };
     return null;
   }
   const many = scattered(e.start, e.from, e.to);

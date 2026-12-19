@@ -142,6 +142,13 @@ test('a part range stays on its part when its section is promoted, demoted or mo
   assert.deepEqual(mapRange(move, at(doc, '# T')), at(moved, '# T'), 'a part before the move');
   assert.equal(mapRange(move, { start: doc.indexOf('Two.'), end: doc.indexOf('Three.') }), null, 'a range across both sections');
   assert.deepEqual(mapRange(change(doc.indexOf('One.'), 'One.', 'Uno.'), at(doc, '## C')), at(doc, '## C'), 'a same-length edit is no swap');
+  // The second section ends the file with one line ending against the first's blank line: the first's go between the two.
+  const tight = doc.replace(/\n+$/, '\n');
+  const bothTight = tight.slice(tight.indexOf('## A'));
+  const swappedTight = '## C\n\nThree.' + '\n\n' + sectionA.replace(/\n+$/, '') + '\n';
+  const movedTight = tight.replace(bothTight, swappedTight);
+  const moveTight = change(tight.indexOf('## A'), bothTight, swappedTight);
+  for (const part of ['## A', '### B', 'One.', '## C', 'Three.']) assert.deepEqual(mapRange(moveTight, at(tight, part)), at(movedTight, part), `${part}, joined`);
 });
 
 test('Z on 30,000 sections finds its folds in time in proportion to them, and what each hides', () => {
