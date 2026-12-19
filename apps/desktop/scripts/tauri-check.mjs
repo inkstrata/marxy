@@ -310,9 +310,9 @@ try {
   await wait(600);
   // One row per proposal Settings lists; a proposal that switches a kit is left out on purpose (it is switched in Kits).
   const kitProposals = KITS.flatMap((k) => (k.proposal === undefined ? [] : [{ kit: k.id, proposal: k.proposal }]));
-  const listed = PROPOSALS.length - kitProposals.length;
+  const settingsListed = PROPOSALS.length - kitProposals.length;
   const proposalRows = await ev(() => document.querySelectorAll('[data-marxy-setting^="proposals."]').length);
-  check('Settings: a row for every proposal it lists', proposalRows === listed, `${proposalRows} rows, ${listed} listed of ${PROPOSALS.length} proposals`);
+  check('Settings: a row for every proposal it lists', proposalRows === settingsListed, `${proposalRows} rows, ${settingsListed} listed of ${PROPOSALS.length} proposals`);
   // The way to Kits is in Settings; Kits holds the switch of each proposal Settings leaves out.
   await page.click('.marxy-settings-kits-note button', { timeout: 8000 }).catch(() => {});
   await page.waitForFunction(() => document.querySelector('.marxy-kits-row'), null, { timeout: 8000 }).catch(() => {});
