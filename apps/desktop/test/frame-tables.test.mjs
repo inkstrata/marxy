@@ -63,12 +63,12 @@ test('a database opens as the table page: its parts in the bar at the foot, Sche
   await withApp({ files: FILES, open: ['/r/data/gauges.sqlite'] }, async (page) => {
     await page.waitForSelector('.marxy-tbl-grid tbody tr');
     assert.equal(await page.getAttribute('[data-marxy-viewer]', 'data-marxy-viewer'), 'sqlite');
-    assert.equal(await page.textContent('.marxy-tbl-line'), 'SQLite 3 · 4 tables, 2 views, 2 indexes, 1 trigger · 300.0 KB');
+    assert.equal(await page.textContent('.marxy-tbl-line'), 'SQLite 3 · 4 tables, 2 views, 2 indexes, 1 trigger · 300 KB');
     assert.deepEqual(await tabs(page), ['stations*', 'readings', 'surveys', 'tide_constants', 'daily_high', 'suspect_readings', 'sqlite_sequence', 'Schema']);
     assert.deepEqual(await page.$$eval('.marxy-foot-label', (els) => els.map((e) => e.textContent)), ['Tables', 'Views', 'SQLite’s']);
     assert.equal(await page.textContent('.marxy-tbl-sub'), 'table · 6 rows · 7 columns');
     assert.deepEqual(await page.$$eval('.marxy-tbl-grid thead th', (ths) => ths.map((t) => t.innerText.replace(/\n/g, ' '))), ['id INTEGER · key', 'name TEXT', 'lat REAL', 'lon REAL', 'opened TEXT', 'notes TEXT', 'photo BLOB']);
-    assert.deepEqual(await gridRow(page, 1), ['2', 'Ferry Steps', '50.114', '-4.7388', '1991-09-03', 'Float gauge; read by the ferry crew each morning.', 'BLOB · 17.0 KB']);
+    assert.deepEqual(await gridRow(page, 1), ['2', 'Ferry Steps', '50.114', '-4.7388', '1991-09-03', 'Float gauge; read by the ferry crew each morning.', 'BLOB · 17 KB']);
     assert.equal(await page.$eval('.marxy-tbl-grid tbody tr:nth-child(4) td[data-marxy-col="6"]', (td) => [td.textContent, td.classList.contains('marxy-tbl-null'), getComputedStyle(td).fontStyle].join()), 'NULL,true,italic');
     assert.equal(await page.$eval('.marxy-tbl-grid tbody tr:nth-child(1) td[data-marxy-col="2"]', (td) => getComputedStyle(td).textAlign), 'right', 'numbers to the right');
     assert.match(await page.textContent('.marxy-tbl .marxy-account-body'), /Rows are in the order they are stored, by rowid, 200 at a time\. They are never sorted/);
@@ -100,7 +100,7 @@ test('a BLOB picked is the passing Cell card: its first bytes, what it seems to 
     assert.equal(cell.row, '2 · rowid 2');
     assert.equal(cell.column, 'photo · declared BLOB');
     assert.equal(cell['stored as'], 'BLOB');
-    assert.equal(cell.size, '17.0 KB · 17,395 bytes');
+    assert.equal(cell.size, '17 KB');
     assert.equal(cell.starts, '89 50 4E 47 0D 0A 1A 0A');
     assert.equal(cell.seems, 'a PNG image, 128 × 80');
     assert.equal((await cardsOf(page, 'metadata')).at(-1).title, 'Cell', 'a passing card, Metadata\'s part under the cursor, after the standing ones');

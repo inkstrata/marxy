@@ -1,6 +1,6 @@
 // The cards an archive adds to the panel: its contents (format, unpacked size, the largest entries), its own comment, and
 // the count by what each entry reads as.
-import { largestEntries, ratioWords, shortSize } from '@marxy/core/src/viewer/archive.ts';
+import { largestEntries, ratioWords } from '@marxy/core/src/viewer/archive.ts';
 import type { ArchiveLede, ArchiveSums } from '@marxy/core/src/viewer/archive.ts';
 import type { CareSaid } from '@marxy/core/src/viewer/archive-care.ts';
 import type { EntryReading } from '@marxy/core/src/viewer/archive-reading.ts';
@@ -10,6 +10,7 @@ import { el, factRow } from '../frame/dom.ts';
 import { setMarked, spokenText } from '../frame/model/metadata-marks.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { n2 } from './archive-state.ts';
+import { sizeTitle, sizeWords } from '@marxy/core';
 
 
 export interface ArchiveCardsDeps {
@@ -31,9 +32,9 @@ export function archiveCards(d: ArchiveCardsDeps): { readonly contents: CardDef;
     detail: () => `${n2(sums.files)} ${sums.files === 1 ? 'file' : 'files'}`,
     relevant: () => true,
     render(cardBody) {
-      const unpacked = sums.unknownSize && sums.unpacked === 0 ? 'not said' : shortSize(sums.unpacked);
+      const unpacked = sums.unknownSize && sums.unpacked === 0 ? 'not said' : sizeWords(sums.unpacked);
       const ratio = ratioWords(sums.unpacked, listing.size);
-      cardBody.append(factRow('format', listing.format), factRow('unpacked', ratio ? `${unpacked} · ${ratio}` : unpacked));
+      cardBody.append(factRow('format', listing.format), factRow('unpacked', ratio ? `${unpacked} · ${ratio}` : unpacked, sums.unknownSize && sums.unpacked === 0 ? undefined : sizeTitle(sums.unpacked)));
       if (listing.format === 'zip' || listing.format === '7z' || listing.format === 'rar') cardBody.append(factRow('locked', sums.encrypted === 0 ? 'none of it' : `${n2(sums.encrypted)} ${sums.encrypted === 1 ? 'entry is' : 'entries are'} encrypted`));
       if (listing.comment) cardBody.append(factRow('comment', listing.comment));
       cardBody.append(factRow('extracted', 'never; an entry opens into memory on request'));
@@ -48,7 +49,9 @@ export function archiveCards(d: ArchiveCardsDeps): { readonly contents: CardDef;
         b.title = spokenText(e.path);
         const nm = el('span', 'marxy-arch-big-name');
         setMarked(nm, basename(e.path));
-        b.append(nm, el('span', 'marxy-arch-big-size', shortSize(e.size ?? 0)));
+        const sz = el('span', 'marxy-arch-big-size', sizeWords(e.size ?? 0));
+        sz.title = sizeTitle(e.size ?? 0);
+        b.append(nm, sz);
         b.addEventListener('click', () => d.goToIndex(e.index));
         list.append(b);
       }

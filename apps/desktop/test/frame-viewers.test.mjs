@@ -45,10 +45,10 @@ const imageReady = (page) => page.waitForFunction(() => document.querySelector('
 test('a file with no reading: the card of facts with the bytes beside it, a quiet head, a byte named in the panel', async () => {
   await withFrame({ files: FILES, open: ['/r/cache/index.tmk'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading for this file');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading');
     assert.equal(await page.textContent('.marxy-fcard-name'), 'index.tmk');
     const card = await page.innerText('.marxy-fcard');
-    assert.match(card, /48\.0 KB · 49,152 bytes/);
+    assert.match(card, /48 KB/);
     assert.match(card, /binary data the app has no reading for/);
     assert.match(card, /54 4D 4B 31 02 00 00 00 \(“TMK1····”\), match no format the app knows/);
     assert.match(card, /NUL bytes/);
@@ -90,7 +90,7 @@ test('a 2 GB file opens at once and its last byte is one key away; only ranges a
   await withFrame({ files: FILES, sparse: { [DISK]: DISK_SIZE }, open: ['/r/README.md'] }, async (page) => {
     await open(page, DISK);
     await page.waitForSelector('.marxy-fcard');
-    assert.match(await page.innerText('.marxy-fcard'), /2\.0 GB · 2,147,483,648 bytes/);
+    assert.match(await page.innerText('.marxy-fcard'), /2 GB/);
     await page.waitForFunction(() => document.querySelector('.marxy-hexrow .marxy-hex-b i')?.textContent !== '··');
     await page.focus('.marxy-hexscroll');
     await page.keyboard.press('Control+End');
@@ -304,7 +304,7 @@ test('a WebP with no extension is read from its bytes and the Reading card says 
     assert.equal(await page.isHidden('.marxy-guess'), true);
     await page.click('.marxy-rs-source');
     await page.waitForSelector('.marxy-hexpage');
-    assert.match(await page.textContent('.marxy-hexbar-what'), /2,048 bytes/);
+    assert.match(await page.textContent('.marxy-hexbar-what'), /2 KB/);
     await page.click('.marxy-rs-read');
     await page.waitForSelector('.marxy-fcard');
     await open(page, '/r/images/tidemark-icon.png');

@@ -42,7 +42,7 @@ test('the file as it is: every byte, read in ranges, never past the read cap', a
   assert.match(built.preview, /^x\.bin: 40 bytes, starting 01 02 03/);
   // Shorter on disk than the page says: refused, nothing written.
   await assert.rejects(asItIs(shell, fileOf(80), 'file').build(), /changed while it was read/);
-  await assert.rejects(asItIs(shell, fileOf(EXPORT_BYTES_MAX + 1), 'image').build(), /past the 256\.0 MB/);
+  await assert.rejects(asItIs(shell, fileOf(EXPORT_BYTES_MAX + 1), 'image').build(), /is 268,435,457 bytes, past the 256 MB/);
   assert.equal(reads.some(([, l]) => l! > 16 * 1024 * 1024), false);
 });
 
