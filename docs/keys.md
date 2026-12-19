@@ -23,7 +23,7 @@ else the page's selection's.
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
-act. A held key runs its command once, so `d` held removes one part. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only.
+act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only.
 
 ## The cursor
 

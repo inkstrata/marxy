@@ -4,6 +4,10 @@
 // element goes with the element, so only targets that live as long as the page are counted (an element that outlives
 // its owner, a pane's host, is for the browser test `lifetimes.test.mjs` to find). The count is a ratchet: it fails
 // when a folder has more than `scripts/allowlists/listeners.json` records, and `--write` records it as it is.
+//
+// A second rule, counted per file: a `keydown` listener outside `keys/` that reads `.key` and never asks `mayAct(` whether
+// the event may act (a held key runs a one-shot action once; `docs/keys.md`). Most are fields, arrows or Escape, where a
+// repeat does no harm; the count may shrink, never grow.
 // usage: node scripts/check-listeners.mjs [--write]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -64,19 +68,77 @@ export function grown(counts, baseline) {
     .map(([folder, n]) => `${folder}: ${n} (recorded ${baseline[folder] ?? 0})`);
 }
 
+/** The text from `open` (the index of an opening bracket) to its balanced close. */
+function balanced(text, open) {
+  const pair = { '(': ')', '{': '}' }[text[open]];
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === text[open]) depth++;
+    else if (text[i] === pair && --depth === 0) return text.slice(open + 1, i);
+  }
+  return text.slice(open + 1);
+}
+
+/** The body of the function a bare name stands for in `text` (an arrow `const name = ... => {` or `function name(...) {`), or ''. */
+function bodyOf(text, name) {
+  const def = new RegExp(`(?:const|let|function)\\s+${name}\\b`).exec(text);
+  if (!def) return '';
+  const rest = text.slice(def.index);
+  const arrow = rest.indexOf('=>');
+  const from = arrow >= 0 && arrow < 400 ? arrow : rest.indexOf(')');
+  const brace = rest.indexOf('{', from);
+  return brace < 0 ? '' : balanced(rest, brace);
+}
+
+/** `keydown` listeners in one file that read `.key` and never call `mayAct(`. */
+export function unguardedKeydowns(text) {
+  const source = stripComments(text);
+  let n = 0;
+  const re = /\baddEventListener\s*\(\s*(['"`])keydown\1\s*,/g;
+  for (let m = re.exec(source); m; m = re.exec(source)) {
+    const open = source.indexOf('(', m.index);
+    const args = balanced(source, open);
+    const handler = args.slice(args.indexOf(',') + 1);
+    const name = /^\s*([A-Za-z_$][\w$]*)\s*(?:,|$)/.exec(handler)?.[1];
+    const body = name ? bodyOf(source, name) : handler;
+    if (/\.key\b/.test(body) && !/\bmayAct\(/.test(body)) n++;
+  }
+  return n;
+}
+
+/** Unguarded keydown listeners per file, for files outside `keys/`. */
+export function countKeydowns(files) {
+  const counts = {};
+  for (const { path, text } of files) {
+    if (path.startsWith(`${SRC}/keys/`)) continue;
+    const n = unguardedKeydowns(text);
+    if (n > 0) counts[path.slice(SRC.length + 1)] = n;
+  }
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+}
+
 if (import.meta.main) {
   const files = walk(join(ROOT, SRC), (p) => /\.tsx?$/.test(p) && !/\.test\.|\.d\.ts$/.test(p)).map((p) => ({
     path: rel(p),
     text: readFileSync(p, 'utf8'),
   }));
   const counts = countByFolder(files);
+  const keydowns = countKeydowns(files);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   if (process.argv.includes('--write')) {
-    writeFileSync(BASELINE, `${JSON.stringify({ about: 'Listeners on the window or the document added with no signal and no remove, per folder of apps/desktop/src: may shrink, never grow (scripts/check-listeners.mjs).', folders: counts }, null, 2)}\n`);
+    writeFileSync(BASELINE, `${JSON.stringify({ about: 'Listeners on the window or the document added with no signal and no remove, per folder of apps/desktop/src: may shrink, never grow (scripts/check-listeners.mjs).', folders: counts, keydowns }, null, 2)}\n`);
     console.log(`check-listeners: recorded ${total} in ${Object.keys(counts).length} folders`);
     process.exit(0);
   }
-  const baseline = JSON.parse(readFileSync(BASELINE, 'utf8')).folders;
+  const recordedFile = JSON.parse(readFileSync(BASELINE, 'utf8'));
+  const baseline = recordedFile.folders;
+  const overKeys = grown(keydowns, recordedFile.keydowns ?? {});
+  if (overKeys.length) {
+    fail([
+      `check-listeners: keydown listeners that read .key and never call mayAct( (keys/event.ts) grew in ${overKeys.join(', ')}${fix('call mayAct(event, { repeats }) before the handler acts, so a held key runs a one-shot action once')}`,
+    ]);
+    process.exit(1);
+  }
   const over = grown(counts, baseline);
   if (over.length) {
     fail([
