@@ -20,6 +20,7 @@ import { BLOCKS } from './parse/testing/structured.ts';
 import { indexJson, jsonExpand } from './reading/json-index.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
+import { indexSome, recordRows, rowCount, rowRange } from './reading/rows.ts';
 import { lineStartAt } from './sourcemap/line-starts.ts';
 import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
@@ -307,6 +308,10 @@ const READINGS: Record<string, (bytes: number) => string> = {
   'build.log': (b) => fill(b, (i) => `2026-11-27T10:00:${String(i % 60).padStart(2, '0')}Z INFO worker-${i % 8} ${words(i, 10)}\n`),
   'data.json': (b) => `[${fill(b, (i) => `${i ? ',' : ''}{"id":${i},"name":"${words(i, 3)}","v":[${i},${i * 2}]}`)}]`,
   'notes.txt': (b) => fill(b, (i) => `${words(i, 13)}\n`),
+  // Lines that end at a lone CR: the same walk as the LF files, not a whole-file line.
+  'cr-records.jsonl': (b) => fill(b, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\r`),
+  'cr-config.yaml': (b) => fill(b, (i) => `key${i}: ${words(i, 4)}\r`),
+  'cr-config.toml': (b) => fill(b, (i) => `key${i} = "${words(i, 4)}"\r`),
 };
 
 for (const [path, make] of Object.entries(READINGS)) {
@@ -314,6 +319,37 @@ for (const [path, make] of Object.entries(READINGS)) {
     holds(`readingOf ${path}`, (runs) => growth((n) => enc(make(n)), (bytes) => readingOf(path, bytes), { small: SMALL, runs }));
   });
 }
+
+test('indexing a CR-only JSON Lines file to its end grows with the file, not faster', () => {
+  holds('recordRows index to end', (runs) =>
+    growth(
+      (n) => enc(fill(n, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\r`)),
+      (bytes) => {
+        const rows = recordRows(bytes);
+        indexSome(rows);
+        return rowCount(rows);
+      },
+      { small: SMALL, runs },
+    ),
+  );
+});
+
+test('reading every row of a mixed-ending JSON Lines file from last to first grows with the file, not faster', () => {
+  // LF lines and one lone CR near the end: a row's end found by searching from its start would scan to that CR each time.
+  holds('rowRange last to first', (runs) =>
+    growth(
+      (n) => enc(`${fill(n, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\n`)}{"t":0}\r{"t":1}\n`),
+      (bytes) => {
+        const rows = recordRows(bytes);
+        indexSome(rows);
+        let sum = 0;
+        for (let r = rowCount(rows) - 1; r >= 0; r--) sum += rowRange(rows, r).end;
+        return sum;
+      },
+      { small: SMALL, runs },
+    ),
+  );
+});
 
 test('the Markdown-marks check of plain text grows with the text, whatever its lines', () => {
   for (const [shape, line] of Object.entries({ words: 'tide and the harbour wall', 'unclosed targets': '[a](b'.repeat(40) })) {
