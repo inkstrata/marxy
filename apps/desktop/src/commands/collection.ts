@@ -1,8 +1,9 @@
 // Palette commands for the reader's collection: add the open document's folder, or one chosen
 // in the system's picker (the Library's Add a folder…), to collection.toml, and open collection.toml in Source.
 import { appendRoot, COLLECTION_TEMPLATE } from '@marxy/core/src/index-model/collection.ts';
-import { basename, dirname, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, comparablePath, dirname, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { isUntitled, NO_FOLDER_YET } from '../document/untitled.ts';
+import { holdsOwnFolder } from '../collection/own-folder.ts';
 import { collectionFile, collectionOf, isFilesystemRoot } from '../collection/load.ts';
 import { COLLECTION_SAYS, type Said } from '../notices/config-copy.ts';
 import { notify } from '../notices/index.ts';
@@ -32,6 +33,20 @@ async function addChosenFolder(): Promise<void> {
   if (folder !== undefined) await addRoot(folder);
 }
 
+/**
+ * The shell's canonical answer for `folder` (its true case, no trailing dot or space, no verbatim prefix); the spelling
+ * as given when the shell will not answer, which the guards below then judge as strictly as a Windows path can be.
+ */
+async function canonicalFolder(shell: { markBrowsed(dir: string): Promise<string> }, folder: string): Promise<string> {
+  try {
+    const answer = await shell.markBrowsed(folder);
+    if (typeof answer === 'string' && answer !== '') return comparablePath(answer);
+  } catch {
+    // Not a folder the shell will name: the spelling given stands, and is judged as it is.
+  }
+  return normalizePath(folder);
+}
+
 /** Appends `folder` to collection.toml as a place, creating the file if absent. */
 export async function addRoot(folder: string): Promise<void> {
   const handle = appHandle();
@@ -42,7 +57,7 @@ export async function addRoot(folder: string): Promise<void> {
     say(COLLECTION_SAYS.noConfigAdd());
     return;
   }
-  const root = normalizePath(folder);
+  const root = await canonicalFolder(shell, folder);
   if (isFilesystemRoot(root)) {
     say(COLLECTION_SAYS.wholeDisk());
     return;
@@ -50,7 +65,8 @@ export async function addRoot(folder: string): Promise<void> {
   // Marxy's own config and data folders hold its state (trust, positions, snapshots): never indexed.
   const paths = await shell.configPaths();
   const own = [dirname(paths.config), paths.data === '' ? '' : normalizePath(paths.data)].filter((d) => d !== '');
-  if (own.some((dir) => dir === root || dir.startsWith(root.endsWith('/') ? root : `${root}/`))) {
+  const ownCanonical = await Promise.all(own.map((dir) => canonicalFolder(shell, dir)));
+  if (holdsOwnFolder(root, ownCanonical)) {
     say(COLLECTION_SAYS.ownFolder());
     return;
   }

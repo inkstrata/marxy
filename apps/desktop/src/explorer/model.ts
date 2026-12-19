@@ -39,7 +39,9 @@ export const FACTS_WIDTH = 260;
  * volumes name their roots.
  */
 export function plainPath(path: string): string {
-  const slashed = isWindowsPath(path) ? path.replace(/\\/g, '/').replace(/^[a-z]:/, (d) => d.toUpperCase()) : path;
+  let slashed = isWindowsPath(path) ? path.replace(/\\/g, '/').replace(/^[a-z]:/, (d) => d.toUpperCase()) : path;
+  // `C://` and `C:\\` name the drive's root as `C:/` does: repeated separators after a drive fold to one.
+  if (/^[A-Za-z]:\//.test(slashed)) slashed = slashed.replace(/\/{2,}/g, '/');
   return slashed.length > 1 && !/^[A-Za-z]:\/$/.test(slashed) ? slashed.replace(/\/+$/, '') || '/' : slashed;
 }
 
