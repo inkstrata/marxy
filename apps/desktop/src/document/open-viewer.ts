@@ -62,7 +62,7 @@ export function createViewers(c: OpenCtx) {
       made.destroy();
       throw new Error('closed while the file was read');
     }
-    if (!s.answered && c.store.typedSinceAsked()) {
+    if (c.store.typedSinceAsked()) {
       made.destroy();
       throw new TypedDuringOpen();
     }
