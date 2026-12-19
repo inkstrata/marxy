@@ -231,8 +231,9 @@ test('a locked database is read from a copy in memory, said; an encrypted one fa
   });
   await withApp({ files: FILES, open: ['/r/data/journal.sqlite-wal'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
+    assert.match(await page.textContent('.marxy-fcard-verdict'), /^SQLite write-ahead log · from its name$/);
+    await page.$$eval('.marxy-fcard-disclose', (ds) => ds.forEach((d) => { d.open = true; }));
     const card = await page.innerText('.marxy-fcard');
-    assert.match(card, /a SQLite write-ahead log/);
     assert.match(card, /It belongs to journal\.sqlite beside it, and is read with it\./);
     await page.click('.marxy-fcard button:has-text("Open journal.sqlite")');
     await page.waitForFunction(() => document.querySelector('[data-marxy-viewer]')?.getAttribute('data-marxy-viewer') === 'sqlite');

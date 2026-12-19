@@ -228,7 +228,8 @@ async function databaseLogCard(o: ViewerInputs, shell: AppShell, file: ViewedFil
     shell,
     file,
     place: o.place,
-    kind: wal ? 'a SQLite write-ahead log' : 'SQLite’s shared-memory index for a WAL',
+    kind: wal ? 'SQLite write-ahead log' : 'SQLite shared-memory index',
+    source: 'from its name',
     reasons,
     back: exists ? { words: `Open ${name}`, run: open } : undefined,
   });
