@@ -105,6 +105,8 @@ export type MemoryShell = Pick<
   setOrigin(path: string, origin: FileOrigin | null): void;
   /** Give the file at `path` the modified time `mtimeMs` in `browseDir` (harness); 0 is a date the system did not give. */
   touch(path: string, mtimeMs: number): void;
+  /** Make every `setTitle` answer after `ms` (harness): the window title is set on the real shell by a call that takes time. */
+  delayTitle(ms: number): void;
   /** As the desktop shell's `mark_browsed`; unrecorded, as `markOpened` is. Only a `scoped` shell keeps it. */
   markBrowsed(dir: string): Promise<string>;
   /** As the desktop shell's `browse_dir`. */
@@ -455,6 +457,8 @@ export function createMemoryShell(
     throw err;
   };
 
+  let titleDelay = 0;
+
   const canonicalFolder = async (dir: string): Promise<string> => {
     // A Windows-style path (a drive) is judged as Windows judges it: its case is not a difference, and a part's trailing
     // dots and spaces are dropped. Anywhere else a name is exact, unless this shell stands for a case-insensitive volume.
@@ -799,6 +803,7 @@ export function createMemoryShell(
     },
     async setTitle(title) {
       record('setTitle', [title]);
+      if (titleDelay > 0) await new Promise<void>((r) => setTimeout(r, titleDelay));
       shell.lastTitle = title;
     },
     async setFullscreen(on) {
@@ -975,6 +980,9 @@ export function createMemoryShell(
     },
     keepOnline(path) {
       keptOnline.add(onlineKey(path));
+    },
+    delayTitle(ms) {
+      titleDelay = ms;
     },
     touch(path, mtimeMs) {
       touched.set(normalizePath(path), mtimeMs);

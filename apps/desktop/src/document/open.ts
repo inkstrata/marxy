@@ -225,6 +225,13 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     s.answered = answered;
     s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, unfolded: c.save.hasUnfoldedSource() } : null;
     const openPath = currentPath();
+    // An app page asked for at another address of the page already shown answers in place: nothing is read or drawn again.
+    if (!again && !at && isAppPage(file) && openPath !== null && file !== openPath && s.viewing === openPath && view.viewer()?.retarget?.(file)) {
+      s.viewing = file;
+      for (const follow of [...s.followers]) follow(null);
+      await c.save.refreshTitle();
+      return false;
+    }
     // A scratch document asked for again, with no bytes to open it from: it is already here, and nothing
     // else could say what it was (there is no file to read back).
     if (!again && file === openPath && isUntitled(file) && !scratch && view.document()) return false;
