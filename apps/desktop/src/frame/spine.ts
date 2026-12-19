@@ -21,11 +21,24 @@ export interface SpineMarks {
   set(kind: string, ranges: readonly SpineRange[]): void;
 }
 
-interface Spine extends SpineMarks {
+/** A heading the spine draws a tick for: where it starts, its level and its words. */
+export interface SpineHeading {
+  readonly start: number;
+  readonly level: number;
+  readonly text: string;
+}
+
+export interface MountedSpine {
   readonly el: HTMLElement;
   draw(): void;
   destroy(): void;
+  /** The heading whose tick is at or just above `clientY` on the spine (what the pointer's tip says), or null. */
+  headingAt(clientY: number): SpineHeading | null;
+  /** The headings ticked now, in the document's order. */
+  headings(): readonly SpineHeading[];
 }
+
+interface Spine extends SpineMarks, MountedSpine {}
 
 /** The deepest heading level drawn as a tick, and the most marks of one kind. */
 const TICK_LEVELS = 4;
@@ -58,7 +71,7 @@ const div = (className: string): HTMLElement => {
   return d;
 };
 
-export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
+export function mountSpine(pane: FramePane): MountedSpine {
   const el = div('marxy-spine');
   el.setAttribute('aria-hidden', 'true');
   const thumb = div('marxy-spine-thumb');
@@ -68,7 +81,7 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
   pane.host.insertBefore(el, pane.host.querySelector(':scope > [role="status"]'));
   const kinds = new Map<string, readonly SpineRange[]>(waiting.get(pane.host) ?? []);
   waiting.delete(pane.host);
-  let ticks: { frac: number; text: string }[] = [];
+  let ticks: (SpineHeading & { frac: number })[] = [];
   let tip: HTMLElement | null = null;
 
   const scroller = (): HTMLElement => pane.view.scroller;
@@ -159,7 +172,7 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
     for (const h of pane.content.store()?.parsed() ? headingsOf(pane.view.document()?.ast) : []) {
       if (h.level > TICK_LEVELS) continue;
       const f = frac(h.start);
-      ticks.push({ frac: f, text: h.text });
+      ticks.push({ frac: f, text: h.text, start: h.start, level: h.level });
       all.push({ frac: f, level: h.level });
       const row = Math.round(f * rows);
       const had = drawn.get(row);
@@ -195,13 +208,20 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   });
+  /** The tick at or just above `clientY`: the heading whose section the point is in. */
+  function headingAt(clientY: number): SpineHeading | null {
+    if (el.hidden) return null;
+    const box = el.getBoundingClientRect();
+    const f = (clientY - box.top) / Math.max(1, box.height);
+    let at: SpineHeading | null = null;
+    for (const t of ticks) if (t.frac <= f + 3 / Math.max(1, box.height)) at = t;
+    return at;
+  }
   // The heading at the pointer, said beside the spine.
   el.addEventListener('pointermove', (e) => {
     if (el.hasAttribute('data-marxy-dragging')) return;
     const box = el.getBoundingClientRect();
-    const f = (e.clientY - box.top) / Math.max(1, box.height);
-    let text: string | null = null;
-    for (const t of ticks) if (t.frac <= f + 3 / Math.max(1, box.height)) text = t.text;
+    const text = headingAt(e.clientY)?.text ?? null;
     if (!text) {
       tip?.remove();
       tip = null;
@@ -317,6 +337,8 @@ export function mountSpine(pane: FramePane): { destroy(): void; draw(): void } {
 
   const spine: Spine = {
     el,
+    headingAt,
+    headings: () => ticks,
     draw: () => later(true),
     set(kind, ranges) {
       if (ranges.length === 0) kinds.delete(kind);
