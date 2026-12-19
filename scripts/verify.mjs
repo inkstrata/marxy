@@ -170,7 +170,7 @@ export function classifyChanges(files, map, exists = () => true, coreReads = [])
     else if (f.startsWith('packages/theme/')) out.suites.add('theme');
     else if (f.startsWith('packages/typeset/')) out.suites.add('typeset');
     else if (f.startsWith('scripts/')) out.suites.add('scripts');
-    else if (f.startsWith('apps/desktop/src/') || f.startsWith('apps/desktop/scripts/') || f.startsWith('packages/shell-api/') || f === 'apps/desktop/package.json' || f === 'apps/desktop/vite.config.ts') out.suites.add('desktop');
+    else if (f.startsWith('apps/desktop/src/') || f.startsWith('apps/desktop/scripts/') || f.startsWith('packages/shell-api/') || f.startsWith('apps/desktop/src-tauri/') || f === 'apps/desktop/package.json' || f === 'apps/desktop/vite.config.ts') out.suites.add('desktop');
     else if (ROOT_FILES_ALL.includes(f)) ['core', 'theme', 'typeset', 'scripts', 'desktop'].forEach(s => out.suites.add(s));
     if (coreReads.some(p => (p.endsWith('/') ? f.startsWith(p) : f === p))) out.suites.add('core');
     if (f.startsWith('apps/desktop/src-tauri/')) out.rust = true;

@@ -45,6 +45,8 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 | --- | --- |
 | `quick` (default) | `pnpm install --offline`, typecheck, lint, `pnpm check`, `gate:golden`, `gate:fidelity`, `gate:licences`, and the unit suites of the packages that changed (the core suite also when a desktop file that a core test names changed: a guard over desktop sources, a shared fixture) |
 | `changed` | `quick`, plus the browser test files that cover the changed folders, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed |
+
+A change under `apps/desktop/src-tauri/` or `packages/shell-api/` also runs the desktop unit suite, because `apps/desktop/scripts/shell-boundary.test.mjs` reads the Rust command list (`main.rs`, `build.rs`, the capability file) and the shell-api types.
 | `full` | every unit suite, `lint:rust`, `cargo test`, every browser test file, `gate:aesthetics --mechanical`, `test:mutations`, `pnpm --filter @marxy/desktop build`, and on Windows `check:tauri` |
 
 CI (`.github/workflows/ci.yml`) runs this tool and nothing of its own, in three jobs (macOS, Windows, Linux), and a fourth, `ci` (the check branch
