@@ -175,31 +175,24 @@ test('the tray\'s keys act from the panel: y collects, e edits, d removes, / fil
 test('a note on a fence a section repeats follows its own section when that section is moved last', async () => {
   const section = (name) => `## ${name}\n\n\`\`\`\ncode\n\`\`\`\n\n`;
   const D = '/r/d.md';
-  const start = `${section('A')}${section('B')}${section('C').trimEnd()}\n`;
-  // A swapped past B, then past C, as two section moves do (the line between sections travels with the first).
-  const aThenB = `${section('B')}${section('A')}${section('C').trimEnd()}\n`;
-  const last = `${section('B')}${section('C').trimEnd()}\n\n${section('A').trimEnd()}\n`;
   const files = {
-    [D]: start,
+    [D]: `${section('A')}${section('B')}${section('C').trimEnd()}\n`,
     '/data/notes.json': `${JSON.stringify({ version: 1, files: { [D]: [{ l0: 4, l1: 5, key: '```', text: 'A closing fence' }] } })}\n`,
   };
   await withFrame({ files, open: [D], config: ON }, async (page) => {
     await page.waitForFunction(async (d) => (await import('/src/notes/store.ts')).notesFor(d).length === 1, D);
-    const move = (from, to) =>
-      page.evaluate(
-        async ({ d, from, to }) => {
-          const { storeFor } = await import('/src/changes/state.ts');
-          const store = storeFor(d);
-          const text = store.snapshot().buffer.text;
-          if (text !== from) throw new Error('unexpected text');
-          return store.apply({ range: { file: d, start: 0, end: new TextEncoder().encode(text).length }, replacement: to, label: 'move section' });
-        },
-        { d: D, from, to },
-      );
-    assert.equal(await move(start, aThenB), true);
-    assert.equal(await move(aThenB, last), true);
-    const lineOfNote = await page.evaluate(async (d) => (await import('/src/notes/store.ts')).notesFor(d)[0].l0, D);
-    const wanted = last.split('\n').lastIndexOf('```');
-    assert.equal(lineOfNote, wanted, 'on the closing fence of A, now at the end');
+    // The Outline's own move: A down past B, then past C.
+    const text = () => page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes));
+    await showPanel(page, 'outline');
+    await goRow(page, 'h:a');
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.waitForFunction(() => /## B[\s\S]*## A[\s\S]*## C/.test(new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes)));
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow === 'h:a');
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.waitForFunction(() => /## B[\s\S]*## C[\s\S]*## A/.test(new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes)));
+    const moved = await text();
+    assert.equal(moved.indexOf('## A') > moved.indexOf('## C'), true, 'A is last');
+    const l0 = await page.evaluate(async (d) => (await import('/src/notes/store.ts')).notesFor(d)[0].l0, D);
+    assert.equal(l0, moved.split('\n').lastIndexOf('```'), 'on the closing fence of A, now at the end');
   });
 });
