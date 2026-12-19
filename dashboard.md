@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 06:00 PT. Week of 2026-12-11.
+Updated Dec 19, 06:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1081 fix(explorer): Go to folder keeps the shell's canonical path
 - #1085 feat(archive): sizes by kind, folder and file, with packed sizes
 - #1084 fix(reading): YAML, TOML, JSONC and JSON Lines readers cut lines at CR as well as LF
 - #1083 docs(work): rows from the review findings of 19 December
@@ -159,7 +160,6 @@ none
 - #983 feat(look): the painter takes a pane preview and a window scheme view
 - #984 fix(state): say a set-aside or refused state file in the app, once
 - #985 test(browser): two checks that read the lazy block list work again
-- #974 fix(open): a link followed as the launch opens wins over its stored place
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -175,8 +175,8 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: skipped (Marxy is running), verify failed, 24h ago
-- macos: inconclusive (slept), 37h ago, inconclusive: slept
+- windows: skipped (Marxy is running), verify failed, 28m ago
+- macos: inconclusive (slept), 38h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
