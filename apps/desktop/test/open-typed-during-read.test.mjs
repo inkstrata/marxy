@@ -1,7 +1,8 @@
 // Typing in the open document while another open is still reading: whichever entry started the open (a file opened, Read as's
 // reread of the same file, the follow of an outside rename), its landing finds text typed since it began and does not tear the page
 // down over it. An open asks, inside the same open, as an open over unsaved edits asks (Dismiss keeps the typing; Save and open
-// writes it first; the open's `onLanded` waits for the answer). The follow of a rename keeps the typing under the new name.
+// writes it first; the open's `onLanded` waits for the answer), and typing after the answer, during the read that follows it, is
+// asked about again. The follow of a rename keeps the typing under the new name.
 // The read is held by the test (the memory shell's `readFile` waits), the keys are real key presses in Source, which is opened
 // before the read is held so the typing is the only thing that changes while it waits. WebKit.
 import { strict as assert } from 'node:assert';
@@ -115,6 +116,48 @@ test('a file opened, typed over while it is read: Open without saving opens the 
     await app.idle();
     assert.equal(await landed(page), 1);
     assert.ok(!(await app.fileText(A)).includes(WORD), 'nothing was written to the file it was typed in');
+  });
+});
+
+const LATE = 'wvlate';
+
+/** After the question, `answer` with the next read of `path` held; more typing during that read; the read let go: the question is asked again with both typings kept. */
+async function typedAfterAnswer(page, path, answer) {
+  await holdNextRead(page, path);
+  await click(page, answer);
+  await page.waitForFunction(() => window.__held === true);
+  await page.keyboard.type(LATE);
+  await page.waitForFunction((w) => document.querySelector('.cm-editor .cm-content')?.textContent.includes(w), LATE);
+  await page.evaluate(() => window.__release());
+  await page.waitForFunction(() => [...document.querySelectorAll('#marxy-notices .marxy-notice button')].some((b) => b.textContent === 'Open without saving'));
+  assert.equal(await pathNow(page), A, 'the open did not land over the late typing');
+  assert.ok((await sourceText(page)).includes(LATE), 'the typing after the answer is still in the editor');
+}
+
+test('Open without saving, then typed over again while the file is read: the question is asked again and Dismiss keeps the typing', async () => {
+  await withApp({ files: FILES, open: [A], guard: true, full: false }, async (page, app) => {
+    await askedAfterTyping(page, app.mod, ['readFile', B], OPEN_B);
+    await typedAfterAnswer(page, B, 'Open without saving');
+    assert.equal(await landed(page), 0, 'the open has not landed while the second question stands');
+    await click(page, 'Dismiss');
+    await app.idle();
+    assert.equal(await pathNow(page), A, 'the open did not land');
+    assert.equal(await landed(page), 0);
+    assert.ok((await sourceText(page)).includes(LATE), 'the late typing survived');
+  });
+});
+
+test('Save and open, then typed over again while the file is read: the question is asked again, and Open without saving lands the open once', async () => {
+  await withApp({ files: FILES, open: [A], guard: true, full: false }, async (page, app) => {
+    await askedAfterTyping(page, app.mod, ['readFile', B], OPEN_B);
+    await typedAfterAnswer(page, B, 'Save and open');
+    assert.ok((await app.fileText(A)).includes(WORD), 'the first typing was written');
+    assert.ok(!(await app.fileText(A)).includes(LATE), 'the late typing was not written unasked');
+    await click(page, 'Open without saving');
+    await page.waitForFunction((p) => window.__marxyHandle.currentPath() === p, B);
+    await page.waitForFunction(() => window.__landed > 0);
+    await app.idle();
+    assert.equal(await landed(page), 1, 'one open, landed once');
   });
 });
 

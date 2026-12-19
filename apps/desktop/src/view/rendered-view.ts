@@ -265,6 +265,8 @@ export interface RenderedView {
   /** Source text into the store as one history entry; true when it changed the store. */
   foldSource(): Promise<boolean>;
   sourceHasUnfoldedEdits(): boolean;
+  /** Source's text as its editor holds it now, an immutable value compared by identity (another value: the text changed), or null when Source is not showing. */
+  sourceDoc(): unknown;
   /** Source text this view's fold cannot take because another pane's fold went another way: a save would not write it. */
   sourceHeldApart(): boolean;
   /** The block open for editing in place in this view's article, or null. The block-edit command sets and clears it. */
@@ -3187,6 +3189,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       return foldEditorInto(open, sourceEditor);
     },
     sourceHasUnfoldedEdits: unfoldedSourceEdits,
+    sourceDoc: () => (viewMode === 'source' && sourceEditor ? sourceEditor.view.state.doc : null),
     sourceHeldApart: stillHeldApart,
     get blockEdit() {
       return blockEdit;

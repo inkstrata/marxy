@@ -48,8 +48,9 @@ export function createStores(c: OpenCtx) {
 
   /**
    * Whether the document on screen holds typing the open that is landing was never asked about: a key pressed in Source,
-   * or an edit applied to the store, after the open began. What was already unsaved when it began was answered at the
-   * entry (the ask over unsaved edits, or the reader's discard), and a clean reload is no edit.
+   * or an edit applied to the store, since the open began or since the reader last answered for it. What was unsaved then
+   * was answered (the ask over unsaved edits, the reader's discard, or the answer to typing during an earlier read), and a
+   * clean reload is no edit.
    */
   function typedSinceAsked(): boolean {
     const base = s.typedBase;
@@ -57,7 +58,12 @@ export function createStores(c: OpenCtx) {
     if (!base || !open || open !== base.store) return false;
     const snap = open.snapshot();
     if (snap.dirty && snap.version !== base.version) return true;
-    return !base.unfolded && c.viewsOf(open).some((v) => v.sourceHasUnfoldedEdits());
+    return c.viewsOf(open).some((v) => {
+      if (!v.sourceHasUnfoldedEdits()) return false;
+      const was = base.views.get(v);
+      // Unfolded now and not then, or unfolded text that has changed since: Source text typed after the answer.
+      return !was || !was.unfolded || was.doc !== v.sourceDoc();
+    });
   }
 
   /** The file's size and times, or null. A shell without `stat` (a stand-in) gives null, and a return then reads the file. */

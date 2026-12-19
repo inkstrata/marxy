@@ -102,13 +102,20 @@ export interface OpenState {
   /** The warm store this open took from the registry and has not yet made the pane's own: let go again if the open fails. */
   claimedOpen: DocumentStore | null;
   /**
-   * What the document this open replaces held when the open began (its store, that store's version, whether Source held
-   * unfolded text). Text typed since is what the open's landing would tear down unasked: see `typedSinceAsked`.
+   * What the document this open replaces held when the open began, or when the reader last answered for it: its store, that
+   * store's version, and for each view over it the Source text it held and whether that text was unfolded. Text typed since is
+   * what the open's landing would tear down unasked: see `typedSinceAsked`.
    */
-  typedBase: { store: DocumentStore | null; version: number; unfolded: boolean } | null;
-  /** The reader has just been asked about the typing that arrived during this open and chose to go on: the landing does not ask again. */
-  answered: boolean;
+  typedBase: { store: DocumentStore | null; version: number; views: Map<RenderedView, SourceHeld> } | null;
 }
+
+/** What one view's Source held at a moment: its editor's document (an immutable value, compared by identity) and whether it was unfolded. */
+export interface SourceHeld {
+  readonly doc: unknown;
+  readonly unfolded: boolean;
+}
+
+export const sourceHeld = (view: RenderedView): SourceHeld => ({ doc: view.sourceDoc(), unfolded: view.sourceHasUnfoldedEdits() });
 
 /** Thrown at an open's landing when the document it would replace was typed in since the open began: nothing is replaced. */
 export class TypedDuringOpen extends Error {
@@ -146,7 +153,6 @@ export function createOpenState(): OpenState {
     keepLeaving: true,
     claimedOpen: null,
     typedBase: null,
-    answered: false,
   };
 }
 
