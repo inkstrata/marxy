@@ -1,4 +1,5 @@
 // Binds registry commands to keyboard chords and builds AppContext.
+import { mayAct } from '../keys/event.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { commands, type AppContext, type Command } from '../commands/index.ts';
 import { recordPointer } from '../commands/copy-as.ts';
@@ -278,7 +279,7 @@ export function installCommandKeys(handle: AppHandle): void {
       pendingKey = null;
       if (!cmd) return;
       event.preventDefault();
-      if (event.repeat && !cmd.repeats) return;
+      if (!mayAct(event, { repeats: cmd.repeats, modifiers: true })) return;
       runCommand(cmd, ctx);
       return;
     }
@@ -313,7 +314,7 @@ export function installCommandKeys(handle: AppHandle): void {
       }
       if (seq) {
         event.preventDefault();
-        if (event.repeat && !seq.command.repeats) return;
+        if (!mayAct(event, { repeats: seq.command.repeats, modifiers: true })) return;
         runCommand(seq.command, appCtx);
         return;
       }

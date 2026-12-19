@@ -4,6 +4,7 @@
 // write it to a new file, clear. A reply lays a file's margin notes out the same way, each under the lines it is on. On
 // either page `j` and `k` move between pieces; on the tray `Alt+↑`/`Alt+↓` reorder, `d` removes and `n` goes to the note.
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
+import { mayAct } from '../keys/event.ts';
 import { isUntitled } from '../document/untitled.ts';
 import type { KitContext } from '../kits/context.ts';
 import { notify } from '../notices/index.ts';
@@ -134,8 +135,11 @@ function pageKeys(column: HTMLElement, listOf: () => HTMLElement, editable: bool
       const dir = e.key === 'ArrowUp' ? -1 : 1;
       if (movePiece(i, dir)) queueMicrotask(() => focusRow(i + dir));
     } else if (editable && e.key === 'd' && !e.altKey && i >= 0) {
-      dropPiece(i);
-      queueMicrotask(() => focusRow(i));
+      // Held, `d` would take piece after piece: it runs once.
+      if (mayAct(e)) {
+        dropPiece(i);
+        queueMicrotask(() => focusRow(i));
+      }
     } else if (editable && e.key === 'n' && !e.altKey && i >= 0) list.querySelector<HTMLInputElement>(`[data-marxy-piece="${i}"] .marxy-piece-note`)?.focus();
     else handled = false;
     if (handled) {

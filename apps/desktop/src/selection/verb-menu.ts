@@ -13,6 +13,7 @@
 
 import type { AppContext, Command } from '../commands/registry.ts';
 import { keyLabel } from '../palette/commands.ts';
+import { mayAct } from '../keys/event.ts';
 import { COPY_CHORD, keymapOf, type Keymap } from '../keys/keymap.ts';
 import { BAR_VERBS, VERB_ROWS, copyDefault, menuVerbs, verbKindIn } from './verbs.ts';
 import { isMac } from '../platform.ts';
@@ -530,7 +531,8 @@ function show(at: MenuAnchor, ctx: AppContext, opts: VerbMenuOptions, back: Pare
         break;
       case 'Enter':
       case ' ':
-        runRow(menu.rows[menu.active]!, waiting);
+        // Held, Enter would run the row again and again (Copy code, once per repeat): it runs once.
+        if (mayAct(ev, { modifiers: true })) runRow(menu.rows[menu.active]!, waiting);
         break;
       case 'ArrowLeft':
       case 'Backspace':

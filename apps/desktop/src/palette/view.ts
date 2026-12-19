@@ -44,6 +44,7 @@ import {
   type ContentState,
 } from './content.ts';
 import { lineOpens, lineQuery, paletteChordFor } from './chords.ts';
+import { mayAct } from '../keys/event.ts';
 import { COPY_CHORD, shownChord, type Keymap } from '../keys/keymap.ts';
 import type { PaletteKey } from './keys.ts';
 import { drillText, keyLabel, paletteCommands, paletteGroupOf, type PaletteGroup } from './commands.ts';
@@ -1868,6 +1869,11 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
       if (opens === undefined) return;
       const documents = opens === 'documents';
       event.preventDefault();
+      // A held chord would strobe the Line: only the first press counts, the repeats are swallowed.
+      if (!mayAct(event, { modifiers: true })) {
+        if (key === '/') event.stopPropagation();
+        return;
+      }
       // Only Mod+/ is also a Source editor chord (CodeMirror's toggle comment): it stops here. The others go on,
       // so an open verb menu still closes on them.
       if (key === '/') event.stopPropagation();
@@ -1890,6 +1896,11 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   );
 
   window.addEventListener('keydown', (event) => {
+    // Held, Mod+. would pin and unpin the same hit over and over.
+    if (isMod(event) && event.key === '.' && open && !mayAct(event, { modifiers: true })) {
+      event.preventDefault();
+      return;
+    }
     if (isMod(event) && event.key === '.' && open && model.phase === 'content') {
       const found = model.contentHits?.[selected];
       if (found !== undefined) {

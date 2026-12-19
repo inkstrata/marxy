@@ -3,6 +3,7 @@
 // drawer's, drawn a window at a time (left/row-window.ts), so a folder of 100,000 names keeps a few dozen rows in the page.
 // Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
 // folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
+import { mayAct } from '../keys/event.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
@@ -25,6 +26,9 @@ import { mountGlance } from './glance-page.ts';
 import { createGoTo, type GoTo } from './goto.ts';
 import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictures.ts';
 import { changedCell, DEFAULT_SORT, HEADERS, keepView, kindCell, nextSort, sizeCell, sortRows, viewOf, type Sort, type SortKey } from './table-model.ts';
+
+/** The column keys that act once however long they are held: the rest (arrows, Home, End, PageUp, PageDown) only move. */
+const ONCE_KEYS: ReadonlySet<string> = new Set(['Enter', 'o', 'O', ' ', '.', 'v', '/', '+', 'c', 'f', '~']);
 
 const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
 const DRIVE = '<rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 9h.01" stroke-width="2.4"/>';
@@ -796,6 +800,13 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const target = e.target;
       if (!(target instanceof HTMLElement) || !target.classList.contains('marxy-ex-body')) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      // Held, a key that acts once (open, the glance, hidden names, the table, copy) runs once; the keys that only
+      // move repeat.
+      if (!mayAct(e, { repeats: !ONCE_KEYS.has(e.key) })) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const i = cols.findIndex((c) => c.body === target);
       const c = cols[i];
       if (!c) return;

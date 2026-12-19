@@ -4,6 +4,7 @@
 // remembers each one, and hands them over when the palette mounts. Nothing here loads the palette.
 import { lineOpens, lineQuery, paletteChordFor, type PaletteChord } from './chords.ts';
 import type { Keymap } from '../keys/keymap.ts';
+import { mayAct } from '../keys/event.ts';
 import { isMac } from '../platform.ts';
 
 export interface HeldChords {
@@ -20,7 +21,8 @@ export function holdPaletteChords(): HeldChords {
     if (!chord) return;
     event.preventDefault();
     if (chord.key === '/') event.stopPropagation();
-    held.push(chord);
+    // A held chord is one press, as the live listener counts it.
+    if (mayAct(event, { modifiers: true })) held.push(chord);
   };
   if (typeof window === 'undefined') return { release: () => [] };
   window.addEventListener('keydown', onKey, true);
