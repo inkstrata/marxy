@@ -59,7 +59,7 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   // A book read as the archive it is packed in (Read as) is the archive's page.
   const asArchive = type.viewer === 'book' && archiveChosen(path);
   const viewer = asArchive ? 'archive' : type.viewer;
-  if (bytesChosen(path)) return createCardViewer({ shell, file, place: o.place, why: { kicker: 'Bytes, your choice', line: 'You chose to read it as its bytes: r reads it another way.' } });
+  if (bytesChosen(path)) return createCardViewer({ shell, file, place: o.place, chosen: true });
   // Two levels down, the shell's readers have no archive on disk to read from: the card says so.
   const nested = entry && !attachment ? heldEntry(path) : null;
   if (nested && isArchiveEntry(nested.archive) && (viewer === 'sqlite' || viewer === 'sheet' || viewer === 'font' || viewer === 'media')) {

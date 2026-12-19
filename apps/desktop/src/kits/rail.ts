@@ -1,6 +1,6 @@
 // The rail's order: the table's own, or what config.toml's `rail` says (applyAppConfig sets it, at launch and after each
-// write). The rail draws from it and draws again when it changes; a button's place in it gives its Alt+N, read by the
-// command's key, the rail's tip and the pane chords alike.
+// write). The rail draws from it and draws again when it changes; a button's place in it gives its Alt+N, which is its
+// command's key (commands/frame.ts), and so the keymap's, the rail tip's and the pane chord's alike.
 import { onProposals, proposalOn } from '../proposals/state.ts';
 import { kitOf, railKits, type KitId } from './registry.ts';
 import type { KitDef } from './types.ts';
@@ -43,6 +43,9 @@ export function railGroups(): readonly RailItem[] {
   return out;
 }
 
+/** What config.toml's `rail` named, as last set (null: the table's own): Kits arranges from it. */
+export const railNamed = (): readonly string[] | null => named;
+
 /** config.toml's `rail` (null: not said). Changing it redraws the rail and moves the Alt+N chords. */
 export function setRail(next: readonly string[] | null): void {
   if (next === named || (next !== null && named !== null && next.length === named.length && next.every((id, i) => id === named![i]))) return;
@@ -50,7 +53,7 @@ export function setRail(next: readonly string[] | null): void {
   for (const cb of [...listeners]) cb();
 }
 
-// A kit's proposal switched in Settings adds or takes away its button, as a change of `rail` does.
+// A kit's proposal switched in Kits (or in config.toml) adds or takes away its button, as a change of `rail` does.
 onProposals((now, before) => {
   if (!railKits('group').some((m) => m.proposal !== undefined && now[m.proposal] !== before[m.proposal])) return;
   for (const cb of [...listeners]) cb();
@@ -72,6 +75,3 @@ export function railKey(id: string): string | null {
   const i = railGroups().findIndex((item) => item.kit.id === id);
   return i >= 0 && i < 9 ? `Alt+${i + 1}` : null;
 }
-
-/** A kit's chord: its own, or the one its place in the rail gives it. */
-export const kitKey = (m: KitDef): string | undefined => m.key ?? railKey(m.id) ?? undefined;

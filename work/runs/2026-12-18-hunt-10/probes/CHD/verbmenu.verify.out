@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/CHD/verbmenu.verify.mjs"
+repeat Enter before {"menu":true,"notice":""} after {"menu":false,"notice":"DoneCopied code, 130 BDismiss"}
+Ctrl+Enter before {"menu":true,"notice":"DoneCopied code, 130 BDismiss"} after {"menu":false,"notice":"DoneCopied code, 130 BDismiss"}
+Alt+Enter before {"menu":true,"notice":"DoneCopied code, 130 BDismiss"} after {"menu":false,"notice":"DoneCopied code, 130 BDismiss"}
+Meta+Space before {"menu":true,"notice":"DoneCopied code, 130 BDismiss"} after {"menu":false,"notice":"DoneCopied code, 130 BDismiss"}
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2134

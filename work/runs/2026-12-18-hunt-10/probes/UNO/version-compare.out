@@ -1,0 +1,2 @@
+scratch/notices {"notices":["DoneNo differenceDismiss"],"second":["/r/A.txt","/r/B.txt"],"text":"bbb\n"}
+versionCompareTyped {"panes":[{"path":"/r/A.txt","mode":"source","unf":true,"dirty":false,"text":"aaa\nTYPED0"},{"path":"/r/B.txt","mode":"rendered","unf":false,"dirty":false,"text":null}],"notices":["DoneNo differenceDismiss"],"tabs":["/r/A.txt","/r/B.txt"],"heldUnsaved":["/r/A.txt"]}

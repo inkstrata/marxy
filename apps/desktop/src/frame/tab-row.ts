@@ -21,10 +21,11 @@ import { GONE, goneMark } from '../notices/disk.ts';
 import { notify } from '../notices/index.ts';
 import { onProposals, proposalOn } from '../proposals/state.ts';
 import { buildAppContext } from '../selection/bind.ts';
-import { chordText } from './branch-info.ts';
+import { commandChordText } from './branch-info.ts';
 import { icon } from './icons.ts';
 import { intend, takeIntent } from './intent.ts';
-import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
+import { anchorBelow, menuOf, openMenu, type MenuItem } from './menu.ts';
+import type { ContextMenu } from '../menu/context.ts';
 import { cutName, fairShare, folderHints, graphemesOf, isTransient, type Cut } from './tabs.ts';
 import type { Frame, FramePane, TabRow } from './types.ts';
 import { WINDOW_TAB_CAP, WindowTabs, type WindowTab } from './window-tabs.ts';
@@ -127,7 +128,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const outCount = document.createElement('span');
   outCount.className = 'marxy-tabs-all-n';
   allTabs.prepend(outCount);
-  const plus = button('marxy-tab-new', `Find a file to open (${chordText('Mod+K')})`, icon('plus'));
+  const plus = button('marxy-tab-new', `Find a file to open (${commandChordText(handle.keymap(), 'line.go')})`, icon('plus'));
   const split = button('marxy-tabbar-split', 'Split: show this beside', icon('split'));
   const dropAt = document.createElement('span');
   dropAt.className = 'marxy-tab-drop';
@@ -297,6 +298,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     render,
     destroy() {
       offHeld();
+      offMenu();
       offPanes();
       offProposals();
       resized?.disconnect();
@@ -307,32 +309,36 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     },
   };
 
-  function tabMenu(tab: WindowTab, at: Element): void {
+  /** A tab's menu, under the tab, whether a right-click or the keys asked for it. */
+  function tabMenu(tab: WindowTab, at: Element): ContextMenu {
     const path = tab.path;
     const two = panes().panes.length > 1;
-    const items: MenuItem[] = [
-      { title: 'Close', chord: 'Alt+W', run: () => row.close(tab.id) },
-      { title: 'Close the others', run: () => closeOthers(tab.id) },
-      ...(model.rightOf(tab.id).length > 0 ? [{ title: 'Close the tabs to the right', run: () => closeRight(tab.id) }] : []),
-      { title: two ? 'Show in the other pane' : 'Open beside', run: () => showBeside(tab) },
-      { title: 'Copy its path', run: () => copyPath(path) },
-    ];
-    const held = panes().panes.some((p) => p.path() === path) ? null : heldAt(path);
-    if (held) {
-      items.unshift(
-        { title: 'Read its changes', detail: 'the patch, beside', run: () => void openChangesPage(handle, held) },
-        { title: 'Save', run: () => void saveHeld(held) },
-        { title: 'Discard its changes', run: () => void discardAll(held) },
-      );
-    }
-    if (!isTransient(path)) items.push({ title: 'Show in Places', run: () => frame().left.show('places', { reveal: path }, false) });
+    // In the menu's one order (the group decides where a row is drawn): Show, for a tab not in front; Open beside and Keep
+    // as a tab; Copy path; Show in Places and Compare, which can wait; the unsaved changes' verbs; then the tab row's own
+    // rows, Close and the rest, which never wait.
+    const items: MenuItem[] = [];
+    if (tab !== model.current) items.push({ title: 'Show', run: () => row.show(tab.id) });
+    items.push({ title: two ? 'Show in the other pane' : 'Open beside', group: 'elsewhere', run: () => showBeside(tab) });
+    if (tab.glance) items.push({ title: 'Keep as a tab', group: 'elsewhere', run: () => { model.keep(tab.id); render(); } });
+    items.push({ title: 'Copy path', group: 'copy', run: () => copyPath(path) });
+    if (!isTransient(path)) items.push({ title: 'Show in Places', group: 'find', wait: true, run: () => frame().left.show('places', { reveal: path }, false) });
     const beside = panes().focused.path();
     if (proposalOn('compare_files') && beside !== null && beside !== path && !isTransient(path) && !isTransient(beside)) {
-      items.push({ title: `Compare with ${basename(beside)}`, detail: 'a patch beside, from that file to this one', run: () => void compareTwoFiles(beside, path) });
+      items.push({ title: `Compare with ${basename(beside)}`, group: 'find', wait: true, detail: 'a patch beside, from that file to this one', run: () => void compareTwoFiles(beside, path) });
     }
-    if (tab.glance) items.push({ title: 'Keep this tab', run: () => { model.keep(tab.id); render(); } });
-    if (model.canReopen) items.push({ title: 'Reopen the closed tab', chord: 'Mod+Shift+T', run: () => row.reopen() });
-    openMenu(anchorBelow(at), nameOf(path), items);
+    const held = panes().panes.some((p) => p.path() === path) ? null : heldAt(path);
+    if (held) {
+      items.push(
+        { title: 'Save', group: 'change', run: () => void saveHeld(held) },
+        { title: 'Read changes', group: 'change', detail: 'the patch, beside', run: () => void openChangesPage(handle, held) },
+        { title: 'Discard changes', group: 'change', run: () => void discardAll(held) },
+      );
+    }
+    items.push({ title: 'Close', group: 'view', chord: handle.keymap().shown('tab.close'), run: () => row.close(tab.id) });
+    if (model.tabs.length > 1) items.push({ title: 'Close others', group: 'view', run: () => closeOthers(tab.id) });
+    if (model.rightOf(tab.id).length > 0) items.push({ title: 'Close to the right', group: 'view', run: () => closeRight(tab.id) });
+    if (model.canReopen) items.push({ title: 'Reopen the closed tab', group: 'view', chord: handle.keymap().shown('tab.reopen'), run: () => row.reopen() });
+    return menuOf(nameOf(path), items, anchorBelow(at));
   }
 
   async function closeOthers(id: number): Promise<void> {
@@ -442,10 +448,6 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     });
     open.addEventListener('auxclick', (e) => {
       if (e.button === 1) void row.close(tab.id);
-    });
-    node.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      tabMenu(tab, node);
     });
     const close = button('marxy-tab-close', dirty ? 'Close (unsaved changes)' : 'Close', icon('close'));
     close.tabIndex = -1;
@@ -669,11 +671,13 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
         const left = [...strip.querySelectorAll<HTMLElement>('.marxy-tab')];
         focusTab(left[Math.min(at, left.length - 1)] ?? null);
       });
-    } else if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
-      e.preventDefault();
-      const tab = model.byId(id);
-      if (tab) tabMenu(tab, node);
     }
+  });
+  // A tab's menu; anywhere else on the row the right-click is not the row's.
+  const offMenu = handle.contextMenus().provideMenu(strip, ({ target }) => {
+    const node = target.closest<HTMLElement>('.marxy-tab');
+    const tab = node && strip.contains(node) ? model.byId(Number(node.dataset.marxyTab)) : undefined;
+    return node && tab ? tabMenu(tab, node) : undefined;
   });
   strip.addEventListener('dblclick', (e) => {
     if (e.target === strip) frame().openFinder();

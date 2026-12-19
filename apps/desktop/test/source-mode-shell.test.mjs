@@ -10,6 +10,7 @@ import { contentHash } from '../../../packages/core/src/buffer/buffer.ts';
 import { forbiddenStaticImportsFromEntry } from '../src/startup/static-import-graph.test.mjs';
 import { fileURLToPath } from 'node:url';
 import { openBrowser, skip } from './support/kit.mjs';
+import { settle } from './settle.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -129,21 +130,11 @@ test('Mod+E twice without edits keeps buffer hash and reading byte offset', asyn
     // Idle-time typesetting and its grid passes keep moving blocks after `ready`. A reading position
     // sampled mid-reflow names a block the settled page no longer has at the reading line, and the
     // round trip then "moves" by the reflow, not by the mode switch (seen once on Linux CI: 3375 →
-    // 20326). Sample only once the page height has held still for a second.
-    const settle = () => page.evaluate(async () => {
-      let last = -1;
-      let still = 0;
-      while (still < 10) {
-        await new Promise((r) => setTimeout(r, 100));
-        const h = document.documentElement.scrollHeight;
-        if (h === last) still++;
-        else { still = 0; last = h; }
-      }
-    });
-    await settle();
+    // 20326). Sample only once the page height has held still for a second (test/settle.mjs).
+    await settle(page);
     await page.evaluate(() => window.scrollTo(0, 2400));
     await page.waitForFunction(() => window.scrollY > 1000);
-    await settle();
+    await settle(page);
     const before = await page.evaluate(() => window.__marxyHandle.sourceHarness());
     assert.equal(before.bufferHash, expectedHash);
     await page.keyboard.press(`${modKey}+e`);

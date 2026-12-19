@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/BAK/hidden.verify.mjs"
+after .: pressed=true text=false
+after other tab and return: pressed=false text=false
+pressed again: pressed=true text=false
+after Back: pressed=undefined text=undefined
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2132

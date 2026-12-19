@@ -4,16 +4,19 @@
 // The frame (frame/frame.ts) places the rail and drawer; this draws them.
 import { LEFT_PANELS, type CardId } from '@marxy/core/src/layout/frame-storage.ts';
 import type { AppHandle } from '../app-types.ts';
-import { chordText } from '../frame/branch-info.ts';
+import { commandChordText } from '../frame/branch-info.ts';
 import { icon, railIcon } from '../frame/icons.ts';
-import { anchorBelow, openMenu } from '../frame/menu.ts';
+import { anchorBelow, menuOf, type MenuItem } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
-import { kitKey, onRail, railGroups } from '../kits/rail.ts';
+import { onRail, railGroups } from '../kits/rail.ts';
 import type { KitContext } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
+import type { ContextMenu } from '../menu/context.ts';
+import { buildAppContext } from '../selection/bind.ts';
+import { openVerbMenu } from '../selection/verb-menu.ts';
 import { CARD_PANEL, addPanelCommands } from './registry.ts';
 import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEvent, RowOptions, Verb } from './types.ts';
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
@@ -21,6 +24,8 @@ import { enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from 
 import { hostExtra, type HostedBranch } from './host-branch.ts';
 import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
+import { railButtonMenu } from './rail-menu.ts';
+import { verbRows } from './verb-place.ts';
 
 export interface LeftHost {
   readonly handle: AppHandle;
@@ -110,7 +115,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
   const showTip = (b: HTMLElement, m: KitDef): void => {
     clearTimeout(restTimer);
-    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', chordText(kitKey(m) ?? ''))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
+    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
     const r = b.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 6)}px`;
     tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
@@ -125,6 +130,20 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   rail.addEventListener('scroll', hideTip, { passive: true });
   rail.addEventListener('pointerenter', onRailEnter);
   rail.addEventListener('pointerleave', onRailLeave);
+  /** Kits beside the rail, where it is arranged; left as it is when it already shows. */
+  const arrangeRail = (): void => {
+    if (extra?.id !== 'kits' || !host.drawerShown()) view.toggleExtra('kits', true);
+  };
+  // A right-click on a rail button, or the menu key on one, opens the button's menu; anywhere else on the rail (its empty
+  // stretch) a right-click offers to arrange it, in Kits beside it.
+  const offRailMenu = host.handle.contextMenus().provideMenu(rail, ({ target, point }) => {
+    const b = target.closest<HTMLElement>('.marxy-l-rb');
+    const kit = b?.dataset.marxyLeft !== undefined ? kitOf(b.dataset.marxyLeft as Parameters<typeof kitOf>[0]) : undefined;
+    if (kit === undefined && point === null) return undefined;
+    hideTip();
+    if (kit !== undefined) return railButtonMenu(kit, { handle, open: openKit, arrange: arrangeRail });
+    return menuOf('Rail', [{ title: 'Arrange the rail…', group: 'view', run: arrangeRail }]);
+  });
   const railButton = (m: KitDef, glyph: NonNullable<KitDef['rail']>['glyph'], run: () => void): HTMLButtonElement => {
     const b = h('button', 'marxy-l-rb');
     b.type = 'button';
@@ -184,6 +203,13 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         store.update({ leftMode: 'rail' });
       } else view.show(id, undefined, false);
     };
+  };
+  /** A kit shown as its button's press shows it, never shut: the button's menu's Open. */
+  const openKit = (m: KitDef): void => {
+    if (m.branch) {
+      if (extra?.id !== m.id || !host.drawerShown()) view.toggleExtra(m.id as ExtraId, true);
+    } else if (m.panel) view.show(m.id as PanelId);
+    else void m.open?.();
   };
   /** The rail from its order (config.toml's `rail`, or the table's own), Look and Settings at its foot; again when the order changes. */
   function drawRail(): void {
@@ -321,9 +347,42 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     return b;
   }
 
-  function verbMenu(row: HTMLElement): void {
+  /**
+   * A row's menu: its verbs in groups (verb-place.ts), its name at the head; a row that only folds, its fold. The one
+   * menu of a row, whether Enter, the foot's "all", a right-click or the menu key asks for it.
+   */
+  function rowMenu(row: HTMLElement): ContextMenu | null {
     const vs = verbsOf(row);
-    openMenu(anchorBelow(row), nameOf(row), vs.map(([bind, label, run]) => ({ title: label[0]!.toUpperCase() + label.slice(1), chord: bind.length === 1 && bind !== bind.toLowerCase() ? `Shift+${bind}` : bind, run: () => run() })));
+    const o = rowOptions(row);
+    if (vs.length > 0) return { label: nameOf(row), rows: verbRows(vs, ([, , run]) => run()) };
+    if (!o?.toggle) return null;
+    return menuOf(nameOf(row), [{ title: o.open ? 'Fold' : 'Unfold', run: () => o.toggle?.({}) }]);
+  }
+
+  function verbMenu(row: HTMLElement): void {
+    const menu = rowMenu(row);
+    if (menu) openVerbMenu(anchorBelow(row), buildAppContext(handle), { registered: [], rows: menu.rows, label: menu.label });
+  }
+
+  /**
+   * The head's menu: the panel's own (its ⋯ button's), then the left section's: the rail alone, hidden, and the rail
+   * arranged. A branch (Settings, Clip, Kits) has only the section's.
+   */
+  function headMenu(): ContextMenu {
+    const def = extra ? undefined : defs.get(shownId());
+    const own = def?.menu ? safe(() => def.menu?.(contextOf(def)) ?? null, null) : null;
+    const leave = (mode: 'rail' | 'hidden') => (): void => {
+      if (drawer.contains(document.activeElement)) toPage();
+      store.update({ leftMode: mode, folded: false });
+    };
+    const items: MenuItem[] = [
+      ...(own?.items ?? []),
+      // Mod+B from an open drawer is the rail alone (then hidden, then open again).
+      { title: 'The rail alone', group: 'view', chord: handle.keymap().shown('view.toggle-drawer'), run: leave('rail') },
+      { title: 'Hide the left section', group: 'view', run: leave('hidden') },
+      { title: 'Arrange the rail…', group: 'view', run: arrangeRail },
+    ];
+    return menuOf(kitName(extra?.id ?? shownId()), items);
   }
 
   function setCur(row: HTMLElement | null, byMouse = false): void {
@@ -420,6 +479,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         button.type = 'button';
         button.title = b.title;
         button.setAttribute('aria-label', b.title);
+        if (b.pressed !== undefined) button.setAttribute('aria-pressed', String(b.pressed));
         button.addEventListener('click', (e) => b.run(e));
         headEl.append(button);
       }
@@ -639,6 +699,26 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     stop();
   }
   drawer.addEventListener('keydown', onKey);
+  // A right-click on a panel's row makes it the cursor row, as arrowing to it would (nothing opens), and opens its menu;
+  // the menu key opens the cursor row's. The head and the empty body open the head's menu; the foot, the cursor row's.
+  // A branch's rows are its own (Kits, Clip and Settings give theirs); its head opens the section's rows.
+  const offDrawerMenu = handle.contextMenus().provideMenu(drawer, ({ target, point }) => {
+    if (point === null && target.closest('input, textarea, select')) return undefined;
+    if (extra) return headEl.contains(target) ? headMenu() : undefined;
+    const row = target.closest<HTMLElement>('.marxy-l-prow');
+    if (row && bodyEl.contains(row)) {
+      if (point !== null && !row.classList.contains('marxy-l-cur')) {
+        focusKeys();
+        setCur(row);
+      }
+      return rowMenu(row) ?? headMenu();
+    }
+    if (footEl.contains(target)) {
+      const cur = curRow();
+      return (cur ? rowMenu(cur) : null) ?? headMenu();
+    }
+    return headMenu();
+  });
   drawer.addEventListener('focusin', () => drawFoot());
   drawer.addEventListener('focusout', () => setTimeout(() => !gone && drawFoot(), 0));
   // The drawer's head, panel title and foot are not scroll containers, so `overscroll-behavior` cannot keep a wheel
@@ -789,6 +869,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       rail.removeEventListener('scroll', hideTip);
       rail.removeEventListener('pointerenter', onRailEnter);
       rail.removeEventListener('pointerleave', onRailLeave);
+      offRailMenu();
+      offDrawerMenu();
       tip.remove();
       rail.replaceChildren();
       drawer.replaceChildren();

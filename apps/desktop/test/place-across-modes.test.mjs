@@ -62,17 +62,19 @@ async function boot(page, files, argv) {
   }, { files, argv });
 }
 
-/** Until the page height has held still for a second: idle typesetting moves blocks after `ready`. */
-const settle = (page) => page.evaluate(async () => {
+/** Until the page height has held still for sixty painted frames: idle typesetting moves blocks after `ready`. */
+const settle = (page) => page.evaluate(() => new Promise((done) => {
   let last = -1;
   let still = 0;
-  while (still < 10) {
-    await new Promise((r) => setTimeout(r, 100));
+  const tick = () => {
     const h = document.documentElement.scrollHeight;
     if (h === last) still++;
     else { still = 0; last = h; }
-  }
-});
+    if (still >= 60) done();
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}));
 
 /** The top-level rendered block under the reading line: its source start, text and box. */
 const renderedAtReadingLine = (page) => page.evaluate((y) => {

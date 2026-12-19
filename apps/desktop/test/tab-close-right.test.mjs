@@ -25,7 +25,7 @@ for (const pairs of [true, false]) {
       // Right-click C: D, E and B close; the pane that showed E then shows C beside B, the pairing path.
       await page.click(tabSelector('C.md'), { button: 'right' });
       await page.waitForSelector('.marxy-verb-menu');
-      await page.click('.marxy-verb-menu [role="menuitem"]:has-text("Close the tabs to the right")');
+      await page.click('.marxy-verb-menu [role="menuitem"]:has-text("Close to the right")');
       await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length <= 2);
       const after = await names(page);
       assert.deepEqual(after, ['A.md', 'C.md'], `C and the tab left of it stay; D, E and B close (${after.join()})`);

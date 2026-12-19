@@ -446,7 +446,7 @@ test('Versions: after an edit and a save, Now says nothing unsaved and a copy "b
     await show(page, 'versions');
     assert.equal(await subject(page), 'pg16-upgrade-plan.md', 'head');
     await page.waitForFunction(() => /None yet\./.test(document.querySelector('.marxy-drawer .marxy-l-body').textContent), null, { timeout: 8000 });
-    assert.deepEqual(await secs(page), ['Now', 'Earlier copies', 'Backup'], 'sections in order');
+    assert.deepEqual(await secs(page), ['Now', 'Earlier copies', 'History', 'Backup'], 'sections in order');
     await stage(page, PG, { kind: 'replace', from: 'Postgres 14 → 16 upgrade plan', to: 'Postgres 14 to 16 upgrade plan' });
     await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="now"]'));
     const n = await row(page, 'now');
@@ -485,7 +485,8 @@ test('Enter on a copy, then Restore, stages its bytes and writes nothing', async
     await page.waitForSelector('[role="menu"]');
     const items = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((x) => x.textContent));
     assert.ok(items.some((t) => t.startsWith('Restore')) && items.some((t) => t.startsWith('Compare')), `Enter lists the verbs: ${items}`);
-    await page.keyboard.press('ArrowDown');
+    // Restore writes (it stages the copy), so it sits in the menu's Change group, after Open and Compare.
+    for (let i = 0; i < items.findIndex((t) => t.startsWith('Restore')); i++) await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await page.waitForFunction((t) => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes) === t, PG_TEXT, { timeout: 8000 });
     const after = await page.evaluate((p) => ({ dirty: window.__marxyHandle.document().snapshot().dirty, writes: window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic' && c.args[0] === p).length }), PG);

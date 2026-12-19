@@ -1,0 +1,16 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+import { COPY_TARGETS, copyAsFromText } from '../../../../../packages/core/src/operations/copy-as.ts';
+const R=(id:string,t:string)=>{console.log('==',id,JSON.stringify(t));console.log(JSON.stringify(runTransform(id,t)));};
+const T=(id:string,t:string,path?:string)=>{const tg=COPY_TARGETS.find(x=>x.id===id)!;console.log('== copy',id,JSON.stringify(t));console.log(JSON.stringify(tg.build(copyAsFromText(t,path?{path}:{})).text));};
+const c='Visible text\n\n<!-- TODO: private note -->\n\nMore <!-- inline secret --> text\n';
+T('slack',c);T('jira',c);T('html',c);T('plain',c);
+const d='<details><summary>Hi</summary>\n\nBody text\n\n</details>\n\n<div align="center">\n<b>Centered</b> title\n</div>\n';
+T('plain',d);T('markdown',d);T('html',d);
+T('plain','<p align="center">Title Words</p>\n\nrest\n');
+T('plain','x <b>bold</b> y and <img src="a.png" alt="pic"> z\n');
+T('jira','line<br>two\n\n| a | b |\n| - | - |\n| x<br>y | z |\n');
+T('slack','line<br>two\n');
+T('jira','<a href="https://x.com">site</a> <img src="p.png" alt="pic">\n');
+T('slack','<a href="https://x.com">site</a> <img src="p.png" alt="pic">\n');
+T('quote','# Array<T> generics\n\nbody\n','/docs/C# notes 100%.md');
+T('quote','# a_b *c* `d` &amp; <b>e\n\nbody\n','/docs/a.md');

@@ -114,7 +114,7 @@ test('5: a file with unsaved changes that no pane shows is a tab marked unsaved,
     const tab = (name) => page.locator('.marxy-tabbar .marxy-tab', { has: page.locator('.marxy-tab-name', { hasText: name }) });
     await tab('a.md').click({ button: 'right' });
     const menu = await page.locator('[role="menuitem"]').allTextContents();
-    for (const item of ['Read its changes', 'Save', 'Discard its changes']) assert.ok(menu.some((m) => m.startsWith(item)), `${item} in ${menu.join(' | ')}`);
+    for (const item of ['Save', 'Read changes', 'Discard changes']) assert.ok(menu.some((m) => m.startsWith(item)), `${item} in ${menu.join(' | ')}`);
     await page.keyboard.press('Escape');
     await tab('b.md').locator('.marxy-tab-close').click({ force: true });
     await page.waitForFunction(() => /no pane shows it/.test([...document.querySelectorAll('.marxy-notice-text')].map((n) => n.textContent).join(' ')));
@@ -181,13 +181,13 @@ test('Close the others keeps a tab whose changes no pane shows, and does nothing
       await store.apply({ range: { file: '/r/plan.md', start: 0, end: 0 }, replacement: 'Added.\n\n', label: 'test', baseVersion: store.snapshot().version });
     });
     await tab('c.md').click({ button: 'right' });
-    await page.locator('[role="menuitem"]', { hasText: 'Close the others' }).click();
+    await page.locator('[role="menuitem"]', { hasText: 'Close others' }).click();
     await page.waitForFunction(() => /plan\.md has changes/.test([...document.querySelectorAll('.marxy-notice-text')].map((n) => n.textContent).join(' ')));
     await idle(page);
     assert.deepEqual(await names(), before, 'the show was refused: every tab stays');
     // From plan.md, shown: c.md and d.md go; a.md and b.md hold changes, so they stay.
     await tab('plan.md').click({ button: 'right' });
-    await page.locator('[role="menuitem"]', { hasText: 'Close the others' }).click();
+    await page.locator('[role="menuitem"]', { hasText: 'Close others' }).click();
     await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length === 3);
     assert.deepEqual(await names(), ['a.md', 'b.md', 'plan.md']);
   });

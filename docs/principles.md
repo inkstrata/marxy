@@ -32,7 +32,8 @@ look for its owner. If there is none, make one, and do not add a second.
 | --- | --- | --- |
 | Which paths and handles the shell may touch | `src-tauri/src/scope.rs` and `scope/`: `scope::check` with a `Need`, the served rule for what a document loads (`scope::served`), one handle check | none |
 | Every privileged operation | the `Shell` interface, implemented in `shell/tauri.ts` and `shell/memory.ts` | none |
-| Which chord runs what | the command registry (`commands/registry.ts`: a command's `key` and `keys`); palette and keyboard share one list | about ten `document` and `window` keydown dispatchers, ordered by capture phase and `stopPropagation` |
+| Which chord runs what | the keymap (`keys/keymap.ts`), read from the command registry (`commands/registry.ts`: a command's `key` and `keys`); palette and keyboard share one list, and every place that shows a chord asks the keymap | about ten `document` and `window` keydown dispatchers, ordered by capture phase and `stopPropagation`; a sheet's, a viewer's, a panel's and the Line's own keys are written where they are heard |
+| Which menu a right-click or the menu key opens | the right-click's owner (`menu/context.ts`): one `contextmenu` listener, and the command `menu.open` for the menu key and Shift+F10; a surface gives its menu with `provideMenu` and takes it back in its `destroy` | none |
 | Whether a modal owns the keyboard | `pageModalOpen` (`pane/keys.ts`) | other places test their own selectors; `inEditable` is defined twice |
 | A work limit on untrusted input | `budget()` (`packages/core/src/util/budget.ts`) | some readers carry their own (`XmlBudget` in `office/xml.ts`) |
 | Text helpers in core | `packages/core/src/util/text.ts` (line starts, offsets, trimming, and `linesOf` / `lfLinesOf` for a text's lines); `utf8Length` in `util/count.ts` (a string's length in UTF-8 bytes, exported from `@marxy/core`) | several readers split lines themselves |

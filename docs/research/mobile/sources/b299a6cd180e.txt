@@ -1,0 +1,355 @@
+Skip to main content
+
+Docs
+
+Build with Chrome
+
+Learn how Chrome works, participate in origin trials, and build with Chrome everywhere.
+
+Web Platform
+
+Isolated Web Apps (IWA)
+
+Capabilities
+
+Automation and testing
+
+ChromeDriver
+
+Extensions
+
+Chrome Web Store
+
+Chromium
+
+Web on Android
+
+Origin trials
+
+Release notes
+
+Productivity
+
+Create the best experience for your users with the web's best tools.
+
+DevTools
+
+Lighthouse
+
+Chrome UX Report
+
+Accessibility
+
+Modern Web Guidance
+
+Get things done quicker and neater, with our ready-made libraries.
+
+Workbox
+
+Puppeteer
+
+Experience
+
+Design a beautiful and performant web with Chrome.
+
+AI
+
+Performance
+
+CSS and UI
+
+Identity
+
+Payments
+
+Privacy and security
+
+Ads
+
+Resources
+
+More from Chrome and Google.
+
+All documentation
+
+Baseline open_in_new
+
+web.dev open_in_new
+
+PageSpeed Insights audit open_in_new
+
+Case studies
+
+Blog
+
+New in Chrome
+
+/
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Nederlands
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어
+
+Sign in
+
+Blog
+
+Docs
+
+More
+
+Case studies
+
+Blog
+
+New in Chrome
+
+Build with Chrome
+
+Web Platform
+
+Isolated Web Apps (IWA)
+
+Capabilities
+
+Automation and testing
+
+ChromeDriver
+
+Extensions
+
+Chrome Web Store
+
+Chromium
+
+Web on Android
+
+Origin trials
+
+Release notes
+
+Productivity
+
+DevTools
+
+Lighthouse
+
+Chrome UX Report
+
+Accessibility
+
+Modern Web Guidance
+
+Workbox
+
+Puppeteer
+
+Experience
+
+AI
+
+Performance
+
+CSS and UI
+
+Identity
+
+Payments
+
+Privacy and security
+
+Ads
+
+Resources
+
+All documentation
+
+Baseline <span class="material-icons" style="font-size: 12px;" aria-hidden="true" translate="no">open_in_new</span>
+
+web.dev <span class="material-icons" style="font-size: 12px;" aria-hidden="true" translate="no">open_in_new</span>
+
+PageSpeed Insights audit <span class="material-icons" style="font-size: 12px;" aria-hidden="true" translate="no">open_in_new</span>
+
+Modern Web Guidance is now stable! Upgrade your coding agents with expert-vetted web development best practices. Read the announcement.
+
+Chrome for Developers
+
+Blog
+
+CSS text-wrap: pretty
+
+Stay organized with collections
+
+Save and categorize content based on your preferences.
+
+Opt-in optimized text wrapping, for beauty over speed.
+
+Adam Argyle
+
+From Chrome 117 you can use a new text wrapping feature—text-wrap: pretty
+from CSS Text Level 4.
+
+p {
+text-wrap: pretty;
+}
+
+https://codepen.io/web-dot-dev/pen/yLGmzLJ
+
+Typographic widows and orphans are single
+words that stand alone at the end of a paragraph or text block. Widows are words
+alone at the top of a text block and orphans are alone at the end of a text
+block. They can interrupt the way our eyes skim the text, making content harder
+to read. Some designers avoid them at all costs and go through great lengths to
+prevent them.
+
+Image sourced from Google Fonts—Widows & Orphans
+
+From Chrome 117, orphans can be avoided with one line of CSS: text-wrap: pretty.
+
+Note: text-wrap: pretty is different from CSS's
+orphans property
+which is relevant when using CSS multi-column
+layout.
+Also, pretty only handles orphans, not widows.
+
+The feature does a little more than just ensure paragraphs don't end with a
+single word, it also adjusts hyphenation if consecutive hyphenated lines appear
+at the end of a paragraph or adjusts previous lines to make room. It will also
+appropriately adjust for text justification. text-wrap: pretty is for
+generally better line wrapping and text breaking, currently focused on orphans.
+In the future, text-wrap: pretty may offer more improvements.
+
+Image sourced from Why you should remove orphans from your body text.
+
+There's also text-wrap: balance, which doesn't
+prevent orphans, but does ensure the text wraps in a way that creates a
+harmonious text block. I personally use balance for headlines and pretty for
+paragraphs.
+
+If you're interested in the details of the algorithm used to determine the
+optimal number of lines, or performance considerations, here's a link to the design document created by the engineer
+behind the feature, Koji Ishii.
+
+If you have other line breaking improvements or suggestions, we'd love to hear
+them! File an issue in the Chromium bug tracker with the details, examples of
+good and bad line breaks, and we'll get back to you.
+
+Except as otherwise noted, the content of this page is licensed under the Creative Commons Attribution 4.0 License, and code samples are licensed under the Apache 2.0 License. For details, see the Google Developers Site Policies. Java is a registered trademark of Oracle and/or its affiliates.
+
+Last updated 2023-10-23 UTC.
+
+Contribute
+
+File a bug
+
+See open issues
+
+Related content
+
+Chromium updates
+
+Case studies
+
+Archive
+
+Podcasts & shows
+
+Follow
+
+@ChromiumDev on X
+
+YouTube
+
+Chrome for Developers on LinkedIn
+
+RSS
+
+Terms
+
+Privacy
+
+Manage cookies
+
+English
+
+Deutsch
+
+Español – América Latina
+
+Français
+
+Indonesia
+
+Italiano
+
+Nederlands
+
+Polski
+
+Português – Brasil
+
+Tiếng Việt
+
+Türkçe
+
+Русский
+
+עברית
+
+العربيّة
+
+فارسی
+
+हिंदी
+
+বাংলা
+
+ภาษาไทย
+
+中文 – 简体
+
+中文 – 繁體
+
+日本語
+
+한국어

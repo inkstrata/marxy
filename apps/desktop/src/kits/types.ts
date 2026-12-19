@@ -5,6 +5,7 @@ import type { ProposalId } from '@marxy/theme';
 import type { RailIconName } from '../frame/icons.ts';
 import type { BranchModule } from '../left/host-branch.ts';
 import type { PanelDef } from '../left/types.ts';
+import type { SidePanelDef } from './context-side.ts';
 
 export interface KitDef {
   readonly id: string;
@@ -18,7 +19,7 @@ export interface KitDef {
    */
   readonly rail?: { readonly glyph: RailIconName; readonly at: 'group' | 'foot'; readonly gap?: boolean };
   /**
-   * The proposal that switches it (Settings › Proposals). Off, the kit has no button, no `Alt+N` and its command does not
+   * The proposal that switches it, in Kits (not among Settings' Proposals). Off, the kit has no button, no `Alt+N` and its command does not
    * run; on, it takes its place in the rail as any row does.
    */
   readonly proposal?: ProposalId;
@@ -31,18 +32,22 @@ export interface KitDef {
   readonly command: string;
   /** The command's title in the Line, when it is not "<name>: show the panel". */
   readonly title?: string;
-  /** Its chord when its place in the rail does not give it one. */
-  readonly key?: string;
-  /** Chords kept from the branch it replaced. */
-  readonly keys?: readonly string[];
   /** A branch's command runs from a text field or Source too (panels' always do). */
   readonly global?: boolean;
   /** Shown by its key, the keys go to its field (Search). */
   readonly fieldFirst?: boolean;
   /** A panel in the drawer. */
   readonly panel?: () => Promise<{ readonly default: PanelDef<any> }>;
+  /**
+   * A panel in the Side, read the first time it is shown: drawn in the Side's column in front of a document beside, which
+   * comes back when the panel leaves (`kit.side.show`, kits/context-side.ts). For a kit that is a tool opened to work and
+   * closed after, never a standing panel.
+   */
+  readonly side?: () => Promise<{ readonly default: SidePanelDef }>;
   /** A branch drawn whole in the drawer. */
   readonly branch?: () => Promise<BranchModule>;
+  /** A page of its own it opens, named as Kits names it ("the comparison page"). */
+  readonly page?: string;
   /** Neither: a dialog of its own (Look is the Studio). */
   readonly open?: () => Promise<void>;
 }

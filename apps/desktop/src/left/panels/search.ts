@@ -11,7 +11,7 @@ import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.t
 import { isUntitled } from '../../document/untitled.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { activeFind } from '../../find/view.ts';
-import { chordText } from '../../frame/branch-info.ts';
+import { commandChordText } from '../../frame/branch-info.ts';
 import { runCommand } from '../../frame/branches/run.ts';
 import { plural } from '../../frame/dom.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
@@ -382,7 +382,7 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
   void handle.open(g.path, { at: byte, onLanded: () => void lightFind(ctx).then(() => land(handle, byte)) });
 }
 
-const saveChord = (): string => chordText('Mod+S');
+const saveChord = (handle: AppHandle): string => commandChordText(handle.keymap(), 'document.save');
 
 /** One staged splice into `store`: true when the store took it. */
 async function stageInto(store: DocumentStore, before: string, after: string, label: string, version: number): Promise<boolean> {
@@ -416,7 +416,7 @@ async function replaceHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit):
     notify({ kind: 'info', text: 'Nothing would change on that line.', fades: true });
     return;
   }
-  notify({ kind: 'done', text: `Replaced on line ${x.l + 1} of ${basename(g.path)}: staged. ${saveChord()} writes it, U undoes it.`, fades: true });
+  notify({ kind: 'done', text: `Replaced on line ${x.l + 1} of ${basename(g.path)}: staged. ${saveChord(handle)} writes it, U undoes it.`, fades: true });
   st.key = '';
   ctx.redraw();
 }
@@ -453,7 +453,7 @@ async function stageAll(ctx: PanelContext<SearchState>): Promise<void> {
   const left = refused.length > 0 ? ` Not changed: ${refused.join(', ')} (not UTF-8 text here).` : '';
   notify(
     files > 0
-      ? { kind: 'done', text: `Staged ${plural(places, 'place')} in ${plural(files, 'file')}, each file its own undo. Nothing is written until ${saveChord()}.${left}` }
+      ? { kind: 'done', text: `Staged ${plural(places, 'place')} in ${plural(files, 'file')}, each file its own undo. Nothing is written until ${saveChord(handle)}.${left}` }
       : { kind: 'info', text: `The replacement is the same text: nothing would change.${left}` },
   );
   ctx.redraw();
@@ -519,7 +519,8 @@ async function saveThis(ctx: PanelContext<SearchState>): Promise<void> {
   }
 }
 
-function menu(ctx: PanelContext<SearchState>, at: Element): void {
+/** The head's own menu: collect what was found, save the search, the saved ones, clear. */
+function menu(ctx: PanelContext<SearchState>): { readonly label: string; readonly items: readonly MenuItem[] } {
   const { handle, st } = ctx;
   const res = st.res;
   const ok = (res?.groups.length ?? 0) > 0;
@@ -566,7 +567,7 @@ function menu(ctx: PanelContext<SearchState>, at: Element): void {
       },
     },
   ];
-  openMenu(anchorBelow(at), 'Search', items);
+  return { label: 'Search', items };
 }
 
 function emptyNote(sc: Scope): string {
@@ -580,7 +581,11 @@ const panel: PanelDef<SearchState> = {
   rest: 'Tab comes here. J K walk the matches and the page follows; Space ticks a file.',
   init: () => ({ q: '', r: '', case: false, regex: false, word: false, scope: 'ws', dir: null, tick: new Map(), shut: new Set(), more: new Set(), files: FILE_STEP, peek: false, res: null, key: '', qkey: '', run: 0, pending: false, first: null, indexRev: 0 }),
   subject: (ctx) => scopeOf(ctx).name,
-  buttons: (ctx) => [{ label: '⋯', icon: 'more', title: 'Collect, saved searches, clear', run: (e) => menu(ctx, e.currentTarget as Element) }],
+  menu,
+  buttons: (ctx) => [{ label: '⋯', icon: 'more', title: 'Collect, saved searches, clear', run: (e) => {
+    const m = menu(ctx);
+    openMenu(anchorBelow(e.currentTarget as Element), m.label, m.items);
+  } }],
   badge({ st }) {
     const res = st.res;
     if (st.q.trim() === '' || !res || res.qkey !== st.qkey || res.short || res.bad !== undefined) return null;
@@ -823,7 +828,7 @@ const panel: PanelDef<SearchState> = {
     if (st.peek) for (const g of todo.slice(0, st.files)) peekRows(st, re, res.regex === true, g, body);
     body.append(hint('Unticked files are left alone.'));
     const unsaved = unsavedCount(handle);
-    if (unsaved > 0) body.append(hint(`${plural(unsaved, 'file has', 'files have')} unsaved changes. ${saveChord()} in each writes it; Shift R reads its patch.`));
+    if (unsaved > 0) body.append(hint(`${plural(unsaved, 'file has', 'files have')} unsaved changes. ${saveChord(handle)} in each writes it; Shift R reads its patch.`));
   },
 };
 

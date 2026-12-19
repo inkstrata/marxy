@@ -22,6 +22,7 @@ import type { createSaving } from './open-save.ts';
 import type { createStores } from './open-store.ts';
 import type { createViewers } from './open-viewer.ts';
 import type { OpenPathDeps, OpenOptions } from './open.ts';
+import type { GlanceOpen } from './open-glance.ts';
 
 /** A file's size and times: what says it may have changed. */
 export type FileStamp = { size: number; mtimeMs: number; createdMs?: number };
@@ -65,6 +66,8 @@ export interface OpenState {
    * when it starts, so a change made while the page was being made is not missed.
    */
   readStamp: { file: string; stat: Promise<FileStamp | null> } | null;
+  /** The open in hand is a glance (`OpenOptions.glance`): read on rest, read-only, outside the registry, watched and remembered by no one. */
+  glance: GlanceOpen | null;
   /**
    * The store whose open finished with its folder watched: a repeat open of its file has nothing to read unless the file's
    * size or times moved since `settledStamp`, and then reads it through `settledWatch`.
@@ -125,6 +128,7 @@ export function createOpenState(): OpenState {
     asked: 0,
     running: 0,
     readStamp: null,
+    glance: null,
     settled: null,
     settledStamp: null,
     settledWatch: null,

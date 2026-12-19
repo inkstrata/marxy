@@ -1,0 +1,16 @@
+V01 plain a.txt {"here":"T","table":false,"cur":"a.txt","tab":"marxy:files:/Users/ada/T#pick=a.txt"}
+V01 hidden .env {"here":"T","table":false,"cur":null,"tab":"marxy:files:/Users/ada/T#pick=.env"}
+✔ 01 hidden vs plain pick (5835.328ms)
+V top BEFORE {"here":"T","table":true,"cur":"a.txt","tab":"marxy:files:/Users/ada/T"}
+V top AFTER {"here":"T","table":true,"cur":null,"tab":"marxy:files:/Users/ada/T"}
+V sub BEFORE {"here":"sub","table":true,"cur":"inner.txt","tab":"marxy:files:/Users/ada/T"}
+V sub AFTER {"here":"T","table":true,"cur":null,"tab":"marxy:files:/Users/ada/T"}
+✔ 02/03 back (6186.1037ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12686.3899

@@ -7,12 +7,15 @@ import { writeCopy } from '../../commands/copy-write.ts';
 import { notify } from '../../notices/index.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../../selection/verb-menu.ts';
+import type { ContextMenu } from '../../menu/context.ts';
 import { recordAt, scale, viewLength, yieldNow, type Core } from './model.ts';
 
 /** What the events and the lens's own verbs need of the selection and the menus. */
 export interface Actions {
   openCopyAs(at?: MenuAnchor): void;
   openCellMenu(at?: MenuAnchor): void;
+  /** The selected cell's menu, at `at` (under the cell by default); null with no cell selected. */
+  cellMenu(at?: MenuAnchor): ContextMenu | null;
   copyValue(): Promise<void>;
 }
 
@@ -129,29 +132,44 @@ export function installActions(m: Core): Actions {
   }
 
   function openCopyAs(at: MenuAnchor = anchorOfSelection()): void {
-    openVerbMenu(at, buildAppContext(appHandle()), { registered: [], allActions: () => {}, rows: copyAsRows(), label: 'Copy as' });
+    openVerbMenu(at, buildAppContext(appHandle()), { registered: [], rows: copyAsRows(), label: 'Copy as' });
   }
 
-  /** The `cell` verbs, in their menu order. */
-  function openCellMenu(at: MenuAnchor = anchorOfSelection()): void {
-    if (!m.selected) return;
+  /** Sort by…: the column's two orders and the file's, the one shown now left out. The view only; the file is unchanged. */
+  function openSortBy(col: number, at: MenuAnchor): void {
+    const now = m.sort?.col === col ? m.sort.dir : null;
+    const rows: VerbMenuRow[] = [];
+    if (now !== 'asc') rows.push({ command: null, key: 'table.sort-asc', title: 'Ascending', run: () => m.lens.sortBy(col, 'asc') });
+    if (now !== 'desc') rows.push({ command: null, key: 'table.sort-desc', title: 'Descending', run: () => m.lens.sortBy(col, 'desc') });
+    if (m.sort !== null) rows.push({ command: null, key: 'table.sort-none', title: 'As in the file', run: () => m.lens.sortBy(col, null) });
+    openVerbMenu(at, buildAppContext(appHandle()), { registered: [], rows, label: 'Sort by' });
+  }
+
+  /** The `cell` verbs, in the menu's groups. */
+  function cellMenu(at: MenuAnchor = anchorOfSelection()): ContextMenu | null {
+    if (!m.selected) return null;
     const cell = selectedCell();
     const col = m.selected.col;
     const r = recordAt(m, m.selected.pos);
     const rows: VerbMenuRow[] = [];
-    if (cell) rows.push({ command: null, key: 'table.copy', title: 'Copy', chord: 'Mod+C', run: copyValue });
-    rows.push({ command: null, key: 'table.copy-as', title: 'Copy as…', chord: 'Mod+Shift+C', run: () => openCopyAs(at) });
-    if (csv && cell) rows.push({ command: null, key: 'table.copy-source-field', title: 'Source field (CSV)', run: copySourceField });
-    rows.push({ command: null, key: 'table.column-stats', title: m.statsOn ? 'Hide column stats' : 'Column stats', run: () => m.lens.setStats() });
-    rows.push({ command: null, key: 'table.sort', title: m.sort?.col === col && m.sort.dir === 'asc' ? 'Sort by this column, descending' : 'Sort by this column', run: () => fn.cycleSort(col) });
+    if (cell) rows.push({ command: null, key: 'table.copy', group: 'copy', title: 'Copy', chord: 'Mod+C', run: copyValue });
+    rows.push({ command: null, key: 'table.copy-as', group: 'copy', title: 'Copy as…', chord: 'Mod+Shift+C', run: () => openCopyAs(at) });
+    if (csv && cell) rows.push({ command: null, key: 'table.copy-source-field', group: 'copy', title: 'Copy source field', run: copySourceField });
     if (cell) {
       const node = cellOf(m.scan, cell.f, file);
-      rows.push({ command: null, key: 'table.jump', title: 'Jump to source', run: () => fn.jumpToSource(node.src.start, node.src.end) });
+      rows.push({ command: null, key: 'table.jump', group: 'find', title: 'Jump to source', run: () => fn.jumpToSource(node.src.start, node.src.end) });
     } else {
-      rows.push({ command: null, key: 'table.jump', title: 'Jump to source', run: () => fn.jumpToSource(m.scan.records.start.data[r]!, m.scan.records.end.data[r]!) });
+      rows.push({ command: null, key: 'table.jump', group: 'find', title: 'Jump to source', run: () => fn.jumpToSource(m.scan.records.start.data[r]!, m.scan.records.end.data[r]!) });
     }
-    rows.push({ command: null, key: 'table.open-source', title: 'Open in Source', run: () => m.lens.close() });
-    openVerbMenu(at, buildAppContext(appHandle()), { registered: [], allActions: () => {}, rows, label: 'Cell' });
+    rows.push({ command: null, key: 'table.open-source', group: 'view', title: 'Open in Source', run: () => m.lens.close() });
+    rows.push({ command: null, key: 'table.column-stats', group: 'view', title: m.statsOn ? 'Hide column stats' : 'Column stats', run: () => m.lens.setStats() });
+    rows.push({ command: null, key: 'table.sort', group: 'view', title: 'Sort by…', run: () => openSortBy(col, at) });
+    return { label: 'Cell', rows, at, context: buildAppContext(appHandle()) };
+  }
+
+  function openCellMenu(at?: MenuAnchor): void {
+    const menu = cellMenu(at);
+    if (menu) openVerbMenu(menu.at!, menu.context!, { registered: [], rows: menu.rows, label: menu.label });
   }
 
   /** Leaves the grid and selects bytes `[start, end)` in Source: a cell lands on its whole raw field. */
@@ -171,5 +189,5 @@ export function installActions(m: Core): Actions {
     editor.view.focus();
   };
 
-  return { openCopyAs, openCellMenu, copyValue };
+  return { openCopyAs, openCellMenu, cellMenu, copyValue };
 }

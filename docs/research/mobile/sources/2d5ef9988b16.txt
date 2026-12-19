@@ -1,0 +1,45 @@
+<!--
+{
+  "availability" : [
+    "iOS: 27.0.0 -",
+    "iPadOS: 27.0.0 -",
+    "macCatalyst: 27.0.0 -",
+    "macOS: 27.0.0 -",
+    "tvOS: 27.0.0 -",
+    "visionOS: 27.0.0 -",
+    "watchOS: 27.0.0 -"
+  ],
+  "documentType" : "symbol",
+  "framework" : "UniformTypeIdentifiers",
+  "identifier" : "/documentation/UniformTypeIdentifiers/UTType-swift.struct/markdown",
+  "metadataVersion" : "0.1.0",
+  "role" : "Type Property",
+  "symbol" : {
+    "kind" : "Type Property",
+    "modules" : [
+      "Uniform Type Identifiers",
+      "UniformTypeIdentifiers"
+    ],
+    "preciseIdentifier" : "s:22UniformTypeIdentifiers6UTTypeV8markdownACvpZ"
+  },
+  "title" : "markdown"
+}
+-->
+
+# markdown
+
+A type that represents Markdown data.
+
+```
+static var markdown: UTType { get }
+```
+
+## Discussion
+
+The identifier for this type is `net.daringfireball.markdown`.
+
+This type conforms to [`utf8PlainText`](/documentation/UniformTypeIdentifiers/UTType-swift.struct/utf8PlainText).
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

@@ -52,7 +52,8 @@
     "marxy:open-files",
     "marxy:close-requested",
     "marxy:menu",
-    "marxy:arch-link"
+    "marxy:arch-link",
+    "marxy:side-give"
   ],
   "dataAttributes": [
     "data-marxy-s",
@@ -181,6 +182,7 @@
     "data-marxy-branch",
     "data-marxy-touched",
     "data-marxy-glance",
+    "data-marxy-kit",
     "data-marxy-dirty",
     "data-marxy-dropping",
     "data-marxy-level",
@@ -207,9 +209,11 @@
     "data-marxy-what",
     "data-marxy-failed",
     "data-marxy-app-page",
+    "data-marxy-side-panel",
     "data-marxy-ex-col",
     "data-marxy-ex-row",
     "data-marxy-ex-state",
+    "data-marxy-glance",
     "data-marxy-gone",
     "data-marxy-working",
     "data-marxy-more",

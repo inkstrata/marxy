@@ -1,15 +1,24 @@
 # Keys
 
 Every key and chord, by where it applies. "Mod" is Ctrl on Windows and Linux and Cmd on macOS. The
-authoritative lists are in code: each command's `key` in the registry (`apps/desktop/src/commands/`,
-gathered by `commands()` in `commands/index.ts`), the pane chords (`PANE_CHORDS` in
-`apps/desktop/src/pane/keys.ts`) and the Line's chords (`apps/desktop/src/palette/chords.ts`).
+authoritative list is in code: each command's `key` and `keys` in the registry (`apps/desktop/src/commands/`,
+gathered by `commands()` in `commands/index.ts`), read by the keymap (`apps/desktop/src/keys/keymap.ts`).
 
 ## How keys are dispatched
 
-1. Pane chords and the Line's chords are caught first, on the window, by physical key.
+The keymap (`apps/desktop/src/keys/keymap.ts`) owns which chord runs which command, and every place that shows a
+chord asks it. Three listeners hear the keys, in this order:
+
+1. Pane chords (`PANE_CHORDS`, `apps/desktop/src/pane/keys.ts`) and the Line's chords (`palette/chords.ts`) are caught
+   first, on the window: the pane chords by physical key. Their tables say only how a chord is heard; the keymap says
+   which command it runs.
 2. Then the command registry (`installCommandKeys`, `apps/desktop/src/selection/bind.ts`): the first
    command whose key matches and whose condition holds runs. Then the focused viewer's own keys.
+
+The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
+the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
+tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, and anywhere
+else the page's selection's.
 
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
@@ -25,7 +34,7 @@ act. A held key runs its command once, so `d` held removes one part. Only what i
 | `J` / `K` | grow / shrink a run of parts |
 | `]` / `[` | next / previous top-level heading |
 | `g g` / `G` | first / last part |
-| `Enter` | the verb menu for the part (or for any selection); it names every verb the verb bar does |
+| `Enter` | the verb menu for the part (or for any selection), the one a right-click opens; it names every verb the verb bar does |
 | `Esc` | leave "only this" or a lens, then clear the cursor |
 | Alt+Shift+↓ / Alt+Shift+↑ | extend to the next block / select the parent block |
 
@@ -97,6 +106,8 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Alt+B | show or hide the Metadata panel |
 | Alt+1 … Alt+9 | the rail's buttons in order: Places, Metadata, Outline, Links, Search, Transforms, Export, Versions (and Notes, when its proposal is on) unless `rail` in config.toml says otherwise |
 | Mod+Shift+E / Mod+Shift+F / Mod+Alt+R / Mod+Alt+V | Places / Search / Transforms / Versions |
+| Mod+Shift+G | Go to folder (on the column page): the head's path becomes a field; Enter goes there (a name jumps in the cursor's column, a path opens the columns there), Tab completes, Esc gives the crumbs back; `/` in a column does the same |
+| Mod+Shift+O | Show in columns: the open file's folder with the cursor on the file (This computer from a page that is no file); a column tab already open moves there |
 | Mod+Alt+T / Mod+Alt+C / Mod+, | Look (the Studio) / Clip / Settings |
 | `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS) | next / previous tab |
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
@@ -135,7 +146,14 @@ The block editor (`e`) opens with the caret at the end of the block's text, afte
 Tab on the page hands the keys to the open panel; Tab or Esc gives them back. In a panel: `j` `k` and
 the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens the row's verb menu, `O` opens
 beside, Space ticks, `/` goes to the field, and each row's own single-letter verbs are shown in the
-panel's foot ([using-marxy.md](using-marxy.md#panels)).
+panel's foot ([using-marxy.md](using-marxy.md#panels)). The menu key or Shift+F10 opens the cursor row's menu, the
+one Enter opens; a right-click on a row makes it the cursor row and opens the same menu.
+
+In Kits (a right-click on the rail, or "Kits" in the Line): `j` `k` and the arrows move, Home and End go
+to the ends, Enter or `l` opens a row and `h` folds it, Alt+↑ and Alt+↓ move the kit on the rail, `-` puts a
+rule above it, Space takes it off the rail or puts it back, `s` switches an optional kit, `0` puts Marxy's
+order back, Esc folds an open row and then gives the keys back. The menu key, Shift+F10 or a right-click on a row
+opens the row's menu: these keys as rows, each with its key. Kits has no chord of its own.
 
 ## Viewers
 
@@ -152,6 +170,14 @@ panel's foot ([using-marxy.md](using-marxy.md#panels)).
 
 ## Menus and notices
 
-In a verb menu: ↑ ↓ Home End move, Enter or Space run, Esc or Tab close. A focused notice: Esc dismisses,
+The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
+transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's; elsewhere the verbs of the page's
+selection, under the selection, the same menu Enter opens. A right-click opens the same menus at the pointer, and those
+of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, and the rail's empty stretch. Each row shows its
+key from the keymap, or a panel row's letter as its foot shows it.
+
+In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a
+row such as *Copy as…* or *Sort by…* opened in the first one's place) ← or Backspace goes back to the first; Esc closes
+both. Any other key closes the menu and does its own work. A focused notice: Esc dismisses,
 Tab and the arrows step through its buttons. The tray and the reply page are tabs: Back (Alt+←) returns to the document they replaced, and a piece's source button opens its file beside, at its lines. In them `j` and `k`
 move, and in the tray Alt+↑/↓ reorder, `d` removes and `n` edits the note.

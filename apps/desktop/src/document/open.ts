@@ -24,6 +24,7 @@ import type { StoreRegistry } from './registry.ts';
 import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
+import type { GlanceOpen } from './open-glance.ts';
 import { isArchiveEntry } from './entries.ts';
 import { createOpenState, gate, TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { createKind } from './open-kind.ts';
@@ -39,7 +40,7 @@ import { createBoot } from './open-boot.ts';
  * How a document is opened (`AppHandle.open`, `PaneSet.openIn`, a pane's `open` and `replace`): `at` is a
  * byte held at the reading line; `onLanded` runs once the document is on screen in the pane it was opened
  * in, never when the open is refused or the reader dismisses the unsaved-edits prompt.
- * `onCommitted` (a pane's `open` only) runs once the open goes ahead, before anything is read or shown, and
+ * `onCommitted` (a pane's `open`, and `PaneSet.openIn`) runs once the open goes ahead, before anything is read or shown, and
  * on the same terms (never on a Dismiss): state that must not lag the page across its awaits, such as a link
  * history, is set there.
  * `reread` asks for the file to be read again even when it is the settled, clean document on screen: a choice that changes how
@@ -55,6 +56,8 @@ export interface OpenOptions {
   readonly onLanded?: () => void;
   readonly onCommitted?: () => void;
   readonly reread?: boolean;
+  /** Read at most `max` bytes on rest and show the file read-only, saying so when it is cut (`open-glance.ts`); the file is not marked opened, watched or remembered. */
+  readonly glance?: GlanceOpen;
   readonly onGivenUp?: () => void;
   readonly scratch?: { readonly bytes: Uint8Array; readonly label?: string; readonly saveIn?: string };
 }
@@ -244,7 +247,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     try {
       await c.read.readAndShow(file, at, chunks.promise, scratch, again && s.detected !== null ? 'keep' : 'now');
       chunks.release();
-      if (!isUntitled(file) && !isArchiveEntry(file) && !isAppPage(file)) {
+      if (!isUntitled(file) && !isArchiveEntry(file) && !isAppPage(file) && !s.glance) {
         persistence.trackOpen(file, () => index.rootFor(file));
         // Not for a reload of what is already open: the list is of what the reader opened.
         if (!again) void shell.noteRecent?.(file);
@@ -316,6 +319,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       /** The open once, and what follows it: stopped for a newer open (its history entry undone), landed, or asking about typing. */
       const attempt = async (answered: boolean): Promise<void> => {
         s.running = opts?.scratch ? 0 : ticket;
+        s.glance = opts?.glance ?? null;
         let typed: boolean;
         try {
           typed = await openReplacing(file, opts?.at, opts?.scratch, false, true, answered);
@@ -404,6 +408,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     open,
     replace: (file, opts) =>
       serially(async () => {
+        s.glance = opts?.glance ?? null;
         await openAsking(file, opts?.at, opts?.scratch);
         if (currentPath() === file) opts?.onLanded?.();
       }),

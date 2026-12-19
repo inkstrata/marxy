@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marxy: a menu on every right-click · prototype</title>
+<style>
+/* A drawing of Marxy's window where a right-click anywhere opens the menu the report sets out. Not Marxy's code: the
+   numbers (44 px rail, 316 px drawer, 44 px head, 36 px tab row, 28 px menu rows at 13 px) and the Indigo look's
+   colours are Marxy's; the menus are the report's, section 4, word for word where it gives the words; nothing is
+   written, copied or loaded. */
+:root {
+  --ui: system-ui, "Segoe UI", sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: Consolas, "SF Mono", Menlo, monospace;
+  --bg: #11131b; --surface: #181b26; --raised: #1e2230; --text: #dedcd5; --strong: #e8e6df; --second: #a9a8b6;
+  --faint: #7d7f93; --accent: #9daafa; --accent2: #c4ceff; --rule: #2a2e3d; --rule2: #363b4d; --sel: #272b47;
+  --ok: #7fc8b2; --warn: #e7b450; --err: #e48a6f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #0b0c12; color: var(--text); font: 12.5px/1.4 var(--ui); display: grid; grid-template-columns: 300px 1fr; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+kbd { font: 10.5px var(--mono); border: 1px solid var(--rule2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--second); background: var(--bg); white-space: nowrap; }
+
+/* The bench: the prototype's own controls, outside the window. */
+.bench { height: 100vh; overflow: auto; border-right: 1px solid #1d2030; padding: 12px 0 28px; }
+.bench h1 { font: 600 13px var(--ui); margin: 0 14px 10px; color: var(--strong); }
+.bench h1 span { color: var(--faint); font-weight: 400; }
+.bench h2 { font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); margin: 16px 14px 4px; }
+.bench p { margin: 2px 14px 6px; color: var(--second); }
+.bench .dl { margin: 8px 14px 0; color: var(--text); }
+.sw { display: flex; flex-wrap: wrap; margin: 3px 14px 6px; border: 1px solid var(--rule2); border-radius: 6px; overflow: hidden; width: max-content; max-width: 272px; }
+.sw button { padding: 3px 9px; color: var(--faint); }
+.sw button.on { background: var(--raised); color: var(--strong); font-weight: 600; }
+.took { margin: 4px 14px; padding: 7px 10px; background: #0f111a; border: 1px solid #1d2030; border-radius: 6px; font: 11.5px/1.5 var(--ui); color: var(--second); min-height: 32px; }
+.took b { color: var(--accent2); font-weight: 600; }
+.tries { margin: 0 14px; padding: 0; list-style: none; color: var(--second); }
+.tries li { padding: 2px 0; } .tries b { color: var(--text); font-weight: 500; }
+.reset { margin: 14px; padding: 3px 10px; border: 1px solid var(--rule2); border-radius: 6px; color: var(--second); }
+
+/* The window. */
+.fit { padding: 20px; overflow: hidden; }
+.win { width: 1200px; height: 720px; transform-origin: 0 0; transform: scale(var(--k, 1)); background: var(--bg); color: var(--text);
+  border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; display: grid; grid-template-rows: 36px 1fr; font: 13px/1.35 var(--ui); position: relative; outline: 0; }
+.win svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); padding: 0 8px 0 50px; }
+.tab { padding: 0 13px; color: var(--second); position: relative; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.tab.on { color: var(--text); font-weight: 600; }
+.tab.on::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent); }
+.tab.glance { font-style: italic; }
+.tab .u { font-style: normal; color: var(--accent); }
+.tb { width: 30px; display: grid; place-items: center; color: var(--faint); font-size: 15px; }
+.tb:hover { color: var(--text); }
+.tend { flex: 1; }
+.body { display: flex; min-height: 0; position: relative; }
+.rail { flex: none; width: 44px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; }
+.rail hr { width: 20px; border: 0; border-top: 1px solid var(--rule2); margin: 4px 0; }
+.rb { width: 34px; height: 34px; border-radius: 7px; border: 1px solid transparent; color: var(--faint); display: grid; place-items: center; position: relative; }
+.rb svg { width: 18px; height: 18px; }
+.rb:hover { color: var(--text); }
+.rb.on { color: var(--text); background: var(--surface); border-color: var(--rule); }
+.rb.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 2px; background: var(--accent); }
+.rb .altn { position: absolute; right: -2px; bottom: -3px; font: 600 8.5px var(--mono); color: var(--faint); background: var(--bg); padding: 0 1px; border-radius: 2px; }
+.rail .sp { flex: 1; align-self: stretch; }
+.drawer { flex: none; width: 316px; border-right: 1px solid var(--rule); display: grid; grid-template-rows: 44px 1fr 32px; min-height: 0; }
+.phead { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; white-space: nowrap; overflow: hidden; }
+.phead b { font-size: 14.5px; } .phead span { color: var(--faint); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.hb { white-space: nowrap; height: 24px; border-radius: 6px; padding: 0 7px; color: var(--second); font-size: 13px; display: inline-flex; align-items: center; }
+.hb:hover { background: var(--surface); color: var(--text); }
+.pbody { overflow: auto; min-height: 0; padding-bottom: 10px; display: flex; flex-direction: column; }
+.pf { padding: 2px 10px 6px; }
+.fld { width: 100%; height: 28px; background: var(--bg); color: var(--text); border: 1px solid var(--rule2); border-radius: 6px; padding: 0 9px; outline: 0; }
+.fld:focus { border-color: var(--accent); }
+.fld::placeholder { color: var(--faint); }
+.cap { font: 700 10px var(--ui); letter-spacing: .11em; text-transform: uppercase; color: var(--faint); padding: 7px 12px 4px; display: flex; justify-content: space-between; }
+.cap span { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.plist { outline: 0; flex: none; }
+.prow { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; cursor: default; }
+.prow:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.prow.cur { background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.plist:focus .prow.cur { background: var(--sel); }
+.prow .tk { width: 13px; height: 13px; border: 1.4px solid transparent; border-radius: 3px; flex: none; }
+.prow.ticked .tk { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--bg); }
+.prow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow.open .nm { color: var(--strong); font-weight: 600; }
+.prow .mk2 { color: var(--accent); font-size: 11px; }
+.prow .kd { font: 10.5px var(--mono); color: var(--faint); }
+.pempty { flex: 1; min-height: 40px; }
+.pfoot { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 11px; color: var(--second); white-space: nowrap; overflow: hidden; background: #141722; }
+
+/* The centre: two panes and the foot. */
+.centre { flex: 1; display: grid; grid-template-rows: 1fr 24px; min-width: 0; min-height: 0; }
+.panes { display: flex; min-height: 0; }
+.pane { display: grid; grid-template-rows: 44px 1fr; min-width: 0; min-height: 0; position: relative; }
+.pane.left { flex: 0 0 460px; }
+.pane.right { flex: 1; }
+.divider { flex: none; width: 6px; border-left: 1px solid var(--rule); cursor: col-resize; }
+.divider:hover { background: var(--sel); }
+.head { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; color: var(--second); font-size: 12.5px; min-width: 0; }
+.head .r { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.nb { width: 20px; height: 24px; border-radius: 5px; color: var(--second); font-size: 16px; text-align: center; }
+.nb:hover { background: var(--surface); }
+.crumbs s { text-decoration: none; color: var(--faint); margin: 0 4px; }
+.crumbs .cr { cursor: pointer; border-radius: 4px; padding: 1px 2px; }
+.crumbs .cr:hover { background: var(--surface); }
+.crumbs .me { color: var(--text); font-weight: 600; }
+.chip { border: 1px solid var(--rule2); border-radius: 10px; padding: 0 7px; font-size: 11px; color: var(--second); line-height: 18px; cursor: pointer; }
+.chip.un { color: var(--warn); border-color: #5a4a2a; }
+.sw2 { display: inline-flex; border: 1px solid var(--rule2); border-radius: 6px; overflow: hidden; font-size: 11px; }
+.sw2 b { font-weight: 400; padding: 0 7px; line-height: 18px; color: var(--faint); }
+.sw2 b.on { background: var(--raised); color: var(--text); }
+.pagewrap { position: relative; display: flex; min-height: 0; }
+.art { flex: 1; overflow: auto; outline: 0; }
+.art .col { padding: 16px 24px 96px 26px; font: 15px/23px var(--serif); }
+.art h1 { font: 600 24px/30px var(--serif); margin: 2px 0 10px; color: var(--strong); }
+.art h2 { font: 600 18px/24px var(--serif); margin: 14px 0 6px; color: var(--strong); }
+.art p { margin: 0 0 10px; }
+.art a { color: var(--accent); text-decoration: underline; text-decoration-color: #9daafa66; text-underline-offset: 2px; cursor: pointer; }
+.art figure { margin: 4px 0 12px; }
+.ph { height: 84px; border-radius: 6px; overflow: hidden; border: 1px solid var(--rule); }
+.ph svg { width: 100%; height: 100%; display: block; }
+.art figcaption { font: 11.5px var(--ui); color: var(--faint); margin-top: 3px; }
+.art pre { font: 12px/18px var(--mono); background: #0f111a; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; margin: 0 0 12px; white-space: pre; overflow: auto; color: var(--second); }
+.art table { border-collapse: collapse; font: 12.5px/1.4 var(--ui); margin: 0 0 12px; }
+.art td, .art th { border-bottom: 1px solid var(--rule); padding: 3px 14px 3px 0; text-align: left; }
+.art th { color: var(--second); font-weight: 600; }
+.tasks { list-style: none; padding: 0; margin: 0 0 12px; }
+.tasks li { display: flex; gap: 8px; align-items: baseline; }
+.tasks i { width: 12px; height: 12px; border: 1.4px solid var(--second); border-radius: 3px; flex: none; transform: translateY(1px); }
+.tasks i.in { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--bg); }
+.art blockquote { margin: 0 0 12px; padding: 0 0 0 12px; border-left: 2px solid var(--rule2); color: var(--second); font-style: italic; }
+.mnote { float: right; width: 128px; margin: 2px 0 6px 14px; font: 11.5px/1.4 var(--ui); color: var(--second); border-left: 2px solid var(--warn); padding: 2px 0 2px 8px; }
+.spine { flex: none; width: 14px; position: relative; border-left: 1px solid var(--rule); }
+.spine i { position: absolute; left: 1px; right: 1px; height: 9px; cursor: pointer; }
+.spine i::before { content: ""; position: absolute; left: 2px; right: 2px; top: 4px; height: 2px; background: var(--rule2); }
+.spine i.h1::before { background: var(--second); }
+.art ::selection, .ed::selection { background: #3a4380; }
+.taken { outline: 1px solid var(--accent2) !important; outline-offset: 1px; border-radius: 3px; }
+.notice { position: absolute; left: 12px; right: 26px; bottom: 12px; background: var(--raised); border: 1px solid var(--rule2); border-left: 3px solid var(--ok); border-radius: 6px; padding: 7px 12px; display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 24px #0008; z-index: 5; font-size: 12.5px; }
+.notice .nk { color: var(--ok); font-weight: 600; }
+.notice .nt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice button { color: var(--accent); }
+.foot { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 14px; padding: 0 12px; font-size: 11px; color: var(--faint); background: #141722; }
+
+/* The right pane's viewers. */
+.rh b { color: var(--text); }
+.src { display: flex; overflow: auto; min-height: 0; font: 12.5px/20px var(--mono); }
+.gut { flex: none; width: 34px; text-align: right; padding: 10px 8px 0 0; color: #4c5068; white-space: pre; user-select: none; }
+.ed { flex: 1; padding: 10px 12px 40px 4px; white-space: pre; outline: 0; color: var(--text); caret-color: var(--accent); }
+.imgv { display: grid; place-items: center; min-height: 0; background: repeating-conic-gradient(#14161f 0 25%, #171a24 0 50%) 0 0 / 16px 16px; }
+.imgv .pic { width: 300px; height: 200px; border: 1px solid var(--rule2); box-shadow: 0 6px 18px #0008; }
+.imgv .pic svg { width: 100%; height: 100%; display: block; }
+.hexv { overflow: auto; min-height: 0; padding: 10px 12px; font: 11.5px/21px var(--mono); }
+.hrow { display: flex; gap: 12px; white-space: pre; }
+.hrow .ho { color: #4c5068; } .hrow .ha { color: var(--faint); }
+.hb8 span { padding: 0 2px; border-radius: 3px; cursor: default; color: var(--second); }
+.hb8 span:hover { background: var(--surface); }
+.archv, .sheetv { overflow: auto; min-height: 0; }
+.arow { display: flex; gap: 10px; height: 28px; align-items: center; padding: 0 12px; border-bottom: 1px solid #1c1f2b; }
+.arow .an { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arow .as { color: var(--faint); font-size: 11.5px; }
+.arow.cur { background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.grid { border-collapse: collapse; font-size: 11.5px; margin: 8px; }
+.grid td, .grid th { border: 1px solid var(--rule); padding: 3px 6px; white-space: nowrap; height: 24px; }
+.grid th { color: var(--faint); font-weight: 400; background: #141722; min-width: 22px; }
+.grid td { min-width: 70px; }
+.grid tr:nth-child(2) td { color: var(--strong); font-weight: 600; }
+.cols { display: flex; min-height: 0; }
+.colm { flex: 1; border-right: 1px solid var(--rule); padding: 6px 0; overflow: auto; min-width: 0; }
+.crow { height: 26px; display: flex; align-items: center; padding: 0 10px; gap: 6px; white-space: nowrap; overflow: hidden; }
+.crow.open { background: var(--raised); }
+.crow.cur { background: var(--sel); box-shadow: inset 2px 0 var(--accent); }
+.crow .f { color: var(--faint); margin-left: auto; }
+
+/* The menu: Marxy's verb menu (base.css: .marxy-verb-menu, .marxy-menu-row) with a head, rules and keys. */
+.menu { position: absolute; z-index: 30; min-width: 14em; max-width: 24em; padding: 4px 0; background: var(--surface); border: 1px solid var(--rule2); border-radius: 6px;
+  box-shadow: 0 10px 28px #000a, 0 1px 3px #0007; font: 13px/1.3 var(--ui); color: var(--text); user-select: none; outline: 0; }
+.mh { font-size: 11px; line-height: 16px; color: var(--faint); padding: 3px 10px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh.back { color: var(--second); cursor: pointer; }
+.mh.back:hover { color: var(--text); }
+.mi { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 5px 10px; cursor: default; }
+.mi .mt { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi .mk { flex: none; margin-left: auto; padding-left: 16px; font: 11px var(--mono); color: var(--faint); }
+.mi.cur { background: var(--sel); }
+.mi.off { color: #555a70; } .mi.off .mk { color: #444859; }
+.mi.note { color: var(--second); font-size: 12px; padding-block: 6px; }
+.mi.note .mt { white-space: normal; }
+.mr { height: 1px; background: var(--rule); margin: 4px 0; }
+/* Today's WebKit menu in a field: not Marxy's look, drawn in grey to say so. */
+.menu.wk { background: #f2f2f2; color: #1b1b1b; border: 1px solid #b9b9b9; border-radius: 4px; font: 12px/1.3 "Segoe UI", sans-serif; box-shadow: 0 4px 12px #0007; min-width: 200px; }
+.menu.wk .mi { min-height: 24px; padding: 3px 12px 3px 28px; }
+.menu.wk .mi.cur { background: #d9e6f6; }
+.menu.wk .mk { color: #6b6b6b; font: 11px "Segoe UI", sans-serif; }
+.menu.wk .mr { background: #d4d4d4; }
+
+/* The Line. */
+.line { position: absolute; z-index: 25; top: 64px; left: 50%; width: 540px; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--rule2); border-radius: 9px; box-shadow: 0 18px 48px #000c; padding: 8px; }
+.line .fld { height: 34px; font-size: 14px; }
+.lrows { margin: 6px 0 4px; }
+.lrow { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px; border-radius: 6px; }
+.lrow.cur { background: var(--sel); }
+.lrow .ld { color: var(--faint); font-size: 12px; margin-left: auto; }
+.lrow .lc { color: var(--accent); font: 11px var(--mono); }
+.lfoot { color: var(--faint); font-size: 11px; padding: 4px 10px 0; display: flex; gap: 10px; }
+</style>
+</head>
+<body>
+<aside class="bench" id="bench">
+  <h1>A menu on every right-click <span>· a drawing of Marxy</span></h1>
+  <h2>When</h2>
+  <div class="sw" id="when"><button data-v="after">After</button><button data-v="today">Today</button></div>
+  <p id="whenp"></p>
+  <h2>Decisions</h2>
+  <p class="dl">M4 · a head on the menu</p>
+  <div class="sw" id="m4"><button data-v="on">Head</button><button data-v="off">None</button></div>
+  <p class="dl">M5 · a verb that cannot run</p>
+  <div class="sw" id="m5"><button data-v="out">Left out</button><button data-v="grey">Drawn grey</button></div>
+  <p class="dl">M7 · the rows' words</p>
+  <div class="sw" id="m7"><button data-v="new">New</button><button data-v="today">Today's</button></div>
+  <h2>The right pane</h2>
+  <div class="sw" id="right"><button data-v="source">Source</button><button data-v="image">Image</button><button data-v="hex">Hex</button><button data-v="archive">Archive</button><button data-v="sheet">Sheet</button><button data-v="columns">Columns</button></div>
+  <h2>What the right-click took</h2>
+  <div class="took" id="took"></div>
+  <h2>Try</h2>
+  <ul class="tries">
+    <li>right-click <b>anywhere</b> in the window: nothing is dead</li>
+    <li>a <b>Places row</b>: it becomes the cursor row; <b>Space</b> ticks rows, then right-click a ticked one</li>
+    <li><b>select words</b> on the page, right-click inside them; then <b>Copy as…</b> and <b>←</b></li>
+    <li>a <b>link</b>, the <b>image</b>, the <b>code</b>, the <b>table</b>, a <b>task</b>, the <b>spine</b></li>
+    <li><b>Source</b> and the <b>find field</b>: Marxy's field menu</li>
+    <li>click the Places list or Tab to a tab, then <b>Shift+F10</b> or the <b>menu key</b></li>
+    <li>in a menu: <b>↑ ↓ Home End</b>, <b>Enter</b>, <b>Esc</b>, <b>←</b> in a second menu, <b>o</b> on a row's menu</li>
+    <li><b>Ctrl+P</b>: the Line; right-click its rows</li>
+    <li><b>Today</b>: what a right-click does on main now</li>
+  </ul>
+  <button class="reset" id="reset">Start again</button>
+</aside>
+<main class="fit" id="fit"><div class="win" id="win" tabindex="-1" data-m="win">
+  <div class="tabs" id="tabs" data-m="tabrow"></div>
+  <div class="body">
+    <nav class="rail" id="rail" data-m="rail"></nav>
+    <aside class="drawer" id="drawer" data-m="pbody">
+      <div class="phead" data-m="phead"><b>Places</b><span>D:\Dev\marxy</span><button class="hb" id="pmore" data-m="phead" title="Places' menu">⋯</button></div>
+      <div class="pbody" data-m="pbody">
+        <div class="pf"><input class="fld" id="pfind" data-m="pfind" placeholder="Find in Places" spellcheck="false" autocomplete="off"></div>
+        <div class="cap">marxy <span>6</span></div>
+        <div class="plist" id="plist" tabindex="0" role="listbox" aria-label="Places" data-m="pbody"></div>
+        <div class="pempty"></div>
+      </div>
+      <div class="pfoot" id="pfoot" data-m="pfoot"></div>
+    </aside>
+    <section class="centre">
+      <div class="panes">
+        <div class="pane left" id="lpane">
+          <div class="head" data-m="nav">
+            <button class="nb" data-m="nav" title="Back">‹</button><button class="nb" data-m="nav" title="Forward">›</button>
+            <span class="crumbs"><span class="cr" data-m="crumb" data-a="Dev/">Dev</span><s>/</s><span class="cr" data-m="crumb" data-a="marxy/">marxy</span><s>/</s><span class="cr me" data-m="crumb" data-a="README.md">README.md</span></span>
+            <span class="r"><span class="chip" data-m="kind">Markdown</span><span class="sw2" data-m="nav"><b class="on">Read</b><b>Source</b></span><span class="chip un" data-m="unsaved">● Unsaved</span></span>
+          </div>
+          <div class="pagewrap">
+            <article class="art" id="art" tabindex="0" data-m="margin"><div class="col">
+              <h1 data-m="h" data-a="Marxy">Marxy</h1>
+              <p data-m="block" data-a="Paragraph">Marxy reads the files on your disk as they are, and never changes one you did not ask it to. Start with <a data-m="lfile" data-a="install.md">install.md</a>, see what others made of it on <a data-m="lweb" data-a="example.org">example.org</a>, or go straight to <a data-m="lin" data-a="#install">the install steps</a> below.</p>
+              <figure data-m="img" data-a="photo.jpg"><div class="ph"><svg viewBox="0 0 400 84" preserveAspectRatio="xMidYMid slice"><rect width="400" height="84" fill="#1d2440" stroke="none"/><circle cx="318" cy="26" r="12" fill="#e7b450" stroke="none"/><path d="M0 84 L70 36 L120 62 L190 20 L262 70 L320 44 L400 76 V84Z" fill="#2c365e" stroke="none"/><path d="M0 84 L90 58 L170 76 L250 54 L400 84Z" fill="#3a4677" stroke="none"/></svg></div><figcaption>photo.jpg</figcaption></figure>
+              <h2 id="install" data-m="h" data-a="Install">Install</h2>
+              <pre data-m="code" data-a="json"><code>{
+  "rail": ["places", "search", "outline"],
+  "look": "indigo"
+}</code></pre>
+              <table data-m="table"><tr><th>Kind</th><th>Read as</th><th>Size</th></tr><tr><td>notes.md</td><td>Markdown</td><td>4 KB</td></tr><tr><td>photo.jpg</td><td>Image</td><td>412 KB</td></tr></table>
+              <h2 data-m="h" data-a="Tasks">Tasks</h2>
+              <ul class="tasks"><li data-m="task"><i class="in"></i><span>Read the install steps</span></li><li data-m="task"><i></i><span>Arrange the rail</span></li></ul>
+              <aside class="mnote" data-m="mnote">Ask about the rail's order before the next build.</aside>
+              <blockquote data-m="block" data-a="Quotation">A line of text has a length the eye can carry; what tires is a column that changes its mind.</blockquote>
+            </div></article>
+            <div class="spine" data-m="spine"><i class="h1" data-m="spine" data-a="Marxy" style="top:6px"></i><i data-m="spine" data-a="Install" style="top:38%"></i><i data-m="spine" data-a="Tasks" style="top:72%"></i></div>
+          </div>
+          <div class="notice" id="notice" data-m="notice"></div>
+        </div>
+        <div class="divider" data-m="divider" title="Panes"></div>
+        <div class="pane right" id="rpane"></div>
+      </div>
+      <div class="foot" data-m="win"><span data-m="foot" data-a="Markdown">Markdown</span><span data-m="foot" data-a="UTF-8">UTF-8</span><span data-m="foot" data-a="LF">LF</span><span data-m="foot" data-a="412 words">412 words</span></div>
+    </section>
+  </div>
+  <div class="line" id="line" data-m="line" hidden></div>
+  <div class="menu" id="menu" role="menu" tabindex="-1" hidden></div>
+</div></main>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const win = $('#win');
+const W = 1200, H = 720;
+
+// ---------- What the window holds ----------
+const ROOT = 'D:\\Dev\\marxy';
+const KITS = [['places', 'Places'], ['search', 'Search'], ['outline', 'Outline'], ['links', 'Links'], ['metadata', 'Metadata'], ['versions', 'Versions']];
+const GLYPH = {
+  places: '<path d="M3 6.5h5l1.6 2H17v7.5H3z"/>',
+  search: '<circle cx="8.5" cy="8.5" r="4.5"/><path d="M12 12l4.5 4.5"/>',
+  outline: '<path d="M4 5h12M7 10h9M7 15h9"/>',
+  links: '<path d="M8.5 11.5l3-3M7 9.5l-2 2a2.5 2.5 0 003.5 3.5l2-2M13 10.5l2-2A2.5 2.5 0 0011.5 5l-2 2"/>',
+  metadata: '<circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.3v.2"/>',
+  versions: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>',
+  look: '<path d="M3 15l4-10 4 10M4.5 11.5h5M13 15v-4.5a2 2 0 014 0V15M13 13h4"/>',
+  settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6L15 15M5 15l1.4-1.4M13.6 6.4L15 5"/>',
+};
+const glyph = (id) => `<svg viewBox="0 0 20 20">${GLYPH[id]}</svg>`;
+const FILES = [
+  { name: 'notes/', folder: true },
+  { name: 'README.md', kind: 'Markdown', unsaved: true, open: true },
+  { name: 'install.md', kind: 'Markdown' },
+  { name: 'plan.md', kind: 'Markdown', pinned: true, glance: true },
+  { name: 'photo.jpg', kind: 'Image' },
+  { name: 'data.csv', kind: 'Sheet' },
+];
+const KIND = { md: 'Markdown', jpg: 'Image', png: 'Image', csv: 'Sheet', zip: 'Archive' };
+const READ_AS = { Markdown: ['Markdown', 'Plain text', 'HTML source', 'Bytes'], Image: ['Image', 'Bytes'], Sheet: ['Sheet', 'Plain text', 'Bytes'], Archive: ['Archive', 'Bytes'] };
+const fileOf = (n) => FILES.find((f) => f.name === n) ?? { name: n, folder: n.endsWith('/'), kind: KIND[n.split('.').pop()] ?? 'Plain text' };
+const baseOf = (n) => n.replace(/\/$/, '').split('/').pop() + (n.endsWith('/') ? '/' : '');
+function pathOf(n) {
+  if (n === 'Dev/') return 'D:\\Dev';
+  if (n === 'marxy/') return ROOT;
+  return ROOT + '\\' + n.replace(/\/$/, '').replace(/\//g, '\\');
+}
+const TABS = [{ name: 'README.md' }, { name: 'install.md' }, { name: 'plan.md', glance: true }];
+const LINE_ROWS = [{ t: 'Split this document', cmd: true, k: '' }, { t: 'install.md', file: 'install.md' }, { t: 'plan.md', file: 'plan.md' }];
+const SRC = `# Install
+
+Marxy reads local files. To build it:
+
+\`\`\`sh
+pnpm install
+pnpm --filter @marxy/desktop dev
+\`\`\`
+
+See [the README](README.md) for what it reads.
+
+- [ ] Windows: WebView2
+- [x] macOS 13 or later
+`;
+
+// ---------- State ----------
+const fresh = () => ({ when: 'after', m4: 'on', m5: 'out', m7: 'new', right: 'source', cur: 2, ticks: new Set(), line: null,
+  took: '', notice: { text: 'Saved README.md · a copy is in Versions', btn: 'Show' } });
+let S = fresh();
+let M = null; // the open menu
+let keyOpenAt = -1e9;
+
+// ---------- Rows and menus ----------
+// A row: t title, k its key, sub a second menu, off cannot run now, spare can wait in All actions…, keep is the
+// surface's own and never waits, note only tells, all opens the Line, say what running it would do.
+// A group has a kind, one of section 2's: do, else (Elsewhere), copy, find, change, view (This view), all.
+const R = (t, k = '', o = {}) => ({ t, k, ...o });
+const G = (kind, ...rows) => Object.assign(rows, { kind });
+const ORDER = ['do', 'note', 'else', 'copy', 'find', 'change', 'view', 'all'];
+const ALL = () => G('all', R('All actions…', 'Ctrl+P', { all: true }));
+const kinds = (head, list) => () => ({ head, groups: [G('do', ...list.map((x) => R(x)))] });
+const COPY_AS = kinds('Copy as', ['Markdown', 'HTML', 'Plain text', 'Rich text', 'A quotation, cited']);
+const readAs = (f) => () => ({ head: 'Read as', groups: [G('do', ...(READ_AS[f.kind] ?? ['Plain text', 'Bytes']).map((k) => R(k, '', { say: `Would read ${baseOf(f.name)} as ${k}` })))] });
+const allTabs = () => ({ head: 'All tabs', groups: [G('do', ...TABS.map((t) => R(t.name, '', { say: `Would show ${t.name}` })))] });
+// The window's menu; inside another surface's menu its rows can wait.
+const windowGroups = (spare = false) => [
+  G('do', R('New', 'Ctrl+N', { spare }), R('Open…', 'Ctrl+O', { spare }), R('Reopen the closed tab', 'Ctrl+Shift+T', { spare })),
+  G('else', R('Open beside…', 'Ctrl+Alt+\\', { spare }), R('Split this document', '', { spare })),
+  G('view', R('The page alone', 'Ctrl+\\', { spare }), R('The left section', 'Ctrl+B', { spare }), R('Look', '', { spare }), R('Keys', '', { off: true }), R('Settings', 'Ctrl+,', { spare })),
+  ALL(),
+];
+const copyPath = (n) => ({ say: `Would copy the path: ${pathOf(n)}` });
+
+// Section 5: one file menu; only its Do group changes with the place.
+function fileMenu(n, place) {
+  const f = fileOf(n);
+  const inP = place === 'places';
+  const L = (k) => (inP ? k : '');
+  const viewer = place === 'viewer', column = place === 'column', tab = place === 'tab';
+  if (f.folder) {
+    return [
+      column ? G('do', R('Open', 'Enter', { open: n }), R('Search here')) : G('do', R('Open in columns', 'Enter'), R('Search here')),
+      G('copy', R('Copy path', L('c'), copyPath(n)), R('Copy link', '', { spare: true })),
+      G('find', !inP && R('Show in Places'), R('Reveal in Explorer'), R('Its metadata', L('i'), { spare: true })),
+      G('change', R(f.pinned ? 'Unpin' : 'Pin', L('m'))),
+    ];
+  }
+  if (viewer) return [G('else', R('Open with the system')), G('copy', R('Copy path', '', copyPath(n)), R('Copy link', '', { spare: true })), G('find', R('Reveal in Explorer'), R('Show in Places'))];
+  const front = 'README.md';
+  const doG = tab ? [R('Show', '', { open: n })] : place === 'link' ? [R('Go', 'Enter', { open: n })]
+    : column ? [R('Open', 'Enter', { open: n }), R('Glance', 'Space'), R('Open beside', 'Shift+O')]
+    : place === 'head' ? [] : [R('Open', inP ? 'o' : 'Enter', { open: n })];
+  return [
+    G('do', ...doG),
+    G('else', !column && R('Open beside', L('O')), R('Keep as a tab', '', { off: !f.glance }), !column && R('Show in columns', '', { spare: true }),
+      R('Open with the system', '', { spare: true }), R('Read as…', L('r'), { sub: readAs(f) })),
+    G('copy', R('Copy path', L('c'), copyPath(n)), R('Copy link', '', { spare: true }), inP && R('Export…', 'e', { spare: true })),
+    G('find', !inP && R('Show in Places'), R('Reveal in Explorer', '', { say: `Would show ${pathOf(n)} in Explorer` }), R(`Compare with ${front}`, L('~'), { off: n === front }), R('Its metadata', L('i'), { spare: true })),
+    G('change', R(f.pinned ? 'Unpin' : 'Pin', L('m'), { spare: true }), R('Save', 'Ctrl+S', { off: !f.unsaved }), R('Discard changes', '', { off: !f.unsaved }), R('Read changes', '', { off: !f.unsaved, spare: true })),
+    tab ? G('view', R('Close', 'Alt+W', { keep: true }), R('Close others', '', { keep: true }), R('Close to the right', '', { keep: true }), R('Reopen the closed tab', 'Ctrl+Shift+T', { keep: true })) : G('view'),
+  ];
+}
+const fieldMenu = (...own) => [G('do', R('Undo', 'Ctrl+Z'), R('Redo', 'Ctrl+Shift+Z')), G('copy', R('Cut', 'Ctrl+X'), R('Copy', 'Ctrl+C'), R('Paste', 'Ctrl+V', { say: 'Would paste: the clipboard is read now, never to draw the menu' })), G('change', R('Select all', 'Ctrl+A')), G('view', ...own)];
+const placesHead = () => ({ head: 'Places', groups: [G('do', R('Add a place…'), R('Sort by…', '', { sub: kinds('Sort by', ['Name', 'Kind', 'Modified', 'Size']) }), R('Show hidden files')), G('view', R('The rail alone'), R('Hide the left section', 'Ctrl+B'), R('Arrange the rail…'))] });
+const docMenu = () => ({ head: 'README.md', groups: [G('copy', R('Copy all as…', '', { keep: true, sub: kinds('Copy all as', ['Markdown', 'HTML', 'Plain text', 'Rich text']) }), R('Export…', '', { keep: true })), G('find', R('Find', 'Ctrl+F', { keep: true }), R('Search the place', '', { keep: true })), G('view', R('Read', 'Ctrl+1', { keep: true }), R('Source', 'Ctrl+3', { keep: true })), ...fileMenu('README.md', 'head')] });
+const selMenu = () => ({ head: 'Selected text', groups: [G('copy', R('Copy', 'Ctrl+C'), R('Copy plain'), R('Copy Markdown'), R('Copy as…', 'Ctrl+Shift+C', { sub: COPY_AS })), G('find', R('Find this'), R('Search the place')), G('change', R('Note', 'n'), R('Collect', 'y')), ALL()] });
+const sectionMenu = (s) => ({ head: `Section · ${s}`, groups: [G('do', R('Edit', 'e')), G('copy', R('Copy section', 'c'), R('Copy as…', '', { sub: COPY_AS })), G('find', R('Show in the outline'), R('Jump to source', '\\')), G('change', R('Fold', 'z'), R('Extract its tasks'), R('Note', 'n')), ALL()] });
+// A viewer's rows, then the file's: the file's rows join the groups of their kind.
+const viewerOf = (n, ...g) => [...g, ...fileMenu(n, 'viewer')];
+
+function manyMenu() {
+  const names = [...S.ticks];
+  return { head: `${names.length} files`, groups: [G('do', R('Open all')), G('copy', R('Copy paths', '', { say: `Would copy ${names.length} paths: ${names.join(', ')}` })), G('find', R('Compare them', '', { off: names.length !== 2 })), G('change', R('Unpin', '', { off: !names.some((n) => fileOf(n).pinned) }))] };
+}
+
+// The provider of each surface: given the element that asked and the target, the menu.
+function afterModel(kind, el, t) {
+  const a = el.dataset.a;
+  switch (kind) {
+    case 'win': return { head: 'Marxy', groups: windowGroups() };
+    case 'rail': return { head: 'Rail', groups: [G('do', R('Arrange the rail…', '', { keep: true })), ...windowGroups()] };
+    case 'kit': { const i = KITS.findIndex((k) => k[0] === a); return { head: KITS[i][1], groups: [G('do', R('Open', `Alt+${i + 1}`)), G('find', R('Its keys')), G('change', R('Take off the rail')), G('view', R('Arrange the rail…'))] }; }
+    case 'look': return { head: 'Look', groups: [G('do', R('Open the Studio'), R('Night'), R('Bigger'), R('Smaller'), R('Reset')), G('view', R('Arrange the rail…'))] };
+    case 'settings': return { head: 'Settings', groups: [G('do', R('Open', 'Ctrl+,')), G('else', R('Edit config.toml')), G('view', R('Arrange the rail…'))] };
+    case 'phead': case 'pbody': return placesHead();
+    case 'prow': return S.ticks.has(a) && S.ticks.size > 1 ? manyMenu() : { head: baseOf(a), groups: fileMenu(a, 'places') };
+    case 'pfoot': { const n = FILES[S.cur].name; return S.ticks.size > 1 ? manyMenu() : { head: n, groups: fileMenu(n, 'places') }; }
+    case 'pfind': return { head: 'Find in Places', groups: fieldMenu(R('Match case'), R('Whole words')) };
+    case 'tab': return { head: a, groups: fileMenu(a, 'tab') };
+    case 'tabrow': return { head: 'Tabs', groups: [G('do', R('New', 'Ctrl+N'), R('Open…', 'Ctrl+O'), R('Reopen the closed tab', 'Ctrl+Shift+T')), G('else', R('Split this document')), G('view', R('All tabs…', '', { sub: allTabs }))] };
+    case 'nav': return { head: 'README.md', groups: [G('do', R('Back', 'Alt+←'), R('Forward', 'Alt+→')), G('view', R('Read', 'Ctrl+1', { keep: true }), R('Source', 'Ctrl+3', { keep: true })), ...fileMenu('README.md', 'head')] };
+    case 'crumb': return a === 'README.md' ? { head: a, groups: fileMenu(a, 'head') } : { head: a, groups: fileMenu(a, 'crumb') };
+    case 'kind': return { head: 'Read as Markdown', groups: [G('do', R('Read as…', 'r', { sub: readAs(fileOf('README.md')) })), G('note', R('Read as Markdown: its name ends in .md', '', { note: true })), G('find', R('Its reading card'))] };
+    case 'unsaved': return { head: 'README.md', groups: [G('change', R('Save', 'Ctrl+S'), R('Read changes', 'Shift+R'), R('Discard changes'))] };
+    case 'spine': return a ? { head: `Section · ${a}`, groups: [G('do', R('Go to it')), G('copy', R('Copy section')), G('change', R('Fold it'))] } : docMenu();
+    case 'notice': return { head: cutEnd(S.notice.text, 34), groups: [G('do', ...(S.notice.btn ? [R(S.notice.btn)] : [])), G('copy', R('Copy its text')), G('view', R('Dismiss', 'Esc'))] };
+    case 'divider': return { head: 'Panes', groups: [G('do', R('Even them'), R('Widen this'), R('Narrow this')), G('view', R('Close the other pane'))] };
+    case 'foot': return { head: 'README.md · Read', groups: [G('view', R('Markdown', '', { keep: true }), R('UTF-8', '', { keep: true }), R('LF', '', { keep: true }), R('412 words', '', { keep: true })), ...windowGroups(true)] };
+    case 'margin': return docMenu();
+    case 'h': return sectionMenu(a);
+    case 'lfile': return { head: a, groups: [G('do', R('Go', 'Enter', { open: a })), G('else', R('Open beside')), G('copy', R('Copy address'), R('Copy source')), G('find', R('Jump to source', '\\'), R('Show in Places'), R('Reveal in Explorer', '', { say: `Would show ${pathOf(a)} in Explorer` })), G('change', R('Edit', 'e'))] };
+    case 'lweb': return { head: a, groups: [G('do', R('Open in the browser', '', { say: 'Would open https://example.org in the browser' })), G('copy', R('Copy address'), R('Copy source')), G('find', R('Jump to source', '\\')), G('change', R('Edit', 'e'))] };
+    case 'lin': return { head: a, groups: [G('do', R('Go', 'Enter')), G('copy', R('Copy address'), R('Copy source')), G('find', R('Jump to source', '\\')), G('change', R('Edit', 'e'))] };
+    case 'img': return { head: a, groups: [G('do', R('Open the image')), G('copy', R('Copy address'), R('Copy source')), G('find', R('Reveal in Explorer')), G('change', R('Edit', 'e'))] };
+    case 'code': return { head: `Code block, ${a}`, groups: [G('do', R('Read part')), G('copy', R('Copy clean', 'c'), R('Copy the command'), R('Copy source'), R('Copy rich')), G('find', R('Jump to source', '\\')), G('change', R('Edit', 'e'), R('Fold', 'z')), ALL()] };
+    case 'table': return { head: 'Table', groups: [G('copy', R('Copy as TSV'), R('Copy as CSV'), R('Copy as JSON'), R('Copy source'), R('Copy rich')), G('find', R('Jump to source', '\\')), G('change', R('Align the pipes'), R('Edit', 'e')), ALL()] };
+    case 'task': return { head: 'Task', groups: [G('do', R('Tick', 'Space')), G('copy', R('Copy', 'c')), G('find', R('Jump to source', '\\')), G('change', R('Edit', 'e'), R('Note', 'n'))] };
+    case 'block': return { head: a, groups: [G('copy', R('Copy rich'), R('Copy plain'), R('Copy source')), G('find', R('Jump to source', '\\')), G('change', R('Edit', 'e'), R('Note', 'n'), R('Collect', 'y'), R('Dedupe the lines'))] };
+    case 'mnote': return { head: 'Note', groups: [G('do', R('Edit the note'), R('Reply')), G('copy', R('Copy its text')), G('change', R('Remove it'))] };
+    case 'rhead': return { head: a, groups: [G('view', R('Read', 'Ctrl+1', { keep: true }), R('Source', 'Ctrl+3', { keep: true })), ...fileMenu(a, 'head')] };
+    case 'src': {
+      const sel = selIn($('#srcEd'));
+      return { head: sel ? 'Source · the selection' : 'Source · install.md', groups: [G('do', R('Undo', 'Ctrl+Z'), R('Redo', 'Ctrl+Shift+Z')),
+        G('copy', R('Cut', 'Ctrl+X'), R('Copy', 'Ctrl+C'), R('Paste', 'Ctrl+V', { say: 'Would paste: the clipboard is read now, never to draw the menu' }), R('Copy as…', '', { sub: COPY_AS, off: !sel })),
+        G('find', R('Find this', 'Ctrl+F', { off: !sel }), R('Search the place')), G('change', R('Select all', 'Ctrl+A'), R('Fold here')),
+        G('view', R('Show on the page', '', { spare: true }), R('Line numbers', '', { spare: true }), R('Whitespace', '', { spare: true }))] };
+    }
+    case 'imgv': return { head: 'photo.jpg', groups: viewerOf('photo.jpg', G('do', R('Fit', '0'), R('100%', '1'), R('Bigger', '+'), R('Smaller', '-')), G('view', R('Previous', '←'), R('Next in the folder', '→')), G('copy', R('Copy the image'))) };
+    case 'hexb': return { head: `Byte 0x${(+a).toString(16).toUpperCase().padStart(4, '0')}`, groups: viewerOf('photo.jpg', G('do', R('Go to offset…')), G('copy', R('Copy as hex'), R('Copy as…', '', { sub: kinds('Copy as', ['Base64', 'A C array']) }), R('Copy the offset'))) };
+    case 'hexv': return { head: 'photo.jpg · Bytes', groups: viewerOf('photo.jpg', G('do', R('Go to offset…'))) };
+    case 'arch': return { head: 'docs.zip/' + a, groups: viewerOf('docs.zip', G('do', R('Open', 'Enter')), G('copy', R('Copy path in the archive')), G('find', R('Its metadata')), G('view', R('Filter by this kind'))) };
+    case 'archv': return { head: 'docs.zip', groups: fileMenu('docs.zip', 'viewer') };
+    case 'cell': return { head: `Cell ${a}`, groups: viewerOf('data.csv', G('copy', R('Copy', 'Ctrl+C'), R('Copy as…', '', { sub: kinds('Copy as', ['TSV', 'CSV', 'JSON', 'A Markdown table']) })), G('find', R('Its column’s figures'), R('Jump to source', '\\')), G('view', R('Sort by…', '', { sub: kinds('Sort by', ['This column, A to Z', 'This column, Z to A', 'The file’s order']) }))) };
+    case 'sheetv': return { head: 'data.csv', groups: fileMenu('data.csv', 'viewer') };
+    case 'colrow': return { head: baseOf(a), groups: fileMenu(a, 'column') };
+    case 'colv': return { head: baseOf(a), groups: fileMenu(a, 'column') };
+    case 'lrow': { const r = LINE_ROWS[+a]; return r.cmd ? { head: r.t, groups: [G('do', R('Run', 'Enter'), R('In the other pane', 'Alt+Enter'))] } : { head: r.t, groups: fileMenu(r.file, 'line') }; }
+    case 'lq': return { head: 'The Line', groups: fieldMenu(R('Clear')) };
+    case 'line': return { head: 'The Line', groups: [G('do', R('Close', 'Esc', { act: closeLine }))] };
+  }
+  return { head: 'Marxy', groups: windowGroups() };
+}
+
+// Today on main (905830c8): five surfaces have a Marxy menu, fields show WebKit's, the rest nothing.
+const flat = (...ts) => ({ today: true, head: '', groups: [ts.map((x) => (typeof x === 'string' ? R(x) : x))] });
+function todayModel(kind, el, inSel) {
+  if (FIELDS.has(kind)) return { wk: true, head: '', groups: [[R('Cut', 'Ctrl+X'), R('Copy', 'Ctrl+C'), R('Paste', 'Ctrl+V')], [R('Select all', 'Ctrl+A')], [R('Look Up “Marxy”'), R('Search the web for “Marxy”', '', { say: 'WebKit would hand the text to a search engine' })]] };
+  if (inSel) return flat('Copy', 'Copy plain', 'Copy Markdown', R('Copy as…', '', { sub: COPY_AS }));
+  switch (kind) {
+    case 'rail': case 'kit': case 'look': case 'settings': return flat('Arrange the rail…');
+    case 'tab': return flat(R('Close', 'Alt+W'), 'Close the others', 'Close the tabs to the right', 'Reopen the closed tab', 'Open beside', 'Copy its path', 'Reveal in Explorer', 'Read changes', 'Keep as a tab');
+    case 'h': return flat('Copy section', R('Copy as…', '', { sub: COPY_AS }), 'Extract its tasks', 'Jump to source');
+    case 'lfile': case 'lweb': case 'lin': case 'img': return flat('Copy source', 'Jump to source');
+    case 'code': return flat('Copy clean', 'Copy the command', 'Copy source', 'Copy rich');
+    case 'table': return flat('Copy as TSV', 'Copy as CSV', 'Copy as JSON', 'Copy source', 'Copy rich');
+    case 'task': return flat('Copy');
+    case 'block': return flat('Copy rich', 'Copy plain', 'Copy source', 'Dedupe the lines');
+  }
+  return null;
+}
+const FIELDS = new Set(['pfind', 'lq', 'src']);
+const PAGE = new Set(['h', 'lfile', 'lweb', 'lin', 'img', 'code', 'table', 'task', 'block', 'mnote']);
+
+// The menu's shape: groups of one kind joined, in section 2's order; what can't run left out (or grey); past twelve,
+// the rows that can wait go to All actions…, last group first; the Do group and the surface's own rows never go.
+const OLD_WORDS = { 'Copy path': 'Copy its path', 'Copy paths': 'Copy their paths', 'Close others': 'Close the others', 'Close to the right': 'Close the tabs to the right',
+  New: 'New file', 'Open…': 'Open file…', 'The page alone': 'The page alone, or the frame around it', 'The left section': 'The left section: open, the rail alone, hidden' };
+function shape(model) {
+  const after = !model.today && !model.wk;
+  let groups = model.groups.map((g) => Object.assign(g.filter(Boolean).filter((r) => !(r.off && (S.m5 === 'out' || !after))).map((r) => ({ ...r })), { kind: g.kind }));
+  if (after) {
+    const by = new Map();
+    const out = [];
+    for (const g of groups) { if (by.has(g.kind)) by.get(g.kind).push(...g); else { by.set(g.kind, g); out.push(g); } }
+    groups = out.filter((g) => g.length).sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
+    const live = () => groups.flat().filter((r) => !r.off).length;
+    if (live() > 12) {
+      const hasAll = groups.at(-1).kind === 'all';
+      const target = hasAll ? 12 : 11;
+      for (const test of [(r) => r.spare, (r) => !r.keep]) {
+        for (let gi = groups.length - 1; gi >= 0 && live() > target; gi--) {
+          const g = groups[gi];
+          if (g.kind === 'do' || g.kind === 'all') continue;
+          for (let ri = g.length - 1; ri >= 0 && live() > target; ri--) if (test(g[ri]) && !g[ri].keep) g.splice(ri, 1);
+        }
+      }
+      groups = groups.filter((g) => g.length);
+      if (!hasAll) groups.push(ALL());
+    }
+  } else groups = groups.filter((g) => g.length);
+  if (after && S.m7 === 'today') for (const r of groups.flat()) r.t = OLD_WORDS[r.t] ?? r.t;
+  return { ...model, groups };
+}
+
+// ---------- Helpers ----------
+function cutMid(s, max = 34) {
+  if (s.length <= max) return s;
+  const sep = s.includes('\\') ? '\\' : '/';
+  const p = s.split(sep);
+  if (p.length > 2) {
+    let tail = p.at(-1);
+    for (let i = p.length - 2; i > 0 && (p[0] + sep + '…' + sep + p[i] + sep + tail).length <= max; i--) tail = p[i] + sep + tail;
+    return p[0] + sep + '…' + sep + tail;
+  }
+  const k = Math.floor((max - 1) / 2);
+  return s.slice(0, k) + '…' + s.slice(-k);
+}
+const cutEnd = (s, max) => (s.length <= max ? s : s.slice(0, max - 1).trimEnd() + '…');
+const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+function toWin(cx, cy) { const b = win.getBoundingClientRect(); const k = b.width / W; return { x: (cx - b.left) / k, y: (cy - b.top) / k }; }
+function rectIn(el) { const b = el.getBoundingClientRect(); const p = toWin(b.left, b.top); const q = toWin(b.right, b.bottom); return { left: p.x, top: p.y, right: q.x, bottom: q.y }; }
+function selIn(root) {
+  const s = getSelection();
+  return !!(root && s.rangeCount && !s.isCollapsed && root.contains(s.getRangeAt(0).commonAncestorContainer));
+}
+function pointInSel(root, cx, cy) {
+  if (!selIn(root)) return false;
+  return [...getSelection().getRangeAt(0).getClientRects()].some((b) => cx >= b.left - 1 && cx <= b.right + 1 && cy >= b.top - 1 && cy <= b.bottom + 1);
+}
+function takeOnly(el) { for (const x of win.querySelectorAll('.taken')) x.classList.remove('taken'); if (el) el.classList.add('taken'); }
+
+// ---------- The menu ----------
+function openMenu(model, x, y, o = {}) {
+  closeMenu(false);
+  M = { model: shape(model), x, y, upY: o.upY ?? y, stack: [], cur: 0, prev: o.prev ?? document.activeElement, left: 0, top: 0 };
+  S.took = (model.wk ? 'WebKit’s own menu' : model.head || 'a menu with no head') + (o.note ? ` · ${o.note}` : '');
+  drawBench();
+  drawMenu(true);
+}
+function drawMenu(place) {
+  const m = $('#menu');
+  const mod = M.model;
+  let h = '';
+  if (M.stack.length) h += `<div class="mh back" data-back title="← or Backspace: back">‹ ${esc(mod.head)}</div>`;
+  else if (S.m4 === 'on' && !mod.today && !mod.wk && mod.head) h += `<div class="mh">${esc(cutMid(mod.head))}</div>`;
+  M.rows = [];
+  mod.groups.forEach((g, gi) => {
+    if (gi) h += '<div class="mr" role="separator"></div>';
+    for (const r of g) {
+      const live = !r.off && !r.note;
+      if (live) M.rows.push(r);
+      h += `<div class="mi${r.off ? ' off' : ''}${r.note ? ' note' : ''}" role="menuitem" data-g="${g.kind ?? ''}" ${live ? `data-i="${M.rows.length - 1}"` : 'aria-disabled="true"'}><span class="mt">${esc(r.t)}</span>${r.k ? `<span class="mk">${esc(r.k)}</span>` : ''}</div>`;
+    }
+  });
+  m.className = 'menu' + (mod.wk ? ' wk' : '');
+  m.setAttribute('aria-label', mod.head || 'Menu');
+  m.dataset.groups = mod.groups.map((g) => g.kind ?? '').join(',');
+  m.innerHTML = h;
+  m.hidden = false;
+  const w = m.offsetWidth, ht = m.offsetHeight;
+  if (place) {
+    // At the pointer, flipped left or up to stay inside the window.
+    let left = M.x + 2, top = M.y + 2;
+    if (left + w > W - 4) left = M.x - w - 2;
+    if (top + ht > H - 4) top = M.upY - ht - 2;
+    M.left = Math.max(4, Math.min(left, W - 4 - w));
+    M.top = Math.max(4, Math.min(top, H - 4 - ht));
+  } else {
+    // A second menu opens at the first one's corner, moved only if it would leave the window.
+    M.left = Math.max(4, Math.min(M.left, W - 4 - w));
+    M.top = Math.max(4, Math.min(M.top, H - 4 - ht));
+  }
+  m.style.left = M.left + 'px';
+  m.style.top = M.top + 'px';
+  markCur();
+  m.focus({ preventScroll: true });
+}
+function markCur() { for (const r of $('#menu').querySelectorAll('.mi[data-i]')) r.classList.toggle('cur', +r.dataset.i === M.cur); }
+function closeMenu(restore = true) {
+  if (!M) return;
+  const prev = M.prev;
+  M = null;
+  $('#menu').hidden = true;
+  $('#menu').innerHTML = '';
+  if (restore && prev && prev.isConnected && prev !== document.body) prev.focus({ preventScroll: true });
+}
+function back() {
+  if (!M?.stack.length) return;
+  const b = M.stack.pop();
+  M.model = b.model; M.cur = b.cur;
+  drawMenu(false);
+}
+function run(r) {
+  if (r.sub) {
+    const sub = shape(r.sub());
+    if (M.model.today) { M.model = { ...sub, today: true }; M.cur = 0; drawMenu(false); return; } // today: replaced, no way back
+    M.stack.push({ model: M.model, cur: M.cur });
+    M.model = sub; M.cur = 0;
+    drawMenu(false);
+    return;
+  }
+  const head = M.model.head || (M.stack[0]?.model.head ?? '');
+  closeMenu();
+  if (r.all) { openLine(); return; }
+  if (r.act) { r.act(); return; }
+  if (r.open) { say(`Would open ${baseOf(r.open)}${r.open === 'README.md' ? ': it is open here' : ' in this pane'}`); return; }
+  say(r.say ?? `Would ${lowerFirst(r.t.replace(/…$/, ''))}${head ? ` · ${head}` : ''}`);
+}
+function menuKey(e) {
+  const k = e.key;
+  if (k === 'Shift' || k === 'Control' || k === 'Alt' || k === 'Meta') return true;
+  const n = M.rows.length;
+  if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') {
+    e.preventDefault();
+    if (n) M.cur = k === 'Home' ? 0 : k === 'End' ? n - 1 : (M.cur + (k === 'ArrowDown' ? 1 : -1) + n) % n;
+    markCur(); return true;
+  }
+  if (k === 'Enter' || k === ' ') { e.preventDefault(); if (n) run(M.rows[M.cur]); return true; }
+  if (k === 'Escape' || k === 'Tab') { e.preventDefault(); closeMenu(); return true; }
+  if ((k === 'ArrowLeft' || k === 'Backspace') && M.stack.length) { e.preventDefault(); back(); return true; }
+  // Any other key closes the menu and does its own work where the focus was.
+  closeMenu();
+  return false;
+}
+
+// ---------- A right-click ----------
+function rightClick(t, cx, cy) {
+  closeMenu(false);
+  const p = toWin(cx, cy);
+  const el = t.closest('[data-m]') ?? win;
+  let kind = el.dataset.m;
+  const art = $('#art');
+  const inSel = (art.contains(t) && pointInSel(art, cx, cy)) || (kind === 'src' && pointInSel($('#srcEd'), cx, cy));
+  let note = '';
+  // A right-click takes what a click would, without doing what a click does.
+  if (kind === 'prow') { S.cur = +el.dataset.i; drawPlaces(); $('#plist').focus({ preventScroll: true }); note = 'the row is the cursor row'; }
+  else if (kind === 'lrow') { S.line.cur = +el.dataset.a; drawLine(); note = 'the row is the cursor row'; }
+  else if (kind === 'colrow' || kind === 'arch') { for (const x of el.parentElement.querySelectorAll('.cur')) x.classList.remove('cur'); el.classList.add('cur'); note = 'the row is the cursor row'; }
+  else if (kind === 'tab') el.focus({ preventScroll: true });
+  if (inSel) { takeOnly(null); note = 'the selection is kept'; }
+  else if (PAGE.has(kind)) { getSelection().removeAllRanges(); takeOnly(el); note = kind.startsWith('l') ? 'the link is selected, not followed' : 'the part is selected'; }
+  else if (FIELDS.has(kind)) { takeOnly(null); note = 'the caret stays'; }
+  else if (kind !== 'win' && kind !== 'margin' && kind !== 'pbody') takeOnly(el);
+  else takeOnly(null);
+  const prev = kind === 'prow' ? $('#plist') : FIELDS.has(kind) ? (kind === 'src' ? $('#srcEd') : el) : document.activeElement;
+  if (S.when === 'today') {
+    const model = todayModel(kind, el, inSel);
+    if (!model) { S.took = 'nothing: no menu opens here today'; drawBench(); return; }
+    openMenu(model, p.x, p.y, { prev, note });
+    return;
+  }
+  const model = inSel && kind !== 'src' ? selMenu() : afterModel(kind, el, t);
+  openMenu(model, p.x, p.y, { prev, note });
+}
+win.addEventListener('contextmenu', (e) => {
+  e.preventDefault(); // the browser's own menu never opens in the window
+  if (performance.now() - keyOpenAt < 400) return; // the menu key's own contextmenu, already answered
+  if (e.target.closest('#menu')) return;
+  rightClick(e.target, e.clientX, e.clientY);
+});
+
+// The menu key and Shift+F10: the menu of what has the focus, under it.
+function openFromFocus() {
+  keyOpenAt = performance.now();
+  closeMenu();
+  const ae = document.activeElement;
+  let el, anchor, model;
+  const art = $('#art');
+  if (ae?.id === 'plist') { el = $(`#pr${S.cur}`); model = afterModel('prow', el); }
+  else if (S.line) { el = $(`.lrow[data-a="${S.line.cur}"]`); model = afterModel('lrow', el); }
+  else if (selIn(art)) { const rs = getSelection().getRangeAt(0).getClientRects(); const last = rs[rs.length - 1]; const p = toWin(last.left, last.bottom); const q = toWin(last.left, last.top); anchor = { left: p.x, bottom: p.y, top: q.y }; model = selMenu(); }
+  else if (art.contains(ae)) { el = art.querySelector('.taken') ?? art; model = afterModel(el.dataset.m, el); }
+  else { el = ae?.closest?.('[data-m]') ?? win; model = afterModel(el.dataset.m, el); }
+  if (S.when === 'today') {
+    const k = el?.dataset.m;
+    model = todayModel(k ?? 'win', el, !el);
+    if (!model) { S.took = 'nothing: no menu opens here today'; drawBench(); return; }
+  }
+  anchor = anchor ?? (el === win ? { left: 60, top: 40, bottom: 40 } : rectIn(el));
+  openMenu(model, anchor.left, anchor.bottom, { upY: anchor.top, prev: ae, note: 'by the keyboard' });
+}
+
+// ---------- Notices, the Line ----------
+function say(text) { S.notice = { text, btn: null }; drawNotice(); }
+function drawNotice() { $('#notice').innerHTML = `<span class="nk">Done</span><span class="nt" title="${esc(S.notice.text)}">${esc(S.notice.text)}</span>${S.notice.btn ? `<button>${esc(S.notice.btn)}</button>` : ''}`; }
+function openLine() { closeMenu(false); S.line = { cur: 0 }; drawLine(); $('#lq').focus(); }
+function closeLine() { S.line = null; drawLine(); win.focus(); }
+function drawLine() {
+  const l = $('#line');
+  l.hidden = !S.line;
+  if (!S.line) { l.innerHTML = ''; return; }
+  if (!$('#lq')) l.innerHTML = `<input class="fld" id="lq" data-m="lq" placeholder="Go to a file, or > for a command" spellcheck="false" autocomplete="off"><div class="lrows" id="lrows"></div><div class="lfoot"><span><kbd>Enter</kbd> run</span><span><kbd>Alt+Enter</kbd> beside</span><span><kbd>Esc</kbd> close</span></div>`;
+  $('#lrows').innerHTML = LINE_ROWS.map((r, i) => `<div class="lrow ${i === S.line.cur ? 'cur' : ''}" data-m="lrow" data-a="${i}">${r.cmd ? '<span class="lc">&gt;</span>' : ''}<span>${esc(r.t)}</span><span class="ld">${r.cmd ? 'command' : ROOT}</span></div>`).join('');
+}
+function runLine() { const r = LINE_ROWS[S.line.cur]; closeLine(); say(r.cmd ? `Would ${lowerFirst(r.t)}` : `Would open ${r.file} in this pane`); }
+
+// ---------- Drawing ----------
+function drawTabs() {
+  $('#tabs').innerHTML = TABS.map((t, i) => `<button class="tab ${i === 0 ? 'on' : ''} ${t.glance ? 'glance' : ''}" data-m="tab" data-a="${t.name}">${esc(t.name)}${fileOf(t.name).unsaved ? '<i class="u">•</i>' : ''}</button>`).join('')
+    + '<button class="tb" id="tplus" data-m="tabrow" title="New">+</button><button class="tb" id="tall" data-m="tabrow" title="All tabs"><svg viewBox="0 0 20 20" width="14" height="14"><path d="M6 8l4 4 4-4"/></svg></button><span class="tend"></span>';
+}
+function drawRail() {
+  $('#rail').innerHTML = KITS.map(([id, name], i) => `<button class="rb ${id === 'places' ? 'on' : ''}" data-m="kit" data-a="${id}" title="${name} · Alt+${i + 1}">${glyph(id)}<span class="altn">${i + 1}</span></button>`).join('')
+    + '<div class="sp"></div><hr><button class="rb" data-m="look" title="Look">' + glyph('look') + '</button><button class="rb" data-m="settings" title="Settings">' + glyph('settings') + '</button>';
+}
+function drawPlaces() {
+  $('#plist').innerHTML = FILES.map((f, i) => `<div class="prow ${i === S.cur ? 'cur' : ''} ${S.ticks.has(f.name) ? 'ticked' : ''} ${f.open ? 'open' : ''}" role="option" id="pr${i}" data-m="prow" data-a="${f.name}" data-i="${i}"><span class="tk"></span><span class="nm">${f.folder ? '▸ ' : ''}${esc(f.name)}</span>${f.pinned ? '<span class="mk2" title="pinned">◆</span>' : ''}${f.unsaved ? '<span class="mk2" title="unsaved">•</span>' : ''}<span class="kd">${f.folder ? '' : f.name.split('.').pop()}</span></div>`).join('');
+  $('#plist').setAttribute('aria-activedescendant', `pr${S.cur}`);
+  const f = FILES[S.cur];
+  $('#pfoot').innerHTML = S.ticks.size ? `<span>${S.ticks.size} ticked</span><span><kbd>Enter</kbd> their verbs</span><span><kbd>Esc</kbd> untick</span>`
+    : f.folder ? '<span><kbd>Enter</kbd> verbs</span><span><kbd>l</kbd> open</span><span><kbd>c</kbd> copy path</span><span><kbd>m</kbd> pin</span>'
+    : '<span><kbd>o</kbd> open</span><span><kbd>O</kbd> beside</span><span><kbd>c</kbd> copy path</span><span><kbd>Enter</kbd> verbs</span>';
+}
+const HEX = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48, 0x00, 0x48, 0x00, 0x00, 0xFF, 0xDB, 0x00, 0x43];
+for (let i = HEX.length; i < 112; i++) HEX.push((i * 37 + 11) & 255);
+const ENTRIES = [['guide/', ''], ['guide/getting-started/intro.md', '3.4 KB'], ['guide/getting-started/install.md', '1.9 KB'], ['images/cover.png', '88 KB'], ['LICENSE', '1.1 KB']];
+const SHEET = [['name', 'kind', 'size', 'modified'], ['README.md', 'Markdown', '4.1 KB', '17 Dec'], ['install.md', 'Markdown', '1.2 KB', '15 Dec'], ['plan.md', 'Markdown', '2.8 KB', '16 Dec'], ['photo.jpg', 'Image', '412 KB', '2 Dec'], ['data.csv', 'Sheet', '0.6 KB', '17 Dec'], ['notes/', 'Folder', '', '14 Dec']];
+const COLS = [['marxy/', ['notes/', 'README.md', 'install.md', 'plan.md', 'photo.jpg', 'data.csv'], 'notes/'], ['notes/', ['notes/2026-12-01.md', 'notes/ideas.md', 'notes/reading/'], 'notes/reading/'], ['notes/reading/', ['notes/reading/capital.md', 'notes/reading/on-measure.md'], null]];
+function drawRight() {
+  const head = (a, name, what) => `<div class="head rh" data-m="rhead" data-a="${a}"><b>${esc(name)}</b><span>· ${what}</span></div>`;
+  const v = S.right;
+  let h;
+  if (v === 'source') h = head('install.md', 'install.md', 'Source') + `<div class="src"><div class="gut">${SRC.split('\n').slice(0, -1).map((_, i) => i + 1).join('\n')}</div><div class="ed" id="srcEd" contenteditable="plaintext-only" spellcheck="false" data-m="src">${esc(SRC)}</div></div>`;
+  else if (v === 'image') h = head('photo.jpg', 'photo.jpg', 'Image · 1600 × 1067') + `<div class="imgv" data-m="imgv"><div class="pic"><svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#1d2440" stroke="none"/><circle cx="226" cy="58" r="22" fill="#e7b450" stroke="none"/><path d="M0 200 L60 104 L104 150 L160 70 L224 160 L262 128 L300 170 V200Z" fill="#2c365e" stroke="none"/><path d="M0 200 L80 150 L150 182 L230 140 L300 200Z" fill="#3a4677" stroke="none"/></svg></div></div>`;
+  else if (v === 'hex') {
+    let rows = '';
+    for (let o = 0; o < HEX.length; o += 8) {
+      const b = HEX.slice(o, o + 8);
+      rows += `<div class="hrow"><span class="ho">${o.toString(16).padStart(6, '0')}</span><span class="hb8">${b.map((x, i) => `<span data-m="hexb" data-a="${o + i}">${x.toString(16).toUpperCase().padStart(2, '0')}</span>`).join('')}</span><span class="ha">${b.map((x) => (x > 31 && x < 127 ? esc(String.fromCharCode(x)) : '·')).join('')}</span></div>`;
+    }
+    h = head('photo.jpg', 'photo.jpg', 'Bytes') + `<div class="hexv" data-m="hexv">${rows}</div>`;
+  } else if (v === 'archive') h = head('docs.zip', 'docs.zip', 'Archive · 5 entries') + `<div class="archv" data-m="archv">${ENTRIES.map(([n, s]) => `<div class="arow" data-m="arch" data-a="${n}"><span class="an">${esc(n)}</span><span class="as">${s}</span></div>`).join('')}</div>`;
+  else if (v === 'sheet') h = head('data.csv', 'data.csv', 'Sheet') + `<div class="sheetv" data-m="sheetv"><table class="grid"><tr><th></th>${'ABCD'.split('').map((c) => `<th>${c}</th>`).join('')}</tr>${SHEET.map((row, r) => `<tr><th>${r + 1}</th>${row.map((c, i) => `<td data-m="cell" data-a="${'ABCD'[i]}${r + 1}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  else h = head('marxy/', 'marxy', 'Columns') + `<div class="cols">${COLS.map(([dir, rows, open]) => `<div class="colm" data-m="colv" data-a="${dir}">${rows.map((n) => `<div class="crow ${n === open ? 'open' : ''}" data-m="colrow" data-a="${n}"><span>${esc(baseOf(n))}</span>${n.endsWith('/') ? '<span class="f">›</span>' : ''}</div>`).join('')}</div>`).join('')}</div>`;
+  $('#rpane').innerHTML = h;
+}
+function drawBench() {
+  for (const id of ['when', 'm4', 'm5', 'm7', 'right']) for (const b of $('#' + id).children) b.classList.toggle('on', b.dataset.v === S[id]);
+  $('#whenp').textContent = S.when === 'today' ? 'Today, on main at 905830c8: five surfaces open a Marxy menu, fields and Source show WebKit’s, the rest nothing.' : 'After: every right-click opens the menu of what it took (sections 2 to 6).';
+  $('#took').innerHTML = S.took ? (S.took.startsWith('nothing') ? esc(S.took) : `<b>${esc(S.took.split(' · ')[0])}</b>${S.took.includes(' · ') ? ' · ' + esc(S.took.split(' · ').slice(1).join(' · ')) : ''}`) : 'Right-click something in the window.';
+}
+function drawAll() { drawTabs(); drawRail(); drawPlaces(); drawRight(); drawNotice(); drawLine(); drawBench(); }
+
+// ---------- Keys ----------
+document.addEventListener('keydown', (e) => {
+  if (M && menuKey(e)) return;
+  const ae = document.activeElement;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyP') { e.preventDefault(); openLine(); return; }
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); if (win.contains(ae) || ae === document.body) openFromFocus(); return; }
+  if (S.line) {
+    if (e.key === 'Escape') { e.preventDefault(); closeLine(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); S.line.cur = (S.line.cur + (e.key === 'ArrowDown' ? 1 : LINE_ROWS.length - 1)) % LINE_ROWS.length; drawLine(); }
+    else if (e.key === 'Enter') { e.preventDefault(); runLine(); }
+    return;
+  }
+  if (ae?.id === 'plist') placesKey(e);
+}, true);
+function placesKey(e) {
+  const k = e.key;
+  const f = FILES[S.cur];
+  if (k === 'j' || k === 'ArrowDown') { e.preventDefault(); S.cur = Math.min(FILES.length - 1, S.cur + 1); drawPlaces(); }
+  else if (k === 'k' || k === 'ArrowUp') { e.preventDefault(); S.cur = Math.max(0, S.cur - 1); drawPlaces(); }
+  else if (k === ' ') { e.preventDefault(); S.ticks.has(f.name) ? S.ticks.delete(f.name) : S.ticks.add(f.name); drawPlaces(); }
+  else if (k === 'Escape') { S.ticks.clear(); drawPlaces(); }
+  else if (k === 'Enter') { e.preventDefault(); openFromFocus(); }
+  else if (k === 'o' && !f.folder) say(`Would open ${f.name} in this pane`);
+  else if (k === 'O' && !f.folder) say(`Would open ${f.name} beside`);
+  else if (k === 'c') say(`Would copy the path: ${pathOf(f.name)}`);
+}
+
+// ---------- Pointer ----------
+document.addEventListener('mousedown', (e) => { keyOpenAt = -1e9; if (M && !e.target.closest('#menu')) closeMenu(false); }, true);
+$('#menu').addEventListener('click', (e) => {
+  if (e.target.closest('[data-back]')) { back(); return; }
+  const r = e.target.closest('.mi[data-i]');
+  if (r) { M.cur = +r.dataset.i; run(M.rows[M.cur]); }
+});
+$('#menu').addEventListener('mousemove', (e) => { const r = e.target.closest('.mi[data-i]'); if (r && M && +r.dataset.i !== M.cur) { M.cur = +r.dataset.i; markCur(); } });
+win.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.closest('#menu')) return;
+  const row = t.closest('.prow');
+  if (row) { S.cur = +row.dataset.i; drawPlaces(); $('#plist').focus(); return; }
+  const under = (el, model) => { const b = rectIn(el); openMenu(model, b.left, b.bottom, { upY: b.top, note: 'its left click, as today' }); };
+  if (t.closest('#pmore')) { under(t.closest('#pmore'), placesHead()); return; }
+  if (t.closest('#tall')) { under(t.closest('#tall'), allTabs()); return; }
+  if (t.closest('.chip[data-m="kind"]')) { under(t.closest('.chip'), readAs(fileOf('README.md'))()); return; }
+  const lr = t.closest('.lrow');
+  if (lr) { S.line.cur = +lr.dataset.a; runLine(); return; }
+  if (t.closest('.notice button')) say('Would show the copy in Versions');
+});
+
+// ---------- The bench ----------
+for (const id of ['when', 'm4', 'm5', 'm7', 'right']) {
+  $('#' + id).addEventListener('click', (e) => {
+    const v = e.target.closest('button')?.dataset.v;
+    if (!v) return;
+    closeMenu(false);
+    S[id] = v;
+    if (id === 'right') drawRight();
+    drawBench();
+  });
+}
+$('#reset').addEventListener('click', () => { closeMenu(false); S = fresh(); getSelection().removeAllRanges(); takeOnly(null); drawAll(); win.focus(); });
+
+function fit() { const box = $('#fit').getBoundingClientRect(); const k = Math.min(1, (box.width - 40) / W, (box.height - 40) / H); win.style.setProperty('--k', k); }
+window.addEventListener('resize', fit);
+fit();
+drawAll();
+win.focus();
+</script>
+</body>
+</html>

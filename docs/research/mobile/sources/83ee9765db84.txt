@@ -1,0 +1,73 @@
+Obsidian Forum
+
+What technology obsidian mobile is developed with?
+
+Help
+
+McOussKing
+
+July 11, 2022, 12:38am
+
+1
+
+Obsidian.md is, surprisingly, almost identical to the desktop app in terms of how powerful and feature-rich it is. I never had such rich experience on mobile, which led me to wonder what technology they use to bring their Electron app to Android and iOS.
+
+Things I have tried
+
+I searched all over the internet and this forum.
+
+What I’m trying to do
+
+I’m just curious, and want to learn more about cross-platform app development.
+
+austin
+
+July 11, 2022, 3:18am
+
+2
+
+It uses the same Electron foundation as the desktop app.
+
+Synchronicity
+
+July 11, 2022, 4:04am
+
+3
+
+I believe the mobile app is based on Capacitor, not Electron like the desktop app.
+
+Obsidian.md is, surprisingly, almost identical to the desktop app in terms of how powerful and feature-rich it is. I never had such rich experience on mobile
+
+I agree completely. I was taken aback by how close it was to the desktop app’s functionality and features while working so well on a phone’s touchscreen.
+
+:has() in CSS snippet working on Windows, but not on Linux and Mobile?
+
+joethei
+
+July 11, 2022, 5:04am
+
+4
+
+Yes, its Capacitor,
+
+most things work the same on both platforms as they don’t depend on Electron, export to PDF being a notable exception.
+
+See the full list of dependencies here:
+
+help.obsidian.md
+
+Credits - Obsidian Help
+
+Credits - Obsidian Help
+
+Home
+
+Categories
+
+Guidelines
+
+Terms of Service
+
+Privacy Policy
+
+Powered by Discourse, best viewed with JavaScript enabled

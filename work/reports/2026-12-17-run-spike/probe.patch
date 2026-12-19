@@ -1,0 +1,304 @@
+diff --git a/apps/desktop/src-tauri/build.rs b/apps/desktop/src-tauri/build.rs
+index a2234a62..97d9dd18 100644
+--- a/apps/desktop/src-tauri/build.rs
++++ b/apps/desktop/src-tauri/build.rs
+@@ -38,6 +38,9 @@ const COMMANDS: &[&str] = &[
+     "pasteboard_read",
+     "pasteboard_write",
+     "take_pending_opens",
++    "run_stage",
++    "run_probe_state",
++    "run_probe_report",
+     "open_external",
+     "reveal_in_editor",
+     "search_content",
+diff --git a/apps/desktop/src-tauri/capabilities/main.json b/apps/desktop/src-tauri/capabilities/main.json
+index 66ae12ab..146fa32e 100644
+--- a/apps/desktop/src-tauri/capabilities/main.json
++++ b/apps/desktop/src-tauri/capabilities/main.json
+@@ -43,6 +43,9 @@
+     "allow-pasteboard-read",
+     "allow-pasteboard-write",
+     "allow-take-pending-opens",
++    "allow-run-stage",
++    "allow-run-probe-state",
++    "allow-run-probe-report",
+     "allow-open-external",
+     "allow-reveal-in-editor",
+     "allow-search-content",
+diff --git a/apps/desktop/src-tauri/src/main.rs b/apps/desktop/src-tauri/src/main.rs
+index 640626b5..8bb10498 100644
+--- a/apps/desktop/src-tauri/src/main.rs
++++ b/apps/desktop/src-tauri/src/main.rs
+@@ -18,6 +18,7 @@ mod legacy_office;
+ mod outlook;
+ mod pasteboard;
+ mod remote;
++mod run_probe;
+ mod scope;
+ mod tables;
+ #[cfg(target_os = "macos")]
+@@ -1002,6 +1003,9 @@ fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+ /// The app's own origin only; a debug build also loads from the dev server, on whatever port it was given. In a
+ /// release build a page on localhost is some other local server, never the app.
+ fn navigation_allowed(url: &tauri::Url, debug: bool) -> bool {
++    if run_probe::frame_allowed(url) {
++        return true;
++    }
+     match url.scheme() {
+         "tauri" => url.host_str() == Some("localhost"),
+         "http" | "https" => match url.host_str() {
+@@ -1566,7 +1570,8 @@ fn main() {
+         }))
+         .register_asynchronous_uri_scheme_protocol(file_scheme::SCHEME, file_scheme::handle)
+         // An image from the network the reader asked for, served from memory: the webview never fetches one.
+-        .register_asynchronous_uri_scheme_protocol(remote::SCHEME, remote::handle);
++        .register_asynchronous_uri_scheme_protocol(remote::SCHEME, remote::handle)
++        .register_uri_scheme_protocol(run_probe::SCHEME, |_ctx, request| run_probe::respond(&request));
+     // The webview never calls the dialog plugin: its pickers go through the app's own `save_dialog` and
+     // `open_dialog`, so no `dialog:*` capability is granted.
+     #[cfg(target_os = "macos")]
+@@ -1606,6 +1611,7 @@ fn main() {
+                 #[cfg(windows)]
+                 drop_windows::listen(&main);
+             }
++            run_probe::autorun(_app.handle().clone());
+             if _app.webview_windows().values().next().is_some() {
+                 mark("window_shown", now_ms(), None);
+             }
+@@ -1650,6 +1656,9 @@ fn main() {
+             pasteboard::pasteboard_read,
+             pasteboard::pasteboard_write,
+             take_pending_opens,
++            run_probe::run_stage,
++            run_probe::run_probe_state,
++            run_probe::run_probe_report,
+             commands::os::open_external,
+             commands::os::reveal_in_editor,
+             commands::search::search_content,
+diff --git a/apps/desktop/src-tauri/src/run_probe.rs b/apps/desktop/src-tauri/src/run_probe.rs
+new file mode 100644
+index 00000000..5d0c66fc
+--- /dev/null
++++ b/apps/desktop/src-tauri/src/run_probe.rs
+@@ -0,0 +1,207 @@
++// Spike only, never merged: a scheme that serves a page to a sandboxed frame under a policy of its own, so probe pages
++// can find what such a frame can reach. Paths are `/<policy>/root/<relative path>` (a file under the folder named by
++// MARXY_RUN_PROBE_ROOT) or `/<policy>/staged/<id>` (text the main page handed over with `run_stage`).
++use std::collections::HashMap;
++use std::path::PathBuf;
++use std::sync::{Mutex, OnceLock};
++use tauri::http::{header, Request, Response, StatusCode};
++
++pub const SCHEME: &str = "marxy-run";
++
++fn staged() -> &'static Mutex<HashMap<String, Vec<u8>>> {
++    static STAGED: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
++    STAGED.get_or_init(|| Mutex::new(HashMap::new()))
++}
++
++/// Text the main page holds (an unsaved page), served at `/<policy>/staged/<id>`.
++#[tauri::command]
++pub fn run_stage(id: String, text: String) {
++    staged().lock().unwrap().insert(id, text.into_bytes());
++}
++
++/// The main window's title as the OS has it, and how many windows the app has: what a probe page cannot fake.
++#[tauri::command]
++pub fn run_probe_state(app: tauri::AppHandle) -> (String, usize) {
++    use tauri::Manager;
++    let windows = app.webview_windows();
++    let title = windows.get("main").and_then(|w| w.title().ok()).unwrap_or_default();
++    (title, windows.len())
++}
++
++/// Writes the runner's results to MARXY_RUN_PROBE_OUT.
++#[tauri::command]
++pub fn run_probe_report(json: String) -> Result<(), String> {
++    let path = std::env::var("MARXY_RUN_PROBE_OUT").map_err(|e| e.to_string())?;
++    std::fs::write(path, json).map_err(|e| e.to_string())
++}
++
++/// With MARXY_RUN_PROBE_RUNNER set, runs that script in the main page once it has loaded, so the probe needs no
++/// debugging port and runs the same on WebKit as on WebView2. The script is offered every two seconds and starts once.
++pub fn autorun(app: tauri::AppHandle) {
++    use tauri::Manager;
++    let Ok(runner) = std::env::var("MARXY_RUN_PROBE_RUNNER") else {
++        return;
++    };
++    std::thread::spawn(move || {
++        let Ok(script) = std::fs::read_to_string(&runner) else {
++            return;
++        };
++        let env = |k: &str| std::env::var(k).unwrap_or_default();
++        let wrapped = format!(
++            "if (!window.__probeStarted && document.readyState === 'complete' && window.__TAURI_INTERNALS__) {{\n\
++             window.__probeStarted = true;\nwindow.__probeEnv = {{ port: {:?}, port2: {:?} }};\n{script}\n}}",
++            env("MARXY_RUN_PROBE_PORT"),
++            env("MARXY_RUN_PROBE_PORT2"),
++        );
++        for _ in 0..60 {
++            std::thread::sleep(std::time::Duration::from_secs(2));
++            if let Some(w) = app.get_webview_window("main") {
++                let _ = w.eval(&wrapped);
++            }
++        }
++    });
++}
++
++/// With MARXY_RUN_PROBE_GUARD=frames, the navigation guard lets the run scheme's frames and `srcdoc` frames load.
++/// WebKit asks the guard about every frame's navigation, WebView2 only about the window's, and the guard is told the
++/// address alone, so without this no frame of the probe loads on macOS. A top-level navigation to these addresses
++/// would pass too: the probe's controls show whether a frame can make one.
++pub fn frame_allowed(url: &tauri::Url) -> bool {
++    std::env::var("MARXY_RUN_PROBE_GUARD").as_deref() == Ok("frames")
++        && (url.scheme() == SCHEME
++            || url.host_str() == Some("marxy-run.localhost")
++            || matches!(url.as_str(), "about:srcdoc" | "about:blank"))
++}
++
++const SELF_SOURCES: &str = "'self' marxy-run: http://marxy-run.localhost";
++
++/// The policy a page is served under, by its first path segment; None sends no policy at all.
++fn policy(name: &str) -> Option<Option<String>> {
++    let sealed = |connect: &str, selfs: &str| {
++        format!(
++            "default-src 'none'; script-src {selfs} 'unsafe-inline' 'unsafe-eval'; style-src {selfs} 'unsafe-inline'; \
++             img-src {selfs} data: blob:; font-src {selfs} data:; media-src {selfs} data: blob:; connect-src {connect}; \
++             form-action 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'"
++        )
++    };
++    let online = std::env::var("MARXY_RUN_PROBE_ONLINE").unwrap_or_default();
++    match name {
++        // Only 'self': whether 'self' still names the scheme once the sandbox gives the page an opaque origin.
++        "sealed" => Some(Some(sealed("'none'", "'self'"))),
++        // The scheme named outright, as Run would.
++        "sealedhost" => Some(Some(sealed("'none'", SELF_SOURCES))),
++        // Reads of files beside the page with fetch.
++        "sealedself" => Some(Some(sealed(SELF_SOURCES, SELF_SOURCES))),
++        // Run online: one host allowed.
++        "online" => Some(Some(sealed(&online, SELF_SOURCES))),
++        // Everything allowed: what the sandbox attribute and Tauri hold on their own.
++        "open" => Some(Some("default-src * 'unsafe-inline' 'unsafe-eval' data: blob:".to_string())),
++        "none" => Some(None),
++        _ => None,
++    }
++}
++
++fn percent_decode(s: &str) -> Option<String> {
++    let bytes = s.as_bytes();
++    let mut out = Vec::with_capacity(bytes.len());
++    let mut i = 0;
++    while i < bytes.len() {
++        if bytes[i] == b'%' {
++            let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
++            out.push(u8::from_str_radix(hex, 16).ok()?);
++            i += 3;
++        } else {
++            out.push(bytes[i]);
++            i += 1;
++        }
++    }
++    String::from_utf8(out).ok()
++}
++
++/// The file under `root` that `rel` names, or None when it would leave `root` by any spelling.
++fn resolve(root: &PathBuf, rel: &str) -> Option<PathBuf> {
++    let decoded = percent_decode(rel)?;
++    let mut path = root.clone();
++    for seg in decoded.split('/') {
++        if seg.is_empty() || seg == "." || seg == ".." || seg.contains('\\') || seg.contains(':') {
++            return None;
++        }
++        path.push(seg);
++    }
++    let real = dunce::canonicalize(&path).ok()?;
++    let base = dunce::canonicalize(root).ok()?;
++    real.starts_with(&base).then_some(real)
++}
++
++fn kind_of(path: &str) -> &'static str {
++    match path.rsplit('.').next().unwrap_or("") {
++        "html" | "htm" => "text/html; charset=utf-8",
++        "js" | "mjs" => "text/javascript; charset=utf-8",
++        "css" => "text/css; charset=utf-8",
++        "json" => "application/json",
++        "png" => "image/png",
++        "svg" => "image/svg+xml",
++        _ => "text/plain; charset=utf-8",
++    }
++}
++
++fn status(code: StatusCode) -> Response<Vec<u8>> {
++    Response::builder().status(code).body(Vec::new()).unwrap()
++}
++
++pub fn respond(request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
++    let path = request.uri().path().trim_start_matches('/').to_string();
++    let mut parts = path.splitn(3, '/');
++    let (Some(name), Some(place), Some(rest)) = (parts.next(), parts.next(), parts.next()) else {
++        return status(StatusCode::NOT_FOUND);
++    };
++    let Some(csp) = policy(name) else {
++        return status(StatusCode::NOT_FOUND);
++    };
++    let body = match place {
++        "staged" => match staged().lock().unwrap().get(rest) {
++            Some(b) => b.clone(),
++            None => return status(StatusCode::NOT_FOUND),
++        },
++        "root" => {
++            let Ok(root) = std::env::var("MARXY_RUN_PROBE_ROOT") else {
++                return status(StatusCode::NOT_FOUND);
++            };
++            match resolve(&PathBuf::from(root), rest).and_then(|p| std::fs::read(p).ok()) {
++                Some(b) => b,
++                None => return status(StatusCode::FORBIDDEN),
++            }
++        }
++        _ => return status(StatusCode::NOT_FOUND),
++    };
++    let kind = if place == "staged" { "text/html; charset=utf-8" } else { kind_of(rest) };
++    let mut builder = Response::builder()
++        .status(StatusCode::OK)
++        .header(header::CONTENT_TYPE, kind)
++        .header("X-Content-Type-Options", "nosniff")
++        .header(header::CACHE_CONTROL, "no-store")
++        .header("Referrer-Policy", "no-referrer");
++    if let Some(csp) = csp {
++        builder = builder.header("Content-Security-Policy", csp);
++    }
++    builder.body(body).unwrap()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_path_that_climbs_by_any_spelling_is_refused() {
++        let root = std::env::temp_dir().join(format!("marxy-run-probe-{}", std::process::id()));
++        let inner = root.join("page");
++        std::fs::create_dir_all(&inner).unwrap();
++        std::fs::write(inner.join("ok.txt"), b"ok").unwrap();
++        std::fs::write(root.join("outside.txt"), b"no").unwrap();
++        assert!(resolve(&inner, "ok.txt").is_some());
++        for bad in ["../outside.txt", "..%2foutside.txt", "%2e%2e/outside.txt", "..%5coutside.txt", "C:%5cWindows%5cwin.ini", "/outside.txt", "./ok.txt", "x/../ok.txt"] {
++            assert!(resolve(&inner, bad).is_none(), "{bad}");
++        }
++        let _ = std::fs::remove_dir_all(&root);
++    }
++}
+diff --git a/apps/desktop/src-tauri/tauri.conf.json b/apps/desktop/src-tauri/tauri.conf.json
+index fcada144..288c8721 100644
+--- a/apps/desktop/src-tauri/tauri.conf.json
++++ b/apps/desktop/src-tauri/tauri.conf.json
+@@ -25,7 +25,7 @@
+       }
+     ],
+     "security": {
+-      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: marxy-file: http://marxy-file.localhost marxy-remote: http://marxy-remote.localhost; font-src 'self' marxy-file: http://marxy-file.localhost; media-src blob: marxy-file: http://marxy-file.localhost; connect-src ipc: http://ipc.localhost marxy-file: http://marxy-file.localhost"
++      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: marxy-file: http://marxy-file.localhost marxy-remote: http://marxy-remote.localhost; font-src 'self' marxy-file: http://marxy-file.localhost; media-src blob: marxy-file: http://marxy-file.localhost; connect-src ipc: http://ipc.localhost marxy-file: http://marxy-file.localhost; frame-src marxy-run: http://marxy-run.localhost"
+     }
+   },
+   "bundle": {

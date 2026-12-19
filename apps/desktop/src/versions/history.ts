@@ -12,11 +12,13 @@ export interface HistoryCommit {
   readonly subject: string;
 }
 
-export type HistoryRefusal = 'unc' | 'gitfile' | 'ownership' | 'includes' | 'unreadable';
+export type HistoryRefusal = 'unc' | 'gitfile' | 'ownership' | 'includes' | 'grafts' | 'unreadable';
 
 export type HistoryLog =
   /** Newest first; `more` says older commits were left out. */
-  | { readonly kind: 'commits'; readonly commits: readonly HistoryCommit[]; readonly more: boolean }
+  | { readonly kind: 'commits'; readonly commits: readonly HistoryCommit[]; readonly more: boolean; readonly shallow?: boolean }
+  /** A later read of a log began and this one was dropped: the page ignores it. */
+  | { readonly kind: 'superseded' }
   /** A repository, and no commit has touched the file. */
   | { readonly kind: 'none' }
   | { readonly kind: 'not-repository' }
@@ -29,6 +31,9 @@ export type HistoryListing = HistoryLog | { readonly kind: 'error'; readonly mes
 /** At most this many commits are listed (the shell's `MAX_COMMITS`). */
 export const HISTORY_COMMITS = 200;
 
+/** The foot of a list from a shallow repository: its older commits were never fetched. */
+export const SHALLOW_NOTE = 'This repository is shallow: commits older than its fetch are not here, so the list ends early.';
+
 export const shortId = (sha: string): string => sha.slice(0, 8);
 
 /** The row's time: git's author time is in seconds. */
@@ -38,6 +43,7 @@ export const commitWhen = (c: HistoryCommit, now: number): string => whenWords(c
 export function historyNote(l: HistoryListing): string | null {
   switch (l.kind) {
     case 'commits':
+    case 'superseded':
       return null;
     case 'none':
       return 'No commit has touched this file yet.';
@@ -53,6 +59,8 @@ export function historyNote(l: HistoryListing): string | null {
           return 'This folder’s .git points at a repository that does not point back, so its history is not shown as this folder’s.';
         case 'includes':
           return 'History does not read a repository whose settings include another file, or whose objects are borrowed from another folder (alternates): what they name is not checked, and may be a network share.';
+        case 'grafts':
+          return 'History does not read a repository with a .git/info/grafts file: it rewrites which commits come before which, so the list would not be the history git records.';
         case 'ownership':
           return 'Git says this repository belongs to another account, so Marxy does not read its history.';
         default:
@@ -71,6 +79,7 @@ export function historyReadWords(code: string | undefined, message: string, when
   const large = /too-large:(\d+)/.exec(message);
   if (code === 'refused' && large) return `The version of ${when} is ${sizeWords(Number(large[1]))}, more than Marxy opens from history.`;
   if (code === 'refused' && message.endsWith('includes')) return 'History does not read a repository whose settings include another file or whose objects are borrowed from another folder.';
+  if (code === 'refused' && message.endsWith('grafts')) return 'History does not read a repository with a .git/info/grafts file.';
   if (code === 'refused' && message.endsWith('ownership')) return 'Git says this repository belongs to another account, so Marxy does not read it.';
   return `The version of ${when} could not be read · ${message}`;
 }

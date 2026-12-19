@@ -1,0 +1,361 @@
+Apple Developer
+
+Apple Developer
+
+Forums
+
+Local Nav Open Menu
+
+Local Nav Close Menu
+
+Forums
+
+Activities
+
+Search
+
+Post
+
+Files shared for "open-in-place" editing not working correctly in iOS 17
+
+App & System Services
+
+Core OS
+
+File Provider
+
+iOS
+
+You’re now watching this thread. If you’ve opted in to email or web notifications, you’ll be notified when there’s activity. Click again to stop watching or visit your profile to manage watched threads and notifications.
+
+You’ve stopped watching this thread and will no longer receive emails or web notifications when there’s activity. Click again to start watching.
+
+gso-sq
+
+OP
+
+Created
+Nov ’23
+
+Replies
+5
+
+Boosts
+2
+
+Views
+1.9k
+
+Participants
+5
+
+Hello,
+
+We have an iOS app which stores PDF files locally and allows them to be opened in place for editing by third-party apps (e.g. PDF Viewer / Xodo). We have found that the technique we were using to do this is not working as expected in iOS 17, where it does in all previous iOS versions.
+
+As per the File Provider documentation,:
+
+we are storing files locally, so presume we do not need to have a File Provider extension
+
+we set to true/YES both UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace
+
+we generate an NSUrl and, via UIDocumentInteractionController presentOpenInMenu, allow the user to open the PDF in an external app
+
+On iOS 16 and lower, it works as expected; the third-party app is able to read and automatically save changes to the PDF directly in our app's folder path. For example, the Xodo logs indicate that it's opening directly from our app's path (788C7161-32EB-4AF0-964D-2A473257A791 is our application's ID):
+
+Xodo initialized document instance: <PTCoordinatedDocument: 0x282453a00> fileURL: file:///private/var/mobile/Containers/Data/Application/788C7161-32EB-4AF0-964D-2A473257A791/Documents/7cafe7e7-9da9-40cd-b233-a85b0174fe00/624cbc1e-a7c5-4c0d-8937-b0a00013b2a9.pdf
+Xodo opening document: <PTCoordinatedDocument: 0x282453a00> fileURL: file:///private/var/mobile/Containers/Data/Application/788C7161-32EB-4AF0-964D-2A473257A791/Documents/7cafe7e7-9da9-40cd-b233-a85b0174fe00/624cbc1e-a7c5-4c0d-8937-b0a00013b2a9.pdf
+
+On iOS 17, this no longer works correctly, and although the third-party PDF editor can read our PDF, it's quite clear that it's actually using a copy. If not quite identical to what happens when LSSupportsOpeningDocumentsInPlace is false/NO, the end result is very similar (6830EDC5-F776-4BEF-8C30-046BCA1F2DF0 is Xodo's application ID):
+
+Xodo initialized document instance: <PTCoordinatedDocument: 0x2828aae00> fileURL: file:///var/mobile/Containers/Data/Application/6830EDC5-F776-4BEF-8C30-046BCA1F2DF0/Documents/Processed%20Files/624cbc1e-a7c5-4c0d-8937-b0a00013b2a9.pdf
+Xodo opening document: <PTCoordinatedDocument: 0x2828aae00> fileURL: file:///var/mobile/Containers/Data/Application/6830EDC5-F776-4BEF-8C30-046BCA1F2DF0/Documents/Processed%20Files/624cbc1e-a7c5-4c0d-8937-b0a00013b2a9.pdf
+
+The third-party app will immediately prompt the user to save the file, but regardless, the copy is now beyond the purview of our app so we can no longer see any changes made to it.
+
+The only workaround is to have the user explicitly share the file from the third-party app back to our app (we have the code in place to handle this), but much preferred the seamless "open-in-place" integration which did not require this.
+
+There have been vague allusions to changes in the file system in iOS 17, but we have not been able to find primary sources or much specific detail. For example:
+
+https://developer.apple.com/forums/thread/733642
+
+https://developer.apple.com/forums/thread/737971
+
+Are there specific changes in iOS 17 that invalidate our strategy? Are there any other things we may be missing that are needed to make this work?
+
+Note, for further reference, this issue is described in Xamarin terms here.. Although, yes, we are Xamarin developers so do not have native code to show, we (and, based on the comments, the Xamarin devs) suspect that this is most likely due to a change in iOS rather than in Xamarin.
+
+Replies
+5
+
+Boosts 2
+
+Views
+1.9k
+
+Participants
+5
+
+drewmccormack
+
+OP
+
+Nov ’23
+
+We are experiencing this same issue. Not sure what is going on.
+
+Note that Files does allow in-place editing of PDFs, so it should be possible. Probably a new Info.plist setting or similar.
+
+0
+comments
+
+Load more
+
+Add comment
+
+MoHa4711
+
+OP
+
+Nov ’23
+
+Hello,
+
+we are experiencing the same problem. iOS 17 / 17.1.x. We set both the UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace toggles in Info.plist, as well as the UISupportsDocumentBrowser toggle. Before iOS 17 we were able to edit files in an external app without problem (e.g. Excel files in the MS Excel App), since iOS 17 we are not.
+
+We have found the following threads that describe the same or at least a similar problem, all have no solution so far:
+
+https://developer.apple.com/forums/thread/737971
+
+https://stackoverflow.com/questions/77221895/ios-17-airdropped-file-not-opening-in-our-app-and-instead-opening-in-files-app
+
+https://stackoverflow.com/questions/77393746/xamarin-ios-with-ios-17-opens-word-documents-in-read-only
+
+A quick fix would be greatly appreciated, our cutomers depend on this feature.
+
+0
+comments
+
+Load more
+
+Add comment
+
+MoHa4711
+
+OP
+
+Nov ’23
+
+@drewmccormack: Have you found a solution?
+
+0
+comments
+
+Load more
+
+Add comment
+
+derby
+
+OP
+
+Nov ’23
+
+No, not yet.
+
+0
+comments
+
+Load more
+
+Add comment
+
+martin435345
+
+OP
+
+Dec ’23
+
+Hi,
+we ran into the same/similar problem. Our file get's opened in the third-party app. But is read only. Is there any progress made or some official statement?
+For our use case it would be enough, that the user could edit the file and share it back to our app. But even that doesn't work, as the other app is only in read only mode.
+With best regards
+
+0
+comments
+
+Load more
+
+Add comment
+
+Developer Footer
+
+This site contains user submitted content, comments and opinions and is for informational purposes only. Apple disclaims any and all liability for the acts, omissions and conduct of any third parties in connection with or related to your use of the site. All postings and use of the content on this site are subject to the Apple Developer Forums Agreement and Apple provided code is subject to the Apple Sample Code License.
+
+Platforms
+
+Open Menu
+Close Menu
+
+iOS
+
+iPadOS
+
+macOS
+
+tvOS
+
+watchOS
+
+visionOS
+
+Tools
+
+Open Menu
+Close Menu
+
+Swift
+
+SwiftUI
+
+SF Symbols
+
+Swift Playground
+
+TestFlight
+
+Xcode
+
+Xcode Cloud
+
+Topics & Technologies
+
+Open Menu
+Close Menu
+
+Accessibility
+
+Accessories
+
+App Extensions
+
+App Store
+
+Audio & Video
+
+Augmented Reality
+
+Design
+
+Distribution
+
+Education
+
+Fonts
+
+Games
+
+Health & Fitness
+
+In-App Purchase
+
+Localization
+
+Maps & Location
+
+Machine Learning
+
+Open Source
+
+Security
+
+Safari & Web
+
+Resources
+
+Open Menu
+Close Menu
+
+Documentation
+
+Tutorials
+
+Downloads
+
+Forums
+
+Videos
+
+Support
+
+Open Menu
+Close Menu
+
+Support Articles
+
+Contact Us
+
+Bug Reporting
+
+System Status
+
+Account
+
+Open Menu
+Close Menu
+
+Apple Developer
+
+App Store Connect
+
+Certificates, IDs, & Profiles
+
+Feedback Assistant
+
+Programs
+
+Open Menu
+Close Menu
+
+Apple Developer Program
+
+Apple Developer Enterprise Program
+
+App Store Small Business Program
+
+MFi Program
+
+News Partner Program
+
+Video Partner Program
+
+Security Bounty Program
+
+Security Research Device Program
+
+Events
+
+Open Menu
+Close Menu
+
+Meet with Apple
+
+Apple Developer Centers
+
+App Store Awards
+
+Apple Design Awards
+
+Apple Developer Academies
+
+WWDC
+
+View the latest developer news.
+
+Copyright © Apple Inc. All rights reserved.
+
+Terms of Use
+
+Privacy Policy
+
+License Agreements

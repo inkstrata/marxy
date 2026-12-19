@@ -5,6 +5,7 @@
 import type { Block, Document, ListItem, Node } from '@marxy/core';
 import type { AppContext, Command } from '../commands/registry.ts';
 import type { Selection } from './selection.ts';
+import type { MenuGroup } from './verb-menu.ts';
 
 export type VerbKind = 'text' | 'code' | 'table' | 'section' | 'document' | 'task' | 'block' | 'inline';
 
@@ -106,7 +107,51 @@ export const MENU_ORDER: Readonly<Record<VerbKind, readonly string[]>> = {
   document: ['op.copy-section', 'op.copy-plain', 'op.extract-tasks', 'op.extract-code-blocks', 'op.extract-links'],
   task: ['op.toggle-task', 'op.copy-rich', 'op.copy-plain', 'op.copy-source', 'view.jump-to-source'],
   block: ['op.copy-rich', 'op.copy-plain', 'op.copy-source', 'op.dedupe-lines', 'view.jump-to-source'],
-  inline: ['op.copy-source', 'view.jump-to-source'],
+  inline: ['link.go', 'link.open-external', 'link.copy-address', 'op.copy-source', 'view.jump-to-source'],
+};
+
+/**
+ * How each verb of the page's menu stands in it: its group, the menu's words for it (a verb and at most two words more:
+ * the menu's head names the thing, so the row does not), and whether it can wait behind "All actions…" when the menu
+ * is full. The palette keeps each command's full title. Every id of `MENU_ORDER` and `BAR_VERBS` has a row here
+ * (`verb-menu.test.ts` holds it).
+ */
+export const VERB_ROWS: Readonly<Record<string, { readonly group: MenuGroup; readonly words?: string; readonly wait?: true }>> = {
+  'link.go': { group: 'do', words: 'Go' },
+  'link.open-external': { group: 'do', words: 'Open in the browser' },
+  'op.toggle-task': { group: 'do', words: 'Tick or untick' },
+  'cursor.tick': { group: 'do', words: 'Tick or untick' },
+  'cursor.edit': { group: 'do', words: 'Edit' },
+  'view.read-part': { group: 'do', words: 'Read as…' },
+  'selection.copy-rich': { group: 'copy', words: 'Copy' },
+  'selection.copy-plain': { group: 'copy', words: 'Copy plain' },
+  'selection.copy-markdown': { group: 'copy', words: 'Copy Markdown' },
+  'op.copy-rich': { group: 'copy', words: 'Copy rich' },
+  'op.copy-plain': { group: 'copy', words: 'Copy plain' },
+  'op.copy-source': { group: 'copy', words: 'Copy source' },
+  'op.copy-code-clean': { group: 'copy', words: 'Copy code' },
+  'op.copy-command': { group: 'copy', words: 'Copy command' },
+  'op.copy-section': { group: 'copy', words: 'Copy section' },
+  'op.copy-table-tsv': { group: 'copy', words: 'Copy as TSV' },
+  'op.copy-table-csv': { group: 'copy', words: 'Copy as CSV' },
+  'op.copy-table-json': { group: 'copy', words: 'Copy as JSON' },
+  'op.extract-tasks': { group: 'copy', words: 'Copy open tasks', wait: true },
+  'op.extract-code-blocks': { group: 'copy', words: 'Copy code blocks', wait: true },
+  'op.extract-links': { group: 'copy', words: 'Copy links', wait: true },
+  'link.copy-address': { group: 'copy', words: 'Copy address' },
+  'cursor.copy': { group: 'copy', words: 'Copy as written' },
+  'cursor.copy-cite': { group: 'copy', words: 'Copy with source', wait: true },
+  'copy-as.menu': { group: 'copy', words: 'Copy as…' },
+  'view.jump-to-source': { group: 'find', words: 'Jump to source' },
+  'cursor.source': { group: 'find', words: 'Show in Source' },
+  'op.align-table-pipes': { group: 'change', words: 'Align the pipes' },
+  'op.dedupe-lines': { group: 'change', words: 'Dedupe lines' },
+  'depths.fold': { group: 'change', words: 'Fold or unfold' },
+  'tray.collect': { group: 'change', words: 'Collect' },
+  'note.write': { group: 'change', words: 'Write a note' },
+  'depths.xray': { group: 'view', words: 'X-ray', wait: true },
+  'depths.focus': { group: 'view', words: 'Only this', wait: true },
+  'cursor.menu': { group: 'view', words: 'All actions…' },
 };
 
 /**

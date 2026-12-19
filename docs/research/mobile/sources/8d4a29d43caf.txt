@@ -1,0 +1,959 @@
+Docs.rs
+
+tauri-2.13.1
+
+Platform
+
+x86_64-apple-darwin
+
+x86_64-apple-ios
+
+x86_64-linux-android
+
+x86_64-pc-windows-msvc
+
+x86_64-unknown-linux-gnu
+
+Feature flags
+
+docs.rs
+
+About docs.rs
+
+Badges
+
+Builds
+
+Metadata
+
+Shorthand URLs
+
+Download
+
+Rustdoc JSON
+
+Build queue
+
+Privacy policy
+
+Rust
+
+Rust website
+
+The Book
+
+Standard Library API Reference
+
+Rust by Example
+
+The Cargo Guide
+
+Clippy Documentation
+
+Skip to main content
+Builder
+
+tauri2.13.1
+
+Builder
+
+Sections
+
+Examples
+
+Associated Functions
+
+new
+
+Methods
+
+any_thread
+
+append_invoke_initialization_script
+
+build
+
+channel_interceptor
+
+device_event_filter
+
+enable_macos_default_menu
+
+invoke_handler
+
+invoke_system
+
+manage
+
+menu
+
+on_menu_event
+
+on_page_load
+
+on_permission_request
+
+on_tray_icon_event
+
+on_webview_event
+
+on_window_event
+
+plugin
+
+plugin_boxed
+
+register_asynchronous_uri_scheme_protocol
+
+register_uri_scheme_protocol
+
+run
+
+setup
+
+Trait Implementations
+
+Default
+
+Auto Trait Implementations
+
+!Freeze
+
+!RefUnwindSafe
+
+!Sync
+
+!UnwindSafe
+
+Forget
+
+Move
+
+Send
+
+Unpin
+
+UnsafeUnpin
+
+Blanket Implementations
+
+Any
+
+Borrow<T>
+
+BorrowMut<T>
+
+From<T>
+
+Into<U>
+
+Same
+
+TryFrom<U>
+
+TryInto<U>
+
+In crate tauri
+
+tauri
+
+Struct Builder Copy item path
+Source
+
+pub struct Builder<R: Runtime> { /* private fields */ }
+Expand description
+
+Builds a Tauri application.
+
+§Examples
+
+tauri::Builder::default()
+// on an actual app, remove the string argument
+.run(tauri::generate_context!("test/fixture/src-tauri/tauri.conf.json"))
+.expect("error while running tauri application");
+
+Implementations§
+
+Source§
+impl<R: Runtime> Builder<R>
+
+Source
+pub fn new() -> Self
+
+Creates a new App builder.
+
+Source§
+impl<R: Runtime> Builder<R>
+
+Source
+pub fn any_thread(self) -> Self
+
+Available on Linux or Windows only.
+
+Builds a new Tauri application running on any thread, bypassing the main thread requirement.
+
+§Platform-specific
+
+macOS: on macOS the application must be executed on the main thread, so this function is not exposed.
+
+Source
+pub fn invoke_handler<F>(self, invoke_handler: F) -> Self
+where
+F: Fn(Invoke<R>) -> bool + Send + Sync + 'static,
+
+Defines the JS message handler callback.
+
+§Examples
+
+#[tauri::command]
+fn command_1() -> String {
+return "hello world".to_string();
+}
+tauri::Builder::default()
+.invoke_handler(tauri::generate_handler![
+command_1,
+// etc...
+]);
+
+Source
+pub fn invoke_system(self, initialization_script: impl AsRef<str>) -> Self
+
+Defines a custom JS message system.
+
+The initialization_script is a script that initializes window.__TAURI_INTERNALS__.postMessage.
+That function must take the (message: object, options: object) arguments and send it to the backend.
+
+Additionally, the script must include a __INVOKE_KEY__ token that is replaced with a value that must be sent with the IPC payload
+to check the integrity of the message by the crate::WebviewWindow::on_message API, e.g.
+
+const invokeKey = __INVOKE_KEY__;
+fetch('my-impl://command', {
+headers: {
+'Tauri-Invoke-Key': invokeKey,
+}
+})
+
+Note that the implementation details is up to your implementation.
+
+Source
+pub fn channel_interceptor<F: Fn(&Webview<R>, CallbackFn, usize, &InvokeResponseBody) -> bool + Send + Sync + 'static>(
+self,
+interceptor: F,
+) -> Self
+
+Registers a channel interceptor that can overwrite the default channel implementation.
+
+If the event has been consumed, it must return true.
+
+The channel automatically orders the messages, so the third closure argument represents the message number.
+The payload expected by the channel receiver is in the form of { id: usize, message: T }.
+
+Source
+pub fn append_invoke_initialization_script(
+self,
+initialization_script: impl AsRef<str>,
+) -> Self
+
+Append a custom initialization script.
+
+Allow to append custom initialization script instead of replacing entire invoke system.
+
+§Examples
+
+let custom_script = r#"
+// A custom call system bridge build on top of tauri invoke system.
+async function invoke(cmd, args = {}) {
+if (!args) args = {};
+
+let prefix = "";
+
+if (args?.__module) {
+prefix = `plugin:hybridcall.${args.__module}|`;
+}
+
+const command = `${prefix}tauri_${cmd}`;
+
+const invoke = window.__TAURI_INTERNALS__.invoke;
+
+return invoke(command, args).then(result => {
+if (window.build.debug) {
+console.log(`call: ${command}`);
+console.log(`args: ${JSON.stringify(args)}`);
+console.log(`return: ${JSON.stringify(result)}`);
+}
+
+return result;
+});
+}
+"#;
+
+tauri::Builder::default()
+.append_invoke_initialization_script(custom_script);
+
+Source
+pub fn setup<F>(self, setup: F) -> Self
+where
+F: FnOnce(&mut App<R>) -> Result<(), Box<dyn Error>> + Send + 'static,
+
+Defines the setup hook.
+
+§Examples
+
+use tauri::Manager;
+tauri::Builder::default()
+.setup(|app| {
+let main_window = app.get_webview_window("main").unwrap();
+main_window.set_title("Tauri!")?;
+Ok(())
+});
+
+Source
+pub fn on_page_load<F>(self, on_page_load: F) -> Self
+where
+F: Fn(&Webview<R>, &PageLoadPayload<'_>) + Send + Sync + 'static,
+
+Defines the page load hook.
+
+Source
+pub fn on_permission_request<F>(self, on_permission_request: F) -> Self
+where
+F: Fn(Webview<R>, PermissionKind) -> PermissionResponse + Send + Sync + 'static,
+
+Defines a closure to be executed when a permission is requested.
+
+The handler receives the crate::webview::PermissionKind and should return
+the desired crate::webview::PermissionResponse.
+
+This is not called if a crate::webview::WebviewBuilder::on_permission_request
+is set on the webview and returned a response other than crate::webview::PermissionResponse::Default.
+
+[!NOTE]
+This handler only triggers for new permission requests. If the user has already
+allowed or denied a permission persistently within the webview, the browser
+will use the saved preference instead of calling this handler.
+
+§Platform-specific:
+
+Windows: Fully supported via WebView2’s PermissionRequested event.
+
+macOS / iOS: Fully supported via WKUIDelegate’s requestMediaCapturePermission.
+
+Linux: Fully supported via WebKitGTK’s permission-request signal.
+
+Android: Supported via JNI bridge for geolocation, microphone, camera,
+protected media, and MIDI requests. Android runtime permissions may still
+trigger native OS prompts before access is granted.
+
+§Examples
+
+use tauri::webview::{PermissionKind, PermissionResponse};
+tauri::Builder::default()
+.on_permission_request(|_, kind| match kind {
+PermissionKind::Geolocation => PermissionResponse::Allow,
+PermissionKind::Notifications => PermissionResponse::Allow,
+_ => PermissionResponse::Default,
+});
+
+Source
+pub fn plugin<P: Plugin<R> + 'static>(self, plugin: P) -> Self
+
+Adds a Tauri application plugin.
+
+A plugin is created using the crate::plugin::Builder struct.Check its documentation for more information.
+
+§Examples
+
+mod plugin {
+use tauri::{plugin::{Builder as PluginBuilder, TauriPlugin}, RunEvent, Runtime};
+
+// this command can be called in the frontend using `invoke('plugin:window|do_something')`.
+#[tauri::command]
+async fn do_something<R: Runtime>(app: tauri::AppHandle<R>, window: tauri::Window<R>) -> Result<(), String> {
+println!("command called");
+Ok(())
+}
+pub fn init<R: Runtime>() -> TauriPlugin<R> {
+PluginBuilder::new("window")
+.setup(|app, api| {
+// initialize the plugin here
+Ok(())
+})
+.on_event(|app, event| {
+match event {
+RunEvent::Ready => {
+println!("app is ready");
+}
+RunEvent::WindowEvent { label, event, .. } => {
+println!("window {} received an event: {:?}", label, event);
+}
+_ => (),
+}
+})
+.invoke_handler(tauri::generate_handler![do_something])
+.build()
+}
+}
+
+tauri::Builder::default()
+.plugin(plugin::init());
+
+Source
+pub fn plugin_boxed(self, plugin: Box<dyn Plugin<R>>) -> Self
+
+Adds a Tauri application plugin.
+
+This method is similar to Self::plugin,
+but accepts a boxed trait object instead of a generic type.
+
+Source
+pub fn manage<T>(self, state: T) -> Self
+where
+T: Send + Sync + 'static,
+
+Add state to the state managed by the application.
+
+This method can be called any number of times as long as each call
+refers to a different T.
+
+Managed state can be retrieved by any command handler via the
+crate::State guard. In particular, if a value of type T
+is managed by Tauri, adding State<T> to the list of arguments in a
+command handler instructs Tauri to retrieve the managed value.
+Additionally, state can be used to retrieve the value manually.
+
+§Panics
+
+Panics if state of type T is already being managed.
+
+§Mutability
+
+Since the managed state is global and must be Send + Sync, mutations can only happen through interior mutability:
+
+use std::{collections::HashMap, sync::Mutex};
+use tauri::State;
+// here we use Mutex to achieve interior mutability
+struct Storage {
+store: Mutex<HashMap<u64, String>>,
+}
+struct Connection;
+struct DbConnection {
+db: Mutex<Option<Connection>>,
+}
+
+#[tauri::command]
+fn connect(connection: State<DbConnection>) {
+// initialize the connection, mutating the state with interior mutability
+*connection.db.lock().unwrap() = Some(Connection {});
+}
+
+#[tauri::command]
+fn storage_insert(key: u64, value: String, storage: State<Storage>) {
+// mutate the storage behind the Mutex
+storage.store.lock().unwrap().insert(key, value);
+}
+
+tauri::Builder::default()
+.manage(Storage { store: Default::default() })
+.manage(DbConnection { db: Default::default() })
+.invoke_handler(tauri::generate_handler![connect, storage_insert])
+// on an actual app, remove the string argument
+.run(tauri::generate_context!("test/fixture/src-tauri/tauri.conf.json"))
+.expect("error while running tauri application");
+
+§Examples
+
+use tauri::State;
+
+struct MyInt(isize);
+struct MyString(String);
+
+#[tauri::command]
+fn int_command(state: State<MyInt>) -> String {
+format!("The stateful int is: {}", state.0)
+}
+
+#[tauri::command]
+fn string_command<'r>(state: State<'r, MyString>) {
+println!("state: {}", state.inner().0);
+}
+
+tauri::Builder::default()
+.manage(MyInt(10))
+.manage(MyString("Hello, managed state!".to_string()))
+.invoke_handler(tauri::generate_handler![int_command, string_command])
+// on an actual app, remove the string argument
+.run(tauri::generate_context!("test/fixture/src-tauri/tauri.conf.json"))
+.expect("error while running tauri application");
+
+Source
+pub fn menu<F: FnOnce(&AppHandle<R>) -> Result<Menu<R>> + Send + 'static>(
+self,
+f: F,
+) -> Self
+
+Available on desktop only.
+
+Sets the menu to use on all windows.
+
+§Examples
+
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+
+tauri::Builder::default()
+.menu(|handle| Menu::with_items(handle, &[
+&Submenu::with_items(
+handle,
+"File",
+true,
+&[
+&PredefinedMenuItem::close_window(handle, None)?,
+#[cfg(target_os = "macos")]
+&MenuItem::new(handle, "Hello", true, None::<&str>)?,
+],
+)?
+]));
+
+Source
+pub fn on_menu_event<F: Fn(&AppHandle<R>, MenuEvent) + Send + Sync + 'static>(
+self,
+f: F,
+) -> Self
+
+Available on desktop only.
+
+Registers an event handler for any menu event.
+
+§Examples
+
+use tauri::menu::*;
+
+tauri::Builder::default()
+.on_menu_event(|app, event| {
+if event.id() == "quit" {
+app.exit(0);
+}
+});
+
+Source
+pub fn on_tray_icon_event<F: Fn(&AppHandle<R>, TrayIconEvent) + Send + Sync + 'static>(
+self,
+f: F,
+) -> Self
+
+Available on desktop and crate feature tray-icon only.
+
+Registers an event handler for any tray icon event.
+
+§Examples
+
+use tauri::Manager;
+
+tauri::Builder::default()
+.on_tray_icon_event(|app, event| {
+let tray = app.tray_by_id(event.id()).expect("can't find tray icon");
+let _ = tray.set_visible(false);
+});
+
+Source
+pub fn enable_macos_default_menu(self, enable: bool) -> Self
+
+Enable or disable the default menu on macOS. Enabled by default.
+
+§Examples
+
+tauri::Builder::default()
+.enable_macos_default_menu(false);
+
+Source
+pub fn on_window_event<F: Fn(&Window<R>, &WindowEvent) + Send + Sync + 'static>(
+self,
+handler: F,
+) -> Self
+
+Registers a window event handler for all windows.
+
+§Examples
+
+tauri::Builder::default()
+.on_window_event(|window, event| match event {
+tauri::WindowEvent::Focused(focused) => {
+// hide window whenever it loses focus
+if !focused {
+window.hide().unwrap();
+}
+}
+_ => {}
+});
+
+Source
+pub fn on_webview_event<F: Fn(&Webview<R>, &WebviewEvent) + Send + Sync + 'static>(
+self,
+handler: F,
+) -> Self
+
+Registers a webview event handler for all webviews.
+
+§Examples
+
+tauri::Builder::default()
+.on_webview_event(|window, event| match event {
+tauri::WebviewEvent::DragDrop(event) => {
+println!("{:?}", event);
+}
+_ => {}
+});
+
+Source
+pub fn register_uri_scheme_protocol<N: Into<String>, T: Into<Cow<'static, [u8]>>, H: Fn(UriSchemeContext<'_, R>, Request<Vec<u8>>) -> Response<T> + Send + Sync + 'static>(
+self,
+uri_scheme: N,
+protocol_handler: H,
+) -> Self
+
+Registers a URI scheme protocol available to all webviews.
+
+Leverages setURLSchemeHandler on macOS,
+AddWebResourceRequestedFilter on Windows
+and webkit_web_context_register_uri_scheme on Linux.
+
+§Arguments
+
+uri_scheme The URI scheme to register, such as example.
+
+protocol the protocol associated with the given URI scheme. It’s a function that takes a request and returns a response.
+
+§Examples
+
+tauri::Builder::default()
+.register_uri_scheme_protocol("app-files", |_ctx, request| {
+// skip leading `/`
+if let Ok(data) = std::fs::read(&request.uri().path()[1..]) {
+http::Response::builder()
+.body(data)
+.unwrap()
+} else {
+http::Response::builder()
+.status(http::StatusCode::BAD_REQUEST)
+.header(http::header::CONTENT_TYPE, mime::TEXT_PLAIN.essence_str())
+.body("failed to read file".as_bytes().to_vec())
+.unwrap()
+}
+});
+
+§Warning
+
+Pages loaded from a custom protocol will have a different Origin on different platforms.
+Servers which enforce CORS will need to add the exact same Origin header (or *) in Access-Control-Allow-Origin
+if you wish to send requests with native fetch and XmlHttpRequest APIs. Here are the
+different Origin headers across platforms:
+
+macOS, iOS and Linux: <scheme_name>://localhost/<path> (so it will be `my-scheme://localhost/path/to/page).
+
+Windows and Android: http://<scheme_name>.localhost/<path> by default (so it will be http://my-scheme.localhost/path/to/page).
+To use https instead of http, use super::webview::WebviewBuilder::use_https_scheme.
+
+Source
+pub fn register_asynchronous_uri_scheme_protocol<N: Into<String>, H: Fn(UriSchemeContext<'_, R>, Request<Vec<u8>>, UriSchemeResponder) + Send + Sync + 'static>(
+self,
+uri_scheme: N,
+protocol_handler: H,
+) -> Self
+
+Similar to Self::register_uri_scheme_protocol but with an asynchronous responder that allows you
+to process the request in a separate thread and respond asynchronously.
+
+§Arguments
+
+uri_scheme The URI scheme to register, such as example.
+
+protocol the protocol associated with the given URI scheme. It’s a function that takes an URL such as example://localhost/asset.css.
+
+§Examples
+
+tauri::Builder::default()
+.register_asynchronous_uri_scheme_protocol("app-files", |_ctx, request, responder| {
+// skip leading `/`
+let path = request.uri().path()[1..].to_string();
+std::thread::spawn(move || {
+if let Ok(data) = std::fs::read(path) {
+responder.respond(
+http::Response::builder()
+.body(data)
+.unwrap()
+);
+} else {
+responder.respond(
+http::Response::builder()
+.status(http::StatusCode::BAD_REQUEST)
+.header(http::header::CONTENT_TYPE, mime::TEXT_PLAIN.essence_str())
+.body("failed to read file".as_bytes().to_vec())
+.unwrap()
+);
+}
+});
+});
+
+§Warning
+
+Pages loaded from a custom protocol will have a different Origin on different platforms.
+Servers which enforce CORS will need to add the exact same Origin header (or *) in Access-Control-Allow-Origin
+if you wish to send requests with native fetch and XmlHttpRequest APIs. Here are the
+different Origin headers across platforms:
+
+macOS, iOS and Linux: <scheme_name>://localhost/<path> (so it will be `my-scheme://localhost/path/to/page).
+
+Windows and Android: http://<scheme_name>.localhost/<path> by default (so it will be http://my-scheme.localhost/path/to/page).
+To use https instead of http, use super::webview::WebviewBuilder::use_https_scheme.
+
+Source
+pub fn device_event_filter(self, filter: DeviceEventFilter) -> Self
+
+Change the device event filter mode.
+
+Since the DeviceEvent capture can lead to high CPU usage for unfocused windows, tao
+will ignore them by default for unfocused windows on Windows. This method allows changing
+the filter to explicitly capture them again.
+
+§Platform-specific
+
+** Linux / macOS / iOS / Android**: Unsupported.
+
+§Examples
+
+tauri::Builder::default()
+.device_event_filter(tauri::DeviceEventFilter::Always);
+
+Source
+pub fn build(self, context: Context<R>) -> Result<App<R>>
+
+Builds the application.
+
+This creates the underlying webview runtime (the event loop), registers the core plugins and
+initializes everything defined on the builder, but it does not start the application:
+call App::run or App::run_return on the returned value to do so, or use Self::run
+to do both at once.
+
+§Errors
+
+Returns an error if the application cannot be initialized, in particular when:
+
+the webview runtime (event loop) cannot be created, for instance when it is created outside
+the main thread, when the display server cannot be reached or when the WebView2 runtime is
+missing on Windows;
+
+the app > security > assetProtocol > scope patterns in the configuration are invalid;
+
+the app menu defined with Self::menu cannot be created;
+
+the tray icon defined in the configuration cannot be created;
+
+a plugin fails to initialize, i.e. its Plugin::initialize
+hook returns an error, which is also the case when a plugin is registered twice.
+
+§Examples
+
+tauri::Builder::default()
+// on an actual app, remove the string argument
+.build(tauri::generate_context!("test/fixture/src-tauri/tauri.conf.json"))
+.expect("error while building tauri application")
+.run(|_app_handle, _event| {});
+
+Source
+pub fn run(self, context: Context<R>) -> Result<()>
+
+Builds the configured application and runs it.
+
+This is a shorthand for Self::build followed by App::run.
+For more flexibility, consider using those functions manually.
+
+Trait Implementations§
+
+Source§
+impl Default for Builder<Wry>
+
+Available on crate feature wry only.
+
+Make Wry the default Runtime for Builder
+
+Source§
+fn default() -> Self
+
+Returns the “default value” for a type. Read more
+
+Auto Trait Implementations§
+
+§
+impl<R> !Freeze for Builder<R>
+
+§
+impl<R> !RefUnwindSafe for Builder<R>
+
+§
+impl<R> !Sync for Builder<R>
+
+§
+impl<R> !UnwindSafe for Builder<R>
+
+§
+impl<R> Forget for Builder<R>
+
+§
+impl<R> Move for Builder<R>
+
+§
+impl<R> Send for Builder<R>
+where
+BoxRaw<dyn Fn(Invoke<R>) -> bool + Send + Sync>: Send,
+RawVecInner: Send,
+BoxRaw<dyn Fn(&Webview<R>, CallbackFn, usize, &InvokeResponseBody) -> bool + Send + Sync>: Send,
+BoxRaw<dyn FnOnce(&mut App<R>) -> Result<(), Box<dyn Error>> + Send>: Send,
+Arc<dyn Fn(&Webview<R>, &PageLoadPayload<'_>) + Send + Sync>: Send,
+Arc<dyn Fn(Webview<R>, PermissionKind) -> PermissionResponse + Send + Sync>: Send,
+BoxRaw<dyn Plugin<R>>: Send,
+RawTable<(String, Arc<UriSchemeProtocol<R>>)>: Send,
+Mutex<HashMap<TypeId, Box<dyn Any + Send + Sync>, BuildHasherDefault<IdentHash>>>: Send,
+BoxRaw<dyn FnOnce(&AppHandle<R>) -> Result<Menu<R>, Error> + Send>: Send,
+BoxRaw<dyn Fn(&AppHandle<R>, MenuEvent) + Send + Sync>: Send,
+BoxRaw<dyn Fn(&AppHandle<R>, TrayIconEvent) + Send + Sync>: Send,
+BoxRaw<dyn Fn(&Window<R>, &WindowEvent) + Send + Sync>: Send,
+BoxRaw<dyn Fn(&Webview<R>, &WebviewEvent) + Send + Sync>: Send,
+
+§
+impl<R> Unpin for Builder<R>
+where
+Box<dyn Fn(Invoke<R>) -> bool + Send + Sync>: Unpin,
+*const u8 is !null: Unpin,
+Box<dyn Fn(&Webview<R>, CallbackFn, usize, &InvokeResponseBody) -> bool + Send + Sync>: Unpin,
+Box<dyn FnOnce(&mut App<R>) -> Result<(), Box<dyn Error>> + Send>: Unpin,
+Arc<dyn Fn(&Webview<R>, &PageLoadPayload<'_>) + Send + Sync>: Unpin,
+Arc<dyn Fn(Webview<R>, PermissionKind) -> PermissionResponse + Send + Sync>: Unpin,
+Box<dyn Plugin<R>>: Unpin,
+Arc<UriSchemeProtocol<R>>: Unpin,
+Align4<u32>: Unpin,
+Align1<u8>: Unpin,
+*const (): Unpin,
+Box<dyn Any + Send + Sync>: Unpin,
+Box<dyn FnOnce(&AppHandle<R>) -> Result<Menu<R>, Error> + Send>: Unpin,
+Box<dyn Fn(&AppHandle<R>, MenuEvent) + Send + Sync>: Unpin,
+Box<dyn Fn(&AppHandle<R>, TrayIconEvent) + Send + Sync>: Unpin,
+Box<dyn Fn(&Window<R>, &WindowEvent) + Send + Sync>: Unpin,
+Box<dyn Fn(&Webview<R>, &WebviewEvent) + Send + Sync>: Unpin,
+
+§
+impl<R> UnsafeUnpin for Builder<R>
+where
+*const dyn Fn(Invoke<R>) -> bool + Send + Sync is !null: UnsafeUnpin,
+PhantomData<dyn Fn(Invoke<R>) -> bool + Send + Sync>: UnsafeUnpin,
+*const u8 is !null: UnsafeUnpin,
+PhantomData<u8>: UnsafeUnpin,
+*const dyn Fn(&Webview<R>, CallbackFn, usize, &InvokeResponseBody) -> bool + Send + Sync is !null: UnsafeUnpin,
+PhantomData<dyn Fn(&Webview<R>, CallbackFn, usize, &InvokeResponseBody) -> bool + Send + Sync>: UnsafeUnpin,
+*const dyn FnOnce(&mut App<R>) -> Result<(), Box<dyn Error>> + Send is !null: UnsafeUnpin,
+PhantomData<dyn FnOnce(&mut App<R>) -> Result<(), Box<dyn Error>> + Send>: UnsafeUnpin,
+*const ArcInner<dyn Fn(&Webview<R>, &PageLoadPayload<'_>) + Send + Sync> is !null: UnsafeUnpin,
+PhantomData<ArcInner<dyn Fn(&Webview<R>, &PageLoadPayload<'_>) + Send + Sync>>: UnsafeUnpin,
+*const ArcInner<dyn Fn(Webview<R>, PermissionKind) -> PermissionResponse + Send + Sync> is !null: UnsafeUnpin,
+PhantomData<ArcInner<dyn Fn(Webview<R>, PermissionKind) -> PermissionResponse + Send + Sync>>: UnsafeUnpin,
+PhantomData<Box<dyn Plugin<R>>>: UnsafeUnpin,
+PhantomData<(String, Arc<UriSchemeProtocol<R>>)>: UnsafeUnpin,
+Align4<u32>: UnsafeUnpin,
+Align1<u8>: UnsafeUnpin,
+PhantomData<fn() -> IdentHash>: UnsafeUnpin,
+PhantomData<(TypeId, Box<dyn Any + Send + Sync>)>: UnsafeUnpin,
+*const dyn FnOnce(&AppHandle<R>) -> Result<Menu<R>, Error> + Send is !null: UnsafeUnpin,
+PhantomData<dyn FnOnce(&AppHandle<R>) -> Result<Menu<R>, Error> + Send>: UnsafeUnpin,
+PhantomData<Box<dyn Fn(&AppHandle<R>, MenuEvent) + Send + Sync>>: UnsafeUnpin,
+PhantomData<Box<dyn Fn(&AppHandle<R>, TrayIconEvent) + Send + Sync>>: UnsafeUnpin,
+PhantomData<Box<dyn Fn(&Window<R>, &WindowEvent) + Send + Sync>>: UnsafeUnpin,
+PhantomData<Box<dyn Fn(&Webview<R>, &WebviewEvent) + Send + Sync>>: UnsafeUnpin,
+
+Blanket Implementations§
+
+Source§
+impl<T> Any for T
+where
+T: 'static + ?Sized,
+
+Source§
+fn type_id(&self) -> TypeId
+
+Gets the TypeId of self. Read more
+
+Source§
+impl<T> Borrow<T> for T
+where
+T: ?Sized,
+
+Source§
+fn borrow(&self) -> &T
+
+Immutably borrows from an owned value. Read more
+
+Source§
+impl<T> BorrowMut<T> for T
+where
+T: ?Sized,
+
+Source§
+fn borrow_mut(&mut self) -> &mut T
+
+Mutably borrows from an owned value. Read more
+
+Source§
+impl<T> From<T> for T
+
+Source§
+fn from(t: T) -> T
+
+Returns the argument unchanged.
+
+Source§
+impl<T, U> Into<U> for T
+where
+U: From<T>,
+
+Source§
+fn into(self) -> U
+
+Calls U::from(self).
+
+That is, this conversion is whatever the implementation of
+From<T> for U chooses to do.
+
+Source§
+impl<T> Same for T
+
+Source§
+type Output = T
+
+Should always be Self
+
+Source§
+impl<T, U> TryFrom<U> for T
+where
+U: Into<T>,
+
+Source§
+type Error = !
+
+The type returned in the event of a conversion error.
+
+Source§
+fn try_from(value: U) -> Result<T, !>
+
+Performs the conversion.
+
+Source§
+impl<T, U> TryInto<U> for T
+where
+U: TryFrom<T>,
+
+Source§
+type Error = <U as TryFrom<T>>::Error
+
+The type returned in the event of a conversion error.
+
+Source§
+fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+
+Performs the conversion.

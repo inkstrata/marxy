@@ -33,6 +33,7 @@
     "allow-read-dir",
     "allow-stat-file",
     "allow-real-path",
+    "allow-file-origin",
     "allow-read-head",
     "allow-mark-browsed",
     "allow-browse-dir",

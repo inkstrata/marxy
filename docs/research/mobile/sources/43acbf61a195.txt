@@ -1,0 +1,30 @@
+<!--
+{
+  "availability" : [
+    "iOS: 2.0.0 -",
+    "iPadOS: 2.0.0 -",
+    "visionOS: 1.0.0 -"
+  ],
+  "documentType" : "symbol",
+  "framework" : "BundleResources",
+  "identifier" : "/documentation/BundleResources/Information-Property-List/LSSupportsOpeningDocumentsInPlace",
+  "metadataVersion" : "0.1.0",
+  "role" : "Property List Key",
+  "symbol" : {
+    "kind" : "Property List Key",
+    "modules" : [
+      "Bundle Resources"
+    ],
+    "preciseIdentifier" : "plist:Information_Property_List.LSSupportsOpeningDocumentsInPlace"
+  },
+  "title" : "LSSupportsOpeningDocumentsInPlace"
+}
+-->
+
+# LSSupportsOpeningDocumentsInPlace
+
+A Boolean value indicating whether the app may open the original document from a file provider, rather than a copy of the document.
+
+---
+
+Copyright &copy; 2026 Apple Inc. All rights reserved. | [Terms of Use](https://www.apple.com/legal/internet-services/terms/site.html) | [Privacy Policy](https://www.apple.com/privacy/privacy-policy)

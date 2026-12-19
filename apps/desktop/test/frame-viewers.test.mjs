@@ -52,7 +52,9 @@ test('a file with no reading: the card of facts with the bytes beside it, a quie
     assert.match(card, /binary data the app has no reading for/);
     assert.match(card, /54 4D 4B 31 02 00 00 00 \(“TMK1····”\), match no format the app knows/);
     assert.match(card, /NUL bytes/);
-    for (const b of ['Open in default app', 'Show in folder', 'Copy path']) assert.ok(await page.$(`.marxy-fcard-acts button:has-text("${b}")`), b);
+    assert.deepEqual(await page.$$eval('.marxy-fcard-acts button', (bs) => bs.map((b) => b.textContent)), ['Open', 'Reveal', 'Copy path']);
+    assert.equal(await page.getAttribute('.marxy-fcard-acts button:text-is("Open")', 'title'), 'Open in the default app');
+    assert.ok(await page.$('.marxy-fcard-where + .marxy-fcard-acts + .marxy-fcard-facts'), 'the buttons are at the top, above the facts');
     assert.equal(await page.isHidden('.marxy-guess'), true, 'finding no reading is not a guess');
     assert.equal(await page.getAttribute('.marxy-rs-read', 'aria-pressed'), 'true');
     assert.equal(await readsOf(page, '/r/cache/index.tmk'), 0, 'never read whole');

@@ -108,7 +108,7 @@ The verb bar at the foot of the pane shows the part's address (`notes.md:12–18
 quote with its source (`C`), edit it in place (`e`), tick a task (`t`), see it as stored (`x`) or with
 its markup put back (`X`), fold (`z`), show only it (`v`), open it alone (`o`), read it another way
 (`r`), move it (Alt+↑/↓), promote or demote a heading (`<` `>`), remove it (`d`), collect it into the
-tray (`y`) or write a margin note on it (`n`). Enter opens the full verb menu, which lists the bar's verbs after the operations; a right-click opens the operations alone. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
+tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading), *Open in the browser* (a web address) and *Copy address*; a right-click selects the link and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
 While the bar shows, the page keeps a foot as tall as it, in the page's ground, so no line of the page is under the bar, and a part the cursor moves to is scrolled clear of it.
 
 **Lenses** show only the parts that hold something: headings only, open tasks, code and fenced parts,
@@ -167,7 +167,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot | `left/frame.ts`, `kits/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch arranges the rail in Kits | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
@@ -204,9 +204,9 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   go. A document with unsaved changes is never left behind: leaving it asks first.
 - `g t` and `g T` move through tabs (also Ctrl+Tab and Ctrl+Shift+Tab on macOS). The + button and a
   double-click on the empty row open the finder. Split shows the current document beside, or closes the other pane.
-- Right-click (or Shift+F10) opens the tab menu: Close, Close the others, Close the tabs to the right,
-  Open beside, Copy its path, Show in Places, Compare with the other file, Keep this tab (on a glance
-  tab), Reopen the closed tab, and for files with staged changes Read its changes, Save or Discard.
+- Right-click (or Shift+F10) opens the tab menu: Show (a tab not in front), Open beside, Keep as a tab (on a
+  glance tab), Copy path, Show in Places, Compare with the other file, for files with staged changes Save, Read
+  changes or Discard changes, then Close, Close others, Close to the right and Reopen the closed tab.
 
 ### Panes
 
@@ -235,14 +235,31 @@ field or editor takes it first. Leaving puts the frame back as it was.
 ## Panels
 
 The rail holds eight panels in this order (a ninth, Notes, when its proposal is on), with Look and Settings at its foot; Alt+1 to Alt+8 show them (Alt+9 Notes), and
-the same key again folds the drawer back to the rail. `rail` in config.toml (Settings › Appearance › Rail)
+the same key again folds the drawer back to the rail. `rail` in config.toml (arranged in Kits, below; Settings › Appearance › Rail says how it stands and opens Kits)
 orders, groups and leaves out the panels' buttons: `rail = ["places", "-", "outline", "search"]`, a `"-"`
 starting a group. Alt+1 to Alt+9 follow the rail as it is drawn: the first button is Alt+1. A panel left out
 has no button and no Alt+N; its command stays in the Line, and a panel that kept a chord from an earlier
 Marxy (Mod+Shift+E, Mod+Shift+F, Mod+Alt+R, Mod+Alt+V) keeps it. Look and Settings are not named in `rail`
 and stay at the foot. An unknown name or a second mention is dropped with a warning; if no name is a panel, the whole setting is
 ignored with a warning (only `rail = []` empties the rail). Holding Alt and a number acts once, not on every key repeat. With no `rail`, the
-rail is the one above. Every panel has a head (name, subject, at most two buttons), a field, rows and
+rail is the one above.
+
+**Kits** arranges the rail in the drawer beside it: a right-click on the rail (*Arrange the rail…*) or
+"Kits: arrange the rail" in the Line opens it. It lists every kit in the rail's order under On the rail,
+then Not on the rail (on, with no button: its command and keys still work), Switched off (an optional kit
+whose proposal is off: no button, no command), At the foot (Look and Settings) and Without a button (Clip,
+Kits). A row shows the kit's glyph, name and line, the places it takes as five marks in a fixed order
+(R Rail, D Drawer, P a page of its own, S Side, F Foot), and its Alt+N. Alt+↑ and Alt+↓ (or a drag) move
+a row, and the rail's button moves with it at once; a row whose Alt+N changed shows the one it had, struck,
+for a moment. `-` puts a rule above a row or takes it away, Space takes a kit off the rail or puts it back
+at the end of the last group, `s` switches an optional kit, `0` (or *Marxy's order* in the foot) puts the
+table's own order back. Enter or `l` opens a row (what it is, where it sits, *Show it*); `h` or Esc folds
+it, and Esc again gives the keys back. A move is written to `rail` a quarter of a second after the last
+one, so a run of moves is one write, and the whole order is written, switched-off kits included, so one
+switched on later comes back where it was; `0` takes `rail` out. A switch is written to `proposals` as
+Settings writes it (`frame/branches/kits.ts`, `kits/arrange.ts`).
+
+Every panel has a head (name, subject, at most two buttons), a field, rows and
 a foot whose verbs are buttons that act on the row under the cursor (Enter opens them all as a menu).
 
 A rail icon held under the pointer for 400 ms, or reached from the keyboard, shows a tip: the panel's
@@ -273,7 +290,7 @@ Outline is drawn whole and follows the page the same way.
 | Panel | Shows | Verbs and controls |
 | --- | --- | --- |
 | Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open it in columns, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
-| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
+| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified, and where the system recorded it as coming from, as text and only as a signal: Windows' Mark of the Web, macOS' where-from and quarantine flag); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
 | Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
 | Search | find and replace with match case, regular expression and whole word, in this file, its folder or every place; a regular expression searches off the main thread for at most 1.5 seconds, and one that backtracks too long (`(a+)+$`) is stopped with "This pattern is too slow to search: simplify it", with no matches and no Replace offered; results grouped by file, a hundred files drawn at a time (a last row draws the next hundred; the count and Stage cover them all); a log or JSON Lines file starts unticked, and its row says Replace leaves it alone until ticked | `r` replace on this line, `o` go, `y` collect; "Stage N places in M files" stages every replacement as an unsaved change, one undo step per file; save a search |
@@ -287,7 +304,7 @@ opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
 item holding its plain text, and its HTML when the form has one: Copy as Rich text writes the selection's
 sanitised HTML beside its plain text (CF_HTML on Windows); no form writes RTF. Select all then Copy on a long
-page still being drawn copies the whole document, not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the file). Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
+page still being drawn copies the whole document (and a long table drawn in part, every row of it), not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the file). Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
 carries HTML (from a browser, Word, Teams or a chat tool) is read through the shell and goes in as
 Markdown, with its links, lists, headings, tables and code; Mod+Alt+Shift+V pastes the plain text
 unconverted. This needs the native clipboard of macOS or Windows; on Linux the editor pastes the plain
@@ -302,9 +319,37 @@ the limit it goes in as the text it is.
 - **Folders in columns.** A folder opens as the column page, in a tab of its own: This computer, then a
   column for each folder down to it, and a file's facts at the end. Opened from a folder crumb's menu
   ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
-  page's own head. In a folder inside a place where most entries are images, each image's row starts with
+  page's own head. *Show in columns* (Mod+Shift+O, or the Columns button in Places' head) opens it from
+  anywhere: at the open file's folder with the cursor on the file, or at This computer from a page that is
+  no file. There is one column tab at a time: shown again from another file, it moves there. The Columns
+  button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
-  near the view, and none past 64 megapixels.
+  near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
+  focus kept in the columns, and it follows the cursor once that rests on a
+  file (about 150 ms). The file is the Side's document, read as Read draws it (Markdown rendered, code highlighted) but read-only: nothing typed or saved changes it, the file is not marked opened, and the glance is not watched. It is never kept: not in the saved layout (as a column or a tab), not as a reading place in positions.json, and scrolling it does not keep its tab, which goes when the glance does. Compare and Read with encoding read the file from disk, never the glance's cut copy. Of a file longer than 2 MB it shows the first 2 MB and says so (a line past 64 KB is drawn only to there, and that is said too); a file kept online says so and offers
+  *Fetch* (it is never read to glance at it); a file Marxy does not read shows its card, with *Open in default app*. **Space or
+  Esc** gives the Side back as it was (its earlier tab, or one pane again); **Enter** or **o** opens the file as a real tab
+  in the columns' own pane, read whole. In a window too narrow to split, the columns are one column of tall rows and Space raises the glance as a sheet over the page instead, which Esc or Space lowers; the sheet draws the file as plain text, and the Side (a window wide enough for two panes) draws it as Read does. A Side holding unsaved edits or no file says so and the glance shows nothing (it never goes over them). **Metadata follows the cursor** in the columns: it names the
+  row under it and gives what the listing knows (kind, size, when it changed, its place, a link), reading nothing from the file;
+  with the glance focused it reads the glanced document as it reads any open file, except that a cut file gives its real size and says only its first 2 MB is shown (its lines and words are those of what is shown).
+  **v** (or the *Table* switch in the head) turns the folder the columns end in into a table, and turns it back with
+  the cursor on the same row: Name, Kind, Size and Changed, in the explorer's own order (folders first, names by number
+  and without regard to case) until a header is clicked. A click on a header sorts by it and a second click turns the
+  order round; sizes and dates start with the biggest and newest. Folders stay first, and a size or date the system did
+  not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
+  it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
+  on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
+  **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
+  field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
+  case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
+  and may name a file, in which case its folder is listed with the cursor on the file. A path that is not there, is not allowed,
+  or is not spelled as a plain absolute path (a network share, `\\?\`, a drive without its separator such as `C:foo`, a path
+  with `.` or `..` in it) is refused with a short notice and the page stays where it was. **Tab** completes the folder name
+  typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).
+  **Esc** gives the crumbs back. Each jump, like a crumb or a place, is a step of Back and Forward; the cursor's own steps are
+  not. **+** (or *Add as a place* in the head) adds the folder the path names to Places, never a whole drive; **c** copies the
+  path under the cursor, **f** finds in the column's folder when it is in a place, and **~** compares the file under the cursor
+  with the file beside. *This computer* is the first row of Places.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
   version's `~`, or the Line's `~` scope.
@@ -360,7 +405,7 @@ the disk's version; "Take the version on disk" discards the edits.
   text returns (an undo, an outside change and back, a reload); two such notes are two notes. In Read they sit in the margin when there is
   room, else under the block. `Y` lays a file's notes out under the lines they belong to, to copy or
   write out as `<name>.reply.md`. It is a tab too, one for each file, and follows the file's notes as they change.
-- **Notes in the rail** (the proposal `notes`, off by default): a ninth button, Notes (Alt+9 in the
+- **Notes in the rail** (the proposal `notes`, off by default, switched in Kits with `s`): a ninth button, Notes (Alt+9 in the
   rail's own order; `rail` moves it), whose badge counts the notes in the focused file. Its panel lists
   every note, grouped by file: this file, then the other files of its place, then the rest; after them,
   the tray's pieces. `o` or Enter goes to a note, in place when it is this file's and beside, at its
@@ -387,9 +432,11 @@ the file; History never writes, stages or fetches anything. It runs only git's t
 environment, so a repository's own settings, signature programs and hooks are never started; a partial clone's
 missing version is said to be missing on this computer, and a repository another account owns, a file on a network
 path, a repository whose settings include another file or whose objects are borrowed from another folder (alternates:
-what they name is not checked, and may be a share), a folder whose `.git` points elsewhere and a
-submodule are not read. A rename ends the list: earlier commits under the old name are not shown. Without git on the
-computer the section says so.
+what they name is not checked, and may be a share), a repository with a `.git/info/grafts` file (it rewrites the
+history) and a folder whose `.git` points elsewhere are not read; a submodule and a linked worktree are. The list
+follows a file through renames, and opening an older commit shows the file under the name it had then. A shallow
+repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
+it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
 ## Compare
 
@@ -455,7 +502,7 @@ once. A changed row has a dot that resets it.
 | Appearance | Theme | `theme` | a bundled theme or a theme folder (Ink) |
 | Appearance | Variant | `variant` | Dark, Light, Follow the system (Dark) |
 | Appearance | Interface text size | `chrome_size` | 11–26 px (the theme's) |
-| Appearance | Rail | `rail` | the panels' buttons in order, a `-` between groups, typed as words (every panel) |
+| Appearance | Rail | `rail` | how the rail stands ("2 buttons moved") and *Arrange in Kits*; the order is set in Kits (Marxy's order) |
 | Appearance | Colour by language | `syntax` | table (each language's own colours) |
 | Reading | Text size | `size` | 15–50 px (20) |
 | Reading | Measure | `measure` | 45–80 characters (66) |
@@ -470,7 +517,7 @@ once. A changed row has a dot that resets it.
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |
 | Privacy | Earlier copies kept of each file | `version_copies` | 5, 20, 100 (20) |
-| Proposals | one switch per optional feature | `proposals` | inline table of the switches that differ from their defaults |
+| Proposals | one switch per optional way of working; a kit's proposal (Notes) is switched in Kits, and a search for it finds the way there | `proposals` | inline table of the switches that differ from their defaults |
 | Advanced | Your commands | `command` | `[[command]]` tables: `name`, `run = [program, args…]`, `prints` |
 | Advanced | Linux font weight offset | `linux` | `[linux] weight_offset` |
 
@@ -495,7 +542,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
 | `compare_files` | on | Compare two files from the tab menu |
 | `table_aids` | on | table aids |
 | `log_zone` | on | log times in your own time zone |
-| `notes` | off | Notes in the rail: every note, by file, then the tray |
+| `notes` | off | Notes in the rail: every note, by file, then the tray; a kit, switched in Kits, not under Proposals |
 
 ## Menus and notices
 
@@ -504,6 +551,22 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
   (right-click or Shift+F10).
+- In the left section a right-click works on every panel's rows, heads and feet, on Kits', Clip's and Settings' rows
+  and on the rail. A panel's row becomes the cursor row, as arrowing to it would (nothing opens), and its verbs open in
+  groups: the same menu Enter, the foot's *all* and the menu key open. A panel's head, and its empty body, open the
+  head's own menu (what its ⋯ or + button opens; Places adds its order and grouping) and then *The rail alone*, *Hide
+  the left section* and *Arrange the rail…*; its foot opens the cursor row's menu. A Kits row's menu holds what its
+  keys do (Open; Up and Down, a rule above, off the rail, switch off; Marxy's order); a Clip row's, Copy; a setting's,
+  *Back to Marxy's value* (its dot), *Copy its name in config.toml* and *Edit config.toml*. A rail button's menu opens
+  its kit (its key beside it), takes it off the rail and arranges the rail; Look's holds the Studio, day or night,
+  bigger, smaller and reset; Settings' opens it or config.toml in Source. Every one has the same shape: a head that names what it acts on (a long path is
+  cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then
+  the thing's own verbs; the same thing opened elsewhere; what can be copied; where else it is; what changes
+  something; the view's own arrangement), a thin rule between two groups; and *All actions…* last. A menu shows
+  at most twelve rows: past that, the rows that can wait move behind *All actions…*, which then lists them. A verb
+  that cannot run now is left out, never greyed. Each row shows its key, as Keys has it.
+- A row that leads to more (*Copy as…*, *Read as…*, *Sort by…* in the table lens) opens a second menu in the
+  first one's place, its head led by `‹`: ← or Backspace (or a click on the head) goes back, Esc closes both.
 - Notices sit at the foot of each pane, at most three at a time: Done (fades after 4 s), Not done and
   Note (stay until dismissed), Needs you (takes focus; used for unsaved-work questions, never a modal).
   Mod+Alt+N focuses the newest; Esc dismisses it. One event says one notice: opening an archive's entry,

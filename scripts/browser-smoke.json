@@ -25,6 +25,9 @@
     "transcript.test.mjs",
     "kind-profiles.test.mjs",
     "settings.test.mjs",
-    "typeset-idle.test.mjs"
+    "typeset-idle.test.mjs",
+    "tab-grid.test.mjs",
+    "tab-names.test.mjs",
+    "tab-fit.test.mjs"
   ]
 }

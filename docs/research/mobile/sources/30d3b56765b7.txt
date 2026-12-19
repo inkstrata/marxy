@@ -1,0 +1,927 @@
+Docs.rs
+
+wry-0.58.2
+
+Platform
+
+x86_64-apple-darwin
+
+x86_64-pc-windows-msvc
+
+x86_64-unknown-linux-gnu
+
+Feature flags
+
+docs.rs
+
+About docs.rs
+
+Badges
+
+Builds
+
+Metadata
+
+Shorthand URLs
+
+Download
+
+Rustdoc JSON
+
+Build queue
+
+Privacy policy
+
+Rust
+
+Rust website
+
+The Book
+
+Standard Library API Reference
+
+Rust by Example
+
+The Cargo Guide
+
+Clippy Documentation
+
+wry 0.58.2
+
+Cross-platform WebView rendering library
+
+Crate
+
+Source
+
+Builds
+
+Feature flags
+
+Documentation
+
+Hide files
+
+..
+
+android
+
+webkitgtk
+
+webview2
+
+wkwebview
+
+custom_protocol_workaround.rs
+
+error.rs
+
+inject_initialization_scripts.rs
+
+lib.rs
+
+permissions.rs
+
+proxy.rs
+
+util.rs
+
+web_context.rs
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+270
+271
+272
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313
+314
+315
+316
+317
+318
+319
+320
+321
+322
+323
+324
+325
+326
+327
+328
+329
+330
+331
+332
+333
+334
+335
+336
+337
+338
+339
+340
+341
+342
+343
+344
+345
+346
+347
+348
+349
+350
+351
+352
+353
+354
+355
+356
+357
+358
+359
+360
+361
+362
+363
+364
+365
+366
+367
+368
+369
+370
+371
+372
+373
+374
+375
+376
+377
+378
+379
+380
+381
+382
+383
+384
+385
+386
+387
+388
+389
+390
+391
+392
+393
+394
+395
+396
+397
+398
+399
+400
+401
+402
+403
+404
+405
+406
+407
+408
+409
+410
+411
+412
+413
+414
+415
+416
+417
+418
+
+//! - WebView2 supports non-standard protocols only on Windows 10+, so we have to use a workaround.
+//! See <https://github.com/MicrosoftEdge/WebView2Feedback/issues/73>
+//! - On Android, there's no API for registering custom protocols, so this workaround is also used.
+//!
+//! The process looks like this:
+//!
+//! 1. Use [`apply_uri_work_around`] to convert the URI we want to navigate to
+//! 2. Intercept http(s) requests, test the request URI against [`is_work_around_uri`],
+//! if it matches, we apply [`revert_uri_work_around`] to the URI and feed it to the custom protocol handler
+//!
+//! On Android, a protocol mapped with `WebViewBuilderExtAndroid::with_custom_protocol_host` is served
+//! from exactly `https://{host}` instead, using [`apply_mapped_host`] and [`match_mapped_host`].
+
+use http::{Uri, uri::Scheme};
+
+/// If the URI is a work around URI for this protocol which starts with `{http_or_https}://{protocol}.`
+pub fn is_work_around_uri(uri: &str, http_or_https: &str, protocol: &str) -> bool {
+uri
+.strip_prefix(http_or_https)
+.and_then(|rest| rest.strip_prefix("://"))
+.and_then(|rest| rest.strip_prefix(protocol))
+.and_then(|rest| rest.strip_prefix("."))
+.is_some()
+}
+
+/// Converting `{protocol}://localhost/abc` to `{http_or_https}://{protocol}.localhost/abc`
+pub fn apply_uri_work_around(uri: &str, http_or_https: &str, protocol: &str) -> String {
+uri.replace(
+&original_uri_prefix(protocol),
+&work_around_uri_prefix(http_or_https, protocol),
+)
+}
+
+/// Converting `{http_or_https}://{protocol}.localhost/abc` back to `{protocol}://localhost/abc`
+pub fn revert_uri_work_around(uri: &str, http_or_https: &str, protocol: &str) -> String {
+uri.replace(
+&work_around_uri_prefix(http_or_https, protocol),
+&original_uri_prefix(protocol),
+)
+}
+
+pub fn original_uri_prefix(protocol: &str) -> String {
+format!("{protocol}://")
+}
+
+pub fn work_around_uri_prefix(http_or_https: &str, protocol: &str) -> String {
+format!("{http_or_https}://{protocol}.")
+}
+
+/// Routes `uri` against validated `(protocol, host)` mappings, returning the protocol that serves it
+/// and the URI to serve, for `https://{host}` on the default port only.
+/// Any other form of a mapped host, e.g. `http`, another port, userinfo or a trailing dot, returns `None`
+/// like unmapped hosts, so the Kotlin side answers it with `403 Forbidden`.
+pub fn match_mapped_host<'a>(
+uri: &Uri,
+mappings: &'a [(String, String)],
+) -> Option<(&'a str, Uri)> {
+let authority = uri.authority()?;
+let host = authority.host().trim_end_matches('.');
+let (protocol, mapped_host) = mappings
+.iter()
+.find(|(_, mapped_host)| mapped_host.eq_ignore_ascii_case(host))?;
+
+let authority = authority.as_str();
+let authority = authority.strip_suffix(":443").unwrap_or(authority);
+if uri.scheme() != Some(&Scheme::HTTPS) || !authority.eq_ignore_ascii_case(mapped_host) {
+return None;
+}
+
+Some((protocol, canonical_uri(protocol, uri)?))
+}
+
+fn canonical_uri(protocol: &str, uri: &Uri) -> Option<Uri> {
+let path = uri.path();
+let path_and_query = match uri.query() {
+Some(query) => format!("{path}?{query}"),
+None => path.to_string(),
+};
+Uri::builder()
+.scheme(protocol)
+.authority("localhost")
+.path_and_query(path_and_query)
+.build()
+.ok()
+}
+
+/// Converting `{protocol}://localhost/abc` to `https://{host}/abc`, or `None` for any other authority
+pub fn apply_mapped_host(uri: &str, protocol: &str, host: &str) -> Option<String> {
+let rest = uri.strip_prefix(protocol)?.strip_prefix("://")?;
+let (authority, tail) = rest.split_at(rest.find(['/', '?', '#']).unwrap_or(rest.len()));
+authority
+.eq_ignore_ascii_case("localhost")
+.then(|| format!("https://{host}{tail}"))
+}
+
+pub fn validate_mappings(
+mappings: &[(String, String)],
+is_registered: impl Fn(&str) -> bool,
+) -> Result<(), String> {
+for (i, (protocol, host)) in mappings.iter().enumerate() {
+validate_host(host).map_err(|reason| format!("`{host}` for protocol `{protocol}` {reason}"))?;
+if !is_registered(protocol) || Scheme::try_from(protocol.as_str()).is_err() {
+return Err(format!(
+"`{protocol}` must be a registered custom protocol to be mapped to `{host}`"
+));
+}
+let earlier = &mappings[..i];
+if earlier.iter().any(|(mapped, _)| mapped == protocol) {
+return Err(format!(
+"custom protocol `{protocol}` is already mapped to a host"
+));
+}
+if let Some((mapped, _)) = earlier.iter().find(|(_, mapped_host)| mapped_host == host) {
+return Err(format!(
+"`{host}` is already mapped to custom protocol `{mapped}`"
+));
+}
+}
+Ok(())
+}
+
+fn validate_host(host: &str) -> Result<(), &'static str> {
+if host.len() > 253 {
+return Err("must not be longer than 253 characters");
+}
+if host.ends_with('.') {
+return Err("must not end with a dot");
+}
+if host == "localhost" || host.ends_with(".localhost") {
+return Err("must not be `localhost` or a subdomain of it");
+}
+let Some((_, last_label)) = host.rsplit_once('.') else {
+return Err("must have at least two labels, like `app.example.com`");
+};
+for label in host.split('.') {
+if label.is_empty() || label.len() > 63 {
+return Err("must have labels of 1 to 63 characters");
+}
+if !label
+.bytes()
+.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+{
+return Err(
+"must only contain lowercase ASCII letters, digits, hyphens and dots, without a scheme, port or path",
+);
+}
+if label.starts_with('-') || label.ends_with('-') {
+return Err("must not have labels starting or ending with a hyphen");
+}
+}
+if ends_in_number(last_label) {
+return Err("must not be an IP address");
+}
+Ok(())
+}
+
+/// Whether URL parsers treat a host whose last label is `label` as an IPv4 address,
+/// see <https://url.spec.whatwg.org/#ends-in-a-number-checker>.
+fn ends_in_number(label: &str) -> bool {
+label.bytes().all(|b| b.is_ascii_digit())
+|| label
+.strip_prefix("0x")
+.is_some_and(|hex| hex.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+#[cfg(test)]
+mod tests {
+use super::*;
+
+#[test]
+fn checks_if_custom_protocol_uri() {
+let scheme = "http";
+let uri = "http://wry.localhost/path/to/page";
+assert!(is_work_around_uri(uri, scheme, "wry"));
+assert!(!is_work_around_uri(uri, scheme, "asset"));
+}
+
+fn mapping(protocol: &str, host: &str) -> (String, String) {
+(protocol.to_string(), host.to_string())
+}
+
+fn route<'a>(uri: &str, mappings: &'a [(String, String)]) -> Option<(&'a str, String)> {
+match_mapped_host(&uri.parse().unwrap(), mappings)
+.map(|(protocol, canonical)| (protocol, canonical.to_string()))
+}
+
+#[test]
+fn serves_exact_https_host() {
+let mappings = [mapping("tauri", "app.example.com")];
+for (uri, canonical) in [
+("https://app.example.com", "tauri://localhost/"),
+("https://app.example.com/", "tauri://localhost/"),
+(
+"https://app.example.com/assets/index.js",
+"tauri://localhost/assets/index.js",
+),
+(
+"https://app.example.com/a%20b/c?d=e&f",
+"tauri://localhost/a%20b/c?d=e&f",
+),
+("https://app.example.com?b=c", "tauri://localhost/?b=c"),
+("https://app.example.com/a?", "tauri://localhost/a?"),
+("https://app.example.com:443/a", "tauri://localhost/a"),
+("https://APP.Example.COM/a", "tauri://localhost/a"),
+("HTTPS://app.example.com/a", "tauri://localhost/a"),
+(
+"https://app.example.com/a?r=https://app.example.com/b&s=https%3A%2F%2Fapp.example.com",
+"tauri://localhost/a?r=https://app.example.com/b&s=https%3A%2F%2Fapp.example.com",
+),
+(
+"https://app.example.com/https://app.example.com/",
+"tauri://localhost/https://app.example.com/",
+),
+] {
+assert_eq!(
+route(uri, &mappings),
+Some(("tauri", canonical.to_string())),
+"{uri}"
+);
+}
+}
+
+#[test]
+fn blocks_other_forms_of_mapped_host() {
+let mappings = [mapping("tauri", "app.example.com")];
+for uri in [
+"http://app.example.com/",
+"http://app.example.com:443/",
+"http://app.example.com:8443/",
+"https://app.example.com:8443/",
+"https://app.example.com:80/",
+"https://app.example.com:0443/",
+"https://user@app.example.com/",
+"https://user:pass@app.example.com/",
+"https://app.example.com@app.example.com/",
+"https://app.example.com./",
+"https://app.example.com.:443/",
+"https://APP.EXAMPLE.COM./",
+"wss://app.example.com/",
+"ftp://app.example.com/",
+] {
+assert_eq!(route(uri, &mappings), None, "{uri}");
+}
+}
+
+#[test]
+fn ignores_lookalike_hosts() {
+let mappings = [mapping("tauri", "app.example.com")];
+for uri in [
+"https://app.example.com.evil.net/",
+"https://app.example.company/",
+"https://sub.app.example.com/",
+"https://example.com/",
+"https://pp.example.com/",
+"https://app-example.com/",
+"https://appxexample.com/",
+"https://app.example.com@evil.net/",
+"https://evil.net/?next=https://app.example.com/",
+"https://evil.net/app.example.com",
+"https://tauri.localhost/",
+"http://tauri.localhost/",
+"/relative/app.example.com",
+] {
+assert_eq!(route(uri, &mappings), None, "{uri}");
+}
+for uri in ["https://app.example.com/", "http://wry.localhost/path"] {
+assert_eq!(route(uri, &[]), None, "{uri}");
+}
+}
+
+#[test]
+fn routes_each_host_to_its_protocol() {
+let mappings = [
+mapping("tauri", "app.example.com"),
+mapping("assets", "static.example.com"),
+];
+assert_eq!(
+route("https://static.example.com/a", &mappings),
+Some(("assets", "assets://localhost/a".to_string()))
+);
+assert_eq!(
+route("https://app.example.com/a", &mappings),
+Some(("tauri", "tauri://localhost/a".to_string()))
+);
+assert_eq!(route("http://static.example.com/a", &mappings), None);
+}
+
+#[test]
+fn applies_mapped_host_to_localhost_urls() {
+let host = "app.example.com";
+for (uri, mapped) in [
+("tauri://localhost", "https://app.example.com"),
+("tauri://localhost/", "https://app.example.com/"),
+(
+"tauri://localhost/index.html?q=1#/route",
+"https://app.example.com/index.html?q=1#/route",
+),
+("tauri://LocalHost/a", "https://app.example.com/a"),
+(
+"tauri://localhost?q=tauri://localhost/",
+"https://app.example.com?q=tauri://localhost/",
+),
+("tauri://localhost#x", "https://app.example.com#x"),
+] {
+assert_eq!(
+apply_mapped_host(uri, "tauri", host).as_deref(),
+Some(mapped),
+"{uri}"
+);
+}
+for uri in [
+"tauri://localhost:8080/",
+"tauri://user@localhost/",
+"tauri://localhost.evil.net/",
+"tauri://localhostx/",
+"tauri://example.com/localhost",
+"wry://localhost/",
+"https://localhost/",
+"tauri:localhost/",
+] {
+assert_eq!(apply_mapped_host(uri, "tauri", host), None, "{uri}");
+}
+}
+
+#[test]
+fn validates_hosts() {
+let longest = format!(
+"{}.{}.{}.{}",
+"a".repeat(63),
+"b".repeat(63),
+"c".repeat(63),
+"d".repeat(61)
+);
+assert_eq!(longest.len(), 253);
+
+for host in [
+"app.example.com",
+"a.b",
+"xn--bcher-kva.example",
+"app-1.example.com",
+"1app.example.com",
+"app.example.co.uk",
+&format!("{}.com", "a".repeat(63)),
+&longest,
+] {
+assert_eq!(validate_host(host), Ok(()), "{host}");
+}
+
+for host in [
+"",
+".",
+"com",
+"localhost",
+"app.localhost",
+"a.b.localhost",
+"App.example.com",
+"app.example.com.",
+"app..example.com",
+".app.example.com",
+"-app.example.com",
+"app-.example.com",
+"app_x.example.com",
+"*.example.com",
+"app.example.com:443",
+"https://app.example.com/",
+"app.example.com/",
+"user@app.example.com",
+"bücher.example",
+"127.0.0.1",
+"1.2.3",
+"app.123",
+"app.example.0x7f",
+"app.example.0x",
+"[::1]",
+"::1",
+&format!("{}.com", "a".repeat(64)),
+&format!("{longest}a"),
+] {
+assert!(validate_host(host).is_err(), "{host}");
+}
+}
+
+#[test]
+fn validates_mappings() {
+let registered = |protocol: &str| ["tauri", "assets"].contains(&protocol);
+
+assert_eq!(
+validate_mappings(
+&[
+mapping("tauri", "app.example.com"),
+mapping("assets", "static.example.com")
+],
+registered
+),
+Ok(())
+);
+
+for mappings in [
+vec![mapping("other", "app.example.com")],
+vec![mapping("tauri", "localhost")],
+vec![
+mapping("tauri", "app.example.com"),
+mapping("tauri", "other.example.com"),
+],
+vec![
+mapping("tauri", "app.example.com"),
+mapping("assets", "app.example.com"),
+],
+] {
+assert!(
+validate_mappings(&mappings, registered).is_err(),
+"{mappings:?}"
+);
+}
+
+assert!(validate_mappings(&[mapping("not a scheme", "app.example.com")], |_| true).is_err());
+}
+}

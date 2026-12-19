@@ -12,7 +12,7 @@ import { MUTATING_OPERATIONS } from '../../../packages/core/src/operations/index
 import { MENU_ORDER } from '../src/selection/verbs.ts';
 import { bootTwoPanes } from './support/two-pane.mjs';
 import { fileURLToPath } from 'node:url';
-import { openBrowser, skip } from './support/kit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -208,7 +208,7 @@ export function foldSlice(buffer, slice, text) {
     await d.until(() => !window.__marxyHandle.panes().panes[0].content.store().snapshot().canUndo);
     assert.equal(await d.text(), doc, 'four Mod+Z give the pasted bytes back');
     await page.keyboard.press(`${mod}+z`);
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 150)));
+    await elapsed(page, 150);
     assert.equal(await d.text(), doc, 'a fifth Mod+Z has nothing left to undo');
     assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-block-editor').length), 0, 'no editor at rest');
   } finally {

@@ -53,6 +53,12 @@ export interface RenderRecord {
   readonly htmlGranted: boolean;
   /** Worked out once, the first time a splice needs them. */
   memo?: { headingIds?: ReadonlyMap<string, string>; clean?: boolean; footnotes?: ReadonlyMap<string, number> };
+  /**
+   * Set by a splice: `ast` is the parse `before` with its top-level blocks `at` to `at + removed` replaced by `inserted`
+   * new ones, and every other block kept. The page's geometry table splices its records the same way rather than being
+   * built again. The parse before is held weakly: nothing else needs it once the page has moved on.
+   */
+  readonly change?: { readonly before: WeakRef<Document>; readonly at: number; readonly removed: number; readonly inserted: number };
 }
 
 export function renderRecord(ast: Document, removed: readonly RenderRemoval[], htmlGranted: boolean): RenderRecord {
@@ -566,6 +572,7 @@ export function spliceRendered(before: RenderRecord, next: Document, target: Spl
     removed,
     htmlGranted: before.htmlGranted,
     memo: { headingIds: newIds, clean: true, footnotes: numbers },
+    change: { before: new WeakRef(old), at: from, removed: oldBlocks.length, inserted: newBlocks.length },
   };
   const first = added[0] ?? (nextEl !== null && target.live.contains(nextEl) ? nextEl : null);
   return {

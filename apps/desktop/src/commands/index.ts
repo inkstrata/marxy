@@ -5,7 +5,9 @@ import { besideCommands } from './beside.ts';
 import { showRenderedCommands } from '../read-as/show-rendered.ts';
 import { blockEditCommands } from './block-edit.ts';
 import { collectionCommands } from './collection.ts';
+import { columnsCommands } from './columns.ts';
 import { compareCommands } from './compare.ts';
+import { configCommands } from './config.ts';
 import { exportCommands } from './export.ts';
 import { dataCommands } from './data.ts';
 import { kindCommands } from './kind.ts';
@@ -30,6 +32,7 @@ import { paneSplitSameCommands } from './pane-split-same.ts';
 import { fromOperation, type Command } from './registry.ts';
 import { selectionNavigationCommands } from './selection-nav.ts';
 import { cursorCommands } from './cursor.ts';
+import { linkCommands } from './link.ts';
 import { depthCommands } from './depths.ts';
 import { changesCommands } from './changes.ts';
 import { sourceEditCommands } from './source-edit.ts';
@@ -42,6 +45,7 @@ import { frameCommands } from './frame.ts';
 import { partsAware, partsCommands } from '../parts/commands.ts';
 import { lookCommands } from '../look/commands.ts';
 import { lineCommands } from '../line/commands.ts';
+import { menuCommands } from './menu.ts';
 
 export type { AppContext, Command } from './registry.ts';
 export { fromOperation } from './registry.ts';
@@ -51,6 +55,7 @@ export function commands(): readonly Command[] {
   return partsAware([
     ...selectionNavigationCommands(),
     ...cursorCommands(),
+    ...linkCommands(),
     ...depthCommands(),
     ...partsCommands(),
     ...changesCommands(),
@@ -75,6 +80,7 @@ export function commands(): readonly Command[] {
     ...frameCommands(),
     ...editorCommands(),
     ...collectionCommands(),
+    ...columnsCommands(),
     ...kindCommands(),
     ...logCommands(),
     ...kindToolCommands(),
@@ -85,10 +91,12 @@ export function commands(): readonly Command[] {
     ...pasteCommands(),
     ...findCommands(),
     ...compareCommands(),
+    ...configCommands(),
     ...exportCommands(),
     ...transformCommands(),
     ...transformClipboardCommands(),
     ...lookCommands(),
+    ...menuCommands(),
     ...lineCommands(),
     ...OPERATIONS.map(fromOperation),
   ]);

@@ -1,5 +1,6 @@
 // The kit table: every part of the app with a place in the rail or the drawer, in the rail's order. The rail, its tips,
-// the drawer's heads, the commands that show each one and their chords are all read from here. Data, and lazy loaders
+// the drawer's heads and the commands that show each one are all read from here; their chords are the commands' own
+// (commands/frame.ts), a rail button's Alt+N among them. Data, and lazy loaders
 // with literal paths so each panel and branch stays its own chunk; nothing here is read at startup but the rows.
 // The order of the rows decides two things: the rail's own order (the buttons at `group` top to bottom, then those at
 // `foot`), which config.toml's `rail` may replace for the group (kits/rail.ts, which also gives each button its Alt+N),
@@ -15,7 +16,6 @@ export const KITS = [
     line: 'The folders you read from',
     rail: { glyph: 'places', at: 'group' },
     command: 'left.places',
-    keys: ['Mod+Shift+E'],
     panel: () => import('../left/panels/places.ts'),
   },
   {
@@ -48,7 +48,6 @@ export const KITS = [
     line: 'Find and replace, in a file or a place',
     rail: { glyph: 'search', at: 'group', gap: true },
     command: 'left.search',
-    keys: ['Mod+Shift+F'],
     fieldFirst: true,
     panel: () => import('../left/panels/search.ts'),
   },
@@ -58,7 +57,6 @@ export const KITS = [
     line: 'Change the text, staged as a patch',
     rail: { glyph: 'transforms', at: 'group' },
     command: 'left.transforms',
-    keys: ['Mod+Alt+R'],
     panel: () => import('../left/panels/transforms.ts'),
   },
   {
@@ -75,7 +73,7 @@ export const KITS = [
     line: 'Copies kept before each save',
     rail: { glyph: 'versions', at: 'group' },
     command: 'left.versions',
-    keys: ['Mod+Alt+V'],
+    page: 'the comparison page',
     panel: () => import('../left/panels/versions.ts'),
   },
   {
@@ -96,7 +94,7 @@ export const KITS = [
     rail: { glyph: 'look', at: 'foot' },
     command: 'branch.look',
     title: 'Look: open the Studio',
-    key: 'Mod+Alt+T',
+    page: 'the Studio',
     open: () => import('../look/commands.ts').then((m) => m.openStudio()),
   },
   {
@@ -105,8 +103,16 @@ export const KITS = [
     name: 'Clip',
     command: 'branch.clip',
     title: 'Clip (in the drawer)',
-    key: 'Mod+Alt+C',
     branch: () => import('../frame/branches/clip.ts'),
+  },
+  {
+    // No button either: opened from the rail's right-click, the Line and Settings. It arranges the rail it sits beside.
+    id: 'kits',
+    name: 'Kits',
+    line: 'Every kit, and the rail’s order',
+    command: 'branch.kits',
+    title: 'Kits: arrange the rail',
+    branch: () => import('../frame/branches/kits.ts'),
   },
   {
     id: 'settings',
@@ -115,7 +121,6 @@ export const KITS = [
     rail: { glyph: 'settings', at: 'foot' },
     command: 'view.settings',
     title: 'Settings',
-    key: 'Mod+,',
     global: true,
     branch: () => import('../frame/branches/settings.ts'),
   },
@@ -123,7 +128,7 @@ export const KITS = [
 
 type Row = (typeof KITS)[number];
 export type KitId = Row['id'];
-/** The kits drawn whole in the drawer as a branch: Settings and Clip. */
+/** The kits drawn whole in the drawer as a branch: Settings, Clip and Kits. */
 export type BranchKitId = Extract<Row, { readonly branch: unknown }>['id'];
 type PanelKitId = Extract<Row, { readonly panel: unknown }>['id'];
 

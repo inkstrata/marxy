@@ -31,11 +31,14 @@ export async function createSourceEditor(
     ? createSourceFrame(opts.parent, buffer, { wraps: sourceWraps(buffer.path) && !isLargeSourceFile(buffer) })
     : null;
   if (frame) exts.push(frame.extension);
-  // An archive's entry is read-only: a change the reader makes is dropped and said; a new document's text passes.
+  // A read-only store (an archive's entry, a glance) takes no typing: a change the reader makes is dropped and said; a new
+  // document's text passes.
   exts.push(
     EditorState.transactionFilter.of((tr) => {
-      if (!tr.docChanged || !isArchiveEntry(buffer.path) || tr.annotation(Transaction.userEvent) === undefined) return tr;
-      notify({ kind: 'refused', text: entryRefusal(buffer.path) }, { pane: paneOf(opts.parent) });
+      if (!tr.docChanged || tr.annotation(Transaction.userEvent) === undefined) return tr;
+      const refusal = opts.refusal?.() ?? (isArchiveEntry(buffer.path) ? entryRefusal(buffer.path) : null);
+      if (refusal === null) return tr;
+      notify({ kind: 'refused', text: refusal }, { pane: paneOf(opts.parent) });
       return [];
     }),
   );

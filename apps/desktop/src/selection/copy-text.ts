@@ -14,6 +14,7 @@ const LINE_CLASSES = ['marxy-verse-line', 'marxy-written-line', 'marxy-lines-row
 const TABLE_PARTS = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr']);
 
 import { pendingBlocks } from '../render/progressive.ts';
+import { rowsViewIn } from '../view/reading-rows.ts';
 
 let inertDoc: Document | null = null;
 
@@ -73,7 +74,10 @@ export function cloneRangeInert(range: Range, exact = false): DocumentFragment {
   };
   if (root.nodeType === Node.TEXT_NODE) out.appendChild(target.createTextNode(textPart(root as CharacterData)));
   else copyPart(root, out);
-  if (!exact) appendRest(range, root, out, target);
+  if (!exact) {
+    appendRest(range, root, out, target);
+    fillRows(range, root, out, target);
+  }
   return out;
 }
 
@@ -93,6 +97,21 @@ function holdsStart(range: Range, article: HTMLElement): boolean {
  */
 export function selectsAll(range: Range, article: HTMLElement): boolean {
   return range.endContainer === article && holdsStart(range, article);
+}
+
+/**
+ * Select all over a reading table drawn in part: the rows off the page are not in the copy of it, so the table's body in
+ * the copy is made again from every row of the view, as Copy as markdown reads them from the bytes.
+ */
+function fillRows(range: Range, root: Node, out: DocumentFragment, target: Document): void {
+  const element = root instanceof Element ? root : root.parentElement;
+  const article = element?.closest<HTMLElement>('.marxy-article') ?? element?.querySelector<HTMLElement>('.marxy-article') ?? null;
+  if (!article || !selectsAll(range, article)) return;
+  const view = rowsViewIn(article);
+  if (!view?.windowed()) return;
+  const body = out.querySelector('.marxy-records .marxy-reading-table tbody');
+  if (!body) return;
+  body.replaceChildren(view.allRowsIn(target));
 }
 
 /**

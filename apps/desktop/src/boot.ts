@@ -53,7 +53,7 @@ export async function bootApplication(appShell: AppShell, opts?: { argv?: readon
     handle.setPaletteSession(() => palette.session);
     if (typeof window !== 'undefined') (window as Window & { __marxyPalette?: PaletteController }).__marxyPalette = palette;
     // The chords pressed while the chunk was on its way do what they would have done, unless a dialog or modal has the screen now.
-    const opening = replayedOpening(pressed, typeof document !== 'undefined' && modalOpenOutsidePalette());
+    const opening = replayedOpening(pressed, typeof document !== 'undefined' && modalOpenOutsidePalette(), handle.keymap());
     if (opening) palette.open(opening.query);
   }
   const destroyApp = handle.destroy;

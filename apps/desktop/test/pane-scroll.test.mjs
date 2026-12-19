@@ -27,20 +27,22 @@ async function withPage(fn, viewport = { width: 1470, height: 700 }) {
   }
 }
 
-/** Until the window and every pane have held their height for ten 100 ms samples (test/settle.mjs, per pane). */
+/** Until the window and every pane have held their height for sixty painted frames (test/settle.mjs, per pane). */
 async function settle(page) {
-  await page.evaluate(async () => {
+  await page.evaluate(() => new Promise((done) => {
     const heights = () =>
       [document.documentElement, ...document.querySelectorAll('section.marxy-pane')].map((el) => el.scrollHeight).join();
     let last = '';
     let still = 0;
-    while (still < 10) {
-      await new Promise((r) => setTimeout(r, 100));
+    const tick = () => {
       const h = heights();
       if (h === last) still++;
       else { still = 0; last = h; }
-    }
-  });
+      if (still >= 60) done();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
 }
 
 /** Two frames: a scroll's event and the listeners it wakes have run. */

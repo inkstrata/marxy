@@ -10,7 +10,7 @@ import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
 import { listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes } from '@marxy/core/src/viewer/archive-read.ts';
-import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileStat, ImageFacts, SheetPage, Shell, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import { standInEnvelope, standInFontFacts, standInGlyph, standInMail, standInMediaFacts, standInOffice } from '../harness/native-stand-in.ts';
@@ -48,6 +48,7 @@ export type MemoryShell = Pick<
   | 'tablesRows'
   | 'tablesBlob'
   | 'stat'
+  | 'fileOrigin'
   | 'writeFileAtomic'
   | 'writeFileNew'
   | 'watch'
@@ -100,6 +101,10 @@ export type MemoryShell = Pick<
    * of it rejects `online-only`; `readFile`, the ordinary open, still reads it.
    */
   keepOnline(path: string): void;
+  /** Say where the system recorded the file at `path` as coming from, as `fileOrigin` answers (harness); `null` takes it back. */
+  setOrigin(path: string, origin: FileOrigin | null): void;
+  /** Give the file at `path` the modified time `mtimeMs` in `browseDir` (harness); 0 is a date the system did not give. */
+  touch(path: string, mtimeMs: number): void;
   /** As the desktop shell's `mark_browsed`; unrecorded, as `markOpened` is. Only a `scoped` shell keeps it. */
   markBrowsed(dir: string): Promise<string>;
   /** As the desktop shell's `browse_dir`. */
@@ -410,6 +415,8 @@ export function createMemoryShell(
   const hiddenPaths = new Set<string>();
   const denied = new Set<string>();
   const keptOnline = new Set<string>();
+  const touched = new Map<string, number>();
+  const origins = new Map<string, FileOrigin>();
   const onlineKey = (path: string): string => fold(normalizePath(path).replace(/(.)\/$/, '$1'));
   let beforeNew: ((path: string) => void) | null = null;
   // APFS by default is case-insensitive and case-preserving: `Notes.md` and `notes.md` are one name.
@@ -934,6 +941,18 @@ export function createMemoryShell(
     keepOnline(path) {
       keptOnline.add(onlineKey(path));
     },
+    touch(path, mtimeMs) {
+      touched.set(normalizePath(path), mtimeMs);
+    },
+    setOrigin(path, origin) {
+      if (origin) origins.set(normalizePath(path), origin);
+      else origins.delete(normalizePath(path));
+    },
+    async fileOrigin(path) {
+      record('fileOrigin', [path]);
+      guard(path, 'read');
+      return origins.get(normalizePath(path)) ?? null;
+    },
     async markBrowsed(dir) {
       if (!dir.startsWith('/')) throw refusal('invalid', `${dir}: not a path on disk (every path the app reads is absolute)`, dir);
       const at = normalizePath(dir).replace(/(.)\/$/, '$1');
@@ -962,7 +981,7 @@ export function createMemoryShell(
         const hidden = dot || hiddenPaths.has(path);
         const leftOut = !isDir ? undefined : isDeniedName(name) ? 'denied' as const : dot ? 'dot' as const : undefined;
         const onlineOnly = !isDir && keptOnline.has(onlineKey(path));
-        kids.set(name, { path, name, isDir, size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}), ...(onlineOnly ? { onlineOnly } : {}) });
+        kids.set(name, { path, name, isDir, size, mtimeMs: touched.get(path) ?? MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}), ...(onlineOnly ? { onlineOnly } : {}) });
       };
       for (const path of store.keys()) {
         if (!path.startsWith(prefix) || path === root) continue;

@@ -31,6 +31,17 @@ export interface ViewerPlace {
   readonly scroll?: { readonly top: number; readonly left: number };
 }
 
+/**
+ * What a page with no file of its own says Metadata is about, when the reader's cursor is on something inside it (the
+ * explorer's row): a name, and the facts the page already holds. Never read from a file; the page rings `viewerChanged` when it moves.
+ */
+export interface ViewerSubject {
+  readonly name: string;
+  /** One line under the name: what the facts are, or what is missing. */
+  readonly note: string;
+  readonly facts: readonly { readonly label: string; readonly value: string }[];
+}
+
 export interface PaneViewer {
   readonly path: string;
   /** The viewer's kind, on the pane as `data-marxy-viewer`. */
@@ -67,6 +78,10 @@ export interface PaneViewer {
   find?(mode: ViewMode): ViewerFind | null;
   /** What Export may write of the file in `mode`, for a viewer that offers it; none means Export is the text views'. */
   exports?(mode: ViewMode): readonly ViewerExport[];
+  /** A page of the app's own with a cursor of its own (the explorer's): what Metadata is about now, asked before the pane's file; null for none. */
+  subject?(): ViewerSubject | null;
+  /** *Go to folder* on a page that can go to one (the explorer's): turns its path into a field. False when it has nothing to do. */
+  goTo?(): boolean;
   /** The page's parts in `mode`, for the cursor; null when the page has none to walk now. */
   parts?(mode: ViewMode): PartTree | null;
   /** The bytes floor: whether the file card and its bytes show in place of the page, and the switch (the Reading card's). */

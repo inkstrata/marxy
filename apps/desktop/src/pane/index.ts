@@ -34,7 +34,7 @@ export type AppPane = PaneContent & OpenPath;
 export interface PanesDeps {
   readonly shell: AppShell;
   /** What every pane's view shares: the trust controller, the asset roots, the launch measure, the root lookup. */
-  readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor'>;
+  readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
   readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin'>;
   /** The selection on the first pane's article. */

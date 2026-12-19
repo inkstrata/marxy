@@ -13,7 +13,7 @@ import { isArchiveEntry } from '../../document/entries.ts';
 import type { ParsedText } from '@marxy/core';
 import type { DocumentStore } from '../../document/store.ts';
 import { isUntitled } from '../../document/untitled.ts';
-import { chordText } from '../../frame/branch-info.ts';
+import { commandChordText } from '../../frame/branch-info.ts';
 import { runCommand } from '../../frame/branches/run.ts';
 import { encodingSection } from '../../frame/encoding.ts';
 import { anchorBelow, openMenu } from '../../frame/menu.ts';
@@ -260,7 +260,7 @@ async function stage(ctx: PanelContext<TransformsState>, doc: Doc, next: string,
     return;
   }
   if (at !== null) ctx.handle.selection.cursorAt(Math.min(at, s.start));
-  notify({ kind: 'done', text: `${label}: staged. ${chordText('Mod+S')} writes it, U undoes it, Shift R shows the patch.`, fades: true });
+  notify({ kind: 'done', text: `${label}: staged. ${commandChordText(ctx.handle.keymap(), 'document.save')} writes it, U undoes it, Shift R shows the patch.`, fades: true });
 }
 
 const selNow = (ctx: PanelContext<TransformsState>, doc: Doc): LineSel | null => (ctx.st.scope === 'sel' ? cursorLines(ctx.handle, doc.store) : null);
@@ -342,6 +342,16 @@ const panel: PanelDef<TransformsState> = {
     const n = store ? (stagedIn.get(store)?.live.size ?? 0) : 0;
     return n > 0 ? { text: String(n), tone: 'accent', say: `${n} ${n === 1 ? 'change' : 'changes'} staged` } : null;
   },
+  menu: (ctx) =>
+    ctx.doc()
+      ? {
+          label: 'Transforms',
+          items: [
+            { title: 'Undo the last change to this file', chord: 'u', run: () => undo(ctx) },
+            { title: 'Read what you have changed', chord: ctx.handle.keymap().shown('changes.read'), run: () => void runCommand(ctx.handle, 'changes.read') },
+          ],
+        }
+      : null,
   buttons: (ctx) =>
     ctx.doc()
       ? [
@@ -349,11 +359,10 @@ const panel: PanelDef<TransformsState> = {
             label: '⋯',
             icon: 'more',
             title: 'Undo, and the patch of what you have changed',
-            run: (e) =>
-              openMenu(anchorBelow(e.currentTarget as Element), 'Transforms', [
-                { title: 'Undo the last change to this file', chord: 'u', run: () => undo(ctx) },
-                { title: 'Read what you have changed', chord: 'Shift+R', run: () => void runCommand(ctx.handle, 'changes.read') },
-              ]),
+            run: (e) => {
+              const m = panel.menu?.(ctx);
+              if (m) openMenu(anchorBelow(e.currentTarget as Element), m.label, m.items);
+            },
           },
         ]
       : [],

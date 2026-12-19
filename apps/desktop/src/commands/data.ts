@@ -37,7 +37,7 @@ async function toggleLens(): Promise<void> {
     await open.close();
     return;
   }
-  const lens = await openTableLens(pane);
+  const lens = await openTableLens(pane, appHandle()?.contextMenus() ?? null);
   if (!lens) notify({ kind: 'refused', text: 'Could not show the table · the file is unchanged · open it in Source and try again' });
 }
 
@@ -45,7 +45,7 @@ async function toggleStats(): Promise<void> {
   const pane = focusedTable();
   if (!pane) return;
   const { lensOf, openTableLens } = await lensModule();
-  const lens = lensOf(pane) ?? (await openTableLens(pane));
+  const lens = lensOf(pane) ?? (await openTableLens(pane, appHandle()?.contextMenus() ?? null));
   if (!lens) {
     notify({ kind: 'refused', text: 'Could not show column stats · the file is unchanged · open it in Source and try again' });
     return;

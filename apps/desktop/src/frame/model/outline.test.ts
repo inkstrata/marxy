@@ -169,7 +169,7 @@ test('Move down of the first section of a file with a byte-order mark and CRLF k
   assert.equal(result.applied, true);
   const after = store.snapshot().buffer.bytes;
   assert.deepEqual([...after.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'the mark is still the first three bytes');
-  assert.equal(dec.decode(after), '\ufeff' + second + first, 'the second section, then the first, after the mark');
+  assert.equal(dec.decode(after), '\ufeff' + '# List\r\n\r\n- one\r\n- two\r\n\r\nEnd.\r\n\r\n' + '# Field notes\r\n\r\nA paragraph.\r\n', 'the second section, a blank line, then the first, after the mark; the file ends as it did');
   assert.equal(after.length, bytes.length, 'no byte is added or lost');
 });
 
@@ -192,12 +192,11 @@ test('a setext section moves like any other, because a move does not rewrite a h
   const store = storeOf(md);
   assert.equal((await applyOutlineAction(store, startOf(md, 'Two'), 'move-up')).applied, true);
   assert.equal(textOfStore(store), 'Two\n===\n\nsecond\n\nOne\n===\n\nfirst\n\n');
-  // With one line ending after the last paragraph and a setext heading to sit above, the paragraph would join the heading: refused.
+  // The last section has one line ending; the blank line stays between the two sections, so the paragraph does not join the heading.
   const tight = 'One\n===\n\nfirst\n\nTwo\n===\n\nsecond\n';
   const other = storeOf(tight);
-  const refused = await applyOutlineAction(other, startOf(tight, 'Two'), 'move-up');
-  assert.equal(refused.applied, false);
-  assert.equal(textOfStore(other), tight);
+  assert.equal((await applyOutlineAction(other, startOf(tight, 'Two'), 'move-up')).applied, true);
+  assert.equal(textOfStore(other), 'Two\n===\n\nsecond\n\nOne\n===\n\nfirst\n');
 });
 
 test('the last section with no final line ending: moved up the file still has none, and moved back the bytes return', async () => {

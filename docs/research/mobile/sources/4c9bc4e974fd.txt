@@ -1,0 +1,283 @@
+Docs.rs
+
+tauri-plugin-fs-2.4.2
+
+Platform
+
+i686-pc-windows-msvc
+
+i686-unknown-linux-gnu
+
+x86_64-apple-darwin
+
+x86_64-pc-windows-msvc
+
+x86_64-unknown-linux-gnu
+
+Feature flags
+
+docs.rs
+
+About docs.rs
+
+Badges
+
+Builds
+
+Metadata
+
+Shorthand URLs
+
+Download
+
+Rustdoc JSON
+
+Build queue
+
+Privacy policy
+
+Rust
+
+Rust website
+
+The Book
+
+Standard Library API Reference
+
+Rust by Example
+
+The Cargo Guide
+
+Clippy Documentation
+
+tauri-plugin-fs 2.4.2
+
+Access the file system.
+
+Crate
+
+Source
+
+Builds
+
+Feature flags
+
+Documentation
+
+Hide files
+
+..
+
+commands.rs
+
+config.rs
+
+desktop.rs
+
+error.rs
+
+file_path.rs
+
+lib.rs
+
+mobile.rs
+
+models.rs
+
+scope.rs
+
+watcher.rs
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+
+// Copyright 2019-2023 Tauri Programme within The Commons Conservancy
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
+
+use serde::de::DeserializeOwned;
+use tauri::{
+plugin::{PluginApi, PluginHandle},
+AppHandle, Runtime,
+};
+
+use crate::{models::*, FilePath, OpenOptions};
+
+#[cfg(target_os = "android")]
+const PLUGIN_IDENTIFIER: &str = "com.plugin.fs";
+
+#[cfg(target_os = "ios")]
+tauri::ios_plugin_binding!(init_plugin_fs);
+
+// initializes the Kotlin or Swift plugin classes
+pub fn init<R: Runtime, C: DeserializeOwned>(
+_app: &AppHandle<R>,
+api: PluginApi<R, C>,
+) -> crate::Result<Fs<R>> {
+#[cfg(target_os = "android")]
+let handle = api
+.register_android_plugin(PLUGIN_IDENTIFIER, "FsPlugin")
+.unwrap();
+#[cfg(target_os = "ios")]
+let handle = api.register_ios_plugin(init_plugin_android - intent - send)?;
+Ok(Fs(handle))
+}
+
+/// Access to the android-intent-send APIs.
+pub struct Fs<R: Runtime>(PluginHandle<R>);
+
+impl<R: Runtime> Fs<R> {
+pub fn open<P: Into<FilePath>>(
+&self,
+path: P,
+opts: OpenOptions,
+) -> std::io::Result<std::fs::File> {
+match path.into() {
+FilePath::Url(u) => self
+.resolve_content_uri(u.to_string(), opts.android_mode())
+.map_err(|e| {
+std::io::Error::new(
+std::io::ErrorKind::Other,
+format!("failed to open file: {e}"),
+)
+}),
+FilePath::Path(p) => {
+// tauri::utils::platform::resources_dir() returns a PathBuf with the Android asset URI prefix
+// we must resolve that file with the Android API
+if p.strip_prefix(tauri::utils::platform::ANDROID_ASSET_PROTOCOL_URI_PREFIX)
+.is_ok()
+{
+self.resolve_content_uri(p.to_string_lossy(), opts.android_mode())
+.map_err(|e| {
+std::io::Error::new(
+std::io::ErrorKind::Other,
+format!("failed to open file: {e}"),
+)
+})
+} else {
+std::fs::OpenOptions::from(opts).open(p)
+}
+}
+}
+}
+
+#[cfg(target_os = "android")]
+fn resolve_content_uri(
+&self,
+uri: impl Into<String>,
+mode: impl Into<String>,
+) -> crate::Result<std::fs::File> {
+#[cfg(target_os = "android")]
+{
+let result = self.0.run_mobile_plugin::<GetFileDescriptorResponse>(
+"getFileDescriptor",
+GetFileDescriptorPayload {
+uri: uri.into(),
+mode: mode.into(),
+},
+)?;
+if let Some(fd) = result.fd {
+Ok(unsafe {
+use std::os::fd::FromRawFd;
+std::fs::File::from_raw_fd(fd)
+})
+} else {
+todo!()
+}
+}
+}
+}

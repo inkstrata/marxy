@@ -83,7 +83,7 @@ test('a burst of scroll events in one frame is sampled once', async () => {
         return raf(cb);
       };
       for (let i = 0; i < 50; i++) document.dispatchEvent(new Event('scroll'));
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((done) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 100 ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       window.requestAnimationFrame = raf;
       return n;
     });
@@ -179,7 +179,7 @@ test('a second startApp in one page leaves none of the first instance\'s persist
       const first = await startApp(inner, { argv: ['/r/long.md'] });
       await first.ready;
       // The user theme starts after first text; wait (bounded) until its watch is open.
-      for (let i = 0; i < 200 && !opened.includes('/t/quiet'); i++) await new Promise((r) => setTimeout(r, 25));
+      for (let i = 0; i < 4000 && !opened.includes('/t/quiet'); i++) await new Promise((r) => requestAnimationFrame(r));
       const openedByFirst = [...opened];
       const firstStore = first.document();
       const listenersAfterFirst = window.__pagehideListeners();
@@ -202,11 +202,11 @@ test('a second startApp in one page leaves none of the first instance\'s persist
         storeRefused = true;
       }
       // Past the first instance's debounce (POSITIONS_DEBOUNCE_MS, 500 ms), and its listeners asked again.
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((done) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 1200 ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       window.scrollTo(0, 3000);
       await frames();
       window.dispatchEvent(new Event('pagehide'));
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((done) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 >= 1200 ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
       return {
         listenersAfterFirst,
         listenersAfterSecond: window.__pagehideListeners(),

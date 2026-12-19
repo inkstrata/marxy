@@ -6,7 +6,7 @@ import { runTransform } from '@marxy/core/src/transforms/registry.ts';
 import { writeCopy } from '../../commands/copy-write.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { buildAppContext } from '../../selection/bind.ts';
-import { chordText } from '../branch-info.ts';
+import { chordText, commandChordText } from '../branch-info.ts';
 import { el, plural, section } from '../dom.ts';
 import type { BranchContext } from '../../left/host-branch.ts';
 import { currentRow, outlineModelFor, type HeadingRow } from '../model/outline.ts';
@@ -26,6 +26,8 @@ function row(title: string, sub: string, run: () => void, opts?: { chord?: strin
 
 export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   const { handle } = ctx;
+  /** The rows that copy the selection in a form: their menu's head names the form. */
+  let formats = new WeakSet<HTMLElement>();
 
   /** The section the reading line is in, as a byte range of the file. */
   const sectionHere = (): { heading: HeadingRow; text: string } | null => {
@@ -42,6 +44,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
 
   function draw(): void {
     body.replaceChildren();
+    formats = new WeakSet();
     const pane = handle.panes().focused;
     const store = pane.content.store();
     if (!store) {
@@ -53,9 +56,11 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     const what = section(selection.kind === 'none' ? 'The whole file' : 'The selection', source ? 'as Source holds it' : 'from its bytes');
     what.root.append(el('p', 'marxy-dnote', selection.kind === 'none' ? 'Nothing is selected, so a form copies the whole file. Select text or a block first to copy just that.' : 'A form copies the selection.'));
     for (const target of COPY_TARGETS) {
-      what.root.append(row(target.name, '', () => void runCommand(handle, `copy-as.${target.id}`)));
+      const b = row(target.name, '', () => void runCommand(handle, `copy-as.${target.id}`));
+      formats.add(b);
+      what.root.append(b);
     }
-    what.root.append(el('p', 'marxy-dnote', `${chordText('Mod+Shift+C')} opens these forms at the pointer.`));
+    what.root.append(el('p', 'marxy-dnote', `${commandChordText(ctx.handle.keymap(), 'copy-as.menu')} opens these forms at the pointer.`));
     body.append(what.root);
 
     const here = sectionHere();
@@ -99,8 +104,17 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   const main = document.getElementById('marxy-main');
   main?.addEventListener('pointerup', later);
   main?.addEventListener('keyup', later);
+  // A row, right-clicked: its one verb, Copy, as a press on it does. A row that cannot copy now opens nothing.
+  const offMenu = handle.contextMenus().provideMenu(body, ({ target }) => {
+    const b = target.closest<HTMLButtonElement>('button.marxy-ditem');
+    if (!b || !body.contains(b)) return undefined;
+    if (b.disabled) return null;
+    const name = b.querySelector('.marxy-ditem-name')?.textContent ?? '';
+    return { label: formats.has(b) ? `Copy as ${name}` : name, rows: [{ command: null, title: 'Copy', key: 'clip.copy', run: () => b.click() }] };
+  });
   draw();
   return () => {
+    offMenu();
     main?.removeEventListener('pointerup', later);
     main?.removeEventListener('keyup', later);
   };

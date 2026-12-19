@@ -18,6 +18,8 @@ import { attach, idleScheduler, snapBlocks, snapInSlices, snapToGrid, type Types
 import { yieldToMain } from '../scheduler/index.ts';
 import type { AppShell } from '../app.ts';
 import type { AppContext } from '../commands/registry.ts';
+import type { Keymap } from '../keys/keymap.ts';
+import type { ContextMenus } from '../menu/context.ts';
 import type { PieceSource } from '../frontispiece/pieces.ts';
 import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
@@ -30,7 +32,7 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
-import { markBlockDirections } from '../render/direction.ts';
+import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
 import { onPartChoice, readParts, type PartsPage } from '../render/parts.ts';
@@ -48,6 +50,8 @@ import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
 import { createFoot, type Foot } from './foot.ts';
+import { isGlanceStore } from '../document/open-glance.ts';
+import { readOnlyRefusal } from '../document/entries.ts';
 
 /** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
 interface MountedSourceEditor {
@@ -132,6 +136,10 @@ export interface RenderedViewDeps {
   selection?(): RenderedSelection | null;
   /** The registry context commands on this article run in (the task click, the harness hooks). */
   context?(): AppContext;
+  /** Which chord runs which command: a derived page names the chords it offers (a transcript's Open in Source). */
+  keymap?(): Keymap;
+  /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
+  contextMenus?(): ContextMenus;
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -838,7 +846,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   const openPathNow = (): string | null => store?.snapshot().path ?? null;
   const bufferNow = (): Buffer | null => store?.snapshot().buffer ?? null;
-  const afterRender = (): void => deps.selection?.()?.afterRender();
+  const afterRender = (): void => {
+    markArticleDirection(doc, mount !== null && !reading && !derived && !plainText && !rowsView && !linesView);
+    deps.selection?.()?.afterRender();
+  };
 
   /**
    * The derived transcript view, when this document is a JSONL session read as a transcript: Read mounts
@@ -1090,6 +1101,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     sourceEditor = await createSourceEditor({
       parent: sourceHost,
       buffer,
+      refusal: () => readOnlyRefusal(store),
       // The editor's style sheet restyles the whole page, and Source is about to cover it: hide it first, in the very
       // task that makes the editor and shows it (nothing paints between), so that the restyle skips the article.
       beforeMount: () => {
@@ -1418,6 +1430,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       });
     }
     if (!store || opening > 0) return Promise.resolve();
+    // A glance is only looked at: Source, whose editor is for typing, is not offered for it.
+    if (target === 'source' && isGlanceStore(store)) return Promise.resolve();
     return requestMode(target, async () => {
       if (viewMode === target) return;
       if (target === 'source') await enterSourceFromRendered();
@@ -1438,7 +1452,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   }
 
   function jumpToSource(byteOffset: number): Promise<void> {
-    if (!store || opening > 0) return Promise.resolve();
+    if (!store || opening > 0 || isGlanceStore(store)) return Promise.resolve();
     return requestMode('source', async () => {
       lastReadingFraction = 0;
       caretKept = false;
@@ -2566,7 +2580,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     await controller.ready;
     const { viewportMs, hyphenationLoadMs, typeset: set } = controller.stats;
     await shell.mark('typeset_viewport', Date.now(), `ms=${viewportMs.toFixed(1)} hyphenation_load_ms=${hyphenationLoadMs.toFixed(1)} set=${set}`);
-    // `typeset_done`: every paragraph of the whole document considered. Never awaited, so first
+    // `typeset_done`: every paragraph the background was to set has been (on a page too dense to set whole, that is the
+    // paragraphs within its reach, and the rest wait until scrolled to). Never awaited, so first
     // text and `ready` do not wait for it. A large document's later chunks reopen `done` as they are
     // adopted, so this follows the mount to its last chunk, then `done` to its last promise. A cancelled
     // mount or a destroyed controller (another document) emits nothing.
@@ -2693,6 +2708,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       },
       jumpToSource: (start, end) => jumpToSourceRange(start, end),
       openSource: () => requestSwitchTo('source'),
+      keymap: deps.keymap,
+      contextMenus: deps.contextMenus,
     });
     if (!pageHidden()) shown.blocks = derived.blocks();
   }

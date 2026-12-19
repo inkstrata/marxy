@@ -13,6 +13,7 @@ import { unifiedDiff, type UnifiedDiff } from '@marxy/core';
 import { yieldToMain } from '../scheduler/index.ts';
 import { bytesOnDisk, pageText, textOfClosedBytes, textOfFileBytes, textOfPath } from '../document/encoding.ts';
 import { openScratch } from '../document/scratch.ts';
+import { wholeStoreFor } from '../document/open-glance.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
 import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import { notify } from '../notices/index.ts';
@@ -164,7 +165,8 @@ export function sameness(a: Side, b: Side): 'bytes' | 'text' {
 async function bytesOf(path: string): Promise<Side> {
   const handle = appHandle();
   if (!handle) throw new Error('the app is not ready');
-  const open = handle.panes().panes.find((p) => p.path() === path)?.content.store();
+  // A glance holds a cut copy under the file's own path: the file is read from disk then.
+  const open = wholeStoreFor(handle.panes().panes, path);
   return sideOf(handle.shell, path, open ? open.snapshot() : null);
 }
 
@@ -262,7 +264,8 @@ export function keptWhen(time: number, now: number = Date.now()): string {
  */
 export async function showVersionChanges(snap: DocumentSnapshot, copy: Uint8Array, time: number, say: Say = sayByNotice): Promise<void> {
   const path = snap.path;
-  const shell = appHandle()?.shell ?? {};
+  const handle = appHandle();
+  const shell = handle?.shell ?? {};
   const before = await textOfFileBytes(shell, path, copy);
   const label = `${basename(path)}, the copy of ${hourMinute(time)}`;
   return show(say, snap, before, snap.buffer.bytes, `the copy from ${dateWords(time)} (the − lines) against the file as it is now (the + lines)`, snap.dirty, {
@@ -274,7 +277,7 @@ export async function showVersionChanges(snap: DocumentSnapshot, copy: Uint8Arra
         title: 'Restore the copy',
         run: () => {
           const store = storeFor(path);
-          if (store) void stageCopy(store, copy, time, shell);
+          if (store && handle) void stageCopy(store, copy, time, shell, handle.keymap());
           else notify({ kind: 'refused', text: `${basename(path)} is no longer open · open it to restore the copy over it` });
         },
       },

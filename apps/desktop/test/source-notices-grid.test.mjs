@@ -105,7 +105,7 @@ const settle = (page, ms = 800) =>
     let last = '';
     let since = performance.now();
     for (;;) {
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => requestAnimationFrame(r));
       const cur = `${document.querySelectorAll('#doc .marxy-set').length}/${document.documentElement.scrollHeight}`;
       if (cur !== last) {
         last = cur;

@@ -1,0 +1,12 @@
+import { runTransform } from '../../../../../packages/core/src/transforms/registry.ts';
+const R=(id:string,t:string)=>{console.log('==',id,JSON.stringify(t));console.log(JSON.stringify(runTransform(id,t)));};
+R('x-links','[a](http://a.com "T") [r][ref] <http://auto.com> ![i](http://img.png) <a href="http://h.com">h</a> https://bare.com/x. [e](mailto:a@b.c) [w](<http://sp ace>)\n\n[ref]: http://r.com\n');
+R('x-links','[a](http://a.com) [a](http://a.com)\n\n<!-- [c](http://c.com) -->\n');
+R('x-questions','<!-- really? -->\n\n[q]: http://x.com/?\n\n> Why?\n\n<div>\nhtml?\n</div>\n');
+R('x-headings','# A <b>x</b> &amp; `c` {#id} #\n\nSetext **b**\n===\n');
+R('strip-hr','<div>\n---\n</div>\n');
+R('wrap-80','<p>'+'word '.repeat(30)+'</p> '+'word '.repeat(10)+'\n');
+R('wrap-80','text '.repeat(14)+'<a href="http://x.com/a b">link</a> tail words here\n');
+R('wrap-80','![an image with a long alt text that goes on and on and on](http://x.com/a.png "and a title that is long") tail\n');
+R('wrap-80', 'See '+'w '.repeat(37)+'[a link with spaces in text](http://example.com/path) x\n');
+R('wrap-80', 'aaa '.repeat(19)+'&amp;\n');

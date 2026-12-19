@@ -2,16 +2,11 @@
 // not only through the reporter. A refused write is said once however often it is tried again; one still refused when the
 // window closes is said as it goes and again at the next launch. The real app over the memory shell, in WebKit.
 import { strict as assert } from 'node:assert';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
-import { webkit } from 'playwright';
-import { launchWebkit } from '../../../scripts/playwright-webkit.mjs';
+import { openBrowser, skip } from './support/kit.mjs';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 
-const skip = !existsSync(webkit.executablePath()) && process.env.MARXY_BROWSER_TESTS_REQUIRED !== '1'
-  ? 'Playwright WebKit is not installed here; MARXY_BROWSER_TESTS_REQUIRED=1 makes this a failure'
-  : false;
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
 
@@ -23,7 +18,7 @@ const prose = '# Title\n\nA paragraph of plain prose, long enough to be a docume
 const files = { '/r/a.md': prose };
 
 async function withPage(extra, fn) {
-  const browser = await launchWebkit();
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await bootTwoPanes(page, { files: { ...files, ...extra }, open: ['/r/a.md'], refusable: true });

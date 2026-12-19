@@ -125,23 +125,30 @@ const panel: PanelDef<LinksState> = {
     if (!d || d.n === 0 || !pane || pane.path() !== d.path || (pane.content.store()?.snapshot().version ?? -1) !== d.version) return null;
     return { text: String(d.n), tone: 'warn', say: `${d.n} ${d.n === 1 ? 'link leads' : 'links lead'} nowhere` };
   },
-  buttons(ctx) {
+  menu(ctx) {
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
-    if (!pane || path === null) return [];
-    return [{ label: '⋯', icon: 'more', title: 'Copy what this file names', run: (e) => {
-      const l = linksOfPane(ctx.handle, pane, path);
-      const all = l?.all ?? [];
-      openMenu(anchorBelow(e.currentTarget as Element), 'What this file names', [
-        { title: 'Copy every file it names', run: () => {
-          const ps = [...new Set(all.filter((x) => x.place === 'file').map((x) => x.path!))];
+    if (!pane || path === null) return null;
+    const all = () => linksOfPane(ctx.handle, pane, path)?.all ?? [];
+    return {
+      label: 'What this file names',
+      items: [
+        { title: 'Copy every file it names', group: 'copy', run: () => {
+          const ps = [...new Set(all().filter((x) => x.place === 'file').map((x) => x.path!))];
           copyText(ctx.handle, ps.join('\n'), `Copied ${ps.length} ${ps.length === 1 ? 'path' : 'paths'}`);
         } },
-        { title: 'Copy the links that lead nowhere', run: () => {
-          const ds = all.filter((x) => x.place === 'dead').map((x) => `${path}:${x.line}  ${x.w}`);
+        { title: 'Copy the links that lead nowhere', group: 'copy', run: () => {
+          const ds = all().filter((x) => x.place === 'dead').map((x) => `${path}:${x.line}  ${x.w}`);
           copyText(ctx.handle, ds.join('\n'), `Copied ${ds.length} ${ds.length === 1 ? 'link' : 'links'}`);
         } },
-      ]);
+      ],
+    };
+  },
+  buttons(ctx) {
+    if (!panel.menu?.(ctx)) return [];
+    return [{ label: '⋯', icon: 'more', title: 'Copy what this file names', run: (e) => {
+      const m = panel.menu?.(ctx);
+      if (m) openMenu(anchorBelow(e.currentTarget as Element), m.label, m.items);
     } }];
   },
   render(ctx, body, top) {

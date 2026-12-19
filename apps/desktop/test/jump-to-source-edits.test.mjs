@@ -9,7 +9,7 @@ import { extname, join } from 'node:path';
 import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
 import { fileURLToPath } from 'node:url';
-import { openBrowser, skip } from './support/kit.mjs';
+import { elapsed, openBrowser, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 
@@ -155,7 +155,7 @@ test('a click in one document is not the jump target after another document open
   await page.evaluate(() => window.__b.handle.open('/doc/b.md'));
   await page.waitForFunction(() => document.querySelector('#doc h1')?.textContent === 'Other');
   await page.evaluate(() => window.marxyRunCommand('view.jump-to-source'));
-  await new Promise((r) => setTimeout(r, 300));
+  await elapsed(page, 300);
   assert.equal(await page.evaluate(() => document.body.dataset.marxyMode), 'rendered', 'no jump: nothing was clicked in this document');
   await page.close();
 });

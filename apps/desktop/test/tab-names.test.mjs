@@ -4,7 +4,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { openBrowser, skip, stable, until } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -19,9 +19,9 @@ async function withRow(list, fn, width = 1400) {
     await page.evaluate(() => window.__marxyHandle.frame().unfold());
     for (const p of list.slice(1)) {
       await page.evaluate((p) => window.__marxyHandle.open(p), p);
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 40)));
+      await until(page, (p) => document.querySelector('.marxy-tab[aria-selected="true"]')?.getAttribute('data-marxy-tab-path') === p, p);
     }
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 200)));
+    await tabBoxes(page);
     await page.mouse.move(5, 500);
     await fn(page);
   } finally {
@@ -75,8 +75,9 @@ test('a name that fits is drawn whole and not cut, at 1400 and 1000 px', async (
   }
 });
 
+/** The tabs' boxes once the row stopped refitting. */
 const tabBoxes = (page) =>
-  page.evaluate(() =>
+  stable(page, () =>
     [...document.querySelectorAll('.marxy-tab')].map((t) => {
       const r = t.getBoundingClientRect();
       return {
@@ -100,13 +101,13 @@ test('a tab is as wide, and its neighbours as far along, dirty as clean, active 
       await bootTwoPanes(page, { files: files(list), open: list });
       await page.evaluate(() => window.__marxyHandle.frame().unfold());
       await page.mouse.move(5, 500);
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 250)));
+      await tabBoxes(page);
       const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
       const focusSlot = async (slot) => {
         await page.keyboard.press(`${mod}+Alt+Arrow${slot === 1 ? 'Right' : 'Left'}`);
         await page.waitForFunction((s) => window.__marxyHandle.panes().focused.slot === s, slot);
         await page.mouse.move(5, 500);
-        await page.evaluate(() => new Promise((r) => setTimeout(r, 250)));
+        await tabBoxes(page);
       };
       const typeInFocused = () =>
         page.evaluate(async () => {
@@ -124,7 +125,7 @@ test('a tab is as wide, and its neighbours as far along, dirty as clean, active 
       await focusSlot(0);
       await typeInFocused();
       await focusSlot(1);
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 250)));
+      await until(page, () => [...document.querySelectorAll('.marxy-tab .marxy-tab-close')].every((c) => c.hasAttribute('data-marxy-dirty')));
       const dirty = await tabBoxes(page);
       assert.ok(dirty.every((t) => t.dot), `every tab shows its dot: ${JSON.stringify(dirty)}`);
       assert.ok(dirty.some((t) => t.active) && dirty.some((t) => !t.active), 'one active tab, one not');

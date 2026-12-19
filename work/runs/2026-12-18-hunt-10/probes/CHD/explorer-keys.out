@@ -1,0 +1,8 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-10/work/runs/2026-12-18-hunt-10/probes/CHD/explorer-keys.mjs"
+down [ true, true ]
+tilde plain [ true, true ]
+tilde AltGr (ctrl+alt) [ true, false ]
+before false
+after one auto-repeat . true
+after second auto-repeat . false
+0 pictures in D:\Dev\marxy-wt\hunt-10\work\shots\hunt-10-20261218-2130

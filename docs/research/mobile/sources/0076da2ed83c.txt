@@ -1,0 +1,495 @@
+Skip to content
+
+Tauri
+
+GuidesReferencesBlogReleases
+
+SearchCtrlK
+Cancel
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+Menu
+
+Guides
+
+References
+
+Blog
+
+Quick Start
+
+What is Tauri?
+
+Prerequisites
+
+Create a Project
+
+Project Structure
+
+Frontend Configuration
+
+Overview
+
+Leptos
+
+Next.js
+
+Nuxt
+
+Qwik
+
+SvelteKit
+
+Trunk
+
+Vite
+
+Upgrade & Migrate
+
+Overview
+
+Upgrade from Tauri 1.0
+
+Upgrade from Tauri 2.0 Beta
+
+Core Concepts
+
+Overview
+
+Tauri Architecture
+
+Process Model
+
+App Size
+
+Inter-Process Communication
+
+Overview
+
+Brownfield Pattern
+
+Isolation Pattern
+
+Security
+
+Overview
+
+Permissions
+
+Command Scopes
+
+Capabilities
+
+Asset protocol scope
+
+Content Security Policy (CSP)
+
+HTTP Headers
+
+Tauri Ecosystem Security
+
+Application Lifecycle Threats
+
+Future Work
+
+Runtime Authority
+
+Develop
+
+Overview
+
+Configuration Files
+
+Calling Rust from the Frontend
+
+Calling the Frontend from Rust
+
+Embedding Additional Files
+
+Embedding External Binaries
+
+State Management
+
+Updating Dependencies
+
+App Icons
+
+Debug
+
+Overview
+
+CrabNebula DevToolsNew
+
+Linux Graphics Issues
+
+Debug in Neovim
+
+Debug in JetBrains IDEs
+
+Debug in VS Code
+
+Plugins
+
+Overview
+
+Mobile Plugin Development
+
+Tests
+
+Overview
+
+Mock Tauri APIs
+
+WebDriver
+
+Overview
+
+Manual setup
+
+Continuous Integration
+
+Example
+
+Selenium
+
+WebdriverIO
+
+Distribute
+
+Overview
+
+App Store
+
+AppImage
+
+AUR
+
+CrabNebula Cloud
+
+Debian
+
+DMG
+
+Flathub
+
+Google Play
+
+macOS Application Bundle
+
+Microsoft Store
+
+RPM
+
+Snapcraft
+
+Windows Installer
+
+Sign
+
+macOS
+
+Windows
+
+Linux
+
+iOS
+
+Android
+
+Pipelines
+
+CrabNebula Cloud
+
+GitHub
+
+Learn
+
+Overview
+
+Node.js as a sidecar
+
+Splashscreen
+
+System Tray
+
+Window Customization
+
+Multi-Window on Mobile
+
+File Associations on Mobile
+
+Security
+
+Using Plugin Permissions
+
+Capabilities for Different Windows and Platforms
+
+Writing Plugin Permissions
+
+Window Menu
+
+Plugins
+
+Overview
+
+Autostart
+
+Barcode Scanner
+
+Biometric
+
+Command Line Interface (CLI)
+
+Clipboard
+
+Deep Linking
+
+Dialog
+
+File System
+
+Geolocation
+
+Global Shortcut
+
+Haptics
+
+HTTP Client
+
+Localhost
+
+Logging
+
+NFC
+
+Notifications
+
+Opener
+
+OS Information
+
+Persisted Scope
+
+Positioner
+
+Process
+
+Shell
+
+Single Instance
+
+SQL
+
+Store
+
+Stronghold
+
+Updater
+
+Upload
+
+Websocket
+
+Window State
+
+About
+
+About Tauri
+
+The Tauri Book
+
+Tauri Governance
+
+Tauri Philosophy
+
+Trademark Guidelines
+
+GitHub Discord Twitter Bluesky Mastodon RSS
+Select language EnglishFrançaisEspañol简体中文日本語GermanPortuguês (Brasil)
+
+On this page
+
+Overview
+
+Creating a keystore and upload key
+
+Configure the signing key
+
+Configure Gradle to use the signing key
+
+On this page
+
+Overview
+
+Creating a keystore and upload key
+
+Configure the signing key
+
+Configure Gradle to use the signing key
+
+Android Code Signing
+
+To publish on the Play Store, you need to sign your app with a digital certificate.
+
+Android App Bundles and APKs must be signed before being uploaded for distribution.
+
+Google also provides an additional signing mechanism for Android App Bundles distributed in the Play Store.
+See the official Play App Signing documentation for more information.
+
+Creating a keystore and upload key
+Section titled “Creating a keystore and upload key”
+
+Android signing requires a Java Keystore file that can be generated using the official keytool CLI:
+
+macOS/Linux
+
+Windows
+
+keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+
+keytool -genkey -v -keystore $env:USERPROFILE\upload-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+
+This command stores the upload-keystore.jks file in your home directory.
+If you want to store it elsewhere, change the argument you pass to the -keystore parameter.
+
+Tip
+
+The keytool command might not be in your PATH.
+You may find it installed in the JDK that is installed with Android Studio:
+
+Linux
+
+macOS
+
+Windows
+
+Terminal window
+
+/opt/android-studio/jbr/bin/keytool ...args
+
+Android Studio directory path depends on your Linux distribution
+
+Terminal window
+
+/Applications/Android\ Studio.app/Contents/jbr/Contents/Home/bin/keytool ...args
+
+Terminal window
+
+C:\\Program Files\\Android\\Android Studio\\jbr\\bin\\keytool.exe ...args
+
+Security Warning
+
+Keep the keystore file private; don’t check it into public source control!
+
+See the official documentation for more information.
+
+Configure the signing key
+Section titled “Configure the signing key”
+
+Create a file named [project]/src-tauri/gen/android/keystore.properties that contains a reference to your keystore:
+
+password=<password defined when keytool was executed>
+
+keyAlias=upload
+
+storeFile=<location of the key store file, such as /Users/<user name>/upload-keystore.jks or C:\\Users\\<user name>\\upload-keystore.jks>
+
+keyAlias=uploadstoreFile=/upload-keystore.jks or C:\\Users\\\\upload-keystore.jks>">
+
+Security Warning
+
+Keep the keystore.properties file private; don’t check it into public source control.
+
+You will usually generate this file in your CI/CD platform. The following snippet contains an example job step for GitHub Actions:
+
+- name: setup Android signing
+
+run: |
+
+cd src-tauri/gen/android
+
+echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" > keystore.properties
+
+echo "password=${{ secrets.ANDROID_KEY_PASSWORD }}" >> keystore.properties
+
+base64 -d <<< "${{ secrets.ANDROID_KEY_BASE64 }}" > $RUNNER_TEMP/keystore.jks
+
+echo "storeFile=$RUNNER_TEMP/keystore.jks" >> keystore.properties
+
+keystore.properties echo "password=${{ secrets.ANDROID_KEY_PASSWORD }}" >> keystore.properties base64 -d $RUNNER_TEMP/keystore.jks echo "storeFile=$RUNNER_TEMP/keystore.jks" >> keystore.properties">
+
+In this example the keystore was exported to base64 with base64 -i /path/to/keystore.jks and set as the ANDROID_KEY_BASE64 secret.
+
+Configure Gradle to use the signing key
+Section titled “Configure Gradle to use the signing key”
+
+Configure gradle to use your upload key when building your app in release mode by editing the [project]/src-tauri/gen/android/app/build.gradle.kts file.
+
+Tip
+
+There are multiple different build.gradle.kts files in a typical Android project. If there is no buildTypes block you’re looking at the wrong file. The one you need is in the app/ directory relative to the keystore file from the prior step.
+
+Click here for a screenshot showing its location in a typical file tree.
+
+Add the needed import at the beginning of the file:
+
+import java.io.FileInputStream
+
+Add the release signing config before the buildTypes block:
+
+signingConfigs {
+
+create("release") {
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+
+val keystoreProperties = Properties()
+
+if (keystorePropertiesFile.exists()) {
+
+keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+
+}
+
+keyAlias = keystoreProperties["keyAlias"] as String
+
+keyPassword = keystoreProperties["password"] as String
+
+storeFile = file(keystoreProperties["storeFile"] as String)
+
+storePassword = keystoreProperties["password"] as String
+
+}
+
+}
+
+buildTypes {
+
+...
+
+}
+
+Use the new release signing config in the release config in buildTypes block:
+
+buildTypes {
+
+getByName("release") {
+
+signingConfig = signingConfigs.getByName("release")
+
+}
+
+}
+
+Release builds of your app will now be signed automatically.
+
+Edit page
+Last updated: Aug 6, 2025
+
+PreviousiOS NextCrabNebula Cloud
+
+Support on Open CollectiveSponsor on GitHub
+
+© 2026 Tauri Contributors. CC-BY / MIT

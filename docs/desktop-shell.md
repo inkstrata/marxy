@@ -128,7 +128,10 @@ record (`node scripts/gate-licences.mjs`).
    `dev.marxy.app.data-<hash of the folder>` (`data_dir.rs`), so the run has its own
    single-instance lock and its own folders.
 2. Registers the navigation guard, the clipboard, dialog and single-instance plugins, and two URI
-   schemes: `marxy-file` (`file_scheme.rs`) and `marxy-remote` (`remote.rs`).
+   schemes: `marxy-file` (`file_scheme.rs`) and `marxy-remote` (`remote.rs`). The guard keeps the
+   window on the app's own address. On macOS, WebKit also asks it about every frame in the page, by
+   address alone, so it lets through `about:srcdoc`: the HTML and mail viewers draw into a frame
+   from its own text, and that frame would otherwise stay empty.
 3. `setup`: schedules the sweep of stale index files 20 s after launch, restores the window's
    bounds from `window.json` and shows it (`window_state.rs`), installs the Windows drop listener
    (`drop_windows.rs`), and on macOS builds the menu.
@@ -182,6 +185,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `read_head` | the first bytes of a regular file, up to 256 KB | `commands/fs.rs` |
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
+| `file_origin` | where the system recorded a file as coming from, read only: Windows' Mark of the Web (the `Zone.Identifier` stream: `ZoneId`, `HostUrl`, `ReferrerUrl`) and macOS' `kMDItemWhereFroms` with the quarantine flag; at most 4 KB read, each address capped and stripped of control characters, nothing written to the file or its streams, nothing opened or fetched; null elsewhere and when nothing was recorded. The Metadata panel shows it as text in its From row, a signal and never proof | `commands/origin.rs` |
 | `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count; a file kept online flagged); the first bytes of a file directly in it, up to 2 MB | `commands/browse.rs`, `scope.rs` |
 | `computer` | this computer for the explorer's first column: the home folder, then each volume with label, kind (local, removable, network, disc) and size and free bytes; Windows by drive letter, macOS `/` and `/Volumes`, Linux `/` and the mounts under `/media`, `/run/media` and `/mnt`; it reads the system's list of volumes, not what is inside them (each volume's size is asked on a thread of its own with a 2 second deadline, and a volume that misses it is listed with size 0; on Windows the calls fail quietly rather than raise a "no disk" dialog), and puts nothing in scope | `commands/computer.rs` |
 | `image_size`, `image_facts` | image dimensions from the header; size, orientation, colour, EXIF, GPS | `commands/fs.rs`, `facts/` |
@@ -269,7 +273,7 @@ Paths compare with one separator, without the `\\?\` prefix, and in one case on 
 
 | Command | Must be in |
 | --- | --- |
-| `read_file`, `read_head`, `image_size` | **Read**: a file opened, or inside a folder, root, picked folder or Marxy's folder (dot files too); plus `<dir>/.git` and `<dir>/.git/HEAD` for the nearest repository above an opened file or a place, so the index can find it |
+| `read_file`, `read_head`, `image_size`, `file_origin` | **Read**: a file opened, or inside a folder, root, picked folder or Marxy's folder (dot files too); plus `<dir>/.git` and `<dir>/.git/HEAD` for the nearest repository above an opened file or a place, so the index can find it |
 | `detect_files` | Read; a path outside answers null |
 | `search_content` | each root Read, and each file held for Read before it is opened (a root admitted only as a repository probe lends nothing below it); a file must also lie under a kept root, below no denied folder and through no link, and is opened without blocking and judged by its handle; files under no kept root are skipped |
 | `real_path`, `stat_file` | **List**: Read, or any folder above an opened file or a place (the breadcrumbs), or a browsed folder and what lies directly in it |
@@ -438,8 +442,26 @@ programs a repository's settings and attributes name.
   log is pinned to UTF-8 output, because a repository can name a mailmap on a share or ask for UTF-16.
 - On Windows the real `mingw64\bin\git.exe` is run, not the `cmd\git.exe` that wraps it, and a call past 20 seconds or
   past its output cap ends git's whole process tree (`taskkill` from the Windows folder's `System32`, not found through `PATH`).
-- Not guarded: `.git/info/grafts` and `.git/shallow` change the history git shows (a graft hides or joins commits), and
-  renames are not followed, so a file's list stops where it was renamed.
+- A `.git/info/grafts` file (the repository's, or a linked worktree's common folder) with any entry refuses the
+  repository (`grafts`): it rewrites which commits have which parents whatever `--no-replace-objects` says, so the list
+  would not be the history git records; it is read as data like the alternates. A `shallow` file is not refused: it only
+  ends the history early, so the list is shown with `shallow: true` and the panel's foot says the older commits were
+  never fetched.
+- Renames are followed: `log` runs with `--follow --name-only -z`, each commit's path is taken from it, and a version is
+  read at the path its commit had. The page's `history_read` names a commit only; the shell takes the path by running the
+  log again and finding the commit in it, so a commit that is not of this file's history is not read.
+  Where `--follow` fails (a partial clone does not hold the old blobs it must read to score a rename with edits, and
+  Marxy never fetches them) the log is read again without it: the list then ends at the rename.
+- A `.git` file is followed when the folder it names names it back in either way git writes: a linked worktree's
+  `gitdir` file (named back to the `.git` file) or a submodule's `core.worktree` (named back to the folder holding it,
+  read from `config` as data), either one absolute or relative to that folder (`worktree.useRelativePaths`). Each is
+  checked for a network path before it is joined or canonicalised, and the joined path must canonicalise to the
+  `.git` file (or its folder): a `..` that leads elsewhere, a link, or a case that differs on a system that ignores it
+  is judged by where it lands, not by its text.
+- A name that differs from the tracked one only in case (Windows, macOS) is found in `HEAD`'s tree (`ls-tree`, run only when
+  the log is empty and only if exactly one entry matches), so the list is not "no commit has touched this file".
+- `history_log` counts the reads begun; one that finds a later one begun ends its git calls (and the tree on Windows) and
+  answers `superseded`, which the page drops: stepping past files does not leave their reads running for 20 seconds each.
 - `history/tests.rs` is the check that this holds: it builds hostile repositories (signed commits of all three kinds with
   `log.showSignature=true`, every program-naming setting, a partial clone whose settings name a program for the fetch,
   and one whose remote is a command) with the system's git, shows that bare git starts the planted programs, and fails if

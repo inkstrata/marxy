@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
-import { pathsShown, skip, withFrame } from './support/frame.mjs';
+import { pathsShown, showPanel, skip, withFrame } from './support/frame.mjs';
+import { elapsed, modKey } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -69,6 +70,32 @@ test('opened at a deep folder, every column from This computer down is drawn, an
   });
 });
 
+test('Show in columns from an open file lists its folder with the cursor on it, once; Places marks the columns open', async () => {
+  await withColumns(async (p) => {
+    await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await p.evaluate(() => window.__marxyHandle.open('/Users/ada/Documents/notes.md'));
+    await showPanel(p, 'places');
+    const button = '.marxy-l-hb[aria-label^="Show in columns"], .marxy-l-hb[aria-label^="The columns are open"]';
+    await p.waitForSelector(button);
+    assert.equal(await p.getAttribute(button, 'aria-pressed'), 'false', 'no column tab yet');
+    await p.keyboard.press(`${await modKey(p)}+Shift+O`);
+    await p.waitForSelector('[data-marxy-app-page="files"]');
+    await ready(p, DOCS);
+    assert.equal(await cursor(p, DOCS), 'notes.md', 'the cursor is on the file it was shown from');
+    const tabNames = await p.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent.trim()));
+    assert.ok(tabNames.some((t) => t.startsWith('Documents')), `the column tab is named for its folder: ${tabNames.join(', ')}`);
+    await p.waitForFunction((b) => document.querySelector(b)?.getAttribute('aria-pressed') === 'true', button);
+    // From another file, the one column tab moves there instead of a second one opening.
+    await p.evaluate(() => window.__marxyHandle.open('/Users/ada/Wide/b.md'));
+    await p.waitForFunction(() => !document.querySelector('[data-marxy-app-page="files"]'));
+    await p.keyboard.press(`${await modKey(p)}+Shift+O`);
+    await ready(p, '/Users/ada/Wide');
+    assert.equal(await cursor(p, '/Users/ada/Wide'), 'b.md');
+    const columnTabs = await p.evaluate(() => window.__marxyHandle.frame().tabs.model.tabs.filter((t) => t.path.startsWith('marxy:files')).length);
+    assert.equal(columnTabs, 1, 'one column tab at a time');
+  });
+});
+
 test('a column is fitted to its longest name between 180 and 320 px; a drag overrides and a double click refits', async () => {
   await withColumns(async (p) => {
     await at(p, 'marxy:files:/Users/ada/Wide', '/Users/ada/Wide');
@@ -95,7 +122,7 @@ test('the page scrolls sideways to keep the cursor’s column in view, stopping 
       return { left: c.left >= s.left - 1, right: c.right <= s.right + 1, scroll: document.querySelector('.marxy-ex-cols').scrollLeft };
     }, DOCS);
     assert.deepEqual({ ...(await seen()), scroll: 0 }, { left: true, right: true, scroll: 0 });
-    await p.setViewportSize({ width: 700, height: 900 });
+    await p.setViewportSize({ width: 1200, height: 900 });
     await p.keyboard.press('ArrowDown');
     await p.waitForFunction(() => document.querySelector('.marxy-ex-cols').scrollLeft > 0);
     const now = await seen();
@@ -333,6 +360,11 @@ test('scrolling a folder of pictures down and back reads each picture once, and 
 });
 
 const reads = (p) => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'readRest').map((c) => c.args[0]));
+/** Waits until the cursor of `dir`'s column is on `name`, then the span in which the app would read it (nothing is shown for it). */
+const cursorOn = async (p, dir, name) => {
+  await p.waitForFunction(([d, n]) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent === n, [dir, name]);
+  await elapsed(p, 500);
+};
 const headLines = (p) => p.evaluate(() => document.querySelector('.marxy-ex-head-lines')?.textContent ?? null);
 const HEAD = '/Users/ada/Head';
 
@@ -356,7 +388,8 @@ test('resting on a file reads its first lines once and shows them large over the
     await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines')?.textContent?.includes('first line 1'));
     assert.match(await headLines(p), /first line 1\nsecond/);
     assert.ok(await p.evaluate(() => document.querySelector('.marxy-ex-facts').firstElementChild.classList.contains('marxy-ex-head-lines')));
-    await p.waitForTimeout(400);
+    // Once more than the app's rest delay, to see that no second read comes.
+    await elapsed(p, 400);
     assert.deepEqual(await reads(p), [`${HEAD}/f001.txt`], 'one read for the file rested on');
   });
 });
@@ -371,16 +404,16 @@ test('arrowing through 50 files reads none of the passed ones, and a file kept o
     assert.deepEqual(await reads(p), [`${HEAD}/f049.txt`], 'only the file the cursor came to rest on');
     // Sorted order after the numbered files: zz-cloud, zz-nul, zz-pic.
     await p.keyboard.press('ArrowDown');
-    await p.waitForTimeout(500);
+    await cursorOn(p, HEAD, 'zz-cloud.txt');
     assert.equal(await cursor(p, HEAD), 'zz-cloud.txt');
     assert.match(await p.textContent('.marxy-ex-facts'), /Kept online/);
     assert.equal(await headLines(p), null, 'the online file shows no lines');
     await p.keyboard.press('ArrowDown');
-    await p.waitForTimeout(500);
+    await cursorOn(p, HEAD, 'zz-nul.txt');
     assert.equal(await cursor(p, HEAD), 'zz-nul.txt');
     assert.equal(await headLines(p), null, 'the NUL file shows no lines');
     await p.keyboard.press('ArrowDown');
-    await p.waitForTimeout(500);
+    await cursorOn(p, HEAD, 'zz-pic.png');
     assert.equal(await cursor(p, HEAD), 'zz-pic.png');
     assert.equal(await headLines(p), null, 'a picture shows no lines');
     assert.ok(!(await reads(p)).includes(`${HEAD}/zz-cloud.txt`), 'the online file is never read');
