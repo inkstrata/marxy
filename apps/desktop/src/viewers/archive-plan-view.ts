@@ -1,5 +1,5 @@
 // The plan of an archive's page: its contents to scale, a cell for each file or folder, and the line under it.
-import { shortSize, type ArchiveNode } from '@marxy/core/src/viewer/archive.ts';
+import { type ArchiveNode } from '@marxy/core/src/viewer/archive.ts';
 import { archivePlan, type PlanInput } from '@marxy/core/src/viewer/archive-plan.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ArchiveEntry } from '@marxy/shell-api';
@@ -8,6 +8,7 @@ import { setMarked, spokenText } from '../frame/model/metadata-marks.ts';
 import { partsGoTo } from '../parts/cursor.ts';
 import { entriesSwitch } from './archive-sheet.ts';
 import { n2, type ArchiveCtx } from './archive-state.ts';
+import { sizeWords } from '@marxy/core';
 
 export interface PlanApi {
   drawPlan(): void;
@@ -77,7 +78,7 @@ export function createPlanView(c: ArchiveCtx): PlanApi {
       if (e?.encrypted) div.classList.add('marxy-arch-cell-enc');
       else if (e && readings.care().has(e.index)) div.classList.add('marxy-arch-cell-warn');
       const name = cell.kind === 'gathered' ? `${n2(cell.count)} more` : cell.kind === 'folder' ? `${basename(cell.path.replace(/\/$/, ''))}/` : basename(cell.path);
-      div.title = `${cell.kind === 'gathered' ? `${plural(cell.count, 'small thing')} in ${shown(cell.path) || 'the top'}` : spokenText(shown(full))}, ${shortSize(cell.bytes)}`;
+      div.title = `${cell.kind === 'gathered' ? `${plural(cell.count, 'small thing')} in ${shown(cell.path) || 'the top'}` : spokenText(shown(full))}, ${sizeWords(cell.bytes)}`;
       const pic = cell.kind === 'file' ? pictures.get(cell.index!) : undefined;
       if (pic) {
         div.classList.add('marxy-arch-cell-pic');
@@ -86,7 +87,7 @@ export function createPlanView(c: ArchiveCtx): PlanApi {
         const label = el('b', 'marxy-arch-cell-name');
         setMarked(label, name);
         div.append(label);
-        if (cell.w >= 60 && (cell.frame ? cell.w >= 120 : cell.h >= 32)) div.append(el('i', 'marxy-arch-cell-size', shortSize(cell.bytes)));
+        if (cell.w >= 60 && (cell.frame ? cell.w >= 120 : cell.h >= 32)) div.append(el('i', 'marxy-arch-cell-size', sizeWords(cell.bytes)));
       }
       div.addEventListener('click', (ev) => {
         ev.stopPropagation();

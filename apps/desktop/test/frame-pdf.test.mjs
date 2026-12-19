@@ -238,7 +238,7 @@ test('a PDF with no extension opens by its bytes, guessed; a broken one is the c
     await page.waitForSelector('.marxy-pdf-page', { timeout: 30000 });
     // The head keeps its guess mark current but does not draw it: read it as frame-tables does, by its hidden attribute.
     assert.equal(await page.$eval('.marxy-head .marxy-guess', (g) => (g.hidden ? null : g.textContent)), 'PDF · guessed');
-    assert.match(await cardText(page, 'reading'), /guessed from its first bytes; the name did not say/);
+    assert.match(await cardText(page, 'reading'), /from its first bytes \(its name did not say\)/);
   });
   await withFrame({ files: FILES, open: ['/r/broken.pdf'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard', { timeout: 30000 });

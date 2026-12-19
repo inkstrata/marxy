@@ -33,6 +33,7 @@ import {
 import { inferHomeFromConfig } from '../theme/user-theme.ts';
 import { walkPolicy, nameOf, HOME_WALK_BUDGET, type WalkPolicy } from './home-sized.ts';
 import { whenIdle, type MarkShell } from '../startup/idle-work.ts';
+import { textOfHead } from '../document/encoding.ts';
 import { rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
@@ -720,7 +721,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
         let bytes: Uint8Array | undefined;
         if (classify(rel) === 'markdown') {
           try {
-            bytes = await shell.readHead(path, HEAD_BYTES);
+            const head = await shell.readHead(path, HEAD_BYTES);
+            bytes = textOfHead(path, head, head.length < stat.size);
           } catch {
             // Unreadable now: listed by name, as the walk lists it.
           }

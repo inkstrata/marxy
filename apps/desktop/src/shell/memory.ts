@@ -458,6 +458,36 @@ export function createMemoryShell(
   };
 
   let titleDelay = 0;
+
+  const canonicalFolder = async (dir: string): Promise<string> => {
+    // A Windows-style path (a drive) is judged as Windows judges it: its case is not a difference, and a part's trailing
+    // dots and spaces are dropped. Anywhere else a name is exact, unless this shell stands for a case-insensitive volume.
+    const windowsStyle = /^[A-Za-z]:[\\/]/.test(dir);
+    if (!dir.startsWith('/') && !windowsStyle) throw refusal('invalid', `${dir}: not a path on disk (every path the app reads is absolute)`, dir);
+    let at = normalizePath(dir).replace(/(.)\/$/, '$1');
+    if (windowsStyle) at = at.replace(/^[a-z]:/, (d) => d.toUpperCase()).split('/').map((part, i) => (i === 0 ? part : part.replace(/[. ]+$/, ''))).join('/').replace(/\/{2,}/g, '/');
+    if (at.split('/').includes('..')) throw outside(dir);
+    if (store.has(at)) throw refusal('invalid', `${dir}: not a folder`, dir);
+    const folded = (x: string): string => (windowsStyle || options.caseInsensitive ? x.toLowerCase() : x);
+    let found = false;
+    if (windowsStyle || options.caseInsensitive) {
+      // The answer is the name as it is kept: the first stored spelling of every part.
+      const depth = at.split('/').length;
+      const want = folded(at);
+      for (const key of [...store.keys(), ...fileLinks.keys()]) {
+        const head = key.split('/').slice(0, depth).join('/');
+        if (folded(head) !== want) continue;
+        if (head === key) throw refusal('invalid', `${dir}: not a folder`, dir);
+        at = head;
+        found = true;
+        break;
+      }
+    }
+    const isRoot = at === '/' || /^[A-Za-z]:$/.test(at);
+    if (!found && !isRoot && !(await shell.exists(at))) throw notFound(dir);
+    return at;
+  };
+
   const shell: MemoryShell = {
     calls,
     lastTitle: null,
@@ -644,6 +674,12 @@ export function createMemoryShell(
     },
     async realPath(path) {
       record('realPath', [path]);
+      if (/^[A-Za-z]:[\\/]/.test(path)) {
+        // A drive path is named as Windows names it (its stored case, no trailing dot or space), a root as `C:`.
+        const at = await canonicalFolder(path);
+        guard(/^[A-Za-z]:$/.test(at) ? `${at}/` : at, 'list');
+        return at;
+      }
       guard(path, 'list');
       // Segment by segment, as the OS does: a link is replaced by its target before a later `..` pops it.
       let out: string[] = [];
@@ -961,12 +997,8 @@ export function createMemoryShell(
       return origins.get(normalizePath(path)) ?? null;
     },
     async markBrowsed(dir) {
-      if (!dir.startsWith('/')) throw refusal('invalid', `${dir}: not a path on disk (every path the app reads is absolute)`, dir);
-      const at = normalizePath(dir).replace(/(.)\/$/, '$1');
-      if (at.split('/').includes('..')) throw outside(dir);
-      if (store.has(at)) throw refusal('invalid', `${dir}: not a folder`, dir);
-      if (at !== '/' && !(await shell.exists(at))) throw notFound(dir);
-      scope?.browse(at);
+      const at = await canonicalFolder(dir);
+      scope?.browse(/^[A-Za-z]:$/.test(at) ? `${at}/` : at);
       return at;
     },
     async browseDir(dir) {

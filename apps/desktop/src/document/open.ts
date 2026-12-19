@@ -102,6 +102,8 @@ export interface OpenPathDeps {
    * only pane, which has nothing else to keep alive and reads at once, the fastest road to first text.
    */
   sliced?(): boolean;
+  /** A file the pane shows as a viewer (a picture, a PDF) was renamed by another program: what is kept for it follows (`files/moved.ts`). */
+  pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
   ownsTitle?(): boolean;
   /** What a page of the app's own is given (kits/context.ts); null before the app is made. */
