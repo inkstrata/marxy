@@ -22,6 +22,7 @@ export function panelContext<S>(def: Pick<PanelDef<S>, 'kit'>, handle: AppHandle
     glance: kit.glance,
     folder: kit.folder,
     side: kit.side,
+    fileMenu: kit.fileMenu,
     pane() {
       const p = handle.panes().focused;
       return p.path() === null ? null : p;
