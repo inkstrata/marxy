@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 00:37 PT. Week of 2026-12-11.
+Updated Dec 19, 01:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -53,6 +53,8 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): not started
 
 ## Changelog
+**2026-12-19**
+- #1071 feat(keys): a held key runs a one-shot action once
 **2026-12-18**
 - #1068 feat(files): one file menu wherever a file is shown, and the file's verbs as commands that take the file
 - #1064 fix(outline): moving a section keeps the blank line between the two
@@ -155,7 +157,6 @@ none
 - #968 fix(export): keep every cell in JSON Lines with repeated, empty or short headers
 - #972 refactor(look): the Studio's state moves into look/session.ts
 - #973 fix(changes): part moves and deletes keep a blank line, re-indent and renumber
-- #963 fix(changes): Part moves and removes refuse an edit that would change the page's blocks
 - #965 fix(links): a link to Forms, Location or Cookie, or in another case, lands on its heading
 - #966 fix(transforms): Leave inline maths and fenced selections alone
 - #964 fix(parse): dollar amounts and shell variables stay text, not inline maths
@@ -172,13 +173,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 4h ago
+- main CI: in_progress, 0m ago
 - windows: skipped (Marxy is running), verify failed, 19h ago
 - macos: inconclusive (slept), 32h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 7m ago
-- automation this week: 0% of the weekly limit
+- last usage reading: 30m ago
+- automation this week: 1% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
