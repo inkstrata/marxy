@@ -153,7 +153,7 @@ function breaksBefore(b: Uint8Array, from: number, end: number): number {
  * with fewer than the one it trades with: the first's go between the two, the file ends as it did): where the second
  * began and the bytes of each section's text without its line endings, or null. Section A moves to `bodyB + tailA`, B to 0.
  */
-function turnedWithJoin(from: Uint8Array, to: Uint8Array): { k: number; bodyA: number; bodyB: number; tailA: number } | null {
+function turnedWithJoin(from: Uint8Array, to: Uint8Array): { k: number; bodyA: number; bodyB: number; tailA: number; tailB: number } | null {
   const n = from.length;
   if (n !== to.length) return null;
   let budget = 1 << 22;
@@ -173,9 +173,26 @@ function turnedWithJoin(from: Uint8Array, to: Uint8Array): { k: number; bodyA: n
     if (!ok) continue;
     for (let i = 0; i < tailA && ok; i++) if (to[bodyB + i] !== from[bodyA + i]) ok = false;
     for (let i = 0; i < tailB && ok; i++) if (to[n - tailB + i] !== from[n - tailB + i]) ok = false;
-    if (ok) return { k, bodyA, bodyB, tailA };
+    if (ok) return { k, bodyA, bodyB, tailA, tailB };
   }
   return null;
+}
+
+type Turn = { readonly k: number; readonly join: ReturnType<typeof turnedWithJoin> };
+const turns = new WeakMap<object, Turn>();
+
+/**
+ * How `change` turned its bytes, worked out once per edit, not once per range. Lone-CR files and sections that are exact
+ * twins of each other are not told apart and keep the behaviour of an edit that is no swap.
+ */
+function turnOf(change: Transition, e: { readonly from: Uint8Array; readonly to: Uint8Array }): Turn {
+  let t = turns.get(change);
+  if (!t) {
+    const k = turnedAt(e.from, e.to);
+    t = { k, join: k > 0 ? null : turnedWithJoin(e.from, e.to) };
+    turns.set(change, t);
+  }
+  return t;
 }
 
 /**
@@ -188,8 +205,9 @@ export function mapRange(change: Transition, r: Range, bytes?: { readonly before
   if (change.kind === 'reload') return bytes ? through(reloadSplice(bytes.before, bytes.after), r) : null;
   const e = editOf(change);
   if (e === null) return r;
-  const k = turnedAt(e.from, e.to);
-  if (k > 0) {
+  const turn = turnOf(change, e);
+  if (turn.k > 0) {
+    const { k } = turn;
     const n = e.from.length;
     const split = e.start + k;
     if (r.end <= e.start || r.start >= e.start + n) return r;
@@ -197,15 +215,25 @@ export function mapRange(change: Transition, r: Range, bytes?: { readonly before
     if (r.start >= split && r.end <= e.start + n) return { start: r.start - k, end: r.end - k };
     return null;
   }
-  const join = k > 0 ? null : turnedWithJoin(e.from, e.to);
+  const join = turn.join;
   if (join) {
-    const { k: at, bodyA, bodyB, tailA } = join;
+    const { k: at, bodyA, bodyB, tailA, tailB } = join;
     const n = e.from.length;
     const split = e.start + at;
     if (r.end <= e.start || r.start >= e.start + n) return r;
-    // A part inside the first section's text goes after the second's; one inside the second's text goes to the front.
-    if (r.start >= e.start && r.end <= e.start + bodyA) return { start: r.start + bodyB + tailA, end: r.end + bodyB + tailA };
-    if (r.start >= split && r.end <= split + bodyB) return { start: r.start - at, end: r.end - at };
+    // A part in the first section (its text, or the text and its line endings) goes after the second's; one in the second
+    // goes to the front. A range that takes in the section's line endings takes in the ones it has in its new place.
+    const a0 = r.start - e.start;
+    if (a0 >= 0 && a0 < bodyA && r.end <= e.start + at) {
+      const shift = bodyB + tailA;
+      const over = r.end - e.start - bodyA;
+      return { start: r.start + shift, end: e.start + shift + Math.min(r.end - e.start, bodyA) + (over <= 0 ? 0 : over >= tailA ? tailB : Math.min(over, tailB)) };
+    }
+    const b0 = r.start - split;
+    if (b0 >= 0 && b0 < bodyB && r.end <= e.start + n) {
+      const over = r.end - split - bodyB;
+      return { start: r.start - at, end: e.start + Math.min(r.end - split, bodyB) + (over <= 0 ? 0 : over >= tailB ? tailA : Math.min(over, tailA)) };
+    }
     return null;
   }
   const many = scattered(e.start, e.from, e.to);

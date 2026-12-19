@@ -149,6 +149,16 @@ test('a part range stays on its part when its section is promoted, demoted or mo
   const movedTight = tight.replace(bothTight, swappedTight);
   const moveTight = change(tight.indexOf('## A'), bothTight, swappedTight);
   for (const part of ['## A', '### B', 'One.', '## C', 'Three.']) assert.deepEqual(mapRange(moveTight, at(tight, part)), at(movedTight, part), `${part}, joined`);
+  // A range that takes in a whole section with its line endings (an x-ray or focus on a section) follows it, one way and back.
+  const upA = tight.indexOf('## A');
+  const upC = tight.indexOf('## C');
+  const wholeA = { start: upA, end: upC };
+  const wholeC = { start: upC, end: tight.length };
+  assert.deepEqual(mapRange(moveTight, wholeA), { start: movedTight.indexOf('## A'), end: movedTight.length }, 'the first section whole, moved down');
+  assert.deepEqual(mapRange(moveTight, wholeC), { start: movedTight.indexOf('## C'), end: movedTight.indexOf('## A') }, 'the second section whole, moved up');
+  const back = change(tight.indexOf('## A'), bothTight, swappedTight, 'undo');
+  assert.deepEqual(mapRange(back, { start: movedTight.indexOf('## C'), end: movedTight.indexOf('## A') }), wholeC, 'and back');
+  assert.deepEqual(mapRange(back, { start: movedTight.indexOf('## A'), end: movedTight.length }), wholeA, 'the other too');
 });
 
 test('Z on 30,000 sections finds its folds in time in proportion to them, and what each hides', () => {
