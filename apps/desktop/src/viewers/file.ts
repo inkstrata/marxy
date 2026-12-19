@@ -62,7 +62,7 @@ const IMAGE_FORMATS = /^(PNG|JPEG|GIF|WebP|JPEG XL|QOI|OpenEXR|Radiance HDR|TIFF
 
 /** A magic's format as a verdict: "PNG image", "Zip archive", "Windows program". */
 function magicVerdict(format: string): string {
-  if (format === 'a GPT disk') return 'Disk image';
+  if (format === 'a GPT disk') return 'GPT disk image';
   const bare = format.replace(/^an? /, '');
   const noun = IMAGE_FORMATS.test(bare) ? `${bare} image` : bare;
   return noun.charAt(0).toUpperCase() + noun.slice(1);
@@ -81,7 +81,7 @@ export function verdictWords(file: ViewedFile, facts: ImageFacts | null): string
  */
 export function sourceWords(file: ViewedFile, on: 'card' | 'reading' = 'reading'): string {
   const ext = extensionOf(file.path);
-  const bytes = file.magic && file.magic.len > 0 ? file.magic : null;
+  const bytes = file.magic;
   if (file.guessed) return 'from its first bytes (its name did not say)';
   if (file.named && bytes && file.row.id !== file.named.id) return `its name says .${ext}, its first bytes say ${magicVerdict(bytes.format)}`;
   if (file.named) return 'from its name';

@@ -266,7 +266,7 @@ test(`r reads the file another way: the reading found, the others, Bytes last; B
     assert.match(await page.textContent('.marxy-fcard-kicker'), /Bytes, your choice/);
     // A file the app reads, shown as its bytes by choice: the card names its kind and says none of the unknown-file words.
     const card = await page.innerText('.marxy-fcard');
-    assert.match(card, /You chose its bytes; it reads as JSON\. r reads it another way\./);
+    assert.match(card, /It reads as JSON\. r reads it another way\./);
     assert.doesNotMatch(card, /no reading|knows|not text/i);
     const reading = await cardText(page, 'reading');
     assert.match(reading, /Shown as its bytes, your choice/);

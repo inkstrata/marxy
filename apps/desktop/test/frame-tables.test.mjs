@@ -220,8 +220,9 @@ test('a locked database is read from a copy in memory, said; an encrypted one fa
   await withApp({ files: FILES, open: ['/r/data/vault.db'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await page.getAttribute('[data-marxy-viewer]', 'data-marxy-viewer'), 'card');
+    assert.match(await page.textContent('.marxy-fcard-verdict'), /^Encrypted database, probably · its name says \.db, its first bytes are not SQLite$/);
+    await page.$$eval('.marxy-fcard-disclose', (ds) => ds.forEach((d) => { d.open = true; }));
     const card = await page.innerText('.marxy-fcard');
-    assert.match(card, /probably an encrypted database/);
     assert.match(card, /The name says \.db, a database, but its first bytes, 96 93 C9 DC FF 66 ED F2 68 E7 6A 6A 02 DE BA 21, are not SQLite's header\./);
     assert.match(card, /bits a byte, of 8\), as encrypted data is\. SQLCipher and its kind write nothing in the clear\./);
     assert.match(card, /The app does not ask for database keys, so it shows the bytes\./);
