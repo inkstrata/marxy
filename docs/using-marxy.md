@@ -167,7 +167,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch arranges the rail in Kits | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch *Arrange the rail…* (in Kits) and the window's menu | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
@@ -550,7 +550,20 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the keys; items are disabled, never hidden, when their command cannot run. Windows and Linux have no
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
-  (right-click or Shift+F10).
+  (right-click or Shift+F10). Nothing in the window is dead to a right-click: a spot whose surface has nothing of its
+  own opens the window's menu, headed *Marxy*: *New*, *Open…*, *Reopen the closed tab*; *Open beside…*, *Split this
+  document*; *The page alone*, *The left section*, *Look*, *Settings*; *All actions…* (the Line on its commands). A
+  row that cannot run is left out (*Open…* in the browser build, *Reopen* with no tab closed).
+- Around the page: the tab row's end and its `+` open *Tabs* (*New*, *Open…*, *Reopen the closed tab*; *Split this
+  document*; *All tabs…*, the list of tabs in the menu's place, ← back). The *Unsaved* chip opens *Save*, *Read
+  changes*, *Discard changes*. A heading's tick on the spine opens *Go to it*, *Copy section* (the heading to the
+  next of its level or higher) and *Fold it*; the rest of the spine, the file's menu. The verb bar opens the part's
+  menu, as Enter does. A notice opens its own buttons, *Copy its text* and *Dismiss* (Esc). The divider between two
+  panes opens *Panes*: *Even them*, *Widen this*, *Narrow this* (each only when it would move), *Close the other
+  pane*. The foot of a viewer lists its items (the one under the pointer first), then the window's menu.
+- A sheet or a dialog (a transform, Replace, the Studio, the Line) opens its own buttons and *Close* (Esc); the menu is
+  drawn inside it, over it. A row of the Line opens what Enter does to it and its second (*Open beside*, *Show only
+  what matches*), in the foot's words; a file's row opens the file's menu, and the Line closes once a row has run.
 - In the left section a right-click works on every panel's rows, heads and feet, on Kits', Clip's and Settings' rows
   and on the rail. A panel's row becomes the cursor row, as arrowing to it would (nothing opens), and its verbs open in
   groups: the same menu Enter, the foot's *all* and the menu key open. A panel's head, and its empty body, open the

@@ -17,8 +17,8 @@ chord asks it. Three listeners hear the keys, in this order:
 
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
-tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, and anywhere
-else the page's selection's.
+tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, the divider's,
+and anywhere else the page's selection's; where nothing answers (no selection, a part with no verbs), the window's menu.
 
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
@@ -172,9 +172,11 @@ opens the row's menu: these keys as rows, each with its key. Kits has no chord o
 
 The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
 transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's, the columns page's cursor row's; elsewhere
-the verbs of the page's selection, under the selection, the same menu Enter opens. A right-click opens the same menus at
-the pointer, and those of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, the rail's empty
-stretch, a crumb of a folder or the file, the page's head and the file card. Each row shows its key from the keymap, or
+the verbs of the page's selection, under the selection, the same menu Enter opens; where nothing answers, the window's
+menu. A right-click opens the same menus at the pointer, and those of the Drawer's heads, empty bodies and feet, Clip's
+and Settings' rows, the rail's empty stretch, a crumb of a folder or the file, the page's head and the file card, the
+tab row's end, the unsaved chip, the spine, the verb bar, a notice, the divider, the foot, and a sheet's or a dialog's
+buttons (in a modal, the menu is drawn inside it, over it). Each row shows its key from the keymap, or
 a panel row's letter as its foot shows it. A file's menu is the same wherever the file is shown
 ([using-marxy.md](using-marxy.md#menus-and-notices)); its letters show only where they work: in Places (`o` open, `O`
 open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,
