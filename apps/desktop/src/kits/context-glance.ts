@@ -14,7 +14,7 @@ import { sideOwnerOf } from './side.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import type { AppPanes } from '../pane/index.ts';
 import { isProgram } from '../viewers/file.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { handOver as handTo } from '../files/commands.ts';
 
 /** What the explorer knows of the file it glances at, and the glance would otherwise have to read to learn. */
 export interface GlanceAbout {
@@ -177,20 +177,8 @@ export function glanceOf(handle: AppHandle): KitGlance {
 
     async handOver(path: string, how: 'open' | 'reveal') {
       if ((!sheet && current() === null) || asked?.path !== path) return;
-      const shell = handle.shell;
-      if (!shell.openInSystem) {
-        notify({ kind: 'info', text: 'This build cannot hand a file to another program: the desktop app can.' });
-        return;
-      }
-      // A program is never started from here, as the file card never offers to.
-      if (how === 'open' && isProgram(path)) return;
-      try {
-        // The reader's click is the asking: the file is theirs to open now.
-        await shell.markOpened?.(path);
-        await shell.openInSystem(path, how);
-      } catch (e) {
-        notify({ kind: 'error', text: `${basename(path)} could not be ${how === 'open' ? 'opened' : 'shown in its folder'}: ${e instanceof Error ? e.message : String(e)}` });
-      }
+      // A program is never started from here, as the file card never offers to; the reader's click is the asking.
+      await handTo(handle.shell, path, how, (text, kind) => notify({ kind, text }), { program: isProgram(path), asked: true });
     },
   });
 }

@@ -81,10 +81,11 @@ test('a Places row: a right-click makes it the cursor row and opens nothing; its
     assert.equal(await cur(page), 'f:/r/plan.md', 'the row is the cursor row');
     assert.equal(await focusedPath(page), NOTES, 'and nothing opened');
     assert.equal(menu.head, 'plan.md', 'the head names the row');
+    // The file menu (files/menu.ts), with Places' Tick.
     assert.deepEqual(menu.groups, [
       ['Open', 'Tick'],
-      ['Open beside', 'Read as…'],
-      ['Export', 'Copy its path'],
+      ['Open beside', 'Show in columns', 'Read as…'],
+      ['Copy path', 'Copy link', 'Export…'],
       ['Compare with notes.md', 'Its metadata'],
       ['Pin'],
     ]);
@@ -101,7 +102,7 @@ test('a Places row: a right-click makes it the cursor row and opens nothing; its
     // Enter opens the same menu: one function builds it.
     await page.keyboard.press('Enter');
     assert.deepEqual(await opened(page), menu, 'Enter opens the same menu');
-    await runRow(page, 'Copy its path');
+    await runRow(page, 'Copy path');
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
     assert.deepEqual(await pasted(page), ['/r/plan.md'], 'a row runs its verb');
   });
