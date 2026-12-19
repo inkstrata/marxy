@@ -1,0 +1,147 @@
+// A held key runs a one-shot action once: the second and later events of a held key (`repeat: true`) do not run what
+// the first did. One case per handler of its own: the Tray's `d`, a tab's Delete, the column page's `.`, Fit's Space,
+// the verb menu's Enter and the Line's summoning chord and Mod+. Playwright WebKit over the memory shell.
+import { strict as assert } from 'node:assert';
+import { test as nodeTest } from 'node:test';
+import { computers } from './support/computers.mjs';
+import { skip, withFrame } from './support/frame.mjs';
+import { idle } from './support/kit.mjs';
+
+const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
+
+/** A key held down: the press, then `more` auto-repeats of it (the browser sets `repeat` on each), then release. */
+const hold = async (page, key, more = 3) => {
+  for (let i = 0; i <= more; i++) await page.keyboard.down(key);
+  await page.keyboard.up(key);
+};
+/** One auto-repeat event of a chord, sent to where the focus is, as the browser would after the first press. */
+const repeatOf = (page, init) =>
+  page.evaluate((init) => {
+    const target = document.activeElement ?? document.body;
+    const ev = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, composed: true, repeat: true, ...init });
+    target.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  }, init);
+
+test('a held d on the Tray removes one piece', async () => {
+  const ROW = '[data-marxy-app-page="tray"] .marxy-piece';
+  await withFrame({ files: { '/docs/a.md': '# A\n\nSome words.\n' }, open: ['/docs/a.md'] }, async (page) => {
+    await page.evaluate(async () => {
+      const { collect } = await import('/src/tray/tray.ts');
+      for (let n = 1; n <= 5; n++) collect({ path: '/docs/a.md', first: n, last: n, text: `Piece ${n}.`, note: '' });
+      window.__marxyHandle.open('marxy:tray');
+    });
+    await page.waitForFunction((r) => document.querySelectorAll(r).length === 5, ROW);
+    await page.focus(`${ROW}[data-marxy-piece="0"]`);
+    await hold(page, 'd');
+    await page.waitForFunction((r) => document.querySelectorAll(r).length === 4, ROW);
+    await idle(page);
+    assert.equal(await page.locator(ROW).count(), 4, 'one piece went, not one per repeat');
+  });
+});
+
+test('a held Delete on a tab closes one tab', async () => {
+  const files = Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((n) => [`/r/${n}.txt`, `${n}\n`]));
+  await withFrame({ files, open: ['/r/a.txt'] }, async (page) => {
+    for (const n of ['b', 'c', 'd', 'e']) {
+      await page.evaluate((p) => window.__marxyHandle.open(p), `/r/${n}.txt`);
+      await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, `/r/${n}.txt`);
+    }
+    const tabs = '.marxy-tabbar .marxy-tab';
+    assert.equal(await page.locator(tabs).count(), 5);
+    await page.focus(`${tabs}[data-marxy-tab-path="/r/b.txt"]`);
+    await hold(page, 'Delete');
+    await page.waitForFunction((t) => document.querySelectorAll(t).length === 4, tabs);
+    await idle(page);
+    assert.equal(await page.locator(tabs).count(), 4, 'one tab closed, not one per repeat');
+  });
+});
+
+test('a held . in the columns flips hidden names once', async () => {
+  const DOCS = '/Users/ada/Documents';
+  const files = { [`${DOCS}/a.txt`]: 'plain\n', [`${DOCS}/.secret`]: 'hidden\n' };
+  await withFrame({ files, open: [`${DOCS}/a.txt`] }, async (page) => {
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await page.evaluate((a) => window.__marxyHandle.open(a), `marxy:files:${DOCS}`);
+    const body = `[data-marxy-ex-col="${DOCS}"] .marxy-ex-body`;
+    await page.waitForSelector(`[data-marxy-ex-col="${DOCS}"][data-marxy-ex-state="ready"] [role="option"]`);
+    await page.focus(body);
+    const count = () => page.locator(`[data-marxy-ex-col="${DOCS}"] [role="option"]`).count();
+    assert.equal(await count(), 1);
+    await hold(page, '.');
+    await page.waitForFunction((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === 2, DOCS);
+    await idle(page);
+    assert.equal(await count(), 2, 'shown once; the repeats did not hide them again');
+  });
+});
+
+test('a held Space in Fit answers one round', async () => {
+  const para = (n) => `Paragraph ${n} of the plan runs long enough to wrap more than once in a column, so that Fit has a passage to set.`;
+  const plan = ['# Plan', '', ...[1, 2, 3, 4, 5, 6].flatMap((n) => [para(n), ''])].join('\n');
+  const files = { '/r/plan.md': plan, '/look.toml': 'on = true\nlook = "paper"\nmode = "day"\n' };
+  await withFrame({ files, open: ['/r/plan.md'] }, async (page) => {
+    await page.evaluate(async () => (await import('/src/studio/studio.ts')).openStudioSurface('tone'));
+    await page.waitForSelector('.marxy-studio-now .marxy-article p');
+    await page.evaluate(async () => (await import('/src/studio/studio.ts')).openStudioSurface('fit'));
+    await page.waitForSelector('.marxy-studio-fit .marxy-studio-fit-step');
+    const q = () => page.evaluate(() => document.querySelector('.marxy-studio-fit-q')?.textContent ?? null);
+    const first = await q();
+    await page.keyboard.press('Space');
+    await page.waitForFunction((was) => document.querySelector('.marxy-studio-fit-q')?.textContent !== was, first);
+    const second = await q();
+    await page.keyboard.press('Backspace');
+    await page.waitForFunction((was) => document.querySelector('.marxy-studio-fit-q')?.textContent === was, first);
+    // Held, Space answers the round once: the question after the hold is the one after a single press.
+    await hold(page, 'Space');
+    await page.waitForFunction((was) => document.querySelector('.marxy-studio-fit-q')?.textContent === was, second);
+    await idle(page);
+    assert.equal(await q(), second, 'one round answered, not one per repeat');
+  });
+});
+
+test('a held Enter in the verb menu runs nothing more, and a fresh press runs the row once', async () => {
+  await withFrame({ files: { '/r/a.md': '# A\n\nWords.\n' }, open: ['/r/a.md'] }, async (page) => {
+    await page.evaluate(async () => {
+      const { openVerbMenu } = await import('/src/selection/verb-menu.ts');
+      const { buildAppContext } = await import('/src/selection/bind.ts');
+      window.__ran = 0;
+      openVerbMenu({ x: 200, y: 200 }, buildAppContext(), { registered: [], allActions: () => {}, label: 'Test', rows: [{ command: null, title: 'Copy code', key: 'copy', run: () => { window.__ran++; } }] });
+    });
+    await page.waitForSelector('.marxy-verb-menu');
+    await repeatOf(page, { key: 'Enter', code: 'Enter' });
+    await idle(page);
+    assert.equal(await page.evaluate(() => window.__ran), 0, 'a repeat of the Enter that opened it runs nothing');
+    assert.equal(await page.locator('.marxy-verb-menu').count(), 1, 'and the menu stays');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__ran === 1);
+  });
+});
+
+test('a held Mod+Shift+P leaves the Line open, and a held Mod+. pins once', async () => {
+  await withFrame({ files: { '/r/a.md': '# A\n\nWords.\n' }, open: ['/r/a.md'] }, async (page, { mod }) => {
+    const modInit = mod === 'Meta' ? { metaKey: true } : { ctrlKey: true };
+    const isOpen = () => page.evaluate(() => document.querySelector('#marxy-palette')?.open === true);
+    await page.keyboard.press(`${mod}+Shift+KeyP`);
+    await page.waitForFunction(() => document.querySelector('#marxy-palette')?.open === true);
+    assert.equal(await repeatOf(page, { key: 'P', code: 'KeyP', shiftKey: true, ...modInit }), true, 'a repeat is swallowed');
+    await idle(page);
+    assert.equal(await isOpen(), true, 'a repeat did not close it');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#marxy-palette')?.open !== true);
+    // Mod+. pins the selected hit; held, it pins it once and does not take the pin off again.
+    await page.keyboard.press(`${mod}+KeyP`);
+    await page.waitForFunction(() => document.querySelector('#marxy-palette')?.open === true);
+    await page.keyboard.type('a');
+    await page.waitForFunction(() => document.querySelectorAll('#marxy-palette .marxy-palette-row').length > 0 && document.querySelector('#marxy-palette .marxy-palette-row[aria-selected="true"]'));
+    const pinned = () => page.evaluate(() => window.__marxyPalette.session.pinned.length);
+    //x, await page.evaluate(() => JSON.stringify(window.__marxyPalette.session)), await page.evaluate(() => document.querySelectorAll('#marxy-palette .marxy-palette-row').length));
+    const before = await pinned();
+    await page.keyboard.press(`${mod}+Period`);
+    await page.waitForFunction((n) => window.__marxyPalette.session.pinned.length !== n, before);
+    const after = await pinned();
+    await repeatOf(page, { key: '.', code: 'Period', ...modInit });
+    await repeatOf(page, { key: '.', code: 'Period', ...modInit });
+    await idle(page);
+    assert.equal(await pinned(), after, 'repeats left the pin as the first press made it');
+  });
+});

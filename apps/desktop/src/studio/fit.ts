@@ -3,6 +3,7 @@
 // override; nothing changes until the result is kept as a look of the reader's own.
 import { FACES, TONES, nearestLegible, padFromTone, saveAs, toneFromPad, type FaceId, type Look, type LookTweaks, type Scheme, type Tone } from '@marxy/theme';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
+import { mayAct } from '../keys/event.ts';
 import { btn, el } from '../frame/dom.ts';
 import type { Leaf, StudioCtx } from './context.ts';
 import css from './fit.css?inline';
@@ -368,7 +369,7 @@ export function startFit(ctx: StudioCtx): void {
     }
     if (st.done) {
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-        keep();
+        if (mayAct(e)) keep();
         return true;
       }
       if (e.key === 'Backspace' && !typing(e.target)) {
@@ -377,12 +378,13 @@ export function startFit(ctx: StudioCtx): void {
       }
       return false;
     }
+    // An answer is given once however long its key is held: the next round waits for the next press.
     if (e.key === '1' || e.key === '2') {
-      choose(Number(e.key) - 1);
+      if (mayAct(e)) choose(Number(e.key) - 1);
       return true;
     }
     if (e.key === ' ') {
-      same();
+      if (mayAct(e)) same();
       return true;
     }
     if (e.key === 'Backspace') {
