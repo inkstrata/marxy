@@ -131,7 +131,7 @@ test('Export of the file card: the file as it is, every byte, under a name chose
     await openExport(page);
     assert.equal(await page.getAttribute('.marxy-export', 'aria-label'), 'Export index.tmk');
     assert.deepEqual(await formats(page), ['The file, as it is']);
-    assert.match(await page.textContent('.marxy-export-pre'), /^index\.tmk: 48\.0 KB · 49,152 bytes, starting 54 4D 4B 31/);
+    assert.match(await page.textContent('.marxy-export-pre'), /^index\.tmk: 48 KB, starting 54 4D 4B 31/);
     assert.equal(await page.textContent('.marxy-export-size'), '49,152 bytes');
     await page.evaluate(() => window.__marxyHandle.shell.queueSaveDialog('/r/copy.tmk'));
     await page.click('.marxy-export-go');
