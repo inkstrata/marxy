@@ -340,6 +340,6 @@ test('an Outlook message the build cannot read is the file card, which says why'
   await withApp({ files: OUTLOOK, open: ['/r/mail/other.msg'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard-kicker');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'An Outlook message the app cannot read');
-    assert.match(await page.textContent('.marxy-fcard-why'), /This build reads only the demo’s own Outlook messages/);
+    assert.match(await page.textContent('.marxy-fcard-say'), /This build reads only the demo’s own Outlook messages/);
   });
 });

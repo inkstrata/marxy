@@ -1,6 +1,7 @@
 // Palette session: MRU, pins, and document history. No tab bar.
 
 import { INDEX_LIMITS } from '@marxy/core';
+import { remap, remapList, remapRecord, type PathMove } from '../files/moved.ts';
 
 /** Matches history.json: opens capped at 500, oldest dropped. */
 export const OPENS_CAP = 500;
@@ -113,6 +114,39 @@ export function markRead(
 ): PaletteSession {
   const mru = how === 'open' && !session.mru.includes(path) ? [path, ...session.mru].slice(0, OPENS_CAP) : session.mru;
   return { ...session, mru, readAt: { ...session.readAt, [path]: now } };
+}
+
+/**
+ * A file or folder moved: its line in Recent, its pin, its steps in the history and the time it was read go with it
+ * (a folder takes every path under it). The roots are folders the reader chose, not documents: they stay.
+ */
+export function moveInSession(session: PaletteSession, move: PathMove): PaletteSession {
+  const mru = remapList(session.mru, move);
+  const pinned = remapList(session.pinned, move);
+  const readAt = remapRecord(session.readAt, move);
+  // The steps may repeat a path (a visit, away, and back): only a collapse of two neighbours changes the count, and the
+  // index follows the step it was on.
+  const steps: string[] = [];
+  let historyIndex = session.historyIndex;
+  let changed = false;
+  session.history.forEach((path, i) => {
+    const next = remap(move, path) ?? path;
+    if (next !== path) changed = true;
+    if (steps[steps.length - 1] === next) {
+      if (i <= session.historyIndex) historyIndex -= 1;
+      return;
+    }
+    steps.push(next);
+  });
+  if (!mru && !pinned && !readAt && !changed) return session;
+  return {
+    ...session,
+    mru: mru ?? session.mru,
+    pinned: pinned ?? session.pinned,
+    readAt: readAt ?? session.readAt,
+    history: changed ? steps : session.history,
+    historyIndex: changed ? Math.max(historyIndex, Math.min(0, steps.length - 1)) : session.historyIndex,
+  };
 }
 
 /** Pin or unpin a path. Pinned documents sit above the rest of the MRU list. */

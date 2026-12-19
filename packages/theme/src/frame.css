@@ -880,6 +880,13 @@ body[data-marxy-frame] #marxy-main[data-marxy-split] .marxy-pane > .marxy-foot {
 .marxy-fcard-where { margin: 2px 0 20px; color: var(--marxy-color-text-faint); font-size: calc(13.5 * var(--marxy-c)); overflow-wrap: anywhere; }
 .marxy-fcard-facts { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 20px; font-size: calc(13.5 * var(--marxy-c)); line-height: 20px; }
 .marxy-fcard-facts > .marxy-fact { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; font-size: inherit; line-height: inherit; }
+.marxy-fcard-verdict { margin: 0; font-size: calc(15 * var(--marxy-c)); color: var(--marxy-color-text-secondary); }
+.marxy-fcard-verdict > b { color: var(--marxy-color-text-strong); font-weight: 650; }
+.marxy-fcard-say { margin: 4px 0 0; color: var(--marxy-color-text-secondary); }
+.marxy-fcard-disclose { margin: 10px 0 20px; font-size: calc(13.5 * var(--marxy-c)); }
+.marxy-fcard-disclose > summary { cursor: pointer; width: max-content; color: var(--marxy-color-text-faint); }
+.marxy-fcard-disclose > .marxy-fcard-why { margin-top: 6px; }
+.marxy-fcard-where { margin-bottom: 16px; }
 .marxy-fcard-why > span { display: block; margin-bottom: 4px; }
 .marxy-fact-code { font: 400 calc(12.5 * var(--marxy-c)) var(--marxy-font-mono); color: var(--marxy-color-text-strong); }
 .marxy-fact-quiet { color: var(--marxy-color-text-faint); }

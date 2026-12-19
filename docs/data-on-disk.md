@@ -56,6 +56,17 @@ keeps byte 0 and, as the fraction, how far down its scroll range the reader was;
 stamp `scroll`, as a book marks its place with a stamp of its page, so a place kept for a text document of the same name is
 not taken for it.
 
+## When a file is renamed or moved
+
+Marxy keys most of what it keeps by a file's path: the place in `positions.json`, the line and the pin in `history.json`,
+the kind chosen in `kinds.json`, the grant in `trust.json`, and the earlier copies (`versions-<sha1 of the path>.json` and its
+slots). `files/moved.ts` is the one owner of what follows: the watcher says once that the open file was renamed by another
+program, and each holder carries its own under the new path, a folder taking every path under it. The copies are written under the
+new key first and the old record is emptied last, so a failure part way leaves them under the old name; a new path that already has
+earlier copies of its own is refused and nothing of either is changed. A path the move lands on loses what it kept (it was
+another file's). The notes and the encoding chosen follow through the document store, as they always did. A file renamed
+while Marxy is closed is a new file to it.
+
 ## Timing
 
 A state file set aside, or a write the folder refuses, is said once as an error notice in the app (`notices/state-files.ts`, set at boot) and the next change tries again; a refusal first said during the window's close flush is said as the window goes and kept in the page's own storage (the data folder is what refused) to be said again at the next launch; one already said earlier in the session is not said again at close and is not kept.

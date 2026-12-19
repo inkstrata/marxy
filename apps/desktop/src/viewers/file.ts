@@ -1,12 +1,13 @@
 // What a viewed file is, gathered before its page is drawn: its size and date, its head (never the whole file), what the
 // head said, the registry's row, and the sentences the file card and the Reading card say of it.
 import { fileTypeFor, guessedFromBytes, nameTypeOf, type ContentSignals, type FileType, type FileTypeRow } from '@marxy/core/src/kind/registry.ts';
-import { firstBytes, magicOf, textTest, type Magic } from '@marxy/core/src/viewer/bytes.ts';
+import { magicOf, textTest, type Magic } from '@marxy/core/src/viewer/bytes.ts';
 import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
+import { imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
-import { rowNoun, sizeWords } from '@marxy/core';
+import { readingOfHead, rowNoun, rowVerdict, sizeWords } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;
@@ -58,16 +59,61 @@ const FORMAT_NAMES: Readonly<Record<string, string>> = {
 /** A format as the page names it: "JPEG", "WebP". */
 export const formatName = (format: string): string => FORMAT_NAMES[format] ?? format.toUpperCase();
 
-const n2 = (n: number): string => n.toLocaleString('en-GB');
+/** Formats whose bytes are shared by many kinds of name (a docx is a zip): the name decides these. */
+const CONTAINERS: ReadonlySet<string> = new Set(['a zip archive', 'gzip', 'an MP4 container', 'a font', 'a font collection', 'Ogg']);
 
-/** What the card's kind row says. */
-export function kindWords(file: ViewedFile, facts: ImageFacts | null): string {
-  if (facts) return `an image, ${formatName(facts.format)}`;
-  if (file.row.id === 'binary' || file.row.kind !== 'binary') {
-    if (file.magic?.format === 'a GPT disk') return 'a disk image';
-    return file.magic ? `${file.magic.format}, which the app has no reading for` : 'binary data the app has no reading for';
-  }
-  return rowNoun(file.row.id) ?? 'binary data the app has no reading for';
+/** Rows whose card says what the file claims itself: the row's words stay, whatever the first bytes are called. */
+const OWN_CARDS: ReadonlySet<string> = new Set(['program', 'shortcut']);
+
+/** What the first bytes are, bare: "PNG", "WebP", "zip archive", "WebAssembly". Null when they name nothing. */
+function bytesNoun(file: ViewedFile): string | null {
+  const image = imageFormatOf(file.head);
+  if (image) return formatName(image);
+  if (!file.magic) return null;
+  return file.magic.format === 'a GPT disk' ? 'GPT disk' : file.magic.format.replace(/^an? /, '');
+}
+
+/** A noun as a verdict: "PNG image" for a picture, the noun capitalised for anything else. */
+function bytesVerdict(file: ViewedFile): string {
+  const noun = bytesNoun(file) ?? 'Unknown kind';
+  if (imageFormatOf(file.head) || file.magic?.format === 'a GPT disk') return `${noun} image`;
+  return noun.charAt(0).toUpperCase() + noun.slice(1);
+}
+
+/** The name says one kind and the first bytes another: core's reading of the head says which (an entry in an archive is judged the same way). */
+export function nameDisagrees(file: ViewedFile): boolean {
+  return !!file.named && !file.guessed && !!file.magic && (() => {
+    const r = readingOfHead(file.path, file.head);
+    return r.disagrees || r.formatDiffers;
+  })();
+}
+
+/** The first bytes name the kind, whatever the name says: a signature that is not a container's, or one the name contradicts. */
+function bytesDecide(file: ViewedFile): boolean {
+  if (nameDisagrees(file)) return true;
+  const m = file.magic;
+  return !!m && m.len > 0 && !CONTAINERS.has(m.format) && !OWN_CARDS.has(file.row.id);
+}
+
+/** What the card leads with: the file's kind in the words a person uses ("PNG image", "Workbook", "Unknown kind"). */
+export function verdictWords(file: ViewedFile, facts: ImageFacts | null): string {
+  if (file.magic && bytesDecide(file)) return bytesVerdict(file);
+  if (facts) return `${formatName(facts.format)} image`;
+  if (file.row.id === 'binary' || file.row.kind !== 'binary') return file.magic ? bytesVerdict(file) : 'Unknown kind';
+  return rowVerdict(file.row.id) ?? (file.magic ? bytesVerdict(file) : 'Unknown kind');
+}
+
+/**
+ * Where the verdict came from, said once for the file card and the Reading card: what decided, and only that. Both
+ * are said when they disagree, because then it matters. A file nothing names says why in the words of the surface.
+ */
+export function sourceWords(file: ViewedFile, on: 'card' | 'reading' = 'reading'): string {
+  if (file.guessed) return 'from its first bytes (its name did not say)';
+  if (nameDisagrees(file)) return `its name says .${extensionOf(file.path)}, its bytes say ${bytesNoun(file)}`;
+  if (file.magic && bytesDecide(file)) return 'from its first bytes';
+  if (file.named) return 'from its name';
+  if (file.magic) return 'from its first bytes';
+  return on === 'card' ? 'not text, and nothing in its name or first bytes says more' : 'not text, and no format Marxy knows';
 }
 
 /** Rows of text the language id does not name well: their words are the kinds table's. */
@@ -86,33 +132,28 @@ export function readsAsWords(file: ViewedFile): string | null {
   return row.lang ? languageName(row.lang) : languageName(row.id);
 }
 
-/** The text test in the card's words. */
-export function encodingWords(file: ViewedFile): string {
-  const t = textTest(file.head);
-  if (t.n === 0) return 'empty';
-  return `not text · ${Math.round(t.odd * 100)} % of the first ${n2(t.n)} bytes are outside printable text`;
-}
-
 /**
- * Why the file is shown as it is, one sentence a line: what its first bytes are, what its name says, and why there is no
- * reading or no drawing here. `facts` is an image's, when it has them.
+ * The reasons behind the verdict, one sentence a line, for the card's *Why?*: what its first bytes are, what its name says,
+ * and why it is not text. The bytes themselves are the first-bytes row's. `facts` is an image's, when it has them.
  */
 export function whyLines(file: ViewedFile, facts: ImageFacts | null): string[] {
   const lines: string[] = [];
-  const { hex, text } = firstBytes(file.head, file.magic && file.magic.len > 8 ? file.magic.len : 8);
   const ext = extensionOf(file.path);
-  if (file.magic?.format === 'a GPT disk') lines.push('Its first sector ends 55 AA and the second begins EFI PART: a GPT disk, which the app has no reading for.');
-  else if (file.magic && file.magic.len > 0) lines.push(`Its first bytes, ${hex}, are ${file.magic.name}.`);
-  else lines.push(`Its first bytes, ${hex} (“${text}”), match no format the app knows.`);
+  const disagrees = nameDisagrees(file);
+  const agrees = !disagrees && !file.guessed && !!ext && file.named?.kind === 'binary' && (file.named.viewer === 'image' || file.named.id === file.row.id);
+  if (file.magic?.format === 'a GPT disk') lines.push('Its first sectors mark it as a GPT disk, a whole disk saved as one file.');
+  else if (file.magic && file.magic.len > 0) lines.push(`Its first bytes are ${file.magic.name}${agrees ? ', and the name agrees' : ''}.`);
+  else lines.push('Its first bytes match no format Marxy knows.');
   if (file.guessed) lines.push('The name has no extension, so the bytes decide.');
+  else if (disagrees) lines.push(`The name ends in .${ext}, which says otherwise.`);
   else if (ext && file.named?.kind === 'binary') {
-    lines.push(file.named.viewer === 'image' || file.named.id === file.row.id ? `The name agrees: .${ext}.` : `The name ends in .${ext}.`);
-  } else if (ext && !file.named) lines.push(`The name ends in .${ext}, which names no kind the app reads.`);
+    if (!agrees) lines.push(`The name ends in .${ext}.`);
+  } else if (ext && !file.named) lines.push(`Nor does its name, .${ext}.`);
   else if (!ext) lines.push('The name has no extension.');
   if (!facts && (!file.magic || file.magic.len === 0) && file.magic?.format !== 'a GPT disk') {
     const t = textTest(file.head);
-    if (t.nul > 0) lines.push(`The first ${n2(t.n)} bytes hold ${n2(t.nul)} NUL ${t.nul === 1 ? 'byte' : 'bytes'}, and ${Math.round(t.odd * 100)} % of them are outside printable text, so it is not text.`);
-    else lines.push(`${Math.round(t.odd * 100)} % of the first ${n2(t.n)} bytes are outside printable text, so it is not text.`);
+    if (t.nul > 0) lines.push(`It is not text: its first ${sizeWords(t.n)} hold bytes that text never does.`);
+    else lines.push(`It is not text: ${Math.round(t.odd * 100)} % of its first ${sizeWords(t.n)} is not printable.`);
   }
   if (facts?.show === 'none' && facts.why) lines.push(facts.why);
   return lines;
