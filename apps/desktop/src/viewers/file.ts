@@ -104,6 +104,8 @@ export function nameDisagrees(file: ViewedFile): boolean {
 
 /** The first bytes name the kind, whatever the name says: a signature that is not a container's, or one the name contradicts. */
 function bytesDecide(file: ViewedFile): boolean {
+  // The table found the name right for these very bytes (a container its format lives in): the name decides.
+  if (file.guess) return false;
   if (nameDisagrees(file)) return true;
   const m = file.magic;
   return !!m && m.len > 0 && !CONTAINERS.has(m.format) && !OWN_CARDS.has(file.row.id);

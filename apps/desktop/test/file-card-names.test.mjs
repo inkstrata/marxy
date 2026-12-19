@@ -16,6 +16,8 @@ const FILES = {
   '/r/design/logo.sketch': zip(),
   // A zip under a name that is no zip's: the name and the bytes disagree.
   '/r/vm/zipped.vmdk': zip(),
+  '/r/keys/deck.key': zip(),
+  '/r/maps/city.gpkg': Buffer.concat([Buffer.from('SQLite format 3\0', 'latin1'), Buffer.alloc(100, 0)]),
   // A DER private key under a name the registry treats as a secret and the table also knows as Keynote.
   '/r/keys/server.key': Buffer.from([0x30, 0x82, 0x04, 0xa4, 0x02, 0x01, 0x00, 0x02, 0x82, 0x01, 0x01, 0x00, 0xb3, 0x81, 0xff, ...Array(30).fill(0xfe)]),
   '/r/vm/disk.vmdk': opaque(),
@@ -80,5 +82,14 @@ test('text under a name the table knows is read as text, with no card', async ()
   await withFrame({ files: FILES, open: ['/r/lab/notes.dmp'] }, async (page) => {
     await page.waitForFunction(() => document.querySelector('.marxy-tabbar .marxy-tab[aria-selected="true"]')?.textContent?.includes('notes.dmp'));
     assert.equal(await page.$('.marxy-fcard'), null);
+  });
+});
+
+test('a Keynote deck under .key and a SQLite file under .gpkg are guessed from the name', async () => {
+  await withFrame({ files: FILES, open: ['/r/keys/deck.key'] }, async (page) => {
+    await page.waitForSelector('.marxy-fcard');
+    assert.equal(await verdict(page), 'Probably a Keynote presentation · from its name');
+    await open(page, '/r/maps/city.gpkg');
+    assert.equal(await verdict(page), 'Probably a GeoPackage · from its name');
   });
 });

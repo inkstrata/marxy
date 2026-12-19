@@ -3,7 +3,7 @@
 // name: a caller asks only for a file whose head named no kind, and a name never chooses how a file is read.
 import { extensionOf } from '../index-model/paths.ts';
 import { aNoun } from './words.ts';
-import { isSecretName, nameTypeOf } from './registry.ts';
+import { nameTypeOf } from './registry.ts';
 import { magicOf, type Magic } from '../viewer/bytes.ts';
 
 /** What the first bytes are, as far as a name's format cares: a container it may live in, or nothing Marxy recognises. */
@@ -73,13 +73,14 @@ export async function nameGuessOf(path: string): Promise<NameGuesses | null> {
   const ext = extensionOf(path);
   if (!ext || nameTypeOf(path)) return null;
   const table = await guessTable().catch(() => null);
-  let candidates = table?.get(ext);
-  // A name that holds credentials is read as one first, whatever else its extension may also mean.
-  if (candidates && isSecretName(path)) candidates = candidates.filter((c) => c.family === 'security');
+  const candidates = table?.get(ext);
   return candidates && candidates.length > 0 ? { ext, candidates } : null;
 }
 
-/** The name against the head: the candidates whose container the bytes are. The bytes outrank the name, so another container is a clash. */
+/**
+ * The name against the head: the candidates whose container the bytes are (zip bytes under `.key` are a Keynote deck, DER bytes a
+ * private key). The bytes outrank the name, so another container is a clash. The card asks only this, never keeping a list of its own.
+ */
 export async function judgeName(path: string, head: Uint8Array): Promise<NameJudged> {
   const all = await nameGuessOf(path);
   if (!all) return { guess: null, clash: false };

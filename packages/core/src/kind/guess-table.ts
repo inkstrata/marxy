@@ -39,7 +39,7 @@ const OLE: readonly Container[] = ['ole'];
  * judged against the bytes, and a head with no known signature is `none`. A name absent here is `none` only.
  */
 const IN: Readonly<Record<string, readonly Container[]>> = {
-  ...Object.fromEntries(['sketch', 'xd', 'idml', 'kra', 'ora', '3mf', 'usdz', 'fcstd', 'aab', 'apks', 'msix', 'msixbundle', 'appx', 'appxbundle', 'ipa', 'pages', 'numbers', 'xlsb', 'xltx', 'xltm', 'xlam', 'docm', 'dotx', 'dotm', 'pptm', 'ppsx', 'potx', 'vsdx', 'odg', 'odf', 'odb', 'ott', 'ots', 'oxps', 'cbz', 'kmz', 'npz', 'unity3d'].map((x) => [x, ZIP])),
+  ...Object.fromEntries(['sketch', 'fig', 'xd', 'idml', 'kra', 'ora', '3mf', 'usdz', 'fcstd', 'aab', 'apks', 'msix', 'msixbundle', 'appx', 'appxbundle', 'ipa', 'pages', 'numbers', 'xlsb', 'xltx', 'xltm', 'xlam', 'docm', 'dotx', 'dotm', 'pptm', 'ppsx', 'potx', 'vsdx', 'odg', 'odf', 'odb', 'ott', 'ots', 'oxps', 'cbz', 'kmz', 'npz', 'unity3d'].map((x) => [x, ZIP])),
   ...Object.fromEntries(['xlt', 'dot', 'pps', 'pub', 'vsd', 'mpp', 'hwp', 'msi', 'msp', 'mst', 'wps', 'oft'].map((x) => [x, OLE])),
   'key/Keynote presentation': ['zip'],
   pt: ['none', 'zip'],
@@ -180,7 +180,6 @@ const ROWS: readonly Row[] = [
   e('pkg', 'macOS installer package', 'package', 'Installer', APPLE + 'xcode/', 'medium'),
   e('pkg', 'FreeBSD package', 'package', 'pkg', 'https://docs.freebsd.org/en/books/handbook/ports/', 'low'),
   e('pkg', 'PlayStation game package', 'game', 'a PlayStation console', 'https://www.psdevwiki.com/', 'low'),
-  e('pkg', 'Arch Linux package', 'package', 'pacman', 'https://wiki.archlinux.org/title/Pacman', 'low'),
   e('mobileprovision', 'Apple provisioning profile', 'package', 'Xcode', APPLE + 'xcode/'),
   e('dex', 'Android Dalvik executable', 'package', 'Android Runtime', 'https://source.android.com/docs/core/runtime/dex-format'),
   e('ko', 'Linux kernel module', 'system', 'the Linux kernel', 'https://www.kernel.org/doc/html/latest/kbuild/modules.html'),

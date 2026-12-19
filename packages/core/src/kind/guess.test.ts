@@ -68,9 +68,18 @@ test('the name decides only when the bytes are the container its format lives in
   assert.equal(guessVerdict((await judgeName('/r/a.vsd', OLE)).guess!), 'Probably a Visio drawing');
 });
 
-test('a name that holds credentials is read as a key first, whatever else the extension means', async () => {
+test('a .key is a private key unless its bytes are the zip a Keynote deck is', async () => {
   const key = (await judgeName('/r/server.key', DER_KEY)).guess!;
   assert.equal(guessVerdict(key), 'Probably a private key');
   assert.ok(!key.candidates.some((c) => /Keynote/.test(c.kind)));
-  assert.equal((await nameGuessOf('/r/server.key'))!.candidates.length, 1, 'the secret reading wins');
+  const deck = (await judgeName('/r/deck.key', ZIP)).guess!;
+  assert.equal(guessVerdict(deck), 'Probably a Keynote presentation', 'zip bytes under .key are Keynote');
+  assert.equal((await nameGuessOf('/r/server.key'))!.candidates.length, 2);
+});
+
+test('a database name holding SQLite bytes, and an archive name holding 7z bytes, are guessed from the name', async () => {
+  const sqlite = new Uint8Array([...new TextEncoder().encode('SQLite format 3\0'), ...Array(40).fill(0)]);
+  assert.equal(containerOf(sqlite), 'sqlite');
+  assert.equal(guessVerdict((await judgeName('/r/map.gpkg', sqlite)).guess!), 'Probably a GeoPackage');
+  assert.deepEqual(await judgeName('/r/map.gpkg', ZIP), { guess: null, clash: true });
 });
