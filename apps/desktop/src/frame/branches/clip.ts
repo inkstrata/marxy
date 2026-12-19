@@ -104,11 +104,11 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   const main = document.getElementById('marxy-main');
   main?.addEventListener('pointerup', later);
   main?.addEventListener('keyup', later);
-  // A row, right-clicked: its one verb, Copy, as a press on it does. A row that cannot copy now opens nothing.
+  // A row, right-clicked: its one verb, Copy, as a press on it does. A row that cannot copy now has no verb of its own: the
+  // panel's menu opens, as on its empty body.
   const offMenu = handle.contextMenus().provideMenu(body, ({ target }) => {
     const b = target.closest<HTMLButtonElement>('button.marxy-ditem');
-    if (!b || !body.contains(b)) return undefined;
-    if (b.disabled) return null;
+    if (!b || !body.contains(b) || b.disabled) return undefined;
     const name = b.querySelector('.marxy-ditem-name')?.textContent ?? '';
     return { label: formats.has(b) ? `Copy as ${name}` : name, rows: [{ command: null, title: 'Copy', key: 'clip.copy', run: () => b.click() }] };
   });
