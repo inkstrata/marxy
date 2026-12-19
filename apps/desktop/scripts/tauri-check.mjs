@@ -21,6 +21,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROPOSALS } from '../../../packages/theme/src/proposals.ts';
+import { KITS } from '../src/kits/registry.ts';
 import { chromium } from 'playwright';
 import { newDataFolder, removeDataFolder, webviewsGone } from './data-folder.mjs';
 import { frameColour, writeLargeMp4 } from './large-video.mjs';
@@ -307,10 +308,18 @@ try {
 
   await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]');
   await wait(600);
-  // One row per proposal the settings schema lists, so a new proposal does not make this count stale.
+  // One row per proposal Settings lists; a proposal that switches a kit is left out on purpose (it is switched in Kits).
+  const kitProposals = KITS.flatMap((k) => (k.proposal === undefined ? [] : [{ kit: k.id, proposal: k.proposal }]));
+  const settingsListed = PROPOSALS.length - kitProposals.length;
   const proposalRows = await ev(() => document.querySelectorAll('[data-marxy-setting^="proposals."]').length);
-  check('Settings: a row for every proposal', proposalRows === PROPOSALS.length, `${proposalRows} rows, ${PROPOSALS.length} proposals`);
-  await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]');
+  check('Settings: a row for every proposal it lists', proposalRows === settingsListed, `${proposalRows} rows, ${settingsListed} listed of ${PROPOSALS.length} proposals`);
+  // The way to Kits is in Settings; Kits holds the switch of each proposal Settings leaves out.
+  await page.click('.marxy-settings-kits-note button', { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('.marxy-kits-row'), null, { timeout: 8000 }).catch(() => {});
+  const kitRows = await ev(() => [...document.querySelectorAll('.marxy-kits-row')].map((r) => r.dataset.marxyKit));
+  const missing = kitProposals.filter((x) => !kitRows.includes(x.kit)).map((x) => x.kit);
+  check('Kits: holds the switch of each proposal Settings leaves out', kitProposals.length > 0 && missing.length === 0, missing.length ? `missing ${missing.join(', ')}` : `${kitProposals.length} in Kits`);
+  await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]').catch(() => {});
   await wait(600);
 
   // Every character's name comes from the table compiled into the Rust side.
