@@ -252,7 +252,9 @@ export function createPaneSet<C extends PaneContent>(deps: PaneSetDeps<C>): Pane
       focused = pane;
       markFocus(pane);
       if (!pane.host.hasAttribute('tabindex')) pane.host.tabIndex = -1;
-      pane.host.focus({ preventScroll: true });
+      // A page of the app's own that already holds the keyboard (the columns, put there by an open it answered in place) keeps it.
+      const held = document.activeElement;
+      if (!(held && held !== pane.host && pane.host.contains(held) && held.closest('[data-marxy-app-page]'))) pane.host.focus({ preventScroll: true });
       emit({ kind: 'focus', pane });
     },
 

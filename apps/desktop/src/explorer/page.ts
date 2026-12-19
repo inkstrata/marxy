@@ -560,11 +560,6 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     cols[active]!.body.focus({ preventScroll: true });
     drawFacts();
     reveal();
-    // The pane takes the focus when the open that brought the tab here finishes: the keyboard goes back to the cursor's column then.
-    setTimeout(() => {
-      if (destroyed || root.contains(document.activeElement)) return;
-      focusCol(cols[addr]?.cursor != null ? addr : Math.min(active, cols.length - 1));
-    }, 0);
   }
 
   /** `v` and the head's switch: the folder under the cursor as a table, or back to columns, the cursor kept. */
