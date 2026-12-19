@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marxy: the verbs that change files · prototype</title>
+<style>
+/* A drawing of Marxy's window with the columns page in front, over a pretend disk held in this page. Not Marxy's code:
+   the numbers (44 px rail, 316 px drawer, 44 px head, 36 px tab row, 28 px menu rows at 13 px) and the Indigo look's
+   colours are Marxy's; the verbs, questions, notices and refusals are the report's, word for word where it gives the
+   words; nothing on the real disk is read, written or loaded. */
+:root {
+  --ui: system-ui, "Segoe UI", sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: Consolas, "SF Mono", Menlo, monospace;
+  --bg: #11131b; --surface: #181b26; --raised: #1e2230; --text: #dedcd5; --strong: #e8e6df; --second: #a9a8b6;
+  --faint: #7d7f93; --accent: #9daafa; --accent2: #c4ceff; --rule: #2a2e3d; --rule2: #363b4d; --sel: #272b47;
+  --ok: #7fc8b2; --warn: #e7b450; --err: #e48a6f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #0b0c12; color: var(--text); font: 12.5px/1.4 var(--ui); display: grid; grid-template-columns: 300px 1fr; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+kbd { font: 10.5px var(--mono); border: 1px solid var(--rule2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--second); background: var(--bg); white-space: nowrap; }
+code { font: 0.94em var(--mono); color: var(--strong); }
+
+/* The bench: the prototype's own controls, outside the window. */
+.bench { height: 100vh; overflow: auto; border-right: 1px solid #1d2030; padding: 12px 0 28px; }
+.bench h1 { font: 600 13px var(--ui); margin: 0 14px 10px; color: var(--strong); }
+.bench h1 span { color: var(--faint); font-weight: 400; }
+.bench h2 { font: 600 10px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); margin: 16px 14px 4px; }
+.bench p { margin: 2px 14px 6px; color: var(--second); }
+.bench .dl { margin: 8px 14px 0; color: var(--text); }
+.sw { display: flex; flex-wrap: wrap; margin: 3px 14px 6px; border: 1px solid var(--rule2); border-radius: 6px; overflow: hidden; width: max-content; max-width: 272px; }
+.sw button { padding: 3px 9px; color: var(--faint); }
+.sw button.on { background: var(--raised); color: var(--strong); font-weight: 600; }
+.took { margin: 4px 14px; padding: 7px 10px; background: #0f111a; border: 1px solid #1d2030; border-radius: 6px; font: 11.5px/1.5 var(--ui); color: var(--second); min-height: 32px; }
+.tries { margin: 0 14px; padding: 0; list-style: none; color: var(--second); }
+.tries li { padding: 2px 0; } .tries b { color: var(--text); font-weight: 500; }
+.bb { display: block; margin: 6px 14px 0; padding: 3px 10px; border: 1px solid var(--rule2); border-radius: 6px; color: var(--second); }
+.bb:hover { color: var(--text); }
+.rec { margin: 4px 14px; padding: 0; list-style: none; font: 11px/1.45 var(--ui); color: var(--second); max-height: 260px; overflow: auto; }
+.rec li { padding: 3px 0; border-bottom: 1px solid #1b1e2b; }
+.rec .rt { color: var(--faint); font-family: var(--mono); }
+.rec b { color: var(--text); font-weight: 600; }
+.rec .how { color: var(--ok); } .rec .how.no { color: var(--err); }
+
+/* The window. */
+.fit { padding: 20px; overflow: hidden; }
+.win { width: 1200px; height: 720px; transform-origin: 0 0; transform: scale(var(--k, 1)); background: var(--bg); color: var(--text);
+  border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; display: grid; grid-template-rows: 36px 1fr; font: 13px/1.35 var(--ui); position: relative; outline: 0; }
+.win svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); padding: 0 8px 0 50px; }
+.tab { padding: 0 13px; color: var(--second); position: relative; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.tab svg { width: 14px; height: 14px; }
+.tab.on { color: var(--text); font-weight: 600; }
+.tab.on::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent); }
+.tab .u { font-style: normal; color: var(--accent); }
+.tab.gone .tn { text-decoration: line-through; text-decoration-color: var(--err); }
+.tend { flex: 1; }
+.body { display: flex; min-height: 0; position: relative; }
+.rail { flex: none; width: 44px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; }
+.rail hr { width: 20px; border: 0; border-top: 1px solid var(--rule2); margin: 4px 0; }
+.rb { width: 34px; height: 34px; border-radius: 7px; border: 1px solid transparent; color: var(--faint); display: grid; place-items: center; position: relative; }
+.rb svg { width: 18px; height: 18px; }
+.rb.on { color: var(--text); background: var(--surface); border-color: var(--rule); }
+.rb.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 2px; background: var(--accent); }
+.rb .altn { position: absolute; right: -2px; bottom: -3px; font: 600 8.5px var(--mono); color: var(--faint); background: var(--bg); padding: 0 1px; border-radius: 2px; }
+.rail .sp { flex: 1; align-self: stretch; }
+.drawer { flex: none; width: 316px; border-right: 1px solid var(--rule); display: grid; grid-template-rows: 44px 1fr 32px; min-height: 0; }
+.phead { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; white-space: nowrap; overflow: hidden; }
+.phead b { font-size: 14.5px; } .phead span { color: var(--faint); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.pbody { overflow: auto; min-height: 0; padding-bottom: 10px; }
+.cap { font: 700 10px var(--ui); letter-spacing: .11em; text-transform: uppercase; color: var(--faint); padding: 9px 12px 4px; display: flex; justify-content: space-between; }
+.cap span { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.prow { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; cursor: default; }
+.prow:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.prow.here { background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.prow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow .kd { font: 10.5px var(--mono); color: var(--faint); white-space: nowrap; }
+.prow .ic { width: 14px; color: var(--faint); }
+.pfoot { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 11px; color: var(--second); white-space: nowrap; overflow: hidden; background: #141722; }
+
+/* The centre: the page and the foot. */
+.centre { flex: 1; display: grid; grid-template-rows: 1fr 24px; min-width: 0; min-height: 0; }
+.pane { display: grid; grid-template-rows: 44px 1fr; min-width: 0; min-height: 0; position: relative; }
+.head { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; color: var(--second); font-size: 12.5px; min-width: 0; }
+.head .r { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.nb { width: 20px; height: 24px; border-radius: 5px; color: var(--second); font-size: 16px; text-align: center; }
+.crumbs s { text-decoration: none; color: var(--faint); margin: 0 4px; }
+.crumbs .me { color: var(--text); font-weight: 600; }
+.chip { border: 1px solid var(--rule2); border-radius: 10px; padding: 0 7px; font-size: 11px; color: var(--second); line-height: 18px; }
+.chip.un { color: var(--warn); border-color: #5a4a2a; }
+.chip.gone { color: var(--err); border-color: #5a3328; }
+.foot { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 14px; padding: 0 12px; font-size: 11px; color: var(--faint); background: #141722; }
+
+/* The columns page. */
+.cols { display: flex; min-height: 0; outline: 0; overflow: hidden; }
+.colm { flex: 0 0 172px; border-right: 1px solid var(--rule); padding: 6px 0 60px; overflow: auto; min-width: 0; }
+.crow { height: 26px; display: flex; align-items: center; padding: 0 10px 0 8px; gap: 6px; white-space: nowrap; overflow: hidden; cursor: default; }
+.crow .ic { flex: none; width: 14px; color: var(--faint); font-size: 11px; text-align: center; }
+.crow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.crow .sz { flex: none; color: var(--faint); font-size: 11px; margin-left: auto; }
+.crow i { font-style: normal; font-size: 11px; }
+.crow .pin, .crow .un { color: var(--accent); } .crow .cl { color: var(--second); }
+.crow.open .nm { color: var(--strong); font-weight: 600; }
+.crow.cur { background: var(--raised); }
+.cols:focus .colm.fc .crow.cur { background: var(--sel); box-shadow: inset 2px 0 var(--accent); }
+.crow input.ren { flex: 1; min-width: 0; height: 22px; background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; padding: 0 5px; outline: 0; color: var(--strong); }
+.crow.field { background: var(--sel); box-shadow: inset 2px 0 var(--accent); }
+.rline { margin: 1px 8px 4px 28px; font-size: 11.5px; line-height: 1.35; color: var(--err); white-space: normal; }
+.rline.hint { color: var(--second); }
+.rline:empty { display: none; }
+.empty { color: var(--faint); padding: 6px 12px; font-style: italic; }
+.card { flex: 1; min-width: 150px; padding: 18px 16px; color: var(--second); font-size: 12px; overflow: hidden; }
+.card .big { width: 64px; height: 78px; border: 1px solid var(--rule2); border-radius: 4px; margin-bottom: 12px; display: grid; place-items: center; color: var(--faint); font: 600 11px var(--mono); background: var(--surface); }
+.card b { display: block; color: var(--strong); font-size: 14px; margin-bottom: 6px; word-break: break-all; }
+.card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+.card dt { color: var(--faint); } .card dd { margin: 0; word-break: break-all; }
+
+/* A document in a tab. */
+.doc { overflow: auto; min-height: 0; }
+.doc .ed { padding: 16px 26px 80px; font: 15px/23px var(--serif); white-space: pre-wrap; outline: 0; caret-color: var(--accent); min-height: 100%; }
+
+/* Notices and decision notices (the questions). */
+.notice { position: absolute; left: 12px; right: 12px; bottom: 12px; background: var(--raised); border: 1px solid var(--rule2); border-left: 3px solid var(--ok); border-radius: 6px; padding: 7px 12px; display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 24px #0008; z-index: 5; font-size: 12.5px; }
+.notice[hidden] { display: none; }
+.notice .nk { color: var(--ok); font-weight: 600; flex: none; }
+.notice .nt { flex: 1; min-width: 0; }
+.notice button { color: var(--accent); flex: none; }
+.notice.refused { border-left-color: var(--err); } .notice.refused .nk { color: var(--err); }
+.notice.busy { border-left-color: var(--accent); } .notice.busy .nk { color: var(--accent); }
+.notice.other { border-left-color: var(--faint); } .notice.other .nk { color: var(--faint); }
+.q { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 8; background: var(--raised); border: 1px solid var(--rule2); border-left: 3px solid var(--warn); border-radius: 6px; padding: 12px 14px 12px; box-shadow: 0 12px 32px #000b; font-size: 13px; }
+.q[hidden] { display: none; }
+.q .qt { font-weight: 600; color: var(--strong); margin-bottom: 4px; font-size: 13.5px; }
+.q p { margin: 2px 0; color: var(--text); }
+.q label { display: flex; gap: 7px; align-items: center; color: var(--second); margin-top: 4px; }
+.q .qb { display: flex; gap: 8px; margin-top: 10px; }
+.q .qb button { padding: 4px 12px; border: 1px solid var(--rule2); border-radius: 6px; color: var(--text); }
+.q .qb button[data-def] { border-color: var(--accent); color: var(--strong); background: var(--sel); }
+.q .qb button:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.q .qb button.danger { color: var(--err); }
+/* The system's own dialog and folder picker: not Marxy's look, drawn in grey to say so. */
+.sysd { position: absolute; z-index: 40; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 430px; background: #f0f0f0; color: #1b1b1b; border: 1px solid #8a8a8a; box-shadow: 0 10px 30px #000a; font: 12px/1.4 "Segoe UI", sans-serif; }
+.sysd[hidden] { display: none; }
+.sysd .st { background: #fff; padding: 6px 10px; font-size: 12px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; }
+.sysd .sb { padding: 14px 16px; display: flex; gap: 12px; background: #fff; }
+.sysd .sb .warn { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #f6c343; color: #222; display: grid; place-items: center; font-weight: 700; }
+.sysd .sb p { margin: 0 0 6px; }
+.sysd label { display: flex; gap: 6px; align-items: center; }
+.sysd .sf { padding: 10px 12px; display: flex; justify-content: flex-end; gap: 8px; }
+.sysd .sf button { min-width: 84px; padding: 3px 10px; text-align: center; background: #e1e1e1; border: 1px solid #adadad; color: #111; }
+.sysd .sf button[data-def] { border: 2px solid #0078d4; }
+.sysd .sf button:focus { outline: 1px dotted #111; outline-offset: -4px; }
+.sysd .pl { background: #fff; margin: 0 12px; border: 1px solid #adadad; height: 170px; overflow: auto; }
+.sysd .pl div { padding: 3px 8px; cursor: default; }
+.sysd .pl div.on { background: #cce8ff; }
+.sysd .cap2 { padding: 8px 12px 6px; color: #444; }
+
+/* The menu: Marxy's verb menu with a head, rules and keys. */
+.menu { position: absolute; z-index: 30; min-width: 14em; max-width: 26em; padding: 4px 0; background: var(--surface); border: 1px solid var(--rule2); border-radius: 6px;
+  box-shadow: 0 10px 28px #000a, 0 1px 3px #0007; font: 13px/1.3 var(--ui); color: var(--text); user-select: none; outline: 0; }
+.mh { font-size: 11px; line-height: 16px; color: var(--faint); padding: 3px 10px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh.back { color: var(--second); cursor: pointer; }
+.mi { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 5px 10px; cursor: default; }
+.mi .mt { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi .mk { flex: none; margin-left: auto; padding-left: 16px; font: 11px var(--mono); color: var(--faint); }
+.mi.cur { background: var(--sel); }
+.mi.note { color: var(--second); font-size: 12px; padding-block: 6px; max-width: 22em; }
+.mi.note .mt { white-space: normal; }
+.mr { height: 1px; background: var(--rule); margin: 4px 0; }
+</style>
+</head>
+<body>
+<aside class="bench" id="bench">
+  <h1>The verbs that change files <span>· a drawing of Marxy</span></h1>
+  <h2>Decisions</h2>
+  <p class="dl">V1 · where Marxy may change files</p>
+  <div class="sw" id="v1"><button data-v="all">Wherever the reader looks</button><button data-v="places">Only under places</button></div>
+  <p class="dl">V2 · a file to the trash</p>
+  <div class="sw" id="v2"><button data-v="file">No question</button><button data-v="every">Every trash asks</button><button data-v="none">None asks</button></div>
+  <p class="dl">V3 · Delete for good</p>
+  <div class="sw" id="v3"><button data-v="off">Off the menu</button><button data-v="row">Always a row</button><button data-v="none">Not built</button></div>
+  <p class="dl">V4 · the question</p>
+  <div class="sw" id="v4"><button data-v="marxy">Drawn by Marxy</button><button data-v="system">The system’s dialog</button></div>
+  <p class="dl">V5 · unsaved changes</p>
+  <div class="sw" id="v5"><button data-v="stay">Stay in the tab, said</button><button data-v="ask">Asked first</button></div>
+  <p class="dl">V6 · a move across disks</p>
+  <div class="sw" id="v6"><button data-v="trash">The original to its trash</button><button data-v="stay">The original stays</button></div>
+  <p class="dl">V7 · a taken name</p>
+  <div class="sw" id="v7"><button data-v="refuse">Refused</button><button data-v="keep">Keep both</button><button data-v="replace">Replace</button></div>
+  <h2>The system</h2>
+  <div class="sw" id="sys"><button data-v="win">Windows</button><button data-v="mac">macOS</button><button data-v="linux">Linux</button></div>
+  <h2>Lockdown</h2>
+  <div class="sw" id="lock"><button data-v="off">Off</button><button data-v="on">On</button></div>
+  <h2>The disk</h2>
+  <button class="bb" id="reset">Reset the disk</button>
+  <button class="bb" id="late">Add a file while the question is open</button>
+  <button class="bb" id="touch">Another program changes the last thing changed</button>
+  <h2>What just happened</h2>
+  <div class="took" id="last"></div>
+  <h2>What Marxy changed</h2>
+  <ul class="rec" id="rec"></ul>
+  <h2>Try</h2>
+  <ul class="tries">
+    <li><b>↑ ↓ ← →</b> in the columns, <b>Enter</b> on a file opens a tab</li>
+    <li><b>right-click</b> a row, or <b>Shift+F10</b>: the file menu</li>
+    <li><b>F2</b> on <b>notes.md</b>, type <b>plan.md</b>, then <b>Notes.md</b></li>
+    <li><b>Delete</b> on <b>notes.md</b>, then <b>Ctrl+Z</b></li>
+    <li><b>Shift+Delete</b> on <b>drafts</b>, add a file, then confirm</li>
+    <li><b>Move to…</b> <b>film.mkv</b> to <b>archive</b>, a file on <b>E:</b> to <b>archive</b></li>
+    <li><b>Delete</b> on a file on <b>E:</b>: no trash there</li>
+    <li>the menu on <b>Documents</b>, <b>Home</b>, <b>report.docx</b>, <b>notes-place</b></li>
+  </ul>
+</aside>
+<main class="fit" id="fit"><div class="win" id="win" tabindex="-1">
+  <div class="tabs" id="tabs"></div>
+  <div class="body">
+    <nav class="rail" id="rail"></nav>
+    <aside class="drawer" id="drawer">
+      <div class="phead"><b>Places</b><span id="phsub"></span></div>
+      <div class="pbody" id="plist"></div>
+      <div class="pfoot" id="pfoot"></div>
+    </aside>
+    <section class="centre">
+      <div class="pane" id="pane">
+        <div class="head" id="phead"></div>
+        <div class="cols" id="cols" tabindex="0" role="tree" aria-label="Columns"></div>
+        <div class="doc" id="doc" hidden></div>
+        <div class="notice" id="notice" hidden></div>
+        <div class="q" id="q" role="alertdialog" hidden></div>
+      </div>
+      <div class="foot" id="foot"></div>
+    </section>
+  </div>
+  <div class="sysd" id="sysq" role="alertdialog" hidden></div>
+  <div class="sysd" id="picker" role="dialog" hidden></div>
+  <div class="menu" id="menu" role="menu" tabindex="-1" hidden></div>
+</div></main>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// A notice's words carry names in backticks, as the report writes them; drawn as code, read without them.
+const md = (s) => esc(s).replace(/`([^`]*)`/g, '<code>$1</code>');
+const plain = (s) => s.replace(/`/g, '');
+const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const win = $('#win');
+const W = 1200, H = 720;
+
+// ---------- The pretend disk ----------
+let NID = 0;
+const T0 = '2026-12-10 09:12';
+const F = (name, size, o = {}) => ({ id: ++NID, name, kind: 'file', size, mtime: T0, ...o });
+const Dr = (name, children = [], o = {}) => ({ id: ++NID, name, kind: 'dir', children, mtime: T0, ...o });
+const Ln = (name, target) => ({ id: ++NID, name, kind: 'link', target, size: 0, mtime: T0 });
+const DISKS = {
+  'C:': { trash: true, free: 52e9, kind: 'local disk', al: { win: 'C:', mac: 'Macintosh HD', linux: 'system' }, root: { win: 'C:\\', mac: '/', linux: '/' } },
+  'D:': { trash: true, free: 120e9, kind: 'local disk', al: { win: 'D:', mac: 'Data', linux: 'data' }, root: { win: 'D:\\', mac: '/Volumes/Data', linux: '/mnt/data' } },
+  'E:': { trash: false, free: 1.1e9, kind: 'memory stick, no trash', al: { win: 'E:', mac: 'STICK', linux: 'stick' }, root: { win: 'E:\\', mac: '/Volumes/STICK', linux: '/media/stick' } },
+};
+let ROOTS, HOME, PLACE, DOCS, DOWN, WORK, ARCHIVE, SHARED, DRAFTS;
+function makeDisk() {
+  NID = 0;
+  const own = Dr('marxy', [F('history.json', 18200), F('notes.json', 6400)], { own: true });
+  HOME = Dr('reader', [
+    DOCS = Dr('Documents', [F('letter.md', 2100), F('budget.csv', 5300)], { given: true }),
+    DOWN = Dr('Downloads', [F('manual.pdf', 2.4e6)], { given: true }),
+    Dr('AppData', [Dr('Roaming', [own], { al: { win: 'Roaming', mac: 'Application Support', linux: 'share' } })], { al: { win: 'AppData', mac: 'Library', linux: '.local' } }),
+  ], { home: true });
+  const C = Dr('C:', [
+    Dr('Windows', [Dr('Fonts', [F('serif.ttf', 410000)])], { sys: true, al: { win: 'Windows', mac: 'System', linux: 'usr' } }),
+    Dr('Users', [HOME], { al: { win: 'Users', mac: 'Users', linux: 'home' } }),
+  ], { disk: 'C:' });
+  // drafts holds a few real entries; the rest of its 214 files and 12 folders are counted, not drawn.
+  DRAFTS = Dr('drafts', [F('chapter-1.md', 12400, { held: { copies: 4, notes: 2 } }), F('chapter-2.md', 9100, { held: { copies: 2, notes: 1 } }), F('outline.md', 3200),
+    Ln('shared', 'D:/shared'), Dr('scenes', [F('scene-1.md', 5300)])], { bulk: { files: 209, folders: 11, bytes: 48300000 - 30000 } });
+  ARCHIVE = Dr('archive', [F('notes.md', 3900, { mtime: '2025-06-02 17:40' }), F('2025.md', 6100)]);
+  PLACE = Dr('notes-place', [F('ideas.md', 1500), F('reading.md', 2300)]);
+  WORK = Dr('work', [F('notes.md', 4200, { held: { copies: 2, notes: 1 } }), F('plan.md', 2800), F('report.docx', 88000, { online: true }), F('film.mkv', 3.4e9), DRAFTS, ARCHIVE, PLACE]);
+  SHARED = Dr('shared', [F('team.md', 2600), F('budget.xlsx', 41000)]);
+  const D = Dr('D:', [WORK, SHARED], { disk: 'D:' });
+  const E = Dr('E:', [F('notes.md', 2100), F('slides.pdf', 1.8e6)], { disk: 'E:' });
+  ROOTS = [C, D, E];
+}
+let BY = new Map(), PAR = new Map();
+function index() {
+  BY = new Map(); PAR = new Map();
+  const walk = (n, p) => { BY.set(n.id, n); if (p) PAR.set(n, p); if (n.children) for (const c of n.children) walk(c, n); };
+  for (const r of ROOTS) walk(r, null);
+}
+const alive = (n) => !!n && BY.get(n.id) === n;
+const parentOf = (n) => PAR.get(n);
+function chain(n) { const a = []; for (let x = n; x; x = PAR.get(x)) a.unshift(x); return a; }
+const diskOf = (n) => chain(n)[0].disk;
+const under = (n, a) => chain(n).includes(a); // n is a, or inside it
+const ipath = (n) => chain(n).map((x) => x.name).join('/');
+function byPath(p) { const [r, ...rest] = p.split('/'); let n = ROOTS.find((x) => x.name === r); for (const s of rest) n = n?.children?.find((c) => c.name === s); return n; }
+const detach = (n) => { const p = parentOf(n); p.children.splice(p.children.indexOf(n), 1); index(); };
+const attach = (dir, n) => { dir.children.push(n); index(); };
+const TOP = () => [HOME, ...ROOTS];
+
+// ---------- Words that change with the system ----------
+const TRASH = () => (S.sys === 'win' ? 'Recycle Bin' : 'Trash');
+const FM = () => ({ win: 'Explorer', mac: 'Finder', linux: 'Files' }[S.sys]);
+const MOD = () => (S.sys === 'mac' ? 'Cmd' : 'Ctrl');
+const KEY = { nf: () => `${MOD()}+Shift+N`, trash: () => (S.sys === 'mac' ? 'Cmd+Backspace' : 'Delete'), del: () => (S.sys === 'mac' ? 'Cmd+Alt+Backspace' : 'Shift+Delete') };
+const dl = (d) => DISKS[d].al[S.sys];
+const nm = (n) => (n.disk ? dl(n.disk) : n.al?.[S.sys] ?? n.name);
+const topLabel = (n) => (n === HOME ? 'Home' : nm(n));
+function dpath(n) {
+  const ch = chain(n);
+  const d = DISKS[ch[0].disk];
+  if (S.sys === 'win') return ch.length === 1 ? d.root.win : ch[0].name + '\\' + ch.slice(1).map(nm).join('\\');
+  const hi = ch.indexOf(HOME);
+  if (hi >= 0) return ['~', ...ch.slice(hi + 1).map(nm)].join('/');
+  const base = d.root[S.sys], rest = ch.slice(1).map(nm);
+  return rest.length ? (base === '/' ? '' : base) + '/' + rest.join('/') : base;
+}
+const fold = () => S.sys !== 'linux'; // Windows' and macOS's usual disks fold case; Linux's do not
+const same = (a, b) => (fold() ? a.toLowerCase() === b.toLowerCase() : a === b);
+const childNamed = (dir, name, except) => dir.children.find((c) => c !== except && same(c.name, name));
+const sorted = (dir) => [...dir.children].sort((a, b) => ((a.kind === 'dir') !== (b.kind === 'dir') ? (a.kind === 'dir' ? -1 : 1) : a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || (a.name < b.name ? -1 : 1)));
+function fmtB(b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e3 ? (b / 1e3).toFixed(1) + ' KB' : b + ' bytes'; }
+const KIND = { md: 'Markdown', docx: 'Word document', mkv: 'Video', pdf: 'PDF', csv: 'Sheet', xlsx: 'Spreadsheet', json: 'JSON', ttf: 'Font' };
+const kindOf = (n) => (n.kind === 'dir' ? 'Folder' : n.kind === 'link' ? 'Link' : KIND[n.name.split('.').pop().toLowerCase()] ?? 'File');
+const clock = () => new Date().toTimeString().slice(0, 8);
+
+// ---------- State ----------
+const DEF = { sys: 'win', v1: 'all', v2: 'file', v3: 'off', v4: 'marxy', v5: 'stay', v6: 'trash', v7: 'refuse', lock: 'off' };
+const SETS = Object.keys(DEF);
+const TXT = {
+  notes: '# Notes\n\nWhat to read next, and why. The chapter on measure first.\n',
+  ch1: '# Chapter 1\n\nThe first draft of the opening.\n',
+  ch2: '# Chapter 2\n\nWhere the argument turns.\n',
+};
+let S = null;
+function fresh() {
+  if (S?.busy) clearInterval(S.busy);
+  const keep = S ? Object.fromEntries(SETS.map((k) => [k, S[k]])) : { ...DEF };
+  makeDisk(); index();
+  const n = (dir, name) => dir.children.find((c) => c.name === name);
+  S = { ...keep, trash: { 'C:': [], 'D:': [] },
+    tabs: [{ node: n(WORK, 'notes.md'), text: TXT.notes, unsaved: false, removed: false },
+      { node: n(DRAFTS, 'chapter-1.md'), text: TXT.ch1 + 'A line typed and not yet saved.\n', unsaved: true, removed: false },
+      { node: n(DRAFTS, 'chapter-2.md'), text: TXT.ch2, unsaved: false, removed: false }],
+    at: 0, sel: [ROOTS[1], WORK, n(WORK, 'notes.md')], fc: 2, places: [PLACE, DOCS], picked: [], recent: [ARCHIVE, ROOTS[2]],
+    undo: [], rec: [], notice: null, q: null, ren: null, nf: null, busy: null, pick: null, last: '' };
+}
+
+// ---------- Counting, tabs ----------
+function count(n) {
+  const c = { files: 0, folders: 0, bytes: 0, set: new Set(), copies: 0, notes: 0, open: 0, unsaved: 0 };
+  const walk = (x, top) => {
+    c.set.add(x);
+    if (x.kind === 'dir') {
+      if (!top) c.folders++;
+      if (x.bulk) { c.files += x.bulk.files; c.folders += x.bulk.folders; c.bytes += x.bulk.bytes; }
+      for (const y of x.children) walk(y, false); // a link is an entry here, counted and never followed
+    } else { c.files++; c.bytes += x.size; if (x.held) { c.copies += x.held.copies; c.notes += x.held.notes; } }
+  };
+  walk(n, true);
+  for (const t of S.tabs) if (t.node && c.set.has(t.node) && !t.removed) { c.open++; if (t.unsaved) c.unsaved++; }
+  return c;
+}
+const countText = (c, folder) => (folder ? `${pl(c.files, 'file', 'files')}${c.folders ? ` and ${pl(c.folders, 'folder', 'folders')}` : ''}, ${fmtB(c.bytes)}` : `1 file, ${fmtB(c.bytes)}`);
+const setOf = (n) => { const s = new Set(); const w = (x) => { s.add(x); if (x.children) x.children.forEach(w); }; w(n); return s; };
+const unsavedIn = (n) => S.tabs.some((t) => t.unsaved && !t.removed && t.node && alive(t.node) && under(t.node, n));
+const openOn = (n) => S.tabs.find((t) => t.node === n && !t.removed);
+// A clean tab on a removed file closes; one with unsaved changes stays, marked removed. Returns how to take it back.
+function closeTabsFor(set) {
+  const ops = [];
+  for (let i = S.tabs.length - 1; i >= 0; i--) {
+    const t = S.tabs[i];
+    if (!t.node || !set.has(t.node) || t.removed) continue;
+    if (t.unsaved) { t.removed = true; ops.push({ t, mark: true }); }
+    else { S.tabs.splice(i, 1); ops.push({ t, at: i }); if (S.at === i + 1) S.at = 0; else if (S.at > i + 1) S.at--; }
+  }
+  return ops;
+}
+function reopen(ops) { for (const o of [...ops].reverse()) { if (o.mark) o.t.removed = false; else S.tabs.splice(Math.min(o.at, S.tabs.length), 0, o.t); } }
+
+// ---------- What is refused (section 4), and where (decision V1) ----------
+const scopeOf = () => [...S.places, ...S.picked].filter(alive);
+const inScope = (n) => S.v1 === 'all' || scopeOf().some((p) => under(n, p)) || !!openOn(n);
+const scopeDir = (dir) => S.v1 === 'all' || scopeOf().some((p) => under(dir, p));
+const scopeMsg = (dir) => `\`${nm(dir)}\` is not under a place or a picked folder. Change files here… picks it.`;
+const placeIn = (n) => S.places.find((p) => alive(p) && under(p, n));
+const holdsOnline = (n) => [...setOf(n)].some((x) => x.online);
+function refusal(n, verb, noScope = false) {
+  if (S.lock === 'on') return 'Lockdown is on. Marxy changes no files.';
+  const ch = chain(n);
+  if (ch.length === 1) return `\`${dpath(n)}\` is a disk. Marxy does not change it.`;
+  if (under(HOME, n)) return 'Your home folder. Marxy does not change it.';
+  if (ch.some((x) => x.sys)) return "One of the system's folders. Marxy does not change it.";
+  if (n.given) return `\`${nm(n)}\` is one of your system folders. Marxy changes what is in it, not the folder.`;
+  if (ch.some((x) => x.own)) return 'Marxy keeps its own files here. Settings › Privacy clears them.';
+  if (verb === 'trash' || verb === 'delete') { const p = placeIn(n); if (p) return `\`${nm(p)}\` is one of your places. Take it off Places first.`; }
+  if (holdsOnline(n)) return 'Kept online, not on this disk. Marxy cannot say where it would go.';
+  if (!noScope && !inScope(n)) return scopeMsg(parentOf(n));
+  return null;
+}
+function makeRefusal(dir) {
+  if (!dir) return 'There is no folder here.';
+  if (S.lock === 'on') return 'Lockdown is on. Marxy changes no files.';
+  const ch = chain(dir);
+  if (ch.some((x) => x.sys)) return "One of the system's folders. Marxy does not change it.";
+  if (ch.some((x) => x.own)) return 'Marxy keeps its own files here. Settings › Privacy clears them.';
+  if (!scopeDir(dir)) return scopeMsg(dir);
+  return null;
+}
+const VERB = { rename: 'Rename', move: 'Move', trash: 'Move to trash', delete: 'Delete for good', dup: 'Duplicate' };
+
+// ---------- Notices, the record, Undo ----------
+function notice(text, o = {}) { S.notice = { text, kind: o.kind ?? 'done', btns: o.btns ?? [] }; S.last = plain(text); drawNotice(); drawBench(); }
+function log(verb, path, where, how) { S.rec.push({ t: clock(), verb, path, where, how }); if (S.rec.length > 500) S.rec.shift(); drawBench(); }
+const reveal = (n) => ({ t: 'Reveal', act: () => notice(`Would show \`${dpath(n)}\` in ${FM()}`) });
+function refuse(text, n, verb, btns) { log(verb, n && alive(n) ? dpath(n) : '', '', 'refused: ' + plain(text)); notice(text, { kind: 'refused', btns: btns ?? (n && alive(n) && chain(n).length > 1 ? [reveal(n)] : []) }); }
+function guard(n, verb) { const r = refusal(n, verb); if (r) { refuse(r, n, VERB[verb]); return false; } return true; }
+const UNDO = { t: 'Undo', act: () => undo() };
+const pushUndo = (e) => S.undo.unshift(e);
+function undo() {
+  const e = S.undo[0];
+  if (!e) { notice('Nothing to undo.'); return; }
+  const r = e.undo();
+  index();
+  if (r.no) { log('Undo ' + lower(e.verb), e.path, '', 'refused: ' + plain(r.no)); notice(r.no, { kind: 'refused', btns: r.btns ?? [] }); return; }
+  S.undo.shift();
+  log('Undo ' + lower(e.verb), e.path, r.where ?? '', 'undone');
+  fixSel();
+  notice(r.text, { btns: r.btns ?? [] });
+  drawAll();
+}
+const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const delCopy = (c) => (S.v3 !== 'none' ? [{ t: 'Delete the copy for good…', act: () => delV(c) }] : []);
+const takenNow = (name) => ({ no: `\`${name}\` cannot be put back: that name is taken now` });
+const gone = (name) => ({ no: `\`${name}\` cannot be put back: its folder is gone` });
+const stampOf = (n) => n.mtime + '|' + n.size;
+
+// ---------- The cursor ----------
+function chainFromTop(n) { const ch = chain(n); const hi = ch.indexOf(HOME); return hi >= 0 ? ch.slice(hi) : ch; }
+function selectNode(n) { S.sel = chainFromTop(n); S.fc = S.sel.length - 1; }
+function fixSel() {
+  const out = [];
+  for (let i = 0; i < S.sel.length; i++) {
+    const n = S.sel[i];
+    if (i === 0 ? !TOP().includes(n) : !(out[i - 1].kind === 'dir' && out[i - 1].children.includes(n))) break;
+    out.push(n);
+  }
+  if (!out.length) out.push(ROOTS[1]);
+  S.sel = out;
+  S.fc = Math.min(S.fc, out.at(-1).kind === 'dir' ? out.length : out.length - 1);
+}
+function colsData() { const out = [{ dir: null, items: TOP() }]; for (const n of S.sel) if (n.kind === 'dir') out.push({ dir: n, items: sorted(n) }); return out; }
+const curNode = () => S.sel[S.fc] ?? null;
+const curDir = () => colsData()[S.fc]?.dir ?? null;
+// After a row leaves its column: the next row, or the one before when it was the last.
+function cursorAfter(n) {
+  const c = S.sel.indexOf(n);
+  const p = parentOf(n);
+  const list = sorted(p), i = list.indexOf(n);
+  const next = list[i + 1] ?? list[i - 1] ?? null;
+  return () => { if (c < 0) { fixSel(); return; } S.sel = S.sel.slice(0, c).concat(next && alive(next) ? [next] : []); S.fc = c; fixSel(); };
+}
+
+// ---------- The verbs ----------
+function pin(n) { n.pinned = !n.pinned; notice(`${n.pinned ? 'Pinned' : 'Unpinned'} \`${nm(n)}\``); drawAll(); }
+function openFile(n) {
+  if (n.kind === 'link') { const t = byPath(n.target); if (t) { S.sel = chainFromTop(t); S.fc = S.sel.length; drawAll(); } return; }
+  if (n.kind === 'dir') return;
+  let i = S.tabs.findIndex((t) => t.node === n && !t.removed);
+  if (i < 0) { S.tabs.push({ node: n, text: `# ${n.name}\n\nThe text of ${n.name}.\n`, unsaved: false, removed: false }); i = S.tabs.length - 1; }
+  S.at = i + 1;
+  drawAll();
+}
+function askUnsaved(n, word, go) {
+  if (S.v5 !== 'ask' || !unsavedIn(n)) { go(); return; }
+  ask({ title: n.kind === 'dir' ? `\`${nm(n)}\` holds a file with unsaved changes.` : `\`${nm(n)}\` has unsaved changes.`, lines: ['The changes stay in its tab, unsaved, whatever you answer.'], buttons: [{ t: word, act: go }] });
+}
+
+// Rename: the name becomes a field in place, the stem selected.
+function renameV(n) { if (!n || !guard(n, 'rename')) return; S.ren = { node: n, value: n.name, fresh: true }; drawCols(); }
+function nameLine(v, dir, self) {
+  if (v === '' || v === '.' || v === '..') return { err: true, text: 'A name is needed.' };
+  const bad = S.sys === 'win' ? /[<>:"/\\|?*]/ : S.sys === 'mac' ? /[:/]/ : /\//;
+  const m = v.match(bad);
+  if (m) return { err: true, text: `A name cannot hold \`${m[0]}\` here.` };
+  if (S.sys === 'win') {
+    const k = v.match(/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$/i);
+    if (k) return { err: true, text: `Windows keeps the name \`${k[1].toUpperCase()}\`.` };
+    if (/[. ]$/.test(v)) return { err: true, text: 'A name cannot end in a dot or a space here.' };
+  }
+  if (v.length > 255) return { err: true, text: 'That name is too long: 255 at most.' };
+  if (childNamed(dir, v, self)) return { err: true, text: `\`${v}\` is already here.` };
+  if (v.startsWith('.')) return { err: false, text: 'A name that starts with a dot is hidden.' };
+  return { err: false, text: '' };
+}
+function commitRename() {
+  const r = S.ren, n = r.node, v = r.value;
+  if (v === n.name) { endField(); return; }
+  const line = nameLine(v, parentOf(n), n);
+  if (line.err) { log('Rename', dpath(n), v, 'refused: ' + plain(line.text)); S.last = plain(line.text); drawBench(); return; }
+  S.ren = null;
+  askUnsaved(n, 'Rename anyway', () => doRename(n, v));
+  drawAll();
+}
+function doRename(n, v) {
+  const p = parentOf(n), old = n.name, path = dpath(n);
+  n.name = v; index(); selectNode(n);
+  log('Rename', path, v, 'done');
+  pushUndo({ verb: 'Rename', path, undo: () => {
+    if (!alive(n)) return gone(old);
+    if (childNamed(parentOf(n), old, n)) return takenNow(old);
+    n.name = old; index(); selectNode(n);
+    return { text: `Renamed back to \`${old}\`` };
+  }, touch: () => { attach(p, F(old, 640, { mtime: '2026-12-18 12:00' })); return `Another program wrote \`${old}\` in \`${nm(p)}\`.`; } });
+  notice(`Renamed to \`${v}\``, { btns: [UNDO] });
+  drawAll();
+}
+function endField() { S.ren = null; S.nf = null; drawAll(); }
+
+// New folder: a field row where the name will sort; nothing on the disk until Enter.
+function newFolderV(dir) {
+  if (!dir) return;
+  const r = makeRefusal(dir);
+  if (r) { refuse(r, dir, 'New folder'); return; }
+  let name = 'New folder', i = 2;
+  while (childNamed(dir, name)) name = `New folder ${i++}`;
+  S.sel = chainFromTop(dir); S.fc = S.sel.length;
+  S.nf = { dir, value: name, fresh: true };
+  drawAll();
+}
+function commitFolder() {
+  const { dir, value: v } = S.nf;
+  const line = nameLine(v, dir, null);
+  if (line.err) { log('New folder', dpath(dir), v, 'refused: ' + plain(line.text)); S.last = plain(line.text); drawBench(); return; }
+  S.nf = null;
+  const f = Dr(v, [], { mtime: '2026-12-18 10:00' });
+  attach(dir, f); selectNode(f);
+  log('New folder', dpath(f), '', 'done');
+  pushUndo({ verb: 'New folder', path: dpath(f), undo: () => {
+    if (!alive(f)) return { no: `\`${v}\` is gone already.` };
+    if (f.children.length) return { no: `\`${f.name}\` is no longer empty. It was left.` };
+    const after = cursorAfter(f); detach(f); after();
+    return { text: `Removed the empty folder \`${f.name}\`` };
+  }, touch: () => { attach(f, F('added.txt', 120)); return `Another program wrote \`added.txt\` in \`${f.name}\`.`; } });
+  notice(`New folder: \`${v}\``, { btns: [UNDO] });
+  drawAll();
+}
+// New file here writes nothing: a scratch document whose Save as starts in this folder.
+function newFileV(dir) {
+  if (!dir) return;
+  S.tabs.push({ node: null, scratch: true, dir, text: '', unsaved: false, removed: false });
+  S.at = S.tabs.length;
+  notice(`New document: nothing is written until Save; Save as starts in \`${dpath(dir)}\``);
+  drawAll();
+}
+
+// A copy: a large one shows its progress with Cancel (a short timed stand-in).
+function copyThen(n, done, verb, path) {
+  if (n.size < 1e9) { done(); return; }
+  const steps = [0.6, 1.2, 2.0, 2.8];
+  let i = 0;
+  const cancel = () => { clearInterval(S.busy); S.busy = null; log(verb, path, '', 'cancelled: nothing was left'); notice(`Copying \`${n.name}\` was cancelled. Nothing was left.`); };
+  const tick = () => {
+    if (i >= steps.length) { clearInterval(S.busy); S.busy = null; done(); return; }
+    notice(`Copying \`${n.name}\`: ${steps[i++].toFixed(1)} of ${fmtB(n.size)}`, { kind: 'busy', btns: [{ t: 'Cancel', act: cancel }] });
+  };
+  tick();
+  S.busy = setInterval(tick, 260);
+}
+function copyName(dir, name) {
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+  let c = `${stem} copy${ext}`, i = 2;
+  while (childNamed(dir, c)) c = `${stem} copy ${i++}${ext}`;
+  return c;
+}
+function numbered(dir, name) {
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+  let i = 2, c;
+  do c = `${stem} ${i++}${ext}`; while (childNamed(dir, c));
+  return c;
+}
+const roomRef = (n, d) => (n.size > DISKS[d].free ? `Not enough room on \`${dl(d)}\`: ${fmtB(n.size)} needed, ${fmtB(DISKS[d].free)} free.` : null);
+// Undo of a copy Marxy made: only while it is still that copy; to its disk's trash where there is one.
+function takeCopyBack(c, stamp) {
+  if (!alive(c)) return { no: `\`${c.name}\` is gone already.` };
+  if (stampOf(c) !== stamp) return { no: `\`${c.name}\` has changed since. It was left.` };
+  return null;
+}
+function dupV(n) {
+  if (!n || n.kind !== 'file' || !guard(n, 'dup')) return;
+  const p = parentOf(n), d = diskOf(n);
+  const mr = makeRefusal(p) ?? roomRef(n, d);
+  if (mr) { refuse(mr, n, 'Duplicate'); return; }
+  const path = dpath(n);
+  copyThen(n, () => {
+    if (!alive(n)) return;
+    const name = copyName(p, n.name);
+    const c = { ...n, id: ++NID, name, held: undefined, pinned: false };
+    attach(p, c); selectNode(c);
+    const stamp = stampOf(c);
+    log('Duplicate', path, name, 'done');
+    pushUndo({ verb: 'Duplicate', path: dpath(c), undo: () => {
+      const no = takeCopyBack(c, stamp); if (no) return no;
+      const dd = diskOf(c);
+      if (!DISKS[dd].trash) return { no: `\`${dl(dd)}\` has no ${TRASH()}. \`${c.name}\` was left.`, btns: delCopy(c) };
+      const cp = parentOf(c), after = cursorAfter(c);
+      detach(c); S.trash[dd].push({ node: c, from: cp }); after();
+      return { text: `\`${c.name}\` is in the ${TRASH()}`, where: `the ${TRASH()}` };
+    }, touch: () => { c.mtime = '2026-12-18 12:00'; c.size += 64; return `Another program changed \`${c.name}\`.`; } });
+    notice(`Duplicated as \`${name}\``, { btns: [UNDO] });
+    drawAll();
+  }, 'Duplicate', path);
+}
+
+// Move to…: one rename on the same disk; across disks a copy, then the original to its own disk's trash.
+const placeName = (d) => (d.disk ? dpath(d) : nm(d));
+function moveV(n, dest) {
+  if (!n || !alive(dest) || !guard(n, 'move')) return;
+  const mr = makeRefusal(dest);
+  if (mr) { refuse(mr, n, 'Move'); return; }
+  if (under(dest, n)) { refuse(`Marxy cannot move \`${nm(n)}\` into itself.`, n, 'Move'); return; }
+  const cross = diskOf(dest) !== diskOf(n);
+  if (cross && n.kind === 'dir') { refuse('Marxy moves a folder within one disk only', n, 'Move'); return; }
+  const go = (name, replaced) => askUnsaved(n, 'Move anyway', () => (cross ? moveAcross : moveWithin)(n, dest, name, replaced));
+  const clash = childNamed(dest, n.name);
+  if (!clash) { go(n.name, null); return; }
+  const t = `\`${n.name}\` is already in \`${placeName(dest)}\`.`;
+  if (S.v7 === 'refuse' || clash === n) { refuse(t, n, 'Move'); return; }
+  if (S.v7 === 'keep') { ask({ title: t, lines: ['Keep both: the one moved is given the next free number.'], buttons: [{ t: 'Keep both', act: () => go(numbered(dest, n.name), null) }] }); return; }
+  const dd = diskOf(dest);
+  if (clash.kind === 'dir') { refuse(t, n, 'Move'); return; }
+  if (!DISKS[dd].trash) { refuse(`\`${dl(dd)}\` has no ${TRASH()}. \`${clash.name}\` cannot be replaced.`, n, 'Move'); return; }
+  ask({ title: t, lines: [`Replace it: the one in \`${placeName(dest)}\` goes to the ${TRASH()} first.`], buttons: [{ t: 'Replace', act: () => go(n.name, clash) }] });
+}
+function sendReplaced(replaced, dest) {
+  if (!replaced) return null;
+  const e = { node: replaced, from: dest };
+  detach(replaced); S.trash[diskOf(dest)].push(e);
+  return e;
+}
+function bringReplaced(e) { if (!e) return; const l = S.trash[diskOf(e.from)]; l.splice(l.indexOf(e), 1); attach(e.from, e.node); }
+function remember(dest) { S.recent = [dest, ...S.recent.filter((x) => x !== dest)].slice(0, 4); }
+function moveWithin(n, dest, name, replaced) {
+  const src = parentOf(n), path = dpath(n), old = n.name;
+  const rep = sendReplaced(replaced, dest);
+  detach(n); n.name = name; attach(dest, n); selectNode(n); remember(dest);
+  log('Move', path, dpath(dest) + (name !== old ? ` as ${name}` : '') + (rep ? `, the one it replaced to the ${TRASH()}` : ''), 'done');
+  pushUndo({ verb: 'Move', path, undo: () => {
+    if (!alive(n)) return gone(old);
+    if (!alive(src)) return gone(old);
+    if (childNamed(src, old)) return takenNow(old);
+    detach(n); n.name = old; attach(src, n); bringReplaced(rep); selectNode(n);
+    return { text: `Moved back to \`${placeName(src)}\``, where: dpath(src) };
+  }, touch: () => { attach(src, F(old, 512, { mtime: '2026-12-18 12:00' })); return `Another program wrote \`${old}\` in \`${nm(src)}\`.`; } });
+  notice(rep ? `Moved to \`${placeName(dest)}\`. The file it replaced is in the ${TRASH()}.` : name !== old ? `Moved to \`${placeName(dest)}\` as \`${name}\`` : `Moved to \`${placeName(dest)}\``, { btns: [UNDO] });
+  drawAll();
+}
+function moveAcross(n, dest, name, replaced) {
+  const sd = diskOf(n), dd = diskOf(dest);
+  const room = roomRef(n, dd);
+  if (room) { refuse(room, n, 'Move'); return; }
+  const path = dpath(n);
+  copyThen(n, () => {
+    if (!alive(n)) return;
+    const src = parentOf(n);
+    const rep = sendReplaced(replaced, dest);
+    const c = { ...n, id: ++NID, name, held: undefined };
+    attach(dest, c);
+    const stamp = stampOf(c);
+    const toTrash = S.v6 === 'trash' && DISKS[sd].trash;
+    let orig = null;
+    const retab = [];
+    if (toTrash) {
+      detach(n); orig = { node: n, from: src }; S.trash[sd].push(orig);
+      for (const t of S.tabs) if (t.node === n) { t.node = c; retab.push(t); } // the open file follows
+    }
+    selectNode(c); remember(dest);
+    const where = dest.disk ? `\`${placeName(dest)}\`` : `\`${placeName(dest)}\` on \`${dl(dd)}\``;
+    log('Move', path, dpath(dest), toTrash ? `done; the original is in the ${TRASH()}` : 'copied; the original stays');
+    pushUndo({ verb: 'Move', path, undo: () => {
+      if (toTrash && childNamed(src, n.name)) return takenNow(n.name);
+      const no = takeCopyBack(c, stamp); if (no) return no;
+      // Marxy's own copy, unchanged, goes to its disk's trash. Where that disk has none it is left and said:
+      // nothing is removed for good except through the question.
+      const canTrash = DISKS[dd].trash;
+      if (!toTrash && !canTrash) return { no: `\`${dl(dd)}\` has no ${TRASH()}. \`${c.name}\` was left.`, btns: delCopy(c) };
+      if (canTrash) { const cp = parentOf(c); detach(c); S.trash[dd].push({ node: c, from: cp }); bringReplaced(rep); }
+      if (toTrash) { const l = S.trash[sd]; l.splice(l.indexOf(orig), 1); attach(src, n); for (const t of retab) t.node = n; }
+      selectNode(n);
+      if (!canTrash) return { text: `Moved back to \`${placeName(src)}\`. The copy is still on \`${dl(dd)}\`, which has no trash`, btns: delCopy(c) };
+      return { text: toTrash ? `Moved back to \`${placeName(src)}\`` : `The copy in \`${placeName(dest)}\` was taken back` };
+    } });
+    const text = toTrash ? `Moved to ${where}. The original is in the ${TRASH()}.`
+      : !DISKS[sd].trash ? `Copied to ${where}. The original is still on \`${dl(sd)}\`, which has no trash`
+        : `Copied to ${where}. The original is still on \`${dl(sd)}\`.`;
+    const btns = !toTrash && !DISKS[sd].trash && S.v3 !== 'none' ? [{ t: 'Delete the original for good…', act: () => delV(n) }, UNDO] : [UNDO];
+    notice(text, { btns });
+    drawAll();
+  }, 'Move', path);
+}
+
+// Move to trash: a file at once with Undo; a folder asks (decision V2). A disk with no trash removes nothing.
+function trashV(n) {
+  if (!n || !guard(n, 'trash')) return;
+  const d = diskOf(n);
+  if (!DISKS[d].trash) {
+    const t = `\`${dl(d)}\` has no ${TRASH()}. \`${nm(n)}\` was not moved`;
+    log('Move to trash', dpath(n), '', 'refused: ' + plain(t));
+    notice(t, { kind: 'refused', btns: S.v3 === 'none' ? [] : [{ t: 'Delete for good…', act: () => delV(n) }] });
+    return;
+  }
+  askUnsaved(n, `Move to the ${TRASH()}`, () => {
+    const folder = n.kind === 'dir';
+    if ((folder && S.v2 !== 'none') || S.v2 === 'every') {
+      const c = count(n);
+      ask({ title: `Move \`${nm(n)}\` to the ${TRASH()}?`, lines: [countText(c, folder) + '.'], buttons: [{ t: `Move to the ${TRASH()}`, act: () => doTrash(n) }] });
+    } else doTrash(n);
+  });
+}
+function doTrash(n) {
+  const p = parentOf(n), d = diskOf(n), path = dpath(n), name = nm(n);
+  const unsaved = unsavedIn(n);
+  const after = cursorAfter(n);
+  const ops = closeTabsFor(setOf(n));
+  detach(n);
+  const entry = { node: n, from: p };
+  S.trash[d].push(entry);
+  after();
+  log('Move to trash', path, `the ${TRASH()}`, 'done');
+  pushUndo({ verb: 'Move to trash', path, undo: () => {
+    if (!alive(p)) return gone(n.name);
+    if (childNamed(p, n.name)) return takenNow(n.name);
+    const l = S.trash[d]; l.splice(l.indexOf(entry), 1);
+    attach(p, n); reopen(ops); selectNode(n);
+    return { text: `Put back \`${n.name}\``, where: path };
+  }, touch: () => { attach(p, F(n.name, 777, { mtime: '2026-12-18 12:00' })); return `Another program wrote \`${n.name}\` in \`${nm(p)}\`.`; } });
+  notice(`\`${name}\` is in the ${TRASH()}${unsaved ? '. Its unsaved changes are still in its tab.' : ''}`, { btns: [UNDO] });
+  drawAll();
+}
+
+// Delete for good: counted first, asked every time, Cancel the default; only what was counted goes.
+function delV(n) {
+  if (!n) return;
+  if (S.v3 === 'none') { notice('Delete for good is not built in this choice. Nothing was removed.', { kind: 'refused' }); return; }
+  if (!alive(n) || !guard(n, 'delete')) return;
+  const c = count(n), folder = n.kind === 'dir', p = parentOf(n), d = diskOf(n);
+  const lines = [`${countText(c, folder)}, in \`${dpath(p)}\`. ${DISKS[d].trash ? `None of it goes to the ${TRASH()} or can be brought back.` : 'None of it can be brought back.'}`];
+  if (c.open) lines.push(folder
+    ? `${c.open} of its files ${c.open === 1 ? 'is' : 'are'} open in Marxy.${c.unsaved ? ` ${c.unsaved} ${c.unsaved === 1 ? 'has unsaved changes, which stay in its tab' : 'have unsaved changes, which stay in their tabs'}.` : ''}`
+    : c.unsaved ? 'It is open in Marxy, with unsaved changes, which stay in its tab.' : 'It is open in Marxy.');
+  const held = [c.copies && pl(c.copies, 'earlier copy', 'earlier copies'), c.notes && pl(c.notes, 'note', 'notes')].filter(Boolean).join(' and ');
+  ask({ title: `Delete \`${nm(n)}\` for good?`, lines, box: held ? `Marxy holds ${held} for ${folder ? 'these files' : 'this file'}.` : null,
+    system: S.v4 === 'system', target: n, danger: true,
+    buttons: [{ t: `Delete ${pl(c.files, 'file', 'files')} for good`, act: (q) => doDelete(n, c, q.checked) }] });
+}
+function doDelete(n, c, alsoHeld) {
+  if (!alive(n)) return;
+  const path = dpath(n), name = nm(n);
+  const after = cursorAfter(n);
+  closeTabsFor(c.set);
+  let left = 0;
+  const files = (x) => (x.kind === 'dir' ? x.children.reduce((a, y) => a + files(y), 0) : 1);
+  // An entry goes only if the count saw it; a folder goes only once nothing new is left in it.
+  const keep = (x) => {
+    if (!c.set.has(x)) { left += files(x); return true; }
+    if (x.kind === 'dir') { x.children = x.children.filter(keep); x.bulk = null; return x.children.length > 0; }
+    return false;
+  };
+  if (!keep(n)) { detach(n); after(); } else { index(); fixSel(); }
+  if (alsoHeld) for (const x of c.set) delete x.held;
+  log('Delete for good', path, alsoHeld ? 'gone, with Marxy’s copies and notes' : 'gone', left ? `done; ${pl(left, 'file', 'files')} left` : 'done');
+  notice(`Deleted \`${name}\` for good${left ? `. ${left === 1 ? '1 file appeared after you were asked. It was left.' : `${left} files appeared after you were asked. They were left.`}` : ''}`);
+  drawAll();
+}
+
+// Change files here… (decision V1, places only): picks the folder, as the system's picker would.
+function pickHere(dir) { if (!S.picked.includes(dir)) S.picked.push(dir); notice(`Picked \`${nm(dir)}\`: Marxy may change what is in it.`); drawAll(); }
+
+// ---------- Questions: decision notices, or the system's own dialog ----------
+function ask(q) { closeMenu(false); S.q = { checked: false, ...q }; drawQ(); }
+function drawQ() {
+  const q = S.q, mine = $('#q'), sys = $('#sysq');
+  mine.hidden = true; sys.hidden = true; mine.innerHTML = ''; sys.innerHTML = '';
+  if (!q) return;
+  if (q.system) {
+    sys.innerHTML = `<div class="st"><span>Marxy</span><span>✕</span></div><div class="sb"><div class="warn">!</div><div><p><b>${esc(plain(q.title))}</b></p>${q.lines.map((l) => `<p>${esc(plain(l))}</p>`).join('')}${q.box ? `<p>${esc(q.box)}</p><label><input type="checkbox" data-box ${q.checked ? "checked" : ""}> Remove these too</label>` : ''}</div></div>`
+      + `<div class="sf">${q.buttons.map((b, i) => `<button data-b="${i}">${esc(b.t)}</button>`).join('')}<button data-b="-1" data-def>Cancel</button></div>`;
+    sys.hidden = false;
+  } else {
+    mine.innerHTML = `<div class="qt">${md(q.title)}</div>${q.lines.map((l) => `<p>${md(l)}</p>`).join('')}${q.box ? `<label><span>${md(q.box)}</span><input type="checkbox" data-box ${q.checked ? "checked" : ""}> Remove these too</label>` : ''}`
+      + `<div class="qb"><button data-b="-1" data-def>Cancel</button>${q.buttons.map((b, i) => `<button data-b="${i}" class="${q.danger ? 'danger' : ''}">${esc(b.t)}</button>`).join('')}</div>`;
+    mine.hidden = false;
+  }
+  (q.system ? sys : mine).querySelector('[data-def]').focus({ preventScroll: true });
+}
+function answer(i) {
+  const q = S.q;
+  S.q = null; drawQ();
+  focusCols();
+  if (i >= 0) q.buttons[i].act(q);
+}
+function qKey(e) {
+  const box = S.q.system ? $('#sysq') : $('#q');
+  const ae = document.activeElement;
+  if (e.key === 'Escape') { e.preventDefault(); answer(-1); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    // Enter presses the button that has the focus, and Cancel has it when a question opens.
+    if (!ae?.dataset?.b) answer(-1); else answer(+ae.dataset.b);
+    return;
+  }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const fs = [...box.querySelectorAll('button, input')];
+    const i = fs.indexOf(ae);
+    fs[(i + (e.shiftKey ? fs.length - 1 : 1)) % fs.length].focus();
+  }
+}
+for (const box of [$('#q'), $('#sysq')]) {
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b && S.q) answer(+b.dataset.b); });
+  box.addEventListener('change', (e) => { if (e.target.matches('[data-box]') && S.q) S.q.checked = e.target.checked; });
+}
+
+// The system's folder picker, drawn plainly.
+function picker(n) {
+  closeMenu(false);
+  S.pick = { n, list: [ARCHIVE, SHARED, PLACE, DOCS, DOWN, ROOTS[2]].filter(alive), on: 0 };
+  drawPicker();
+}
+function drawPicker() {
+  const p = $('#picker');
+  if (!S.pick) { p.hidden = true; p.innerHTML = ''; return; }
+  p.innerHTML = `<div class="st"><span>Select Folder</span><span>✕</span></div><div class="cap2">The system’s folder picker, drawn plainly: where should <b>${esc(nm(S.pick.n))}</b> go?</div>`
+    + `<div class="pl">${S.pick.list.map((d, i) => `<div data-p="${i}" class="${i === S.pick.on ? 'on' : ''}">📁 ${esc(dpath(d))}</div>`).join('')}</div>`
+    + '<div class="sf"><button data-ok data-def>Select Folder</button><button data-cancel>Cancel</button></div>';
+  p.hidden = false;
+  p.querySelector('[data-ok]').focus({ preventScroll: true });
+}
+$('#picker').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-p]');
+  if (r) { S.pick.on = +r.dataset.p; drawPicker(); return; }
+  if (e.target.closest('[data-cancel]')) { S.pick = null; drawPicker(); focusCols(); return; }
+  if (e.target.closest('[data-ok]')) { const { n, list, on } = S.pick; S.pick = null; drawPicker(); focusCols(); moveV(n, list[on]); }
+});
+
+// ---------- Menus ----------
+const R = (t, k = '', o = {}) => ({ t, k, ...o });
+const G = (kind, ...rows) => Object.assign(rows.filter(Boolean), { kind });
+let M = null;
+function changeRows(n) {
+  const rows = [R(n.pinned ? 'Unpin' : 'Pin', '', { act: () => pin(n) })];
+  if (chain(n).length === 1 || n === HOME) { rows.push(R(refusal(n, 'rename'), '', { note: true })); return rows; }
+  const isDir = n.kind === 'dir', p = parentOf(n);
+  const why = ['rename', 'move', 'trash'].map((v) => refusal(n, v));
+  const folderOk = isDir && !makeRefusal(n);
+  if (why.every(Boolean)) {
+    if (folderOk) rows.push(R('New folder', KEY.nf(), { act: () => newFolderV(n) }));
+    if (!refusal(n, 'rename', true)) rows.push(R('Change files here…', '', { act: () => pickHere(p) }));
+    else rows.push(R(why[0], '', { note: true }));
+    return rows;
+  }
+  if (folderOk) rows.push(R('New folder', KEY.nf(), { act: () => newFolderV(n) }));
+  if (!why[0]) rows.push(R('Rename', 'F2', { act: () => renameV(n) }));
+  if (n.kind === 'file' && !refusal(n, 'dup') && !makeRefusal(p)) rows.push(R('Duplicate', '', { act: () => dupV(n) }));
+  if (!why[1]) rows.push(R('Move to…', '', { sub: () => moveMenu(n) }));
+  const del = !refusal(n, 'delete') && S.v3 !== 'none';
+  if (DISKS[diskOf(n)].trash) {
+    if (!why[2]) rows.push(R('Move to trash', KEY.trash(), { act: () => trashV(n) }));
+    if (S.v3 === 'row' && del) rows.push(R('Delete for good…', KEY.del(), { act: () => delV(n) }));
+  } else if (del) rows.push(R('Delete for good…', KEY.del(), { act: () => delV(n) }));
+  else if (!why[2]) rows.push(R('Move to trash', KEY.trash(), { act: () => trashV(n) }));
+  return rows;
+}
+function fileMenu(n) {
+  const copy = G('copy', R('Copy path', '', { act: () => notice(`Would copy the path: \`${dpath(n)}\``) }));
+  const find = G('find', R(`Reveal in ${FM()}`, '', { act: reveal(n).act }));
+  if (n.kind === 'dir') {
+    const dirOk = chain(n).length > 0;
+    return { head: chain(n).length === 1 ? dpath(n) : nm(n), groups: [G('do', R('Open', 'Enter', { act: () => intoFolder(n) }), dirOk && R('New file here', '', { act: () => newFileV(n) })), copy, find, G('change', ...changeRows(n))] };
+  }
+  return { head: nm(n), groups: [G('do', R('Open', 'Enter', { act: () => openFile(n) }), n.kind === 'file' && R('Open beside', 'Shift+O', { act: () => notice(`Would open \`${nm(n)}\` beside`) })), copy, find, G('change', ...changeRows(n))] };
+}
+function columnMenu(dir) {
+  const mr = makeRefusal(dir);
+  const ch = mr ? (!scopeDir(dir) && S.lock !== 'on' && !chain(dir).some((x) => x.sys || x.own) ? R('Change files here…', '', { act: () => pickHere(dir) }) : R(mr, '', { note: true })) : R('New folder', KEY.nf(), { act: () => newFolderV(dir) });
+  return { head: chain(dir).length === 1 ? dpath(dir) : nm(dir), groups: [G('do', R('New file here', '', { act: () => newFileV(dir) })), G('copy', R('Copy path', '', { act: () => notice(`Would copy the path: \`${dpath(dir)}\``) })), G('change', ch)] };
+}
+function moveMenu(n) {
+  const places = S.places.filter(alive);
+  const recent = S.recent.filter((d) => alive(d) && !places.includes(d)).slice(0, 2);
+  const row = (d) => R(placeName(d), cut(dpath(parentOf(d) ?? d), 22), { act: () => moveV(n, d) });
+  return { head: 'Move to', groups: [G('do', ...places.map(row)), G('else', ...recent.map(row)), G('all', R('Another folder…', '', { act: () => picker(n) }))] };
+}
+const cut = (s, max) => (s.length <= max ? s : '…' + s.slice(-(max - 1)));
+function openMenu(model, x, y, o = {}) {
+  closeMenu(false);
+  M = { model: shape(model), x, y, upY: o.upY ?? y, stack: [], cur: 0, prev: o.prev ?? document.activeElement, left: 0, top: 0 };
+  drawMenu(true);
+}
+const shape = (m) => ({ ...m, groups: m.groups.filter((g) => g.length) });
+function drawMenu(place) {
+  const m = $('#menu'), mod = M.model;
+  let h = M.stack.length ? `<div class="mh back" data-back title="← or Backspace: back">‹ ${esc(mod.head)}</div>` : `<div class="mh">${esc(mod.head)}</div>`;
+  M.rows = [];
+  mod.groups.forEach((g, gi) => {
+    if (gi) h += '<div class="mr" role="separator"></div>';
+    for (const r of g) {
+      const live = !r.note;
+      if (live) M.rows.push(r);
+      h += `<div class="mi${r.note ? ' note' : ''}" role="menuitem" data-g="${g.kind}" ${live ? `data-i="${M.rows.length - 1}"` : 'aria-disabled="true"'}><span class="mt">${md(r.t)}</span>${r.k ? `<span class="mk">${esc(r.k)}</span>` : ''}</div>`;
+    }
+  });
+  m.innerHTML = h;
+  m.dataset.groups = mod.groups.map((g) => g.kind).join(',');
+  m.hidden = false;
+  const w = m.offsetWidth, ht = m.offsetHeight;
+  if (place) {
+    let left = M.x + 2, top = M.y + 2;
+    if (left + w > W - 4) left = M.x - w - 2;
+    if (top + ht > H - 4) top = M.upY - ht - 2;
+    M.left = Math.max(4, Math.min(left, W - 4 - w));
+    M.top = Math.max(4, Math.min(top, H - 4 - ht));
+  } else {
+    M.left = Math.max(4, Math.min(M.left, W - 4 - w));
+    M.top = Math.max(4, Math.min(M.top, H - 4 - ht));
+  }
+  m.style.left = M.left + 'px'; m.style.top = M.top + 'px';
+  markCur();
+  m.focus({ preventScroll: true });
+}
+function markCur() { for (const r of $('#menu').querySelectorAll('.mi[data-i]')) r.classList.toggle('cur', +r.dataset.i === M.cur); }
+function closeMenu(restore = true) {
+  if (!M) return;
+  const prev = M.prev;
+  M = null;
+  $('#menu').hidden = true; $('#menu').innerHTML = '';
+  if (restore && prev && prev.isConnected && prev !== document.body) prev.focus({ preventScroll: true });
+}
+function back() { if (!M?.stack.length) return; const b = M.stack.pop(); M.model = b.model; M.cur = b.cur; drawMenu(false); }
+function run(r) {
+  if (r.sub) { M.stack.push({ model: M.model, cur: M.cur }); M.model = shape(r.sub()); M.cur = 0; drawMenu(false); return; }
+  closeMenu();
+  r.act?.();
+}
+function menuKey(e) {
+  const k = e.key, n = M.rows.length;
+  if (k === 'Shift' || k === 'Control' || k === 'Alt' || k === 'Meta') return true;
+  if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') {
+    e.preventDefault();
+    if (n) M.cur = k === 'Home' ? 0 : k === 'End' ? n - 1 : (M.cur + (k === 'ArrowDown' ? 1 : -1) + n) % n;
+    markCur(); return true;
+  }
+  if (k === 'Enter' || k === ' ') { e.preventDefault(); if (n) run(M.rows[M.cur]); return true; }
+  if (k === 'Escape' || k === 'Tab') { e.preventDefault(); closeMenu(); return true; }
+  if ((k === 'ArrowLeft' || k === 'Backspace') && M.stack.length) { e.preventDefault(); back(); return true; }
+  closeMenu();
+  return false;
+}
+function toWin(cx, cy) { const b = win.getBoundingClientRect(); const k = b.width / W; return { x: (cx - b.left) / k, y: (cy - b.top) / k }; }
+function rectIn(el) { const b = el.getBoundingClientRect(); const p = toWin(b.left, b.top), q = toWin(b.right, b.bottom); return { left: p.x, top: p.y, right: q.x, bottom: q.y }; }
+function menuAtCursor() {
+  const n = curNode();
+  if (n) { const el = $(`#cols .crow[data-c="${S.fc}"][data-id="${n.id}"]`); const b = rectIn(el); openMenu(fileMenu(n), b.left + 24, b.bottom, { upY: b.top, prev: $('#cols') }); }
+  else { const d = curDir(); if (d) { const el = $(`#cols .colm[data-c="${S.fc}"]`); const b = rectIn(el); openMenu(columnMenu(d), b.left + 10, b.top + 10, { prev: $('#cols') }); } }
+}
+
+// ---------- Drawing ----------
+const GLYPH = {
+  places: '<path d="M3 6.5h5l1.6 2H17v7.5H3z"/>', search: '<circle cx="8.5" cy="8.5" r="4.5"/><path d="M12 12l4.5 4.5"/>',
+  outline: '<path d="M4 5h12M7 10h9M7 15h9"/>', versions: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>',
+  look: '<path d="M3 15l4-10 4 10M4.5 11.5h5M13 15v-4.5a2 2 0 014 0V15M13 13h4"/>',
+  settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6L15 15M5 15l1.4-1.4M13.6 6.4L15 5"/>',
+};
+const glyph = (id) => `<svg viewBox="0 0 20 20">${GLYPH[id]}</svg>`;
+function drawRail() {
+  $('#rail').innerHTML = [['places', 'Places'], ['search', 'Search'], ['outline', 'Outline'], ['versions', 'Versions']].map(([id, name], i) => `<button class="rb ${id === 'places' ? 'on' : ''}" title="${name} · Alt+${i + 1}">${glyph(id)}<span class="altn">${i + 1}</span></button>`).join('')
+    + '<div class="sp"></div><hr><button class="rb" title="Look">' + glyph('look') + '</button><button class="rb" title="Settings">' + glyph('settings') + '</button>';
+}
+function drawTabs() {
+  const d = curDir() ?? S.sel.findLast?.((x) => x.kind === 'dir');
+  $('#tabs').innerHTML = `<button class="tab ${S.at === 0 ? 'on' : ''}" data-tab="0">${glyph('places')}<span class="tn">${esc(d ? (d === HOME ? 'Home' : nm(d)) : 'Columns')}</span></button>`
+    + S.tabs.map((t, i) => `<button class="tab ${S.at === i + 1 ? 'on' : ''} ${t.removed ? 'gone' : ''}" data-tab="${i + 1}" title="${t.removed ? 'Removed from disk' : ''}"><span class="tn">${esc(t.scratch ? 'Untitled' : t.node.name)}</span>${t.unsaved ? '<i class="u">•</i>' : ''}</button>`).join('')
+    + '<span class="tend"></span>';
+}
+function drawPlaces() {
+  const here = curDir();
+  const row = (n, label, kd, ic = '▸') => `<div class="prow ${n === here ? 'here' : ''}" data-id="${n.id}"><span class="ic">${ic}</span><span class="nm">${esc(label)}</span><span class="kd">${esc(kd)}</span></div>`;
+  const places = scopeOf();
+  $('#plist').innerHTML = `<div class="cap">Places <span>${places.length}</span></div>`
+    + places.map((p) => row(p, nm(p), S.picked.includes(p) ? 'picked' : cut(dpath(parentOf(p)), 18))).join('')
+    + '<div class="cap">Disks</div>' + TOP().map((n) => row(n, topLabel(n), n === HOME ? dpath(HOME) : DISKS[n.disk].kind, n === HOME ? '⌂' : '▭')).join('');
+  $('#phsub').textContent = here ? dpath(here) : '';
+  $('#pfoot').innerHTML = `<span><kbd>F2</kbd> rename</span><span><kbd>${KEY.trash()}</kbd> trash</span><span><kbd>${KEY.del()}</kbd> for good</span>`;
+}
+function rowHtml(n, ci, cur) {
+  const t = openOn(n);
+  const label = ci === 0 ? topLabel(n) : nm(n);
+  const ic = n.kind === 'dir' ? (ci === 0 ? (n === HOME ? '⌂' : '▭') : '▸') : n.kind === 'link' ? '↗' : '·';
+  const sz = n.kind === 'dir' ? '›' : n.kind === 'link' ? '' : fmtB(n.size);
+  const editing = S.ren && S.ren.node === n;
+  const name = editing ? `<input class="ren" value="${esc(S.ren.value)}" spellcheck="false" autocomplete="off" aria-label="New name">` : `<span class="nm">${esc(label)}</span>`;
+  let h = `<div class="crow ${cur ? 'cur' : ''} ${t ? 'open' : ''} ${editing ? 'field' : ''}" data-c="${ci}" data-id="${n.id}" data-name="${esc(label)}"><span class="ic">${ic}</span>${name}`
+    + `${n.pinned ? '<i class="pin" title="Pinned">◆</i>' : ''}${t?.unsaved ? '<i class="un" title="Unsaved changes">•</i>' : ''}${n.online ? '<i class="cl" title="Kept online">☁</i>' : ''}${editing ? '' : `<span class="sz">${sz}</span>`}</div>`;
+  if (editing) { const l = nameLine(S.ren.value, parentOf(n), n); h += `<div class="rline ${l.err ? '' : 'hint'}" id="rline">${md(l.text)}</div>`; }
+  return h;
+}
+function fieldRow(ci) {
+  const l = nameLine(S.nf.value, S.nf.dir, null);
+  return `<div class="crow field" data-c="${ci}"><span class="ic">▸</span><input class="ren" value="${esc(S.nf.value)}" spellcheck="false" autocomplete="off" aria-label="New folder’s name"></div><div class="rline ${l.err ? '' : 'hint'}" id="rline">${md(l.text)}</div>`;
+}
+let drawing = false;
+function drawCols() {
+  drawing = true;
+  const cs = colsData();
+  const last = S.sel.at(-1);
+  const preview = last && last.kind !== 'dir';
+  const shown = preview ? 3 : 4;
+  const first = Math.max(0, cs.length - shown);
+  let h = cs.slice(first).map((c, j) => {
+    const ci = first + j;
+    const rows = c.items.map((n) => ({ n, html: rowHtml(n, ci, S.sel[ci] === n) }));
+    if (S.nf && S.nf.dir === c.dir) {
+      const at = rows.findIndex((r) => r.n.kind !== 'dir' || r.n.name.localeCompare(S.nf.value, 'en', { sensitivity: 'base' }) > 0);
+      rows.splice(at < 0 ? rows.length : at, 0, { html: fieldRow(ci) });
+    }
+    return `<div class="colm ${ci === S.fc ? 'fc' : ''}" data-c="${ci}" data-dir="${c.dir?.id ?? ''}">${rows.map((r) => r.html).join('') || '<div class="empty">Empty</div>'}</div>`;
+  }).join('');
+  if (preview) {
+    const t = openOn(last);
+    const ext = last.kind === 'link' ? '↗' : (last.name.split('.').pop() || '').slice(0, 4).toUpperCase();
+    h += `<div class="card"><div class="big">${esc(ext)}</div><b>${esc(nm(last))}</b><dl><dt>Kind</dt><dd>${esc(kindOf(last))}${last.kind === 'link' ? ' to ' + esc(byPath(last.target) ? dpath(byPath(last.target)) : last.target) : ''}</dd>`
+      + `${last.kind === 'file' ? `<dt>Size</dt><dd>${fmtB(last.size)}</dd>` : ''}<dt>Modified</dt><dd>${esc(last.mtime)}</dd><dt>Where</dt><dd>${esc(dpath(parentOf(last)))}</dd>`
+      + `${last.online ? '<dt>Kept</dt><dd>online, not on this disk</dd>' : ''}${t ? `<dt>Open</dt><dd>in a tab${t.unsaved ? ', with unsaved changes' : ''}</dd>` : ''}</dl></div>`;
+  }
+  $('#cols').innerHTML = h;
+  drawing = false;
+  const f = $('#cols input.ren');
+  const field = S.ren ?? S.nf;
+  if (f && field) {
+    f.focus({ preventScroll: true });
+    if (field.fresh) {
+      field.fresh = false;
+      const v = f.value, dot = v.lastIndexOf('.');
+      f.setSelectionRange(0, S.ren && dot > 0 ? dot : v.length);
+    }
+  }
+}
+function drawPage() {
+  const cols = $('#cols'), doc = $('#doc'), head = $('#phead');
+  if (S.at === 0) {
+    cols.hidden = false; doc.hidden = true; doc.innerHTML = '';
+    const d = curDir();
+    const ch = d ? chainFromTop(d) : [];
+    const sep = S.sys === 'win' ? '\\' : '/';
+    head.innerHTML = `<button class="nb" title="Back">‹</button><button class="nb" title="Forward">›</button><span class="crumbs">${ch.map((x, i) => `<span class="${i === ch.length - 1 ? 'me' : ''}">${esc(i === 0 ? (x === HOME ? (S.sys === 'win' ? dpath(HOME) : '~') : (S.sys === 'win' && x.disk ? x.name : dpath(x))) : nm(x))}</span>`).join(`<s>${sep}</s>`) || 'Computer'}</span><span class="r"><span class="chip">Columns</span>${d ? `<span class="chip">${pl(d.children.length, 'item', 'items')}</span>` : ''}</span>`;
+    drawCols();
+  } else {
+    cols.hidden = true; doc.hidden = false;
+    const t = S.tabs[S.at - 1];
+    head.innerHTML = `<b style="color:var(--text)">${esc(t.scratch ? 'Untitled' : t.node.name)}</b><span>· ${t.scratch ? `a new document; Save as starts in ${esc(dpath(t.dir))}` : t.removed ? 'removed from disk' : esc(dpath(parentOf(t.node)))}</span><span class="r">${t.removed ? '<span class="chip gone">The file was removed from disk · your open copy is unchanged</span>' : ''}${t.unsaved ? '<span class="chip un">● Unsaved</span>' : ''}</span>`;
+    doc.innerHTML = `<div class="ed" contenteditable="plaintext-only" spellcheck="false" id="ed">${esc(t.text)}</div>`;
+  }
+}
+function drawNotice() {
+  const n = S.notice, el = $('#notice');
+  if (!n) { el.hidden = true; el.innerHTML = ''; return; }
+  el.className = 'notice ' + n.kind;
+  el.innerHTML = `<span class="nk">${{ done: 'Done', refused: 'Refused', busy: 'Copying', other: 'Outside' }[n.kind]}</span><span class="nt">${md(n.text)}</span>${n.btns.map((b, i) => `<button data-nb="${i}">${esc(b.t)}</button>`).join('')}`;
+  el.hidden = false;
+}
+function drawFoot() {
+  const d = curDir() ?? S.sel[0];
+  const k = d.disk ? d.disk : diskOf(d);
+  $('#foot').innerHTML = `<span>${esc(dl(k))}</span><span>${DISKS[k].trash ? `has a ${TRASH()}` : `no ${TRASH()}`}</span><span>${fmtB(DISKS[k].free)} free</span>${S.lock === 'on' ? '<span style="color:var(--warn)">Lockdown</span>' : ''}`;
+}
+function drawBench() {
+  for (const id of SETS) for (const b of $('#' + id).children) b.classList.toggle('on', b.dataset.v === S[id]);
+  $('#last').textContent = S.last || 'Nothing yet: press a key on a row, or right-click one.';
+  $('#rec').innerHTML = S.rec.length ? S.rec.slice(-60).reverse().map((r) => `<li><span class="rt">${r.t}</span> <b>${esc(r.verb)}</b> ${esc(r.path)}${r.where ? ' → ' + esc(r.where) : ''} · <span class="how ${r.how.startsWith('refused') || r.how.startsWith('cancelled') ? 'no' : ''}">${esc(r.how)}</span></li>`).join('') : '<li>Nothing changed yet.</li>';
+}
+function drawAll() {
+  drawTabs(); drawRail(); drawPlaces(); drawPage(); drawNotice(); drawFoot(); drawBench(); drawQ(); drawPicker();
+  if (!S.q && !S.ren && !S.nf && !M && !S.pick && S.at === 0) focusCols();
+}
+function focusCols() { if (S.at === 0 && !$('#cols').hidden) $('#cols').focus({ preventScroll: true }); }
+
+// ---------- Keys ----------
+function intoFolder(n) {
+  if (n.kind !== 'dir') return;
+  const c = S.sel.indexOf(n);
+  if (c < 0) S.sel = chainFromTop(n); else S.sel = S.sel.slice(0, c + 1);
+  const kids = sorted(n);
+  if (kids.length) S.sel.push(kids[0]);
+  S.fc = S.sel.indexOf(n) + 1;
+  S.at = 0;
+  drawAll();
+}
+function colsKey(e) {
+  const k = e.key, mod = e.ctrlKey || e.metaKey;
+  const col = colsData()[S.fc];
+  if (!col) return;
+  const items = col.items, cur = curNode();
+  const set = (n) => { S.sel = S.sel.slice(0, S.fc).concat([n]); drawAll(); };
+  if (k === 'ArrowDown' || k === 'ArrowUp') {
+    e.preventDefault();
+    if (!items.length) return;
+    const i = items.indexOf(cur);
+    set(items[i < 0 ? 0 : Math.max(0, Math.min(items.length - 1, i + (k === 'ArrowDown' ? 1 : -1)))]);
+  } else if (k === 'ArrowLeft') {
+    e.preventDefault();
+    if (S.fc > 0) { S.fc--; S.sel = S.sel.slice(0, S.fc + 1); drawAll(); }
+  } else if ((k === 'ArrowRight' || k === 'Enter') && !mod && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    if (!cur) return;
+    if (cur.kind === 'dir') intoFolder(cur);
+    else if (cur.kind === 'link') openFile(cur);
+    else if (k === 'Enter') openFile(cur);
+  } else if (k === 'F2') { e.preventDefault(); renameV(cur); }
+  else if ((k === 'Delete' && e.shiftKey) || (S.sys === 'mac' && mod && e.altKey && k === 'Backspace')) { e.preventDefault(); delV(cur); }
+  else if (k === 'Delete' || (S.sys === 'mac' && mod && k === 'Backspace')) { e.preventDefault(); trashV(cur); }
+  else if (mod && e.shiftKey && (k === 'N' || k === 'n')) { e.preventDefault(); newFolderV(col.dir); }
+  else if (mod && !e.shiftKey && (k === 'z' || k === 'Z')) { e.preventDefault(); undo(); }
+  else if (k === 'ContextMenu' || (e.shiftKey && k === 'F10')) { e.preventDefault(); menuAtCursor(); }
+}
+function fieldKey(e) {
+  if (e.key === 'Enter') { e.preventDefault(); if (S.ren) commitRename(); else if (S.nf) commitFolder(); }
+  else if (e.key === 'Escape') { e.preventDefault(); endField(); }
+}
+document.addEventListener('keydown', (e) => {
+  if (S.q) { qKey(e); return; }
+  if (S.pick) { if (e.key === 'Escape') { e.preventDefault(); S.pick = null; drawPicker(); focusCols(); } return; }
+  if (M && menuKey(e)) return;
+  const ae = document.activeElement;
+  if (ae?.classList?.contains('ren')) { fieldKey(e); return; }
+  if (ae?.id === 'cols') colsKey(e);
+}, true);
+$('#cols').addEventListener('input', (e) => {
+  if (!e.target.classList.contains('ren')) return;
+  const field = S.ren ?? S.nf;
+  if (!field) return;
+  field.value = e.target.value;
+  const l = S.ren ? nameLine(field.value, parentOf(S.ren.node), S.ren.node) : nameLine(field.value, S.nf.dir, null);
+  const el = $('#rline');
+  el.className = 'rline ' + (l.err ? '' : 'hint');
+  el.innerHTML = md(l.text);
+});
+// A click away leaves the name as it was: a click elsewhere is not a decision to write.
+$('#cols').addEventListener('focusout', (e) => { if (!drawing && e.target.classList.contains('ren') && (S.ren || S.nf)) setTimeout(() => { if ((S.ren || S.nf) && !document.activeElement?.classList?.contains('ren')) endField(); }, 0); });
+$('#doc').addEventListener('input', (e) => {
+  const t = S.tabs[S.at - 1];
+  if (!t || e.target.id !== 'ed') return;
+  t.text = e.target.textContent; t.unsaved = true;
+  drawTabs();
+});
+
+// ---------- Pointer ----------
+document.addEventListener('mousedown', (e) => { if (M && !e.target.closest('#menu')) closeMenu(false); }, true);
+$('#menu').addEventListener('click', (e) => {
+  if (e.target.closest('[data-back]')) { back(); return; }
+  const r = e.target.closest('.mi[data-i]');
+  if (r) { M.cur = +r.dataset.i; run(M.rows[M.cur]); }
+});
+$('#menu').addEventListener('mousemove', (e) => { const r = e.target.closest('.mi[data-i]'); if (r && M && +r.dataset.i !== M.cur) { M.cur = +r.dataset.i; markCur(); } });
+function takeRow(el) {
+  const ci = +el.dataset.c, n = BY.get(+el.dataset.id);
+  if (!n) return null;
+  S.sel = S.sel.slice(0, ci).concat([n]); S.fc = ci;
+  return n;
+}
+$('#cols').addEventListener('mousedown', (e) => {
+  if (e.target.closest('input.ren')) return;
+  const row = e.target.closest('.crow[data-id]');
+  if (row && e.button === 0) { takeRow(row); drawAll(); e.preventDefault(); return; }
+  const col = e.target.closest('.colm');
+  if (col && !row && e.button === 0) { S.fc = +col.dataset.c; S.sel = S.sel.slice(0, S.fc); drawAll(); e.preventDefault(); }
+});
+$('#cols').addEventListener('dblclick', (e) => { const row = e.target.closest('.crow[data-id]'); if (!row) return; const n = BY.get(+row.dataset.id); if (n?.kind === 'dir') intoFolder(n); else if (n) openFile(n); });
+win.addEventListener('contextmenu', (e) => {
+  e.preventDefault(); // the browser's own menu never opens in the window
+  if (e.target.closest('#menu') || S.q || S.pick) return;
+  const p = toWin(e.clientX, e.clientY);
+  const row = e.target.closest('#cols .crow[data-id]');
+  if (row) { const n = takeRow(row); if (!n) return; S.ren = null; S.nf = null; drawAll(); openMenu(fileMenu(n), p.x, p.y, { prev: $('#cols') }); return; }
+  const col = e.target.closest('#cols .colm');
+  if (col) { S.fc = +col.dataset.c; S.sel = S.sel.slice(0, S.fc); drawAll(); const d = curDir(); if (d) openMenu(columnMenu(d), p.x, p.y, { prev: $('#cols') }); }
+});
+$('#tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (!t) return; S.at = +t.dataset.tab; drawAll(); });
+$('#plist').addEventListener('click', (e) => { const r = e.target.closest('.prow'); if (!r) return; const n = BY.get(+r.dataset.id); if (!n) return; S.sel = chainFromTop(n); S.fc = S.sel.length - 1; intoFolder(n); });
+$('#notice').addEventListener('click', (e) => { const b = e.target.closest('[data-nb]'); if (b && S.notice) S.notice.btns[+b.dataset.nb]?.act(); });
+
+// ---------- The bench ----------
+for (const id of SETS) {
+  $('#' + id).addEventListener('click', (e) => {
+    const v = e.target.closest('button')?.dataset.v;
+    if (!v) return;
+    closeMenu(false);
+    S[id] = v;
+    drawAll();
+  });
+}
+$('#reset').addEventListener('click', () => { closeMenu(false); fresh(); drawAll(); });
+// Rule 4: a file that appears while the question is open is not counted, so it is left.
+$('#late').addEventListener('click', () => {
+  if (!S.q?.target) { notice('No question is open: press Shift+Delete on a row first.', { kind: 'other' }); return; }
+  const t = S.q.target, dir = t.kind === 'dir' ? t : parentOf(t);
+  let name = 'late.md', i = 2;
+  while (childNamed(dir, name)) name = `late ${i++}.md`;
+  attach(dir, F(name, 900, { mtime: '2026-12-18 12:00' }));
+  notice(`Another program wrote \`${name}\` in \`${nm(dir)}\`.`, { kind: 'other' });
+  drawCols();
+});
+$('#touch').addEventListener('click', () => {
+  const e = S.undo[0];
+  if (!e?.touch) { notice('Nothing to change: make a change Marxy can undo first.', { kind: 'other' }); return; }
+  const said = e.touch();
+  e.touch = null;
+  index(); fixSel();
+  notice(said, { kind: 'other' });
+  drawAll();
+});
+
+// ---------- For the checks ----------
+function dump(n) {
+  const o = { name: n.name, kind: n.kind };
+  if (n.kind !== 'dir') { o.size = n.size; o.mtime = n.mtime; }
+  if (n.online) o.online = true;
+  if (n.target) o.target = n.target;
+  if (n.bulk) o.bulk = { ...n.bulk };
+  if (n.children) o.children = [...n.children].sort((a, b) => (a.name < b.name ? -1 : 1)).map(dump);
+  return o;
+}
+window.marxyDisk = () => ROOTS.map(dump);
+window.marxyTrash = () => Object.entries(S.trash).flatMap(([d, l]) => l.map((e) => ({ disk: d, name: e.node.name, from: alive(e.from) ? ipath(e.from) : null })));
+window.marxyRecord = () => S.rec.map((r) => ({ ...r }));
+window.marxyTabs = () => S.tabs.map((t) => ({ name: t.scratch ? 'Untitled' : t.node.name, path: t.node && alive(t.node) ? ipath(t.node) : null, unsaved: t.unsaved, removed: t.removed, text: t.text }));
+
+function fit() { const box = $('#fit').getBoundingClientRect(); const k = Math.min(1, (box.width - 40) / W, (box.height - 40) / H); win.style.setProperty('--k', k); }
+window.addEventListener('resize', fit);
+fit();
+fresh();
+drawAll();
+</script>
+</body>
+</html>
