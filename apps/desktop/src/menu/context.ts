@@ -3,8 +3,13 @@
 // with `provideMenu`, and asks it. The menu key and Shift+F10 are a command (`menu.open`, commands/menu.ts) that asks the
 // same way from what has the focus. Every menu is drawn by the verb menu (selection/verb-menu.ts). The composition root
 // makes one per app and hands it to the surfaces through their deps (`AppHandle.contextMenus`); nothing here is global.
+//
+// Nothing is dead: where no surface answers, the window's menu opens (frame/window-menu.ts, given by the composition
+// root), and inside a sheet or a dialog shown modal, the dialog's own (dialog-menu.ts), since the window behind it
+// cannot be acted on while it is up.
 import type { AppContext } from '../commands/registry.ts';
 import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
+import { dialogMenu } from './dialog-menu.ts';
 
 /** What a surface is asked: what was right-clicked and where, or, from the keyboard, what has the focus and no point. */
 export interface MenuAsk {
@@ -37,6 +42,8 @@ export interface ContextMenus {
   provideMenu(el: Element, provider: MenuProvider): () => void;
   /** Opens the menu of what has the focus (the row its `aria-activedescendant` names, if any), under it. Whether one opened. */
   openAtFocus(): boolean;
+  /** The window's menu, for a surface whose own rows come first and the window's after (the rail's empty stretch, the foot). */
+  windowMenu(): ContextMenu | null;
 }
 
 export interface ContextMenuDeps {
@@ -45,6 +52,8 @@ export interface ContextMenuDeps {
   readonly context: () => AppContext;
   /** The app's lifetime: the listener goes with it. */
   readonly signal: AbortSignal;
+  /** The window's menu: what opens where no surface answers. */
+  readonly windowMenu?: () => ContextMenu | null;
 }
 
 /** A field, or text that can be typed in: its right-click is still WebKit's. */
@@ -64,7 +73,10 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
   // dropped without taking its menu back does not stay in memory; the walk up from a target asks it of each ancestor.
   const providers = new WeakMap<Element, MenuProvider>();
 
-  /** The first answer from `from` outward: a menu, null (taken, nothing opens) or undefined (no surface's). */
+  /**
+   * The first answer from `from` outward: a menu, or null (taken, nothing opens). Where no surface answers, the window's
+   * menu; inside a modal dialog, the dialog's, never the window's behind it.
+   */
   function ask(from: Element, point: MenuAsk['point']): ContextMenu | null | undefined {
     for (let el: Element | null = from; el !== null; el = el.parentElement) {
       const provider = providers.get(el);
@@ -72,7 +84,9 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
       const answer = provider({ target: from, point });
       if (answer !== undefined) return answer;
     }
-    return undefined;
+    const dialog = from.closest('dialog');
+    if (dialog instanceof Element && (dialog as HTMLDialogElement).open) return dialogMenu(dialog as HTMLDialogElement);
+    return deps.windowMenu?.() ?? undefined;
   }
 
   function open(menu: ContextMenu, at: MenuAnchor): boolean {
@@ -112,5 +126,6 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
       const menu = ask(from, null);
       return menu ? open(menu, under(from)) : false;
     },
+    windowMenu: () => deps.windowMenu?.() ?? null,
   };
 }
