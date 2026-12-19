@@ -316,20 +316,39 @@ test('Back and Forward in place leave the keyboard on the cursor row of the colu
     const NEST = '/Users/ada/Nest';
     await at(p, `marxy:files:${NEST}`, NEST);
     // The window title is set by a call that takes time, and the pane takes focus when the open ends, after it.
-    await p.evaluate(() => window.__marxyHandle.shell.delayTitle(60));
+    await p.evaluate(() => {
+      const h = window.__marxyHandle;
+      h.shell.delayTitle(60);
+      // Counts the pane's own focus calls, so the test waits for the late one to have happened before it looks.
+      window.__paneFocusCalls = 0;
+      const set = h.panes();
+      const focus = set.focus.bind(set);
+      set.focus = (pane) => {
+        window.__paneFocusCalls++;
+        return focus(pane);
+      };
+    });
+    const settled = (p, before) =>
+      p.waitForFunction(
+        (b) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'setTitle').length > b.titles && window.__paneFocusCalls > b.focuses,
+        before,
+      );
+    const counts = (p) => p.evaluate(() => ({ titles: window.__marxyHandle.shell.calls.filter((c) => c.method === 'setTitle').length, focuses: window.__paneFocusCalls }));
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('ArrowRight');
     await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    let before = await counts(p);
     await p.keyboard.press('Alt+ArrowLeft');
     await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}`);
-    await p.waitForTimeout(300);
+    await settled(p, before);
     await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, NEST);
     await p.keyboard.press('ArrowDown');
     assert.equal(await cursor(p, NEST), 'top.txt');
     await p.keyboard.press('ArrowUp');
+    before = await counts(p);
     await p.keyboard.press('Alt+ArrowRight');
     await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
-    await p.waitForTimeout(300);
+    await settled(p, before);
     await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, `${NEST}/sub`);
     await p.keyboard.press('ArrowDown');
     assert.equal(await cursor(p, `${NEST}/sub`), 'two.txt');
