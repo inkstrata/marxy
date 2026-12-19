@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 18, 19:30 PT. Week of 2026-12-11.
+Updated Dec 18, 20:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261218-0030: queue 4 unstarted (blocked or already built), ready rows 10+, hunt yield 0 (not run), stopped: queue empty of startabl... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-night.md))
@@ -162,6 +162,7 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
+- PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan has no intake
 - R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
@@ -171,7 +172,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 3h ago
+- main CI: success, 4h ago
 - windows: skipped (Marxy is running), verify failed, 14h ago
 - macos: inconclusive (slept), 27h ago, inconclusive: slept
 - linux: no data yet
@@ -179,5 +180,5 @@ none
 
 ## Budget
 - last usage reading: 4h ago
-- automation this week: 149% of the weekly limit
+- automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
