@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 19, 02:00 PT. Week of 2026-12-11.
+Updated Dec 19, 02:13 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
 - day: day-20261218-0848: queue 6 unstarted, ready rows 0 started, hunt yield 0, stopped: CI macOS runner scarcity (main red, merges held) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-day.md))
-- now: now-20261217-1846: queue 2 unstarted (F43 after F41; F51 blocked), ready rows 1 (Q2), hunt yield none run, stopped: queue done to its block... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-now.md))
+- now: now-20261218-2315: queue (week of 2026-12-18, from plan PR #1033's head) 11 pieces taken, stopped: stopAt (chained into the next now run) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 
@@ -174,7 +174,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
+- main CI: in_progress, 13m ago
 - windows: skipped (Marxy is running), verify failed, 20h ago
 - macos: inconclusive (slept), 33h ago, inconclusive: slept
 - linux: no data yet
