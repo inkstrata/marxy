@@ -162,8 +162,14 @@ export function archiveSums(listing: ArchiveListingLike): ArchiveSums {
 
 /** "524 : 1 on 39.1 KB" for the Archive card's unpacked row; null when it means nothing (nothing unpacked). */
 export function ratioWords(unpacked: number, onDisk: number): string | null {
-  if (unpacked <= 0 || onDisk <= 0) return null;
-  return `${n2(Math.max(1, Math.round(unpacked / onDisk)))} : 1 on ${sizeWords(onDisk)}`;
+  const r = ratioOf(unpacked, onDisk);
+  return r === null ? null : `${r} on ${sizeWords(onDisk)}`;
+}
+
+/** "524 : 1" for what unpacks from what; null when it means nothing. The one ratio the page says, in the card and in a row. */
+export function ratioOf(unpacked: number, packed: number): string | null {
+  if (unpacked <= 0 || packed <= 0) return null;
+  return `${n2(Math.max(1, Math.round(unpacked / packed)))} : 1`;
 }
 
 /** Why an entry cannot open here, or null when it can: the row's note and the refusal said on Enter. */
