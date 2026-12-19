@@ -78,6 +78,8 @@ export interface CardOptions {
   readonly kind?: string;
   /** Where that verdict came from, when the file's name and head do not say it. */
   readonly source?: string;
+  /** The one sentence under the verdict, in place of "Marxy has no reading for it.". */
+  readonly say?: string;
   /** Why it is shown as it is, in place of what its head and name say. */
   readonly reasons?: readonly string[];
   /** The reader chose to read the file as its bytes (Read as): the card names what the app would read it as instead. */
@@ -86,7 +88,7 @@ export interface CardOptions {
 
 /** What a card says when the reader chose the bytes: whose choice it was, and the key that undoes it. */
 function chosenLine(readsAs: string | null): string {
-  return readsAs ? `It reads as ${readsAs}. r reads it another way.` : 'r reads it another way.';
+  return readsAs ? `it reads as ${readsAs}. r reads it another way.` : 'r reads it another way.';
 }
 
 
@@ -138,7 +140,7 @@ export function fileCardElement(o: CardOptions, pane: () => HTMLElement | undefi
   const entry = isArchiveEntry(file.path) ? heldEntry(file.path) : null;
   // A file the app reads, shown as its bytes because the reader chose so: none of the unknown-file reasons are true of it.
   const readsAs = o.chosen ? readsAsWords(file) : null;
-  const kicker = o.chosen ? 'Bytes, your choice' : facts ? (o.kicker ?? 'An image this system cannot draw') : o.about ? o.about.kicker : (o.why?.kicker ?? NO_READING);
+  const kicker = o.chosen ? 'Read as bytes' : facts ? (o.kicker ?? 'An image this system cannot draw') : o.about ? o.about.kicker : (o.why?.kicker ?? NO_READING);
   const where = entry ? `in ${basename(entry.archive)}, held in memory` : `${dirname(file.path)}/`;
   card.append(el('p', 'marxy-fcard-kicker', kicker), el('h1', 'marxy-fcard-name', name), el('p', 'marxy-fcard-where', where));
   // An entry has no place on disk to hand over or show: its line says what it is instead, under the facts.
@@ -147,9 +149,9 @@ export function fileCardElement(o: CardOptions, pane: () => HTMLElement | undefi
   // The verdict, then where it came from: reasons are one step away, behind Why?.
   const verdict = el('p', 'marxy-fcard-verdict');
   verdict.append(el('b', '', o.chosen ? 'Bytes, your choice' : (o.kind ?? verdictWords(file, facts))));
-  if (!o.chosen) verdict.append(' · ', o.source ?? sourceWords(file, 'card'));
+  verdict.append(' · ', o.chosen ? chosenLine(readsAs) : (o.source ?? sourceWords(file, 'card')));
   // The one sentence before the disclosure: what the card says to do or why there is nothing more.
-  const say = o.chosen ? chosenLine(readsAs) : o.why ? o.why.line : facts?.show === 'none' && facts.why ? facts.why : o.about ? null : noReadingFor('it') + '.';
+  const say = o.chosen ? null : o.say ?? (o.why ? o.why.line : facts?.show === 'none' && facts.why ? facts.why : o.about ? null : noReadingFor('it') + '.');
   const reasons = readsAs ? [] : (o.reasons ?? o.about?.reasons ?? whyLines(file, facts)).filter((l) => l !== say);
   const note =
     o.about

@@ -18,6 +18,10 @@ const FILES = {
   '/r/cache/index.tmk': readFileSync(join(demo, 'cache', 'index.tmk')),
   // WebAssembly's header under a name nothing reads: the bytes name the kind.
   '/r/lab/module.xyz': Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x07, 0x01, 0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f]),
+  '/r/lab/module.wasm': Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x07, 0x01, 0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f]),
+  // A zip under a picture's name, and a WebP under another picture's name.
+  '/r/lab/notes.png': Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0, 0, 0]), Buffer.alloc(120, 7)]),
+  '/r/lab/photo.png': readFileSync(join(demo, 'images', 'ferry.webp')),
   '/r/fonts/TidemarkSans-Regular.ttf': readFileSync(join(demo, 'fonts', 'TidemarkSans-Regular.ttf')),
   '/r/images/ferry.webp': readFileSync(join(demo, 'images', 'ferry.webp')),
   '/r/downloads/IMG_2231': readFileSync(join(demo, 'downloads', 'IMG_2231')),
@@ -59,10 +63,31 @@ test('a file whose bytes name it: the kind from its first bytes, said so', async
   });
 });
 
-test('the Reading card names what decided: the name, or the bytes when the name is silent', async () => {
+test('a known signature names the kind and the source, whatever the name', async () => {
+  await withFrame({ files: FILES, open: ['/r/lab/module.wasm'] }, async (page) => {
+    await page.waitForSelector('.marxy-fcard');
+    assert.equal(await verdict(page), 'WebAssembly · from its first bytes');
+  });
+});
+
+test('a name that says one kind over bytes that say another: both are said, and the name is not called right', async () => {
+  await withFrame({ files: FILES, open: ['/r/lab/notes.png'] }, async (page) => {
+    await page.waitForSelector('.marxy-fcard');
+    assert.equal(await verdict(page), 'Zip archive · its name says .png, its bytes say zip archive');
+    await page.click('.marxy-fcard-disclose summary');
+    assert.doesNotMatch(await page.innerText('.marxy-fcard-disclose'), /name agrees/);
+  });
+  await withFrame({ files: FILES, open: ['/r/lab/photo.png'] }, async (page) => {
+    await page.waitForFunction(() => document.querySelector('[data-marxy-viewer]')?.getAttribute('data-marxy-viewer') === 'image');
+    assert.match(await cardText(page, 'reading'), /Shown as an image · WebP\s*its name says \.png, its bytes say WebP/);
+    assert.doesNotMatch(await cardText(page, 'reading'), /from its name/);
+  });
+});
+
+test('the Reading card names what decided: the bytes, or the bytes when the name is silent', async () => {
   await withFrame({ files: FILES, open: ['/r/images/ferry.webp'] }, async (page) => {
     await page.waitForFunction(() => document.querySelector('[data-marxy-viewer]')?.getAttribute('data-marxy-viewer') === 'image');
-    assert.match(await cardText(page, 'reading'), /Shown as an image · WebP\s*from its name · /);
+    assert.match(await cardText(page, 'reading'), /Shown as an image · WebP\s*from its first bytes · /);
     await open(page, '/r/downloads/IMG_2231');
     await page.waitForFunction(() => document.querySelector('.marxy-guess')?.textContent === 'image · guessed');
     assert.match(await cardText(page, 'reading'), /from its first bytes \(its name did not say\)/);

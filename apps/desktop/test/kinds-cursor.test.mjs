@@ -263,10 +263,11 @@ test(`r reads the file another way: the reading found, the others, Bytes last; B
     await page.click('[role="menu"] [data-row-key="read-as.bytes"]');
     await page.waitForSelector('.marxy-hexrow .marxy-hex-b i');
     assert.equal(await page.getAttribute('[data-marxy-viewer]', 'data-marxy-viewer'), 'card');
-    assert.match(await page.textContent('.marxy-fcard-kicker'), /Bytes, your choice/);
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'Read as bytes');
     // A file the app reads, shown as its bytes by choice: the card names its kind and says none of the unknown-file words.
     const card = await page.innerText('.marxy-fcard');
-    assert.match(card, /It reads as JSON\. r reads it another way\./);
+    assert.match(await page.textContent('.marxy-fcard-verdict'), /^Bytes, your choice · it reads as JSON\. r reads it another way\.$/);
+    assert.equal((card.match(/Bytes, your choice/gi) ?? []).length, 1, 'said once');
     assert.doesNotMatch(card, /no reading|knows|not text/i);
     const reading = await cardText(page, 'reading');
     assert.match(reading, /Shown as its bytes, your choice/);

@@ -230,6 +230,7 @@ async function databaseLogCard(o: ViewerInputs, shell: AppShell, file: ViewedFil
     place: o.place,
     kind: wal ? 'SQLite write-ahead log' : 'SQLite shared-memory index',
     source: 'from its name',
+    say: exists ? `Nothing to read; Open ${name} reads the database.` : `Nothing to read; ${name} is not beside it.`,
     reasons,
     back: exists ? { words: `Open ${name}`, run: open } : undefined,
   });

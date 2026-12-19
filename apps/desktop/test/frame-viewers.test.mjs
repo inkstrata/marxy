@@ -301,7 +301,7 @@ test('a WebP with no extension is read from its bytes and the Reading card says 
     await open(page, '/r/images/IMG_0417.heic');
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'An image this system cannot draw');
-    assert.match(await page.innerText('.marxy-fcard'), /HEIC image · from its (name|first bytes)/);
+    assert.match(await page.innerText('.marxy-fcard'), /HEIC image · from its first bytes\n/);
     assert.match(await page.innerText('.marxy-fcard'), /cannot draw HEIC/);
     // The memory shell answers as a Windows without the codec does: the card names what would draw it.
     if (await page.evaluate(() => navigator.platform.startsWith('Win'))) {

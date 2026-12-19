@@ -3,6 +3,7 @@
 import { fileTypeFor, guessedFromBytes, nameTypeOf, type ContentSignals, type FileType, type FileTypeRow } from '@marxy/core/src/kind/registry.ts';
 import { magicOf, textTest, type Magic } from '@marxy/core/src/viewer/bytes.ts';
 import { extensionOf } from '@marxy/core/src/index-model/paths.ts';
+import { imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
@@ -58,21 +59,58 @@ const FORMAT_NAMES: Readonly<Record<string, string>> = {
 /** A format as the page names it: "JPEG", "WebP". */
 export const formatName = (format: string): string => FORMAT_NAMES[format] ?? format.toUpperCase();
 
-const IMAGE_FORMATS = /^(PNG|JPEG|GIF|WebP|JPEG XL|QOI|OpenEXR|Radiance HDR|TIFF|BMP|ICO|Photoshop)$/;
+/** Formats whose bytes are shared by many kinds of name (a docx is a zip): the name decides these. */
+const CONTAINERS: ReadonlySet<string> = new Set(['a zip archive', 'gzip', 'an MP4 container', 'a font', 'a font collection', 'Ogg']);
 
-/** A magic's format as a verdict: "PNG image", "Zip archive", "Windows program". */
-function magicVerdict(format: string): string {
-  if (format === 'a GPT disk') return 'GPT disk image';
-  const bare = format.replace(/^an? /, '');
-  const noun = IMAGE_FORMATS.test(bare) ? `${bare} image` : bare;
+/** Rows whose card says what the file claims itself: the row's words stay, whatever the first bytes are called. */
+const OWN_CARDS: ReadonlySet<string> = new Set(['program', 'shortcut']);
+
+/** The image formats a name says by its extension, as `imageFormatOf` names them. */
+const NAME_FORMATS: Readonly<Record<string, string>> = {
+  png: 'png', jpg: 'jpeg', jpeg: 'jpeg', jfif: 'jpeg', gif: 'gif', webp: 'webp', bmp: 'bmp', ico: 'ico', avif: 'avif', heic: 'heic', heif: 'heic', tif: 'tiff', tiff: 'tiff', qoi: 'qoi', jxl: 'jxl', exr: 'exr',
+};
+
+/** What the first bytes are, bare: "PNG", "WebP", "zip archive", "WebAssembly". Null when they name nothing. */
+function bytesNoun(file: ViewedFile): string | null {
+  const image = imageFormatOf(file.head);
+  if (image) return formatName(image);
+  if (!file.magic) return null;
+  return file.magic.format === 'a GPT disk' ? 'GPT disk' : file.magic.format.replace(/^an? /, '');
+}
+
+/** A noun as a verdict: "PNG image" for a picture, the noun capitalised for anything else. */
+function bytesVerdict(file: ViewedFile): string {
+  const noun = bytesNoun(file) ?? 'Unknown kind';
+  if (imageFormatOf(file.head) || file.magic?.format === 'a GPT disk') return `${noun} image`;
   return noun.charAt(0).toUpperCase() + noun.slice(1);
+}
+
+/** The name says one kind and the first bytes another, whichever of them the registry went by. */
+export function nameDisagrees(file: ViewedFile): boolean {
+  const named = file.named;
+  if (!named || file.guessed || !file.magic) return false;
+  const ext = extensionOf(file.path);
+  const image = imageFormatOf(file.head);
+  if (named.viewer === 'image') {
+    if (image) return NAME_FORMATS[ext] !== undefined && NAME_FORMATS[ext] !== image;
+    return file.magic.len > 0 && ext !== 'svgz' && ext !== 'psd';
+  }
+  return !!image && image !== 'svg';
+}
+
+/** The first bytes name the kind, whatever the name says: a signature that is not a container's, or one the name contradicts. */
+function bytesDecide(file: ViewedFile): boolean {
+  if (nameDisagrees(file)) return true;
+  const m = file.magic;
+  return !!m && m.len > 0 && !CONTAINERS.has(m.format) && !OWN_CARDS.has(file.row.id);
 }
 
 /** What the card leads with: the file's kind in the words a person uses ("PNG image", "Workbook", "Unknown kind"). */
 export function verdictWords(file: ViewedFile, facts: ImageFacts | null): string {
+  if (file.magic && bytesDecide(file)) return bytesVerdict(file);
   if (facts) return `${formatName(facts.format)} image`;
-  if (file.row.id === 'binary' || file.row.kind !== 'binary') return file.magic ? magicVerdict(file.magic.format) : 'Unknown kind';
-  return rowVerdict(file.row.id) ?? (file.magic ? magicVerdict(file.magic.format) : 'Unknown kind');
+  if (file.row.id === 'binary' || file.row.kind !== 'binary') return file.magic ? bytesVerdict(file) : 'Unknown kind';
+  return rowVerdict(file.row.id) ?? (file.magic ? bytesVerdict(file) : 'Unknown kind');
 }
 
 /**
@@ -80,12 +118,11 @@ export function verdictWords(file: ViewedFile, facts: ImageFacts | null): string
  * are said when they disagree, because then it matters. A file nothing names says why in the words of the surface.
  */
 export function sourceWords(file: ViewedFile, on: 'card' | 'reading' = 'reading'): string {
-  const ext = extensionOf(file.path);
-  const bytes = file.magic;
   if (file.guessed) return 'from its first bytes (its name did not say)';
-  if (file.named && bytes && file.row.id !== file.named.id) return `its name says .${ext}, its first bytes say ${magicVerdict(bytes.format)}`;
+  if (nameDisagrees(file)) return `its name says .${extensionOf(file.path)}, its bytes say ${bytesNoun(file)}`;
+  if (file.magic && bytesDecide(file)) return 'from its first bytes';
   if (file.named) return 'from its name';
-  if (bytes) return 'from its first bytes';
+  if (file.magic) return 'from its first bytes';
   return on === 'card' ? 'not text, and nothing in its name or first bytes says more' : 'not text, and no format Marxy knows';
 }
 
@@ -112,19 +149,20 @@ export function readsAsWords(file: ViewedFile): string | null {
 export function whyLines(file: ViewedFile, facts: ImageFacts | null): string[] {
   const lines: string[] = [];
   const ext = extensionOf(file.path);
-  const agrees = !file.guessed && !!ext && file.named?.kind === 'binary' && (file.named.viewer === 'image' || file.named.id === file.row.id);
+  const disagrees = nameDisagrees(file);
+  const agrees = !disagrees && !file.guessed && !!ext && file.named?.kind === 'binary' && (file.named.viewer === 'image' || file.named.id === file.row.id);
   if (file.magic?.format === 'a GPT disk') lines.push('Its first sectors mark it as a GPT disk, a whole disk saved as one file.');
   else if (file.magic && file.magic.len > 0) lines.push(`Its first bytes are ${file.magic.name}${agrees ? ', and the name agrees' : ''}.`);
   else lines.push('Its first bytes match no format Marxy knows.');
   if (file.guessed) lines.push('The name has no extension, so the bytes decide.');
+  else if (disagrees) lines.push(`The name ends in .${ext}, which says otherwise.`);
   else if (ext && file.named?.kind === 'binary') {
     if (!agrees) lines.push(`The name ends in .${ext}.`);
   } else if (ext && !file.named) lines.push(`Nor does its name, .${ext}.`);
   else if (!ext) lines.push('The name has no extension.');
   if (!facts && (!file.magic || file.magic.len === 0) && file.magic?.format !== 'a GPT disk') {
     const t = textTest(file.head);
-    if (t.n === 0) lines.push('It is empty.');
-    else if (t.nul > 0) lines.push(`It is not text: its first ${sizeWords(t.n)} hold bytes that text never does.`);
+    if (t.nul > 0) lines.push(`It is not text: its first ${sizeWords(t.n)} hold bytes that text never does.`);
     else lines.push(`It is not text: ${Math.round(t.odd * 100)} % of its first ${sizeWords(t.n)} is not printable.`);
   }
   if (facts?.show === 'none' && facts.why) lines.push(facts.why);
