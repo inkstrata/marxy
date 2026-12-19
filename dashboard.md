@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 09:00 PT. Week of 2026-12-11.
+Updated Dec 19, 09:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,8 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1090 feat(kits): every kit says when it cannot act on the focused tab
+- #1076 fix(explorer): going into a folder is a step of Back, and Back keeps cursor and hidden names
 - #1079 fix(keys): show no Mac-only chord off a Mac
 - #1075 feat(files): what follows a file renamed or moved by another program
 - #1086 feat(viewers): file, Reading and Facts cards lead with a verdict and its source
@@ -154,8 +156,6 @@ none
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
-- #979 fix(find): a typed space no longer matches across blocks
-- #980 perf(core): offset table of a non-UTF-8 decode keeps checkpoints, not a word per unit
 - #981 test(core): corpus sweeps leave the two big files out at quick depth; one build for the KaTeX acceptance file
 - #983 feat(look): the painter takes a pane preview and a window scheme view
 - #984 fix(state): say a set-aside or refused state file in the app, once
@@ -174,13 +174,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
+- main CI: pending, 2m ago
 - windows: skipped (Marxy is running), verify failed, 3h ago
-- macos: inconclusive (slept), 40h ago, inconclusive: slept
+- macos: inconclusive (slept), 41h ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 10m ago
+- last usage reading: 40m ago
 - automation this week: 14% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
