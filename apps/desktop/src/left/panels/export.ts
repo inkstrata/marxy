@@ -3,6 +3,7 @@
 // JSON Lines for a table; one page, one Markdown file or a bundle of the ticked files; the tray as Markdown or a brief),
 // then only the options of the form chosen. Saved through the system's save dialog to where the reader chooses; nothing
 // here changes a file, and nothing is sent anywhere.
+import { emptyFor } from '../doc-shared.ts';
 import { isGlanceStore } from '../../document/open-glance.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { isMarkdownPath } from '@marxy/core/src/kind/registry.ts';
@@ -35,7 +36,7 @@ import { piecesAsMarkdown } from '../../tray/markdown.ts';
 import { onTray, trayPieces } from '../../tray/tray.ts';
 import { onChangesSummary } from '../../changes/state.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
-import { btns, ck, empty, h, hint, rd, row, sec, sg, tog } from '../ui.ts';
+import { btns, ck, h, hint, rd, row, sec, sg, tog } from '../ui.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { isAppPage, TRAY_PAGE } from '../../document/page-address.ts';
 
@@ -460,11 +461,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const J = job(ctx);
   st.selKey = J.part ? `${J.part.start}-${J.part.end}` : '';
   if (!J.what) {
-    if (isGlanceStore(ctx.doc()?.store)) {
-      body.append(empty('This is a glance at the start of a file, read-only. Open the file (Enter) to export it.'));
-      return;
-    }
-    body.append(empty(handle.panes().focused.path() === null && !trayShown(ctx) ? 'Nothing is open. Open a file, or tick files in Places, to export them.' : 'Export works on a file, the files ticked in Places, or the tray. This page is none of them.'));
+    body.append(emptyFor(ctx, 'export'));
     return;
   }
   const pick = (id: ExportWhat) => (): void => {

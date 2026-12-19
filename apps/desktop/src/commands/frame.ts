@@ -3,7 +3,7 @@
 // work from a Source editor and on any layout; which command each runs is still its `key` here, as the keymap reads it.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
-import { focusOf, lineFor } from '../kits/applies.ts';
+import { focusAt, lineFor } from '../kits/applies.ts';
 import { kitOn, railKey } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
@@ -40,7 +40,8 @@ const kitKeys = (m: KitDef): { readonly keys?: readonly string[] } => {
 
 /** Says, in a notice, why `m` cannot act on the focused tab, and tells the command to stop; false when it can act. */
 function refused(m: KitDef): boolean {
-  const line = lineFor(m, focusOf(appHandle()?.panes().focused ?? null));
+  const handle = appHandle();
+  const line = handle ? lineFor(m, focusAt(handle)) : null;
   if (line === null) return false;
   notify({ kind: 'refused', text: line });
   return true;

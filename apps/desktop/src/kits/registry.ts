@@ -7,7 +7,7 @@
 // and the order the commands are listed in, which is why Clip, with no button, sits between Look and Settings as its
 // command always has.
 import type { PanelId } from '../left/types.ts';
-import { anywhere, forFiles, forLinks, forParts, forSaved, forText } from './applies.ts';
+import { anywhere, forExport, forFiles, forLinks, forParts, forText } from './applies.ts';
 import type { KitDef } from './types.ts';
 
 export const KITS = [
@@ -68,7 +68,7 @@ export const KITS = [
   },
   {
     id: 'export',
-    applies: anywhere('a file, the files ticked in Places, or the tray'),
+    applies: forExport('a file, the files ticked in Places, or the tray'),
     name: 'Export',
     line: 'Save it as a page, a PDF or text',
     rail: { glyph: 'export', at: 'group', gap: true },
@@ -77,7 +77,7 @@ export const KITS = [
   },
   {
     id: 'versions',
-    applies: forSaved('a file that has been saved'),
+    applies: forFiles('a file, saved or not'),
     name: 'Versions',
     line: 'Copies kept before each save',
     rail: { glyph: 'versions', at: 'group' },

@@ -10,7 +10,7 @@ import { anchorBelow, menuOf, type MenuItem } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
-import { focusOf, lineFor, reasonOf } from '../kits/applies.ts';
+import { focusAt, lineFor, reasonOf } from '../kits/applies.ts';
 import { onRail, railGroups } from '../kits/rail.ts';
 import type { KitContext } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';
@@ -116,7 +116,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
   const showTip = (b: HTMLElement, m: KitDef): void => {
     clearTimeout(restTimer);
-    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', reasonOf(m, focusOf(handle.panes().focused)) ?? m.line ?? ''));
+    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', reasonOf(m, focusAt(handle)) ?? m.line ?? ''));
     const r = b.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 6)}px`;
     tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
@@ -172,12 +172,19 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
   /** A kit that cannot act on the focused tab keeps its button, marked; its tip says why (kits/applies.ts). */
   function refusals(): void {
-    const focus = focusOf(handle.panes().focused);
+    const focus = focusAt(handle);
     for (const [id, b] of railButtons) {
       const why = reasonOf(kitOf(id as Parameters<typeof kitOf>[0]), focus);
       b.classList.toggle('marxy-l-rb-off', why !== null);
-      if (why === null) b.removeAttribute('aria-description');
-      else b.setAttribute('aria-description', why);
+      // The reason is read with the button's name: a hidden node it points at, not an attribute a browser may not announce.
+      b.querySelector('.marxy-l-why')?.remove(); // scale: one query inside one rail button, for each rail entry
+      if (why === null) b.removeAttribute('aria-describedby');
+      else {
+        const note = h('span', 'marxy-l-why', why);
+        note.id = `marxy-l-why-${id}`;
+        b.append(note);
+        b.setAttribute('aria-describedby', note.id);
+      }
     }
   }
   const badgeKeys = new Map<PanelId, string>();
@@ -487,7 +494,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       const field = inside && act instanceof HTMLInputElement ? act.dataset.marxyLeftField : undefined;
       const caret = field !== undefined && act instanceof HTMLInputElement ? [act.selectionStart, act.selectionEnd] : null;
       // A kit that cannot act on this tab draws one line saying so, with no controls.
-      const said = lineFor(kitOf(id), focusOf(handle.panes().focused));
+      const said = lineFor(kitOf(id), focusAt(handle));
       const same = bodyEl.dataset.marxyLeft === id;
       const scroll = bodyEl.scrollTop;
       headEl.replaceChildren(h('b', '', kitName(def.id)), h('span', 'marxy-l-subject', safe(() => def.subject(ctx), '')));

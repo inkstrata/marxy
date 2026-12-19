@@ -550,7 +550,7 @@ test('Both panels draw on a file read as bytes and on an empty query without fai
     await drawerShows(page, 'transforms');
     await page.waitForSelector('.marxy-drawer .marxy-l-body .marxy-l-empty');
     const a = await page.textContent('.marxy-drawer .marxy-l-body');
-    assert.match(a, /nothing in it can change/, 'Transforms says nothing changes it');
+    assert.match(a, /Transforms acts on text you can change/, 'Transforms says nothing changes it');
     await show(page, 'search', '');
     await drawerShows(page, 'search');
     await page.waitForSelector('.marxy-drawer .marxy-l-body .marxy-l-empty');

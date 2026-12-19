@@ -15,7 +15,8 @@ import { onNotes } from '../notes/store.ts';
 import { onPartsChange } from '../parts/cursor.ts';
 import { onNotesMargin } from '../proposals/notes-in-place.ts';
 import { onPartChoice } from '../render/parts.ts';
-import { focusOf, reasonOf, refusalLine } from '../kits/applies.ts';
+import { focusAt, lineFor, refusalLine } from '../kits/applies.ts';
+import type { Refusal } from '../kits/applies.ts';
 import { kitOf, type KitId } from '../kits/registry.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { onViewerChange } from '../viewers/signal.ts';
@@ -36,10 +37,11 @@ export function subjectOf(ctx: PanelContext<unknown>): string {
 }
 
 /** The line a kit's panel draws when it cannot act on the focused tab: the one owner's words (kits/applies.ts). */
-export function emptyFor(ctx: PanelContext<unknown>, kit: KitId, reason?: string): HTMLElement {
+export function emptyFor(ctx: PanelContext<unknown>, kit: KitId, reason?: Refusal): HTMLElement {
   const k = kitOf(kit);
-  const focus = focusOf(ctx.handle.panes().focused);
-  return empty(refusalLine(k, reason ?? reasonOf(k, focus) ?? 'Nothing here to show'));
+  // The check let the tab through: the panel is only waiting for its document.
+  const said = reason !== undefined ? refusalLine(k, reason) : lineFor(k, focusAt(ctx.handle));
+  return empty(said ?? 'Reading…');
 }
 
 /** Where the file is: its folder, an archive's entry, or not saved yet. */

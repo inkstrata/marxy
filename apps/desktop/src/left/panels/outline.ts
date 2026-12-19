@@ -870,10 +870,6 @@ const panel: PanelDef<OutlineState> = {
     if (owned) {
       const contents = owned.outline?.();
       if (contents) return renderViewerOutline(ctx, pane, contents, body, top);
-      if (owned.kind === 'card') {
-        body.append(empty('Bytes have no parts to list: they are shown sixteen to a row, as stored. Read as reads the file another way.'));
-        return;
-      }
       const listed = renderParts(ctx, pane, body, top, 'parts');
       st.hosted = hostedFor(st.hosted, JSON.stringify([path, pane.view.mode, owned.panelKey(), ctx.rev()]));
       const def = owned.cards(pane.view.mode).contents;

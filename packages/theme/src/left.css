@@ -16,6 +16,7 @@ body[data-marxy-left="hidden"]:not([data-marxy-peek="left"]) .marxy-rail { visib
 }
 .marxy-rail .marxy-l-rb .marxy-icon { width: 18px; height: 18px; stroke-width: 1.4; }
 .marxy-rail .marxy-l-rb.marxy-l-rb-off { opacity: 0.45; }
+.marxy-rail .marxy-l-why { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .marxy-rail .marxy-l-rb:hover { background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); }
 .marxy-rail .marxy-l-rb[aria-pressed="true"] { background: var(--marxy-color-bg); color: var(--marxy-color-text-strong); box-shadow: 0 0 0 1px var(--marxy-frame-hair-2); }
 .marxy-rail .marxy-l-rb[aria-pressed="true"]::before {
