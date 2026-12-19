@@ -5,7 +5,9 @@
 // notice moves no text is test/no-displacement.test.mjs's.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
-import { paneChordFor } from '../src/pane/keys.ts';
+import { chordCommand, paneChordFor } from '../src/pane/keys.ts';
+import { commands } from '../src/commands/index.ts';
+import { keymapOf } from '../src/keys/keymap.ts';
 import { bootTwoPanes } from './support/two-pane.mjs';
 import { WAIT_MS, elapsed, idle, openBrowser, recordTiming, skip } from './support/kit.mjs';
 
@@ -350,8 +352,11 @@ test('reduced motion removes the pill\'s slide and its fade; forced colours keep
 
 nodeTest('the notice key is a pane chord on the physical key, so Option rewriting the letter on a Mac does not lose it', () => {
   const press = { code: 'KeyN', key: 'ñ', metaKey: true, ctrlKey: false, altKey: true, shiftKey: false };
-  assert.equal(paneChordFor(press, true)?.command, 'notices.focus');
-  assert.equal(paneChordFor({ ...press, key: 'n', metaKey: false, ctrlKey: true }, false)?.command, 'notices.focus');
+  // The pane finds the chord by its physical key; the keymap says what that chord runs. Either half losing the key fails.
+  const keymap = keymapOf(commands());
+  const runs = (chord) => (chord ? chordCommand(chord, keymap) : null);
+  assert.equal(runs(paneChordFor(press, true)), 'notices.focus');
+  assert.equal(runs(paneChordFor({ ...press, key: 'n', metaKey: false, ctrlKey: true }, false)), 'notices.focus');
   // Off a Mac, Ctrl+Alt that types another letter is AltGr typing it (US-International's ñ), never the chord.
   assert.equal(paneChordFor({ ...press, metaKey: false, ctrlKey: true }, false), null, 'AltGr+N types ñ');
   assert.equal(paneChordFor({ ...press, altKey: false }, true), null, 'Mod+N alone is not it');

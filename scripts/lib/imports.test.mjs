@@ -37,7 +37,7 @@ test('importSpecs ignores import-shaped text inside strings and comments', () =>
 });
 
 test('rawInvokeCalls sees generic and nested-generic calls, and not the word in a string', () => {
-  // Built from pieces so apps/desktop/test/shell-boundary.test.mjs does not read these fixtures as calls.
+  // Built from pieces so apps/desktop/scripts/shell-boundary.test.mjs does not read these fixtures as calls.
   const inv = ['inv', 'oke'].join('');
   assert.equal(rawInvokeCalls(`${inv}<Array<string>>('x');`), 1);
   assert.equal(rawInvokeCalls(`core.${inv}('x'); ${inv}('y');`), 2);

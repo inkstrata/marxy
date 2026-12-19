@@ -11,7 +11,7 @@ which implements the `Shell` interface of `packages/shell-api`.
   (no console). Profiles: `release` (LTO, one codegen unit, stripped) and `ci` (thin LTO).
 - `build.rs` lists the commands (`COMMANDS`); tauri-build generates an `allow-<command>` permission
   for each. `capabilities/main.json`, the only capability, grants those and event listen/unlisten,
-  nothing else: no plugin permission reaches the page. `apps/desktop/test/shell-boundary.test.mjs`
+  nothing else: no plugin permission reaches the page. `apps/desktop/scripts/shell-boundary.test.mjs`
   holds the three lists (`build.rs`, `generate_handler!` in `main.rs`, the capability) equal.
 - `tauri.conf.json`: identifier `dev.marxy.app`; one window `main`, 960×760, minimum 564×480,
   created hidden and shown once placed; `withGlobalTauri: false`; Tauri's asset protocol off.
