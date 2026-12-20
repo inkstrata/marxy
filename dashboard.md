@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 17:30 PT. Week of 2026-12-11.
+Updated Dec 19, 18:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1095 fix(keys): on a Mac, Control with a letter no longer runs the page's bare key
 - #1090 feat(kits): every kit says when it cannot act on the focused tab
 - #1076 fix(explorer): going into a folder is a step of Back, and Back keeps cursor and hidden names
 - #1079 fix(keys): show no Mac-only chord off a Mac
@@ -156,7 +157,6 @@ none
 - #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
-- #981 test(core): corpus sweeps leave the two big files out at quick depth; one build for the KaTeX acceptance file
 - #983 feat(look): the painter takes a pane preview and a window scheme view
 - #984 fix(state): say a set-aside or refused state file in the app, once
 - #985 test(browser): two checks that read the lazy block list work again
@@ -176,8 +176,8 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 8h ago
-- windows: skipped (Marxy is running), verify failed, 11h ago
+- main CI: in_progress, 0m ago
+- windows: skipped (Marxy is running), verify failed, 12h ago
 - macos: inconclusive (slept), 2d ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 5d ago
