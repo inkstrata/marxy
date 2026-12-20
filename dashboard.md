@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 19:30 PT. Week of 2026-12-11.
+Updated Dec 19, 20:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1092 test(desktop): the real-window check reads sizes in the one size format
 - #1097 test(desktop): fix test drift on the size format, file card and glance
 - #1098 fix(kits): Metadata follows the explorer's cursor again, and Export on a glance says why
 - #1096 fix(keys): the Enter and Escape of an IME composition are the input method's
@@ -158,8 +159,6 @@ none
 - #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
-**2026-12-12**
-- #985 test(browser): two checks that read the lazy block list work again
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -177,8 +176,8 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: skipped (Marxy is running), verify failed, 13h ago
-- macos: ok, verify ok, 1h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: skipped (Marxy is running), verify failed, 14h ago
+- macos: ok, verify ok, 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
