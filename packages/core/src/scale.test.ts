@@ -20,11 +20,15 @@ import { BLOCKS } from './parse/testing/structured.ts';
 import { indexJson, jsonExpand } from './reading/json-index.ts';
 import { indexLines } from './reading/lines.ts';
 import { carriesMarkdown, readingOf } from './reading/index.ts';
+import { indexSome, recordRows, rowCount, rowRange } from './reading/rows.ts';
 import { lineStartAt } from './sourcemap/line-starts.ts';
 import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
 import { sanitizeHtml } from './sanitize/sanitize-html.ts';
+import { archiveTree } from './viewer/archive.ts';
+import { archiveSizes } from './viewer/archive-sizes.ts';
+import type { ArchiveListingLike } from './viewer/archive-read.ts';
 import { cpuMsPerRun, describeGrowth, type Growth, growth } from './testing/growth.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -304,6 +308,10 @@ const READINGS: Record<string, (bytes: number) => string> = {
   'build.log': (b) => fill(b, (i) => `2026-11-27T10:00:${String(i % 60).padStart(2, '0')}Z INFO worker-${i % 8} ${words(i, 10)}\n`),
   'data.json': (b) => `[${fill(b, (i) => `${i ? ',' : ''}{"id":${i},"name":"${words(i, 3)}","v":[${i},${i * 2}]}`)}]`,
   'notes.txt': (b) => fill(b, (i) => `${words(i, 13)}\n`),
+  // Lines that end at a lone CR: the same walk as the LF files, not a whole-file line.
+  'cr-records.jsonl': (b) => fill(b, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\r`),
+  'cr-config.yaml': (b) => fill(b, (i) => `key${i}: ${words(i, 4)}\r`),
+  'cr-config.toml': (b) => fill(b, (i) => `key${i} = "${words(i, 4)}"\r`),
 };
 
 for (const [path, make] of Object.entries(READINGS)) {
@@ -311,6 +319,37 @@ for (const [path, make] of Object.entries(READINGS)) {
     holds(`readingOf ${path}`, (runs) => growth((n) => enc(make(n)), (bytes) => readingOf(path, bytes), { small: SMALL, runs }));
   });
 }
+
+test('indexing a CR-only JSON Lines file to its end grows with the file, not faster', () => {
+  holds('recordRows index to end', (runs) =>
+    growth(
+      (n) => enc(fill(n, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\r`)),
+      (bytes) => {
+        const rows = recordRows(bytes);
+        indexSome(rows);
+        return rowCount(rows);
+      },
+      { small: SMALL, runs },
+    ),
+  );
+});
+
+test('reading every row of a mixed-ending JSON Lines file from last to first grows with the file, not faster', () => {
+  // LF lines and one lone CR near the end: a row's end found by searching from its start would scan to that CR each time.
+  holds('rowRange last to first', (runs) =>
+    growth(
+      (n) => enc(`${fill(n, (i) => `${JSON.stringify({ t: i, msg: words(i, 9) })}\n`)}{"t":0}\r{"t":1}\n`),
+      (bytes) => {
+        const rows = recordRows(bytes);
+        indexSome(rows);
+        let sum = 0;
+        for (let r = rowCount(rows) - 1; r >= 0; r--) sum += rowRange(rows, r).end;
+        return sum;
+      },
+      { small: SMALL, runs },
+    ),
+  );
+});
 
 test('the Markdown-marks check of plain text grows with the text, whatever its lines', () => {
   for (const [shape, line] of Object.entries({ words: 'tide and the harbour wall', 'unclosed targets': '[a](b'.repeat(40) })) {
@@ -380,3 +419,14 @@ for (const stray of [false, true]) {
     holds('foldText', (runs) => growth(make, ({ buffer, text }) => foldText(fresh(buffer), stray ? text.replace('\uFFFD', '\uDCFF') : text), { small: SMALL * 4, runs }));
   });
 }
+
+test('the sizes of an archive of many entries (by kind, by folder, the biggest files) grow with the entries, not faster', () => {
+  const make = (n: number): ArchiveListingLike => ({
+    format: 'zip', comment: null, truncated: null, skipped: 0, declared: null, size: n, unpacked: null, directory: null,
+    entries: Array.from({ length: n }, (_, i) => ({
+      index: i, path: `d${i % 997}/e${i % 13}/f${i}.${['rs', 'md', 'png', 'log'][i % 4]}`, kind: 'file' as const, size: (i * 7919) % 100_003, packed: (i * 31) % 50_021,
+      mtime: null, encrypted: false, method: null, rawName: null, link: null, offset: null, crc: null, host: null, mode: null, flags: null, comment: null,
+    })),
+  });
+  holds('archiveSizes', (runs) => growth(make, (l) => archiveSizes(l, (e) => e.path.slice(e.path.lastIndexOf('.')), archiveTree(l.entries)), { small: 4_000, runs }));
+});

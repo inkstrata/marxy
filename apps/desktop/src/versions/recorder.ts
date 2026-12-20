@@ -14,6 +14,7 @@ import { dirname, joinPath } from '@marxy/core/src/index-model/paths.ts';
 import { parseCollection } from '@marxy/core/src/index-model/collection.ts';
 import { parseConfig } from '@marxy/theme/src/config.ts';
 import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
+import { remap, type PathMove } from '../files/moved.ts';
 import { fileBytesOfText } from '../document/encoding.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isUntitled } from '../document/untitled.ts';
@@ -97,6 +98,12 @@ export interface VersionRecorder {
    * abandoned (nothing it has not yet written is written, so it never lands late), the failure is said, and the save goes on.
    */
   keepBeforeSave(path: string, bytes: Uint8Array): Promise<void>;
+  /**
+   * A file or folder moved: the copies of each file under it are filed again under its new path, and the failures kept
+   * for it follow. Waits for the copies already queued, so what was kept under the old name goes with the rest. Rejects,
+   * after doing what it can, when a file's new path has copies of its own or one could not be moved: nothing is lost.
+   */
+  moved(move: PathMove): Promise<void>;
   /** Resolves when every job queued so far has run. */
   settled(): Promise<void>;
   /** Stops following; every job already queued still runs (a copy is never skipped), and the promise resolves when they have. */
@@ -351,6 +358,23 @@ export function installVersionRecorder(deps: RecorderDeps): VersionRecorder | nu
     store,
     status: (path, size) => inputsFor(path, size),
     failure: (path) => failures.get(path) ?? null,
+    async moved(move) {
+      // After the jobs already queued, so a copy waiting under the old name is kept before it is filed anew.
+      await (isReady ? queue : Promise.resolve());
+      const outcome = await locked(() => store.move(move));
+      for (const [path, failure] of [...failures]) {
+        const to = remap(move, path);
+        if (to === null) continue;
+        failures.delete(path);
+        failures.set(to, { ...failure, path: to });
+      }
+      changed();
+      const problems = [
+        ...outcome.refused.map((to) => `${to} already has earlier copies of its own`),
+        ...outcome.errors.map((e) => String((e as { message?: unknown })?.message ?? e)),
+      ];
+      if (problems.length > 0) throw new Error(`earlier copies were left under the old name: ${problems.join('; ')}`);
+    },
     async clear(path) {
       const result = await store.clear(path);
       failures.delete(path);

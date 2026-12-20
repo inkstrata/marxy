@@ -21,6 +21,8 @@ import { crc32, deflateRawSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROPOSALS } from '../../../packages/theme/src/proposals.ts';
+import { KITS } from '../src/kits/registry.ts';
+import { sizeWords } from '../../../packages/core/src/viewer/size.ts';
 import { chromium } from 'playwright';
 import { newDataFolder, removeDataFolder, webviewsGone } from './data-folder.mjs';
 import { frameColour, writeLargeMp4 } from './large-video.mjs';
@@ -307,10 +309,18 @@ try {
 
   await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]');
   await wait(600);
-  // One row per proposal the settings schema lists, so a new proposal does not make this count stale.
+  // One row per proposal Settings lists; a proposal that switches a kit is left out on purpose (it is switched in Kits).
+  const kitProposals = KITS.flatMap((k) => (k.proposal === undefined ? [] : [{ kit: k.id, proposal: k.proposal }]));
+  const settingsListed = PROPOSALS.length - kitProposals.length;
   const proposalRows = await ev(() => document.querySelectorAll('[data-marxy-setting^="proposals."]').length);
-  check('Settings: a row for every proposal', proposalRows === PROPOSALS.length, `${proposalRows} rows, ${PROPOSALS.length} proposals`);
-  await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]');
+  check('Settings: a row for every proposal it lists', proposalRows === settingsListed, `${proposalRows} rows, ${settingsListed} listed of ${PROPOSALS.length} proposals`);
+  // The way to Kits is in Settings; Kits holds the switch of each proposal Settings leaves out.
+  await page.click('.marxy-settings-kits-note button', { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('.marxy-kits-row'), null, { timeout: 8000 }).catch(() => {});
+  const kitRows = await ev(() => [...document.querySelectorAll('.marxy-kits-row')].map((r) => r.dataset.marxyKit));
+  const missing = kitProposals.filter((x) => !kitRows.includes(x.kit)).map((x) => x.kit);
+  check('Kits: holds the switch of each proposal Settings leaves out', kitProposals.length > 0 && missing.length === 0, missing.length ? `missing ${missing.join(', ')}` : `${kitProposals.length} in Kits`);
+  await page.click('.marxy-rail .marxy-l-rb[aria-label="Settings"]').catch(() => {});
   await wait(600);
 
   // Every character's name comes from the table compiled into the Rust side.
@@ -811,7 +821,7 @@ try {
   await showLeft('metadata');
   const mediaSays = await ev(() => ({ line: document.querySelector('.marxy-media-line')?.textContent ?? '', facts: document.querySelector('[data-marxy-card="facts"]')?.innerText ?? '' }));
   check(`a ${(videoSize / 2 ** 30).toFixed(2)} GB video opens as the media page, its facts read from its header`,
-    mediaSays.line.startsWith('MP4 · VP9') && mediaSays.facts.includes(`${videoSize.toLocaleString('en-GB')} bytes`), JSON.stringify({ ...mediaSays, facts: mediaSays.facts.slice(0, 80) }));
+    mediaSays.line.startsWith('MP4 · VP9') && mediaSays.facts.includes(`size\n${sizeWords(videoSize)}`), JSON.stringify({ ...mediaSays, facts: mediaSays.facts.slice(0, 80) }));
   const hexSteps = [];
   await page.click('.marxy-rs-source', { timeout: 8000 }).catch((e) => hexSteps.push(`Source: ${String(e).split('\n')[0]}`));
   await page.waitForSelector('.marxy-viewer-mount:not([hidden]) .marxy-hexpage', { timeout: 15000 }).catch(() => {});
@@ -844,9 +854,9 @@ try {
   const afterWrite = await ev(() => ({
     byte: document.querySelector('.marxy-viewer-mount:not([hidden]) .marxy-hex-b [data-marxy-byte="64"]')?.textContent ?? null,
     on: document.querySelector('.marxy-viewer-mount:not([hidden]) .marxy-hex-b [data-marxy-byte="64"]')?.hasAttribute('data-marxy-on') ?? false,
-    size: /8,192 bytes/.test(document.querySelector('.marxy-fcard')?.innerText ?? ''),
+    size: document.querySelector('.marxy-fcard')?.innerText ?? '',
   }));
-  check('a binary file written on disk is shown as it is now, the byte picked kept', afterWrite.byte === '7A' && afterWrite.on && afterWrite.size, JSON.stringify(afterWrite));
+  check('a binary file written on disk is shown as it is now, the byte picked kept', afterWrite.byte === '7A' && afterWrite.on && afterWrite.size.includes(`size\n${sizeWords(rewritten.length)}`), JSON.stringify({ ...afterWrite, size: afterWrite.size.slice(0, 60) }));
 
   // A notebook reads as its cells under the app's CSP: its figure drawn from the data URL it carries, its HTML
   // output cleaned, and nothing in it run (a script, an onerror, a JavaScript output would each set the flag).

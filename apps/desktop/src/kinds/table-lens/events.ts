@@ -5,6 +5,7 @@ import type { ContextMenus } from '../../menu/context.ts';
 import { isMac } from '../../platform.ts';
 import type { Actions } from './actions.ts';
 import { scale, viewLength, type Core } from './model.ts';
+import { composing } from '../../keys/event.ts';
 
 export function installEvents(m: Core, actions: Actions, menus: ContextMenus | null): { readonly resize: ResizeObserver; readonly offMenu: () => void } {
   const { fn, root, scroller, tbody, table } = m;
@@ -12,6 +13,7 @@ export function installEvents(m: Core, actions: Actions, menus: ContextMenus | n
   const isMod = (e: KeyboardEvent | MouseEvent): boolean => (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);
 
   root.addEventListener('keydown', (event) => {
+    if (composing(event)) return;
     if (event.target instanceof Element && event.target.closest('button') && (event.key === 'Enter' || event.key === ' ')) return;
     const page = Math.max(1, Math.floor((scroller.clientHeight - 60) / (m.rowH || 24)));
     const selected = m.selected;

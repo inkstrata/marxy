@@ -108,7 +108,7 @@ test('a zip opens as its page: the lede, folders with counts and sizes, what eac
     await page.waitForFunction(() => /careful look/.test(document.querySelector('.marxy-arch-lede')?.textContent ?? ''));
     assert.equal(
       await page.textContent('.marxy-arch-lede'),
-      'A ZIP archive: 11 files in 6 folders, all inside tidemark-0.5.0/. 39.1 KB in the file, 20.0 MB unpacked. It reads like a Rust crate: Cargo.toml is at its root. Its comment: “tidemark 0.5.0 source, constructed for reader-lab” 1 entry needs a careful look.',
+      'A ZIP archive: 11 files in 6 folders, all inside tidemark-0.5.0/. 39.1 KB in the file, 20 MB unpacked. It reads like a Rust crate: Cargo.toml is at its root. Its comment: “tidemark 0.5.0 source, constructed for reader-lab” 1 entry needs a careful look.',
     );
     assert.deepEqual(await page.$$eval('.marxy-arch-cols span', (s) => s.map((t) => t.textContent)), ['Name', 'Reads as', 'Size']);
     // The one folder that holds everything is said in the lede, not drawn as a row.
@@ -119,16 +119,16 @@ test('a zip opens as its page: the lede, folders with counts and sizes, what eac
     // The entry past the cap swells, and its head says it does not open.
     assert.match((await cells(page, 'huge.log'))[1], /^swells [\d,]+×$/);
     await pick(page, 'huge.log');
-    assert.match(await page.textContent('.marxy-arch-pfacts'), /over the 16\.0 MB an entry opens with/);
+    assert.match(await page.textContent('.marxy-arch-pfacts'), /over the 16 MB an entry opens with/);
     // The panels: Metadata holds Reading, Facts, its comment and what it holds; Outline the Archive card.
     assert.deepEqual((await cardsOf(page)).map((c) => c.title), ['Reading', 'Facts', 'its comment', 'by what each reads as', 'Archive']);
     assert.match(await cardText(page, 'reading'), /Shown as an archive · zip/);
     const archive = await factsOf(page, 'contents');
     assert.equal(archive.format, 'zip');
-    assert.equal(archive.unpacked, '20.0 MB · 524 : 1 on 39.1 KB');
+    assert.equal(archive.unpacked, '20 MB · 524 : 1 on 39.1 KB');
     assert.equal(archive.locked, 'none of it');
     assert.equal(archive.extracted, 'never; an entry opens into memory on request');
-    assert.deepEqual(await page.$$eval('.marxy-arch-big-name', (els) => els.map((e) => e.textContent)), ['huge.log', 'tidemark.exe', 'index.rs', 'main.rs']);
+    assert.deepEqual((await page.$$eval('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank:last-of-type .marxy-arch-big-name', (els) => els.map((e) => e.textContent))).slice(0, 4), ['huge.log', 'tidemark.exe', 'index.rs', 'main.rs']);
     // Listed by the shell; the archive itself is never read whole.
     assert.deepEqual(await calls(page, 'listArchive'), [[ZIP]]);
     assert.equal((await calls(page, 'readFile')).filter(([p]) => p === ZIP).length, 0);
@@ -154,7 +154,7 @@ test('the cursor walks the entries, l unfolds a folder, o opens an entry into me
     assert.ok((await names(page)).includes('  tidemark-icon.png'), 'unfolded');
     // Past the cap, opening is refused and says so; nothing opens.
     await page.dblclick('.marxy-arow:has(.marxy-arch-name:text-is("huge.log"))');
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((e) => /over the 16\.0 MB an entry may open with/.test(e.textContent)));
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((e) => /over the 16 MB an entry may open with/.test(e.textContent)));
     assert.deepEqual(await rowOf(page), ['tidemark-0.5.0.zip*']);
     assert.equal((await calls(page, 'readArchiveEntry')).filter(([, , n]) => !n.endsWith('.png')).length, 0);
     // An entry opens in its own tab, read as its name says: Markdown.

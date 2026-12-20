@@ -3,6 +3,7 @@
 import { appendRoot, COLLECTION_TEMPLATE } from '@marxy/core/src/index-model/collection.ts';
 import { basename, dirname, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { isUntitled, NO_FOLDER_YET } from '../document/untitled.ts';
+import { judgeRoot } from '../collection/root-guard.ts';
 import { collectionFile, collectionOf, isFilesystemRoot } from '../collection/load.ts';
 import { COLLECTION_SAYS, type Said } from '../notices/config-copy.ts';
 import { notify } from '../notices/index.ts';
@@ -42,18 +43,16 @@ export async function addRoot(folder: string): Promise<void> {
     say(COLLECTION_SAYS.noConfigAdd());
     return;
   }
-  const root = normalizePath(folder);
-  if (isFilesystemRoot(root)) {
-    say(COLLECTION_SAYS.wholeDisk());
-    return;
-  }
-  // Marxy's own config and data folders hold its state (trust, positions, snapshots): never indexed.
+  // Marxy's own config and data folders hold its state (trust, positions, snapshots): never indexed. The folder is judged by
+  // the shell's canonical name for it; one the shell will not name is not added.
   const paths = await shell.configPaths();
   const own = [dirname(paths.config), paths.data === '' ? '' : normalizePath(paths.data)].filter((d) => d !== '');
-  if (own.some((dir) => dir === root || dir.startsWith(root.endsWith('/') ? root : `${root}/`))) {
-    say(COLLECTION_SAYS.ownFolder());
+  const verdict = await judgeRoot(shell, folder, own, (named) => isFilesystemRoot(normalizePath(named)));
+  if (!verdict.ok) {
+    say(verdict.why === 'unnamed' ? COLLECTION_SAYS.notChanged(verdict.cause) : verdict.why === 'disk' ? COLLECTION_SAYS.wholeDisk() : COLLECTION_SAYS.ownFolder());
     return;
   }
+  const root = normalizePath(verdict.root);
   let bytes: Uint8Array;
   try {
     bytes = await shell.readFile(file);

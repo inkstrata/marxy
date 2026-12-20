@@ -319,3 +319,30 @@ test('Places starts with This computer, and it opens the first column', async ()
     await atAddress(p, 'marxy:files');
   });
 });
+
+test('a path typed in another case, with a trailing dot or space, or with doubled separators, is the one folder the shell names: one place, and the drive lists', async () => {
+  await withFrame({ files: { 'C:/Users/ada/Notes/a.md': '# A\n', 'C:/Users/ada/Other/b.md': '# B\n' }, open: ['C:/Users/ada/Notes/a.md'] }, async (p) => {
+    const toml = () => p.evaluate(() => window.__marxyHandle.shell.readFile('/collection.toml').then((b) => new TextDecoder().decode(b), () => ''));
+    await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.windowsDesk);
+    await p.evaluate(() => window.__marxyHandle.open('marxy:files:C:/Users/ada'));
+    await p.waitForSelector('[data-marxy-app-page="files"]');
+    await ready(p, 'C:/Users/ada');
+    await p.focus(`${col('C:/Users/ada')} .marxy-ex-body`);
+    for (const spelling of ['C:/Users/ada/Notes', 'c:/users/ada/notes', 'C:\\Users\\ada\\Notes.', 'C:\\Users\\ada\\Notes \\', 'c://Users//ada//NOTES']) {
+      await p.keyboard.press('/');
+      await typeIn(p, spelling);
+      await atAddress(p, 'marxy:files:C:/Users/ada/Notes');
+      await ready(p, 'C:/Users/ada/Notes');
+      await p.focus(`${col('C:/Users/ada/Notes')} .marxy-ex-body`);
+      await p.keyboard.press('+');
+      await p.waitForFunction(() => window.__marxyHandle.shell.readFile('/collection.toml').then((b) => new TextDecoder().decode(b).includes('Notes'), () => false));
+    }
+    const text = await toml();
+    assert.equal((text.match(/^\[\[root\]\]/gm) ?? []).length, 1, `one place, not ${text}`);
+    assert.ok(text.includes('C:/Users/ada/Notes'), text);
+    // The drive typed with doubled separators lists the drive.
+    await p.keyboard.press('/');
+    await typeIn(p, 'C://');
+    await atAddress(p, 'marxy:files:C:/');
+  });
+});

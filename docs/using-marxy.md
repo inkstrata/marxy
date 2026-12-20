@@ -29,7 +29,9 @@ What happens on open (`document/open.ts`):
    as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
-   if it was renamed, the page follows it; if it was removed, the page stays with a notice. A log that
+   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its reading place, its line in Recent
+   and its pin, the kind chosen for it, the trust given it and its earlier copies (a rename onto a name that has earlier copies of
+   its own leaves the file's copies under the old name, and says so in the console); if it was removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file
@@ -269,6 +271,13 @@ panel: Search's matches while a query stands, Transforms' staged edits, a dot on
 file is unsaved, links that lead nowhere once Links has found them, and the notes you wrote on this file
 on Notes.
 
+A kit knows when it cannot act on the focused tab (Outline on a file shown as bytes, Transforms on a picture, Metadata on
+a page of Marxy's own, though on the explorer it names the row under the cursor; Export on a glance, which holds only
+the start of the file). Its drawer then draws one line, the reason and what the kit does act on, with no controls; its
+command from the palette or a key says the same line in a notice and does not open it; and its rail button stays in its
+place, dimmed, with the reason as its tip in place of what the kit is for. Each kit's check is in its row of the kit table, and
+the words are `kits/applies.ts`'s alone.
+
 Keys inside a panel: Tab on the page hands the keys to the panel and Esc or Tab gives them back;
 `j` `k` and the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens a row's verb
 menu, `O` opens beside, Space ticks, `/` goes to the field.
@@ -338,11 +347,11 @@ the limit it goes in as the text it is.
   order round; sizes and dates start with the biggest and newest. Folders stay first, and a size or date the system did
   not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
   it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
-  on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
+  on screen are drawn, so a folder of 100,000 names stays quick. Going into a folder (**→**, or a click in a narrow window) or back out of one (**←**) is a step of Back (**←** to the folder just left goes back through history rather than adding a step), the tab's address following the column the cursor is in, as *Go to folder* is: the tab's address is the folder shown, and Back to a folder finds the cursor on its row, hidden names as they were, and a table sorted as it was. Going to a file and Back finds the table as it was.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
   field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
   case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
-  and may name a file, in which case its folder is listed with the cursor on the file. A path that is not there, is not allowed,
+  and may name a file, in which case its folder is listed with the cursor on the file. The path the page opens is the folder as the computer names it, not as it was typed: `notes`, `Notes` and `Notes.` are one folder and one place, and `C://` is the drive. A path that is not there, is not allowed,
   or is not spelled as a plain absolute path (a network share, `\\?\`, a drive without its separator such as `C:foo`, a path
   with `.` or `..` in it) is refused with a short notice and the page stays where it was. **Tab** completes the folder name
   typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).

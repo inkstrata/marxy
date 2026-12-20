@@ -8,6 +8,12 @@
 // A second rule, counted per file: a `keydown` listener outside `keys/` that reads `.key` and never asks `mayAct(` whether
 // the event may act (a held key runs a one-shot action once; `docs/keys.md`). Most are fields, arrows or Escape, where a
 // repeat does no harm; the count may shrink, never grow.
+//
+// A third rule, counted per file: a key handler (a `keydown` listener, an `onkeydown`, the Studio's key owner) outside
+// `keys/` that reads 'Enter' or 'Escape' and never asks `composing(`, or a test of `.isComposing` alone. The Enter that
+// confirms an IME candidate and the Escape that cancels one are the input method's (`docs/keys.md`): acting on them keeps
+// a step, runs a go-to or throws away a note being written. A WebKit window sends the keydown that ends a composition
+// with `isComposing` false and keyCode 229, which `composing(` (keys/event.ts) also answers.
 // usage: node scripts/check-listeners.mjs [--write]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -84,6 +90,12 @@ function bodyOf(text, name) {
   const def = new RegExp(`(?:const|let|function)\\s+${name}\\b`).exec(text);
   if (!def) return '';
   const rest = text.slice(def.index);
+  // A declaration's body follows its parameters; an arrow inside it (a nested helper) is not where it starts.
+  const params = rest.indexOf('(');
+  if (def[0].startsWith('function') && params >= 0) {
+    const brace = rest.indexOf('{', params + balanced(rest, params).length + 2);
+    return brace < 0 ? '' : balanced(rest, brace);
+  }
   const arrow = rest.indexOf('=>');
   const from = arrow >= 0 && arrow < 400 ? arrow : rest.indexOf(')');
   const brace = rest.indexOf('{', from);
@@ -106,6 +118,57 @@ export function unguardedKeydowns(text) {
   return n;
 }
 
+/** The body of a class's method `name` in `text`, or ''. */
+function methodBody(text, name) {
+  const def = new RegExp(`^[ \\t]*(?:(?:private|protected|public|static|async)\\s+)*${name}\\s*\\(`, 'm').exec(text);
+  if (!def) return '';
+  const params = text.indexOf('(', def.index);
+  const brace = text.indexOf('{', params + balanced(text, params).length + 2);
+  return brace < 0 ? '' : balanced(text, brace);
+}
+
+/** The bodies of the handlers in `source` that hear keydowns: a `keydown` listener, an `onkeydown`, the Studio's key owner. */
+function keyHandlers(source) {
+  const out = [];
+  const re = /\baddEventListener\s*\(\s*(['"`])keydown\1\s*,|\.onkeydown\s*=|\bsetKeyOwner\s*\(/g;
+  for (let m = re.exec(source); m; m = re.exec(source)) {
+    let handler;
+    if (m[0].startsWith('.onkeydown')) {
+      const end = source.indexOf(';', m.index);
+      handler = source.slice(m.index + m[0].length, end < 0 ? undefined : end);
+    } else {
+      const args = balanced(source, source.indexOf('(', m.index));
+      handler = m[1] ? args.slice(args.indexOf(',') + 1) : args;
+    }
+    const name = /^\s*([A-Za-z_$][\w$]*)\s*(?:,|$)/.exec(handler)?.[1];
+    let body = name ? bodyOf(source, name) : handler;
+    // `(event) => onKeyDown(l, event)` or `(e) => this.keydown(e)`: the handler is the function or method it calls.
+    const forwards = /^\s*\(?\s*[\w$]*\s*(?::\s*[\w$]+\s*)?\)?\s*=>\s*(this\.)?([A-Za-z_$][\w$]*)\s*\(/.exec(handler);
+    if (forwards) body += forwards[1] ? methodBody(source, forwards[2]) : bodyOf(source, forwards[2]);
+    out.push(body);
+  }
+  return out;
+}
+
+/** Key handlers in one file that read 'Enter' or 'Escape' and never ask `composing(`, and tests of `.isComposing` alone. */
+export function uncomposedKeys(text) {
+  const source = stripComments(text);
+  const blind = keyHandlers(source).filter((body) => /(['"`])(?:Enter|Escape)\1/.test(body) && !/\bcomposing\(/.test(body)).length;
+  const alone = source.match(/\.isComposing\b/g)?.length ?? 0;
+  return blind + alone;
+}
+
+/** Key handlers blind to an IME composition, per file, for files outside `keys/`. */
+export function countComposing(files) {
+  const counts = {};
+  for (const { path, text } of files) {
+    if (path.startsWith(`${SRC}/keys/`)) continue;
+    const n = uncomposedKeys(text);
+    if (n > 0) counts[path.slice(SRC.length + 1)] = n;
+  }
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+}
+
 /** Unguarded keydown listeners per file, for files outside `keys/`. */
 export function countKeydowns(files) {
   const counts = {};
@@ -124,9 +187,10 @@ if (import.meta.main) {
   }));
   const counts = countByFolder(files);
   const keydowns = countKeydowns(files);
+  const composingCounts = countComposing(files);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   if (process.argv.includes('--write')) {
-    writeFileSync(BASELINE, `${JSON.stringify({ about: 'Listeners on the window or the document added with no signal and no remove, per folder of apps/desktop/src: may shrink, never grow (scripts/check-listeners.mjs).', folders: counts, keydowns }, null, 2)}\n`);
+    writeFileSync(BASELINE, `${JSON.stringify({ about: 'Listeners on the window or the document added with no signal and no remove, per folder of apps/desktop/src: may shrink, never grow (scripts/check-listeners.mjs).', folders: counts, keydowns, composing: composingCounts }, null, 2)}\n`);
     console.log(`check-listeners: recorded ${total} in ${Object.keys(counts).length} folders`);
     process.exit(0);
   }
@@ -136,6 +200,13 @@ if (import.meta.main) {
   if (overKeys.length) {
     fail([
       `check-listeners: keydown listeners that read .key and never call mayAct( (keys/event.ts) grew in ${overKeys.join(', ')}${fix('call mayAct(event, { repeats }) before the handler acts, so a held key runs a one-shot action once')}`,
+    ]);
+    process.exit(1);
+  }
+  const overComposing = grown(composingCounts, recordedFile.composing ?? {});
+  if (overComposing.length) {
+    fail([
+      `check-listeners: key handlers that read Enter or Escape and never call composing(, or test .isComposing alone (keys/event.ts), grew in ${overComposing.join(', ')}${fix('return first when composing(event) holds: that key confirms or cancels an IME composition and is not a command')}`,
     ]);
     process.exit(1);
   }

@@ -15,7 +15,7 @@ import { railGroups } from '../kits/rail.ts';
 import { commandForKey, isPageKey, sequenceFor, type ChordEvent } from '../palette/commands.ts';
 import { PALETTE_CHORDS, lineOpens, lineSpec } from '../palette/chords.ts';
 import { PANE_CHORDS, chordCommand, paneSpec } from '../pane/keys.ts';
-import { chordsOf, keymapOf, sameChord } from './keymap.ts';
+import { chordsOf, keymapOf, sameChord, shownChord } from './keymap.ts';
 
 interface Today {
   readonly rail: readonly string[];
@@ -30,7 +30,7 @@ interface Today {
 
 const today = JSON.parse(readFileSync(new URL('../../test/fixtures/keys/chords-of-today.json', import.meta.url), 'utf8')) as Today;
 const registered = commands();
-const keymap = keymapOf(registered);
+const keymap = keymapOf(registered, true);
 /** The Line's own commands: their chords were the Line's table's, not a command's, before the keymap. */
 const LINE_IDS = ['line.go', 'line.commands', 'line.transforms'];
 /** The menu key and Shift+F10 were read by four listeners of their own; they are one command's now, and new to the table. */
@@ -190,4 +190,32 @@ test('a chord is compared whatever its letter\'s case and the order its modifier
   assert.equal(map.runs('Mod+X', true), 'a');
   assert.deepEqual([...map.shared()], [['Mod+X', ['a', 'b']]]);
   assert.deepEqual(map.chords('none'), []);
+});
+
+test('a chord that is a Mac\'s alone is shown on a Mac and nowhere else', () => {
+  const ctrl = { key: 'Ctrl+Tab' };
+  assert.equal(shownChord(ctrl, true), 'Ctrl+Tab');
+  assert.equal(shownChord(ctrl, false), undefined);
+  assert.equal(shownChord({ key: 'Ctrl+Shift+C' }, false), undefined);
+  assert.equal(shownChord({ key: 'Mod+Shift+C' }, false), 'Mod+Shift+C');
+  assert.equal(shownChord({ key: 'Alt+ArrowLeft' }, false), 'Alt+ArrowLeft');
+  assert.equal(shownChord({}, false), undefined);
+  assert.equal(keymapOf([{ id: 'a', key: 'Ctrl+Tab' }], false).shown('a'), undefined);
+  assert.equal(keymapOf([{ id: 'a', key: 'Ctrl+Tab' }], true).shown('a'), 'Ctrl+Tab');
+});
+
+test('on each platform no chord is shown for a command when another command carries it, bar those shared by design', () => {
+  for (const mac of [true, false]) {
+    const map = keymapOf(registered, mac);
+    for (const cmd of registered) {
+      const spec = map.shown(cmd.id);
+      if (spec === undefined) continue;
+      const carriers = map.commandsOn(spec).filter((id) => id !== cmd.id);
+      const meant = [...SHARED_BY_DESIGN.keys()].some((k) => sameChord(k) === sameChord(spec));
+      if (!meant) assert.deepEqual(carriers, [], `${cmd.id} shows ${spec} on ${mac ? 'a Mac' : 'Windows and Linux'}, which ${carriers.join(', ')} also carry`);
+    }
+  }
+  // The two the Line listed wrongly off a Mac: no Ctrl+Tab row and no Ctrl+Shift+C or Ctrl+Shift+T.
+  const off = keymapOf(registered, false);
+  for (const id of ['tab.next', 'tab.previous', 'source.toggle-comment', 'source.toggle-task']) assert.equal(off.shown(id), undefined, id);
 });
