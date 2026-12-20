@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 20, 06:30 PT. Week of 2026-12-11.
+Updated Dec 20, 07:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
@@ -175,10 +175,10 @@ none
 
 ## Health
 - main CI: success, 11h ago
-- windows: ok, verify ok, 34m ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
-- macos: ok, verify ok, 12h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify ok, 1h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
+- macos: ok, verify ok, 13h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup windows: 2h ago
+- last cleanup windows: 3h ago
 - last cleanup macos: 5d ago
 
 ## Budget
