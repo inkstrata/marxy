@@ -4,6 +4,7 @@
 // then only the options of the form chosen. Saved through the system's save dialog to where the reader chooses; nothing
 // here changes a file, and nothing is sent anywhere.
 import { emptyFor } from '../doc-shared.ts';
+import { GLANCE_CUT } from '../../kits/applies.ts';
 import { isGlanceStore } from '../../document/open-glance.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { isMarkdownPath } from '@marxy/core/src/kind/registry.ts';
@@ -461,7 +462,8 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const J = job(ctx);
   st.selKey = J.part ? `${J.part.start}-${J.part.end}` : '';
   if (!J.what) {
-    body.append(emptyFor(ctx, 'export'));
+    // A glance holds only the start of a file, which is not what the reader would mean to export.
+    body.append(emptyFor(ctx, 'export', isGlanceStore(ctx.doc()?.store) ? GLANCE_CUT : undefined));
     return;
   }
   const pick = (id: ExportWhat) => (): void => {
