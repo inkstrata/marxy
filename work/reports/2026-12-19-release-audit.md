@@ -6,7 +6,8 @@ and Iris (Chuwi MiniBook X, CachyOS, GNOME on Wayland). The owner ruled R14 on t
 ## Bottom line
 
 macOS and Windows are ready apart from the rows in `todo.md`'s Release section and the two S1 losses of typed text
-(B195, B216). The Linux result is below. No platform showed an app fault the tests had missed.
+(B195, B216), and B184 on the Mac. Linux ships too: no S1, and its one red, the AppImage's size against a budget
+meant for an installed size, is a budget to set. No platform showed an S1 or S2 fault the tests had missed apart from B184.
 
 ## Windows (Osiris)
 
@@ -35,7 +36,36 @@ macOS and Windows are ready apart from the rows in `todo.md`'s Release section a
 
 ## Linux (Iris)
 
-Pending at the time of writing; added when it reports.
+- **Bundle**, cold, 9 min 33 s: `Marxy_0.2.0_amd64.deb` 15.6 MB (installed 26.8 MiB; depends on
+  `libwebkit2gtk-4.1-0`, `libgtk-3-0`) and `Marxy_0.2.0_amd64.AppImage` 121.4 MB; the binary is 27.5 MB. The `.deb`
+  does not install on Arch; `pnpm work installer` (for one user, under `~/.local`) is the Arch path and worked.
+- **`gate:bundle` failed on the AppImage**: 121.4 MB against the 25 MB Linux limit, which was set for an installed
+  size. An AppImage carries WebKitGTK and GTK. Built on the release workflow's Ubuntu 22.04 runner it is 91.4 MB; it
+  now has a 100 MB limit of its own (#1093).
+- **Verify**, CI's Linux form at `--depth full`: 16 of 16 steps, none flaky, 23 min (core 4505, theme 246, typeset
+  35, scripts 510, desktop 1623, cargo 719, check 13); smoke first text at a median of 1,064 ms over 5 launches.
+- **The real window**, the installed build driven in a headless GNOME Shell 50 on Wayland with a virtual keyboard
+  and pointer (a real compositor, not a person at the desk; GTK's own file chooser, not the portal's). Passed:
+  launch (window 0.21 s, first text 1.1 s cold, 0.37 s warm), opening from the command line and into the running
+  instance, the desktop entry and `gio open` on a `.md` (201 types offered), the Open dialog, Save As, an edit
+  saved with every CRLF and the trailing blank kept, Read and Source keeping the place both ways, JSON, CSV, PNG,
+  PDF and code, tabs and split, a move by another program noticed, closing with unsaved edits asking and "Close
+  without saving" leaving the bytes alone, and a relaunch restoring tabs, split, panel and settings.
+- **Not run**: the tray (GNOME has none), the portal dialogs, HiDPI and fractional scaling, X11.
+
+This meets most of M3; a person at the desk has still to run it (R38).
+
+## Found and not yet rows
+
+- **Settings, Variant, Light** writes `variant = "light"` to `config.toml` but the window stays dark until a
+  relaunch (Linux, fresh profile; S3; perhaps a case of B52's family; not yet tried on the other two).
+- After scrolling with PageDown, switching to Source goes back to the old selection off screen, not to what is
+  shown (Linux; S3).
+- Hover tips stay after a click until the pointer moves (Linux, a virtual pointer; cosmetic).
+- Code colours arrive about 2 s after the page (Linux).
+- **B184 reproduced** on Eris in WebKit with Mac keys: Control+D removes the part under the cursor, Control+J moves
+  it, and Control+A, E, N and R open the Look, Source, a margin note and the verb menu. Undo restores the part, so
+  it is S2, but Control+A and E are a Mac reader's line keys. Fixed before the tag.
 
 ## What it changed
 
