@@ -2,6 +2,8 @@
   "note": "Installed weight only, which scripts/gate-bundle.mjs reads. Interaction times are measured by hand with scripts/perf-harness.mjs and scripts/measure-startup.mjs and are never gated.",
   "bundle_installed_mb": {
     "linux": 25,
+    "linux_appimage": 100,
     "macos": 30
-  }
+  },
+  "linux_appimage_note": "An AppImage carries WebKitGTK, GTK and their libraries, which the .deb takes from the system, so it has its own limit: 91.4 MB at v0.2.0 (Ubuntu 22.04 runner)."
 }
