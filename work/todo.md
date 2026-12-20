@@ -32,12 +32,20 @@ Rows B112 to B158 came from the ninth bug hunt (2026-12-11; `runs/2026-12-11-hun
 
 ## Release
 
-The first tag of the reader architecture: v0.2.0, a macOS pre-release. The plan, its order and gates, and the
-investigation behind these rows are in `reports/2026-11-26-release-readiness/`. The hand run on the Mac was done on
-2026-11-27 and round 16 (P11, P12, F24) is not waited for; R10 and R11 turned out real; each is fixed on a branch of its own. R1 (macOS CI) landed with #774.
+v0.2.0, the first tag of the reader architecture: a pre-release for macOS (Apple silicon), Windows and Linux. The
+owner ruled R14 on 2026-12-19 as the readiness audit recommended: v0.2.0, a pre-release; round 16 and wave 5 not
+waited for (both lost, M1, and rebuilt after the tag); Markdown, logs and diffs at Default, data files (`yaml`,
+`toml`), notebooks and mail moved to Alternate with everything else (`r14-associations`); macOS signed ad hoc and
+Windows unsigned, Developer ID and Azure signing later; all three platforms if the Linux hand-run comes back clean,
+else Linux in a point release. The November plan is in `reports/2026-11-26-release-readiness/`; the audit of
+`ca0d0a64` (Osiris, Eris, Iris) is `reports/2026-12-19-release-audit.md`.
+
+Before the tag, besides these rows: B195 (#1066) and B216, the two S1 losses of typed text.
 
 | # | What | Why | Size | Branch |
 | --- | --- | --- | --- | --- |
+| R36 | `release.yml` builds and publishes Windows (the NSIS installer, unsigned) and Linux (AppImage and `.deb`, as `installers.yml` builds them) beside the DMG, from the same tag and the same checks; a dry run passes on all three | The workflow builds only the DMG; a Windows or Linux download made by hand is not reproducible from the tag. `.github/`: owner merge | M | |
+| R38 | A person runs the installed build on each platform before the tag: launch, open by dialog and by double-click, Read and Source keep the place, an edit saved keeps its bytes and line endings, the main kinds, tabs and split, settings kept across a restart, closing the window | Windows has `check:tauri` (121 cases); macOS was last run by hand on 2026-11-27; Linux never (M3) | S | |
 
 ## Next
 
@@ -148,7 +156,6 @@ L31; L4 and L6 by #806; L12 by #797; L13 by #805; L14 by #798. Since `docs/resea
 
 | # | What | Where |
 | --- | --- | --- |
-| R14 | Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-association set, ad-hoc signing for now | `reports/2026-11-26-release-readiness/README.md`, "Decisions for the owner" |
 | B13 | Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as `docs/using-marxy.md` promises: fences in a `.py` file, escaped and invalid JSON, a pipe table in a `.csv`, `**bold**` in a `.txt`. Should such a paste go in as plain text? (hunt-01 EDT-03, judged by design) | `docs/using-marxy.md:263-266` |
 | R20 | Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, data), with the long tail of formats as basic previews? Options: name it; keep every format to one standard; decide per format as each is touched | Asked in the plan's Decisions; the default is to keep one standard until the release is decided. HTML is in the full-standard tier, ruled 17 December with the HTML pages design (`reports/2026-12-17-html-pages/README.md`, section 11) |
 | R22 | Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back (recommended); or the places copied elsewhere, as the kits design drew it; or not yet | `reports/2026-12-08-mods-next/README.md`, section 8 |
@@ -183,7 +190,7 @@ Whole-page fixes the windowed-pages research parks (D-05): above the node budget
 | B58 | On a 2 MB Markdown file one action still holds the page seconds, with no parse in it: closing the palette after running a command (Copy release notes 3.0 s, a Transform command 3.3 s), one outline move (2.0 s), opening Transforms (1.1 s, with or without a byte-order mark). The profiles put the time in keeping the reading place (`keepPlace`, `elementFromPoint`) after the palette closes and the move repaints, and in building blocks for the panel (`blocksOf`, a custom property read per chunk). Acceptance: no main-thread task over 200 ms | S2 slow; measured 2026-12-07 with long tasks and the CDP profiler in Chromium on Windows; the other half of the 200 ms acceptance of the one-parse work | M | |
 | B42 | Code blocks in the first screens stay uncoloured until the whole page has mounted: first colour at 9.3 s on 2.5 MB, mount done at 8.5 s | S3 slow; hunt-05 SCH-03; `view/rendered-view.ts:2706` (deliberate in the code; no doc says it should be so); probe `probes/SCH/first-colour.verify.mjs`. Decide: colour what is in view first | S | |
 | S17 | Spike: a shell over the File System Access API, booted by a web build, reading and saving a real folder in Chrome. The spike branch was lost (M1); its report, with what a browser host keeps and loses, is in `reports/2026-11-23-reach-beyond-desktop/`. Nothing of it was in the desktop build. Re-spike only if a web host is wanted | Measures what a browser host keeps and loses before any reader moves to wasm; research, after the tag | M |
-| F26 | More files recognised by name: the lost `open-with` branch (M1) added `.apng`, `.cbz`, `.msix`, `.gpkg`, `.plist` and others to the kind registry and aliases, with the installer's file-association hooks and `docs/file-kinds.md` following; only its "Open with" installer test reached `main` (2026-11-23). Port the extensions wanted, from the list in `reports/2026-11-26-release-readiness/05-outstanding-work.md` | Decide with the file-association set (R14) | S |
+| F26 | More files recognised by name: the lost `open-with` branch (M1) added `.apng`, `.cbz`, `.msix`, `.gpkg`, `.plist` and others to the kind registry and aliases, with the installer's file-association hooks and `docs/file-kinds.md` following; only its "Open with" installer test reached `main` (2026-11-23). Port the extensions wanted, from the list in `reports/2026-11-26-release-readiness/05-outstanding-work.md` | After the tag: R14 (ruled 2026-12-19) kept the set as it is, with data files, notebooks and mail at Alternate | S |
 | F27 | A workbook's bar of sheets joins the Foot (`view/foot.ts`) as a database's tables did. It drew SQLite's look (`viewers/parts-bar.ts`, `.marxy-pbar`); since the Foot the two differ in height, inset and the mark on the current one | The two table kinds read alike again. Left out of the Foot's first pull request (`foot-strip`), which kept to the two strips it named: a database's tables and the image strip | S |
 | F38 | The explorer's later verbs, ruled out of the first build: Go, a scope of the Line (type a path, Tab into each part, a peek on Tab); a folder's files as a strip in the Foot once one is open, to leaf through; *Set beside*, two folders compared, each row marked same, differs or only here | `reports/2026-12-10-explorer-concepts/README.md`, the rulings; after F36 | M |
 | F5 | Place restore failed once under full-check load (94 of 95), not reproduced in 4 runs | Watch; give it a wait or find the race if it returns | S |
