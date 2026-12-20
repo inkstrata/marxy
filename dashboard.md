@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 16:30 PT. Week of 2026-12-11.
+Updated Dec 19, 17:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -163,6 +163,8 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
+- PR #1094 feat(desktop): Marxy is offered for data files, notebooks a...: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/tauri.conf.json
+- PR #1093 build(release): one tag builds and publishes macOS, Windows...: waits for the owner: CODEOWNERS paths .github/workflows/release.yml
 - PR #1073 fix(render): a raw HTML block is a part of the page, and th...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - PR #1070 test(desktop): mend the browser nightly's red files; guards...: waits for the owner: CODEOWNERS paths scripts/verify.mjs
 - PR #1067 docs(work): design the verbs that change files: labelled hold
@@ -174,9 +176,9 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 7h ago
-- windows: skipped (Marxy is running), verify failed, 10h ago
-- macos: inconclusive (slept), 48h ago, inconclusive: slept
+- main CI: success, 8h ago
+- windows: skipped (Marxy is running), verify failed, 11h ago
+- macos: inconclusive (slept), 2d ago, inconclusive: slept
 - linux: no data yet
 - last cleanup macos: 5d ago
 
