@@ -22,6 +22,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROPOSALS } from '../../../packages/theme/src/proposals.ts';
 import { KITS } from '../src/kits/registry.ts';
+import { sizeWords } from '../../../packages/core/src/viewer/size.ts';
 import { chromium } from 'playwright';
 import { newDataFolder, removeDataFolder, webviewsGone } from './data-folder.mjs';
 import { frameColour, writeLargeMp4 } from './large-video.mjs';
@@ -820,7 +821,7 @@ try {
   await showLeft('metadata');
   const mediaSays = await ev(() => ({ line: document.querySelector('.marxy-media-line')?.textContent ?? '', facts: document.querySelector('[data-marxy-card="facts"]')?.innerText ?? '' }));
   check(`a ${(videoSize / 2 ** 30).toFixed(2)} GB video opens as the media page, its facts read from its header`,
-    mediaSays.line.startsWith('MP4 · VP9') && mediaSays.facts.includes(`${videoSize.toLocaleString('en-GB')} bytes`), JSON.stringify({ ...mediaSays, facts: mediaSays.facts.slice(0, 80) }));
+    mediaSays.line.startsWith('MP4 · VP9') && mediaSays.facts.includes(`size\n${sizeWords(videoSize)}`), JSON.stringify({ ...mediaSays, facts: mediaSays.facts.slice(0, 80) }));
   const hexSteps = [];
   await page.click('.marxy-rs-source', { timeout: 8000 }).catch((e) => hexSteps.push(`Source: ${String(e).split('\n')[0]}`));
   await page.waitForSelector('.marxy-viewer-mount:not([hidden]) .marxy-hexpage', { timeout: 15000 }).catch(() => {});
@@ -853,9 +854,9 @@ try {
   const afterWrite = await ev(() => ({
     byte: document.querySelector('.marxy-viewer-mount:not([hidden]) .marxy-hex-b [data-marxy-byte="64"]')?.textContent ?? null,
     on: document.querySelector('.marxy-viewer-mount:not([hidden]) .marxy-hex-b [data-marxy-byte="64"]')?.hasAttribute('data-marxy-on') ?? false,
-    size: /8,192 bytes/.test(document.querySelector('.marxy-fcard')?.innerText ?? ''),
+    size: document.querySelector('.marxy-fcard')?.innerText ?? '',
   }));
-  check('a binary file written on disk is shown as it is now, the byte picked kept', afterWrite.byte === '7A' && afterWrite.on && afterWrite.size, JSON.stringify(afterWrite));
+  check('a binary file written on disk is shown as it is now, the byte picked kept', afterWrite.byte === '7A' && afterWrite.on && afterWrite.size.includes(`size\n${sizeWords(rewritten.length)}`), JSON.stringify({ ...afterWrite, size: afterWrite.size.slice(0, 60) }));
 
   // A notebook reads as its cells under the app's CSP: its figure drawn from the data URL it carries, its HTML
   // output cleaned, and nothing in it run (a script, an onerror, a JavaScript output would each set the flag).
