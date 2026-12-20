@@ -23,7 +23,7 @@ else the page's selection's.
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
-act. A held key runs its command once, so `d` held removes one part. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only.
+act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`).
 
 ## The cursor
 
@@ -109,7 +109,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Shift+G | Go to folder (on the column page): the head's path becomes a field; Enter goes there (a name jumps in the cursor's column, a path opens the columns there), Tab completes, Esc gives the crumbs back; `/` in a column does the same |
 | Mod+Shift+O | Show in columns: the open file's folder with the cursor on the file (This computer from a page that is no file); a column tab already open moves there |
 | Mod+Alt+T / Mod+Alt+C / Mod+, | Look (the Studio) / Clip / Settings |
-| `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS) | next / previous tab |
+| `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS, the only place they are shown) | next / previous tab |
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
 | Alt+W | close the tab |
 | Mod+Shift+T | reopen the last tab closed |
@@ -171,10 +171,14 @@ opens the row's menu: these keys as rows, each with its key. Kits has no chord o
 ## Menus and notices
 
 The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
-transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's; elsewhere the verbs of the page's
-selection, under the selection, the same menu Enter opens. A right-click opens the same menus at the pointer, and those
-of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, and the rail's empty stretch. Each row shows its
-key from the keymap, or a panel row's letter as its foot shows it.
+transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's, the columns page's cursor row's; elsewhere
+the verbs of the page's selection, under the selection, the same menu Enter opens. A right-click opens the same menus at
+the pointer, and those of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, the rail's empty
+stretch, a crumb of a folder or the file, the page's head and the file card. Each row shows its key from the keymap, or
+a panel row's letter as its foot shows it. A file's menu is the same wherever the file is shown
+([using-marxy.md](using-marxy.md#menus-and-notices)); its letters show only where they work: in Places (`o` open, `O`
+open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,
+Space tick) and on the columns page (`o` or Enter, `O`, `c`, `~`, Space glance), each the key the row already had.
 
 In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a
 row such as *Copy as…* or *Sort by…* opened in the first one's place) ← or Backspace goes back to the first; Esc closes

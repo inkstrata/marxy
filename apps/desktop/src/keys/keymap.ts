@@ -6,6 +6,7 @@
 // Pure: the composition root makes the app's keymap from its registry and passes it to each place that shows a chord
 // (`AppHandle.keymap`), and Node tests build one from any list of commands.
 import type { Command } from '../commands/registry.ts';
+import { isMac } from '../platform.ts';
 
 /** What the keymap reads of a command. */
 export type Keyed = Pick<Command, 'id' | 'key' | 'keys' | 'global'>;
@@ -15,9 +16,14 @@ export function chordsOf(cmd: Pick<Command, 'key' | 'keys'>): readonly string[] 
   return cmd.key === undefined ? (cmd.keys ?? []) : [cmd.key, ...(cmd.keys ?? [])];
 }
 
-/** The chord a command is shown with: its `key`. Its `keys` run it too, unshown (a panel's kept chord beside its Alt+N). */
-export function shownChord(cmd: Pick<Command, 'key'>): string | undefined {
-  return cmd.key;
+/**
+ * The chord a command is shown with: its `key`. Its `keys` run it too, unshown (a panel's kept chord beside its Alt+N).
+ * A literal `Ctrl` chord is a Mac's Control key and means nothing elsewhere (`chordMatches` never matches it there), so off a
+ * Mac it is not shown: the command has no chord to show. `mac` is this machine's unless a test says.
+ */
+export function shownChord(cmd: Pick<Command, 'key'>, mac: boolean = isMac()): string | undefined {
+  if (cmd.key === undefined) return undefined;
+  return !mac && cmd.key.split(' ').some((step) => step.split('+').slice(0, -1).includes('Ctrl')) ? undefined : cmd.key;
 }
 
 /**
@@ -61,7 +67,7 @@ export interface Keymap {
 }
 
 /** The keymap of `cmds`, as they are now (a rail button's Alt+N is the command's `key`, so it moves with the rail). */
-export function keymapOf(cmds: readonly Keyed[]): Keymap {
+export function keymapOf(cmds: readonly Keyed[], mac?: boolean): Keymap {
   const byId = new Map<string, Keyed>();
   const on = new Map<string, Keyed[]>();
   for (const cmd of cmds) {
@@ -81,7 +87,7 @@ export function keymapOf(cmds: readonly Keyed[]): Keymap {
     },
     shown: (id) => {
       const cmd = byId.get(id);
-      return cmd === undefined ? undefined : shownChord(cmd);
+      return cmd === undefined ? undefined : shownChord(cmd, mac);
     },
     commandsOn: (spec) => carrying(spec).map((c) => c.id),
     runs(spec, outsideEditor = false) {

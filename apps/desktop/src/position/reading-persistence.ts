@@ -17,6 +17,7 @@ import type { PaletteSession } from '../palette/session.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { PositionPersistence, type PositionPersistenceIo } from './index.ts';
 import { SHARE_STAMP } from './position.ts';
+import { lands, remap, type PathMove } from '../files/moved.ts';
 
 export interface ReadingPersistence {
   /** Reads positions.json and history.json once (nothing without `configPaths`), and starts noting the place as the reader scrolls. */
@@ -38,6 +39,11 @@ export interface ReadingPersistence {
   viewerPlace(path: string, length: number, stamp: string): Promise<{ readonly byteOffset: number; readonly fraction: number } | null>;
   /** The place such a page noted, a byte of its own page; one noted before positions.json is read is kept until it is. */
   noteViewer(path: string, place: { readonly byteOffset: number; readonly fraction: number }, stamp: string): void;
+  /**
+   * A file or folder moved: the place kept for each file under it is kept for it at its new path, and a place noted by a page
+   * before positions.json was read is carried the same. Waits for positions.json to be read.
+   */
+  moved(move: PathMove): Promise<void>;
   /** Records an open in the palette's history, in order, once its root (asked for after the opens before it) is known. */
   trackOpen(path: string, root: () => Promise<string>): void;
   /** The place of `view` (every followed view by default) if it writes, written now (before another document replaces it). */
@@ -275,6 +281,16 @@ export function createReadingPersistence(
       if (closed || isUntitled(path) || isArchiveEntry(path)) return;
       if (positions) positions.note(path, viewerPosition(path, place), stamp);
       else pendingViewer.set(path, { place, stamp });
+    },
+    async moved(move) {
+      await ensurePositions().catch(() => undefined);
+      for (const [path, noted] of [...pendingViewer]) {
+        const to = remap(move, path);
+        if (to === null) continue;
+        pendingViewer.delete(path);
+        pendingViewer.set(to, noted);
+      }
+      await positions?.move((path) => remap(move, path), (path) => lands(move, path));
     },
     trackOpen(path, root) {
       if (isUntitled(path)) return;

@@ -7,10 +7,8 @@ import { removeRoot } from '@marxy/core/src/index-model/collection.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../../app-types.ts';
 import { palette } from '../../commands/app-handle.ts';
-import { compareTwoFiles } from '../../commands/compare.ts';
-import { writeCopy } from '../../commands/copy-write.ts';
 import { collectionFile, collectionOf } from '../../collection/load.ts';
-import { canRun, commandById, runCommand } from '../../frame/branches/run.ts';
+import { commandById, runCommand } from '../../frame/branches/run.ts';
 import { filesPageOf } from '../../document/page-address.ts';
 import { wholeStoreFor } from '../../document/open-glance.ts';
 import { openFromList } from '../../frame/glance.ts';
@@ -27,6 +25,8 @@ import type { Frame } from '../../frame/types.ts';
 import { notify } from '../../notices/index.ts';
 import { proposalOn } from '../../proposals/state.ts';
 import { buildAppContext } from '../../selection/bind.ts';
+import { fileEnvOf } from '../../files/env-of.ts';
+import { fileMenu, tickedMenu, type FileEnv, type FileMenu } from '../../files/menu.ts';
 import { inferHomeFromConfig } from '../../theme/user-theme.ts';
 import { KIND_GROUPS, census, kindCount, foldersTo, groupOf, isDot, nameOf, parseFilter, passes, relOf, sorter, treeOf, type KindGroup, type Order, type PlaceFile, type TreeDir } from '../places-model.ts';
 import { unsavedPaths } from '../../unsaved.ts';
@@ -69,7 +69,7 @@ function readingNote(handle: AppHandle, path: string): { as: string; g?: boolean
   const pane = handle.panes().panes.find((p) => p.path() === path);
   if (!pane) return null;
   const viewer = pane.content.viewer();
-  if (viewer?.kind === 'card' && viewer.owns(pane.view.mode)) return { as: bytesChosen(path) ? 'bytes, your choice' : 'no reading: bytes' };
+  if (viewer?.kind === 'card' && viewer.owns(pane.view.mode)) return { as: bytesChosen(path) ? 'bytes, your choice' : 'no reading' };
   const detected = pane.content.detected();
   if (!detected) return null;
   const decisive = detected.reasons.find((r) => r.decisive) ?? detected.reasons[0];
@@ -111,7 +111,14 @@ async function removePlace(handle: AppHandle, path: string): Promise<void> {
   notify({ kind: 'done', text: `${name} is no longer a place · its [[root]] left collection.toml; nothing on disk changed` });
 }
 
-const copyPath = (handle: AppHandle, text: string): void => void writeCopy(buildAppContext(handle), { text }, 'Copied its path');
+const copyPath = (handle: AppHandle, text: string): void => fileEnvOf(handle).copy(text, 'Copied the path');
+
+/** A file menu's rows that have a key here, as the row's verbs: what its letters, the foot and Enter's menu read. */
+function verbsOf(menu: FileMenu, open: (e?: Event) => void): Verb[] {
+  return menu.rows.flatMap((r): Verb[] =>
+    r.bind === undefined || r.bind === 'Space' ? [] : [[r.bind, r.title.charAt(0).toLowerCase() + r.title.slice(1), r.bind === 'o' && r.key === 'file.open' ? open : () => void r.run?.()]],
+  );
+}
 
 function saveSet(handle: AppHandle, frame: Frame): void {
   const open = openTabs(handle, frame);
@@ -310,47 +317,32 @@ const panel: PanelDef<PlacesState> = {
       ctx.redraw();
     };
     const ticked = (): string[] => [...st.sel].filter((p) => known.has(p) || tabs.has(p));
-    const fileVerbs = (f: PlaceFile) => (): (Verb | null)[] => {
-      const many = st.sel.size > 1 && st.sel.has(f.path);
-      const sel = ticked();
-      const pinned = palette()?.session.pinned.includes(f.path) ?? false;
-      const front = here !== null && here !== f.path && !isTransient(here) ? here : null;
-      return [
-        many
-          ? ['o', `open all ${sel.length}`, () => {
-              for (const p of sel.slice(1)) void handle.open(p, { focus: 'stay' });
-              void handle.open(sel[0]!);
-            }]
-          : ['o', 'open', (e) => open(ctx, f.path, e as RowEvent | undefined)],
-        ['O', 'open beside', () => open(ctx, f.path, { beside: true })],
-        many && sel.length === 2
-          ? ['~', 'compare them', () => void compareTwoFiles(sel[0]!, sel[1]!)]
-          : front
-            ? ['~', `compare with ${basename(front)}`, () => void compareTwoFiles(f.path, front)]
-            : null,
-        ['m', pinned ? 'unpin' : 'pin', () => togglePin(ctx, f.path)],
-        ['r', 'read as…', () => {
-          open(ctx, f.path);
-          handle.frame().left.show('metadata', { card: 'reading' }, false);
-        }],
-        ['i', 'its metadata', () => {
-          open(ctx, f.path);
-          handle.frame().left.show('metadata', undefined, false);
-        }],
-        ['e', 'export', () => {
-          void handle.open(f.path).then(() => (canRun(handle, 'document.export') ? runCommand(handle, 'document.export') : undefined));
-        }],
-        ['c', 'copy its path', () => copyPath(handle, f.path)],
-        ['Space', st.sel.has(f.path) ? 'untick' : 'tick', tick(f.path)],
-        f.root === null
-          ? ['d', 'take it off the list', () => {
-              const tab = frame.tabs.model.tabs.find((t) => t.path === f.path);
-              st.sel.delete(f.path);
-              if (tab) void frame.tabs.close(tab.id).then(() => ctx.redraw());
-              notify({ kind: 'done', text: `${basename(f.path)} is off the list. Nothing on disk changed.`, fades: true });
-            }]
-          : null,
-      ];
+    // The app's calls for a file's menu, with Places' own open (a glance, beside) and a redraw after a pin.
+    const env = (): FileEnv => {
+      const app = fileEnvOf(handle);
+      return {
+        ...app,
+        open: (p, o) => (o?.stay ? app.open(p, o) : open(ctx, p)),
+        togglePin: (p) => {
+          app.togglePin(p);
+          ctx.redraw();
+        },
+      };
+    };
+    const takeOff = (path: string) => (): void => {
+      const tab = frame.tabs.model.tabs.find((t) => t.path === path);
+      st.sel.delete(path);
+      if (tab) void frame.tabs.close(tab.id).then(() => ctx.redraw());
+      notify({ kind: 'done', text: `${basename(path)} is off the list. Nothing on disk changed.`, fades: true });
+    };
+    /** A file's row's menu: the file menu, with Tick (and Take off the list for a file in no place); ticked rows', theirs. */
+    const menuOf = (f: PlaceFile): FileMenu => {
+      if (st.sel.size > 1 && st.sel.has(f.path)) return tickedMenu({ paths: ticked() }, 'places', env());
+      return fileMenu(
+        { path: f.path, ...(f.root === null ? { takeOff: takeOff(f.path) } : {}), own: [{ title: st.sel.has(f.path) ? 'Untick' : 'Tick', bind: 'Space', run: tick(f.path) }] },
+        'places',
+        env(),
+      );
     };
     const fileRow = (f: PlaceFile, d: number, sub?: string): HTMLElement => {
       const note = readingNote(handle, f.path);
@@ -366,7 +358,8 @@ const panel: PanelDef<PlacesState> = {
         what: st.sel.size > 1 && st.sel.has(f.path) ? `${st.sel.size} files` : nameOf(f.path),
         run: (e) => open(ctx, f.path, e),
         tick: tick(f.path),
-        verbs: fileVerbs(f),
+        verbs: () => verbsOf(menuOf(f), (e) => open(ctx, f.path, e as RowEvent | undefined)),
+        menu: () => menuOf(f),
         ...(note ?? (sub ? { as: sub } : {})),
       };
       return row(o);
@@ -400,7 +393,7 @@ const panel: PanelDef<PlacesState> = {
     if (pins.length > 0)
       group('pinned', 'Pinned', '', pins.length, () => {
         for (const p of pins)
-          add(row({ k: `p:${p}`, d: 1, tw: '', nm: mark(nameOf(p), filter.words), small: `› ${basename(dirname(p))}`, title: p, cls: tabs.has(p) ? 'open' : '', go: 'go', run: (e) => open(ctx, p, e), verbs: () => [['m', 'unpin', () => togglePin(ctx, p)], ['c', 'copy its path', () => copyPath(handle, p)]] }));
+          add(row({ k: `p:${p}`, d: 1, tw: '', nm: mark(nameOf(p), filter.words), small: `› ${basename(dirname(p))}`, title: p, cls: tabs.has(p) ? 'open' : '', go: 'go', run: (e) => open(ctx, p, e), verbs: () => verbsOf(fileMenu({ path: p }, 'places', env()), (e) => open(ctx, p, e as RowEvent | undefined)), menu: () => fileMenu({ path: p }, 'places', env()) }));
       });
 
     const groupKeys = new Map<string, string>();

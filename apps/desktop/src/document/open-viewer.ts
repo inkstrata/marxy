@@ -145,9 +145,12 @@ export function createViewers(c: OpenCtx) {
     fileOnDiskNotice({ pane: paneOf(doc) });
     const place = view.viewer()?.place?.();
     if (effect.action === 'follow') {
+      // First, so the page under the new name finds what was kept; again once it is shown, for the place the old page noted as it went.
+      await deps.pathMoved?.(file, effect.path);
       s.carriedPlace = place;
       await c.open.openReplacing(effect.path);
       s.carriedPlace = undefined;
+      await deps.pathMoved?.(file, effect.path, true);
       return;
     }
     const signals = (await shell.detectFiles?.([file]).then((found) => found[0] ?? null, () => null)) ?? null;

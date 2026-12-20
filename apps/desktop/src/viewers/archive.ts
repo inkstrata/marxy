@@ -242,6 +242,8 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     lede,
     readingOf: (e) => readings.readingOf(e),
     care: () => readings.care(),
+    rev: () => rev,
+    tree,
     goToIndex: (index) => {
       const n = byIndex.get(index);
       if (n) partsGoTo(idOf(n));

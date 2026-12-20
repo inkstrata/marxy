@@ -17,9 +17,9 @@ export function columnsAddressFor(path: string | null): string {
   return filesPageOf(dirname(path), basename(path));
 }
 
-/** Opens the columns for the focused pane's file, in place of any column tab already open. */
-export async function showInColumns(handle: AppHandle): Promise<void> {
-  const address = columnsAddressFor(handle.currentPath());
+/** Opens the columns for `path` (by default the focused pane's file), in place of any column tab already open. */
+export async function showInColumns(handle: AppHandle, path: string | null = handle.currentPath()): Promise<void> {
+  const address = columnsAddressFor(path);
   const tabs = handle.frame().tabs;
   const open = tabs.model.tabs.filter((t) => isColumnsPage(t.path));
   await handle.open(address);

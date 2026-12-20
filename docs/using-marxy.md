@@ -29,7 +29,9 @@ What happens on open (`document/open.ts`):
    as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
-   if it was renamed, the page follows it; if it was removed, the page stays with a notice. A log that
+   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its reading place, its line in Recent
+   and its pin, the kind chosen for it, the trust given it and its earlier copies (a rename onto a name that has earlier copies of
+   its own leaves the file's copies under the old name, and says so in the console); if it was removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file
@@ -204,9 +206,9 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   go. A document with unsaved changes is never left behind: leaving it asks first.
 - `g t` and `g T` move through tabs (also Ctrl+Tab and Ctrl+Shift+Tab on macOS). The + button and a
   double-click on the empty row open the finder. Split shows the current document beside, or closes the other pane.
-- Right-click (or Shift+F10) opens the tab menu: Show (a tab not in front), Open beside, Keep as a tab (on a
-  glance tab), Copy path, Show in Places, Compare with the other file, for files with staged changes Save, Read
-  changes or Discard changes, then Close, Close others, Close to the right and Reopen the closed tab.
+- Right-click (or Shift+F10) opens the tab's file menu (below, *Menus and notices*): Show (a tab not in front) and
+  Keep as a tab (on a glance tab) are a tab's own, and so are its last rows, Close, Close others, Close to the right
+  and Reopen the closed tab. A file with staged changes no pane shows has Save, Read changes and Discard changes.
 
 ### Panes
 
@@ -268,6 +270,12 @@ been off the rail for 600 ms (`left/frame.ts`). Badges on the rail mark what the
 panel: Search's matches while a query stands, Transforms' staged edits, a dot on Versions while the
 file is unsaved, links that lead nowhere once Links has found them, and the notes you wrote on this file
 on Notes.
+
+A kit knows when it cannot act on the focused tab (Outline on a file shown as bytes, Transforms on a picture, Metadata on
+a page of Marxy's own). Its drawer then draws one line, the reason and what the kit does act on, with no controls; its
+command from the palette or a key says the same line in a notice and does not open it; and its rail button stays in its
+place, dimmed, with the reason as its tip in place of what the kit is for. Each kit's check is in its row of the kit table, and
+the words are `kits/applies.ts`'s alone.
 
 Keys inside a panel: Tab on the page hands the keys to the panel and Esc or Tab gives them back;
 `j` `k` and the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens a row's verb
@@ -338,11 +346,11 @@ the limit it goes in as the text it is.
   order round; sizes and dates start with the biggest and newest. Folders stay first, and a size or date the system did
   not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
   it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
-  on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
+  on screen are drawn, so a folder of 100,000 names stays quick. Going into a folder (**→**, or a click in a narrow window) or back out of one (**←**) is a step of Back (**←** to the folder just left goes back through history rather than adding a step), the tab's address following the column the cursor is in, as *Go to folder* is: the tab's address is the folder shown, and Back to a folder finds the cursor on its row, hidden names as they were, and a table sorted as it was. Going to a file and Back finds the table as it was.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
   field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
   case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
-  and may name a file, in which case its folder is listed with the cursor on the file. A path that is not there, is not allowed,
+  and may name a file, in which case its folder is listed with the cursor on the file. The path the page opens is the folder as the computer names it, not as it was typed: `notes`, `Notes` and `Notes.` are one folder and one place, and `C://` is the drive. A path that is not there, is not allowed,
   or is not spelled as a plain absolute path (a network share, `\\?\`, a drive without its separator such as `C:foo`, a path
   with `.` or `..` in it) is refused with a short notice and the page stays where it was. **Tab** completes the folder name
   typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).
@@ -559,7 +567,28 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   keys do (Open; Up and Down, a rule above, off the rail, switch off; Marxy's order); a Clip row's, Copy; a setting's,
   *Back to Marxy's value* (its dot), *Copy its name in config.toml* and *Edit config.toml*. A rail button's menu opens
   its kit (its key beside it), takes it off the rail and arranges the rail; Look's holds the Studio, day or night,
-  bigger, smaller and reset; Settings' opens it or config.toml in Source. Every one has the same shape: a head that names what it acts on (a long path is
+  bigger, smaller and reset; Settings' opens it or config.toml in Source.
+- A file has one menu wherever it is shown: a file's row in Places (its open-files list and Pinned too), a tab, a
+  crumb, the page's head, the file card, a search hit's file, a link to it on the page and a row of the columns. Only
+  its first rows change with the place: *Open* where it is a row to open (`o`), *Show* on a tab behind, none where it
+  is the page already (the head adds *Back* and *Forward* where they lead somewhere, and *Read* or *Source*, whichever
+  it is not; a file's crumb adds *What is beside it…*); on a link, *Go* is the link's own. Then always, in this order:
+  *Open beside* (*Show in the other pane* with two), *Show in columns*, *Open with the system*, *Read as…*; *Copy path*,
+  *Copy link* (`[name](relative/path)`, from the document in front to the file), *Export…*; *Show in Places*,
+  *Reveal in Explorer* (*Finder* on a Mac, *Files* on Linux), *Compare with* the file in front, *Its metadata*;
+  *Pin* or *Unpin*, and *Save*, *Read changes*, *Discard changes* for staged changes no pane shows. A row that cannot
+  run is left out: *Show in Places* in Places, *Show in columns* on a column row, *Copy link* with no document in front
+  (and to the document itself, and on a link, whose *Copy address* is the link), *Compare* without another file in
+  front, *Open with the system* for a program and, with *Reveal*, in the browser build, *Read as…* and *Export…* on a
+  link (*Go* opens the file first). Places adds *Tick* and, in its open-files list, *Take off the list*; a column row
+  adds *Glance* (Space); a search hit's file adds *Tick* and *Undo its last change*. In Places and the columns each
+  row shows the key the row answers to. A folder (a crumb, a column row) has *Open in columns* (Enter) and *Search
+  here*, then *Open with the system*, *Copy path*, *Copy link* and *Reveal*. An archive's entry has only what needs
+  no disk: its open, *Copy path in the archive* and *Its metadata*. A file kept online keeps *Open*, which says it
+  fetches, and only the rows that read nothing. Ticked rows in Places have one menu for all of them, headed `3
+  files`: *Open all*, *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
+  *Copy the file's path*, *Reveal the file in its folder* and *Open the file with the system* for the file in front.
+- Every menu has the same shape: a head that names what it acts on (a long path is
   cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then
   the thing's own verbs; the same thing opened elsewhere; what can be copied; where else it is; what changes
   something; the view's own arrangement), a thin rule between two groups; and *All actions…* last. A menu shows

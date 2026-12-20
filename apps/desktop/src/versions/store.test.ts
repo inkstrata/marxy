@@ -575,3 +575,66 @@ test('dropWhere clears older copies across every file, never one kept for good; 
   assert.deepEqual([r.dropped, r.errors.length], [1, 0]);
   assert.deepEqual((await store.listAll()).map((f) => [f.path, f.versions.map((v) => v.id)]), [['/r/a.md', [2]], ['/r/b.md', [1]]]);
 });
+
+test('earlier copies follow a file to a new path: copies first, the old record emptied last, the bytes the same', async () => {
+  const io = fakeIo();
+  const store = createVersionStore(io);
+  const A = enc('first\n');
+  const B = new Uint8Array([0xef, 0xbb, 0xbf, 0xff, 0x00]);
+  await store.keep('/r/a.md', A, 'before save');
+  await store.keep('/r/a.md', B, 'before reload');
+  const before = await listOf(store, '/r/a.md');
+  const out = await store.move({ from: '/r/a.md', to: '/r/Renamed.md', folder: false });
+  assert.deepEqual([out.moved, out.refused, out.errors], [1, [], []]);
+  const after = await listOf(store, '/r/Renamed.md');
+  assert.deepEqual(after.map((v) => [v.id, v.reason, v.size, v.hash, v.bytes]), before.map((v) => [v.id, v.reason, v.size, v.hash, v.bytes]));
+  const read = await store.read('/r/Renamed.md', after[0]!.id);
+  assert.equal(read.kind, 'bytes');
+  if (read.kind === 'bytes') assert.deepEqual([...read.bytes], [...B]);
+  assert.equal((await store.list('/r/a.md')).kind, 'none');
+  // Nothing readable is left under the old key: its slots are emptied as Clear does.
+  const key = await versionsKey('/r/a.md');
+  for (const [file, bytes] of io.files) if (file.startsWith(`${DATA}/versions-${key}-`)) assert.equal(bytes.length, 0);
+  // The order of writes: every new slot and the new record are written before the old record is emptied.
+  const oldRecord = io.writes.lastIndexOf(manifestPath(DATA, key));
+  assert.ok(io.writes.indexOf(manifestPath(DATA, await versionsKey('/r/Renamed.md'))) < oldRecord);
+});
+
+test('a folder moved takes the copies of every file under it and leaves the rest', async () => {
+  const io = fakeIo();
+  const store = createVersionStore(io);
+  await store.keep('/r/d/a.md', enc('a'), 'before save');
+  await store.keep('/r/d/sub/b.md', enc('b'), 'before save');
+  await store.keep('/r/dd/c.md', enc('c'), 'before save');
+  const out = await store.move({ from: '/r/d', to: '/r/e', folder: true });
+  assert.equal(out.moved, 2);
+  assert.equal((await listOf(store, '/r/e/a.md')).length, 1);
+  assert.equal((await listOf(store, '/r/e/sub/b.md')).length, 1);
+  assert.equal((await listOf(store, '/r/dd/c.md')).length, 1);
+  assert.equal((await store.list('/r/d/a.md')).kind, 'none');
+});
+
+test('a file moved onto a path with copies of its own is refused and nothing of either is lost', async () => {
+  const io = fakeIo();
+  const store = createVersionStore(io);
+  await store.keep('/r/a.md', enc('mine'), 'before save');
+  await store.keep('/r/b.md', enc('theirs'), 'before save');
+  const out = await store.move({ from: '/r/a.md', to: '/r/b.md', folder: false });
+  assert.deepEqual([out.moved, out.refused], [0, ['/r/b.md']]);
+  assert.equal((await listOf(store, '/r/a.md')).length, 1);
+  assert.equal((await listOf(store, '/r/b.md')).length, 1);
+});
+
+test('a write that fails part way leaves the copies under the old name', async () => {
+  const io = fakeIo();
+  const store = createVersionStore(io);
+  await store.keep('/r/a.md', enc('kept'), 'before save');
+  const newKey = await versionsKey('/r/b.md');
+  io.failWrites = { match: (p) => p === manifestPath(DATA, newKey), error: Object.assign(new Error('disk full'), { code: 'io' }) };
+  const out = await store.move({ from: '/r/a.md', to: '/r/b.md', folder: false });
+  assert.deepEqual([out.moved, out.errors.length], [0, 1]);
+  io.failWrites = null;
+  const still = await listOf(store, '/r/a.md');
+  assert.equal(still.length, 1);
+  assert.equal(still[0]!.bytes, 'ok');
+});

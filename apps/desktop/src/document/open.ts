@@ -102,6 +102,8 @@ export interface OpenPathDeps {
    * only pane, which has nothing else to keep alive and reads at once, the fastest road to first text.
    */
   sliced?(): boolean;
+  /** A file the pane shows as a viewer (a picture, a PDF) was renamed by another program: what is kept for it follows (`files/moved.ts`). */
+  pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
   ownsTitle?(): boolean;
   /** What a page of the app's own is given (kits/context.ts); null before the app is made. */
@@ -223,6 +225,13 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // covered exactly this; typing after it is new, and is asked about again.
     s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, views: new Map(c.viewsOf(s.current).map((v) => [v, sourceHeld(v)])) } : null;
     const openPath = currentPath();
+    // An app page asked for at another address of the page already shown answers in place: nothing is read or drawn again.
+    if (!again && !at && isAppPage(file) && openPath !== null && file !== openPath && s.viewing === openPath && view.viewer()?.retarget?.(file)) {
+      s.viewing = file;
+      for (const follow of [...s.followers]) follow(null);
+      await c.save.refreshTitle();
+      return false;
+    }
     // A scratch document asked for again, with no bytes to open it from: it is already here, and nothing
     // else could say what it was (there is no file to read back).
     if (!again && file === openPath && isUntitled(file) && !scratch && view.document()) return false;

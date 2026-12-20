@@ -30,7 +30,8 @@ import { VERSIONS_PER_FILE, type ListedVersion, type Listing, type NotKept, type
 import { hasUnsaved } from '../../unsaved.ts';
 import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { CLEAR_AGES, copiesWords, inAllWords, sizeWords, skippedWords, whenWords, whyWords } from '../versions-model.ts';
-import { btns, empty, h, kv, row, sec, sg } from '../ui.ts';
+import { emptyFor } from '../doc-shared.ts';
+import { btns, h, kv, row, sec, sg } from '../ui.ts';
 import { newHistoryState, renderHistory, type HistoryState } from './versions-history.ts';
 import { isAppPage } from '../../document/page-address.ts';
 
@@ -197,7 +198,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const shown = doc?.path ?? pane?.path() ?? null;
   const path = shown !== null && !isAppPage(shown) ? shown : null;
   if (path === null) {
-    body.append(empty(handle.panes().focused.path() === null ? 'Nothing is open. Open a file to see its earlier copies.' : 'Versions belong to a file, and this page is not one. Open a file to see its earlier copies.'));
+    body.append(emptyFor(ctx, 'versions'));
     return;
   }
   const store = doc?.store ?? null;

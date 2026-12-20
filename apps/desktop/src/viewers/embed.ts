@@ -6,7 +6,8 @@
 // is its alt text, a link is followed only to another entry of the archive (the page hears `EMBED_LINK`), an HTML
 // entry is the safe page with scripts off, a notebook's outputs are as saved.
 import { KIND_HEAD_BYTES, PAGE_VIEWERS, detectKind, fileTypeFor } from '@marxy/core';
-import { ENTRY_OPEN_CAP, shortSize } from '@marxy/core/src/viewer/archive.ts';
+import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
+import { sizeWords } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { resolve } from '@marxy/theme';
 import type { AppShell } from '../app-types.ts';
@@ -44,13 +45,12 @@ export interface EmbedOptions {
 /** A tile's text is its opening: the rest of a long entry is not needed in the DOM. */
 const MINI_BYTES = 8 * 1024;
 
-const sizeWords = (n: number): string => (n >= 1024 && n < 1024 * 1024 && n % 1024 === 0 ? `${n / 1024} KB` : shortSize(n));
 
 /** The sentence over an entry held only in part: how far it was read, and why no further. */
 export function farWords(read: number, size: number): string {
-  const first = `The first ${sizeWords(read)} of ${shortSize(size)}`;
+  const first = `The first ${sizeWords(read)} of ${sizeWords(size)}`;
   return size > ENTRY_OPEN_CAP
-    ? `${first}. It is over ${shortSize(ENTRY_OPEN_CAP)}, so it does not open in a tab: this is how far it is read.`
+    ? `${first}. It is over ${sizeWords(ENTRY_OPEN_CAP)}, so it does not open in a tab: this is how far it is read.`
     : `${first}: o opens all of it in a tab.`;
 }
 

@@ -9,6 +9,9 @@ import type { AppHandle } from '../../app-types.ts';
 import { changesOf } from '../../changes/patch.ts';
 import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.ts';
 import { isUntitled } from '../../document/untitled.ts';
+import { isArchiveEntry } from '../../document/entries.ts';
+import { fileEnvOf } from '../../files/env-of.ts';
+import { fileMenu } from '../../files/menu.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { activeFind } from '../../find/view.ts';
 import { commandChordText } from '../../frame/branch-info.ts';
@@ -747,6 +750,20 @@ const panel: PanelDef<SearchState> = {
             ['Space', on ? 'untick: leave it alone' : 'tick', flip],
             store?.snapshot().canUndo ? ['u', 'undo its last change', () => void undoDocumentEdit(store!)] : null,
           ],
+          // The file menu: Open goes to its first hit, as the row does; its tick and undo are the row's own.
+          menu: () =>
+            fileMenu(
+              {
+                path: g.path,
+                entry: isArchiveEntry(g.path),
+                own: [
+                  { title: on ? 'Untick' : 'Tick', bind: 'Space', run: flip },
+                  ...(store?.snapshot().canUndo ? [{ title: 'Undo its last change', group: 'change' as const, run: () => void undoDocumentEdit(store) }] : []),
+                ],
+              },
+              'search',
+              { ...fileEnvOf(handle), open: () => openHit(ctx, g, g.hits[0]!) },
+            ),
         }),
       );
       if (!open) return;

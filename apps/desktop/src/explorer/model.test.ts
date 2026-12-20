@@ -202,3 +202,14 @@ test('the folder that holds a path, and nothing for a root', () => {
   assert.equal(parentOf('/Users'), '/');
   assert.equal(parentOf('/'), null);
 });
+
+test('repeated separators after a drive fold to one, so C:// and C:\\\\ are the drive’s root', () => {
+  assert.equal(plainPath('C://'), 'C:/');
+  assert.equal(plainPath('C:\\\\'), 'C:/');
+  assert.equal(plainPath('c:\\\\Users\\\\ada\\\\'), 'C:/Users/ada');
+  assert.deepEqual(readTyped('C://', HOME), { kind: 'path', path: 'C:/' });
+  assert.deepEqual(readTyped('C:\\\\', HOME), { kind: 'path', path: 'C:/' });
+  assert.deepEqual(readTyped('C:\\\\Users//ada', HOME), { kind: 'path', path: 'C:/Users/ada' });
+  // A path that is not a drive's keeps its spelling here: only the shell says what it is.
+  assert.equal(plainPath('/a//b'), '/a//b');
+});

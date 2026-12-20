@@ -283,6 +283,18 @@ export class WindowTabs {
 
   private push(view: PaneHistory, path: string, here: boolean): void {
     // The column page is a place the reader went to, so each of its steps is kept; any other page of the app's own is only the step just left.
+    // A move of the column page to the address just before or just after the current step goes back or forward through the history, so → and ← do not stack steps.
+    const here1 = view.steps[view.at];
+    if (here && here1 && isColumns(here1.path) && isColumns(path)) {
+      if (view.at > 0 && view.steps[view.at - 1]!.path === path) {
+        view.at -= 1;
+        return;
+      }
+      if (view.steps[view.at + 1]?.path === path) {
+        view.at += 1;
+        return;
+      }
+    }
     const kept = view.steps.slice(0, view.at + 1).filter((s, i, all) => !isTransient(s.path) || isColumns(s.path) || (i === all.length - 1 && !here));
     if (kept[kept.length - 1]?.path !== path) kept.push({ path, here });
     view.steps = kept.slice(-HISTORY_CAP);

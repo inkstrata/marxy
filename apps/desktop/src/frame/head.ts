@@ -24,6 +24,10 @@ import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { mountSpine } from './spine.ts';
 import { followSpineJoins } from './spine-joins.ts';
 import type { Frame, FramePane, Head } from './types.ts';
+import { isArchiveEntry } from '../document/entries.ts';
+import { fileEnvOf } from '../files/env-of.ts';
+import { fileMenu, type FilePlace, type FileRow } from '../files/menu.ts';
+import type { ContextMenu } from '../menu/context.ts';
 
 function button(className: string, label: string, child?: Node): HTMLButtonElement {
   const b = document.createElement('button');
@@ -107,6 +111,7 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
       offViewer();
       offEncodingChoice();
       offReread();
+      offMenu();
       observer.disconnect();
       crumbs.destroy();
       chips.destroy();
@@ -260,6 +265,31 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
   });
   el.addEventListener('mousedown', () => {
     if (panes().focused !== pane) panes().focus(pane);
+  });
+
+  /**
+   * The file menu of what the pane shows, from its head or its file card. The head's adds Back and Forward where they
+   * would go somewhere, and the other of Read and Source; the card's is the file menu alone.
+   */
+  function paneFileMenu(place: FilePlace): ContextMenu | null {
+    const path = pane.path();
+    if (path === null) return null;
+    const keymap = handle.keymap();
+    const own: FileRow[] = [];
+    if (place === 'head') {
+      const tabs = frame.tabs.model;
+      if (tabs.canBack(pane.slot)) own.push({ title: 'Back', chord: keymap.shown('nav.back'), run: () => void head.back() });
+      if (tabs.canForward(pane.slot)) own.push({ title: 'Forward', chord: keymap.shown('nav.forward'), run: () => void head.forward() });
+      if (!read.disabled) own.push(pane.view.mode === 'source' ? { title: 'Read', group: 'view', run: () => void setMode('rendered') } : { title: 'Source', group: 'view', chord: keymap.shown('view.toggle-mode'), run: () => void setMode('source') });
+    }
+    const menu = fileMenu({ path, entry: isArchiveEntry(path), own }, place, fileEnvOf(handle));
+    return { label: menu.label, rows: menu.rows };
+  }
+  // The head (a crumb of a folder or the file gives its own, crumbs.ts) and the file card in the pane open the file menu.
+  const offMenu = handle.contextMenus().provideMenu(pane.host, ({ target }) => {
+    if (el.contains(target)) return paneFileMenu('head') ?? undefined;
+    if (target.closest('.marxy-fcard')) return paneFileMenu('card') ?? undefined;
+    return undefined;
   });
 
   async function setMode(mode: 'rendered' | 'source'): Promise<void> {

@@ -7,7 +7,11 @@ import type { AppHandle } from '../app-types.ts';
 import { commands, type AppContext } from '../commands/index.ts';
 import type { ContextMenu, MenuProvider } from '../menu/context.ts';
 import { buildAppContext, menuAnchorFor, openPalette } from './bind.ts';
-import { verbMenuLabel, verbMenuRows, type MenuAnchor } from './verb-menu.ts';
+import { isAllActionsRow, verbMenuLabel, verbMenuRows, type MenuAnchor, type VerbMenuRow } from './verb-menu.ts';
+import { linkKind, selectedLinkUrl } from './link-address.ts';
+import { localLinkTarget } from './link-target.ts';
+import { fileEnvOf } from '../files/env-of.ts';
+import { fileMenu } from '../files/menu.ts';
 
 function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
   return x >= rect.left - 1 && x <= rect.right + 1 && y >= rect.top - 1 && y <= rect.bottom + 1;
@@ -20,9 +24,27 @@ function rangeHasPoint(range: Range | undefined, x: number, y: number): boolean 
   return false;
 }
 
+/**
+ * A link to a file: the file menu's rows for where it leads (files/menu.ts), after the link's own and without the ones
+ * it already has (Go is the link's, Copy address its link). None for any other selection, or a link Marxy would refuse.
+ */
+function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMenuRow[]): VerbMenuRow[] {
+  const url = selectedLinkUrl(ctx.selection);
+  const from = handle.currentPath();
+  if (url === null || from === null || linkKind(url) !== 'file') return [];
+  const local = localLinkTarget(from, url, handle.imageRoot(from));
+  if ('refused' in local || local.target === from) return [];
+  const titles = new Set(taken.map((r) => r.title));
+  return fileMenu({ path: local.target }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
+}
+
 /** The same menu Enter opens: the selection's verbs, then the verb bar's, each with its chord from the app's keymap. */
 function menuOf(handle: AppHandle, ctx: AppContext, at: MenuAnchor): ContextMenu | null {
-  const rows = verbMenuRows(ctx, commands(), true, handle.keymap());
+  const own = verbMenuRows(ctx, commands(), true, handle.keymap());
+  // "All actions…" stays last: the file's rows go before it.
+  const all = own.filter((r) => isAllActionsRow(r));
+  const rest = own.filter((r) => !isAllActionsRow(r));
+  const rows = [...rest, ...linkFileRows(handle, ctx, rest), ...all];
   return rows.length === 0 ? null : { label: verbMenuLabel(ctx), rows, at, context: ctx, allActions: () => openPalette('>') };
 }
 

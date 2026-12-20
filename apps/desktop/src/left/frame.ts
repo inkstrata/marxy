@@ -10,6 +10,8 @@ import { anchorBelow, menuOf, type MenuItem } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
+import { lineFor, reasonOf } from '../kits/applies.ts';
+import { focusAt } from './focus-at.ts';
 import { onRail, railGroups } from '../kits/rail.ts';
 import type { KitContext } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';
@@ -20,7 +22,7 @@ import { openVerbMenu } from '../selection/verb-menu.ts';
 import { CARD_PANEL, addPanelCommands } from './registry.ts';
 import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEvent, RowOptions, Verb } from './types.ts';
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
-import { enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
+import { empty, enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
 import { hostExtra, type HostedBranch } from './host-branch.ts';
 import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
@@ -115,7 +117,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
   const showTip = (b: HTMLElement, m: KitDef): void => {
     clearTimeout(restTimer);
-    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
+    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', reasonOf(m, focusAt(handle)) ?? m.line ?? ''));
     const r = b.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 6)}px`;
     tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
@@ -169,6 +171,23 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     railButtons.set(m.id, b);
     return b;
   };
+  /** A kit that cannot act on the focused tab keeps its button, marked; its tip says why (kits/applies.ts). */
+  function refusals(): void {
+    const focus = focusAt(handle);
+    for (const [id, b] of railButtons) {
+      const why = reasonOf(kitOf(id as Parameters<typeof kitOf>[0]), focus);
+      b.classList.toggle('marxy-l-rb-off', why !== null);
+      // The reason is read with the button's name: a hidden node it points at, not an attribute a browser may not announce.
+      b.querySelector('.marxy-l-why')?.remove(); // scale: one query inside one rail button, for each rail entry
+      if (why === null) b.removeAttribute('aria-describedby');
+      else {
+        const note = h('span', 'marxy-l-why', why);
+        note.id = `marxy-l-why-${id}`;
+        b.append(note);
+        b.setAttribute('aria-describedby', note.id);
+      }
+    }
+  }
   const badgeKeys = new Map<PanelId, string>();
   /** The rail's marks for state the reader made: each panel read so far is asked, cheaply. */
   function badges(): void {
@@ -223,6 +242,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     }
     rail.append(h('span', 'marxy-rail-grow'));
     for (const m of railKits('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
+    refusals();
     // A kit whose badge is why one looks at it is read now, so its badge is there before it is first shown.
     for (const { kit } of railGroups()) if (kit.badgeFirst && kit.panel) void ensure(kit.id as PanelId);
   }
@@ -348,12 +368,15 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   }
 
   /**
-   * A row's menu: its verbs in groups (verb-place.ts), its name at the head; a row that only folds, its fold. The one
+   * A row's menu: its own where it gives one (a file's: the file menu), else its verbs in groups (verb-place.ts), its name
+   * at the head; a row that only folds, its fold. The one
    * menu of a row, whether Enter, the foot's "all", a right-click or the menu key asks for it.
    */
   function rowMenu(row: HTMLElement): ContextMenu | null {
-    const vs = verbsOf(row);
     const o = rowOptions(row);
+    const own = o?.menu ? safe(() => o.menu?.() ?? null, null) : null;
+    if (own) return { label: own.label, rows: own.rows };
+    const vs = verbsOf(row);
     if (vs.length > 0) return { label: nameOf(row), rows: verbRows(vs, ([, , run]) => run()) };
     if (!o?.toggle) return null;
     return menuOf(nameOf(row), [{ title: o.open ? 'Fold' : 'Unfold', run: () => o.toggle?.({}) }]);
@@ -471,10 +494,12 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       const inside = act instanceof HTMLElement && drawer.contains(act);
       const field = inside && act instanceof HTMLInputElement ? act.dataset.marxyLeftField : undefined;
       const caret = field !== undefined && act instanceof HTMLInputElement ? [act.selectionStart, act.selectionEnd] : null;
+      // A kit that cannot act on this tab draws one line saying so, with no controls.
+      const said = lineFor(kitOf(id), focusAt(handle));
       const same = bodyEl.dataset.marxyLeft === id;
       const scroll = bodyEl.scrollTop;
       headEl.replaceChildren(h('b', '', kitName(def.id)), h('span', 'marxy-l-subject', safe(() => def.subject(ctx), '')));
-      for (const b of safe(() => def.buttons?.(ctx) ?? [], []).slice(0, 2)) {
+      for (const b of said !== null ? [] : safe(() => def.buttons?.(ctx) ?? [], []).slice(0, 2)) {
         const button = h('button', 'marxy-l-hb', b.icon ? icon(b.icon) : b.label);
         button.type = 'button';
         button.title = b.title;
@@ -487,7 +512,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       bodyEl.replaceChildren();
       bodyEl.dataset.marxyLeft = id;
       try {
-        def.render(ctx, bodyEl, topEl);
+        if (said !== null) bodyEl.append(empty(said));
+        else def.render(ctx, bodyEl, topEl);
       } catch (error) {
         bodyEl.append(h('div', 'marxy-l-empty', 'This panel could not be drawn.'));
         console.warn(`marxy: the ${id} panel could not be drawn`, error);
@@ -754,6 +780,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     requestAnimationFrame(() => {
       queued = false;
       draw();
+      refusals();
       badges();
     });
   };
@@ -815,6 +842,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       for (const [id, b] of railButtons) b.setAttribute('aria-pressed', String(shown && (extra ? extra.id === id : id === shownId())));
       if (shown) draw();
       else if (extra) closeExtra();
+      refusals();
       badges();
     },
     cycle() {

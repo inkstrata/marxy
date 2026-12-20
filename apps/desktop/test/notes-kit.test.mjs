@@ -171,3 +171,28 @@ test('the tray\'s keys act from the panel: y collects, e edits, d removes, / fil
     assert.deepEqual((await panelShape(page)).filter((s) => s.startsWith('n|')), [`n|${C}|2`]);
   });
 });
+
+test('a note on a fence a section repeats follows its own section when that section is moved last', async () => {
+  const section = (name) => `## ${name}\n\n\`\`\`\ncode\n\`\`\`\n\n`;
+  const D = '/r/d.md';
+  const files = {
+    [D]: `${section('A')}${section('B')}${section('C').trimEnd()}\n`,
+    '/data/notes.json': `${JSON.stringify({ version: 1, files: { [D]: [{ l0: 4, l1: 5, key: '```', text: 'A closing fence' }] } })}\n`,
+  };
+  await withFrame({ files, open: [D], config: ON }, async (page) => {
+    await page.waitForFunction(async (d) => (await import('/src/notes/store.ts')).notesFor(d).length === 1, D);
+    // The Outline's own move: A down past B, then past C.
+    const text = () => page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes));
+    await showPanel(page, 'outline');
+    await goRow(page, 'h:a');
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.waitForFunction(() => /## B[\s\S]*## A[\s\S]*## C/.test(new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes)));
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow === 'h:a');
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.waitForFunction(() => /## B[\s\S]*## C[\s\S]*## A/.test(new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes)));
+    const moved = await text();
+    assert.equal(moved.indexOf('## A') > moved.indexOf('## C'), true, 'A is last');
+    const l0 = await page.evaluate(async (d) => (await import('/src/notes/store.ts')).notesFor(d)[0].l0, D);
+    assert.equal(l0, moved.split('\n').lastIndexOf('```'), 'on the closing fence of A, now at the end');
+  });
+});

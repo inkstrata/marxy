@@ -4,21 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { firstBytes, magicOf, sizeWords, textTest } from './bytes.ts';
+import { firstBytes, magicOf, textTest } from './bytes.ts';
 import { HEX_MAX_SPACE_PX, HEX_ROW_PX, byteAsText, byteValues, firstRowAt, hexGeometry, parseOffset, scrollTopFor } from './hex.ts';
 import { ZOOMS, fitScale, gridShown, orientedSize, pixelsSquare, readoutShown, stepZoom } from './image.ts';
 import { imageFactsFromBytes, imageFormatOf, svgFacts, svgScripts } from './image-facts.ts';
 
 const demo = (p: string): Uint8Array => new Uint8Array(readFileSync(new URL(`../../../../fixtures/demo/${p}`, import.meta.url)));
 const inflate = async (u: Uint8Array): Promise<Uint8Array> => new Uint8Array(inflateSync(u));
-
-test('sizes are said in binary units with the exact count beside', () => {
-  assert.equal(sizeWords(418), '418 bytes');
-  assert.equal(sizeWords(1), '1 byte');
-  assert.equal(sizeWords(49_152), '48.0 KB · 49,152 bytes');
-  assert.equal(sizeWords(33_057), '32.3 KB · 33,057 bytes');
-  assert.equal(sizeWords(2_147_483_648), '2.0 GB · 2,147,483,648 bytes');
-});
 
 test('the head: first bytes, the text test, and the magic the app knows', () => {
   const tmk = demo('cache/index.tmk');

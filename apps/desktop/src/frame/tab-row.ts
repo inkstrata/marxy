@@ -9,9 +9,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { hasMarks, markedNode } from './model/metadata-marks.ts';
 import type { AppHandle } from '../app-types.ts';
-import { discardAll, openChangesPage } from '../changes/page.ts';
-import { writeCopy } from '../commands/copy-write.ts';
-import { compareTwoFiles } from '../commands/compare.ts';
+import { discardAll } from '../changes/page.ts';
 import { splitSame } from '../commands/pane-split-same.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
@@ -24,7 +22,11 @@ import { buildAppContext } from '../selection/bind.ts';
 import { commandChordText } from './branch-info.ts';
 import { icon } from './icons.ts';
 import { intend, takeIntent } from './intent.ts';
-import { anchorBelow, menuOf, openMenu, type MenuItem } from './menu.ts';
+import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
+import { isArchiveEntry } from '../document/entries.ts';
+import { fileEnvOf } from '../files/env-of.ts';
+import { fileMenu, type FileEnv } from '../files/menu.ts';
+import { mayAct } from '../keys/event.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { cutName, fairShare, folderHints, graphemesOf, isTransient, type Cut } from './tabs.ts';
 import type { Frame, FramePane, TabRow } from './types.ts';
@@ -309,36 +311,32 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     },
   };
 
-  /** A tab's menu, under the tab, whether a right-click or the keys asked for it. */
+  /**
+   * A tab's menu, under the tab, whether a right-click or the keys asked for it: the file menu (files/menu.ts) with Show
+   * for a tab behind and Keep as a tab for a glance, and the tab row's own Close rows, which never wait.
+   */
   function tabMenu(tab: WindowTab, at: Element): ContextMenu {
     const path = tab.path;
-    const two = panes().panes.length > 1;
-    // In the menu's one order (the group decides where a row is drawn): Show, for a tab not in front; Open beside and Keep
-    // as a tab; Copy path; Show in Places and Compare, which can wait; the unsaved changes' verbs; then the tab row's own
-    // rows, Close and the rest, which never wait.
-    const items: MenuItem[] = [];
-    if (tab !== model.current) items.push({ title: 'Show', run: () => row.show(tab.id) });
-    items.push({ title: two ? 'Show in the other pane' : 'Open beside', group: 'elsewhere', run: () => showBeside(tab) });
-    if (tab.glance) items.push({ title: 'Keep as a tab', group: 'elsewhere', run: () => { model.keep(tab.id); render(); } });
-    items.push({ title: 'Copy path', group: 'copy', run: () => copyPath(path) });
-    if (!isTransient(path)) items.push({ title: 'Show in Places', group: 'find', wait: true, run: () => frame().left.show('places', { reveal: path }, false) });
-    const beside = panes().focused.path();
-    if (proposalOn('compare_files') && beside !== null && beside !== path && !isTransient(path) && !isTransient(beside)) {
-      items.push({ title: `Compare with ${basename(beside)}`, group: 'find', wait: true, detail: 'a patch beside, from that file to this one', run: () => void compareTwoFiles(beside, path) });
-    }
-    const held = panes().panes.some((p) => p.path() === path) ? null : heldAt(path);
-    if (held) {
-      items.push(
-        { title: 'Save', group: 'change', run: () => void saveHeld(held) },
-        { title: 'Read changes', group: 'change', detail: 'the patch, beside', run: () => void openChangesPage(handle, held) },
-        { title: 'Discard changes', group: 'change', run: () => void discardAll(held) },
-      );
-    }
-    items.push({ title: 'Close', group: 'view', chord: handle.keymap().shown('tab.close'), run: () => row.close(tab.id) });
-    if (model.tabs.length > 1) items.push({ title: 'Close others', group: 'view', run: () => closeOthers(tab.id) });
-    if (model.rightOf(tab.id).length > 0) items.push({ title: 'Close to the right', group: 'view', run: () => closeRight(tab.id) });
-    if (model.canReopen) items.push({ title: 'Reopen the closed tab', group: 'view', chord: handle.keymap().shown('tab.reopen'), run: () => row.reopen() });
-    return menuOf(nameOf(path), items, anchorBelow(at));
+    const app = fileEnvOf(handle);
+    const env: FileEnv = { ...app, open: () => void row.show(tab.id), openBeside: () => void showBeside(tab) };
+    const menu = fileMenu(
+      {
+        path,
+        entry: isArchiveEntry(path),
+        front: tab === model.current,
+        ...(tab.glance ? { keep: () => { model.keep(tab.id); render(); } } : {}),
+        close: {
+          close: () => void row.close(tab.id),
+          closeChord: handle.keymap().shown('tab.close'),
+          ...(model.tabs.length > 1 ? { others: () => void closeOthers(tab.id) } : {}),
+          ...(model.rightOf(tab.id).length > 0 ? { right: () => void closeRight(tab.id) } : {}),
+          ...(model.canReopen ? { reopen: () => void row.reopen(), reopenChord: handle.keymap().shown('tab.reopen') } : {}),
+        },
+      },
+      'tab',
+      env,
+    );
+    return { label: nameOf(path), rows: menu.rows, at: anchorBelow(at) };
   }
 
   async function closeOthers(id: number): Promise<void> {
@@ -372,10 +370,6 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     const focused = panes().focused;
     intend(focused.host, tab.path, 'activate', tab.id);
     await panes().openIn('other', tab.path);
-  }
-
-  async function copyPath(path: string): Promise<void> {
-    await writeCopy(buildAppContext(handle), { text: path }, 'Copied its path');
   }
 
   function tabNode(tab: WindowTab, onlyOne: boolean): HTMLElement {
@@ -664,10 +658,11 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     else if (e.key === 'End') to(nodes.length - 1);
     else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      void row.show(id);
+      if (mayAct(e)) void row.show(id);
     } else if (e.key === 'Delete') {
+      // Held, Delete would close tab after tab: it closes one.
       e.preventDefault();
-      void row.close(id).then(() => {
+      if (mayAct(e)) void row.close(id).then(() => {
         const left = [...strip.querySelectorAll<HTMLElement>('.marxy-tab')];
         focusTab(left[Math.min(at, left.length - 1)] ?? null);
       });
