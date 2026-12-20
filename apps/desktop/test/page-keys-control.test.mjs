@@ -44,7 +44,8 @@ test('on a Mac, Control with a page letter does nothing; the bare letter and Com
     assert.equal(mod, 'Meta');
     await ready(p);
     const before = await state(p);
-    for (const k of ['d', 'j', 'a', 'e', 'n', 'r']) {
+    // Not Control+A: off a Mac host the browser's own Select all answers it before the page sees it (the unit cases hold it).
+    for (const k of ['d', 'j', 'e', 'n', 'r']) {
       await p.keyboard.press(`Control+${k}`);
       await settle(p);
       assert.deepEqual(await state(p), before, `Control+${k.toUpperCase()} changed nothing`);
