@@ -45,7 +45,6 @@ Before the tag, besides these rows: B195 (#1066) and B216, the two S1 losses of 
 | # | What | Why | Size | Branch |
 | --- | --- | --- | --- | --- |
 | R36 | `release.yml` builds and publishes Windows (the NSIS installer, unsigned) and Linux (AppImage and `.deb`, as `installers.yml` builds them) beside the DMG, from the same tag and the same checks; a dry run passes on all three | The workflow builds only the DMG; a Windows or Linux download made by hand is not reproducible from the tag. `.github/`: owner merge | M | |
-| R37 | `docs/releases/0.2.0.md` for three platforms: install steps for each (SmartScreen's "More info, Run anyway" for the unsigned installer; AppImage and `.deb`), known limits per platform, "Linux has never been built" gone | The notes are the release's text and still say macOS only | S | |
 | R38 | A person runs the installed build on each platform before the tag: launch, open by dialog and by double-click, Read and Source keep the place, an edit saved keeps its bytes and line endings, the main kinds, tabs and split, settings kept across a restart, closing the window | Windows has `check:tauri` (121 cases); macOS was last run by hand on 2026-11-27; Linux never (M3) | S | |
 
 ## Next

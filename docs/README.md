@@ -34,7 +34,7 @@ it is; file paths are relative to the repository root.
 
 | Document | Covers |
 | --- | --- |
-| [0.2.0](releases/0.2.0.md) | the first release of this code base: macOS on Apple silicon, how to install it, known limits |
+| [0.2.0](releases/0.2.0.md) | the first release of this code base: macOS on Apple silicon, Windows and Linux, how to install each, known limits |
 
 ## Research behind the design
 

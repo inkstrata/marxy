@@ -70,7 +70,7 @@ This meets most of M3; a person at the desk has still to run it (R38).
 ## What it changed
 
 - R14 ruled; the file-association change (`r14-associations`).
-- Rows R36 (the release workflow for Windows and Linux), R37 (the notes for three platforms), R38 (a hand run on each
-  platform before the tag).
+- Rows R36 (the release workflow for Windows and Linux) and R38 (a hand run on each platform before the tag); the
+  notes for three platforms (`docs/releases/0.2.0.md`) in the same pull request.
 - B195 (#1066, approved, to rebase) and B216 (an IME composition's keys act as plain keys; S1 on the owner's ruling
   for B195) before the tag.
