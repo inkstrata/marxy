@@ -44,7 +44,7 @@ import {
   type ContentState,
 } from './content.ts';
 import { lineOpens, lineQuery, paletteChordFor } from './chords.ts';
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { COPY_CHORD, shownChord, type Keymap } from '../keys/keymap.ts';
 import type { PaletteKey } from './keys.ts';
 import { drillText, keyLabel, paletteCommands, paletteGroupOf, type PaletteGroup } from './commands.ts';
@@ -1826,7 +1826,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   input.addEventListener('keydown', (event) => {
     // A key that drives an IME composition (candidate confirm, cancel, navigation) is the
     // IME's, not the palette's. Safari reports keyCode 229 for the keydown after compositionend.
-    if (event.isComposing || event.keyCode === 229) return;
+    if (composing(event)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       dismiss();

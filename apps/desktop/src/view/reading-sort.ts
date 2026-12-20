@@ -3,6 +3,7 @@
 // start high to low, words A to Z. Rows that did not read stay at the end; a cell a row does not have sorts last. The
 // rows view (reading-rows.ts) sorts every row of the file, not only those on the page.
 import { rowsViewOf } from './reading-rows.ts';
+import { composing } from '../keys/event.ts';
 
 /** Listens on `doc` for a sort on any table reading in it. Returns the off switch. */
 export function installReadingSort(doc: HTMLElement): () => void {
@@ -21,7 +22,7 @@ export function installReadingSort(doc: HTMLElement): () => void {
     sortBy(th);
   };
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if ((event.key !== 'Enter' && event.key !== ' ') || composing(event)) return;
     const th = header(event.target);
     if (!th) return;
     event.preventDefault();

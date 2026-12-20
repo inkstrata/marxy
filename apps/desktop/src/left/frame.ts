@@ -28,6 +28,7 @@ import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
 import { railButtonMenu } from './rail-menu.ts';
 import { verbRows } from './verb-place.ts';
+import { composing } from '../keys/event.ts';
 
 export interface LeftHost {
   readonly handle: AppHandle;
@@ -629,7 +630,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
 
   function onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || composing(e)) return;
     if (e.altKey && !/^Arrow/.test(e.key)) return;
     if (document.querySelector('dialog[open], [role="menu"]')) return;
     const stop = (): void => {

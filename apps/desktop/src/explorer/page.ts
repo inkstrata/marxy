@@ -3,7 +3,7 @@
 // drawer's, drawn a window at a time (left/row-window.ts), so a folder of 100,000 names keeps a few dozen rows in the page.
 // Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
 // folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { filesPageOf, filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
@@ -885,7 +885,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     (e) => {
       const target = e.target;
       if (!(target instanceof HTMLElement) || !target.classList.contains('marxy-ex-body')) return;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || composing(e)) return;
       // Held, a key that acts once (open, the glance, hidden names, the table, copy) runs once; the keys that only
       // move repeat.
       if (!mayAct(e, { repeats: !ONCE_KEYS.has(e.key) })) {

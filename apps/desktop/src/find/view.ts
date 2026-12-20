@@ -43,6 +43,7 @@ import { compileQuery } from './query.ts';
 import { buildTextIndex, findAll, type Span } from './text-index.ts';
 import { createBlockCache } from './text-cache.ts';
 import { byteAt, hiddenText, inPage, placeRange, type Walked } from './walk.ts';
+import { composing } from '../keys/event.ts';
 
 export const FIND_HIGHLIGHT = 'marxy-find';
 export const FIND_CURRENT_HIGHLIGHT = 'marxy-find-current';
@@ -703,6 +704,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   }
 
   function onKey(event: KeyboardEvent): void {
+    if (composing(event)) return;
     const mod = event.metaKey || event.ctrlKey;
     if (event.key === 'Escape') {
       controller.close({ restore: true });

@@ -8,6 +8,7 @@ import { filesPageOf } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
 import type { KitContext } from '../kits/context.ts';
 import { completed, completionOf, parentOf, plainPath, readTyped } from './model.ts';
+import { composing } from '../keys/event.ts';
 
 export interface GoTo {
   /** Turns the crumbs into the field, holding the path and selected, and puts the caret in it. */
@@ -146,7 +147,7 @@ export function createGoTo(o: GoToOptions): GoTo {
     field.addEventListener(
       'keydown',
       (e) => {
-        if (e.isComposing) return;
+        if (composing(e)) return;
         if (e.key === 'Enter') void submit(field);
         else if (e.key === 'Escape') close(true);
         else if (e.key === 'Tab' && !e.shiftKey) void complete(field);

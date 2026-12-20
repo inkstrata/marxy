@@ -4,7 +4,7 @@
 // write it to a new file, clear. A reply lays a file's margin notes out the same way, each under the lines it is on. On
 // either page `j` and `k` move between pieces; on the tray `Alt+↑`/`Alt+↓` reorder, `d` removes and `n` goes to the note.
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { isUntitled } from '../document/untitled.ts';
 import type { KitContext } from '../kits/context.ts';
 import { notify } from '../notices/index.ts';
@@ -62,6 +62,7 @@ function rowFor(p: Piece, i: number, editable: boolean, kit: KitContext, commit:
     note.addEventListener('blur', () => commit(note));
     note.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      if (composing(e)) return;
       if (e.key === 'Enter' || e.key === 'Escape') {
         e.preventDefault();
         if (e.key === 'Enter') commit(note);
