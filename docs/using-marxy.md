@@ -272,7 +272,8 @@ file is unsaved, links that lead nowhere once Links has found them, and the note
 on Notes.
 
 A kit knows when it cannot act on the focused tab (Outline on a file shown as bytes, Transforms on a picture, Metadata on
-a page of Marxy's own). Its drawer then draws one line, the reason and what the kit does act on, with no controls; its
+a page of Marxy's own, though on the explorer it names the row under the cursor; Export on a glance, which holds only
+the start of the file). Its drawer then draws one line, the reason and what the kit does act on, with no controls; its
 command from the palette or a key says the same line in a notice and does not open it; and its rail button stays in its
 place, dimmed, with the reason as its tip in place of what the kit is for. Each kit's check is in its row of the kit table, and
 the words are `kits/applies.ts`'s alone.

@@ -22,12 +22,23 @@ export interface Focus {
   readonly viewer: keyof typeof VIEWER_KIND_WORDS | null;
   /** The viewer gives a Links card of its own. */
   readonly links: boolean;
+  /** A page with a cursor of its own (the explorer's) has a file under it, which a kit about one file can describe. */
+  readonly about: boolean;
   /** Files are ticked in Places, pieces are in the tray, or notes are written: what Export can work on without this tab. */
   readonly held: boolean;
 }
 
 /** What a tab with nothing open looks like. */
-export const NOTHING: Focus = { path: null, page: false, inside: false, text: false, viewer: null, links: false, held: false };
+export const NOTHING: Focus = { path: null, page: false, inside: false, text: false, viewer: null, links: false, about: false, held: false };
+
+/** Whether the page shown has a cursor of its own with something under it; a page that throws asking has nothing. */
+function hasSubject(viewer: ReturnType<FramePane['content']['viewer']> | null): boolean {
+  try {
+    return (viewer?.subject?.() ?? null) !== null;
+  } catch {
+    return false;
+  }
+}
 
 export function focusOf(pane: FramePane | null, held = false): Focus {
   const path = pane?.path() ?? null;
@@ -41,6 +52,7 @@ export function focusOf(pane: FramePane | null, held = false): Focus {
     text: pane.content.store() !== null && owned?.kind !== 'card',
     viewer: owned?.kind ?? null,
     links: owned?.cards(pane.view.mode).links !== undefined,
+    about: hasSubject(owned),
     held,
   };
 }
@@ -58,6 +70,8 @@ const whyOf = (r: Refusal): string => (typeof r === 'string' ? r : r.why);
 
 /** Said once for Links, where the panel finds no links in a file the check let through. */
 export const NOT_READ_FOR_LINKS = 'This kind of file is not read for links';
+/** Said by Export for a glance: the copy shown is only the start of the file, so the file is to be opened first. */
+export const GLANCE_CUT: Refusal = { why: 'This is a glance at the start of a file, read-only', then: 'Open the file (Enter) to export it' };
 
 /** The reason a tab is not a file at all, or null. */
 export function notAFile(f: Focus): Refusal | null {
@@ -74,6 +88,8 @@ const kindIs = (f: Focus): string => (f.viewer === null ? 'This file is not text
 
 /** Anything open that is a file. */
 export const forFiles = (acts: string): Applies => ({ acts, check: notAFile });
+/** A file, or the file under a page's own cursor: Metadata follows the explorer's cursor, not the page's address. */
+export const forFileOrSubject = (acts: string): Applies => ({ acts, check: (f) => (f.about ? null : notAFile(f)) });
 /** A kit with no condition: it acts wherever it is. */
 export const anywhere = (acts: string): Applies => ({ acts, check: () => null });
 /** A file the viewers can break into parts: every one but bytes. */
