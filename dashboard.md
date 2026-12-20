@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 20, 00:00 PT. Week of 2026-12-11.
+Updated Dec 20, 00:30 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
-- day: day-20261219-0849: not allowed, no agents started, stopped: owner is using this machine (input 9 min ago) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-day.md))
-- now: now-20261219-0708: week of 2026-12-18 queue (plan PR #1033's head), stopped: the owner said stop (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
-- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- night: no run yet
+- day: no run yet
+- now: no run yet
+- friday: no run yet
+- plan: no run yet
 
 ## Asks
 none
@@ -175,13 +175,12 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 4h ago
+- main CI: success, 5h ago
 - windows: skipped (Marxy is running), verify failed, 18h ago
-- macos: ok, verify ok, 6h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: no data yet
 - linux: no data yet
-- last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 15h ago
+- last usage reading: 16h ago
 - automation this week: 14% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
