@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 18:00 PT. Week of 2026-12-11.
+Updated Dec 19, 18:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1096 fix(keys): the Enter and Escape of an IME composition are the input method's
 - #1095 fix(keys): on a Mac, Control with a letter no longer runs the page's bare key
 - #1090 feat(kits): every kit says when it cannot act on the focused tab
 - #1076 fix(explorer): going into a folder is a step of Back, and Back keeps cursor and hidden names
@@ -154,7 +155,6 @@ none
 - #995 chore(auto): the owner's boost runs to the Friday 18 December reset
 - #988 test(browser): three nightly reds pass on any machine speed; the Source hold regression is tracked
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
-- #982 ci: a red unit file reruns alone before CI goes red; aesthetics off macOS; corpus sweep depth per job
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
 - #983 feat(look): the painter takes a pane preview and a window scheme view
@@ -176,13 +176,13 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 0m ago
+- main CI: pending, 0m ago
 - windows: skipped (Marxy is running), verify failed, 12h ago
-- macos: inconclusive (slept), 2d ago, inconclusive: slept
+- macos: ok, verify ok, 22m ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 9h ago
+- last usage reading: 10h ago
 - automation this week: 14% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
