@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 20, 14:30 PT. Week of 2026-12-11.
+Updated Dec 20, 15:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
@@ -152,7 +152,6 @@ none
 - #997 fix(unsaved): one owner for whether a file has unsaved changes
 - #1003 fix(core): a trailing backslash continues a terminal command only under shell prompts
 - #1005 feat(explorer): the column page replaces the folder page
-- #1002 fix(viewer): short photo exposures that are not 1/n read as seconds
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -167,11 +166,11 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: pending, 1m ago
+- main CI: pending, 31m ago
 - windows: ok, verify ok, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
-- macos: ok, verify ok, 20h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify ok, 21h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup windows: 10h ago
+- last cleanup windows: 11h ago
 - last cleanup macos: 6d ago
 
 ## Budget
