@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Dec 20, 01:00 PT. Week of 2026-12-11.
+Updated Dec 20, 01:03 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
+- night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
 - day: day-20261219-0849: not allowed, no agents started, stopped: owner is using this machine (input 9 min ago) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-day.md))
 - now: now-20261219-0708: week of 2026-12-18 queue (plan PR #1033's head), stopped: the owner said stop (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
@@ -182,6 +182,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 29m ago
+- last usage reading: 33m ago
 - automation this week: 14% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
