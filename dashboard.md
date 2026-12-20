@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 20, 11:30 PT. Week of 2026-12-11.
+Updated Dec 20, 12:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
@@ -153,9 +153,6 @@ none
 - #1000 fix(log): heads for coloured, IPv6 access, syslog and time-only logs
 - #999 feat(explorer): the column page at marxy:files, with This computer, columns, crumbs, keys and facts
 - #994 fix(viewers): Select all on a viewer's page selects that page, not the rail
-- #996 plan(week): re-plan of 13 December, every ready row in triage order
-- #990 feat(shell): this computer lists Home and the volumes
-- #995 chore(auto): the owner's boost runs to the Friday 18 December reset
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -175,9 +172,9 @@ none
 ## Health
 - main CI: success, 16h ago
 - windows: ok, verify ok, 6h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
-- macos: ok, verify ok, 17h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify ok, 18h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup windows: 7h ago
+- last cleanup windows: 8h ago
 - last cleanup macos: 5d ago
 
 ## Budget
