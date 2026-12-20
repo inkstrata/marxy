@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 19:00 PT. Week of 2026-12-11.
+Updated Dec 19, 19:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-19**
+- #1097 test(desktop): fix test drift on the size format, file card and glance
 - #1098 fix(kits): Metadata follows the explorer's cursor again, and Export on a glance says why
 - #1096 fix(keys): the Enter and Escape of an IME composition are the input method's
 - #1095 fix(keys): on a Mac, Control with a letter no longer runs the page's bare key
@@ -158,7 +159,6 @@ none
 - #986 chore(auto): the Osiris nightly starts at 05:15 instead of waiting for Windows' idle state
 - #989 fix(test): the scrollTop grep guard skips test files (main red)
 **2026-12-12**
-- #984 fix(state): say a set-aside or refused state file in the app, once
 - #985 test(browser): two checks that read the lazy block list work again
 
 ## Waiting for you
@@ -178,11 +178,11 @@ none
 ## Health
 - main CI: pending, 0m ago
 - windows: skipped (Marxy is running), verify failed, 13h ago
-- macos: ok, verify ok, 52m ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify ok, 1h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 10h ago
+- last usage reading: 11h ago
 - automation this week: 14% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
