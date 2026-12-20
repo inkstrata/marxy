@@ -15,6 +15,7 @@ import {
   trustBlockedNotices,
 } from '../notices/blocked.ts';
 import { isUntitled } from '../document/untitled.ts';
+import type { PathMove } from '../files/moved.ts';
 import { truncationNotices } from '../notices/truncation.ts';
 import { notify as showNotice, type NoticeInput } from '../notices/index.ts';
 import {
@@ -72,6 +73,8 @@ export interface TrustController {
   revokeHtml(): Promise<void>;
   /** After first text: once trust.json is in, re-render if it grants the open document HTML. */
   maybeRerenderForLateTrust(): Promise<void>;
+  /** A file or folder moved: what it was granted goes with it (the grant is the file's, not its name's). */
+  moved(move: PathMove): Promise<void>;
 }
 
 export function createTrustController(deps: TrustControllerDeps): TrustController {
@@ -255,8 +258,15 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
     rerenderShowing(path, undefined, before);
   }
 
+  /** The grants of a file that moved are its own at the new path; a store trust.json could not be read for has none to move. */
+  async function moved(move: PathMove): Promise<void> {
+    if (!(await storeReady(false))) return;
+    await store?.move(move);
+  }
+
   return {
     load,
+    moved,
     policyFor: (path) => policyFor({ html: grantsFor(path).html }),
     grantsFor,
     showNotices,

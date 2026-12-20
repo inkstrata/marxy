@@ -43,8 +43,8 @@ test('every entry of the harbour survey reads as what it is, from its bytes', as
     'tide-log-2026.xlsx': 'a workbook',
     'p95-latency.csv': 'a table',
     'release.json': 'a tree',
-    'bell-buoy.wav': 'a recording',
-    'ferry-leaving.mp4': 'a recording',
+    'bell-buoy.wav': 'audio',
+    'ferry-leaving.mp4': 'video',
     'the-case-for-ragged-lines.pdf': 'a PDF',
     'tide-table.txt': 'plain text',
     'low-water-notice.eml': 'a mail message',
@@ -121,5 +121,14 @@ test('a reading by name before the head arrives, and readings that disagree with
   assert.equal(readingOfHead('x/report.txt', new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34])).label, 'a PDF');
   assert.equal(readingOfHead('x/report.txt', new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34])).disagrees, true);
   assert.equal(readingOfHead('x/book.xlsx', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])).disagrees, false, 'a workbook is a zip');
+  assert.equal(readingOfHead('x/report.pdf', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])).disagrees, true, 'a zip under a PDF name');
+  const webp = new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ');
+  const asPng = readingOfHead('x/photo.png', webp);
+  assert.equal(asPng.disagrees, false, 'an archive entry: a WebP called .png is still a picture');
+  assert.equal(asPng.formatDiffers, true, 'but its card says the formats differ');
+  assert.equal(readingOfHead('x/photo.JPG', webp).disagrees, false);
+  assert.equal(readingOfHead('x/photo.webp', webp).disagrees, false);
+  assert.equal(readingOfHead('x/photo.PNG', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])).disagrees, false);
+  assert.equal(readingOfHead('x/photo.jpeg', new Uint8Array([0xff, 0xd8, 0xff, 0xe0])).disagrees, false, 'jpeg and jpg are one format');
   assert.equal(readingOfHead('x/run', new TextEncoder().encode('#!/usr/bin/env python3\nprint(1)\n')).label, 'Python');
 });

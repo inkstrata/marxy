@@ -1,7 +1,7 @@
 // Which page of the app's own a file gets (the registry's `viewer`), made from what the shell says of it. Loaded only when
 // such a file opens: nothing here is on the road to a document's first text.
 import { fileTypeFor, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import { encryptedWhy } from '@marxy/core/src/viewer/tables.ts';
 import { imageFactsFromBytes } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
@@ -70,7 +70,7 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
     const isSqlite = new TextDecoder().decode(file.head.subarray(0, 16)) === 'SQLite format 3\0';
     if (!isSqlite) {
       const why = encryptedWhy(basename(path), file.head);
-      return createCardViewer({ shell, file, place: o.place, kind: why ? 'probably an encrypted database' : undefined, reasons: why ?? undefined });
+      return createCardViewer({ shell, file, place: o.place, kind: why ? 'Encrypted database, probably' : undefined, source: why ? `its name says .${extensionOf(path)}, its first bytes are not SQLite` : undefined, reasons: why ?? undefined });
     }
     if (attachment) return createCardViewer({ shell, file, place: o.place, why: { kicker: 'A database held in memory', line: 'A database held in memory is not read here: save it and open it from disk.' } });
     const { createSqliteViewer, openSqliteFor } = await import('./sqlite.ts');
@@ -105,7 +105,7 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
     const { createBookViewer, openBookFor } = await import('./book.ts');
     const setup = await openBookFor(shell, path);
     if ('book' in setup) return createBookViewer({ shell, file, setup, paneHost: o.embed ? undefined : o.paneHost, place: o.place, remember: o.remember });
-    if ('locked' in setup) return createCardViewer({ shell, file, place: o.place, kind: 'a locked book', why: { kicker: 'A locked book', line: `${setup.locked} Read as lists what it holds as an archive.` } });
+    if ('locked' in setup) return createCardViewer({ shell, file, place: o.place, kind: 'Locked book', why: { kicker: 'A locked book', line: `${setup.locked} Read as lists what it holds as an archive.` } });
     if (!('fallback' in setup)) return createCardViewer({ shell, file, place: o.place, why: setup });
     // Not a book the app can read as one: the archive it is packed in, with the sentence why.
     said = `It is not read as a book: ${setup.fallback}`;
@@ -228,7 +228,9 @@ async function databaseLogCard(o: ViewerInputs, shell: AppShell, file: ViewedFil
     shell,
     file,
     place: o.place,
-    kind: wal ? 'a SQLite write-ahead log' : 'SQLite’s shared-memory index for a WAL',
+    kind: wal ? 'SQLite write-ahead log' : 'SQLite shared-memory index',
+    source: 'from its name',
+    say: exists ? `Nothing to read; Open ${name} reads the database.` : `Nothing to read; ${name} is not beside it.`,
     reasons,
     back: exists ? { words: `Open ${name}`, run: open } : undefined,
   });

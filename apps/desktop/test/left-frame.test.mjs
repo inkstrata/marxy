@@ -282,7 +282,7 @@ test('keys in Places: J moves, L opens a folder, O opens a file and the verb bar
     await page.keyboard.press('Enter');
     await page.waitForSelector('[role="menu"]');
     const verbs = await page.$$eval('[role="menu"] [role="menuitem"]', (els) => els.map((e) => e.textContent));
-    for (const v of ['Open', 'Open beside', 'Pin', 'Copy its path', 'Tick']) assert.ok(verbs.some((t) => t.startsWith(v)), `${v} in ${verbs}`);
+    for (const v of ['Open', 'Open beside', 'Pin', 'Copy path', 'Tick']) assert.ok(verbs.some((t) => t.startsWith(v)), `${v} in ${verbs}`);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('[role="menu"]'));
   });

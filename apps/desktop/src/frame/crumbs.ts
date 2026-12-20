@@ -12,6 +12,9 @@ import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { setMarked } from './model/metadata-marks.ts';
 import { isTransient } from './tabs.ts';
 import type { ViewerCrumb } from '../viewers/types.ts';
+import { isArchiveEntry } from '../document/entries.ts';
+import { fileEnvOf } from '../files/env-of.ts';
+import { fileMenu } from '../files/menu.ts';
 import type { Frame, FramePane } from './types.ts';
 
 /** Why a folder could not be listed, in words: a drive's or a share's own root is never read as a whole. */
@@ -54,6 +57,8 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
   let drawnPlace = '';
   let drawnChain = '';
   let placeEnd: Node | null = null;
+  /** What each folder or file crumb stands for, for its right-click: the folder or file, and what a click on it opens. */
+  const meant = new WeakMap<Element, { readonly path: string; readonly folder: boolean; readonly click: () => void }>();
 
   const sep = (): HTMLElement => {
     const s = document.createElement('span');
@@ -76,6 +81,12 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
       if (panes().focused !== pane) panes().focus(pane);
       menu(b);
     });
+    return b;
+  }
+
+  /** A folder's or the file's crumb: its right-click is the file menu for what it stands for. */
+  function place(b: HTMLButtonElement, path: string, folder: boolean, menu: (at: HTMLElement) => void): HTMLButtonElement {
+    meant.set(b, { path, folder, click: () => menu(b) });
     return b;
   }
 
@@ -151,10 +162,12 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
     }
     const steps: FolderStep[] = folderSteps(path, handle.index.roots());
     steps.forEach((s, i) => {
-      el.append(crumb(i === 0 ? 'root' : 'dir', s.label, s.dir, (at) => void folderMenu(at, s.dir, path, false)), sep());
+      const open = (at: HTMLElement): void => void folderMenu(at, s.dir, path, false);
+      el.append(place(crumb(i === 0 ? 'root' : 'dir', s.label, s.dir, open), s.dir, true, open), sep());
     });
     const dir = steps[steps.length - 1]?.dir ?? '';
-    const file = crumb('file', basename(path) || path, `${path} · what is beside it`, (at) => void (dir ? folderMenu(at, dir, path, true) : frame.showPanel({ card: 'facts' })));
+    const beside = (at: HTMLElement): void => void (dir ? folderMenu(at, dir, path, true) : frame.showPanel({ card: 'facts' }));
+    const file = place(crumb('file', basename(path) || path, `${path} · what is beside it`, beside), path, false, beside);
     file.setAttribute('aria-current', 'page');
     el.append(file);
     placeEnd = file;
@@ -237,7 +250,8 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
       }
       if (gone) {
         const dir = gone.title;
-        const more = crumb('more', '…', `${dir} and the folders above it`, (at) => void folderMenu(at, dir, pane.path(), false));
+        const open = (at: HTMLElement): void => void folderMenu(at, dir, pane.path(), false);
+        const more = place(crumb('more', '…', `${dir} and the folders above it`, open), dir, true, open);
         el.prepend(more, sep());
       }
     });
@@ -275,6 +289,16 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
   resized?.observe(el);
   // A folder becomes a place after its file is shown (a viewer's, at idle): the steps are drawn again from it.
   const offIndex = handle.index.subscribe(() => render());
+  // A folder's crumb opens the folder's file menu; the file's, the file menu with what a click shows first. A heading's
+  // crumb is the head's (head.ts).
+  const offMenu = handle.contextMenus().provideMenu(el, ({ target }) => {
+    const b = target.closest('.marxy-crumb');
+    const m = b ? meant.get(b) : undefined;
+    if (!b || !m) return undefined;
+    const own = m.folder ? [] : [{ title: 'What is beside it…', run: m.click }];
+    const menu = fileMenu({ path: m.path, folder: m.folder, entry: isArchiveEntry(m.path), own }, 'crumb', fileEnvOf(handle));
+    return { label: menu.label, rows: menu.rows };
+  });
 
   return {
     el,
@@ -283,6 +307,7 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
       document.removeEventListener('scroll', onScroll, { capture: true });
       resized?.disconnect();
       offIndex();
+      offMenu();
       el.remove();
     },
   };

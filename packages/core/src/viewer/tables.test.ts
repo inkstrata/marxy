@@ -51,7 +51,7 @@ test('a sheet is addressed by its column letters and row numbers', () => {
 
 test('a database says what it holds, read-only, and how it is read: in place, with its WAL, alone, or from a copy', () => {
   const gauges = db('data/gauges.sqlite');
-  assert.equal(dbLine(gauges), 'SQLite 3 · 4 tables, 2 views, 2 indexes, 1 trigger · 300.0 KB');
+  assert.equal(dbLine(gauges), 'SQLite 3 · 4 tables, 2 views, 2 indexes, 1 trigger · 300 KB');
   assert.equal(dbHeadWords(gauges), null);
   assert.equal(sqliteVersion(gauges.header.writtenBy), '3.49.1');
   assert.equal(applicationWords(gauges.header.applicationId), '0x54444D4B · “TDMK”');
@@ -93,7 +93,7 @@ test('a value draws as stored: numbers as SQLite writes them, NULL said, a BLOB 
   assert.equal(dbCell({ k: 'real', v: 5.08 }).text, '5.08');
   assert.equal(realText(5), '5.0');
   assert.equal(dbCell({ k: 'int', v: '9007199254740993' }).text, '9007199254740993');
-  assert.equal(dbCell({ k: 'blob', n: 17_395 }).text, 'BLOB · 17.0 KB');
+  assert.equal(dbCell({ k: 'blob', n: 17_395 }).text, 'BLOB · 17 KB');
   assert.equal(dbCell({ k: 'text', v: 'x', more: 12 }).more, 12);
   assert.equal(notDeclared({ k: 'text', v: 'n/a' }, 'REAL'), true);
   assert.equal(notDeclared({ k: 'real', v: 1 }, 'REAL'), false);

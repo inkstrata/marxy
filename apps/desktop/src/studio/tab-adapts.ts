@@ -7,6 +7,7 @@ import { btn, el, toggle } from '../frame/dom.ts';
 import type { StudioPiece } from './context.ts';
 import { column, segmented } from './dials.ts';
 import css from './tabs-caf.css?inline';
+import { composing } from '../keys/event.ts';
 
 /** Each kind of text in words: as the builder offers it ("the text is a log") and as its rule says it ("For logs,"). */
 const KIND_WORDS: Readonly<Record<Kind, readonly [one: string, many: string]>> = {
@@ -112,7 +113,7 @@ export const mountAdapts: StudioPiece = (host, ctx) => {
   let effectIn: HTMLInputElement | HTMLSelectElement | null = null;
   const onEnter = <E extends HTMLElement>(e: E): E => {
     e.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'Enter') return;
+      if (ev.key !== 'Enter' || composing(ev)) return;
       ev.preventDefault();
       ev.stopPropagation();
       add();

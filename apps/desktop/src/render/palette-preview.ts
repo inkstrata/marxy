@@ -263,17 +263,20 @@ export function sectionRange(headings: IndexEntry['headings'], index: number, fi
 export function sectionPreview(entry: IndexEntry, index: number, head: Uint8Array | null): FilePreview {
   const heading = entry.headings[index];
   const base = { type: 'section' as const, title: heading?.text ?? entry.title, document: entry.title };
-  const range = sectionRange(entry.headings, index, entry.size);
+  // The headings' places are in the text the reader opens: a file that is not UTF-8 is cut as that text, not as its raw head.
+  const cutHead = head !== null && head.length < entry.size;
+  const pageHead = head === null || head.length === 0 ? head : textOfHead(entry.path, head, cutHead);
+  const range = sectionRange(entry.headings, index, pageHead === null ? entry.size : cutHead ? Number.POSITIVE_INFINITY : pageHead.length);
   if (heading === undefined || range === null) return { ...base, chips: [], notice: 'This heading is no longer in the file' };
-  if (head === null) return { ...base, chips: [], notice: 'Too large to preview' };
+  if (head === null || pageHead === null) return { ...base, chips: [], notice: 'Too large to preview' };
   if (head.length === 0) return { ...base, chips: [], notice: 'Empty file' };
-  if (looksBinary(head)) return { ...base, chips: [], notice: 'Not text, so there is nothing to show' };
-  if (range.start >= head.length) return { ...base, chips: [], notice: 'This section is past the first 256 KB, which a preview reads. Enter opens it' };
-  const slice = head.subarray(range.start, Math.min(range.end, head.length));
+  if (looksBinary(pageHead)) return { ...base, chips: [], notice: 'Not text, so there is nothing to show' };
+  if (range.start >= pageHead.length) return { ...base, chips: [], notice: 'This section is past the first 256 KB, which a preview reads. Enter opens it' };
+  const slice = pageHead.subarray(range.start, Math.min(range.end, pageHead.length));
   const text = decode(slice);
   const shown = firstLines(text, SECTION_LINES, SECTION_MAX_CHARS);
   const words = countWords(text, { markdown: true });
-  const partial = range.end > head.length;
+  const partial = range.end > pageHead.length;
   const chips = [`Level ${heading.level}`, `${words.toLocaleString('en-US')}${partial ? '+' : ''} ${words === 1 && !partial ? 'word' : 'words'}`];
   return {
     ...base,

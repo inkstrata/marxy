@@ -1,4 +1,5 @@
 import { appHandle } from '../commands/app-handle.ts';
+import { composing } from '../keys/event.ts';
 
 /**
  * The viewer's keys, while its pane has focus and nothing else is typing: the image page's arrows, +, −, 0 and 1, the
@@ -8,7 +9,7 @@ export function installViewerKeys(signal: AbortSignal): void {
   document.addEventListener(
     'keydown',
     (e) => {
-      if (e.defaultPrevented || e.isComposing) return;
+      if (e.defaultPrevented || composing(e)) return;
       const target = e.target instanceof Element ? e.target : null;
       if (target && (target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') || target.closest('[role="dialog"], [role="menu"], [role="search"], .marxy-drawer, .marxy-panel'))) return;
       const pane = appHandle()?.panes().focused;

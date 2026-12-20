@@ -1,0 +1,17 @@
+# Throwaway spike (row S20, Windows part). Not part of the app's workspace; `windows` is the crate src-tauri already uses.
+[package]
+name = "change-spike-windows"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+  "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_IO",
+  "Win32_Security", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_Ioctl",
+] }
+
+
+[workspace]

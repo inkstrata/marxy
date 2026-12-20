@@ -131,7 +131,8 @@ test('the page: a right-click selects what a click would and opens the verbs at 
     const linkMenu = await opened(page);
     assert.equal(linkMenu.head, 'other.md', 'the head names where the link leads');
     assert.deepEqual(linkMenu.groups[0], ['Go', 'Edit'], 'Go first: what a click on it does');
-    assert.equal(linkMenu.groups[1][0], 'Copy address', 'then what can be copied, its address first');
+    assert.equal(linkMenu.groups[1][0], 'Open beside', 'then the file\'s: opened elsewhere');
+    assert.equal(linkMenu.groups[2][0], 'Copy address', 'then what can be copied, its address first');
     assert.ok(!linkMenu.rows.includes('Open in the browser'), 'a file is not opened in the browser');
     assertAt(linkMenu, onLink, 'a right-click on a link');
     assert.equal(await page.evaluate(() => window.__marxyHandle.selection.state().selection.node?.type), 'link', 'the link is selected');
@@ -287,7 +288,9 @@ test('a tab: a right-click or the menu key opens its menu under it', async () =>
     const box = await rectOf(page, tab);
     await page.mouse.click(box.left + box.width / 2, box.top + box.height / 2, { button: 'right' });
     const menu = await opened(page);
-    assert.deepEqual(menu.groups, [['Show'], ['Open beside'], ['Copy path'], ['Show in Places', 'Compare with doc.md'], ['Close', 'Close others', 'Close to the right']]);
+    // The file menu (files/menu.ts) with Show for a tab behind and the tab row's Close rows; past twelve rows, the ones
+    // that can wait (Copy link, Compare) are behind All actions….
+    assert.deepEqual(menu.groups, [['Show'], ['Open beside', 'Show in columns', 'Read as…'], ['Copy path', 'Export…'], ['Show in Places'], ['Pin'], ['Close', 'Close others', 'Close to the right'], ['All actions…']]);
     assert.equal(menu.label, 'plan.md');
     assert.equal(menu.head, 'plan.md');
     assertAt(menu, { x: box.left, y: box.bottom + 4 }, 'a right-click on a tab');

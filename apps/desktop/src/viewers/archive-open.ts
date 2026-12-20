@@ -1,6 +1,6 @@
 // Opening an archive's entry into memory, in a tab of its own: what refuses it, the bytes (from the preview's pool when it
 // was read whole), the held entry and the pane that opens it.
-import { ENTRY_OPEN_CAP, shortSize } from '@marxy/core/src/viewer/archive.ts';
+import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ArchiveEntry } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
@@ -9,6 +9,7 @@ import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
 import { holdEntry, promotePreview } from '../document/entries.ts';
 import type { PreviewPooled } from './archive-preview-bytes.ts';
+import { sizeWords } from '@marxy/core';
 
 /** Why an entry cannot open, as a sentence for a refusal said on Enter or a press of its Open. */
 export function refusalOf(e: ArchiveEntry): string | null {
@@ -18,7 +19,7 @@ export function refusalOf(e: ArchiveEntry): string | null {
   if (e.encrypted) return 'This entry is encrypted. The app does not ask for archive passwords.';
   if (e.method) return `${name} is compressed with ${e.method}, which the app does not read.`;
   if (e.size !== null && e.size > ENTRY_OPEN_CAP) {
-    return `${name} is ${shortSize(e.size)} unpacked, over the ${shortSize(ENTRY_OPEN_CAP)} an entry may open with. Open the archive in your default app to extract it.`;
+    return `${name} is ${sizeWords(e.size)} unpacked, over the ${sizeWords(ENTRY_OPEN_CAP)} an entry may open with. Open the archive in your default app to extract it.`;
   }
   return null;
 }

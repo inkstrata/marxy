@@ -121,9 +121,9 @@ test('a message reads as a letter: its head, its HTML part cleaned in a sandbox 
       'multipart/alternative',
       'text/plain 780 bytes · quoted-printable',
       'multipart/related',
-      'text/html 2.0 KB · quoted-printable',
+      'text/html 2 KB · quoted-printable',
       'image/png · crest.png 1.1 KB · base64 · inline',
-      'text/csv · tide-table-november.csv 1.0 KB · base64',
+      'text/csv · tide-table-november.csv 1 KB · base64',
       'image/jpeg · harbour-mouth.jpg 15.7 KB · base64',
       'text/calendar · low-water-walk.ics 405 bytes · base64',
     ]);
@@ -221,7 +221,7 @@ test('attachments are file cards, and one opens into memory in a tab of its own:
     await frameReady(page);
     const cards = await page.$$eval('.marxy-mail-card', (bs) => bs.map((b) => [b.dataset.marxyAttach, b.querySelector('.marxy-mail-card-sub').textContent, b.querySelector('img') ? 'picture' : b.querySelector('.marxy-mail-card-kind').textContent]));
     assert.deepEqual(cards, [
-      ['tide-table-november.csv', 'text/csv · 1.0 KB', 'CSV'],
+      ['tide-table-november.csv', 'text/csv · 1 KB', 'CSV'],
       ['harbour-mouth.jpg', 'image/jpeg · 15.7 KB', 'picture'],
       ['low-water-walk.ics', 'text/calendar · 405 bytes', 'ICS'],
     ]);
@@ -340,6 +340,6 @@ test('an Outlook message the build cannot read is the file card, which says why'
   await withApp({ files: OUTLOOK, open: ['/r/mail/other.msg'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard-kicker');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'An Outlook message the app cannot read');
-    assert.match(await page.textContent('.marxy-fcard-why'), /This build reads only the demo’s own Outlook messages/);
+    assert.match(await page.textContent('.marxy-fcard-say'), /This build reads only the demo’s own Outlook messages/);
   });
 });

@@ -6,6 +6,7 @@ import { showRenderedCommands } from '../read-as/show-rendered.ts';
 import { blockEditCommands } from './block-edit.ts';
 import { collectionCommands } from './collection.ts';
 import { columnsCommands } from './columns.ts';
+import { fileVerbCommands } from './file.ts';
 import { compareCommands } from './compare.ts';
 import { configCommands } from './config.ts';
 import { exportCommands } from './export.ts';
@@ -81,6 +82,7 @@ export function commands(): readonly Command[] {
     ...editorCommands(),
     ...collectionCommands(),
     ...columnsCommands(),
+    ...fileVerbCommands(),
     ...kindCommands(),
     ...logCommands(),
     ...kindToolCommands(),

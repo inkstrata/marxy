@@ -128,3 +128,13 @@ test('a positions.json that is there but cannot be read is never written over th
   await persistence.close();
   assert.deepEqual(store.get(path), kept);
 });
+
+test('a place follows its file: moved under the new path, the path it lands on loses its own, and the file is written', async () => {
+  const { moveStoredPositions } = await import('./storage.ts');
+  const place = (byteOffset: number) => ({ byteOffset, fraction: 0.5, mode: 'rendered' as const, at: 1 });
+  const env = { version: 1, positions: { '/r/a.md': place(10), '/r/b.md': place(20), '/r/d/x.md': place(30), '/r/z.md': place(40) } };
+  const file = moveStoredPositions(env, (p) => (p === '/r/a.md' ? '/r/b.md' : null), (p) => p === '/r/b.md');
+  assert.deepEqual(Object.keys(file!.positions).sort(), ['/r/b.md', '/r/d/x.md', '/r/z.md']);
+  assert.equal(file!.positions['/r/b.md']!.byteOffset, 10);
+  assert.equal(moveStoredPositions(env, () => null), null);
+});

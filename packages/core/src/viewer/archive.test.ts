@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateRawSync, gunzipSync } from 'node:zlib';
-import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, shortSize, visibleRows } from './archive.ts';
+import { sizeWords } from './size.ts';
+import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, visibleRows } from './archive.ts';
 import { listArchiveBytes, type ArchiveEntryLike } from './archive-read.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
@@ -14,10 +15,10 @@ const entry = (path: string, o: Partial<ArchiveEntryLike> = {}): ArchiveEntryLik
   offset: null, crc: null, host: null, mode: null, flags: null, comment: null, ...o,
 });
 
-test('the demo zip reads as 11 files in 7 folders, 20.0 MB unpacked from 39.1 KB', async () => {
+test('the demo zip reads as 11 files in 7 folders, 20 MB unpacked from 39.1 KB', async () => {
   const listing = (await listArchiveBytes(demo('tidemark-0.5.0.zip'), 'tidemark-0.5.0.zip', inflate))!;
   const sums = archiveSums(listing);
-  assert.deepEqual([sums.files, sums.folders, shortSize(listing.size), shortSize(sums.unpacked)], [11, 7, '39.1 KB', '20.0 MB']);
+  assert.deepEqual([sums.files, sums.folders, sizeWords(listing.size), sizeWords(sums.unpacked)], [11, 7, '39.1 KB', '20 MB']);
   assert.equal(ratioWords(sums.unpacked, listing.size), '524 : 1 on 39.1 KB');
   const tree = archiveTree(listing.entries);
   const top = [...tree.kids.values()][0]!;
@@ -28,14 +29,14 @@ test('the demo zip reads as 11 files in 7 folders, 20.0 MB unpacked from 39.1 KB
   assert.equal(rows.at(-1)!.node.name, 'README.md', 'folders first, then files by name');
   assert.equal(visibleRows(tree, new Set(['tidemark-0.5.0/'])).length, 1, 'a folded folder hides what it holds');
   const huge = listing.entries.find((e) => e.path.endsWith('huge.log'))!;
-  assert.equal(entryBar(huge), 'over the 16.0 MB an entry opens with');
+  assert.equal(entryBar(huge), 'over the 16 MB an entry opens with');
 });
 
 test('a tar.gz sums the same way; folders an archive never names are made from paths', async () => {
   const listing = (await listArchiveBytes(demo('notes-backup.tar.gz'), 'notes-backup.tar.gz', inflate))!;
   assert.equal(listing.format, 'tar.gz');
   const sums = archiveSums(listing);
-  assert.deepEqual([sums.files, sums.folders, shortSize(listing.size), shortSize(sums.unpacked)], [5, 3, '811 bytes', '969 bytes']);
+  assert.deepEqual([sums.files, sums.folders, sizeWords(listing.size), sizeWords(sums.unpacked)], [5, 3, '811 bytes', '969 bytes']);
   const tree = archiveTree([entry('a/b/c.txt'), entry('a/d.txt', { size: 5 })]);
   const a = tree.kids.get('a/')!;
   assert.equal(a.dir, true);
@@ -60,15 +61,15 @@ test('each row says why it cannot open, and its date as the archive gave it', ()
   assert.equal(entryBar(entry('a.txt', { encrypted: true })), 'encrypted: the app does not ask for archive passwords');
   assert.equal(entryBar(entry('a.txt', { method: 'zstd' })), 'compressed with zstd, which the app does not read');
   assert.equal(entryBar(entry('a', { kind: 'link', link: '../b' })), 'a link to ../b: not followed');
-  assert.equal(entryBar(entry('a.txt', { size: 16 * 1024 * 1024 + 1 })), 'over the 16.0 MB an entry opens with');
+  assert.equal(entryBar(entry('a.txt', { size: 16 * 1024 * 1024 + 1 })), 'over the 16 MB an entry opens with');
   assert.equal(entryBar(entry('a.txt', { size: 16 * 1024 * 1024 })), null, 'exactly the cap opens');
   assert.equal(entryDate('2026-10-14T16:12:00'), '14 Oct 2026, 16:12', 'a clock time is shown as written');
   assert.equal(entryDate(null), '');
   const zoned = entryDate('2026-10-14T21:00:00Z');
   assert.match(zoned, /^1[45] Oct 2026, \d\d:00$/);
-  assert.equal(shortSize(418), '418 bytes');
-  assert.equal(shortSize(1), '1 byte');
-  assert.equal(shortSize(20 * 1024 * 1024), '20.0 MB');
+  assert.equal(sizeWords(418), '418 bytes');
+  assert.equal(sizeWords(1), '1 byte');
+  assert.equal(sizeWords(20 * 1024 * 1024), '20 MB');
 });
 
 // The folder count as it was first written, joining every prefix of every path: the reference the tree of segments

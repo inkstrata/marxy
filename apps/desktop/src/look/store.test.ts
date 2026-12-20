@@ -60,3 +60,19 @@ test('a missing look.toml is a new state and is written; a broken look file it d
   assert.deepEqual(f.writes, ['/cfg/look.toml']);
   assert.deepEqual(f.said, []);
 });
+
+test('a refused write names the file that failed, with the reason it was given', async () => {
+  const text = 'on = true\nlook = "mine-night"\n';
+  const f = fakeShell({ '/cfg/look.toml': text, '/cfg/looks/mine-night.look.toml': 'name = "Mine at night"\n' });
+  await loadLooks(f.shell as never, f.say);
+  const real = f.shell.writeFileAtomic;
+  f.shell.writeFileAtomic = async (path: string, bytes: Uint8Array) => {
+    if (path.includes('/looks/')) throw Object.assign(new Error(`${path}: changed on disk since it was opened; refusing to overwrite`), { code: 'changed' });
+    return real(path, bytes);
+  };
+  setLookState({ ...lookState(), mine: [{ ...(lookState().mine[0] ?? ({ id: 'mine-night', name: 'Mine at night' } as never)) }] }, { mine: 'mine-night' });
+  await flushLooks();
+  const bad = f.said.filter((t) => /could not be written/.test(t));
+  assert.equal(bad.length, 1, JSON.stringify(f.said));
+  assert.match(bad[0]!, /^looks\/mine-night\.look\.toml could not be written · .*changed on disk/);
+});

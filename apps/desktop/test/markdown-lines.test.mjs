@@ -95,7 +95,7 @@ test('a 6 MB Markdown file opens as lines, its Outline from the scan, and a head
     // The Metadata panel says why it is lines, with the one press that renders it.
     await page.evaluate(() => window.marxy.handle.frame().left.show('metadata'));
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-drawer button.marxy-linkish')].some((b) => b.textContent === 'Show rendered (g r)'), null, { timeout: 90_000 });
-    assert.match(await page.textContent('.marxy-drawer .marxy-l-hero'), /Shown as lines, as the file writes it: it is 6\.\d MB/);
+    assert.match(await page.textContent('.marxy-drawer .marxy-l-hero'), /Shown as lines, as the file writes it: it is 6(\.\d)? MB/);
     await page.evaluate(() => window.marxy.handle.frame().left.show('outline'));
     await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="s:"]').length > 0, null, { timeout: 90_000 });
     // The title, every section and the setext heading at the end; no line in a fence. The panel draws the first thousand.
@@ -142,7 +142,7 @@ test('g r shows it rendered and the Outline becomes the parsed one; g r again co
     await leavePage(page);
     await pressGr(page);
     // The notice says what it costs, by size, while the page is made.
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /Rendering 6\.\d MB of Markdown/.test(n.textContent)));
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /Rendering 6(\.\d)? MB of Markdown/.test(n.textContent)));
     await page.waitForFunction(() => document.querySelector('.marxy-article h1')?.textContent.includes('The big book'), null, { timeout: 120_000 });
     assert.equal(await page.$('.marxy-article .marxy-lines-row'), null);
     await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="h:"]').length > 0, null, { timeout: 120_000 });

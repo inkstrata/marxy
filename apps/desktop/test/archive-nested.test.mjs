@@ -82,7 +82,7 @@ const PAGE = '[data-marxy-pane="0"] .marxy-archpage:not(.marxy-archpage-compact)
 const body = `${PAGE} .marxy-arch-pbody`;
 const nested = `${body} .marxy-archpage-compact`;
 const rowNames = (page, sel) => page.$$eval(`${sel} .marxy-arow .marxy-arch-name`, (els) => els.map((e) => e.textContent));
-const cardWhy = (page, sel) => page.$eval(`${sel} .marxy-fcard-why`, (e) => e.textContent);
+const cardWhy = (page, sel) => page.$eval(`${sel} .marxy-fcard-say`, (e) => e.textContent);
 /**
  * No write outside the app's own `/data/`, every archive call names the archive on disk (a held archive is listed and
  * read in the page), and no shell call at all names a held entry or its folder: not `readDir`, not `realPath`.
@@ -197,7 +197,7 @@ test('5. an inner archive over 16 MB is not listed, and says why', async () => {
     await goTo(page, 'inner.zip');
     await page.waitForSelector(`${body} .marxy-fcard`, { timeout: 30_000 });
     assert.equal(await page.$(nested), null, 'not listed');
-    assert.match(await cardWhy(page, body), /inner\.zip is 17\.0 MB: an archive inside an archive is listed only up to 16\.0 MB, so a nested bomb is never walked\./);
+    assert.match(await cardWhy(page, body), /inner\.zip is 17 MB: an archive inside an archive is listed only up to 16 MB, so a nested bomb is never walked\./);
     await nothingWrittenNoEntryAsked(page, BIG);
   });
 });

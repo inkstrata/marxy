@@ -98,8 +98,9 @@ test('a cut glance gives the file’s real size and says only its first 2 MB is 
     await p.waitForFunction((f) => window.__marxyHandle.panes().panes[1]?.path() === f, `${DIR}/c-big.txt`);
     const box = await p.evaluate(() => { const r = window.__marxyHandle.panes().panes[1].host.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await p.mouse.click(box.x, box.y);
-    await named(p, 'c-big.txt');
+    // The glance gives the file's own account: its head names the file, and the hero names its reading.
+    await p.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-subject')?.textContent === 'c-big.txt');
     await p.waitForFunction((sel) => /first 2 MB/.test(document.querySelector(sel)?.textContent ?? ''), BODY);
-    assert.match((await account(p)).facts.Size, /^3,145,728 bytes · only first 2 MB is shown/);
+    assert.match((await account(p)).facts.Size, /^3 MB · only first 2 MB is shown/);
   });
 });

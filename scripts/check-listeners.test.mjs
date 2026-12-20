@@ -1,7 +1,7 @@
 // check-listeners counts window and document listeners nothing takes away, and fails only on growth.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { countByFolder, folderOf, grown, unowned } from './check-listeners.mjs';
+import { countByFolder, countComposing, countKeydowns, folderOf, grown, uncomposedKeys, unguardedKeydowns, unowned } from './check-listeners.mjs';
 
 test('a window or document listener with no signal and no remove is counted', () => {
   assert.equal(unowned(`window.addEventListener('resize', onResize);`), 1);
@@ -34,4 +34,36 @@ test('counts go by folder under apps/desktop/src, and only growth fails', () => 
   assert.deepEqual(grown(counts, { frame: 3 }), []);
   assert.deepEqual(grown(counts, { frame: 1 }), ['frame: 2 (recorded 1)']);
   assert.deepEqual(grown({ pane: 1 }, {}), ['pane: 1 (recorded 0)']);
+});
+
+test('a keydown listener that reads .key and never asks mayAct is counted, by file, outside keys/', () => {
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => { if (e.key === 'd') drop(); });`), 1);
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => { if (e.key === 'd' && mayAct(e)) drop(); });`), 0);
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => { e.stopPropagation(); });`), 0, 'no .key read');
+  assert.equal(unguardedKeydowns(`const onKey = (ev) => {\n  if (ev.key === 'Enter') run();\n};\nwindow.addEventListener('keydown', onKey, true);`), 1, 'a named handler is read at its definition');
+  assert.equal(unguardedKeydowns(`const onKey = (ev) => {\n  if (ev.key === 'Enter' && mayAct(ev)) run();\n};\nwindow.addEventListener('keydown', onKey, true);`), 0);
+  const counts = countKeydowns([
+    { path: 'apps/desktop/src/tray/page.ts', text: `el.addEventListener('keydown', (e) => { if (e.key === 'd') drop(); });` },
+    { path: 'apps/desktop/src/keys/keymap.ts', text: `window.addEventListener('keydown', (e) => { if (e.key === 'd') drop(); });` },
+  ]);
+  assert.deepEqual(counts, { 'tray/page.ts': 1 });
+  assert.deepEqual(grown(counts, { 'tray/page.ts': 1 }), []);
+  assert.deepEqual(grown(counts, {}), ['tray/page.ts: 1 (recorded 0)']);
+});
+
+test('a key handler that reads Enter or Escape and never asks composing is counted, by file, outside keys/', () => {
+  assert.equal(uncomposedKeys(`field.addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });`), 1);
+  assert.equal(uncomposedKeys(`field.addEventListener('keydown', (e) => { if (composing(e)) return; if (e.key === 'Escape') leave(); });`), 0);
+  assert.equal(uncomposedKeys(`field.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') next(); });`), 0, 'neither Enter nor Escape');
+  assert.equal(uncomposedKeys(`function onKey(e) {\n  const stop = () => { e.preventDefault(); };\n  if (e.key === 'Enter') go();\n}\nlist.addEventListener('keydown', onKey);`), 1, 'a declared handler is read past the arrows inside it');
+  assert.equal(uncomposedKeys(`dialog.onkeydown = (event) => onKeyDown(l, event);\nfunction onKeyDown(l, event) {\n  if (event.key === 'Enter') add();\n}`), 1, 'an onkeydown is read through the function it calls');
+  assert.equal(uncomposedKeys(`class P {\n  constructor() { this.dom.addEventListener('keydown', (e) => this.keydown(e)); }\n  private keydown(e) {\n    if (e.key === 'Enter') next();\n  }\n}`), 1, 'and through the method it calls');
+  assert.equal(uncomposedKeys(`ctx.setKeyOwner((e) => { if (e.key === 'Escape') end(); return true; });`), 1, "the Studio's key owner");
+  assert.equal(uncomposedKeys(`input.addEventListener('keydown', (e) => { if (e.isComposing) return; if (e.key === 'Enter') go(); });`), 2, 'isComposing alone misses the keyCode 229 WebKit sends');
+  const counts = countComposing([
+    { path: 'apps/desktop/src/notes/margin.ts', text: `field.addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });` },
+    { path: 'apps/desktop/src/keys/event.ts', text: `const c = (e) => e.isComposing;` },
+  ]);
+  assert.deepEqual(counts, { 'notes/margin.ts': 1 });
+  assert.deepEqual(grown(counts, {}), ['notes/margin.ts: 1 (recorded 0)']);
 });

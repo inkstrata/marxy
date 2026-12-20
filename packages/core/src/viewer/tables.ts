@@ -3,9 +3,10 @@
 // number in the file's own format where that is cheap, the pager and the 2,000-row draw, the schema in groups, CSV.
 // Pure: the desktop's viewers (`viewers/sqlite.ts`, `viewers/sheet.ts`) draw from these.
 import { magicOf } from './bytes.ts';
-import { shortSize } from './archive.ts';
+
 import { guardFormula } from '../operations/copy-table.ts';
 import { plural } from '../util/count.ts';
+import { sizeWords } from './size.ts';
 
 // Structural copies of shell-api's table types: core cannot import the shell.
 
@@ -232,7 +233,7 @@ export function dbCounts(db: DbSummary): DbCounts {
 export function dbLine(db: DbSummary): string {
   const c = dbCounts(db);
   const parts = `${plural(c.tables.length, 'table')}, ${plural(c.views.length, 'view')}, ${plural(c.indexes, 'index', 'indexes')}, ${plural(c.triggers, 'trigger')}`;
-  return `SQLite 3 · ${parts} · ${shortSize(db.size)}`;
+  return `SQLite 3 · ${parts} · ${sizeWords(db.size)}`;
 }
 
 /** What the head says of how the database is read: a tier in grey, or nothing when it is read in place. */
@@ -338,7 +339,7 @@ export function dbCell(v: TableValue): CellShown {
     case 'text':
       return { text: v.v, kind: 'text', more: v.more };
     case 'blob':
-      return { text: `BLOB · ${shortSize(v.n)}`, kind: 'blob' };
+      return { text: `BLOB · ${sizeWords(v.n)}`, kind: 'blob' };
     default:
       return { text: '', kind: 'text' };
   }

@@ -49,6 +49,7 @@ import type { PaneViewer, PartTree, PartUnit, ViewMode, ViewerExport, ViewerFind
 import { pdfBlocks, type PdfBlock, type TextRun } from './pdf-blocks.ts';
 import css from './pdf.css?inline';
 import { maxOf, minOf } from '@marxy/core/src/util/spread.ts';
+import { composing } from '../keys/event.ts';
 
 /** The most pixels one page's canvas holds; past it a page is drawn softer rather than not at all. */
 const CANVAS_MAX_PIXELS = 16_777_216;
@@ -417,7 +418,7 @@ export function createPdfViewer(o: PdfOptions): PaneViewer {
     pageInput.size = 3;
     pageInput.setAttribute('aria-label', 'Page number');
     pageInput.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
+      if (e.key !== 'Enter' || composing(e)) return;
       e.preventDefault();
       const at = pageAsked(pageInput.value, count);
       if (at !== null) goTo(at);

@@ -21,6 +21,7 @@
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { denyRulesFor } from '@marxy/core/src/index-model/collection.ts';
 import { isIgnored } from '@marxy/core/src/index-model/ignore.ts';
+import { remap, type PathMove } from '../files/moved.ts';
 
 /** At most this many versions of one file. */
 export const VERSIONS_PER_FILE = 20;
@@ -194,6 +195,12 @@ export interface VersionStore {
   drop(path: string, id: number): Promise<boolean>;
   /** Drops, across every file, each version not kept for good that `test` picks. */
   dropWhere(test: (v: VersionEntry) => boolean): Promise<{ readonly dropped: number; readonly errors: readonly unknown[] }>;
+  /**
+   * A file or folder moved: the copies of each file under `move.from` are filed again under its new path (the key is made
+   * from the path), copy first and the old record emptied last, so a failure part way leaves the copies where they were.
+   * A file whose new path already has copies of its own is left as it is and named in `refused`: nothing is overwritten.
+   */
+  move(move: PathMove): Promise<{ readonly moved: number; readonly refused: readonly string[]; readonly errors: readonly unknown[] }>;
   /** Every file with versions whose manifest this store reads, with its versions newest first (no slot is read). */
   listAll(): Promise<readonly { readonly path: string; readonly versions: readonly VersionEntry[] }[]>;
 }
@@ -738,6 +745,65 @@ export function createVersionStore(io: VersionsIo, opts: VersionStoreOptions = {
           errors.push(error);
         }
         return { dropped, errors };
+      });
+    },
+
+    move(move) {
+      return serially(async () => {
+        const refused: string[] = [];
+        const errors: unknown[] = [];
+        let moved = 0;
+        try {
+          const data = await io.dataDir();
+          // A file is one key; a folder is every manifest whose path is under it.
+          const keys: string[] = [];
+          if (move.folder) {
+            for (const [key, f] of await ownFiles(data)) if (f.manifest) keys.push(key);
+          } else {
+            keys.push(await versionsKey(move.from));
+          }
+          for (const key of keys) {
+            const parsed = await readManifest(data, key);
+            if (parsed.kind !== 'ok' || parsed.manifest.versions.length === 0) continue;
+            const before = parsed.manifest;
+            const to = remap(move, before.path);
+            if (to === null) continue;
+            try {
+              const target = await versionsKey(to);
+              const there = await readManifest(data, target);
+              if (there.kind === 'ok' && there.manifest.versions.length > 0) {
+                refused.push(to);
+                continue;
+              }
+              // A damaged or newer record at the new key is not ours to replace.
+              if (there.kind !== 'ok' && there.kind !== 'absent') {
+                refused.push(to);
+                continue;
+              }
+              const slots = [...slotsOf(before.versions)];
+              for (const slot of slots) {
+                let bytes: Uint8Array;
+                try {
+                  bytes = await io.readFile(slotPath(data, key, slot));
+                } catch (error) {
+                  // A slot already gone stays gone: the listing will say so under the new name as it did under the old.
+                  if (isNotFound(error)) continue;
+                  throw error;
+                }
+                await io.writeFileAtomic(slotPath(data, target, slot), bytes);
+              }
+              // The new record last: until it is written the copies are the old name's, and the slots written are unnamed.
+              await io.writeFileAtomic(manifestPath(data, target), formatManifest({ ...before, path: to }));
+              await clearKey(data, key, before.path, slots, before.versions.length);
+              moved++;
+            } catch (error) {
+              errors.push(error);
+            }
+          }
+        } catch (error) {
+          errors.push(error);
+        }
+        return { moved, refused, errors };
       });
     },
 

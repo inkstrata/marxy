@@ -7,6 +7,7 @@ import type { IconName } from '../frame/icons.ts';
 import type { MenuItem } from '../frame/menu.ts';
 import type { FramePane } from '../frame/types.ts';
 import type { KitContext } from '../kits/context.ts';
+import type { ContextMenu } from '../menu/context.ts';
 import type { BranchKitId } from '../kits/registry.ts';
 
 export type PanelId = LeftPanelId;
@@ -147,6 +148,11 @@ export interface RowOptions {
   /** The cursor arrived by key: make the page follow. */
   at?(): void;
   verbs?(): readonly (Verb | null)[];
+  /**
+   * The row's menu, in place of one made of its verbs: a file's row gives the file menu (files/menu.ts), whose rows with a
+   * key are its `verbs` too. Enter, the foot's "all", a right-click and the menu key open it.
+   */
+  menu?(): ContextMenu | null;
   /** The verb bar's name for the row (default: its text). */
   readonly what?: string;
 }

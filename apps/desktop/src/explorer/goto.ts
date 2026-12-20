@@ -7,7 +7,8 @@ import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { filesPageOf } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
 import type { KitContext } from '../kits/context.ts';
-import { completed, completionOf, parentOf, readTyped } from './model.ts';
+import { completed, completionOf, parentOf, plainPath, readTyped } from './model.ts';
+import { composing } from '../keys/event.ts';
 
 export interface GoTo {
   /** Turns the crumbs into the field, holding the path and selected, and puts the caret in it. */
@@ -34,6 +35,17 @@ export interface GoToOptions {
   destroyed(): boolean;
 }
 
+/**
+ * The shell's canonical answer for a folder, as the page holds a path (no verbatim prefix, forward slashes). What the
+ * reader typed is only a spelling of it: `Notes`, `notes` and `Notes.` are one folder, and the page keeps the answer.
+ */
+const canonicalOf = (answer: unknown, typed: string): string => {
+  if (typeof answer !== 'string' || answer === '') return typed;
+  const plain = plainPath(answer.replace(/^\\\\\?\\(?=[A-Za-z]:)/, ''));
+  // The desktop shell hands a drive's root back as `C:`, which is the drive's current folder: the page needs `C:/`.
+  return /^[A-Za-z]:$/.test(plain) ? `${plain}/` : plain;
+};
+
 const codeOf = (e: unknown): string | undefined => (e as { code?: string } | null)?.code;
 
 /** The words for a path the shell would not take, short, naming the path. */
@@ -57,8 +69,7 @@ export function createGoTo(o: GoToOptions): GoTo {
   /** Where `path` leads: its folder, or a file's folder with its name for the cursor; else the words that say why not. */
   async function reach(path: string): Promise<{ folder: string; pick?: string } | string> {
     try {
-      await kit.files.mark(path);
-      return { folder: path };
+      return { folder: canonicalOf(await kit.files.mark(path), path) };
     } catch (e) {
       // Only a path that is not a folder may be a file; any other refusal is the answer.
       if (codeOf(e) !== 'invalid') return wordsFor(path, e);
@@ -66,10 +77,10 @@ export function createGoTo(o: GoToOptions): GoTo {
     const parent = parentOf(path);
     if (parent === null) return `${path} is not a folder`;
     try {
-      await kit.files.mark(parent);
+      const canonicalParent = canonicalOf(await kit.files.mark(parent), parent);
       const at = await kit.files.stat(path);
       if (at === null) return `Nothing at ${path}`;
-      return at.isDir ? { folder: path } : { folder: parent, pick: basename(path) };
+      return at.isDir ? { folder: path } : { folder: canonicalParent, pick: basename(path) };
     } catch (e) {
       return wordsFor(path, e);
     }
@@ -136,7 +147,7 @@ export function createGoTo(o: GoToOptions): GoTo {
     field.addEventListener(
       'keydown',
       (e) => {
-        if (e.isComposing) return;
+        if (composing(e)) return;
         if (e.key === 'Enter') void submit(field);
         else if (e.key === 'Escape') close(true);
         else if (e.key === 'Tab' && !e.shiftKey) void complete(field);

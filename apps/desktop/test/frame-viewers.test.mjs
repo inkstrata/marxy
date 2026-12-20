@@ -45,16 +45,22 @@ const imageReady = (page) => page.waitForFunction(() => document.querySelector('
 test('a file with no reading: the card of facts with the bytes beside it, a quiet head, a byte named in the panel', async () => {
   await withFrame({ files: FILES, open: ['/r/cache/index.tmk'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading for this file');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading');
     assert.equal(await page.textContent('.marxy-fcard-name'), 'index.tmk');
+    const shut = await page.innerText('.marxy-fcard');
+    assert.match(shut, /48 KB/);
+    assert.match(await page.textContent('.marxy-fcard-verdict'), /^Unknown kind · not text, and nothing in its name or first bytes says more$/);
+    assert.match(shut, /Marxy has no reading for it\./);
+    assert.doesNotMatch(shut, /match no format|NUL|outside printable|encoding/, 'the reasons are behind Why?');
+    assert.match(await page.innerText('.marxy-fcard-facts'), /first bytes\s+54 4D 4B 31 02 00 00 00 “TMK1····”/);
+    await page.$$eval('.marxy-fcard-disclose', (ds) => ds.forEach((d) => { d.open = true; }));
     const card = await page.innerText('.marxy-fcard');
-    assert.match(card, /48\.0 KB · 49,152 bytes/);
-    assert.match(card, /binary data the app has no reading for/);
-    assert.match(card, /54 4D 4B 31 02 00 00 00 \(“TMK1····”\), match no format the app knows/);
-    assert.match(card, /NUL bytes/);
+    assert.match(card, /Its first bytes match no format Marxy knows/);
+    assert.match(card, /It is not text: its first 4 KB hold bytes that text never does/);
+    assert.match(card, /Marxy only reads it\. The bytes beside it are exactly what is on disk\./);
     assert.deepEqual(await page.$$eval('.marxy-fcard-acts button', (bs) => bs.map((b) => b.textContent)), ['Open', 'Reveal', 'Copy path']);
     assert.equal(await page.getAttribute('.marxy-fcard-acts button:text-is("Open")', 'title'), 'Open in the default app');
-    assert.ok(await page.$('.marxy-fcard-where + .marxy-fcard-acts + .marxy-fcard-facts'), 'the buttons are at the top, above the facts');
+    assert.ok(await page.$('.marxy-fcard-where + .marxy-fcard-acts ~ .marxy-fcard-facts'), 'the buttons are at the top, above the facts');
     assert.equal(await page.isHidden('.marxy-guess'), true, 'finding no reading is not a guess');
     assert.equal(await page.getAttribute('.marxy-rs-read', 'aria-pressed'), 'true');
     assert.equal(await readsOf(page, '/r/cache/index.tmk'), 0, 'never read whole');
@@ -63,7 +69,7 @@ test('a file with no reading: the card of facts with the bytes beside it, a quie
     const first = await page.$$eval('.marxy-hexrow:first-child .marxy-hex-b i', (els) => els.slice(0, 4).map((e) => e.textContent));
     assert.deepEqual(first, ['54', '4D', '4B', '31']);
     assert.deepEqual((await cardsOf(page)).map((c) => c.title), ['Reading', 'Facts']);
-    assert.match(await cardText(page, 'reading'), /Shown as no reading · a file card and the bytes/);
+    assert.match(await cardText(page, 'reading'), /Shown as its bytes · no reading\s*not text, and no format Marxy knows/);
     // A byte picked is a passing card; arrows move it.
     await page.click('.marxy-hexrow:first-child .marxy-hex-b i:nth-child(13)');
     await showPanel(page, 'metadata');
@@ -90,7 +96,7 @@ test('a 2 GB file opens at once and its last byte is one key away; only ranges a
   await withFrame({ files: FILES, sparse: { [DISK]: DISK_SIZE }, open: ['/r/README.md'] }, async (page) => {
     await open(page, DISK);
     await page.waitForSelector('.marxy-fcard');
-    assert.match(await page.innerText('.marxy-fcard'), /2\.0 GB · 2,147,483,648 bytes/);
+    assert.match(await page.innerText('.marxy-fcard'), /2 GB/);
     await page.waitForFunction(() => document.querySelector('.marxy-hexrow .marxy-hex-b i')?.textContent !== '··');
     await page.focus('.marxy-hexscroll');
     await page.keyboard.press('Control+End');
@@ -290,12 +296,12 @@ test('a WebP with no extension is read from its bytes and the Reading card says 
     await imageReady(page);
     assert.equal(await page.isVisible('.marxy-guess'), false, 'the head draws no reading mark');
     assert.equal(await page.textContent('.marxy-guess'), 'image · guessed');
-    assert.match(await cardText(page, 'reading'), /Shown as an image · WebP\s*guessed from its first bytes; the name did not say/);
+    assert.match(await cardText(page, 'reading'), /Shown as an image · WebP\s*from its first bytes \(its name did not say\)/);
     assert.equal((await factsOf(page, 'contents')).size, '640 × 400 pixels');
     await open(page, '/r/images/IMG_0417.heic');
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'An image this system cannot draw');
-    assert.match(await page.innerText('.marxy-fcard'), /an image, HEIC/);
+    assert.match(await page.innerText('.marxy-fcard'), /HEIC image · from its first bytes\n/);
     assert.match(await page.innerText('.marxy-fcard'), /cannot draw HEIC/);
     // The memory shell answers as a Windows without the codec does: the card names what would draw it.
     if (await page.evaluate(() => navigator.platform.startsWith('Win'))) {
@@ -304,7 +310,7 @@ test('a WebP with no extension is read from its bytes and the Reading card says 
     assert.equal(await page.isHidden('.marxy-guess'), true);
     await page.click('.marxy-rs-source');
     await page.waitForSelector('.marxy-hexpage');
-    assert.match(await page.textContent('.marxy-hexbar-what'), /2,048 bytes/);
+    assert.match(await page.textContent('.marxy-hexbar-what'), /2 KB/);
     await page.click('.marxy-rs-read');
     await page.waitForSelector('.marxy-fcard');
     await open(page, '/r/images/tidemark-icon.png');

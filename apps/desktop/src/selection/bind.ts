@@ -1,4 +1,5 @@
 // Binds registry commands to keyboard chords and builds AppContext.
+import { composing, mayAct } from '../keys/event.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { commands, type AppContext, type Command } from '../commands/index.ts';
 import { recordPointer } from '../commands/copy-as.ts';
@@ -95,7 +96,7 @@ function inEditable(event: KeyboardEvent): boolean {
  * editor, a pane's head, a menu, a list that moves with keys, or under a dialog. Only then may a single key act.
  */
 export function keysOnPage(event: KeyboardEvent): boolean {
-  if (event.isComposing || !verbsOn() || verbMenuIsOpen() || pageModalOpen() || document.querySelector('dialog[open]') !== null) return false;
+  if (composing(event) || !verbsOn() || verbMenuIsOpen() || pageModalOpen() || document.querySelector('dialog[open]') !== null) return false;
   const target = event.target;
   if (target === document.body || target === document.documentElement || target === document) return true;
   if (!(target instanceof HTMLElement) || target.isContentEditable) return false;
@@ -166,6 +167,7 @@ function menuOptions(): { registered: ReturnType<typeof commands>; allActions: (
 function installEnterOpener(signal: AbortSignal): void {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || verbMenuIsOpen()) return;
+    if (composing(event)) return;
     if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (inEditable(event) || document.querySelector('dialog[open]') !== null || pageModalOpen()) return;
     if (activatesOnEnter(event.target)) return;
@@ -266,6 +268,7 @@ export function installCommandKeys(handle: AppHandle): void {
     event.preventDefault();
   }, { signal });
   document.addEventListener('keydown', (event) => {
+    if (composing(event)) return;
     // German AltGr+ß types `\`, which `Mod+Alt+\` would otherwise take: such a character is only ever a page key.
     const typed = typedCharacter(event, isMac());
     // Export's dialog owns the keyboard: no command runs on the document under it.
@@ -278,7 +281,7 @@ export function installCommandKeys(handle: AppHandle): void {
       pendingKey = null;
       if (!cmd) return;
       event.preventDefault();
-      if (event.repeat && !cmd.repeats) return;
+      if (!mayAct(event, { repeats: cmd.repeats, modifiers: true })) return;
       runCommand(cmd, ctx);
       return;
     }
@@ -313,7 +316,7 @@ export function installCommandKeys(handle: AppHandle): void {
       }
       if (seq) {
         event.preventDefault();
-        if (event.repeat && !seq.command.repeats) return;
+        if (!mayAct(event, { repeats: seq.command.repeats, modifiers: true })) return;
         runCommand(seq.command, appCtx);
         return;
       }

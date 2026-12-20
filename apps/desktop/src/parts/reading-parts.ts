@@ -198,6 +198,23 @@ function codeUnits(code: HTMLElement, i: ReadingPartsInputs, mk: (o: UnitInit) =
   let at = base.start;
   const diff = code.closest('pre')?.classList.contains('language-diff') === true;
   const log = code.closest('pre')?.classList.contains('language-log') === true;
+  // A log none of whose drawn lines has a head (JSON lines, bare messages) has no entries to join: each line is its own.
+  // The look stops at the first head, so it costs no more than the lines drawn.
+  let headed = false;
+  if (log) {
+    let p = base.start;
+    for (const _ of lines) {
+      let e = p;
+      while (e < base.end && bytes[e] !== 0x0a) e++;
+      const te = e > p && bytes[e - 1] === 0x0d ? e - 1 : e;
+      if (logHead(decode(bytes, { start: p, end: te })) !== null) {
+        headed = true;
+        break;
+      }
+      p = e + 1;
+      if (p >= base.end) break;
+    }
+  }
   let hunk: { head: HTMLElement; kids: PartUnit[]; start: number } | null = null;
   let entry: { lines: { el: HTMLElement; range: Range }[] } | null = null;
   const closeEntry = (): void => {
@@ -224,7 +241,7 @@ function codeUnits(code: HTMLElement, i: ReadingPartsInputs, mk: (o: UnitInit) =
     const textEnd = end > at && bytes[end - 1] === 0x0d ? end - 1 : end;
     const range = { start: at, end: textEnd };
     if (log) {
-      if (entry && logHead(decode(bytes, range)) === null) entry.lines.push({ el: line, range });
+      if (headed && entry && logHead(decode(bytes, range)) === null) entry.lines.push({ el: line, range });
       else {
         closeEntry();
         entry = { lines: [{ el: line, range }] };

@@ -6,6 +6,7 @@ import { LOOK_GROUPS, allLooks, isTweaked, removeMine, reset as resetLook, resol
 import { btn, el } from '../frame/dom.ts';
 import { lookState } from '../look/store.ts';
 import type { StudioCtx } from './context.ts';
+import { composing } from '../keys/event.ts';
 
 export interface Shelf {
   readonly el: HTMLElement;
@@ -98,6 +99,7 @@ export function makeShelf(ctx: StudioCtx, host: ShelfHost): Shelf {
   });
 
   list.addEventListener('keydown', (e) => {
+    if (composing(e)) return;
     const i = rows.findIndex((r) => r.row === document.activeElement);
     const go = (j: number): void => {
       const r = rows[Math.max(0, Math.min(rows.length - 1, j))];

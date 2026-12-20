@@ -1,5 +1,6 @@
 // Per-document HTML grants in trust.json.
 import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { remapRecord, type PathMove } from '../files/moved.ts';
 
 export const TRUST_FILE_VERSION = 1;
 export const TRUST_LRU_CAP = 2000;
@@ -111,6 +112,11 @@ export interface TrustStore {
    */
   grant(path: string, change: Pick<DocumentGrants, 'html'>): Promise<boolean>;
   revoke(path: string, what: 'html'): Promise<boolean>;
+  /**
+   * A file or folder moved: what was granted to each file under it is granted to it at its new path, and what was granted to a
+   * name it lands on (another file's, now replaced) is gone. Same answer as `grant`.
+   */
+  move(move: PathMove): Promise<boolean>;
   readonly newerVersion: boolean;
 }
 
@@ -163,6 +169,13 @@ export function createTrustStore(
     async grant(path, change) {
       if (newerVersion) return false;
       return persist((base) => upsertDocument(base, path, change));
+    },
+    async move(move) {
+      if (newerVersion) return false;
+      return persist((base) => {
+        const documents = remapRecord(base.documents, move);
+        return documents === null ? null : { ...base, documents };
+      });
     },
     async revoke(path) {
       if (newerVersion) return false;
