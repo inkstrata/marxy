@@ -2,6 +2,7 @@
 // a folder): it takes no tab, Escape or Close leaves it, and what it shows is gone when it closes. One at a time.
 // A slim sticky bar holds the crumb (the page's label unless the page sets its own) and Close with its Esc.
 import { icon } from './icons.ts';
+import { composing } from '../keys/event.ts';
 
 export interface AppPage {
   /** Where the page's content goes; its bar and Close button are outside it. */
@@ -42,6 +43,7 @@ export function openAppPage(id: string, label: string, opts?: { readonly wide?: 
   closeButton.append(icon('close'), 'Close', key);
   bar.append(crumb, closeButton);
   const onKey = (e: KeyboardEvent): void => {
+    if (composing(e)) return;
     if (e.key !== 'Escape') return;
     // Escape in the palette, Find or a menu opened over the page closes that, not the page under it.
     const target = e.target instanceof Element ? e.target : null;

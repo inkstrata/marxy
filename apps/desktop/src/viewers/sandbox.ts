@@ -7,6 +7,7 @@
 // on a link sit beside the frame, in the parent.
 import type { CleanedPage } from '@marxy/core/src/page/clean.ts';
 import { REMOTE_IMAGE_ATTR } from '@marxy/core/src/sanitize/policy.ts';
+import { composing } from '../keys/event.ts';
 
 /** The frame's own ground and link colour, under the page's styles: a browser's defaults, on white paper. */
 const BASE_CSS = [
@@ -164,6 +165,7 @@ export function createSandboxFrame(o: SandboxOptions): SandboxFrame {
       d.addEventListener('submit', (e) => e.preventDefault(), true);
       // The app's chords still reach it while the reader's focus is in the page.
       d.addEventListener('keydown', (e) => {
+        if (composing(e)) return;
         if (!(e.ctrlKey || e.metaKey || e.altKey || e.key === 'Escape' || e.key === 'F1')) return;
         const again = new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true });
         if (!frame.dispatchEvent(again)) e.preventDefault();

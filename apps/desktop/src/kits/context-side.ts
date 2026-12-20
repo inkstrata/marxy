@@ -17,6 +17,7 @@ import type { AppPanes } from '../pane/index.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { KitContext } from './context.ts';
 import { SIDE_PAGE, sideOwnerOf } from './side.ts';
+import { composing } from '../keys/event.ts';
 
 /** What a kit's side panel is: its name, and how it draws itself into the column it is given. */
 export interface SidePanelDef {
@@ -222,7 +223,7 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       layer.setAttribute('role', 'region');
       leaveButton.addEventListener('click', () => void after(leave), { signal: stop.signal });
       layer.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+        if (e.key !== 'Escape' || e.defaultPrevented || composing(e)) return;
         e.preventDefault();
         e.stopPropagation();
         void after(leave);

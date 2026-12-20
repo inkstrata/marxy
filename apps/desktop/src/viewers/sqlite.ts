@@ -53,6 +53,7 @@ import { bytesBox, textBox } from '../parts/xray-box.ts';
 import type { PaneViewer, PartTree, PartUnit, StripItem, ViewerExport, ViewerPlace, ViewerStrip, ViewMode } from './types.ts';
 import css from './tables.css?inline';
 import { NO_READING, sizeWords } from '@marxy/core';
+import { composing } from '../keys/event.ts';
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
 const SCHEMA = '\u0000schema';
@@ -372,7 +373,7 @@ export function createSqliteViewer(o: SqliteOptions): PaneViewer {
       input.setAttribute('aria-label', 'Go to a row');
       input.placeholder = total === null ? 'a row number' : `1 to ${n2(total)}`;
       input.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
+        if (e.key !== 'Enter' || composing(e)) return;
         const row = goToRow(input.value, total);
         if (row === null) {
           notify({ kind: 'refused', text: `${input.value.trim() || 'That'} is not a row of ${part.name}${total === null ? '' : `, which has ${n2(total)}`}.` }, { pane: paneHost });

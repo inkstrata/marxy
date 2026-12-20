@@ -27,6 +27,7 @@ import { movedCount } from '../kits/arrange.ts';
 import { kitOn } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
+import { composing } from '../keys/event.ts';
 
 /** The proposals that switch a kit: switched in Kits, with the other kits, not listed among the ways of working here. */
 const KIT_PROPOSALS: ReadonlySet<string> = new Set((KITS as readonly KitDef[]).flatMap((k) => (k.proposal === undefined ? [] : [k.proposal])));
@@ -776,6 +777,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       render();
     });
     field.addEventListener('keydown', (event) => {
+      if (composing(event)) return;
       if (event.key === 'Escape' && field.value !== '') {
         event.preventDefault();
         event.stopPropagation();

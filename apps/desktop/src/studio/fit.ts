@@ -3,7 +3,7 @@
 // override; nothing changes until the result is kept as a look of the reader's own.
 import { FACES, TONES, nearestLegible, padFromTone, saveAs, toneFromPad, type FaceId, type Look, type LookTweaks, type Scheme, type Tone } from '@marxy/theme';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { btn, el } from '../frame/dom.ts';
 import type { Leaf, StudioCtx } from './context.ts';
 import css from './fit.css?inline';
@@ -362,7 +362,7 @@ export function startFit(ctx: StudioCtx): void {
 
   const typing = (t: EventTarget | null): boolean => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
   ctx.setKeyOwner((e) => {
-    if (e.type !== 'keydown') return false;
+    if (e.type !== 'keydown' || composing(e)) return false;
     if (e.key === 'Escape') {
       end();
       return true;

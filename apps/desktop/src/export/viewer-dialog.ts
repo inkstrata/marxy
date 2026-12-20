@@ -7,6 +7,7 @@ import { closeButton, el, returnFocus } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
 import type { PaneViewer, ViewerExport } from '../viewers/types.ts';
 import { exportName } from './build.ts';
+import { composing } from '../keys/event.ts';
 
 /** What the focused pane's viewer offers Export, or none (Export is then the text views'). */
 export function viewerExports(handle: AppHandle): readonly ViewerExport[] {
@@ -55,6 +56,7 @@ export function openViewerExport(handle: AppHandle, path: string, offered: reado
     returnFocus(before, handle.panes().focused.host);
   };
   const onKey = (e: KeyboardEvent): void => {
+    if (composing(e)) return;
     if (e.key !== 'Escape') return;
     e.preventDefault();
     e.stopPropagation();

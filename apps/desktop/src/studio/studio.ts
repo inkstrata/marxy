@@ -49,6 +49,7 @@ import { mountGalley } from './galley.ts';
 import { dropFit, startFit } from './fit.ts';
 import { makeShelf, type Shelf } from './shelf.ts';
 import { mountColours } from './tab-colours.ts';
+import { composing } from '../keys/event.ts';
 
 const TABS: readonly (readonly [TabId, string])[] = [['tone', 'Tone'], ['colours', 'Colours'], ['type', 'Type'], ['page', 'Page'], ['code', 'Code'], ['adapts', 'Adapts'], ['file', 'File']];
 const TAB_PIECES = { tone: mountTone, colours: mountColours, type: mountType, page: mountPage, code: mountCode, adapts: mountAdapts, file: mountFile } as const;
@@ -363,6 +364,7 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
         say(`${look.name} is a theme of your own now, kept in looks/${look.id}.look.toml beside config.toml.`);
       };
       input.addEventListener('keydown', (e) => {
+        if (composing(e)) return;
         if (e.key === 'Enter') keep();
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -561,6 +563,7 @@ function build(arg?: string): { close(): void; open(arg?: string): void } {
     escape();
   });
   root.addEventListener('keydown', (e) => {
+    if (composing(e)) return;
     if (keyOwner && keyOwner(e)) {
       e.preventDefault();
       e.stopPropagation();

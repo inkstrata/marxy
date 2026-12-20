@@ -8,6 +8,7 @@ import { lineSpan } from '../selection/cursor.ts';
 import { onColumnPlaced } from '../theme/reader-config.ts';
 import { keepNote, openNote, sameSpot, type Note } from './anchor.ts';
 import { flushNotes, notesFor, onNotes, setNotes } from './store.ts';
+import { composing } from '../keys/event.ts';
 
 const BOX = 'marxy-mnote';
 /** Room the margin needs at the column's right for a note to sit there, and the widest a margin note grows. */
@@ -86,6 +87,7 @@ export function noteBox(path: string, note: Note, margin: boolean): HTMLElement 
     });
     field.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      if (composing(e)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         finish(false);

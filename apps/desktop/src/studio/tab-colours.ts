@@ -8,6 +8,7 @@ import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { btn, el } from '../frame/dom.ts';
 import type { StudioCtx, StudioPiece } from './context.ts';
 import css from './tab-colours.css?inline';
+import { composing } from '../keys/event.ts';
 
 type Role = keyof Omit<Pins, 'tok' | 'weight' | 'headWeight' | 'strongWeight' | 'extra' | 'shadow' | 'glass'> | `tok.${string}`;
 type Dial = 'tone' | 'ink' | 'accent' | 'code';
@@ -113,7 +114,7 @@ export const mountColours: StudioPiece = (host, ctx: StudioCtx) => {
         pick.addEventListener('input', () => setColour(row, pick.value));
         hex.addEventListener('change', () => setColour(row, hex.value.trim().startsWith('#') ? hex.value.trim() : `#${hex.value.trim()}`));
         hex.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') hex.dispatchEvent(new Event('change'));
+          if (e.key === 'Enter' && !composing(e)) hex.dispatchEvent(new Event('change'));
         });
         line.append(pick, el('span', 'marxy-studio-colour-k', row.label), hex, note, reset);
         col.append(line);

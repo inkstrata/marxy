@@ -16,6 +16,7 @@
 import { ensureSyntaxTree, foldCode, foldEffect, foldInside, foldedRanges, codeFolding, language, unfoldCode, unfoldEffect } from '@codemirror/language';
 import { EditorState, type Extension, type StateEffect, type Text } from '@codemirror/state';
 import { EditorView, keymap, type KeyBinding } from '@codemirror/view';
+import { composing } from '../keys/event.ts';
 
 // The Lezer types, from the functions that take and return them (@lezer/common is a transitive dependency, not ours).
 type SyntaxNode = Parameters<typeof foldInside>[0];
@@ -137,7 +138,7 @@ function placeholderDOM(view: EditorView, onclick: (event: Event) => void, prepa
   el.setAttribute('aria-label', `${lines} ${lines === 1 ? 'line' : 'lines'} folded`);
   el.onclick = onclick;
   el.onkeydown = (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if ((event.key !== 'Enter' && event.key !== ' ') || composing(event)) return;
     event.preventDefault();
     event.stopPropagation();
     onclick(event);
