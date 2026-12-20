@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 20, 14:00 PT. Week of 2026-12-11.
+Updated Dec 20, 14:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
@@ -53,6 +53,10 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): not started
 
 ## Changelog
+**2026-12-20**
+- #1094 feat(desktop): Marxy is offered for data files, notebooks and mail, not made their default
+- #1066 fix(open): typing after the answer to an open's question, during the read that follows, is asked about again
+- #1093 build(release): one tag builds and publishes macOS, Windows and Linux
 **2026-12-19**
 - #1092 test(desktop): the real-window check reads sizes in the one size format
 - #1097 test(desktop): fix test drift on the size format, file card and glance
@@ -149,17 +153,13 @@ none
 - #1003 fix(core): a trailing backslash continues a terminal command only under shell prompts
 - #1005 feat(explorer): the column page replaces the folder page
 - #1002 fix(viewer): short photo exposures that are not 1/n read as seconds
-- #1004 fix(transforms): tabs to spaces ignores a byte-order mark on the first line
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
-- PR #1094 feat(desktop): Marxy is offered for data files, notebooks a...: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/tauri.conf.json
-- PR #1093 build(release): one tag builds and publishes macOS, Windows...: waits for the owner: CODEOWNERS paths .github/workflows/release.yml
 - PR #1073 fix(render): a raw HTML block is a part of the page, and th...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - PR #1070 test(desktop): mend the browser nightly's red files; guards...: waits for the owner: CODEOWNERS paths scripts/verify.mjs
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
-- R14 Decide the release: v0.2.0, a pre-release, round 16 before the tag, wave 5 after it, the file-assoc...
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
 - R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
 - R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
@@ -167,14 +167,14 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 18h ago
-- windows: ok, verify ok, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
+- main CI: pending, 1m ago
+- windows: ok, verify ok, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
 - macos: ok, verify ok, 20h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 10h ago
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 5h ago
+- last usage reading: 6h ago
 - automation this week: 21% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
