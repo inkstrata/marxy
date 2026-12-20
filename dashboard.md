@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 19, 21:30 PT. Week of 2026-12-11.
+Updated Dec 19, 22:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261219-0829: queue 0 buildable (old week's rows landed or in flight), ready rows 2 (both in flight in owner sessions), hunt yield 0... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-night.md))
@@ -176,8 +176,8 @@ none
 
 ## Health
 - main CI: success, 2h ago
-- windows: skipped (Marxy is running), verify failed, 15h ago
-- macos: ok, verify ok, 3h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: skipped (Marxy is running), verify failed, 16h ago
+- macos: ok, verify ok, 4h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup macos: 5d ago
 
