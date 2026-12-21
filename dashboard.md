@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 20, 19:00 PT. Week of 2026-12-11.
+Updated Dec 20, 19:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
@@ -14,7 +14,7 @@ none
 ## Next up
 - 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): not started
 - 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): not started
-- 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
+- 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
 - 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
@@ -54,6 +54,7 @@ none
 
 ## Changelog
 **2026-12-20**
+- #1099 test(linux): data files, notebooks and mail are not Marxy's default types
 - #1094 feat(desktop): Marxy is offered for data files, notebooks and mail, not made their default
 - #1066 fix(open): typing after the answer to an open's question, during the read that follows, is asked about again
 - #1093 build(release): one tag builds and publishes macOS, Windows and Linux
@@ -161,14 +162,14 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 5h ago
-- windows: ok, verify ok, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
-- macos: ok, 3h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- main CI: in_progress, 15m ago
+- windows: ok, verify ok, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
+- macos: ok, 4h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 15h ago
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 10h ago
+- last usage reading: 11h ago
 - automation this week: 21% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
