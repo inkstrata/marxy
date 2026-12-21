@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 20, 16:00 PT. Week of 2026-12-11.
+Updated Dec 20, 16:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
@@ -148,8 +148,6 @@ none
 - #998 feat(shell): files kept online are flagged and never read on rest
 - #1007 fix(encoding): the Line's file preview and the Links peek read a file in its own encoding
 - #991 fix(commands): d and Alt+arrows act on the whole section after a click on a heading
-- #992 fix(theme): keep the wheel inside the rail and its panels
-- #997 fix(unsaved): one owner for whether a file has unsaved changes
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
@@ -165,13 +163,13 @@ none
 
 ## Health
 - main CI: failure, 2h ago
-- windows: ok, verify ok, 10h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
-- macos: ok, 7m ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify ok, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
+- macos: ok, 37m ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12h ago
 - last cleanup macos: 6d ago
 
 ## Budget
-- last usage reading: 7h ago
+- last usage reading: 8h ago
 - automation this week: 21% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
