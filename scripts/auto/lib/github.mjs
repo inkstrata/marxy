@@ -1,4 +1,6 @@
-// Thin gh wrapper. Only the inkstrata account contributes to the repo, so every call carries its token.
+// Thin gh wrapper over GitHub's REST API. Only the inkstrata account contributes to the repo, so on the owner's machines
+// every call carries its token; in GitHub Actions and in a cloud session the ambient login is used. REST and not `gh pr`:
+// those commands speak GraphQL, which a cloud session's proxy refuses, and the gate has to run where the owner's PC is not.
 import { execFileSync } from 'node:child_process';
 
 export const REPO = 'inkstrata/marxy';
@@ -22,78 +24,87 @@ export function gh(args, { json = false, input } = {}) {
   return json ? JSON.parse(out || 'null') : out;
 }
 
-// Every changed path, a rename's old path included: `gh pr list` stops at 100 files and drops where a file came
-// from, and either gap could hide an owner path from the gate.
-export function prFiles(n) {
-  const out = gh(['api', '--paginate', `repos/${REPO}/pulls/${n}/files?per_page=100`, '--jq', '.[] | .filename, (.previous_filename // empty)']);
-  return out.split(/\r?\n/).filter(Boolean);
+/** One REST call on the repository, `api('pulls/7')`; a `body` is sent as JSON. */
+const api = (path, method = 'GET', body) => gh(['api', '-X', method, `repos/${REPO}/${path}`, ...(body ? ['--input', '-'] : [])],
+  { json: true, input: body && JSON.stringify(body) });
+
+/** Every item of a list, whatever its page count; `pick` is the jq that reaches the items of a page. */
+const all = (path, pick = '.[]') => gh(['api', '--paginate', `repos/${REPO}/${path}${path.includes('?') ? '&' : '?'}per_page=100`, '--jq', `${pick} | tojson`])
+  .split('\n').filter(Boolean).map((l) => JSON.parse(l));
+
+// Every changed path, a rename's old path included: a list that dropped where a file came from could hide an owner path
+// from the gate.
+export const prFiles = (n) => all(`pulls/${n}/files`).flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+
+// Every comment with its author and when it last changed: an owner can add a veto to an old comment by editing it.
+export const prComments = (n) => all(`issues/${n}/comments`)
+  .map((c) => ({ author: c.user?.login ?? null, body: c.body, createdAt: c.created_at, updatedAt: c.updated_at }));
+
+/** A commit's check runs, and the statuses older integrations post, in one shape. A check still going has no conclusion. */
+export const toChecks = (runs, statuses) => [...runs.map(({ name, conclusion, status }) => ({ name, conclusion, status })),
+  ...statuses.map((s) => ({ name: s.context, conclusion: s.state, status: 'completed' }))];
+
+// GitHub works out whether a pull request merges cleanly after it is asked, so the first answer can be `unknown`.
+const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+function settled(n, tries = 3) {
+  const pr = api(`pulls/${n}`);
+  return pr.mergeable_state !== 'unknown' || !tries ? pr : (pause(), settled(n, tries - 1));
 }
 
-// Every comment with its author and when it was last edited: `gh pr list` has no edit time, and an owner can add a
-// veto to an old comment by editing it.
-const COMMENTS = `query($owner: String!, $name: String!, $n: Int!, $endCursor: String) {
-  repository(owner: $owner, name: $name) { pullRequest(number: $n) { comments(first: 100, after: $endCursor) {
-    nodes { author { login } body createdAt updatedAt lastEditedAt } pageInfo { hasNextPage endCursor } } } } }`;
-export function prComments(n) {
-  const [owner, name] = REPO.split('/');
-  const out = gh(['api', 'graphql', '--paginate', '-f', `query=${COMMENTS}`, '-F', `owner=${owner}`, '-F', `name=${name}`, '-F', `n=${n}`,
-    '--jq', '.data.repository.pullRequest.comments.nodes[]']);
-  return out.split(/\r?\n/).filter(Boolean).map((l) => {
-    const c = JSON.parse(l);
-    return { author: c.author?.login ?? null, body: c.body, createdAt: c.createdAt, updatedAt: c.updatedAt, lastEditedAt: c.lastEditedAt };
-  });
+/** A pull request as the gate reads it. Where the head lives matters: the gate trusts only the contributor's own branches. */
+export function toPR(p, { files, comments, checks }) {
+  return {
+    number: p.number, createdAt: p.created_at, title: p.title, isDraft: p.draft, state: p.state, headRefName: p.head.ref, headRefOid: p.head.sha,
+    isCrossRepository: p.head.repo?.full_name !== p.base.repo.full_name, headRepositoryOwner: p.head.repo?.owner?.login ?? null,
+    labels: (p.labels || []).map((l) => l.name), body: p.body || '', files, comments, checks, mergeStateStatus: String(p.mergeable_state ?? 'unknown').toUpperCase(),
+  };
 }
 
-// Where the head lives: the gate trusts only the contributor's own branches.
-const PR_FIELDS = 'number,title,isDraft,state,headRefName,headRefOid,isCrossRepository,headRepositoryOwner,labels,body,createdAt,statusCheckRollup,mergeStateStatus';
-export function listOpenPRs() {
-  const rows = gh(['pr', 'list', '-R', REPO, '--state', 'open', '--limit', '100', '--json', PR_FIELDS], { json: true }) || [];
-  return rows.map((p) => ({
-    number: p.number, createdAt: p.createdAt, title: p.title, isDraft: p.isDraft, state: p.state, headRefName: p.headRefName, headRefOid: p.headRefOid,
-    isCrossRepository: p.isCrossRepository, headRepositoryOwner: p.headRepositoryOwner?.login ?? null,
-    labels: (p.labels || []).map((l) => l.name),
-    body: p.body || '', files: prFiles(p.number),
-    comments: prComments(p.number),
-    checks: (p.statusCheckRollup || []).map((c) => ({ name: c.name || c.context, conclusion: c.conclusion || c.state, status: c.status })),
-    mergeStateStatus: p.mergeStateStatus,
-  }));
-}
+export const listOpenPRs = () => all('pulls?state=open').map(({ number }) => {
+  const p = settled(number);
+  const checks = toChecks(all(`commits/${p.head.sha}/check-runs`, '.check_runs[]'), all(`commits/${p.head.sha}/status`, '.statuses[]'));
+  return toPR(p, { files: prFiles(number), comments: prComments(number), checks });
+});
 
-// The merge names the commit the gate judged: a push after the judgement makes GitHub refuse it.
+// The merge names the commit the gate judged: a push after the judgement makes GitHub refuse it. The repository's own
+// settings write the squash commit from the pull request's title and body, and delete the branch.
 export function mergePR(n, head) {
   if (!/^[0-9a-f]{40}$/i.test(String(head))) throw new Error(`no head commit to pin for #${n}`);
-  return gh(['pr', 'merge', String(n), '--squash', '--delete-branch', '--match-head-commit', head, '-R', REPO]);
+  return api(`pulls/${n}/merge`, 'PUT', { merge_method: 'squash', sha: head });
 }
 
-export function mergedSince(isoDate) {
-  return gh(['pr', 'list', '-R', REPO, '--state', 'merged', '--search', `merged:>=${isoDate}`, '--json', 'number,title,mergedAt,headRefName', '--limit', '100'], { json: true }) || [];
+/** Pull requests merged on or after an ISO date, newest first. */
+export function mergedSince(isoDate, page = 1) {
+  const rows = api(`pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`) || [];
+  const more = rows.length === 100 && page < 10 && rows.at(-1).updated_at.slice(0, 10) >= isoDate;
+  return [...rows.filter((p) => p.merged_at?.slice(0, 10) >= isoDate).map((p) => ({ number: p.number, title: p.title, mergedAt: p.merged_at, headRefName: p.head.ref })),
+    ...(more ? mergedSince(isoDate, page + 1) : [])];
 }
 
 // The newest run, whatever its state (the dashboard shows it), or with `completed` the newest that finished and was not
 // cancelled: a run another push superseded says nothing about whether main is red.
 export function mainCi({ completed = false } = {}) {
-  const runs = gh(['run', 'list', '-R', REPO, '--workflow', 'ci', '--branch', 'main', '--limit', completed ? '5' : '1', ...(completed ? ['--status', 'completed'] : []), '--json', 'conclusion,status,url,createdAt'], { json: true }) || [];
-  return (completed ? runs.find((r) => !['cancelled', 'skipped'].includes(String(r.conclusion).toLowerCase())) : runs[0]) || null;
+  const { workflow_runs: runs = [] } = api(`actions/workflows/ci.yml/runs?branch=main&per_page=${completed ? 5 : 1}${completed ? '&status=completed' : ''}`) || {};
+  const r = completed ? runs.find((x) => !['cancelled', 'skipped'].includes(String(x.conclusion).toLowerCase())) : runs[0];
+  return r ? { conclusion: r.conclusion, status: r.status, url: r.html_url, createdAt: r.created_at } : null;
 }
+
+// Issues only: GitHub lists a pull request as an issue too.
+const issues = (label) => all(`issues?state=open&labels=${label}`).filter((i) => !i.pull_request);
 
 // Ad hoc work the owner asked for: open issues labelled `ask`, oldest first. As on pull requests, only the contributor's
 // own count, so nobody else can queue work for the automation; a `hold` label parks one.
 export function listAsks() {
-  const rows = gh(['issue', 'list', '-R', REPO, '--state', 'open', '--label', 'ask', '--limit', '50', '--json', 'number,title,author,labels'], { json: true }) || [];
-  return rows.filter((i) => i.author?.login === 'inkstrata').map((i) => ({ number: i.number, title: i.title, held: i.labels.some((l) => l.name === 'hold') })).sort((a, b) => a.number - b.number);
+  return issues('ask').filter((i) => i.user?.login === 'inkstrata')
+    .map((i) => ({ number: i.number, title: i.title, held: i.labels.some((l) => l.name === 'hold') })).sort((a, b) => a.number - b.number);
 }
 
 const TITLE = 'Marxy dashboard';
 
 export function upsertDashboardIssue(body) {
-  const found = gh(['issue', 'list', '-R', REPO, '--state', 'open', '--label', 'dashboard', '--json', 'number,title'], { json: true }) || [];
-  const hit = found.find((i) => i.title === TITLE);
-  if (hit) {
-    gh(['issue', 'edit', String(hit.number), '-R', REPO, '--body-file', '-'], { input: body });
-    return hit.number;
-  }
-  try { gh(['label', 'create', 'dashboard', '-R', REPO, '--color', '0e8a16', '--description', 'Standing dashboard']); } catch { /* already there */ }
-  const url = gh(['issue', 'create', '-R', REPO, '--title', TITLE, '--label', 'dashboard', '--body-file', '-'], { input: body }).trim();
-  try { gh(['issue', 'pin', url, '-R', REPO]); } catch { /* pin limit or permissions: the issue still exists */ }
-  return url;
+  const hit = issues('dashboard').find((i) => i.title === TITLE);
+  if (hit) return api(`issues/${hit.number}`, 'PATCH', { body }).number;
+  const { number } = api('issues', 'POST', { title: TITLE, labels: ['dashboard'], body });
+  try { gh(['issue', 'pin', String(number), '-R', REPO]); } catch { /* pin limit or permissions: the issue still exists */ }
+  return number;
 }
