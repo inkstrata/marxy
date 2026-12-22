@@ -246,6 +246,9 @@ the Windows installer's name, and `pnpm gate:bundle` for the DMG, the AppImage a
 for the Windows installer). Only when all three builds pass, and the draft holds all four files, is it
 published, with the notes as its text. A failed run leaves a draft to inspect or delete.
 
+The AppImage carries WebKitGTK, GTK and what they need, under the LGPL and other licences: `tauri.linux.conf.json` puts
+`licences/LGPL-2.1.txt` beside the notices in the Linux builds, and `THIRD_PARTY_NOTICES.md` says where the sources are.
+
 The Windows installer is unsigned in the release (`MARXY_SIGN` is not set there), so SmartScreen warns once; the
 notes give the steps. Signing it, like notarising the Mac build, waits for a certificate.
 
