@@ -26,6 +26,7 @@ export const CHECKS = [
   { name: 'check-listeners', script: 'check-listeners.mjs' },
   { name: 'check-scale', script: 'check-scale.mjs' },
   { name: 'check-whole-store', script: 'check-whole-store.mjs' },
+  { name: 'check-identity', script: 'check-identity.mjs' },
 ];
 
 /** Runs each check as a child process; returns [{ name, ok, tail }]. */
