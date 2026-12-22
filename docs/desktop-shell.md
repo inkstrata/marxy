@@ -18,6 +18,7 @@ which implements the `Shell` interface of `packages/shell-api`.
 - `tauri.windows.conf.json` (replaces the base arrays on Windows): file drops handled by the app
   (`dragDropEnabled: false`), the signing command, and a file association for Markdown only (the rest are offered by the installer
   hooks, below).
+- `tauri.linux.conf.json`: the LGPL's text, which travels with the Linux builds.
 - `bundle.linux.deb`: the desktop entry template (the AppImage uses it too) and the MIME package in
   `src-tauri/linux/` (below).
 - Content-Security-Policy: `default-src 'none'; script-src 'self'; style-src 'self';
