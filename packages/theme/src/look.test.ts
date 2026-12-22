@@ -120,10 +120,10 @@ test('a rule of your own: when it matches, it says so and sets what it sets; rem
 
 test('a rule for an absolute folder takes that folder and what is under it, never a sibling that starts the same', () => {
   const at = (path: string, p: string): boolean => ruleMatches({ path }, { path: p, kind: null, scheme: 'day', width: 800 });
-  assert.equal(at('C:/Users/ian/Notes', 'C:/Users/ian/Notes2/a.md'), false);
-  assert.equal(at('/home/ian/notes', '/home/ian/notes-private/a.md'), false);
-  assert.equal(at('C:\\Users\\ian\\Notes\\', 'c:\\users\\ian\\notes\\sub\\a.md'), true);
-  assert.equal(at('/home/ian/notes', '/home/ian/notes'), true);
+  assert.equal(at('C:/Users/sam/Notes', 'C:/Users/sam/Notes2/a.md'), false);
+  assert.equal(at('/home/sam/notes', '/home/sam/notes-private/a.md'), false);
+  assert.equal(at('C:\\Users\\sam\\Notes\\', 'c:\\users\\sam\\notes\\sub\\a.md'), true);
+  assert.equal(at('/home/sam/notes', '/home/sam/notes'), true);
   assert.equal(at('/', '/anything/a.md'), true);
   assert.equal(at('C:/', 'C:/x/a.md'), true);
 });

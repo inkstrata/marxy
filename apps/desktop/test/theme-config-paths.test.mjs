@@ -7,12 +7,12 @@ import { resolveThemeDir } from '../src/theme/user-theme.ts';
 
 test('~ expands to the real home for every config location', () => {
   const themes = '~/themes/mine';
-  const want = '/Users/ian/themes/mine';
-  assert.equal(resolveThemeDir(themes, '/Users/ian/Library/Application Support/dev.marxy.app/config.toml'), want);
-  assert.equal(resolveThemeDir(themes, '/Users/ian/.config/marxy/config.toml'), want);
-  assert.equal(resolveThemeDir(themes, '/Users/ian/.config/config.toml'), want);
-  assert.equal(resolveThemeDir('~', '/home/ian/.config/marxy/config.toml'), '/home/ian');
-  assert.equal(resolveThemeDir('rel/dir', '/Users/ian/.config/marxy/config.toml'), '/Users/ian/.config/marxy/rel/dir');
+  const want = '/Users/sam/themes/mine';
+  assert.equal(resolveThemeDir(themes, '/Users/sam/Library/Application Support/dev.marxy.app/config.toml'), want);
+  assert.equal(resolveThemeDir(themes, '/Users/sam/.config/marxy/config.toml'), want);
+  assert.equal(resolveThemeDir(themes, '/Users/sam/.config/config.toml'), want);
+  assert.equal(resolveThemeDir('~', '/home/sam/.config/marxy/config.toml'), '/home/sam');
+  assert.equal(resolveThemeDir('rel/dir', '/Users/sam/.config/marxy/config.toml'), '/Users/sam/.config/marxy/rel/dir');
 });
 
 function fakeShell() {

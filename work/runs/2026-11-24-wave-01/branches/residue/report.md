@@ -13,7 +13,7 @@ Branch `agent/residue`: two commits on `agent/wave1` `f99eed3e`. Verify is red o
 
 - `scripts/registry.json`: 547 lines removed (the 545 entries plus the `classes` wrapper). `AGENTS.md` and `docs/working.md` now say a class needs only the `marxy-` prefix.
 - Comments: about 330 lines edited across 192 files, counted by `git diff`. About 120 edits were mechanical and the rest by hand. Each comment kept its reason and lost its id; none was deleted whole.
-  - By pattern: `archive page A#` (about 50); the theme-pass and `STUDIO-BRIEF` lines (about 28); `D-A#` (9); `(B#/C#/E#)` and `D#:` prefixes (about 35); `H#` (about 28); decision, review-of-#, ruling and `Ian` mentions (about 20); "Ports the prototype's checks (lab 25 …)" (about 15); "criterion" (about 10); and the CI and nightly prose in the listed tools plus about ten other files.
+  - By pattern: `archive page A#` (about 50); the theme-pass and `STUDIO-BRIEF` lines (about 28); `D-A#` (9); `(B#/C#/E#)` and `D#:` prefixes (about 35); `H#` (about 28); decision, review-of-#, ruling and `the owner` mentions (about 20); "Ports the prototype's checks (lab 25 …)" (about 15); "criterion" (about 10); and the CI and nightly prose in the listed tools plus about ten other files.
   - Three commit hashes in comments went (`notebook.test.ts`, `kind-profiles`, `conformance`/`fold-text`).
 - Test names: about 105 renamed, mostly `D1:`, `B#:`, `C#:`, `criterion N:`, `#N:`, `MARXY-…`, `P-look`, `Studio acceptance` and `(H#)` prefixes.
 - Files renamed, with `verify-map.json` updated:

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLLECTION_TEMPLATE, appendQuery, appendRoot, denyRulesFor, isIgnored, parseCollection, queryRange, removeRoot } from './index.ts';
 
-const home = '/Users/ian';
+const home = '/Users/sam';
 const ctx = { home };
 const enc = (s: string) => new TextEncoder().encode(s);
 const dec = (b: Uint8Array) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(b);
@@ -26,8 +26,8 @@ globs = ["**/drafts/**", "**/*.generated.md"]    # added to the built-in deny li
 test('the 06 section 4.2 example parses to two roots, watch flags and deny globs', () => {
   const r = parseCollection(enc(EXAMPLE), ctx);
   assert.deepEqual(r.collection.roots, [
-    { path: '/Users/ian/.claude/plans', name: 'Claude plans', watch: true },
-    { path: '/Users/ian/Dev/marxy/docs', watch: true },
+    { path: '/Users/sam/.claude/plans', name: 'Claude plans', watch: true },
+    { path: '/Users/sam/Dev/marxy/docs', watch: true },
   ]);
   assert.deepEqual(r.collection.denyGlobs, ['**/drafts/**', '**/*.generated.md']);
   assert.deepEqual(r.warnings, []);
@@ -64,7 +64,7 @@ test('relative and URL paths warn and are skipped', () => {
 });
 
 test('duplicate roots fold after normalisation, with a warning', () => {
-  const r = parseCollection(enc('[[root]]\npath = "~/a"\n[[root]]\npath = "/Users/ian/a/"\n'), ctx);
+  const r = parseCollection(enc('[[root]]\npath = "~/a"\n[[root]]\npath = "/Users/sam/a/"\n'), ctx);
   assert.equal(r.collection.roots.length, 1);
   assert.equal(r.warnings.length, 1);
 });
@@ -116,7 +116,7 @@ test('appendRoot on empty input writes the template then the table', () => {
 });
 
 test('appendRoot writes ~/ for a path under home, and quotes safely', () => {
-  assert.match(dec(appendRoot(enc('x = 1\n'), '/Users/ian/Notes', ctx)), /path = '~\/Notes'\n$/);
+  assert.match(dec(appendRoot(enc('x = 1\n'), '/Users/sam/Notes', ctx)), /path = '~\/Notes'\n$/);
   assert.match(dec(appendRoot(enc('x = 1\n'), "/Users/it's", { home: '/nope' })), /path = "\/Users\/it's"\n$/);
   assert.match(dec(appendRoot(enc('x = 1\n'), '/a"b/c\'', ctx)), /path = "\/a\\"b\/c'"\n$/);
   const tricky = '/a/it\'s "q" x';
@@ -125,21 +125,21 @@ test('appendRoot writes ~/ for a path under home, and quotes safely', () => {
 });
 
 test('a backslash is a file-name character on POSIX paths; a Windows drive path is normalised', () => {
-  const r = parseCollection(enc("[[root]]\npath = '/Users/ian/a\\b'\n[[root]]\npath = 'C:\\Notes\\x'\n[[root]]\npath = '~/n\\m'\n"), ctx);
+  const r = parseCollection(enc("[[root]]\npath = '/Users/sam/a\\b'\n[[root]]\npath = 'C:\\Notes\\x'\n[[root]]\npath = '~/n\\m'\n"), ctx);
   assert.deepEqual(
     r.collection.roots.map((x) => x.path),
-    ['/Users/ian/a\\b', 'C:/Notes/x', `${ctx.home}/n\\m`],
+    ['/Users/sam/a\\b', 'C:/Notes/x', `${ctx.home}/n\\m`],
   );
   assert.deepEqual(r.warnings, []);
   // `~\x` on a POSIX home is a relative name, not a home path.
   assert.equal(parseCollection(enc("[[root]]\npath = '~\\x'\n"), ctx).collection.roots.length, 0);
-  const win = parseCollection(enc("[[root]]\npath = '~\\x'\n"), { home: 'C:\\Users\\ian' });
-  assert.deepEqual(win.collection.roots.map((x) => x.path), ['C:/Users/ian/x']);
+  const win = parseCollection(enc("[[root]]\npath = '~\\x'\n"), { home: 'C:\\Users\\sam' });
+  assert.deepEqual(win.collection.roots.map((x) => x.path), ['C:/Users/sam/x']);
 });
 
 test('appendRoot keeps a backslash name on POSIX and round-trips it', () => {
-  const out = appendRoot(enc(''), '/Users/ian/a\\b', ctx);
-  assert.equal(parseCollection(out, ctx).collection.roots[0]?.path, '/Users/ian/a\\b');
+  const out = appendRoot(enc(''), '/Users/sam/a\\b', ctx);
+  assert.equal(parseCollection(out, ctx).collection.roots[0]?.path, '/Users/sam/a\\b');
   assert.throws(() => appendRoot(enc(''), '~\\x', ctx), RangeError);
 });
 
@@ -163,7 +163,7 @@ test('appendRoot refuses a relative path or a URL', () => {
 
 test('a folder already listed returns the input unchanged', () => {
   const input = enc(EXAMPLE);
-  assert.equal(appendRoot(input, '/Users/ian/Dev/marxy/docs/', ctx), input);
+  assert.equal(appendRoot(input, '/Users/sam/Dev/marxy/docs/', ctx), input);
 });
 
 // Byte fidelity: the output starts with the input (plus at most one line ending), only text is added.
@@ -186,7 +186,7 @@ const FIXTURES: Record<string, string> = {
 for (const [name, text] of Object.entries(FIXTURES)) {
   test(`appendRoot keeps every input byte (${name}), lists the new root last, and is idempotent`, () => {
     const input = enc(text);
-    const out = appendRoot(input, '/Users/ian/new folder', ctx);
+    const out = appendRoot(input, '/Users/sam/new folder', ctx);
     const prefixLen = input.length === 0 ? 0 : input.length;
     assert.deepEqual(out.slice(0, prefixLen), input, 'input bytes are a prefix of the output');
     const crlf = text.includes('\r\n');
@@ -194,8 +194,8 @@ for (const [name, text] of Object.entries(FIXTURES)) {
     if (text !== '' && !text.endsWith('\n')) assert.ok(added.startsWith(crlf ? '\r\n' : '\n'));
     if (crlf) assert.ok(!/(^|[^\r])\n/.test(added), 'CRLF files get only CRLF additions');
     const roots = parseCollection(out, ctx).collection.roots;
-    assert.equal(roots.at(-1)?.path, '/Users/ian/new folder');
-    assert.deepEqual(appendRoot(out, '/Users/ian/new folder', ctx), out);
+    assert.equal(roots.at(-1)?.path, '/Users/sam/new folder');
+    assert.deepEqual(appendRoot(out, '/Users/sam/new folder', ctx), out);
   });
 }
 
@@ -386,9 +386,9 @@ test('a file with roots and captures yields both; one without captures has none'
     enc('[[root]]\npath = "~/notes"\n\n[[capture]]\nfrom = "~/.claude/plans/*.md"\nto = "~/Notes/plans"\n'),
     ctx,
   );
-  assert.deepEqual(r.collection.roots, [{ path: '/Users/ian/notes', watch: true }]);
+  assert.deepEqual(r.collection.roots, [{ path: '/Users/sam/notes', watch: true }]);
   assert.deepEqual(r.collection.captures, [
-    { from: '/Users/ian/.claude/plans/*.md', to: '/Users/ian/Notes/plans', fromBase: '/Users/ian/.claude/plans' },
+    { from: '/Users/sam/.claude/plans/*.md', to: '/Users/sam/Notes/plans', fromBase: '/Users/sam/.claude/plans' },
   ]);
   assert.deepEqual([r.warnings, r.unknownKeys], [[], []]);
   assert.deepEqual(parseCollection(enc('[[root]]\npath = "/a"\n'), ctx).collection.captures, []);

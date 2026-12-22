@@ -319,7 +319,7 @@ The restated spirit is: free, beautiful, minimal software to manage AI output in
 
 ```sh
 # C1  network/trust/sanitiser footprint (5,336 lines total, includes tests and the sanitiser)
-cd /Users/ian/Dev/marxy-wt/MARXY-346 && wc -l scripts/gate-no-network.mjs packages/core/scripts/gate-assertions.ts packages/core/scripts/gate-assertions.test.ts packages/core/scripts/gate-checks.ts packages/core/scripts/gate-observability.ts packages/core/scripts/unobservable-classes.test.ts packages/core/src/sanitize/*.ts packages/theme/src/css-urls.ts packages/theme/src/css-urls.test.ts scripts/check-csp.mjs scripts/check-csp.test.mjs apps/desktop/src/trust/*.ts apps/desktop/src/notices/blocked.ts apps/desktop/src/notices/trust-copy.ts apps/desktop/src/commands/trust.ts apps/desktop/test/trust.test.mjs packages/core/src/render/images.ts packages/core/src/render/images.test.ts | tail -1
+cd /Users/sam/Dev/marxy-wt/MARXY-346 && wc -l scripts/gate-no-network.mjs packages/core/scripts/gate-assertions.ts packages/core/scripts/gate-assertions.test.ts packages/core/scripts/gate-checks.ts packages/core/scripts/gate-observability.ts packages/core/scripts/unobservable-classes.test.ts packages/core/src/sanitize/*.ts packages/theme/src/css-urls.ts packages/theme/src/css-urls.test.ts scripts/check-csp.mjs scripts/check-csp.test.mjs apps/desktop/src/trust/*.ts apps/desktop/src/notices/blocked.ts apps/desktop/src/notices/trust-copy.ts apps/desktop/src/commands/trust.ts apps/desktop/test/trust.test.mjs packages/core/src/render/images.ts packages/core/src/render/images.test.ts | tail -1
 wc -l packages/core/src/sanitize/*.ts | tail -1        # 2305
 
 # C2  contract history

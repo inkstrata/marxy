@@ -174,8 +174,8 @@ reuses entries outside the range, and that a hole for unmounted blocks is a firs
 EDW-08). The earlier version (lost) is said in the brief to have broken an outline of 20,000 headings: an index that
 keeps one record per heading by absolute byte is exactly the thing a splice invalidates.
 
-**Searched:** `Read` of `/Users/ian/Dev/marxy-wt/windowing-research/packages/core/src/position/geometry.ts` (absent in
-that worktree); `Read` of `/Users/ian/Dev/marxy-wt/geometry-table/packages/core/src/position/geometry.ts` (absent). I
+**Searched:** `Read` of `/Users/sam/Dev/marxy-wt/windowing-research/packages/core/src/position/geometry.ts` (absent in
+that worktree); `Read` of `/Users/sam/Dev/marxy-wt/geometry-table/packages/core/src/position/geometry.ts` (absent). I
 did not run `git show` (the brief limits Bash to the two tools).
 
 ### EDW-08 · CodeMirror 6 keeps lengths and heights in a tree and marks changed ranges outdated, not remeasured  [confirmed]

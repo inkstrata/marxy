@@ -10,7 +10,7 @@ import { resolveThemeChoice } from '../src/theme/user-theme.ts';
 import { isLightVariant } from '../src/source/page-scheme.ts';
 import { appearanceCommands } from '../src/commands/appearance.ts';
 
-const CONFIG = '/Users/ian/.config/marxy/config.toml';
+const CONFIG = '/Users/sam/.config/marxy/config.toml';
 const themesDir = fileURLToPath(new URL('../../../packages/theme/', import.meta.url));
 
 test('a bare name that matches a bundled directory is the bundled theme; anything with a slash is not', () => {
@@ -33,11 +33,11 @@ test('a bare name that matches a bundled directory is the bundled theme; anythin
 test('resolveThemeChoice: bundled, shadowed by a folder beside config.toml, a user folder, none', async () => {
   const folder = (present) => ({ readFile: async (p) => { if (!present.includes(p)) throw Object.assign(new Error('no'), { code: 'not-found' }); return new Uint8Array(); } });
   assert.deepEqual(await resolveThemeChoice(folder([]), 'warm', CONFIG), { kind: 'bundled', name: 'warm' });
-  assert.deepEqual(await resolveThemeChoice(folder(['/Users/ian/.config/marxy/warm/theme.css']), 'warm', CONFIG), {
-    kind: 'dir', dir: '/Users/ian/.config/marxy/warm', shadows: 'warm',
+  assert.deepEqual(await resolveThemeChoice(folder(['/Users/sam/.config/marxy/warm/theme.css']), 'warm', CONFIG), {
+    kind: 'dir', dir: '/Users/sam/.config/marxy/warm', shadows: 'warm',
   });
-  assert.deepEqual(await resolveThemeChoice(folder([]), './warm', CONFIG), { kind: 'dir', dir: '/Users/ian/.config/marxy/./warm', shadows: null });
-  assert.deepEqual(await resolveThemeChoice(folder([]), '~/themes/mine', CONFIG), { kind: 'dir', dir: '/Users/ian/themes/mine', shadows: null });
+  assert.deepEqual(await resolveThemeChoice(folder([]), './warm', CONFIG), { kind: 'dir', dir: '/Users/sam/.config/marxy/./warm', shadows: null });
+  assert.deepEqual(await resolveThemeChoice(folder([]), '~/themes/mine', CONFIG), { kind: 'dir', dir: '/Users/sam/themes/mine', shadows: null });
   assert.deepEqual(await resolveThemeChoice(folder([]), '', CONFIG), { kind: 'bundled', name: 'ink' });
   assert.deepEqual(await resolveThemeChoice(folder([]), null, CONFIG), { kind: 'bundled', name: 'ink' });
 });

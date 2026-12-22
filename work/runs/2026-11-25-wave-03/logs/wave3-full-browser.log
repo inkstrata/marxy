@@ -712,7 +712,7 @@ WebKit, 6053 elements: one insertion restyles in body 0.0, panel 1.0, run 0.0 ms
 ✔ with no tree watch: the echo of Marxy's own save re-walks nothing; another markdown file's change re-walks the root (1600.2937ms)
 ✔ with a live tree watch: neither the save echo nor another file re-walks the root; the new file is patched in (2834.7517ms)
 ✔ checkoutKey: worktrees of one repository share a group; a folder the walk hid is never probed (52.4144ms)
-marxy: index walk of /Users/ian failed: ReferenceError: document is not defined
+marxy: index walk of /Users/sam failed: ReferenceError: document is not defined
 ✔ a declared ~ never lists Library, Desktop, Documents or Downloads (15.7224ms)
 ✔ a folder inside Documents declared on its own is walked (15.8811ms)
 ✔ a walk of ~ stops at its directory budget with one notice, shallow folders first (30.8594ms)
