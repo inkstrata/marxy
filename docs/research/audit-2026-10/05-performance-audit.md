@@ -762,13 +762,13 @@ is what the measurements above support, not a promise.
 ## 13. Appendix: scripts and raw output
 
 All scripts ran from the worktree root with paths into the worktree hard-coded as
-`R = '/Users/ian/Dev/marxy-wt/MARXY-346/'`. They were kept in the session scratchpad, not the tree.
+`R = '/Users/sam/Dev/marxy-wt/MARXY-346/'`. They were kept in the session scratchpad, not the tree.
 
 ### 13.1 `parse-and-render.ts` (§5, §9.1)
 
 ```ts
 import { readFileSync } from 'node:fs';
-const R = '/Users/ian/Dev/marxy-wt/MARXY-346/';
+const R = '/Users/sam/Dev/marxy-wt/MARXY-346/';
 const { parseMarkdown } = await import(R + 'packages/core/src/index.ts');
 const { renderDocumentSafeHtml } = await import(R + 'packages/core/src/render/index.ts');
 const ITER = Number(process.env.ITER ?? 20), WARM = Number(process.env.WARM ?? 5);

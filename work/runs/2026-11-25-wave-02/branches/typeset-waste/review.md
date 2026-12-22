@@ -34,4 +34,4 @@ Reviewer of record, started 16:55. Saved by the orchestrator from the reviewer's
 ## Orchestrator's notes
 
 - Checked: the branch is `10b8fa32`, `9759222f`, `1051e339` over master; the worktree is clean; `typeset-waste-verify.log` ends `9/9`, exit 0 at 17:12:46 on a turn started 17:09:51.
-- This is a wave-2 branch: it goes to Ian, not into `agent/wave1`. Not tried in the running app; layout reads not re-measured with the measuring tool after the fix.
+- This is a wave-2 branch: it goes to the owner, not into `agent/wave1`. Not tried in the running app; layout reads not re-measured with the measuring tool after the fix.

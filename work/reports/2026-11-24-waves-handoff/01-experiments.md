@@ -23,7 +23,7 @@ Ten experiments that decide how the harder steps of the plan are built, or wheth
 | X4 | One bundle for browser tests | the harness conversion | `verify-defaults` landed; a quiet machine | Sonnet | 1 day |
 | X5 | A quiet-page detector instead of sleeps | the sleep conversion | a quiet machine | Sonnet | 1 day |
 | X6 | What the startup chunk costs | whether to split it (`startup-split`) | an exe build; nothing else driving a window | Sonnet | 1 day |
-| X7 | What each crate weighs in the exe | decoder trims | Ian's OK to install `cargo-bloat` | Haiku | 1 hour |
+| X7 | What each crate weighs in the exe | decoder trims | The owner's OK to install `cargo-bloat` | Haiku | 1 hour |
 | X8 | What a round trip to Rust costs | the batched index walk | an exe build, the machine lock | Sonnet | half a day |
 | X9 | What the test engine supports | how shift 2's tests are written | none | Haiku | 1 hour |
 | X10 | The splice on small documents | dropping the 64 KB floor (1d) | `splice-all` landed | Sonnet | 2 hours |
@@ -132,9 +132,9 @@ Inside the `definitions-index` branch; its brief has the method (the equality te
 
 **Question.** Which crates make up the 16.1 MB of machine code?
 
-**Method.** Needs Ian's OK first: it installs a developer tool (`cargo install cargo-bloat`). Then, in a worktree, `cargo bloat --release --crates -n 40` with the release profile's `strip` turned off for that run (`CARGO_PROFILE_RELEASE_STRIP=false`). About ten minutes of build.
+**Method.** Needs the owner's OK first: it installs a developer tool (`cargo install cargo-bloat`). Then, in a worktree, `cargo bloat --release --crates -n 40` with the release profile's `strip` turned off for that run (`CARGO_PROFILE_RELEASE_STRIP=false`). About ten minutes of build.
 
-**Decision rule.** Any decoder family over 500 KB whose formats nobody has yet opened in a real window (tracker row W6: OpenEXR, JPEG XL, DDS, PSD, the rarer audio facts) goes to Ian as a candidate to cut, with its size.
+**Decision rule.** Any decoder family over 500 KB whose formats nobody has yet opened in a real window (tracker row W6: OpenEXR, JPEG XL, DDS, PSD, the rarer audio facts) goes to the owner as a candidate to cut, with its size.
 
 ## X8. What a round trip to Rust costs
 

@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { MAX_CAPTURES, capturePrivacyLines, parseCaptures } from './capture.ts';
 import { parseCollection } from './collection.ts';
 
-const home = '/Users/ian';
-const own = ['/Users/ian/Library/Application Support/Marxy', '/Users/ian/.config/marxy'];
+const home = '/Users/sam';
+const own = ['/Users/sam/Library/Application Support/Marxy', '/Users/sam/.config/marxy'];
 
 function run(toml: string, denyGlobs: readonly string[] = []) {
   const text = toml + (denyGlobs.length ? `\n[deny]\nglobs = ${JSON.stringify(denyGlobs)}\n` : '');
@@ -26,7 +26,7 @@ test('two valid rules parse in order with the right fromBase', () => {
     '[[capture]]\nfrom = "~/.claude/projects/**/*.jsonl"\nto = "~/Notes/sessions"\n[[capture]]\nfrom = "/data/plans/*.md"\nto = "/notes/plans"\n',
   ).res;
   assert.deepEqual(r.collection.captures, [
-    { from: '/Users/ian/.claude/projects/**/*.jsonl', to: '/Users/ian/Notes/sessions', fromBase: '/Users/ian/.claude/projects' },
+    { from: '/Users/sam/.claude/projects/**/*.jsonl', to: '/Users/sam/Notes/sessions', fromBase: '/Users/sam/.claude/projects' },
     { from: '/data/plans/*.md', to: '/notes/plans', fromBase: '/data/plans' },
   ]);
   assert.deepEqual([r.warnings, r.unknownKeys], [[], []]);
@@ -101,7 +101,7 @@ test('dot segments, empty segments and case or Unicode form cannot slip past a c
     ['climbing loop', '~/a/**', '~/a/b/../../a/c', /loop/],
     ['dots in from', '~/Notes/x/../**/*.md', '~/Notes/cp', /loop/],
     ['escape into own folder', '~/a/*.md', '~/.config/marxy/../marxy/x', /own settings/],
-    ['double leading slash', '~/a/*.md', '//Users/ian/.config/marxy/x', /own settings/],
+    ['double leading slash', '~/a/*.md', '//Users/sam/.config/marxy/x', /own settings/],
     ['above the root', '~/a/*.md', '/..', /climbs above/],
     ['up to the root', '~/a/*.md', '~/../..', /root or the home/],
     ['windows dots', 'C:\\a\\*.md', 'C:\\x\\..\\a\\cp', /loop/],
@@ -129,7 +129,7 @@ test('a deny glob is matched against the path as written and the folded path', (
 test('clean dot segments resolve and the resolved form is stored', () => {
   const r = run(rule('~/a/b/../c/*.md', '~/Notes/./cp//x')).res;
   assert.deepEqual(r.collection.captures, [
-    { from: '/Users/ian/a/c/*.md', to: '/Users/ian/Notes/cp/x', fromBase: '/Users/ian/a/c' },
+    { from: '/Users/sam/a/c/*.md', to: '/Users/sam/Notes/cp/x', fromBase: '/Users/sam/a/c' },
   ]);
   assert.deepEqual(r.warnings, []);
 });

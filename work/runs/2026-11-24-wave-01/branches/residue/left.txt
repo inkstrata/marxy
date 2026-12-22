@@ -60,7 +60,7 @@ apps\desktop\src\view\reading-rows.ts:2:// bytes a slice at a time and reads a r
 apps\desktop\src\view\reading-rows.ts:7:// Sorting, the row filter and find go through every row, a slice at a time, the loop given back between slices; a
 apps\desktop\src\view\reading-rows.ts:38:/** A slice of reading, sorting or finding holds the main thread about this long. */
 apps\desktop\src\view\reading-rows.ts:59:/** A slice of work gives the loop back through a message, not a timer: a timer's clamp would add 4 ms a slice. */
-packages\theme\src\looks\polar.ts:1:// Polar: the house theme of Ian's documents and dashboards (the polar-doc skill's polar.css), read as a page. Its night is
+packages\theme\src\looks\polar.ts:1:// Polar: the house theme of the owner's documents and dashboards (the polar-doc skill's polar.css), read as a page. Its night is
 apps\desktop\src\selection\verb-bar.ts:1:// The verb bar: one line at the foot of the focused pane while the cursor is set, as the prototype's
 apps\desktop\src\viewers\pdf-state.ts:2:// shown instead are kept per file in memory, as the archive page keeps its folds: a reload of the file or a tab opened
 apps\desktop\src\view\reading-lines.ts:7:// Find and the level filter go through every line of the file, a slice at a time, the loop given back between slices.
@@ -80,9 +80,9 @@ apps\desktop\src\selection\cursor.ts:31: * The parts `l` can go into. A table is
 apps\desktop\src\selection\cursor.ts:49: * so the cursor leaves a list for the part after it (the prototype's `R.cur.move`). Null at the document's edge.
 apps\desktop\src\selection\cursor.ts:109: * null at the edge of the container. The run is the hull of the two (the prototype's anchor and cursor).
 apps\desktop\src\selection\cursor.ts:212:/** `C`: the part's text as a quote, then where it is from (the prototype's form). */
-apps\desktop\src\versions\recorder.ts:3:// (`before reload`: what was on disk). Never when a file is opened (Ian, 2026-11-02: the data folder is not a record of what
+apps\desktop\src\versions\recorder.ts:3:// (`before reload`: what was on disk). Never when a file is opened (the owner, 2026-11-02: the data folder is not a record of what
 apps\desktop\src\selection\bind.ts:252: * pane chords (pane/keys.ts) run ahead of it, in the capture phase, and focus is bound to the handle's panes.
-apps\desktop\src\versions\recorder.test.ts:2:// save (`before save`: what was on disk) and at an outside change (`before reload`: what it replaced); never at an open (Ian,
+apps\desktop\src\versions\recorder.test.ts:2:// save (`before save`: what was on disk) and at an outside change (`before reload`: what it replaced); never at an open (the owner,
 apps\desktop\src\palette\content.ts:5:// so typing never waits on a scan and the fuzzy matcher is never run for this phase.
 apps\desktop\src\palette\content.ts:21: * flagged character goes to the slice it starts in.
 apps\desktop\src\palette\content.ts:75:  /** The text after `/` (or null to leave the phase): starts, restarts or cancels a search. */

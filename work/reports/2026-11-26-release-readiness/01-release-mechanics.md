@@ -45,7 +45,7 @@
 
 ### REL-08 [SHOULD] README has no install section for a downloaded build
 - `README.md` covers `pnpm install` and `pnpm --filter @marxy/desktop bundle` (lines 30-33); nothing about downloading a release, Gatekeeper (ad-hoc, quarantine), or Windows SmartScreen. The only Gatekeeper note is one sentence in `docs/development.md` (line 19-21), in the toolchain table's paragraph.
-- Windows: the release workflow builds no Windows artifact at all. The Windows NSIS installer is made and signed (self-signed or Azure) locally with `pnpm work installer` (`docs/development.md` "Signing (Windows)"); self-signed means SmartScreen and an untrusted-publisher prompt for any user who is not Ian. State this in the release notes, or ship macOS only.
+- Windows: the release workflow builds no Windows artifact at all. The Windows NSIS installer is made and signed (self-signed or Azure) locally with `pnpm work installer` (`docs/development.md` "Signing (Windows)"); self-signed means SmartScreen and an untrusted-publisher prompt for any user who is not the owner. State this in the release notes, or ship macOS only.
 - Smallest fix: a short "Install a release" section in README: macOS 13+, arm64 only (no Intel build), the quarantine command; Windows: not published.
 
 ### REL-09 [LATER] Platform and bundle gaps
