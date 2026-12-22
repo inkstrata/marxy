@@ -1,8 +1,8 @@
 # Hunt coverage
 
 Where each bug hunt has looked, with what lens, and what it confirmed, so the next hunt does not sweep the same
-empty ground again. One row per axis run. `bug-triage` appends a hunt's rows when it lands; the planner reads the
-table first (`bug-catch`, "Plan the axes"). Paths are relative to the repository root; `apps/desktop/src` is
+empty ground again. One row per axis run. A hunt appends its rows when it lands, and the next one reads the
+table before it chooses axes (the `hunt` skill). Paths are relative to the repository root; `apps/desktop/src` is
 written `src`. Commit is the `main` commit the hunt ran on (hunts 02 and 03: the commit its pull request landed on
 top of). Source is `planner` or `proposed:<run-id>`, so the table shows whether proposed axes pay off. Confirmed is the number of confirmed findings the axis found, duplicates of known rows included.
 

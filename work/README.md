@@ -10,10 +10,10 @@ outside this folder. Nothing in `apps/`, `packages/`, `scripts/` or `docs/` refe
 | --- | --- | --- |
 | `todo.md` | the tracker: open work in sections (Next, To try in a real window, Waiting on the owner, Later, Housekeeping) | every branch that takes, finishes or adds a row |
 | `STATE.md` | where `main` stands now: what the app does, platforms, latest verify, performance, open work, risks | rewritten each week by the plan pull request, and by the branch that lands a run |
-| `hunt-coverage.md` | where bug hunts have looked: one row per axis run with its lens, area, commit and confirmed count, so the planner skips ground that came up empty | `bug-triage`, when a hunt lands |
+| `hunt-coverage.md` | where bug hunts have looked: one row per axis run with its lens, area, commit and confirmed count, so the planner skips ground that came up empty | the `hunt` skill, when a hunt lands |
 | `ledger.md` | one row per landing, oldest first: date, run or week, pull request or commit, what changed for the reader, verify | one row a week from the plan pull request; a row from each run or hunt that lands |
 | `weeks/<date>.md` | one week of the schedule, named for the Friday it starts at 20:00: the plan (goals, `## Queue`, hunt axis, hardening, what waits for the owner, the Fable box), then the `## Outcome` the next plan appends | the `plan-week` skill; the owner, on the plan's pull request |
-| `runs/<date>-<kind>-<nn>/` | one orchestration run (a `wave` or a `round`): the branches cut together, built, reviewed and landed as one; or a `hunt`: a bug-catch cycle whose output is tracker rows | the run's orchestrator |
+| `runs/<date>-<kind>-<nn>/` | one orchestration run (a `wave` or a `round`): the branches cut together, built, reviewed and landed as one; or a `hunt`: a bug hunt whose output is tracker rows | the run's orchestrator |
 | `reports/<date>-<slug>/` or `reports/<date>-<slug>.md` | evaluations, plans, handoffs, spikes and reviews that are not one run | whoever wrote it |
 | `questions/<date>-<slug>/` | a set of questions for the owner (`pnpm work ask`) and the answers | `pnpm work ask` and the owner |
 
@@ -28,29 +28,18 @@ outside this folder. Nothing in `apps/`, `packages/`, `scripts/` or `docs/` refe
 | `records/` | measurement output (`interactions-*.json`, startup and perf records) and saved patches |
 | `tools/` | small scripts the run used to drive itself (a verify queue, a measurement patch) |
 
-### Night builds
+### Scheduled runs
 
-The scheduled night and day runs (`scripts/auto/README.md`) build single pieces, not runs, so they get no
-run folder. Each piece's record is its pull request: the builder's account in the body, with an author
-marker, and the reviewer's one comment, with a review marker. A night's summary (pieces, pull requests,
-verdicts, usage, why it stopped) goes to the `auto-state` data branch (`auto.mjs record night`), not into
-`work/`. The week's file collects what landed in its Outcome, and the ledger gets one row a week. A Tuesday
-hunt keeps its own hunt folder and ledger row.
+The scheduled build runs ([scripts/auto](../scripts/auto/README.md)) build single pieces, so they get no run folder. A piece's
+record is its pull request: the builder's account with the author's marker, and the reviewer's one comment with its own. A
+run's summary goes to the `auto-state` branch. The week's file collects what landed in its Outcome, and the ledger gets one row
+a week.
 
 ### Inside a hunt folder
 
-A hunt is the bug cycle: catchers append candidate findings, verifiers who did not catch them append a
-verdict for each, and the orchestrator triages the verified ones into `todo.md` rows. The steps are the
-`bug-catch`, `bug-verify` and `bug-triage` skills in `.claude/skills/`; the block format is
-`.claude/skills/bug-catch/format.md`.
-
-| Path | What it holds |
-| --- | --- |
-| `README.md` | the hunt's account: domains, the owner's reports, counts of findings, verdicts and rows, what was not reached |
-| `findings.md` | append-only: one block per candidate finding, written only through `.claude/skills/bug-catch/finding.mjs` |
-| `verification.md` | append-only: one verdict block per finding, through the same helper |
-| `triage.md` | every finding's outcome: the row it became, the row it merged into, or why it was dropped |
-| `briefs/`, `probes/<PREFIX>/` | the brief each agent was given; the scenarios, probe tests and output behind each finding and verdict |
+Catchers append candidate findings, agents that did not catch them append a verdict for each, and the session turns the
+confirmed ones into rows of `todo.md`. The steps are the `hunt` skill, and the files and their format are in
+`.claude/skills/hunt/format.md`.
 
 ## Rules
 
@@ -64,7 +53,9 @@ verdict for each, and the orchestrator triages the verified ones into `todo.md` 
   report needs into its folder.
 - **No secrets or personal paths.** Logs carry temp paths: replace the account name in `C:\Users\<name>` or
   `/Users/<name>` with `<user>` before committing. The repository is public.
-- **History is kept.** A finished run's folder is not rewritten. A finding that turns out wrong gets a note in
+- **Kept for a release, then archived.** When a release is out, run folders and fetched sources older than it leave
+  `main`; the release's tag has them. What is still true moves to `docs/` first.
+- **History is kept.** Until then, a finished run's folder is not rewritten. A finding that turns out wrong gets a note in
   the run's `README.md` or a later run, not a deletion.
 - **The tracker leaves with the work.** A row leaves `todo.md` in the same pull request that lands its
   branch; `pnpm work todo --check` names rows whose branch has landed.
