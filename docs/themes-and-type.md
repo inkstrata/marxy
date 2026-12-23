@@ -238,8 +238,10 @@ attaches it (`startTypeset`) to the rendered article.
 
 - **Line breaking** (`src/ragged.ts`, `breakRagged`): ragged-right total-fit breaking in the
   Knuth and Plass formulation, each line given the same stretch at its end, minimising the sum of
-  (line penalty + badness)². A first pass without hyphens is kept when every line is within
-  tolerance; otherwise a second pass allows hyphens. Defaults are `DEFAULT_RAGGED`.
+  (line penalty + badness)². Badness is TeX's cube without TeX's ceiling, so a line that has to be short,
+  the one before a long code span, is still filled as far as it can be. A first pass without hyphens is
+  kept when every line is within tolerance; otherwise a second pass allows hyphens. Defaults are
+  `DEFAULT_RAGGED`.
 - **Applying breaks** (`src/apply.ts`): a break is an empty `<span class="marxy-lb">` whose `::before`
   is a newline, a hyphenated break adds `marxy-hyphen`; generated content is not text, so selection,
   copy and find see the original characters. The text nodes a break falls in are replaced by new
