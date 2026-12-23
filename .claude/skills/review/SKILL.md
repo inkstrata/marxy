@@ -54,7 +54,8 @@ Independent review: APPROVE
 
 The first line is `Independent review: APPROVE` or `Independent review: CHANGES`, and the marker's `verdict` is
 `approve` or `changes` to match. Approve only when nothing must be fixed. The marker is the last thing in the
-comment. If the head moved while you worked, read the new commits first.
+comment. If the head moved while you worked, read the new commits first. The gate counts only what `inkstrata`
+posts: on the owner's machines take `GH_TOKEN=$(gh auth token -u inkstrata)` for the command, never `gh auth switch`.
 
 Then remove your worktree and stop what you started. Do not approve in GitHub's review form, push, or merge.
 Report in 150 words: the verdict and the findings.

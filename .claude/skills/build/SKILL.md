@@ -37,6 +37,10 @@ own login is the contributor's.
    | `lightOnly` | the owner is at the machine: `verify --tier quick` only, no browser tests or builds, and the pull request says so |
    | `blind` | at most two builders |
 
+   The gate does not see the owner's own Claude sessions. Where `mcp__ccd_session_mgmt__list_sessions` is there, look
+   before every new agent: while a session no run started is working, let what runs finish and start nothing. Friday's
+   run and `now` go on.
+
 4. `node scripts/auto/auto.mjs status --job <job> --run <id>` gives the open pull requests with the gate's
    reasons, the newest results, and `next.steps`. When `resume` is set, carry on from it. Write what is in
    flight as it changes: `auto.mjs run note --job <job> --run <id> --kind state --data <json>`.

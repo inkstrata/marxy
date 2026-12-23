@@ -64,7 +64,8 @@ the tracker.
 
 1. Take rows from `work/todo.md` and write the branch's name in their `Branch` cells.
 2. Build in the branch's own worktree. Never edit the main checkout or another worktree, and commit instead
-   of stashing: every worktree shares one stash.
+   of stashing: every worktree shares one stash. Do not push to, merge or remove a branch another session is
+   working on.
 3. Run `pnpm verify --tier changed`. For anything visible, look at it: the browser, or `shots`.
 4. Push, and open a pull request that says what changed for the reader, what was tested with counts, and what
    was not checked. It removes the rows it finishes.
