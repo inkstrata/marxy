@@ -13,7 +13,7 @@ Copy-Item -Recurse fixtures\demo $HOME\marxy-check
 ## Install
 
 1. Download `marxy-windows` in the browser, not with `gh`: only a browser marks it as a download, and that is what
-   makes SmartScreen ask. Extract it in File Explorer and run `Marxy_0.2.0_x64-setup.exe`.
+   makes SmartScreen ask. Extract it in File Explorer: `Marxy_0.2.0_x64-setup.exe` is a few folders down. Run it.
 2. SmartScreen says it protected your PC: **More info**, **Run anyway**. The installer asks for no administrator. Open
    Marxy from the Start menu.
 
@@ -57,7 +57,8 @@ Copy-Item -Recurse fixtures\demo $HOME\marxy-check
 
 ## Close, and come back
 
-11. Ctrl+Alt+\ puts a second pane beside the first. Ctrl+, opens Settings: set **Variant** to **Light**.
+11. Ctrl+Alt+\ puts a second pane beside the first. Ctrl+, opens Settings: set **Variant** to **Light**. The page
+   turns light at once.
 12. In any file, Ctrl+E and type a word. Close the window with the close button. It asks: *Save and close*, *Close
    without saving*, *Dismiss*. Dismiss: the window stays, with your word. Close it again, *Close without saving*.
 13. Open Marxy again from the Start menu: the tabs, both panes and Light are back, and the word you did not save is

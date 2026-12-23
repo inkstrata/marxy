@@ -7,6 +7,10 @@ The next steps after the analysis of 22 December, for a Claude Code session in t
 The prompt that starts the session carries the owner's word on what may be merged. This page does not: a step that ends in a
 merge the owner has not named ends in telling them it is ready.
 
+**On 23 December:** 1 is done. 2 is rebased, mended after its review and open as a pull request. For 3, `main` is merged into
+#1070. 4 is #1102. For 5, the checklists are written and the dry run waits for 3. What each still needs is on its pull
+request, and the merges are the owner's.
+
 Work in this order, and finish one before you start the next.
 
 1. **#1101,** the release notes and notices. If it is still open, its `ci` is green and the owner named it, merge it: post

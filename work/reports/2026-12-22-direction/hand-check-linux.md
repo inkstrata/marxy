@@ -12,10 +12,12 @@ cp -R fixtures/demo ~/marxy-check
 
 ## Install
 
-1. Download `marxy-linux` in the browser and unzip it. On Debian or Ubuntu: `sudo apt install
-   ./Marxy_0.2.0_amd64.deb`. On anything else, Arch and CachyOS included: `chmod +x Marxy_0.2.0_amd64.AppImage`.
+1. Download `marxy-linux` in the browser and unzip it: the two files are a few folders down, in `deb` and `appimage`.
+   In a terminal in that folder: on Debian or Ubuntu, `sudo apt install ./Marxy_0.2.0_amd64.deb`; on anything else,
+   Arch and CachyOS included, `chmod +x Marxy_0.2.0_amd64.AppImage`.
 2. Open Marxy: from the applications list after the `.deb`, or with `./Marxy_0.2.0_amd64.AppImage`. If the AppImage
-   says it needs FUSE, install FUSE 2 (`libfuse2t64` on Ubuntu 24.04, `fuse2` on Arch) and write down that it asked.
+   says it needs FUSE, install FUSE 2 (`libfuse2` on Ubuntu 22.04, `libfuse2t64` on 24.04, `fuse2` on Arch) and write
+   down that it asked.
 
 ## Open
 
@@ -58,7 +60,8 @@ cp -R fixtures/demo ~/marxy-check
 
 ## Close, and come back
 
-11. Ctrl+Alt+\ puts a second pane beside the first. Ctrl+, opens Settings: set **Variant** to **Light**.
+11. Ctrl+Alt+\ puts a second pane beside the first. Ctrl+, opens Settings: set **Variant** to **Light**. The page
+   turns light at once; if it does so only after a relaunch, write that down.
 12. In any file, Ctrl+E and type a word. Close the window with the close button. It asks: *Save and close*, *Close
    without saving*, *Dismiss*. Dismiss: the window stays, with your word. Close it again, *Close without saving*.
 13. Open Marxy again the way you opened it: the tabs, both panes and Light are back, and the word you did not save is
@@ -71,8 +74,8 @@ cp -R fixtures/demo ~/marxy-check
 
 Then clear up: `rm -r ~/marxy-check`.
 
-**Known, no need to write down:** choosing Light shows only after a relaunch; a Markdown file of a megabyte is slow to
-open. The tray, X11 and fractional scaling have not been tried: say so if you use one.
+**Known, no need to write down:** a Markdown file of a megabyte is slow to open. The tray, X11 and fractional scaling
+have not been tried: say so if you use one.
 
 **To report:** the run's number, the system's version, and the number of any step that did not go as written, with
 what you saw. A step you do not mention counts as passed. Lost or changed bytes, a file that will not open and a

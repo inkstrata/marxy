@@ -13,8 +13,8 @@ cp -R fixtures/demo ~/marxy-check
 ## Install
 
 1. Download `marxy-macos` in Safari or Chrome, not with `gh`: only a browser marks it as a download, and that is what
-   makes macOS ask. Unzip it, open `Marxy_0.2.0_aarch64.dmg` and drag Marxy to Applications. Replace the old one if
-   asked.
+   makes macOS ask. Unzip it: `Marxy_0.2.0_aarch64.dmg` is a few folders down. Open it and drag Marxy to Applications.
+   Replace the old one if asked.
 2. Open Marxy from Applications. macOS refuses it. System Settings, Privacy and Security, **Open Anyway**, your
    password: Marxy opens. Quit it and open it again: this time nothing asks.
 
@@ -58,7 +58,8 @@ cp -R fixtures/demo ~/marxy-check
 
 ## Close, and come back
 
-11. Cmd+Option+\ puts a second pane beside the first. Cmd+, opens Settings: set **Variant** to **Light**.
+11. Cmd+Option+\ puts a second pane beside the first. Cmd+, opens Settings: set **Variant** to **Light**. The page
+   turns light at once.
 12. In any file, Cmd+E and type a word. Close the window with the red button. It asks: *Save and close*, *Close
    without saving*, *Dismiss*. Dismiss: the window stays, with your word. Close it again, *Close without saving*.
 13. Open Marxy again from Applications: the tabs, both panes and Light are back, and the word you did not save is not

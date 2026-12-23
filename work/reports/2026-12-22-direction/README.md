@@ -46,8 +46,8 @@ is in section 10. [handoff.md](handoff.md) has the next steps, for the session t
 
 **Not in 0.2:** #1073, #1067, #1087, #1089, #1091, #1006, #949. Close #1033: it plans a week that ends on the 25th.
 
-**Known limits, for the notes:** a 1 MB Markdown file is slow to open; macOS and Linux have had no real-window check; choosing
-Light on Linux needs a relaunch.
+**Known limits, for the notes:** a 1 MB Markdown file is slow to open; macOS and Linux have had no real-window check. Whether
+choosing Light on Linux needs a relaunch is for the hand check to say: nothing records it.
 
 **After the tag.** Unsigned builds cost more than they did: Homebrew set September 2026 as the date its own tap
 disables casks that fail Gatekeeper ([Homebrew 6](https://brew.sh/2026/06/11/homebrew-6.0.0/)), and a tap of one's own now
@@ -261,20 +261,22 @@ Windows and macOS. F73 (console) and F74 (kept state) follow. Run online does no
 
 | | Was | Is |
 | --- | --- | --- |
-| `README.md` | 836 words, a catalogue | 608, with a picture; the install steps are #1101's |
+| `README.md` | 836 words, a catalogue | 610, with a picture; the install steps are #1101's |
 | `docs/direction.md`, `docs/decisions.md` | in ten reports and a tag | two pages. The first waits for the owner by CODEOWNERS |
 | `AGENTS.md` | 2,012 words | about 1,000 with #1101's rules on names in it, and seven files in `.claude/rules/` that load with what they cover |
 | skills | eight, 13,256 words | five (`build`, `review`, `plan-week`, `hunt`, `ask`), about 5,000 |
-| `docs/working.md`, `scripts/auto/README.md` | 7,218 words | 3,065, true as of today |
+| `docs/working.md`, `scripts/auto/README.md` | 7,218 words | 3,115, true as of today |
 | `check-coupling` | | new: the counts of section 4 may shrink and not grow |
 | the gate | spoke GraphQL, which a cloud session is refused | REST, tried on the ten open pull requests |
 | the gate's marker | a cloud session's footer hid it | read above that footer, and above nothing else |
 | hunts | whenever rows ran low | none while 40 bug rows are open |
 | the December boost | expired, still in the code | removed |
 
-The branch sits on top of #1101, so its own five commits are what to read.
+#1101 went into `main` on 23 December, merged by the gate on this branch, and the branch now stands on it.
 
-**Read closely:** `scripts/auto/lib/merge-policy.mjs` decides what may merge, and one line of what it accepts changed.
+**Read closely:** `scripts/auto/lib/merge-policy.mjs` decides what may merge. It accepts one thing more: an override above a
+cloud session's footer. After the review it also holds on three things it let pass: a second `ci` that has not passed, a
+CHANGES verdict edited in after an approval, and a commit status of `error`.
 
 **After it merges,** the desktop app's scheduled tasks need new prompts: "Use the build skill as the night job", and the same
 for the day job. The old prompt names a skill that is gone.
@@ -284,7 +286,7 @@ for the day job. The old prompt names a skill that is gone.
 - The real window on any system, the browser suite, WebKit, and `cargo test`. Here typecheck, lint, the repository checks and
   the core, theme, typeset and script tests pass on `main`; the WebKit ones among them skip. `hostile-input.test.ts` was red once
   under load and passed alone.
-- The gate's merge call itself. I ran it dry only.
+- The gate's merge call itself. I ran it dry only; it merged #1101 the day after.
 - The short-line count uses font advances without kerning, at one size and measure. In the app I saw the fault once in the
   32 paragraphs on screen of one file, and a milder case in another.
 - The purge was tried on `main` without #1101.
