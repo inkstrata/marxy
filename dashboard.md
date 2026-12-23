@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 23, 02:30 PT. Week of 2026-12-11.
+Updated Dec 23, 03:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-23**
+- #1105 docs(work): what was checked before v0.2.0, and what was deferred
+- #1104 feat(auto): the owner's boost runs on 23 and 24 December
 - #1103 docs(agents): what Marxy is for, a shorter guide for agents, and a merge gate that runs anywhere
 - #1102 fix(typeset): a line before a long code span keeps its words
 - #1070 test(desktop): mend the browser nightly's red files; guards that need no browser run on every PR
@@ -138,7 +140,6 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
-- PR #1104 feat(auto): the owner's boost runs on 23 and 24 December: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/lib/governor.m...
 - PR #1073 fix(render): a raw HTML block is a part of the page, and th...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
@@ -149,7 +150,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 1h ago
+- main CI: pending, 0m ago
 - windows: ok, verify ok, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -157,6 +158,6 @@ none
 - last cleanup macos: 8d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 38% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
