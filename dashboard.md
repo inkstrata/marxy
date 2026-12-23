@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 23, 01:15 PT. Week of 2026-12-11.
+Updated Dec 23, 01:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
@@ -7,14 +7,15 @@ Updated Dec 23, 01:15 PT. Week of 2026-12-11.
 - now: now-20261219-0708: week of 2026-12-18 queue (plan PR #1033's head), stopped: the owner said stop (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- cloud: no run yet
 
 ## Asks
 none
 
 ## Next up
-- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): not started
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): not started
-- 3 This computer: Home and the volumes on each system, three made-up com... (S): not started
+- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
+- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
+- 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
 - 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
 - 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
 - 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
@@ -24,8 +25,8 @@ none
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
 - 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
-- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): not started
-- 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): not started
+- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
+- 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
 - 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
@@ -36,7 +37,7 @@ none
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): merged #1021
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): merged #1020
-- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): not started
+- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): merged #1018
 - 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
@@ -48,11 +49,15 @@ none
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): merged #1052
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): merged #1054
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
-- 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): not started
+- 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
-- 39 What is left of the geometry table over the byte model; after 16 (sam... (L): not started
+- 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
+**2026-12-23**
+- #1103 docs(agents): what Marxy is for, a shorter guide for agents, and a merge gate that runs anywhere
+- #1102 fix(typeset): a line before a long code span keeps its words
+- #1070 test(desktop): mend the browser nightly's red files; guards that need no browser run on every PR
 **2026-12-22**
 - #1101 docs(release): install steps, AppImage notices, and no names or attribution in the repository
 **2026-12-20**
@@ -133,9 +138,7 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
-- PR #1103 docs(agents): what Marxy is for, a shorter guide for agents...: waits for the owner: CODEOWNERS paths .claude/agents/builder.md, .claude/agents/reviewer....
 - PR #1073 fix(render): a raw HTML block is a part of the page, and th...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
-- PR #1070 test(desktop): mend the browser nightly's red files; guards...: waits for the owner: CODEOWNERS paths scripts/verify.mjs
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 - B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
@@ -145,7 +148,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 5h ago
+- main CI: pending, 2m ago
 - windows: ok, verify ok, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -153,6 +156,6 @@ none
 - last cleanup macos: 8d ago
 
 ## Budget
-- last usage reading: 1m ago
+- last usage reading: 16m ago
 - automation this week: 38% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
