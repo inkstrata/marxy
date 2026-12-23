@@ -142,17 +142,17 @@ L31; L4 and L6 by #806; L12 by #797; L13 by #805; L14 by #798. Since `docs/resea
 
 | # | What | Branch |
 | --- | --- | --- |
-| W5 | Round 6 by eye: line icons, the room changes, top-edge wake and left-edge peek with a real pointer, Notepad writing during a 20 MB save, an SMB share | Ian |
-| W6 | Real files: an iPhone HEIC, real PSD and DDS files, WMA/AC3/AMR, a signed installer opened through the UI, and real `.doc`, `.ppt`, `.deb`, `.cab`, `.iso`, `.rar` | Ian |
-| W7 | Install round 9's build here: `builds\20261123-0631-ee56607d` | Ian's word |
+| W5 | Round 6 by eye: line icons, the room changes, top-edge wake and left-edge peek with a real pointer, Notepad writing during a 20 MB save, an SMB share | The owner |
+| W6 | Real files: an iPhone HEIC, real PSD and DDS files, WMA/AC3/AMR, a signed installer opened through the UI, and real `.doc`, `.ppt`, `.deb`, `.cab`, `.iso`, `.rar` | The owner |
+| W7 | Install round 9's build here: `builds\20261123-0631-ee56607d` | The owner's word |
 | W8 | A frames-only launch: `check:tauri` judges the first launch's painted mark (text within 1500 ms of the render, a frames-only launch tagged `source=frame`), but no run has hit a frames-only launch yet; on an engine-paint launch (the only kind seen, 175 ms) it passes with or without the 2 s stall fix | |
-| W9 | A file in a OneDrive placeholder (cloud-only) still opens: the head read compares the opened handle's final path; a subst drive and a network path are in check:tauri | Ian |
-| W10 | VoiceOver on macOS and Narrator on Windows over a windowed 2 MB page once L23 lands: read-all past the window, the rotor's headings list, find, and the whole-page setting (windowed-pages ACC-12) | Ian |
-| B11 | Go on the search page does nothing (the owner's report). Not reproduced in the browser build or in Playwright WebKit with Mac keys (alone and in a split, docked): `o` on a hit, the foot's `o go` button, a click, a double-click, Cmd-click (opens beside), a click on a file row, Enter on a hit (verb menu, then Go) and the Line's `#` all go; Enter with Replace filled replaces, as meant. Two presses do nothing by design: Enter in the Find field only moves the cursor into the list, and Cmd+Enter there is ignored (the panel's keys skip Cmd chords). Not tried: floating drawer, the real Mac window. Which key or click did the owner press? hunt-01 NAV-01, NAV-06 | Ian |
+| W9 | A file in a OneDrive placeholder (cloud-only) still opens: the head read compares the opened handle's final path; a subst drive and a network path are in check:tauri | The owner |
+| W10 | VoiceOver on macOS and Narrator on Windows over a windowed 2 MB page once L23 lands: read-all past the window, the rotor's headings list, find, and the whole-page setting (windowed-pages ACC-12) | The owner |
+| B11 | Go on the search page does nothing (the owner's report). Not reproduced in the browser build or in Playwright WebKit with Mac keys (alone and in a split, docked): `o` on a hit, the foot's `o go` button, a click, a double-click, Cmd-click (opens beside), a click on a file row, Enter on a hit (verb menu, then Go) and the Line's `#` all go; Enter with Replace filled replaces, as meant. Two presses do nothing by design: Enter in the Find field only moves the cursor into the list, and Cmd+Enter there is ignored (the panel's keys skip Cmd chords). Not tried: floating drawer, the real Mac window. Which key or click did the owner press? hunt-01 NAV-01, NAV-06 | The owner |
 | W11 | By eye in the real window (hunt-06 LOK-02, CMD-08): a hand edit to config.toml shows at once while the Settings drawer is closed (watched only while it is open, by code reading: `settings/settings.ts:742-757`) and for a theme folder; a command that throws or rejects from the palette or a Line row says something (today it fails silently: `palette/view.ts:236-241`, `:1664-1680`); the memory shell cannot show either | |
-| W12 | The node budget (10,000 nodes under the article, `NODE_BUDGET`) in the real engines: re-run the two probes in `docs/research/windowed-pages/probes/` in the WKWebView window and the WebView2 window (forced layout of the article and a cursor key at about 10,000 nodes), and check the budget against them; the figure comes from Playwright's WebKit and Chromium on a loaded Mac | Ian |
+| W12 | The node budget (10,000 nodes under the article, `NODE_BUDGET`) in the real engines: re-run the two probes in `docs/research/windowed-pages/probes/` in the WKWebView window and the WebView2 window (forced layout of the article and a cursor key at about 10,000 nodes), and check the budget against them; the figure comes from Playwright's WebKit and Chromium on a loaded Mac | The owner |
 
-## Waiting on Ian
+## Waiting on the owner
 
 | # | What | Where |
 | --- | --- | --- |

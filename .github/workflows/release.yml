@@ -154,14 +154,20 @@ jobs:
             [ -f "$mnt/Marxy.app/Contents/Resources/$notice" ] || { echo "::error::$notice is not in the bundle"; hdiutil detach "$mnt"; exit 1; }
           done
           hdiutil detach "$mnt"
-      # The same notices in the Linux package, and the installer's name carrying the version on Windows.
-      - name: Check the notices travel with the Linux package
+      # The same notices in the Linux packages, and the installer's name carrying the version on Windows.
+      - name: Check the notices travel with the Linux packages
         if: runner.os == 'Linux'
         run: |
           deb=$(ls apps/desktop/src-tauri/target/*/release/bundle/deb/*.deb | head -n 1)
           listing=$(dpkg-deb -c "$deb")
-          for notice in LICENSE THIRD_PARTY_NOTICES.md; do
+          # The AppImage bundles LGPL libraries, so it is the one that must carry their licence; unpacking needs no FUSE.
+          app=$(realpath apps/desktop/src-tauri/target/*/release/bundle/appimage/*.AppImage | head -n 1)
+          out=$(mktemp -d)
+          (cd "$out" && "$app" --appimage-extract 'usr/lib/Marxy/*' >/dev/null)
+          for notice in LICENSE THIRD_PARTY_NOTICES.md LGPL-2.1.txt; do
             grep -q "/$notice\$" <<<"$listing" || { echo "::error::$notice is not in the .deb"; exit 1; }
+            [ -f "$out/squashfs-root/usr/lib/Marxy/$notice" ] || { echo "::error::$notice is not in the AppImage"; exit 1; }
+            echo "$notice is in the .deb and the AppImage"
           done
       - name: Check the Windows installer was made
         if: runner.os == 'Windows'

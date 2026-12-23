@@ -319,7 +319,7 @@ C:/Dev/reader/worktrees/residue\apps\desktop\src\versions\recorder.test.ts:3:// 
 C:/Dev/reader/worktrees/residue\packages\core\src\page\clean.ts:1:// An HTML page cleaned to be drawn in a sandbox (E8 mail's HTML part, E10 an HTML file read as a page). It
 C:/Dev/reader/worktrees/residue\packages\core\src\outline\outline.test.ts:53:// Shallow CI checkouts often have no origin/main; throwing on the three-dot
 C:/Dev/reader/worktrees/residue\apps\desktop\src\selection\bind.ts:179: * Shift+F10, or Enter with something selected open it under the selection.
-C:/Dev/reader/worktrees/residue\apps\desktop\src\versions\recorder.ts:3:// (`before reload`: what was on disk). Never when a file is opened (Ian, 2026-11-02: the data folder is not a record of what
+C:/Dev/reader/worktrees/residue\apps\desktop\src\versions\recorder.ts:3:// (`before reload`: what was on disk). Never when a file is opened (the owner, 2026-11-02: the data folder is not a record of what
 C:/Dev/reader/worktrees/residue\apps\desktop\test\left-doc.test.mjs:5:// checks (lab 25 test/left-doc.mjs) by name where they apply to the app. Playwright WebKit.
 C:/Dev/reader/worktrees/residue\apps\desktop\test\layout-shift-window.test.mjs:23:/** Main-branch gate literals; criterion 4 forbids moving them. */
 C:/Dev/reader/worktrees/residue\apps\desktop\test\link-beside.test.mjs:34:// The width follows the theme's metrics (split-screen-criterion proves the number by splitting at it).

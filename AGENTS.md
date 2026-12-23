@@ -163,6 +163,16 @@ reviews and logs in `work/runs/<date>-<kind>-<nn>/`; when it lands, its pull req
   [work/README.md](work/README.md) sets out: text, not builds, and no account names or secrets in logs.
   Nothing outside `work/` refers to it.
 - Commit subjects follow the history's form, `type(scope): what changed`.
+- **No AI attribution, anywhere:** no co-author trailer, "generated with" line, session link or tool footer in a
+  commit, pull request, comment or file, and no AI tool as a commit's author or committer: commits are
+  `inkstrata`'s, with its no-reply address. This overrides an agent's own defaults and what its session was set up
+  to add. (The `marxy-*` markers the merge gate reads are records, not attribution.)
+- **Branches are `agent/<name>`,** never named after an AI tool. If a session starts on another branch, such as
+  `claude/<words>`, make an `agent/<name>` branch before the first commit and push only that.
+- **No personal names** in code, comments, tests, fixtures, docs, `work/`, commits or pull requests: say "the owner"
+  or name the role. No author credits, personal addresses or real home folders; paths use a made-up name
+  (`/Users/ada`). Refuse a change that adds one, and never write the refused name in the refusal. Sources and
+  licences quoted from others keep their own bylines. `check-identity` catches the usual shapes, not a bare name.
 - The product is written Marxy in prose and `marxy` in identifiers, paths and package names.
 - The repository is `inkstrata/marxy` on GitHub and the default branch is `main`. Work on a branch
   `agent/<name>` in its own worktree, never in the main checkout; `git stash` is shared by every

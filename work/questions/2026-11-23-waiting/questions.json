@@ -1,11 +1,11 @@
 {
   "title": "Two calls waiting on you",
-  "intro": "The tracker's **Waiting on Ian** rows, as of master `47513544`. Each says what it decides and what happens if it stays open.",
+  "intro": "The tracker's **Waiting on the owner** rows, as of master `47513544`. Each says what it decides and what happens if it stays open.",
   "questions": [
     {
       "id": "S11",
       "title": "What may a sweep of leftover save files remove?",
-      "from": "tracker, Waiting on Ian",
+      "from": "tracker, Waiting on the owner",
       "context": [
         "A save writes the new bytes to a hidden staging file beside the document, then renames it over the original. If Marxy is killed between the two, the staging file stays: `.<name>.marxy-tmp-<pid>-<attempt>-<nanos>`, in the user's own folder.",
         "Nothing removes these today. A sweep would delete files in folders Marxy does not own, so it needs a rule for which ones."
@@ -34,7 +34,7 @@
     {
       "id": "F12",
       "title": "Idle typesetting slice: 24 ms or 40 ms?",
-      "from": "tracker, Waiting on Ian; `packages/typeset` scheduler",
+      "from": "tracker, Waiting on the owner; `packages/typeset` scheduler",
       "context": [
         "While the reader is idle, the typesetter sets paragraphs in slices. A bigger slice finishes a long page sooner but holds the main thread longer, so a frame drawn mid-slice is slower.",
         "Measured on a 1 MB page under the same load. The setting is one constant."

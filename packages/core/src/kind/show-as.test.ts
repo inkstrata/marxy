@@ -29,10 +29,10 @@ const must = (r: ReturnType<typeof setShowAs>): KindsEnvelope => {
   return r.envelope;
 };
 
-const JSONL = '/Users/ian/.claude/projects/x/session.jsonl';
+const JSONL = '/Users/sam/.claude/projects/x/session.jsonl';
 const RULES: KindRule[] = [
-  { glob: '/Users/ian/.claude/projects/**/*.jsonl', is: 'transcript', read: true },
-  { glob: '/Users/ian/.claude/**', is: 'report' },
+  { glob: '/Users/sam/.claude/projects/**/*.jsonl', is: 'transcript', read: true },
+  { glob: '/Users/sam/.claude/**', is: 'report' },
 ];
 
 test('a rule beats detection', () => {
@@ -57,30 +57,30 @@ test('show as beats a rule; clearing it restores the rule\'s kind', () => {
 
 test('show as for one file leaves its neighbours alone', () => {
   const choices = must(setShowAs(emptyKindsEnvelope(), JSONL, 'code'));
-  assert.equal(detectFileKind({ path: '/Users/ian/.claude/projects/x/other.jsonl', head: enc(''), rules: RULES, choices }).kind, 'transcript');
+  assert.equal(detectFileKind({ path: '/Users/sam/.claude/projects/x/other.jsonl', head: enc(''), rules: RULES, choices }).kind, 'transcript');
 });
 
 test('rules match the way paths are compared: case, ., .., //, Unicode normalisation', () => {
   const rule = (glob: string): KindRule[] => [{ glob, is: 'log' }];
   const kind = (path: string, glob: string): string => detectFileKind({ path, head: enc(''), rules: rule(glob) }).kind;
   // Case: a case-insensitive volume names one folder two ways.
-  assert.equal(kind('/Users/ian/notes/a.md', '/Users/ian/Notes/**'), 'log');
-  assert.equal(kind('/Users/ian/Notes/A.MD', '/users/ian/notes/*.md'), 'log');
+  assert.equal(kind('/Users/sam/notes/a.md', '/Users/sam/Notes/**'), 'log');
+  assert.equal(kind('/Users/sam/Notes/A.MD', '/users/sam/notes/*.md'), 'log');
   // . / .. / // in the path being opened
-  assert.equal(kind('/Users/ian//notes/./x/../a.md', '/Users/ian/notes/*.md'), 'log');
-  assert.equal(kind('/Users/ian/notes/../notes/a.md', '/Users/ian/notes/*.md'), 'log');
+  assert.equal(kind('/Users/sam//notes/./x/../a.md', '/Users/sam/notes/*.md'), 'log');
+  assert.equal(kind('/Users/sam/notes/../notes/a.md', '/Users/sam/notes/*.md'), 'log');
   // A path that climbs out of the folder does not match it.
-  assert.notEqual(kind('/Users/ian/notes/../other/a.md', '/Users/ian/notes/**'), 'log');
+  assert.notEqual(kind('/Users/sam/notes/../other/a.md', '/Users/sam/notes/**'), 'log');
   // Unicode: composed and decomposed spellings are the same folder.
   assert.equal(kind('/n/café/a.md', '/n/café/**'), 'log');
   assert.equal(kind('/n/café/a.md', '/n/café/**'), 'log');
   // The control: nothing else matches.
-  assert.notEqual(kind('/Users/ian/other/a.md', '/Users/ian/notes/**'), 'log');
+  assert.notEqual(kind('/Users/sam/other/a.md', '/Users/sam/notes/**'), 'log');
 });
 
 test('reasons name the reader\'s own spelling of the rule\'s glob and of the path, not the folded one', () => {
-  const r = detectFileKind({ path: '/Users/ian/Notes/README.md', head: enc(''), rules: [{ glob: '/Users/ian/Notes/**', is: 'log' }] });
-  assert.equal(r.reasons.find((x) => x.signal === 'reader rule')?.at, '/Users/ian/Notes/**');
+  const r = detectFileKind({ path: '/Users/sam/Notes/README.md', head: enc(''), rules: [{ glob: '/Users/sam/Notes/**', is: 'log' }] });
+  assert.equal(r.reasons.find((x) => x.signal === 'reader rule')?.at, '/Users/sam/Notes/**');
   assert.equal(r.reasons.find((x) => x.signal === 'file name')?.at, 'README.md');
 });
 
@@ -92,8 +92,8 @@ test('the path key is one spelling per file: ., .., //, Unicode, case', () => {
   assert.equal(kindPathKey('/A//b/./c/../D.md'), '/a/b/d.md');
   assert.equal(kindPathKey('/n/café.md'), kindPathKey('/n/CAFÉ.md'));
   assert.equal(kindPathKey('/a/../../x'), '/a/../../x'); // above the root: kept as normalised, never guessed at
-  const e = must(setShowAs(emptyKindsEnvelope(), '/Users/ian/Notes/A.md', 'log'));
-  assert.equal(showAsFor(e, '/users/ian//notes/./a.md'), 'log');
+  const e = must(setShowAs(emptyKindsEnvelope(), '/Users/sam/Notes/A.md', 'log'));
+  assert.equal(showAsFor(e, '/users/sam//notes/./a.md'), 'log');
 });
 
 test('show as takes only a kind', () => {
@@ -148,14 +148,14 @@ test('a newer version is read, flagged read-only, and a kind outside the set is 
 
 test('kinds.json holds a kind and nothing else: version and path -> kind, no value, no tool name', () => {
   let e = emptyKindsEnvelope();
-  e = must(setShowAs(e, '/Users/ian/.claude/projects/a.jsonl', 'transcript'));
-  e = must(setShowAs(e, '/Users/ian/Notes/b.md', 'notes'));
+  e = must(setShowAs(e, '/Users/sam/.claude/projects/a.jsonl', 'transcript'));
+  e = must(setShowAs(e, '/Users/sam/Notes/b.md', 'notes'));
   const text = dec(serializeKindsFile(e));
   const parsed = JSON.parse(text) as Record<string, unknown>;
   assert.deepEqual(Object.keys(parsed).sort(), ['kinds', 'version']);
   const values = Object.values(parsed.kinds as Record<string, unknown>);
   for (const v of values) assert.ok((KINDS as readonly string[]).includes(v as string), String(v));
-  assert.deepEqual(Object.keys(parsed.kinds as object), ['/users/ian/.claude/projects/a.jsonl', '/users/ian/notes/b.md']);
+  assert.deepEqual(Object.keys(parsed.kinds as object), ['/users/sam/.claude/projects/a.jsonl', '/users/sam/notes/b.md']);
   assert.ok(text.endsWith('\n'));
   // Round trip.
   const back = parseKindsFile(serializeKindsFile(e));
@@ -166,20 +166,20 @@ test('kinds.json holds a kind and nothing else: version and path -> kind, no val
 });
 
 test('folderKindGlob writes the folder\'s tree with the home folder as ~', () => {
-  assert.equal(folderKindGlob('/Users/ian/.claude/projects', '/Users/ian'), '~/.claude/projects/**');
-  assert.equal(folderKindGlob('/Users/ian', '/Users/ian'), '~/**');
-  assert.equal(folderKindGlob('/Users/iana/x/', '/Users/ian'), '/Users/iana/x/**');
+  assert.equal(folderKindGlob('/Users/sam/.claude/projects', '/Users/sam'), '~/.claude/projects/**');
+  assert.equal(folderKindGlob('/Users/sam', '/Users/sam'), '~/**');
+  assert.equal(folderKindGlob('/Users/sama/x/', '/Users/sam'), '/Users/sama/x/**');
   assert.equal(folderKindGlob('/srv/logs', '/'), '/srv/logs/**');
-  assert.equal(folderKindGlob('/', '/Users/ian'), '/**');
+  assert.equal(folderKindGlob('/', '/Users/sam'), '/**');
 });
 
 test("a rule's read is the first matching rule's, matched as its kind is (a JSONL session opens in Read by a rule)", () => {
   assert.equal(ruleReadFor(JSONL, RULES), true, 'the transcript rule says read');
-  assert.equal(ruleReadFor('/Users/ian/.claude/settings.json', RULES), undefined, 'the second rule matches and says nothing');
+  assert.equal(ruleReadFor('/Users/sam/.claude/settings.json', RULES), undefined, 'the second rule matches and says nothing');
   assert.equal(ruleReadFor('/elsewhere/a.jsonl', RULES), undefined, 'no rule matches');
   assert.equal(ruleReadFor(JSONL.toUpperCase(), RULES), true, 'case folded as for the kind');
-  assert.equal(ruleReadFor(JSONL, [{ glob: '/Users/ian/**', is: 'nonsense', read: false }, ...RULES]), true, 'a rule naming no kind is skipped');
-  assert.equal(ruleReadFor(JSONL, [{ glob: '/Users/ian/**', is: 'data', read: false }, ...RULES]), false, 'the first match wins');
+  assert.equal(ruleReadFor(JSONL, [{ glob: '/Users/sam/**', is: 'nonsense', read: false }, ...RULES]), true, 'a rule naming no kind is skipped');
+  assert.equal(ruleReadFor(JSONL, [{ glob: '/Users/sam/**', is: 'data', read: false }, ...RULES]), false, 'the first match wins');
 });
 
 test('a choice kept under a backslash path by an earlier build is found under the slashed path', () => {

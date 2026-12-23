@@ -325,7 +325,7 @@ import { KIND_NAMES, appendKindRule, resolveKindGlob } from './config.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 const dec = (b: Uint8Array): string => new TextDecoder('utf-8', { ignoreBOM: true }).decode(b);
-const HOME = '/Users/ian';
+const HOME = '/Users/sam';
 const rules = (toml: string, ctx: { home?: string } = { home: HOME }) => parseConfig(enc(toml), ctx);
 
 test('KIND_NAMES equals core KINDS, in order (theme cannot import core, so the list is restated)', () => {
@@ -337,7 +337,7 @@ test('KIND_NAMES equals core KINDS, in order (theme cannot import core, so the l
 test('[[kind]] rules parse in file order; ~ expands; read is optional', () => {
   const r = rules('[[kind]]\nglob = "~/.claude/projects/**/*.jsonl"\nis = "transcript"\nread = true\n\n[[kind]]\nglob = "/logs/**"\nis = "log"\n');
   assert.deepEqual(r.config.kindRules, [
-    { glob: '/Users/ian/.claude/projects/**/*.jsonl', is: 'transcript', read: true },
+    { glob: '/Users/sam/.claude/projects/**/*.jsonl', is: 'transcript', read: true },
     { glob: '/logs/**', is: 'log' },
   ]);
   assert.deepEqual(r.warnings, []);
@@ -401,12 +401,12 @@ test('a ~ glob with no home is skipped with a warning, not guessed', () => {
 
 test('a glob is resolved lexically and composed, as a path is: ., .., //, NFC', () => {
   assert.equal(resolveKindGlob('/a//b/./c/../d/**', HOME), '/a/b/d/**');
-  assert.equal(resolveKindGlob('~/x/../y/*.md', HOME), '/Users/ian/y/*.md');
-  assert.equal(resolveKindGlob('~', HOME), '/Users/ian');
+  assert.equal(resolveKindGlob('~/x/../y/*.md', HOME), '/Users/sam/y/*.md');
+  assert.equal(resolveKindGlob('~', HOME), '/Users/sam');
   assert.equal(resolveKindGlob('/n/cafe\u0301/**', HOME), '/n/caf\u00e9/**');
   assert.equal(resolveKindGlob('**/*.jsonl', HOME), '**/*.jsonl');
   assert.equal(resolveKindGlob('**/./x/*.log', HOME), '**/x/*.log');
-  assert.equal(resolveKindGlob('C:\\Users\\ian\\**', HOME), 'C:/Users/ian/**');
+  assert.equal(resolveKindGlob('C:\\Users\\sam\\**', HOME), 'C:/Users/sam/**');
   assert.equal(resolveKindGlob('/..', HOME), null);
   assert.equal(resolveKindGlob('**/..', HOME), null);
   assert.equal(resolveKindGlob('relative/x', HOME), null);
@@ -447,7 +447,7 @@ for (const [name, input] of FIXTURES) {
     assert.deepEqual([...out.subarray(0, input.length)], [...input]);
     const parsed = parseConfig(out, { home: HOME });
     assert.equal(parsed.config.kindRules.at(-1)?.is, 'transcript');
-    assert.equal(parsed.config.kindRules.at(-1)?.glob, '/Users/ian/.claude/projects/**');
+    assert.equal(parsed.config.kindRules.at(-1)?.glob, '/Users/sam/.claude/projects/**');
     assert.deepEqual(parsed.warnings, parseConfig(input, { home: HOME }).warnings);
     // The appended span uses the file's own line ending.
     const added = dec(out.subarray(input.length));
@@ -473,7 +473,7 @@ test('appendKindRule: the same rule again returns the input unchanged; another k
   const once = appendKindRule(enc('size = 20\n'), RULE, { home: HOME });
   assert.equal(appendKindRule(once, RULE, { home: HOME }), once);
   // Spelled with the expanded home, or another case: the same rule.
-  assert.equal(appendKindRule(once, { glob: '/users/ian/.claude/projects/**', is: 'transcript' }, { home: HOME }), once);
+  assert.equal(appendKindRule(once, { glob: '/users/sam/.claude/projects/**', is: 'transcript' }, { home: HOME }), once);
   assert.throws(() => appendKindRule(once, { ...RULE, is: 'log' }, { home: HOME }), /already says transcript/);
 });
 

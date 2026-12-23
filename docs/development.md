@@ -241,10 +241,14 @@ they run on that glibc and later).
 A tag publishes nothing until it passes. A first job stops the run if the tag and the four version strings
 differ, if the notes are missing, or if no `ci` run passed on the tagged commit; it then makes one draft
 release, which every platform's build attaches its files to. Each build checks its own: the macOS bundle's seal
-and `LICENSE` and `THIRD_PARTY_NOTICES.md` in `Marxy.app/Contents/Resources`, the same two notices in the `.deb`,
+and `LICENSE` and `THIRD_PARTY_NOTICES.md` in `Marxy.app/Contents/Resources`, the same two notices and the
+LGPL's text in the `.deb` and the AppImage,
 the Windows installer's name, and `pnpm gate:bundle` for the DMG, the AppImage and the `.deb` (it has no budget
 for the Windows installer). Only when all three builds pass, and the draft holds all four files, is it
 published, with the notes as its text. A failed run leaves a draft to inspect or delete.
+
+The AppImage carries WebKitGTK, GTK and what they need, under the LGPL and other licences: `tauri.linux.conf.json` puts
+`licences/LGPL-2.1.txt` beside the notices in the Linux builds, and `THIRD_PARTY_NOTICES.md` says where the sources are.
 
 The Windows installer is unsigned in the release (`MARXY_SIGN` is not set there), so SmartScreen warns once; the
 notes give the steps. Signing it, like notarising the Mac build, waits for a certificate.
