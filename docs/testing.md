@@ -47,6 +47,8 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 | `changed` | `quick`, plus the browser test files that cover the changed folders, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed |
 | `full` | every unit suite, `lint:rust`, `cargo test`, every browser test file, `gate:aesthetics --mechanical`, `test:mutations`, `pnpm --filter @marxy/desktop build`, and on Windows `check:tauri` |
 
+A change under `apps/desktop/src-tauri/` or `packages/shell-api/` also runs the desktop unit suite, because `apps/desktop/scripts/shell-boundary.test.mjs` reads the Rust command list (`main.rs`, `build.rs`, the capability file) and the shell-api types.
+
 CI (`.github/workflows/ci.yml`) runs this tool and nothing of its own, in three jobs (macOS, Windows, Linux), and a fourth, `ci` (the check branch
 protection requires), which passes when all three do (`linux` joined after two green runs in a row). A pull request runs `--tier changed`, so it pays only for the suites its diff
 touches; a push to `main` runs `--tier full`. Both leave out `browser` and `tauri` with `--skip` (the browser suite takes
