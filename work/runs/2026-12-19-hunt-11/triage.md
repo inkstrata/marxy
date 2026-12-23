@@ -1,6 +1,6 @@
 # Triage, hunt 11
 
-34 findings, 34 verdicts: 23 confirmed, 7 plausible, 2 not reproduced, 2 duplicates. Ten tracker rows, B216 to B225.
+34 findings, 34 verdicts: 23 confirmed, 7 plausible, 2 not reproduced, 2 duplicates. Ten tracker rows, B216 to B225. B216, the hunt's S1, was mended on main by #1096 (merged 20 Dec) before this pull request merged, so it has no open row; B217 to B225 remain.
 
 Proposed axes taken: HKY (hunt 10's proposal, once B174 had landed). Proposed and not taken: PRS and FLD, because their causes are still open rows (B175, B177), so a catcher would only find known bugs; they wait until those land.
 
