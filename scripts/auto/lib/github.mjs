@@ -25,20 +25,22 @@ export function gh(args, { json = false, input } = {}) {
   return json ? JSON.parse(out || 'null') : out;
 }
 
+// What the gate reads and sends goes through `run`, which is `gh` everywhere but in the tests: they stand in for GitHub.
+
 /** One REST call on the repository, `api('pulls/7')`; a `body` is sent as JSON. */
-const api = (path, method = 'GET', body) => gh(['api', '-X', method, `repos/${REPO}/${path}`, ...(body ? ['--input', '-'] : [])],
+const api = (path, method = 'GET', body, run = gh) => run(['api', '-X', method, `repos/${REPO}/${path}`, ...(body ? ['--input', '-'] : [])],
   { json: true, input: body && JSON.stringify(body) });
 
 /** Every item of a list, whatever its page count; `pick` is the jq that reaches the items of a page. */
-const all = (path, pick = '.[]') => gh(['api', '--paginate', `repos/${REPO}/${path}${path.includes('?') ? '&' : '?'}per_page=100`, '--jq', `${pick} | tojson`])
+const all = (path, pick = '.[]', run = gh) => run(['api', '--paginate', `repos/${REPO}/${path}${path.includes('?') ? '&' : '?'}per_page=100`, '--jq', `${pick} | tojson`])
   .split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
 // Every changed path, a rename's old path included: a list that dropped where a file came from could hide an owner path
 // from the gate.
-export const prFiles = (n) => all(`pulls/${n}/files`).flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+export const prFiles = (n, run) => all(`pulls/${n}/files`, '.[]', run).flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
 
 // Every comment with its author and when it last changed: an owner can add a veto to an old comment by editing it.
-export const prComments = (n) => all(`issues/${n}/comments`)
+export const prComments = (n, run) => all(`issues/${n}/comments`, '.[]', run)
   .map((c) => ({ author: c.user?.login ?? null, body: c.body, createdAt: c.created_at, updatedAt: c.updated_at }));
 
 /** A commit's check runs, and the statuses older integrations post, in one shape. A check still going has no conclusion. */
@@ -47,9 +49,9 @@ export const toChecks = (runs, statuses) => [...runs.map(({ name, conclusion, st
 
 // GitHub works out whether a pull request merges cleanly after it is asked, so the first answer can be `unknown`.
 const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
-function settled(n, tries = 3) {
-  const pr = api(`pulls/${n}`);
-  return pr.mergeable_state !== 'unknown' || !tries ? pr : (pause(), settled(n, tries - 1));
+function settled(n, run, wait, tries = 3) {
+  const pr = api(`pulls/${n}`, 'GET', undefined, run);
+  return pr.mergeable_state !== 'unknown' || !tries ? pr : (wait(), settled(n, run, wait, tries - 1));
 }
 
 /** A pull request as the gate reads it. Where the head lives matters: the gate trusts only the contributor's own branches. */
@@ -61,10 +63,10 @@ export function toPR(p, { files, comments, checks }) {
   };
 }
 
-export const listOpenPRs = () => all('pulls?state=open').map(({ number }) => {
-  const p = settled(number);
-  const checks = toChecks(all(`commits/${p.head.sha}/check-runs`, '.check_runs[]'), all(`commits/${p.head.sha}/status`, '.statuses[]'));
-  return toPR(p, { files: prFiles(number), comments: prComments(number), checks });
+export const listOpenPRs = (run, wait = pause) => all('pulls?state=open', '.[]', run).map(({ number }) => {
+  const p = settled(number, run, wait);
+  const checks = toChecks(all(`commits/${p.head.sha}/check-runs`, '.check_runs[]', run), all(`commits/${p.head.sha}/status`, '.statuses[]', run));
+  return toPR(p, { files: prFiles(number, run), comments: prComments(number, run), checks });
 });
 
 /**
@@ -73,9 +75,9 @@ export const listOpenPRs = () => all('pulls?state=open').map(({ number }) => {
  * session adds below every description it writes, and cannot take out, is the one thing kept out of `main`. An empty
  * message would bring the description back, so one with nothing else in it gives way to the title.
  */
-export function mergePR({ number, headRefOid, title, body }, send = api) {
+export function mergePR({ number, headRefOid, title, body }, run) {
   if (!/^[0-9a-f]{40}$/i.test(String(headRefOid))) throw new Error(`no head commit to pin for #${number}`);
-  return send(`pulls/${number}/merge`, 'PUT', { merge_method: 'squash', sha: headRefOid, ...(withoutFooter(body) !== body && { commit_message: withoutFooter(body) || title }) });
+  return api(`pulls/${number}/merge`, 'PUT', { merge_method: 'squash', sha: headRefOid, ...(withoutFooter(body) !== body && { commit_message: withoutFooter(body) || title }) }, run);
 }
 
 /** Pull requests merged on or after an ISO date, newest first. */
@@ -87,9 +89,10 @@ export function mergedSince(isoDate, page = 1) {
 }
 
 // The newest run, whatever its state (the dashboard shows it), or with `completed` the newest that finished and was not
-// cancelled: a run another push superseded says nothing about whether main is red.
-export function mainCi({ completed = false } = {}) {
-  const { workflow_runs: runs = [] } = api(`actions/workflows/ci.yml/runs?branch=main&per_page=${completed ? 5 : 1}${completed ? '&status=completed' : ''}`) || {};
+// cancelled: a run another push superseded says nothing about whether main is red. Pushes only: a pull request from a
+// fork whose branch is called main is listed under that name too, and a stranger's run must not speak for this one.
+export function mainCi({ completed = false } = {}, run) {
+  const { workflow_runs: runs = [] } = api(`actions/workflows/ci.yml/runs?branch=main&event=push&per_page=${completed ? 5 : 1}${completed ? '&status=completed' : ''}`, 'GET', undefined, run) || {};
   const r = completed ? runs.find((x) => !['cancelled', 'skipped'].includes(String(x.conclusion).toLowerCase())) : runs[0];
   return r ? { conclusion: r.conclusion, status: r.status, url: r.html_url, createdAt: r.created_at } : null;
 }

@@ -39,9 +39,9 @@ No agent merges on its own judgement. `auto.mjs tick` merges one pull request at
 - its body ends with `<!-- marxy-author run=<id> model=<model> -->`;
 - a comment approves its current head: the first line is `Independent review: APPROVE` and the last is
   `<!-- marxy-review verdict=approve head=<40-hex sha> run=<id> model=<model> -->`, from another run and another model
-  than the author's, with no later `CHANGES` on that head;
-- `ci` passed, no check failed or was cancelled, and GitHub calls it clean;
-- the newest finished `ci` on `main` did not fail, unless the pull request is labelled `fix-main`;
+  than the author's, with no later `CHANGES` on that head, one edited later included;
+- every `ci` on the head passed, no check failed or was cancelled, and GitHub calls it clean;
+- the newest finished `ci` of a push to `main` did not fail, unless the pull request is labelled `fix-main`;
 - it touches no path in `.github/CODEOWNERS` and has no `hold` label;
 - if it is a plan: the week has turned, and an intake comment is newer than everything the owner said.
 

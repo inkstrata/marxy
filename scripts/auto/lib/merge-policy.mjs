@@ -67,7 +67,8 @@ export function authorMarker(body) {
   return marker?.kind === 'author' ? marker : null;
 }
 
-// An edit can add a veto to an old comment, so an owner comment counts from its last edit.
+// An edit can add a veto to an old comment, so an owner's comment and a CHANGES verdict count from their last edit. What lets a
+// pull request through (an approval, an override, an intake) counts from when it was written.
 const editedTime = (c) => new Date(c.lastEditedAt ?? c.updatedAt ?? c.createdAt).getTime();
 
 /** The contributor's comments split into the automation's (each with its marker) and the owner's (their times). */
@@ -77,7 +78,7 @@ function sortComments(comments = []) {
   for (const c of comments) {
     if (String(c.author ?? '').toLowerCase() !== CONTRIBUTOR) continue;
     const marker = automationMarker(c.body);
-    if (marker) automation.push({ ...marker, at: time(c) });
+    if (marker) automation.push({ ...marker, at: marker.verdict === 'changes' ? editedTime(c) : time(c) });
     else owner.push(editedTime(c));
   }
   return { automation, owner };
@@ -126,7 +127,8 @@ function ownerOverride(pr, { automation, owner }) {
 function checkReasons(checks = []) {
   const reasons = [];
   const up = (s) => String(s ?? '').toUpperCase();
-  if (!checks.some((c) => c.name === 'ci' && up(c.conclusion) === 'SUCCESS')) reasons.push('ci has not passed');
+  // Every `ci` on the commit, not one of them: a second run still going, or one with no answer, has not passed.
+  if (!checks.some((c) => c.name === 'ci') || checks.some((c) => c.name === 'ci' && up(c.conclusion) !== 'SUCCESS')) reasons.push('ci has not passed');
   const bad = checks.filter((c) => ['FAILURE', 'CANCELLED', 'TIMED_OUT'].includes(up(c.conclusion)));
   if (bad.length) reasons.push(`failed checks: ${bad.map((c) => c.name).join(', ')}`);
   return reasons;

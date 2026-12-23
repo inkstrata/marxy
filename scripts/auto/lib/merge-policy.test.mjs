@@ -145,8 +145,13 @@ const failing = [
     reviewComment('changes', '2026-11-24T02:00:00', HEAD, 'r3', 'haiku'),
     reviewComment('approve', '2026-11-24T02:00:00'),
   ] }, /changes requested/],
+  ['an old changes verdict edited after the approval', { comments: [
+    { ...reviewComment('changes', '2026-11-24T01:00:00', HEAD, 'r3', 'haiku'), updatedAt: at('2026-11-24T03:00:00') },
+    reviewComment('approve', '2026-11-24T02:00:00'),
+  ] }, /changes requested/],
   ['ci missing', { checks: [] }, /ci has not passed/],
   ['ci pending', { checks: [{ name: 'ci', conclusion: null, status: 'IN_PROGRESS' }] }, /ci has not passed/],
+  ['a second ci still running beside one that passed', { checks: [{ name: 'ci', conclusion: 'success' }, { name: 'ci', conclusion: null, status: 'in_progress' }] }, /ci has not passed/],
   ['a failed check', { checks: [{ name: 'ci', conclusion: 'success' }, { name: 'e2e', conclusion: 'TIMED_OUT' }] },
     /failed checks: e2e/],
   ['owner paths', { files: ['a.ts', '.github/workflows/ci.yml', 'docs/AGENTS.md'] },
@@ -171,6 +176,11 @@ test('an outsider\'s changes verdict holds nothing', () => {
 test('a changes verdict a second before the approval does not hold', () => {
   const pr = validPr({ comments: [reviewComment('changes', '2026-11-24T01:59:59', HEAD, 'r3', 'haiku'), reviewComment('approve', '2026-11-24T02:00:00')] });
   assert.deepEqual(run(pr), { merge: true, reasons: [] });
+});
+
+test('an approval edited later still counts from when it was written, so it outruns no changes verdict', () => {
+  const approval = { ...reviewComment('approve', '2026-11-24T02:00:00'), updatedAt: at('2026-11-24T04:00:00') };
+  assert.equal(run(validPr({ comments: [approval, reviewComment('changes', '2026-11-24T03:00:00', HEAD, 'r3', 'haiku')] })).merge, false);
 });
 
 test('a review time that cannot be read holds rather than passes', () => {
