@@ -1,25 +1,22 @@
-# Hunt files: the format every bug-cycle step reads and writes
+# Hunt files
 
-A hunt is a run of the kind `hunt`: `work/runs/<date>-hunt-<nn>/`, on the branch `agent/hunt-<nn>` in its
-own worktree. Its files:
+A hunt lives in `work/runs/<date>-hunt-<nn>/`, on the branch `agent/hunt-<nn>` in its own worktree.
 
-| File | Written by | How |
+| File | Written by | Holds |
 | --- | --- | --- |
-| `README.md` | the orchestrator | the hunt's account: axes, catchers, counts, yield, what was triaged, what was not checked |
-| `axes.md` | the planner, then the orchestrator | one block per axis, round by round (below) |
-| `findings.md` | catchers | append-only, one block per finding, through `finding.mjs add` |
-| `verification.md` | verifiers | append-only, one verdict block per finding, through `finding.mjs verdict` |
-| `triage.md` | the orchestrator | one row per finding: verdict, outcome (tracker row, merged into another, dropped and why) |
-| `probes/<PREFIX>/` | catchers and verifiers | the scenarios, probe tests and their output that prove a finding; text only |
-| `briefs/` | the orchestrator | the brief each catcher and verifier was given |
+| `README.md` | the session that runs the hunt | why, the briefs, the counts and the yield, what was not checked |
+| `axes.md` | the same | one block per axis (below) |
+| `findings.md` | catchers, through `finding.mjs add` | one block per finding |
+| `verification.md` | verifiers, through `finding.mjs verdict` | one verdict per finding |
+| `triage.md` | the session | one line per finding: verdict, and the row it became or why it was dropped |
+| `probes/<PREFIX>/` | catchers and verifiers | the scenarios and output behind a finding, as text |
 
-**Append-only.** No one edits or removes a block in `findings.md` or `verification.md`, the orchestrator
-included. A catcher that learns more about its own finding appends a new finding that says "Supersedes
-EXP-02" in its Evidence. A finding found wrong is answered by its verdict, not deleted. Always write
-through the helper, never with an editor tool, so parallel writers cannot overwrite each other:
+**Append only, through the helper.** Several agents write at once, so nobody opens these files in an editor, edits a
+block or removes one. A finding that improves on an earlier one says "Supersedes EXP-02"; a wrong one is answered by its
+verdict.
 
 ```bash
-H=.claude/skills/bug-catch/finding.mjs
+H=.claude/skills/hunt/finding.mjs
 node $H next work/runs/2026-11-27-hunt-01/findings.md EXP          # -> EXP-03
 node $H add work/runs/2026-11-27-hunt-01/findings.md <<'EOF'
 ...block...
@@ -45,25 +42,14 @@ hunt, so round 2's axes take new prefixes even when they extend round 1's.
 - Model: sonnet
 ```
 
-- **Type**: `domain` (an area of the app, from the domain table), `pattern` (a cause found before, looked for
-  elsewhere), `invariant` (a rule in `AGENTS.md` or `docs/`, assumed broken), `spec` (what a doc promises
-  against what the code does), `shape` (an input across domains: size, one long line, empty, encoding,
-  rapid keys) or `environment` (WebKit, Windows, the real window, sleep and resume).
-- **Lens**: an order to the catcher, one to three sentences. It replaces the generic "What to look for" of
-  the catcher brief, so it says what to look for, not only where.
-- **Model**: `sonnet`, or `haiku` for a `pattern` axis a search can find whose earlier findings were all
-  confirmed.
+A prefix is two to four capital letters, used by one axis in a hunt, so a finding's id says which axis found it. **Type**
+is `domain`, `pattern` (a cause found before), `invariant` (a rule, assumed broken), `spec` (a promise in a document),
+`shape` (an input across the app) or `environment`. The **lens** is an order, one to three sentences: what to look for, not
+only where.
 
-`finding.mjs yield` reads `axes.md` beside the findings file for each prefix's name and round. Its columns,
-per axis: findings (owner reports and findings superseded by the same axis left out), the verdicts,
-**Alone** (confirmed or plausible, and no other axis's finding is a duplicate of it), **Shared** (confirmed or
-plausible, and another axis found it too), duplicates of something already known, duplicates of another
-axis's finding, the rest, and precision (confirmed or plausible over findings). The counts are for the
-whole hunt so far: a round-2 finding that duplicates a round-1 finding moves the round-1 one from Alone to
-Shared. A duplicate cycle (two findings each marked a duplicate of the other) is listed and credited to no
-one until one of them gets a verdict of its own. Owner reports (`OWN-…`) are left out. A verifier who finds that two
-axes met one bug marks the later `DUPLICATE of <the other id>`; that is the only way the table learns of an
-overlap, so name the id.
+`finding.mjs yield` counts, for each axis, its findings, the verdicts, how many only it found, and its precision. A
+verifier who sees that two axes met one bug marks the later `DUPLICATE of <the other id>`; that is the only way the table
+learns of it.
 
 ## A finding
 

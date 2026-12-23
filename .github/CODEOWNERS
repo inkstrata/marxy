@@ -7,6 +7,8 @@
 /scripts/lib/stale.mjs @inkstrata
 /scripts/lib/stale-run.mjs @inkstrata
 /scripts/lib/workspace.mjs @inkstrata
+# What Marxy is for, and where it stops, is the owner's to say.
+/docs/direction.md @inkstrata
 /AGENTS.md @inkstrata
 /CLAUDE.md @inkstrata
 /docs/working.md @inkstrata

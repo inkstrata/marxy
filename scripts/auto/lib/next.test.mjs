@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextSteps, unstartedPieces, readyRows, huntFacts, huntDates, runCounts, needsBuilder, resumable } from './next.mjs';
+import { nextSteps, unstartedPieces, readyRows, huntFacts, huntDates, runCounts, needsBuilder, resumable, bugRows, HUNT_BACKLOG } from './next.mjs';
 
 const base = { huntToday: false, prsNeedingBuilder: [], queueUnstarted: [], readyRows: [], daysSinceHunt: 1, huntsThisWeek: 0, topUpsThisRun: 0, smallHuntsThisRun: 0, weekday: 1, sweep: false, finalSweep: false };
 const names = (f) => nextSteps({ ...base, ...f }).map((s) => s.step);
@@ -79,9 +79,9 @@ test('runCounts counts notes after the run start only', () => {
     { event: 'start', run: 'night-1' }, { event: 'note', run: 'night-1', kind: 'top-up' },
     { event: 'start', run: 'night-2' }, { event: 'note', run: 'night-2', kind: 'small-hunt' }, { event: 'note', run: 'night-2', kind: 'state' },
   ];
-  assert.deepEqual(runCounts(r, 'night-2'), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0, dryThisRun: 0 });
-  assert.deepEqual(runCounts(r), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0, dryThisRun: 0 });
-  assert.deepEqual(runCounts(r, 'night-1'), { topUpsThisRun: 1, smallHuntsThisRun: 0, targetedHuntsThisRun: 0, dryThisRun: 0 });
+  assert.deepEqual(runCounts(r, 'night-2'), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0 });
+  assert.deepEqual(runCounts(r), { topUpsThisRun: 0, smallHuntsThisRun: 1, targetedHuntsThisRun: 0 });
+  assert.deepEqual(runCounts(r, 'night-1'), { topUpsThisRun: 1, smallHuntsThisRun: 0, targetedHuntsThisRun: 0 });
 });
 
 test('needsBuilder: changes, red checks, behind or conflicting, but not held', () => {
@@ -151,10 +151,14 @@ test('a saved state resumes only for the same job, young and not ended', () => {
   assert.equal(resumable(null, [], 'night', now), null);
 });
 
-test('boost: a run with no work hunts and then replans, once a run', () => {
-  const dry = { weekday: 3, huntsThisWeek: 2, daysSinceHunt: 0 };
-  assert.deepEqual(nextSteps({ ...dry, boost: true }).map((s) => s.step), ['hunt', 'replan']);
-  assert.deepEqual(nextSteps({ ...dry, boost: true, dryThisRun: 2 }).map((s) => s.step), ['stop']);
-  assert.deepEqual(nextSteps(dry).map((s) => s.step), ['stop']);
-  assert.equal(nextSteps({ ...dry, boost: true, queueUnstarted: [{ n: 1 }] })[0].step, 'queue');
+test('no hunt of either kind while the bug backlog is over its limit', () => {
+  const quiet = { daysSinceHunt: 9 };
+  assert.ok(names({ ...quiet, bugRows: HUNT_BACKLOG - 1 }).includes('small-hunt'));
+  assert.deepEqual(names({ ...quiet, bugRows: HUNT_BACKLOG }), ['stop']);
+  assert.deepEqual(names({ ...quiet, weekday: 2, bugRows: HUNT_BACKLOG }), ['stop']);
+  assert.match(nextSteps({ ...base, ...quiet, bugRows: 92 })[0].reason, /no hunt while 92 bug rows are open/);
+});
+
+test('bugRows counts the rows numbered B, not mentions of them', () => {
+  assert.equal(bugRows('| B12 | a | after B13 | |\n| R4 | b | B12 | |\n|B7| c | | |\nB9 in prose'), 2);
 });

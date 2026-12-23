@@ -34,7 +34,7 @@ pnpm's pre and post script hooks are off (`pnpm-workspace.yaml`); `micromark@4.0
 
 ## Repository layout
 
-The packages, the app, the fixtures and the tools are mapped in the root [README](../README.md#repository);
+The packages, the app, the fixtures and the tools are mapped in the root [README](../README.md#find-your-way);
 each has a `README.md` of its own with its layout, commands and tools, and
 [scripts/README.md](../scripts/README.md) says where a tool of each sort lives. The folders beside the
 checkout (worktrees, kept builds, the tracker) are in [working.md](working.md#the-workspace).

@@ -1,0 +1,93 @@
+# What has been decided
+
+The decisions Marxy is built on, one line each, as they stand now. Whoever makes a decision inside the
+bounds of [direction.md](direction.md) adds its line here in the same pull request. One that changes is
+rewritten in place, with its new date; git has the old wording. A date is the day it was ruled; a line
+without one is older than this list.
+
+A settled line is not asked about again unless something new is known. The numbered decision records of the
+architecture before November 2026 are at the tag `archive/pre-reader-2026-11-26`; they explain how things
+came to be and bind nobody.
+
+## Files and bytes
+
+- The bytes are the document. Every change is a splice over a byte range; line endings, byte order marks and
+  encodings stay as they were found.
+- A save replaces the file in one step, and is refused when the file changed on disk since it was read.
+- Typed text lost without a word is the most serious kind of bug, whatever caused it. (18 Dec 2026)
+- A document is held once per window: two panes on one file share its unsaved changes.
+- An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no
+  other time. Marxy keeps no record of what was read.
+- Marxy may delete, treated with rigor. (17 Dec 2026) To the system's trash, said as it happens and undoable;
+  which verbs belong here at all is in [direction.md](direction.md#a-reader-not-a-file-manager).
+
+## The page
+
+- Paragraphs are set ragged right by Marxy's own total-fit breaker, with hyphenation and hanging punctuation.
+  A look may ask for justified text, which the engine sets.
+- Dark is the first scheme drawn; light meets the same contrast floors.
+- The column sits at an offset, with room after it for notes and wide tables; code and logs fill the pane.
+  (13 Dec 2026)
+- The reading place is a byte in the file, so it survives an edit, a theme and a resize.
+- A file of 1 to 5 MB is an ordinary file.
+- Speed is measured and recorded. A test fails on a time only when the time is what the test is for.
+
+## Kinds and words
+
+- One Markdown parser and one sanitiser, both in `packages/core`.
+- A kind is told from a file's shape, never from who or what wrote it.
+- HTML is held to the same standard as Markdown. (17 Dec 2026)
+- What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
+  "probably" comes after the noun. (18 Dec 2026)
+
+## The window
+
+- One window, two panes, tabs.
+- A part of the app takes its places from five: Rail, Drawer, Page, Side and Foot. Such a part is a kit; an
+  optional one is off until it is switched on, and `proposals` in `config.toml` says so. (8 Dec 2026)
+- The Foot holds the siblings a page shows one at a time, and dials. Nothing else goes there. (8 Dec 2026)
+- The app's own pages are pages: a tab, Back, a place beside. (8 Dec 2026)
+- A look is chosen and tuned in the Look kit; the Studio makes new ones. (12 Dec 2026)
+- One chord means one thing in one place. Every command's chord can be changed, in the settings file, under
+  the command's stable name. (17 Dec 2026)
+- Every right-click in the window opens Marxy's menu, and a file has one menu wherever it is shown.
+  (17 Dec 2026)
+
+## Files around the page
+
+- The explorer is columns, with a table beside them for sorting. It belongs to Places and has no button of its
+  own. One row is selected at a time; columns scroll sideways. (10 Dec 2026)
+- A file is read when the cursor rests on it, up to about 2 MB. One kept online is never fetched unasked.
+  (10 Dec 2026)
+- Each device reads its own disk. (10 Dec 2026)
+- A repository's history is read with three plumbing calls to `git` in an emptied environment, so nothing the
+  repository names is run. Marxy writes nothing to a repository.
+
+## Trust and the network
+
+- Nothing in a file runs because the file was opened. (17 Dec 2026, replacing "nothing in a file is ever
+  run") Run is a press per file, in a frame that keeps no origin, with no network. Run online is a later step
+  of its own, host by host.
+- Raw HTML and remote images are granted per file, and an image's host by name.
+- One piece of code reaches the network: the fetch of a remote image the reader allowed.
+- Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
+- Lockdown holds every page at Read and closes each way out of the file; an administrator can lock it on. The
+  system's own confinement comes later, Linux first. (17 Dec 2026)
+- No plugins. `[[command]]` runs the reader's own programs.
+
+## Platforms and releases
+
+- Tauri 2 and each system's own web engine, behind the `Shell` interface.
+- MIT, with permissive dependencies and fonts under the SIL Open Font License.
+- 0.2.0 is a pre-release for Windows, macOS and Linux, unsigned. (19 Dec 2026)
+- A tag publishes a release, on a commit whose `ci` is green. A failed build leaves a draft and publishes
+  nothing.
+
+## How it is built
+
+- Agents build. Someone who did not write a change, on another model, reviews it. A script merges on the
+  record of both. The owner approves what touches the trust boundary, the automation or the direction page.
+- A rule worth having is a check. Where the code already breaks it, the check holds a count that may only
+  shrink.
+- A question goes to the owner only when [direction.md](direction.md#how-things-get-decided) says it must.
+- The automation's code stays under 1,500 lines. One of about 10,000 was built and torn out in September 2026.
