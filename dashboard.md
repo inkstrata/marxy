@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 23, 14:00 PT. Week of 2026-12-11.
+Updated Dec 23, 14:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
 - day: day-20261223-0849: 1 opened, 1 repaired, stopped: queue's next piece (F51) waits on F50; top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-day.md))
-- now: now-20261219-0708: week of 2026-12-18 queue (plan PR #1033's head), stopped: the owner said stop (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
+- now: now-20261223-2217: 0 opened, 0 repaired, stopped: main's ci is red only because the macOS job was abandoned (runner scarcity); its rerun is... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 - cloud: no run yet
@@ -151,14 +151,14 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 4h ago
-- windows: ok, verify ok, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20261223-0551-aaa9e6f9\Mar...
+- main CI: queued, 5h ago
+- windows: ok, verify ok, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261223-0551-aaa9e6f9\Mar...
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 3d ago
 - last cleanup macos: 9d ago
 
 ## Budget
-- last usage reading: 5h ago
+- last usage reading: 6h ago
 - automation this week: 40% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
