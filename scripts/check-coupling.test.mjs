@@ -14,6 +14,11 @@ test('appHandle() is counted per folder, but not where the app is put together, 
   assert.deepEqual(m.reach, { view: 2 });
 });
 
+test('a string that looks like the start of a comment hides no call, and an optional call is one', () => {
+  const m = measure([at('view/pick.ts', `el.accept = 'image/*';\nappHandle().open();\nappHandle?.();\n/** What was picked. */\nexport const picked = 1;`)]);
+  assert.deepEqual(m.reach, { view: 2 });
+});
+
 test('an import of the inside of core counts, types and all; one from the package does not', () => {
   const m = measure([at('find/a.ts', `import { a } from '@marxy/core/src/x.ts';\nimport type { B } from '@marxy/core/src/y.ts';\nimport { c } from '@marxy/core';`)]);
   assert.deepEqual(m.deep, { find: 2 });

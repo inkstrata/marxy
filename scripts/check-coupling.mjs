@@ -13,8 +13,8 @@
 // usage: node scripts/check-coupling.mjs [--write [--allow-raise]]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { ROOT, fail, fix, rel, stripComments, walk } from './lib/repo.mjs';
-import { importSpecs, valueImportSpecs } from './lib/imports.mjs';
+import { ROOT, fail, fix, rel, walk } from './lib/repo.mjs';
+import { importSpecs, stripCommentsAst, valueImportSpecs } from './lib/imports.mjs';
 
 const SRC = 'apps/desktop/src';
 const BASELINE = join(ROOT, 'scripts/allowlists/coupling.json');
@@ -27,6 +27,9 @@ export function folderOf(path) {
   return below.length > 1 ? below[0] : '.';
 }
 
+/** The calls to `appHandle()` in a file's code. Parsed only when the name is there: a comment may hold it, and `'image/*'` opens none. */
+const callsIn = (text, path) => (text.includes('appHandle') ? stripCommentsAst(text, path).match(/\bappHandle\s*(?:\?\.\s*)?\(/g)?.length ?? 0 : 0);
+
 const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
 
 /** The four counts of a set of files, each `{ path, text }` with a path under `apps/desktop/src`. */
@@ -34,7 +37,7 @@ export function measure(files) {
   const reach = {}, deep = {}, giants = {}, edges = new Set();
   for (const { path, text } of files) {
     const from = folderOf(path);
-    const calls = ASSEMBLY.has(from) ? 0 : (stripComments(text).match(/\bappHandle\s*\(/g)?.length ?? 0);
+    const calls = ASSEMBLY.has(from) ? 0 : callsIn(text, path);
     if (calls) reach[from] = (reach[from] ?? 0) + calls;
     const inner = importSpecs(text, path).filter((s) => s.startsWith('@marxy/core/src/')).length;
     if (inner) deep[from] = (deep[from] ?? 0) + inner;
