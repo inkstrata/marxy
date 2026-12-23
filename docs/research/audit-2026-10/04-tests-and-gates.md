@@ -574,7 +574,7 @@ node scripts/gate-protection.mjs --live    # read-only gh api GET
 
 ## 2. Local run
 
-Machine: Apple Silicon, 10 cores (`sysctl -n hw.ncpu`). Other agents were working on the same machine: the load average was 37.7 when `pnpm test` started and 4 to 9 for the later runs, and another agent built the app into this worktree's `target/` at 22:18 (a 2.3 GB tree and a 9.0 MB `target/release/marxy`). Timings are therefore upper bounds and the order of magnitude, not benchmarks. Commands ran in `/Users/ian/Dev/marxy-wt/MARXY-346`, one at a time, through a wrapper that records exit status and wall seconds. Logs are in the scratchpad (`results.txt` and one `.log` per command). Output tails are in the appendix.
+Machine: Apple Silicon, 10 cores (`sysctl -n hw.ncpu`). Other agents were working on the same machine: the load average was 37.7 when `pnpm test` started and 4 to 9 for the later runs, and another agent built the app into this worktree's `target/` at 22:18 (a 2.3 GB tree and a 9.0 MB `target/release/marxy`). Timings are therefore upper bounds and the order of magnitude, not benchmarks. Commands ran in `/Users/sam/Dev/marxy-wt/MARXY-346`, one at a time, through a wrapper that records exit status and wall seconds. Logs are in the scratchpad (`results.txt` and one `.log` per command). Output tails are in the appendix.
 
 | Command | Exit | Wall (s) | Result |
 |---|:-:|---:|---|

@@ -256,7 +256,7 @@ test('a file written again within PATCH_GAP_MS is read once more when the gap en
 });
 
 test('a declared home folder opens no recursive watch and is rescanned on summon instead', async () => {
-  const home = '/Users/ian';
+  const home = '/Users/sam';
   const shell = createMemoryShell({ [`${home}/notes.md`]: enc('# N\n'), [`${home}/Library/x/leak.md`]: enc('# L\n'), '/n/notes.md': enc('# Notes\n') });
   const host = { ...shell, configPaths: async () => ({ config: `${home}/.config/marxy`, data: '/data' }) };
   const index = createIndexService(host, { notify: () => {} });
@@ -271,7 +271,7 @@ test('a declared home folder opens no recursive watch and is rescanned on summon
 });
 
 test('a declared ~/Documents, ~/Downloads or volume is budgeted but still watched recursively, with no notice', async () => {
-  const home = '/Users/ian';
+  const home = '/Users/sam';
   const shell = createMemoryShell({
     [`${home}/notes.md`]: enc('# N\n'),
     [`${home}/Documents/a.md`]: enc('# A\n'),
@@ -290,7 +290,7 @@ test('a declared ~/Documents, ~/Downloads or volume is budgeted but still watche
 });
 
 test('a summon rescans a refused home folder no sooner than HOME_REVALIDATE_MIN_MS, an ordinary tree at REVALIDATE_MIN_MS', async () => {
-  const home = '/Users/ian';
+  const home = '/Users/sam';
   const shell = createMemoryShell({ [`${home}/notes.md`]: enc('# N\n'), '/n/notes.md': enc('# Notes\n') });
   const host = { ...shell, configPaths: async () => ({ config: `${home}/.config/marxy`, data: '/data' }) };
   const watch = shell.watch;
@@ -325,7 +325,7 @@ test('a summon rescans a refused home folder no sooner than HOME_REVALIDATE_MIN_
 });
 
 test('a declared ~/Documents refused for another reason is rescanned at REVALIDATE_MIN_MS, not HOME_REVALIDATE_MIN_MS', async () => {
-  const home = '/Users/ian';
+  const home = '/Users/sam';
   const docs = `${home}/Documents`;
   const shell = createMemoryShell({ [`${docs}/a.md`]: enc('# A\n') });
   const host = { ...shell, configPaths: async () => ({ config: `${home}/.config/marxy`, data: '/data' }) };

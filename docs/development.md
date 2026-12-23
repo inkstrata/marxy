@@ -226,20 +226,32 @@ to run.
 
 ## Releasing
 
-`.github/workflows/release.yml` builds the macOS release, an ad-hoc signed DMG for Apple silicon.
+`.github/workflows/release.yml` builds the release for three platforms: an ad-hoc signed DMG for Apple silicon, an
+unsigned NSIS installer for 64-bit Windows, and an AppImage and a `.deb` for 64-bit Linux (built on Ubuntu 22.04, so
+they run on that glibc and later).
 
 - **A dry run**: dispatch the workflow on any branch (`gh workflow run release.yml --ref <branch>`). It
-  builds the DMG, checks it and offers it as a workflow artifact; it makes no tag and no release.
+  builds all four files, checks them and offers them as workflow artifacts (`marxy-macos`, `marxy-windows`,
+  `marxy-linux`); it makes no tag and no release.
 - **A release**: set the same version in `apps/desktop/src-tauri/tauri.conf.json`,
   `apps/desktop/src-tauri/Cargo.toml`, `apps/desktop/src-tauri/Cargo.lock` and
   `apps/desktop/package.json`, write the notes as `docs/releases/<version>.md`, land both on `main`,
   wait for `ci` to pass there, then push the tag `v<version>` on that commit.
 
-A tag publishes nothing until it passes: the workflow stops if the tag and the four version strings
-differ, if the notes are missing, or if no `ci` run passed on the tagged commit. The release is made as a
-draft; it is published, with the notes as its text, only after the bundle's seal is verified, `LICENSE`
-and `THIRD_PARTY_NOTICES.md` are found in `Marxy.app/Contents/Resources`, and `pnpm gate:bundle` passes.
-A failed run leaves a draft to inspect or delete.
+A tag publishes nothing until it passes. A first job stops the run if the tag and the four version strings
+differ, if the notes are missing, or if no `ci` run passed on the tagged commit; it then makes one draft
+release, which every platform's build attaches its files to. Each build checks its own: the macOS bundle's seal
+and `LICENSE` and `THIRD_PARTY_NOTICES.md` in `Marxy.app/Contents/Resources`, the same two notices and the
+LGPL's text in the `.deb` and the AppImage,
+the Windows installer's name, and `pnpm gate:bundle` for the DMG, the AppImage and the `.deb` (it has no budget
+for the Windows installer). Only when all three builds pass, and the draft holds all four files, is it
+published, with the notes as its text. A failed run leaves a draft to inspect or delete.
+
+The AppImage carries WebKitGTK, GTK and what they need, under the LGPL and other licences: `tauri.linux.conf.json` puts
+`licences/LGPL-2.1.txt` beside the notices in the Linux builds, and `THIRD_PARTY_NOTICES.md` says where the sources are.
+
+The Windows installer is unsigned in the release (`MARXY_SIGN` is not set there), so SmartScreen warns once; the
+notes give the steps. Signing it, like notarising the Mac build, waits for a certificate.
 
 ## Environment variables
 

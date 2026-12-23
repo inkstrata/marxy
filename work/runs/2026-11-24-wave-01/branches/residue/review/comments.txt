@@ -260,12 +260,12 @@
 -// The Studio's Type tab (STUDIO-BRIEF "The dock" 2): the face, shown as its own name set in
 +// The Studio's Type tab: the face, shown as its own name set in
 +++ b/apps/desktop/src/versions/recorder.test.ts
--// save (`before save`: what was on disk) and at an outside change (`before reload`: what it replaced); never at an open (Ian,
+-// save (`before save`: what was on disk) and at an outside change (`before reload`: what it replaced); never at an open (the owner,
 -// 2026-11-02: the data folder is not a record of what was read), and never for a keystroke, an undo or a fold of Source.
 +// save (`before save`: what was on disk) and at an outside change (`before reload`: what it replaced); never at an open (the data
 +// folder is not a record of what was read), and never for a keystroke, an undo or a fold of Source.
 +++ b/apps/desktop/src/versions/recorder.ts
--// (`before reload`: what was on disk). Never when a file is opened (Ian, 2026-11-02: the data folder is not a record of what
+-// (`before reload`: what was on disk). Never when a file is opened (the owner, 2026-11-02: the data folder is not a record of what
 +// (`before reload`: what was on disk). Never when a file is opened (the data folder is not a record of what
 +++ b/apps/desktop/src/view/rendered-view.ts
 -   * for it (K-R4): a reload sets that text again and does not render the file as Markdown in its place.

@@ -158,7 +158,7 @@ test('speakerOf: a speaker word alone, or with a name after " · ", ": " or " �
     ['Tool · bash', { role: 'tool', name: 'bash' }],
     ['Tool: edit', { role: 'tool', name: 'edit' }],
     ['Assistant — Claude', { role: 'assistant', name: 'Claude' }],
-    ['You · Ian', { role: 'you', name: 'Ian' }],
+    ['You · Sam', { role: 'you', name: 'Sam' }],
     ['Tool use', null], ['Assistant professor', null], ['Tools', null], ['Tool ·', null], ['Tool:bash', null],
     ['Tool - bash', null], ['Claude', null], ['', null], ['Summary', null],
   ];

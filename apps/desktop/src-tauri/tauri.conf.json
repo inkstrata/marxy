@@ -63,11 +63,18 @@
         }
       },
       {
-        "name": "Logs, data and mail",
-        "contentTypes": ["public.log", "public.yaml", "public.patch-file", "com.apple.mail.email"],
-        "ext": ["log", "jsonl", "ndjson", "diff", "patch", "ipynb", "eml", "yaml", "yml", "toml"],
+        "name": "Logs and diffs",
+        "contentTypes": ["public.log", "public.patch-file"],
+        "ext": ["log", "jsonl", "ndjson", "diff", "patch"],
         "role": "Viewer",
         "rank": "Default"
+      },
+      {
+        "name": "Data, notebooks and mail",
+        "contentTypes": ["public.yaml", "com.apple.mail.email"],
+        "ext": ["yaml", "yml", "toml", "ipynb", "eml"],
+        "role": "Viewer",
+        "rank": "Alternate"
       },
       {
         "name": "Source and text",

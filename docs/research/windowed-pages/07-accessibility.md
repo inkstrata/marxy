@@ -130,4 +130,4 @@ Accessed 2026-11-27. Saved under `sources/`.
 16. Monaco Editor Accessibility Guide (edited Aug 2026): https://github.com/Microsoft/monaco-editor/wiki/Monaco-Editor-Accessibility-Guide
 17. Google Workspace Updates, May 2021: https://workspaceupdates.googleblog.com/2021/05/Google-Docs-Canvas-Based-Rendering-Update.html
 18. WebAIM, "Seismic change to Docs", 2021: https://webaim.org/blog/seismic-change-to-docs/
-19. Large-files corpus, chapter 04, DOM-11: `/Users/ian/Dev/marxy-wt/windowing-research/docs/research/large-files/04-dom-rendering.md`
+19. Large-files corpus, chapter 04, DOM-11: `/Users/sam/Dev/marxy-wt/windowing-research/docs/research/large-files/04-dom-rendering.md`

@@ -4,7 +4,7 @@ import { render, tableRows, age, lastRuns } from './dashboard.mjs';
 
 const now = '2026-11-28T18:00:00Z';
 const todo = [
-  '## Waiting on Ian', '', '| # | What | Where |', '| --- | --- | --- |',
+  '## Waiting on the owner', '', '| # | What | Where |', '| --- | --- | --- |',
   `| R2 | ${'x'.repeat(150)} | GitHub |`, '', '## Later',
 ].join('\n');
 
@@ -22,7 +22,7 @@ const fixture = {
     { number: 40, title: 'Alpha landed', headRefName: 'agent/alpha', mergedAt: '2026-11-28T10:00:00Z' },
     { number: 39, title: 'Old', headRefName: 'agent/old', mergedAt: '2026-11-10T10:00:00Z' },
   ],
-  waitingOnOwner: tableRows(todo, 'Waiting on Ian'),
+  waitingOnOwner: tableRows(todo, 'Waiting on the owner'),
   ci: { conclusion: 'success', createdAt: '2026-11-28T15:00:00Z' },
   devices: {
     windows: { os: 'windows', finishedAt: '2026-11-28T14:30:00Z', install: { ok: true }, verify: { ok: false }, reruns: [{ file: 'a', verdict: 'real' }, { file: 'b', verdict: 'load' }] },

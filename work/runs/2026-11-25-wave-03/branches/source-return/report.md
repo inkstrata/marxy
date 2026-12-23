@@ -29,5 +29,5 @@ Edits far apart (paragraphs 120 and 300) make the splice replace everything betw
 
 - At the time of this report the verify log had no closing line and no `browser` step result (12 files): the builder reported before its verify turn ended. Review waits for the turn to finish.
 - File: the measuring tool needs a Source-to-Read-after-an-edit scenario.
-- The one-cut limit is worth noting for Ian: two edits far apart still replace everything between. A multi-range splice would be its own branch.
+- The one-cut limit is worth noting for the owner: two edits far apart still replace everything between. A multi-range splice would be its own branch.
 - Verify turn finished 15:51: changed against `agent/splice-all`, 10/10 (browser 72 pass, 12 files). Tree clean. Opus review started.

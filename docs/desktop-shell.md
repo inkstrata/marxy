@@ -18,6 +18,7 @@ which implements the `Shell` interface of `packages/shell-api`.
 - `tauri.windows.conf.json` (replaces the base arrays on Windows): file drops handled by the app
   (`dragDropEnabled: false`), the signing command, and a file association for Markdown only (the rest are offered by the installer
   hooks, below).
+- `tauri.linux.conf.json`: the LGPL's text, which travels with the Linux builds.
 - `bundle.linux.deb`: the desktop entry template (the AppImage uses it too) and the MIME package in
   `src-tauri/linux/` (below).
 - Content-Security-Policy: `default-src 'none'; script-src 'self'; style-src 'self';
@@ -29,10 +30,10 @@ which implements the `Shell` interface of `packages/shell-api`.
 `bundle.fileAssociations` in `tauri.conf.json` becomes `CFBundleDocumentTypes` in `Info.plist`, in three tiers.
 
 - **Default** (a double-click opens Marxy): Markdown, which declares `net.daringfireball.markdown` (conforming to
-  `public.plain-text`) because macOS has no type for it; and "Logs, data and mail" (`log`, `jsonl`, `ndjson`, `diff`,
-  `patch`, `ipynb`, `eml`, `yaml`, `yml`, `toml`), which macOS opens in a plain editor or a mail client at best and Marxy
-  reads better.
-- **Alternate** (offered in Open With, never the default): "Source and text" (code, scripts, `json`, `html`, `xml`, `css`,
+  `public.plain-text`) because macOS has no type for it; and "Logs and diffs" (`log`, `jsonl`, `ndjson`, `diff`,
+  `patch`), which macOS opens in a plain editor at best and Marxy reads better.
+- **Alternate** (offered in Open With, never the default): "Data, notebooks and mail" (`yaml`, `yml`, `toml`, `ipynb`,
+  `eml`), because editors, Jupyter and mail clients own those; "Source and text" (code, scripts, `json`, `html`, `xml`, `css`,
   `csv`, `tsv` and the rest), because editors, browsers and spreadsheets own those; PDF and images, because Preview owns
   them; and archives, Word, Excel, PowerPoint and OpenDocument files, audio and video, fonts and EPUB, so Marxy is
   listed for everything it reads without claiming any of it.
@@ -94,7 +95,7 @@ in [development.md](development.md)) installs the same files for one user and th
 `~/.config/mimeapps.list` by the macOS tiers:
 
 - A type the user already chose an app for is left alone.
-- The types of the Default-rank extensions (Markdown; logs, data and mail) become Marxy's.
+- The types of the Default-rank extensions (Markdown; logs and diffs) become Marxy's.
 - Every other type that had a handler keeps it, written down as that type's default. An entry in the user's
   own `applications` folder comes before the system's for every type it lists, so without this Marxy would
   quietly become the default for code, JSON, images and PDFs.

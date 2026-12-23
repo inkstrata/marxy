@@ -5,14 +5,14 @@ import { highlight, lineMetaForHighlight, plainTextFromTokens, TERM_COMMAND_CLAS
 import { copyCommands, copyOutput, DETECTION_PROMPT, isTerminalLang, terminalGroups, terminalLines, textLines } from './terminal-lines.ts';
 
 const session = [
-  'ian@eris ~/Code/tidemark % git status --short',
+  'sam@eris ~/Code/tidemark % git status --short',
   ' M Cargo.toml',
   '?? logs/build.log',
-  'ian@eris ~/Code/tidemark % echo $HOME',
-  '$HOME is /Users/ian',
+  'sam@eris ~/Code/tidemark % echo $HOME',
+  '$HOME is /Users/sam',
   '  $ indented, so output; and so is cost: $5',
   '',
-  'ian@eris ~/Code/tidemark % cargo test',
+  'sam@eris ~/Code/tidemark % cargo test',
   'running 2 tests',
 ].join('\n');
 
@@ -21,7 +21,7 @@ test('a session of three commands gives three groups; a $ inside output (not at 
   assert.deepEqual(groups.map((g) => g.command), ['git status --short', 'echo $HOME', 'cargo test']);
   assert.deepEqual(preamble, []);
   // `$HOME` and the indented `$` line are output of the second command, and the blank line stays in it.
-  assert.deepEqual(groups[1]!.output, ['$HOME is /Users/ian', '  $ indented, so output; and so is cost: $5', '']);
+  assert.deepEqual(groups[1]!.output, ['$HOME is /Users/sam', '  $ indented, so output; and so is cost: $5', '']);
 });
 
 test('a "$ " line is a prompt wherever it opens a line, unless it follows a continued command', () => {
@@ -44,7 +44,7 @@ test('a multi-line command continued with a backslash is one command', () => {
 
 test('the prompts: $, %, PS …>, user@host path %, [user@host dir]$; # and > only in a session with no other prompt', () => {
   const roles = (lines: string[]) => terminalLines(lines).map((l) => l.role);
-  assert.deepEqual(roles(['% ls', 'x', 'PS C:\\Users\\ian> dir', 'y', '[ian@eris ~]$ pwd', 'z', 'ian@eris:~$ id', 'w']), ['command', 'output', 'command', 'output', 'command', 'output', 'command', 'output']);
+  assert.deepEqual(roles(['% ls', 'x', 'PS C:\\Users\\sam> dir', 'y', '[sam@eris ~]$ pwd', 'z', 'sam@eris:~$ id', 'w']), ['command', 'output', 'command', 'output', 'command', 'output', 'command', 'output']);
   // A root shell: `# ` is the prompt, because nothing else is.
   assert.deepEqual(roles(['# apt update', 'Hit:1', '# whoami', 'root']), ['command', 'output', 'command', 'output']);
   // With a `$` prompt in the session, a `# heading` or `> quote` in the output is output.
@@ -54,7 +54,7 @@ test('the prompts: $, %, PS …>, user@host path %, [user@host dir]$; # and > on
 });
 
 test('the detection pattern and these agree: every line detection calls a prompt opens a group here', () => {
-  for (const line of ['$ ls -la', 'ian@eris ~/Code/tidemark % git status', 'ian@eris ~ # id']) {
+  for (const line of ['$ ls -la', 'sam@eris ~/Code/tidemark % git status', 'sam@eris ~ # id']) {
     assert.ok(DETECTION_PROMPT.test(line), line);
     assert.equal(terminalLines([line])[0]!.role, 'command', line);
   }
@@ -72,8 +72,8 @@ test('the runs: a prompt, then the command, then the output as it is; the text i
     const lines = (await highlight(session, lang))!;
     assert.equal(plainTextFromTokens(lines), session, lang);
   }
-  const lines = (await highlight('ian@eris ~ % ls -l\n total 0\n', 'terminal'))!;
-  assert.deepEqual(lines[0], [{ text: 'ian@eris ~ % ', className: TERM_PROMPT_CLASS }, { text: 'ls -l', className: TERM_COMMAND_CLASS }]);
+  const lines = (await highlight('sam@eris ~ % ls -l\n total 0\n', 'terminal'))!;
+  assert.deepEqual(lines[0], [{ text: 'sam@eris ~ % ', className: TERM_PROMPT_CLASS }, { text: 'ls -l', className: TERM_COMMAND_CLASS }]);
   assert.deepEqual(lines[1], [{ text: ' total 0' }]);
   assert.ok(isTerminalLang('sh-session') && !isTerminalLang('bash') && !isTerminalLang('log'));
 });
@@ -87,7 +87,7 @@ test('an escape is output like any character: no run reads it, and the colour of
 
 test('copy commands: every command, prompts stripped, one per line; copy output: the output lines as the file has them', () => {
   assert.equal(copyCommands(session), 'git status --short\necho $HOME\ncargo test');
-  assert.equal(copyOutput(session), [' M Cargo.toml', '?? logs/build.log', '$HOME is /Users/ian', '  $ indented, so output; and so is cost: $5', '', 'running 2 tests'].join('\n'));
+  assert.equal(copyOutput(session), [' M Cargo.toml', '?? logs/build.log', '$HOME is /Users/sam', '  $ indented, so output; and so is cost: $5', '', 'running 2 tests'].join('\n'));
   assert.equal(copyCommands('just output\n'), '');
   assert.equal(copyOutput('$ true\n'), '');
   // CRLF files give lines, not carriage returns.

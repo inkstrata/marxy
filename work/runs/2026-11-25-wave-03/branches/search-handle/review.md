@@ -31,5 +31,5 @@ Cancel and deadline checked at every chunk and file: all workers stop promptly. 
 
 ## Orchestrator notes
 
-- Behaviour change to note for Ian: `NUL` under a root now counts as one skipped file.
+- Behaviour change to note for the owner: `NUL` under a root now counts as one skipped file.
 - Follow-ups to file: bound the read-ahead buffer (cap `per_file`, or limit how far workers run ahead of the merge); a test of the byte and file budgets at reduced constants.

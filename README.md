@@ -24,11 +24,17 @@ table, a coloured listing, a card of facts, a viewer, or the bytes.
 
 ## Install a release
 
-Releases are on the [releases page](https://github.com/inkstrata/marxy/releases), for macOS 13 or
-later on Apple silicon. The build is not notarised, so macOS refuses it the first time: open System
-Settings, Privacy and Security, and choose Open Anyway, or run
-`xattr -dr com.apple.quarantine /Applications/Marxy.app`. Each release's notes are in
-[docs/releases](docs/releases/). There is no Windows or Linux download yet.
+Releases are on the [releases page](https://github.com/inkstrata/marxy/releases). None of the builds is signed
+by a certificate the system knows, so macOS and Windows ask once before the first launch.
+
+- **macOS** 13 or later, on Apple silicon: the `.dmg`. macOS refuses it the first time: open System Settings,
+  Privacy and Security, and choose Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/Marxy.app`.
+- **Windows** 10 or 11, 64-bit x64: the `-setup.exe`. SmartScreen stops it the first time: choose More info, then
+  Run anyway.
+- **Linux**, 64-bit x86, Ubuntu 22.04 or later and systems as new: the `.deb` for Debian, Ubuntu and their
+  relatives, or the `.AppImage`.
+
+Each release's notes, with the steps in full, are in [docs/releases](docs/releases/).
 
 ## Quick start
 

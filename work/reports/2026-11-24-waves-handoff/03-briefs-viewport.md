@@ -11,7 +11,7 @@ Four branches, in a fixed order, the last two gated by experiments. Rules for bu
 | `near-typeset` | 2c | `geometry-table`; X1 and X2 | `packages/typeset` scheduling; gates and tests that wait for "all set" | Sonnet | Opus | M |
 | `skipped-layout` | 2d | `near-typeset`; X1 says go | `packages/typeset/src/grid.ts`; theme CSS for article blocks; whatever X1's list names | Opus | Sonnet, then a second Opus | L |
 
-Decisions already taken by Ian (24 November): far paragraphs may wait to be typeset until approached, with export, print and the rag gate setting everything; the measuring tool and a smoke set of tests run in the shipped engine as well as WebKit.
+Decisions already taken by the owner (24 November): far paragraphs may wait to be typeset until approached, with export, print and the rag gate setting everything; the measuring tool and a smoke set of tests run in the shipped engine as well as WebKit.
 
 ## What the four share
 

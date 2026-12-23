@@ -8,7 +8,7 @@ verifier's.
 | --- | --- | --- | --- | --- |
 | EDT-01 | "Save and close" on a staged file no pane shows fails without a word | S2 | CONFIRMED, S2 | B6 (Next) |
 | EDT-02 | after a save throws during "Save and close", close and Quit never ask or close again | S2 | PLAUSIBLE, S3 | dropped: the stuck state is real, but no ordinary path throws (`store.save` catches write errors); the possible throws (a scratch document's save dialog, `foldSource`, `flushVersions`) were not driven |
-| EDT-03 | HTML pasted into Source of a code file goes in as Markdown | S2 | BY-DESIGN, S3 | B13 (Waiting on Ian): the doc promises it, but it puts fences in `.py` and makes JSON invalid; a decision, not a repair |
+| EDT-03 | HTML pasted into Source of a code file goes in as Markdown | S2 | BY-DESIGN, S3 | B13 (Waiting on the owner): the doc promises it, but it puts fences in `.py` and makes JSON invalid; a decision, not a repair |
 | EXP-01 | using the Export tab freezes the app (owner) | S1 | DUPLICATE of EXP-02 | B1; the owner confirmed the trigger: a long file, as a web page |
 | EXP-02 | exporting a long open file as a web page freezes the window | S1 | CONFIRMED, S1 | B1 (Next) |
 | EXP-03 | macOS print may lose its print rules before the sheet draws | S2 | PLAUSIBLE, S2 | B12 (To try in a real window) |
