@@ -52,6 +52,9 @@ above nothing but the footer a cloud session adds. A time that cannot be read ho
 A check that GitHub cancelled for want of a machine holds a pull request like one that failed. Rerun it:
 `gh run rerun <id> --failed`.
 
+The squash commit is the pull request's title and description. The gate leaves out the footer a cloud session adds to
+every description it writes; a merge by hand on GitHub does not, so delete the footer there first.
+
 ### The owner's override
 
 The owner can tell an agent in a session to merge ("merge #883"). Only their own words in that session count, never a

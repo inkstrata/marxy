@@ -2,6 +2,7 @@
 // every call carries its token; in GitHub Actions and in a cloud session the ambient login is used. REST and not `gh pr`:
 // those commands speak GraphQL, which a cloud session's proxy refuses, and the gate has to run where the owner's PC is not.
 import { execFileSync } from 'node:child_process';
+import { withoutFooter } from './merge-policy.mjs';
 
 export const REPO = 'inkstrata/marxy';
 let cached;
@@ -66,11 +67,15 @@ export const listOpenPRs = () => all('pulls?state=open').map(({ number }) => {
   return toPR(p, { files: prFiles(number), comments: prComments(number), checks });
 });
 
-// The merge names the commit the gate judged: a push after the judgement makes GitHub refuse it. The repository's own
-// settings write the squash commit from the pull request's title and body, and delete the branch.
-export function mergePR(n, head) {
-  if (!/^[0-9a-f]{40}$/i.test(String(head))) throw new Error(`no head commit to pin for #${n}`);
-  return api(`pulls/${n}/merge`, 'PUT', { merge_method: 'squash', sha: head });
+/**
+ * The merge names the commit the gate judged: a push after the judgement makes GitHub refuse it. The repository's own
+ * settings write the squash commit from the pull request's title and description, and delete the branch. What a cloud
+ * session adds below every description it writes, and cannot take out, is the one thing kept out of `main`. An empty
+ * message would bring the description back, so one with nothing else in it gives way to the title.
+ */
+export function mergePR({ number, headRefOid, title, body }, send = api) {
+  if (!/^[0-9a-f]{40}$/i.test(String(headRefOid))) throw new Error(`no head commit to pin for #${number}`);
+  return send(`pulls/${number}/merge`, 'PUT', { merge_method: 'squash', sha: headRefOid, ...(withoutFooter(body) !== body && { commit_message: withoutFooter(body) || title }) });
 }
 
 /** Pull requests merged on or after an ISO date, newest first. */

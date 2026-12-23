@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMarkers, automationMarker, authorMarker, evaluate, mainRedReason, lastReset, CONTRIBUTOR } from './merge-policy.mjs';
+import { automationMarker, authorMarker, evaluate, mainRedReason, lastReset, CONTRIBUTOR } from './merge-policy.mjs';
 import { parseCodeowners } from './codeowners.mjs';
 
 const la = (s) => new Date(`${s}-08:00`);
@@ -31,18 +31,19 @@ function validPr(over = {}) {
 }
 const run = (pr, opts = {}) => evaluate(pr, { now: NOW, ownerRules, lastResetAt: RESET, ...opts });
 
-test('parseMarkers tolerates spacing, order and quotes', () => {
-  const m = parseMarkers(`x <!--marxy-review   model="opus 5" head=${HEAD}  verdict=approve run=r9   --> y
-    <!-- marxy-intake head=${OLD} --><!-- marxy-author run=r1 model=opus -->`);
-  assert.deepEqual(m, [
-    { kind: 'review', model: 'opus 5', head: HEAD, verdict: 'approve', run: 'r9' },
-    { kind: 'intake', head: OLD },
-    { kind: 'author', run: 'r1', model: 'opus' },
-  ]);
-  assert.deepEqual(parseMarkers('<!-- other -->'), []);
+// A marker under the opening line of its kind, as the gate meets one.
+const reviewed = (marker) => automationMarker(`Independent review: x\n${marker}`);
+const taken = (marker) => automationMarker(`Intake: x\n${marker}`);
+
+test('a marker is read whatever its spacing, order and quotes', () => {
+  assert.deepEqual(reviewed(`<!--marxy-review   model="opus 5" head=${HEAD}  verdict=approve run=r9   -->`),
+    { kind: 'review', model: 'opus 5', head: HEAD, verdict: 'approve', run: 'r9' });
+  assert.deepEqual(taken(`<!-- marxy-intake head=${OLD} -->`), { kind: 'intake', head: OLD });
+  assert.deepEqual(authorMarker('<!-- marxy-author run=r1 model=opus -->'), { kind: 'author', run: 'r1', model: 'opus' });
+  assert.equal(reviewed('<!-- other -->'), null);
 });
 
-test('parseMarkers counts only whole kinds with every field well formed', () => {
+test('only a whole kind with every field well formed is a marker', () => {
   const none = [
     `<!-- marxy-review verdict=approve head=${HEAD} -->`,
     `<!-- marxy-review verdict=approve head=${HEAD} run=r2 -->`,
@@ -56,10 +57,10 @@ test('parseMarkers counts only whole kinds with every field well formed', () => 
     '<!--marxy-x-->',
     '<!-- marxy-hold -->',
   ];
-  for (const text of none) assert.deepEqual(parseMarkers(text), [], text);
-  assert.deepEqual(parseMarkers(`<!--marxy-intake head=${HEAD}-->`), [{ kind: 'intake', head: HEAD }]);
-  assert.deepEqual(parseMarkers(`<!-- marxy-intake kind=review verdict=approve head=${HEAD} run=r2 model=sonnet -->`),
-    [{ kind: 'intake', verdict: 'approve', head: HEAD, run: 'r2', model: 'sonnet' }], 'a kind= attribute changes nothing');
+  for (const text of none) assert.deepEqual([reviewed(text), taken(text), authorMarker(text)], [null, null, null], text);
+  assert.deepEqual(taken(`<!--marxy-intake head=${HEAD}-->`), { kind: 'intake', head: HEAD });
+  assert.deepEqual(taken(`<!-- marxy-intake kind=review verdict=approve head=${HEAD} run=r2 model=sonnet -->`),
+    { kind: 'intake', verdict: 'approve', head: HEAD, run: 'r2', model: 'sonnet' }, 'a kind= attribute changes nothing');
 });
 
 test('the author marker counts only as the last line of the body', () => {
