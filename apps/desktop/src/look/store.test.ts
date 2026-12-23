@@ -26,7 +26,7 @@ function fakeShell(files: Record<string, string | Error>) {
       files[path] = new TextDecoder().decode(bytes);
     },
   };
-  return { shell, writes, said, say: (n: { text: string }) => said.push(n.text) };
+  return { shell, files, writes, said, say: (n: { text: string }) => said.push(n.text) };
 }
 
 const locked = () => Object.assign(new Error('/cfg/look.toml: used by another process (os error 32)'), { code: 'io' });
@@ -75,4 +75,30 @@ test('a refused write names the file that failed, with the reason it was given',
   const bad = f.said.filter((t) => /could not be written/.test(t));
   assert.equal(bad.length, 1, JSON.stringify(f.said));
   assert.match(bad[0]!, /^looks\/mine-night\.look\.toml could not be written · .*changed on disk/);
+});
+
+test('a look.toml edited by hand while Marxy runs is not written over, and that is said once', async () => {
+  const f = fakeShell({ '/cfg/look.toml': 'on = true\nlook = "book"\nmode = "day"\nlean = false\n' });
+  await loadLooks(f.shell as never, f.say);
+  const edited = 'on = true\nlook = "book"\nmode = "day"\nlean = false\n# my note\n';
+  f.files['/cfg/look.toml'] = edited;
+  setLookState(lookState());
+  await flushLooks();
+  setLookState(lookState());
+  await flushLooks();
+  assert.deepEqual(f.writes, []);
+  assert.equal(f.files['/cfg/look.toml'], edited);
+  assert.equal(f.said.length, 1, JSON.stringify(f.said));
+  assert.match(f.said[0]!, /look\.toml was changed outside Marxy/);
+});
+
+test('a look.toml Marxy last wrote is written again without a word', async () => {
+  const f = fakeShell({ '/cfg/look.toml': 'on = true\nlook = "book"\nmode = "day"\nlean = false\n' });
+  await loadLooks(f.shell as never, f.say);
+  setLookState(lookState());
+  await flushLooks();
+  setLookState(lookState());
+  await flushLooks();
+  assert.equal(f.writes.length, 2);
+  assert.deepEqual(f.said, []);
 });
