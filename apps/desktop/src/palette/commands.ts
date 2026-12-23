@@ -167,7 +167,7 @@ export function chordMatches(event: ChordEvent, spec: string, mac: boolean): boo
   const parts = spec.split('+');
   const key = parts[parts.length - 1]!;
   // `Plus` is the + key, typed with Shift on some layouts and without on others: Shift is not asked about.
-  if (key === 'Plus') return event.key === '+' && !(mac ? event.metaKey : event.ctrlKey) && !event.altKey;
+  if (key === 'Plus') return event.key === '+' && !event.metaKey && !event.ctrlKey && !event.altKey;
   const needMod = parts.includes('Mod');
   const needShift = parts.includes('Shift');
   const needAlt = parts.includes('Alt');
@@ -175,6 +175,8 @@ export function chordMatches(event: ChordEvent, spec: string, mac: boolean): boo
   // A literal Ctrl (a Mac's Control key, as in Ctrl+[ for back) is checked on its own; off a Mac
   // it is what Mod already means, so that spelling never matches there.
   if (parts.includes('Ctrl') && !(mac && event.ctrlKey && !event.metaKey)) return false;
+  // On a Mac, Control is a modifier of its own, not Mod: Control+D is not `d`, nor Control+Command+K `Mod+K`.
+  if (mac && event.ctrlKey && !parts.includes('Ctrl')) return false;
   if (needMod !== mod) return false;
   if (!needMod && mod) return false;
   if (needShift !== event.shiftKey) return false;

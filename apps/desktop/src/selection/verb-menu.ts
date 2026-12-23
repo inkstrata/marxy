@@ -13,7 +13,7 @@
 
 import type { AppContext, Command } from '../commands/registry.ts';
 import { keyLabel } from '../palette/commands.ts';
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { COPY_CHORD, keymapOf, type Keymap } from '../keys/keymap.ts';
 import { BAR_VERBS, VERB_ROWS, copyDefault, menuVerbs, verbKindIn } from './verbs.ts';
 import { isMac } from '../platform.ts';
@@ -514,6 +514,7 @@ function show(at: MenuAnchor, ctx: AppContext, opts: VerbMenuOptions, back: Pare
   el.addEventListener('mousedown', (ev) => ev.preventDefault());
 
   const onKey = (ev: KeyboardEvent): void => {
+    if (composing(ev)) return;
     const menu = current;
     if (!menu) return;
     switch (ev.key) {

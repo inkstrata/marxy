@@ -3,6 +3,7 @@
 // pill in it with a glyph, a word for its kind and its text. Nothing here enters the column's flow.
 // The region is not atomic: a new pill is read alone, not with the pills already there.
 import { glyphFor, KIND_WORDS } from './glyphs.ts';
+import { composing } from '../keys/event.ts';
 
 /**
  * What a pane says when its Source text and the other pane's fold of the same file meet, and when a
@@ -266,7 +267,7 @@ export function noticeLine(input: NoticeInput): HTMLElement {
   }
 
   line.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || composing(event)) return;
     // Esc dismisses a notice that has focus, and is the notice's alone: the sheet, find and peek keep their order.
     if (event.key === 'Escape') {
       event.preventDefault();

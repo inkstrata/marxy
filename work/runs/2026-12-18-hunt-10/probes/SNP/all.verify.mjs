@@ -3,7 +3,7 @@ const { bootTwoPanes } = await import(R + 'two-pane.mjs');
 const { openBrowser } = await import(R + 'kit.mjs');
 const browser = await openBrowser();
 const T = (p, ms = 20000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
-const files = { '/r/s.session': 'ian@eris ~ % git status\nclean\nian@eris ~ % ls\na b\n', '/r/B.txt': 'one\ntwo\nthree\n' , '/r/C.md':'# H\n\nbody\n'};
+const files = { '/r/s.session': 'sam@eris ~ % git status\nclean\nian@eris ~ % ls\na b\n', '/r/B.txt': 'one\ntwo\nthree\n' , '/r/C.md':'# H\n\nbody\n'};
 async function run(name, file, fn) {
   const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
   try {
@@ -18,7 +18,7 @@ const mk = (body) => new Function('return (async()=>{' + pre + body + '})()');
 const AF = Object.getPrototypeOf(async function(){}).constructor;
 const f = (body) => new AF(pre + body);
 await run('SNP-02 copy-output', '/r/s.session', f(`
- v.dispatch({changes:{from:0,insert:'ian@eris ~ % echo typed\\nTYPEDOUT\\n'}});
+ v.dispatch({changes:{from:0,insert:'sam@eris ~ % echo typed\\nTYPEDOUT\\n'}});
  const { buildAppContext } = await import('/src/selection/bind.ts');
  const c = h.commands().find(c=>c.id==='terminal.copy-output'); const ctx=buildAppContext(h);
  const offered=c.when(ctx); if(offered) await c.run(ctx); await new Promise(r=>setTimeout(r,400));

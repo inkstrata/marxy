@@ -25,6 +25,14 @@ nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
 act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`).
 
+A key that belongs to an input method's composition (Japanese, Chinese, Korean and other IMEs) is the input method's,
+never Marxy's: the Enter that confirms a candidate and the Escape that cancels one do nothing else. A margin note being
+written stays open, the transform sheet adds no step, the go-to boxes (hex offset, PDF page, database row) do not jump,
+Find neither steps nor closes, and no sheet, menu, panel or the Studio closes. Every handler that reads Enter or Escape
+asks `composing` in `apps/desktop/src/keys/event.ts` first, which also catches the keydown a WebKit window sends as a
+composition ends (keyCode 229, with `isComposing` already false); `check-listeners` fails on one that does not, and on
+a test of `isComposing` alone.
+
 ## The cursor
 
 | Key | Does |

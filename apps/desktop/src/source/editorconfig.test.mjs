@@ -83,12 +83,12 @@ test('a key before the first section is not a section', async () => {
 test('the walk never reads above the indexed root', async () => {
   const seen = [];
   const read = reader({ '/Users/.editorconfig': '[*]\ntab_width = 3\n' }, seen);
-  // main with a root of /Users/ian/repo reads exactly the same two files; the discriminating case is a
+  // main with a root of /Users/sam/repo reads exactly the same two files; the discriminating case is a
   // file outside the root, which must read nothing.
-  assert.equal(await resolveTabWidth('/Users/ian/other/a.go', '/Users/ian/repo', read), 4);
+  assert.equal(await resolveTabWidth('/Users/sam/other/a.go', '/Users/sam/repo', read), 4);
   assert.deepEqual(seen, []);
-  assert.equal(await resolveTabWidth('/Users/ian/repo/pkg/a.go', '/Users/ian/repo', read), 4);
-  assert.deepEqual(seen, ['/Users/ian/repo/pkg/.editorconfig', '/Users/ian/repo/.editorconfig']);
+  assert.equal(await resolveTabWidth('/Users/sam/repo/pkg/a.go', '/Users/sam/repo', read), 4);
+  assert.deepEqual(seen, ['/Users/sam/repo/pkg/.editorconfig', '/Users/sam/repo/.editorconfig']);
 });
 
 test('one walk per directory per session', async () => {
@@ -126,18 +126,18 @@ test('[*.go] indent_size = 8 gives a tab-indented .go file 8', async () => {
 });
 
 test('the index root of a checkout ends at its .git', async () => {
-  const files = { '/Users/ian/repo/.git/HEAD': 'ref', '/Users/ian/repo/pkg/a.go': 'x' };
+  const files = { '/Users/sam/repo/.git/HEAD': 'ref', '/Users/sam/repo/pkg/a.go': 'x' };
   const shell = {
-    readDir: async (dir) => (dir === '/Users/ian/repo/pkg' ? [{ path: '/Users/ian/repo/pkg/a.go', size: 1, mtimeMs: 0, isDir: false }] : []),
+    readDir: async (dir) => (dir === '/Users/sam/repo/pkg' ? [{ path: '/Users/sam/repo/pkg/a.go', size: 1, mtimeMs: 0, isDir: false }] : []),
     readFile: async (p) => { if (p in files) return new TextEncoder().encode(files[p]); throw new Error('missing'); },
   };
-  assert.equal(await rootFor(shell, '/Users/ian/repo/pkg/a.go'), '/Users/ian/repo');
+  assert.equal(await rootFor(shell, '/Users/sam/repo/pkg/a.go'), '/Users/sam/repo');
 });
 
 test('with no way to find the project, the root is the file\'s own folder, never /Users', async () => {
   const seen = [];
   const read = reader({ '/Users/.editorconfig': '[*]\ntab_width = 3\n' }, seen);
-  assert.equal(fallbackRoot('/Users/ian/x.go'), '/Users/ian');
-  assert.equal(await resolveTabWidth('/Users/ian/x.go', fallbackRoot('/Users/ian/x.go'), read), 4);
-  assert.deepEqual(seen, ['/Users/ian/.editorconfig']);
+  assert.equal(fallbackRoot('/Users/sam/x.go'), '/Users/sam');
+  assert.equal(await resolveTabWidth('/Users/sam/x.go', fallbackRoot('/Users/sam/x.go'), read), 4);
+  assert.deepEqual(seen, ['/Users/sam/.editorconfig']);
 });

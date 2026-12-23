@@ -15,6 +15,7 @@ import { mayRead } from '../painted.ts';
 import { textThroughLine } from '../peek-read.ts';
 import type { PanelContext, PanelDef, PaneView, RowEvent, Verb } from '../types.ts';
 import { empty, fld, h, hit, mark, row, sec } from '../ui.ts';
+import { composing } from '../../keys/event.ts';
 
 export interface LinksState {
   q: string;
@@ -87,7 +88,7 @@ async function peekAt(ctx: Ctx, rowEl: HTMLElement, path: string, line: number |
   rowEl.after(box);
   ctx.st.peek = box;
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || composing(e)) return;
     e.preventDefault();
     box.remove();
     stop();

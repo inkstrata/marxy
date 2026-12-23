@@ -28,7 +28,7 @@ Trust grants, transcripts, a file that opened in Source, switching file or tab (
 
 ## Orchestrator notes
 
-The bug fixed also existed on master for a settings change made while Source showed with no commit (Read came back in the old size or face). Worth telling Ian as a fixed pre-existing bug.
+The bug fixed also existed on master for a settings change made while Source showed with no commit (Read came back in the old size or face). Worth telling the owner as a fixed pre-existing bug.
 
 ## Integration red, settled (same reviewer)
 

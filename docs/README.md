@@ -1,7 +1,14 @@
 # Marxy documentation
 
 What the software does, how it is built and how it is worked on. Each document describes the code as
-it is; file paths are relative to the repository root.
+it is, except [Where Marxy is going](direction.md); file paths are relative to the repository root.
+
+## What it is for
+
+| Document | Covers |
+| --- | --- |
+| [Where Marxy is going](direction.md) | what it is for, where it stops, platforms, what it will never do, the next releases, and who decides what |
+| [What has been decided](decisions.md) | the decisions it is built on, one line each, as they stand now |
 
 ## Using it
 
@@ -16,7 +23,7 @@ it is; file paths are relative to the repository root.
 | Document | Covers |
 | --- | --- |
 | [Architecture](architecture.md) | the packages, the path from bytes to page, editing and saving, the shell boundary, the front end's modules |
-| [Design principles](principles.md) | the rules every change follows: one owner per concern, dependency direction, keys, function size, budgets, tests, structure changes, shapes to copy |
+| [Design principles](principles.md) | the owner of each concern, and the reasons behind the rules every change follows |
 | [The desktop shell](desktop-shell.md) | the Rust side: startup, commands, file access, watching, archives and decoders, OS integration |
 | [Themes, looks and type](themes-and-type.md) | theme sheets, the look engine, tokens, the Studio, colour per language, typesetting, fonts |
 | [What Marxy keeps on disk](data-on-disk.md) | the config and data folders and every file in them |
@@ -28,13 +35,13 @@ it is; file paths are relative to the repository root.
 | --- | --- |
 | [Development](development.md) | toolchain, running in a browser and as the app, building, signing, an installed build, common changes |
 | [Testing and checks](testing.md) | test layers, `pnpm verify`, the real-window check, `pnpm check`, gates, fixtures, measurement tools |
-| [Working on Marxy](working.md) | the workspace around the checkout, the tracker, the cycle from picking work to clearing its worktree, pictures of a change, `pnpm work` |
+| [Working on Marxy](working.md) | the workspace, the tracker, the cycle from picking work to clearing its worktree, who decides, `pnpm work` |
 
 ## Releases
 
 | Document | Covers |
 | --- | --- |
-| [0.2.0](releases/0.2.0.md) | the first release of this code base: macOS on Apple silicon, how to install it, known limits |
+| [0.2.0](releases/0.2.0.md) | the first release of this code base: macOS on Apple silicon, Windows and Linux, how to install each, known limits |
 
 ## Research behind the design
 
@@ -56,11 +63,11 @@ A README sits beside the code it describes and lists that level's layout, comman
 | README | Level |
 | --- | --- |
 | [scripts](../scripts/README.md) | every tool run from the root, and the rule for where a tool goes |
-| [scripts/auto](../scripts/auto/README.md) | the standing automation: what runs when, the budget and merge rules, setup on each device |
+| [scripts/auto](../scripts/auto/README.md) | the standing automation: what runs where, the merge gate, the budget, how to stop it |
 | [apps/desktop](../apps/desktop/README.md) | the app, its package scripts and its tools |
 | [packages/core](../packages/core/README.md) | parsing, kinds, readings, operations |
 | [packages/theme](../packages/theme/README.md) | tokens, themes, looks, settings |
 | [packages/typeset](../packages/typeset/README.md) | the typesetter |
 | [packages/shell-api](../packages/shell-api/README.md) | the `Shell` interface |
 
-Coding agents start with [AGENTS.md](../AGENTS.md).
+Coding agents start with [AGENTS.md](../AGENTS.md); the rules for each part of the tree are in `.claude/rules/`.

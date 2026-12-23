@@ -1,7 +1,8 @@
 {
   "subagentPromptCacheTtl": "1h",
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
   "permissions": {
-    "deny": ["Bash(gh pr merge:*)", "Bash(gh pr merge *)"]
+    "deny": ["Bash(gh pr merge:*)", "Bash(gh pr merge *)", "Bash(gh api *pulls/*/merge*)"]
   },
   "hooks": {
     "PostToolUse": [

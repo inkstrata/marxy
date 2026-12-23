@@ -1,7 +1,8 @@
 # Design principles
 
-The rules every change follows, a one-line fix as much as a new subsystem. `check-boundaries` and the other
-checks in `pnpm check` enforce some of them; the rest rely on whoever writes and reviews the change.
+The rules every change follows, a one-line fix as much as a new subsystem. The checks in `pnpm check` enforce some
+of them; the rest rely on whoever writes and reviews the change. A rule that keeps being broken is a check that has not
+been written yet.
 
 They come from a review of the whole code base in November 2026. The core was sound: the byte buffer, the parser,
 the sanitiser, the registries. The problems were at the seams: the same idea implemented several times, every
@@ -50,12 +51,13 @@ look for its owner. If there is none, make one, and do not add a second.
 - Packages never import the app, and `packages/core` uses no DOM and no Node (enforced).
 - Import core from the package, `@marxy/core`. If the name you need is not exported, export it from
   `packages/core/src/index.ts` instead of importing from `@marxy/core/src/...`. Most of the app still uses the
-  deep paths; do not add more.
+  deep paths; `check-coupling` counts them and fails on one more.
 - A module gets what it needs as arguments: an interface holding only the calls it makes. Viewers, renderers,
   document code, Source and the view do not call the global `appHandle()`; the composition root and command handlers
   pass them what they need.
 - A folder that many others use (the helpers in `frame/dom.ts`, `pane/`) does not import the folders that use it.
-  Folders that import each other cannot be moved, tested or understood alone.
+  Folders that import each other cannot be moved, tested or understood alone. `check-coupling` holds the pairs that do
+  and the calls to `appHandle()`, and both may only shrink; an interface taken as a type is how a pair is undone.
 
 ## The keyboard decides once
 
@@ -69,7 +71,7 @@ look for its owner. If there is none, make one, and do not add a second.
 
 - `createRenderedView`, typeset's `attach()`, and the archive viewer are closures over hundreds of
   `let`s and nested functions. New behaviour goes in its own module with explicit inputs, called from the factory,
-  not as one more nested function and one more `let`.
+  not as one more nested function and one more `let`. `check-coupling` holds the files over 1,500 lines to their size.
 - A listener, observer, timer or subscription is removed in the same change that adds it, on the owner's
   `destroy`.
 - Keeping the page still: the rendered view already has several ways to hold the scroll position. Use one of them

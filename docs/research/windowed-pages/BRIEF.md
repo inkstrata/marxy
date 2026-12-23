@@ -101,10 +101,10 @@ DOM-03, EDS-04, TYP-01) instead of re-researching them; if your evidence overtur
 ## Web evidence
 
 Every web page you quote is kept with
-`node /Users/ian/Dev/research-corpora/tools/save-source.mjs /Users/ian/Dev/marxy-wt/windowing-research/docs/research/windowed-pages <url>`
+`node /Users/sam/Dev/research-corpora/tools/save-source.mjs /Users/sam/Dev/marxy-wt/windowing-research/docs/research/windowed-pages <url>`
 (a page that needs a browser or a PDF: `--from-file`). Copy each quotation from that saved text, word for word, with
 its citation in the same sentence. Before you finish,
-`node /Users/ian/Dev/research-corpora/tools/check-corpora.mjs --web /Users/ian/Dev/marxy-wt/windowing-research/docs/research/windowed-pages`
+`node /Users/sam/Dev/research-corpora/tools/check-corpora.mjs --web /Users/sam/Dev/marxy-wt/windowing-research/docs/research/windowed-pages`
 must show no FAIL for your chapter (ignore other chapters' lines).
 
 ## Rules for every agent

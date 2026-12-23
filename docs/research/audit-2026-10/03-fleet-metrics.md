@@ -20,7 +20,7 @@ Task: `fleet-metrics`, part of MARXY-346. Everything below is measured; every ta
 | `docs/plan/jira-issues.csv` | 283 rows in the worktree (278 Story, 5 Epic); 282 on `origin/main` | the brief said 265; the extra row in the worktree is this audit's own MARXY-346, which is also the one extra key in `deps.json` (ops lane 155 in the worktree, 154 on `main`) |
 
 ```bash
-wc -l /Users/ian/Dev/marxy/.git/marxy-fleet/events.jsonl; ls /Users/ian/Dev/marxy/.git/marxy-fleet/runs | wc -l
+wc -l /Users/sam/Dev/marxy/.git/marxy-fleet/events.jsonl; ls /Users/sam/Dev/marxy/.git/marxy-fleet/runs | wc -l
 gh pr list --state all --limit 1000 --json number,title,state,createdAt,mergedAt,closedAt,headRefName,additions,deletions,changedFiles,labels,author
 gh run list --workflow ci --limit 5000 --json conclusion,createdAt,updatedAt,startedAt,event,headBranch,databaseId,status
 git log origin/main --format='%H%x09%aI%x09%cI%x09%an%x09%s'     # 287 lines
@@ -69,7 +69,7 @@ How the 250 board-done stories got there (`t3.mjs`):
 | fleet implement run (09-26 on) | 28 |
 | recorded done by hand | 19 |
 | other | 2 |
-| claimed by ian | 2 |
+| claimed by owner | 2 |
 
 Reading the route table: 162 were already done in the snapshot, so the event log can say nothing about how they were built. Of the 88 that finished after it, 28 went through a fleet implement run, 37 through `out-of-plan.mjs start` (a story worktree and claim made by a person or an in-app session), 19 were bulk-recorded "done by hand" by the cycle (19 of the 20 such events were written in one cycle at 2026-09-27T13:37Z), 2 were claimed by a person with `fleet.mjs claim`, and 2 are unclassified.
 
@@ -430,7 +430,7 @@ Today's tracked tree is 1,576 files, 357 of them binary (taste-review and screen
 
 ## 8. Human interventions
 
-Source: `t8.mjs`, `t8b.mjs`, `git log`. The event log has no user field, only the process that appended an event. A person's commands are `fleet.mjs` events whose reason ends "by ian via fleet.mjs"; sessions run through `out-of-plan.mjs` are started by a person or by an in-app agent; reviewer verdicts also go through `fleet.mjs verdict`, so I separate them by whether a review run for that story was open at the time.
+Source: `t8.mjs`, `t8b.mjs`, `git log`. The event log has no user field, only the process that appended an event. A person's commands are `fleet.mjs` events whose reason ends "by owner via fleet.mjs"; sessions run through `out-of-plan.mjs` are started by a person or by an in-app agent; reviewer verdicts also go through `fleet.mjs verdict`, so I separate them by whether a review run for that story was open at the time.
 
 | actor-initiated event | 2026-09-26 | 2026-09-27 | 2026-09-28 | 2026-09-29 | 2026-09-30 | 2026-10-01 | 2026-10-02 | total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -537,17 +537,17 @@ Rows that reached `main` on a PR whose subject says plan, delta or land: 57 (34 
 
 ## Appendix: scripts and commands
 
-Everything ran from `/private/tmp/claude-501/-Users-ian-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/fleet-metrics/` against the read-only fleet store and the worktree `/Users/ian/Dev/marxy-wt/MARXY-346`. Order: `node fold.mjs board.json` then `node runs.mjs .` then `t1`, `t1b`, `t2`, `t3`, `t3b`, `t4`, `t5b`, `t6` (after `fetchjobs.sh`), `t7`, `t7c`, `t8`, `t8b`, `t9`, `t9b`, `t9c`.
+Everything ran from `/private/tmp/claude-501/-Users-sam-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/fleet-metrics/` against the read-only fleet store and the worktree `/Users/sam/Dev/marxy-wt/MARXY-346`. Order: `node fold.mjs board.json` then `node runs.mjs .` then `t1`, `t1b`, `t2`, `t3`, `t3b`, `t4`, `t5b`, `t6` (after `fetchjobs.sh`), `t7`, `t7c`, `t8`, `t8b`, `t9`, `t9b`, `t9c`.
 
 ### fold.mjs
 
 ```js
 // Fold the fleet event log with the fleet's own machine.mjs and dump the board.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fold } from '/Users/ian/Dev/marxy-wt/MARXY-346/orchestration/machine.mjs';
-const S='/Users/ian/Dev/marxy/.git/marxy-fleet';
+import { fold } from '/Users/sam/Dev/marxy-wt/MARXY-346/orchestration/machine.mjs';
+const S='/Users/sam/Dev/marxy/.git/marxy-fleet';
 const events = readFileSync(`${S}/events.jsonl`,'utf8').trim().split('\n').map(l=>JSON.parse(l));
-const renames = JSON.parse(readFileSync('/Users/ian/Dev/marxy-wt/MARXY-346/orchestration/jira-map.json','utf8')).keys ?? {};
+const renames = JSON.parse(readFileSync('/Users/sam/Dev/marxy-wt/MARXY-346/orchestration/jira-map.json','utf8')).keys ?? {};
 const b = fold(events,{renames});
 writeFileSync(process.argv[2], JSON.stringify(b,null,1));
 console.log(Object.keys(b), Object.keys(b.stories).length, Object.keys(b.runs).length, b.merges, b.planner);
@@ -561,7 +561,7 @@ console.log(JSON.stringify(Object.values(b.runs)[10]));
 ```js
 // Load every run's run.json + exit.json into runs.json (one row per run) plus board-run fields.
 import { readFileSync, readdirSync, existsSync, writeFileSync, statSync } from 'node:fs';
-const S='/Users/ian/Dev/marxy/.git/marxy-fleet/runs';
+const S='/Users/sam/Dev/marxy/.git/marxy-fleet/runs';
 const SC=process.argv[2];
 const board=JSON.parse(readFileSync(`${SC}/board.json`,'utf8'));
 const rows=[];
@@ -585,9 +585,9 @@ console.log(rows.sort((a,b)=>a.started<b.started?-1:1)[0].started, rows.at(-1).s
 
 ```js
 import { readFileSync } from 'node:fs';
-export const SC='/private/tmp/claude-501/-Users-ian-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/fleet-metrics';
-export const WT='/Users/ian/Dev/marxy-wt/MARXY-346';
-export const S='/Users/ian/Dev/marxy/.git/marxy-fleet';
+export const SC='/private/tmp/claude-501/-Users-sam-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/fleet-metrics';
+export const WT='/Users/sam/Dev/marxy-wt/MARXY-346';
+export const S='/Users/sam/Dev/marxy/.git/marxy-fleet';
 export const J=p=>JSON.parse(readFileSync(p,'utf8'));
 export const events=()=>readFileSync(`${S}/events.jsonl`,'utf8').trim().split('\n').map(l=>JSON.parse(l));
 export const board=()=>J(`${SC}/board.json`);
@@ -698,7 +698,7 @@ for(const r of R){if(!r.key)continue;const s=g(r.key);if(r.role==='implement'){s
 for(const e of ev){if(e.type!=='story')continue;const s=g(e.key);const w=e.why??'';
  if(e.to==='todo'&&/^returned:/.test(w))s.ret++;
  if(e.to==='blocked')s.blk++;if(e.to==='escalate')s.esc2++;
- if(/unparked by|retry by/.test(w))s.unpark++;if(/claimed by ian/.test(w))s.claims++}
+ if(/unparked by|retry by/.test(w))s.unpark++;if(/claimed by owner/.test(w))s.claims++}
 const keys=Object.keys(b.stories);
 const rows=keys.map(k=>({...g(k),attempts:b.stories[k].attempts??0,status:b.stories[k].status,phase:ph(k),reviewTries:b.stories[k].reviewTries??0,resolveTries:b.stories[k].resolveTries??0}));
 const hist=(f,label)=>{const c=count(rows,f);const mx=Math.max(...Object.keys(c).map(Number));return [label,...Array.from({length:9},(_,i)=>c[i]??0).map(String),String(Object.entries(c).filter(([k])=>+k>8).reduce((a,[,v])=>a+v,0))]};
@@ -737,10 +737,10 @@ for(const [k,s] of Object.entries(b.stories)){ if(s.status!=='done')continue;
   else{const es=ev.filter(e=>e.type==='story'&&e.key===k);
    const hasRun=R.some(x=>x.key===k&&x.role==='implement');
    const oop=es.some(e=>(e.by??'').startsWith('out-of-plan'));
-   const claimed=es.some(e=>/claimed by ian/.test(e.why??''));
+   const claimed=es.some(e=>/claimed by owner/.test(e.why??''));
    const adopted=es.some(e=>/adopted PR/.test(e.why??''));
    const hand=es.some(e=>/recorded done by hand/.test(e.why??''));
-   r=hasRun?'fleet implement run (09-26 on)':oop?'out-of-plan (human/in-app session)':claimed?'claimed by ian':adopted?'adopted PR (opened outside a run)':hand?'recorded done by hand':'other';}
+   r=hasRun?'fleet implement run (09-26 on)':oop?'out-of-plan (human/in-app session)':claimed?'claimed by owner':adopted?'adopted PR (opened outside a run)':hand?'recorded done by hand':'other';}
   rt[k]=r;route[r]=(route[r]??0)+1}
 console.log('\n### route of the 250 done stories');console.log(md(['Route','done stories'],Object.entries(route).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,String(v)])));
 console.log('legacy snapshot stories',Object.keys(legacy).length,JSON.stringify(count(Object.values(legacy),s=>s.status)));
@@ -940,7 +940,7 @@ console.log(md(['week','commits','product-dominant commits','ops-dominant commit
 ```js
 // final tracked line counts (git ls-files at origin/main worktree), text files only
 import {readFileSync} from 'node:fs';import {execSync} from 'node:child_process';import {md,fmt} from './lib.mjs';
-const WT='/Users/ian/Dev/marxy-wt/MARXY-346';
+const WT='/Users/sam/Dev/marxy-wt/MARXY-346';
 const files=execSync('git ls-files',{cwd:WT,maxBuffer:1e8}).toString().trim().split('\n');
 const bin=/\.(png|jpg|jpeg|gif|ico|icns|woff2?|ttf|otf|pdf|wasm)$/i, lock=/(pnpm-lock\.yaml|Cargo\.lock)$/;
 const area=p=>{const t=p.split('/')[0];return ['packages','apps','orchestration','scripts','docs','fixtures','.github'].includes(t)?t:'other (root)'};
@@ -972,7 +972,7 @@ const ev=events(),R=J(`${SC}/runs.json`);
 for(const r of R){r.ended=r.exitEnded??r.boardEnded}
 const rev=R.filter(r=>r.role==='review');
 const kind=e=>{const w=e.why??'',a=(e.by??'').split(':')[0];
- if(a==='fleet.mjs'){ if(/claimed by ian/.test(w))return 'claim (fleet.mjs claim)'; if(/unparked by ian/.test(w))return 'unpark'; if(/retry by ian/.test(w))return 'retry'; if(/released by ian/.test(w))return 'release claim'; if(/claim renewed/.test(w))return 'claim renewed';
+ if(a==='fleet.mjs'){ if(/claimed by owner/.test(w))return 'claim (fleet.mjs claim)'; if(/unparked by owner/.test(w))return 'unpark'; if(/retry by owner/.test(w))return 'retry'; if(/released by owner/.test(w))return 'release claim'; if(/claim renewed/.test(w))return 'claim renewed';
   if(/^returned: /.test(w)||e.to==='done'){ // reviewer verdict? inside a review window for that key?
    const t=Date.parse(e.at);const inRev=rev.some(r=>r.key===e.key&&Date.parse(r.started)<=t&&t<=Date.parse(r.ended)+120000);return inRev?'review verdict (agent via fleet.mjs verdict)':'verdict by hand (no review run open)'}
   return 'fleet.mjs other: '+w.slice(0,40)}
@@ -988,7 +988,7 @@ console.log('cycle bulk backfill: recorded done by hand', ev.filter(e=>e.why==='
 // distinct stories touched by human commands
 const hs=new Set(rows.filter(r=>/claim \(|unpark|retry|release/.test(r.k)).map(r=>r.key));console.log('stories touched by claim/unpark/retry/release',hs.size);
 // bursts: fleet.mjs events within 5 min
-const fl=ev.filter(e=>e.type==='story'&&e.by?.startsWith('fleet.mjs')&&/by ian/.test(e.why??''));
+const fl=ev.filter(e=>e.type==='story'&&e.by?.startsWith('fleet.mjs')&&/by owner/.test(e.why??''));
 let sessions=[];let last=0;for(const e of fl){const t=Date.parse(e.at);if(t-last>30*60000)sessions.push({start:e.at,n:0,k:[]});sessions.at(-1).n++;last=t}
 console.log('human command sessions (gaps>30 min):',sessions.length,sessions.map(s=>s.start.slice(5,16)+'x'+s.n).join(' '));
 // all people-attributable timestamps by local hour (PDT = UTC-7)
@@ -999,7 +999,7 @@ const hrs=count(fl,e=>String((new Date(e.at).getUTCHours()+17)%24).padStart(2,'0
 
 ```js
 import {readFileSync} from 'node:fs';import {md,median,pct,fmt,count} from './lib.mjs';
-const L=readFileSync('/Users/ian/Dev/marxy/.git/marxy-fleet/loop.log','utf8').split('\n');
+const L=readFileSync('/Users/sam/Dev/marxy/.git/marxy-fleet/loop.log','utf8').split('\n');
 const cy=[];let cur=null;
 for(const l of L){const m=/^── cycle (\S+): (\d+) in flight, (\d+) need you, (\d+) ready(, draining)?/.exec(l);if(m){cur={t:m[1],flight:+m[2],need:+m[3],ready:+m[4],drain:!!m[5],lines:[]};cy.push(cur)}else if(cur&&l.startsWith('  '))cur.lines.push(l.trim())}
 console.log('cycles',cy.length,cy[0].t,cy.at(-1).t);
@@ -1067,7 +1067,7 @@ const byCommit={};for(const [k,v] of Object.entries(first))(byCommit[v.commit]??
 const land=Object.entries(byCommit).map(([h,ks])=>({h,ks,at:first[ks[0]].at,s:first[ks[0]].subject})).filter(x=>/plan delta|\bdelta\b|land the|refile/i.test(x.s)).sort((a,b)=>a.at<b.at?-1:1);
 const ev=events();
 // planner board events: planner.run start & lastEnded
-const mergesAt=R.map(r=>JSON.parse(readFileSync('/Users/ian/Dev/marxy/.git/marxy-fleet/runs/'+r.id+'/run.json','utf8')).mergesAtStart);
+const mergesAt=R.map(r=>JSON.parse(readFileSync('/Users/sam/Dev/marxy/.git/marxy-fleet/runs/'+r.id+'/run.json','utf8')).mergesAtStart);
 const PR=J(`${SC}/prs.json`);
 const rows=R.map((r,i)=>{const end=r.exitEnded??r.boardEnded;const nextLand=land.find(l=>l.at>r.started&&Date.parse(l.at)-Date.parse(r.started)<4*3600e3);
  const pr=PR.filter(p=>/plan delta|delta|unblock|refile|stuck/i.test(p.title)&&Date.parse(p.createdAt)>Date.parse(r.started)&&Date.parse(p.createdAt)-Date.parse(r.started)<2*3600e3)[0];const pt=pr?`#${pr.number} ${pr.state.toLowerCase()}${pr.mergedAt?' +'+fmt((Date.parse(pr.mergedAt)-Date.parse(pr.createdAt))/3600000,0)+'h':''}`:'no PR';return [r.id.replace('fleet.plan.',''),r.model,r.exitOutcome??r.boardOutcome,fmt((Date.parse(end)-Date.parse(r.started))/60000,0),mergesAt[i]??'-',pt].map(String)});
@@ -1083,7 +1083,7 @@ const lane=J(`${SC}/../fleet-metrics/board.json`);
 
 ```js
 import {readFileSync} from 'node:fs';import {md,count} from './lib.mjs';
-const L=readFileSync('/Users/ian/Dev/marxy/.git/marxy-fleet/loop.log','utf8').split('\n');
+const L=readFileSync('/Users/sam/Dev/marxy/.git/marxy-fleet/loop.log','utf8').split('\n');
 // one "reason set" per planner start: take the last 'planner: due' line before each 'planner: plan started'
 let due=null;const reasons=[];
 for(const l of L){if(/planner: due/.test(l))due=l;if(/planner: plan started/.test(l)){reasons.push(due);due=null}}

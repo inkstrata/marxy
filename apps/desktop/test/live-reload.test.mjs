@@ -485,7 +485,9 @@ test('on the long reference with footnotes, a change on disk replaces a handful 
     const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
     await boot(page, { '/r/L.md': b64(LONG) }, ['/r/L.md']);
     // Every top-level element and every item of the list of notes is told apart by its own object; a MutationObserver
-    // counts what a reload takes out of the article and puts in, at the top and in the list.
+    // counts what a reload takes out of the article and puts in, at the top and in the list. The notes the page lays
+    // in the margin (`aside.marxy-note-margin`) are the margin's own, laid again whenever the page is, and are not counted:
+    // this is about what the reload replaces.
     const tag = () =>
       page.evaluate(async () => {
         await window.__marxyHandle.contentComplete();
@@ -493,11 +495,12 @@ test('on the long reference with footnotes, a change on disk replaces a handful 
         [...article.children, ...article.querySelectorAll('ol.marxy-footnotes > li')].forEach((el) => { el.__before = true; });
         window.__changed = { removed: 0, added: 0 };
         window.__watch?.disconnect();
+        const own = (n) => n.nodeType === 1 && !n.matches('aside.marxy-note-margin');
         window.__watch = new MutationObserver((records) => {
           for (const r of records) {
             if (r.target !== article && !r.target.matches?.('ol.marxy-footnotes')) continue;
-            window.__changed.removed += [...r.removedNodes].filter((n) => n.nodeType === 1).length;
-            window.__changed.added += [...r.addedNodes].filter((n) => n.nodeType === 1).length;
+            window.__changed.removed += [...r.removedNodes].filter(own).length;
+            window.__changed.added += [...r.addedNodes].filter(own).length;
           }
         });
         window.__watch.observe(article, { childList: true, subtree: true });
@@ -506,7 +509,8 @@ test('on the long reference with footnotes, a change on disk replaces a handful 
       page.evaluate(() => {
         const article = document.getElementById('doc');
         const items = [...article.querySelectorAll('ol.marxy-footnotes > li')];
-        return { ...window.__changed, total: article.children.length, kept: [...article.children].filter((el) => el.__before).length, itemsKept: items.filter((el) => el.__before).length, items: items.length };
+        const body = [...article.children].filter((el) => !el.matches('aside.marxy-note-margin'));
+        return { ...window.__changed, total: body.length, kept: body.filter((el) => el.__before).length, itemsKept: items.filter((el) => el.__before).length, items: items.length };
       });
 
     // One line appended at the end of the file: after the last definition, so a paragraph drawn before the list.

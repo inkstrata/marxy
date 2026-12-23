@@ -25,6 +25,9 @@ test('with nothing open, the kits about a file refuse and the others act', () =>
 
 test('a page, a picture, bytes and an entry each get their own reason; a picture still has an Outline', () => {
   assert.equal(reasonOf(by('metadata'), { ...file, page: true }), 'This is a page of Marxy, not a file');
+  // The explorer is a page with a cursor of its own: Metadata describes the file under it, and the kits about the page's own file still refuse.
+  assert.equal(reasonOf(by('metadata'), { ...file, page: true, about: true }), null);
+  assert.equal(reasonOf(by('versions'), { ...file, page: true, about: true }), 'This is a page of Marxy, not a file');
   assert.equal(reasonOf(by('outline'), { ...file, text: false, viewer: 'image' }), null, 'its parts and its Image card are listed');
   assert.equal(reasonOf(by('transforms'), { ...file, text: false, viewer: 'image' }), 'This is an image');
   assert.equal(lineFor(by('outline'), { ...file, text: false, viewer: 'card' }), 'Marxy has no reading for this kind of file. Outline acts on a file with headings, columns, keys or pages. Read as reads it another way.');

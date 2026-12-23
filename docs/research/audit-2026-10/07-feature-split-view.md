@@ -312,7 +312,7 @@ Build the in-window two-column split, with the document/view separation first (s
 Measure arithmetic (column, gutters, two panes, characters at each width):
 
 ```bash
-cd /Users/ian/Dev/marxy-wt/MARXY-346 && node -e '
+cd /Users/sam/Dev/marxy-wt/MARXY-346 && node -e '
 const avg=0.463, body=20, g=24;   // tokens.css: --marxy-avg-char, --marxy-size-body; base.css: 24px gutter
 for (const ch of [45,55,66,80]) { const c=ch*avg*body; console.log(ch, c.toFixed(1), (c+2*g).toFixed(1), (2*(c+2*g)).toFixed(1)); }
 for (const w of [1512,1470,1440,1280,960]) { const pane=w/2; const content=Math.min(66*avg*body, pane-2*g); console.log(w, pane, (content/(avg*body)).toFixed(1)); }'
@@ -321,16 +321,16 @@ for (const w of [1512,1470,1440,1280,960]) { const pane=w/2; const content=Math.
 Typesetter cost and the `100vw` spill (scratch scripts; both use `packages/typeset/test/harness.mjs`):
 
 ```bash
-cd /Users/ian/Dev/marxy-wt/MARXY-346
-node /private/tmp/claude-501/-Users-ian-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/feature-split/two-pane.mjs        # W=1470, FILE=01-long-technical.md
-FILE=16-api-reference.md node /private/tmp/claude-501/-Users-ian-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/feature-split/two-pane.mjs
-node /private/tmp/claude-501/-Users-ian-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/feature-split/wide-code.mjs     # 1470 and 1280
+cd /Users/sam/Dev/marxy-wt/MARXY-346
+node /private/tmp/claude-501/-Users-sam-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/feature-split/two-pane.mjs        # W=1470, FILE=01-long-technical.md
+FILE=16-api-reference.md node /private/tmp/claude-501/-Users-sam-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/feature-split/two-pane.mjs
+node /private/tmp/claude-501/-Users-sam-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/feature-split/wide-code.mjs     # 1470 and 1280
 ```
 
 Inventory counts:
 
 ```bash
-cd /Users/ian/Dev/marxy-wt/MARXY-346/apps/desktop/src
+cd /Users/sam/Dev/marxy-wt/MARXY-346/apps/desktop/src
 grep -c "^let " app.ts selection/view.ts commands/edits.ts save.ts close.ts notices/index.ts source/editor.ts source/tab-width.ts palette/session.ts   # total 55
 grep -c '"main"' ../src-tauri/src/main.rs                                                                                                             # 5
 grep -rlE "#doc|'doc'|\"doc\"" ../test ../../../scripts ../../../packages --include='*.mjs' --include='*.ts' --include='*.html' | grep -v node_modules | wc -l   # 54

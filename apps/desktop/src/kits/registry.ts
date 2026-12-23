@@ -7,7 +7,7 @@
 // and the order the commands are listed in, which is why Clip, with no button, sits between Look and Settings as its
 // command always has.
 import type { PanelId } from '../left/types.ts';
-import { anywhere, forExport, forFiles, forLinks, forParts, forText } from './applies.ts';
+import { anywhere, forExport, forFileOrSubject, forFiles, forLinks, forParts, forText } from './applies.ts';
 import type { KitDef } from './types.ts';
 
 export const KITS = [
@@ -22,7 +22,7 @@ export const KITS = [
   },
   {
     id: 'metadata',
-    applies: forFiles('an open file'),
+    applies: forFileOrSubject('an open file'),
     name: 'Metadata',
     line: 'What this file is, and how it is read',
     rail: { glyph: 'metadata', at: 'group', gap: true },

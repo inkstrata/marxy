@@ -708,7 +708,7 @@ nodeTest('checkoutKey: worktrees of one repository share a group; a folder the w
 // a root as large as a home directory is walked under a budget, skips the folders macOS guards,
 // and a recent one is served from its snapshot only.
 
-const HOME = '/Users/ian';
+const HOME = '/Users/sam';
 const homeShell = (files) => {
   const shell = createMemoryShell(files);
   return { shell, host: { ...shell, configPaths: async () => ({ config: `${HOME}/.config/marxy`, data: '/data' }) } };
@@ -862,7 +862,7 @@ nodeTest('a volume root is budgeted and a plain folder is not', async () => {
   assert.equal(walkPolicy(`${HOME}/Downloads`, HOME, 9).snapshotOnlyWhenRecent, true);
   assert.deepEqual(walkPolicy(`${HOME}/Downloads`, HOME, 9).skip, []);
   assert.equal(walkPolicy(`${HOME}/Documents/notes`, HOME, 9).budget, undefined);
-  assert.equal(walkPolicy('/Users/ianthony', HOME, 9).budget, undefined, 'a sibling that shares a prefix is not home');
+  assert.equal(walkPolicy('/Users/samantha', HOME, 9).budget, undefined, 'a sibling that shares a prefix is not home');
   assert.equal(walkPolicy('/Volumes/X/sub', HOME, 9).budget, undefined);
   assert.equal(walkPolicy('/r', undefined, 9).budget, undefined, 'home unknown: only a volume root is sized');
 });

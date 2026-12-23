@@ -49,8 +49,10 @@ What each guards is in [docs/testing.md](../docs/testing.md#repository-checks-pn
 | `check-csp.mjs` | the release CSP and every runtime stylesheet |
 | `check-commonplace.mjs` | the bundled reading pieces under `apps/desktop/src/commonplace/` |
 | `check-whole-store.mjs` | every call to `.undo()`, `.redo()` or `.apply({` in the app (matched by the method, whatever the receiver is called, on one line or split over two; comments and tests excluded) says where Source typed in every pane is folded first (`foldWholeStore`); fails on one that does not |
-| `check-listeners.mjs` | window and document listeners in the app added with no signal and no remove, per folder, and `keydown` listeners that read `.key` and never call `mayAct(`, per file, against `allowlists/listeners.json`; fails only when a count grows |
+| `check-listeners.mjs` | window and document listeners in the app added with no signal and no remove, per folder, `keydown` listeners that read `.key` and never call `mayAct(`, per file, and key handlers that read `Enter` or `Escape` and never call `composing(` (or test `isComposing` alone), per file, against `allowlists/listeners.json`; fails only when a count grows |
+| `check-coupling.mjs` | how tied together the app is, per folder and file, against `allowlists/coupling.json`: calls to the global `appHandle()`, imports from inside core instead of from the package, pairs of folders that import each other, files over 1,500 lines; fails only when a count grows; `--write` records lower counts (a raise needs `--allow-raise`) |
 | `check-scale.mjs` | code shapes that grow faster than the file or fail on a big one (array spreads into calls, DOM queries and layout reads in loops, queue operations in loops, whole-text line splits, run-time patterns), per file, against `allowlists/scale.json`; fails only when a count grows; `--write` records lower counts (a raise needs `--allow-raise`); `--hook` is the Claude Code hook that runs it after an edit |
+| `check-identity.mjs` | every tracked file, this branch's name and its commits, for a person's or an AI tool's name in the shapes one arrives in (git identities, home folders, author credits, attribution lines), against `allowlists/home-folders.json` |
 | `gate-font-attrs.mjs` | git attributes under `fonts/` |
 | `gate-contrast.mjs` | every bundled theme's colours against their contrast floors |
 
@@ -121,5 +123,7 @@ in [docs/testing.md](../docs/testing.md#measurement-tools).
 | `allowlists/dependency-licences.json`, `allowlists/crate-licences.json` | licence records for packages and crates whose own metadata does not settle it |
 | `allowlists/shiki-languages.json` | the highlighting grammars that may ship, each with its licence |
 | `allowlists/hyphenation-patterns.json` | the hyphenation pattern sets that may ship, each with its licence |
+| `allowlists/home-folders.json` | the made-up home folder names that tests, fixtures and docs may use |
 | `allowlists/listeners.json` | the per-folder count of unowned window and document listeners that `check-listeners.mjs` holds the app to |
+| `allowlists/coupling.json` | the counts `check-coupling.mjs` holds the app to |
 | `allowlists/scale.json` | the per-file count of unbounded big-file shapes that `check-scale.mjs` holds the app and the packages to |

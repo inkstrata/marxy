@@ -7,6 +7,7 @@ import { appHandle } from '../commands/app-handle.ts';
 import { lookContext, paneResolved, shownLookId } from './painted.ts';
 import { lookState, looksOn, onLookChange, setLookState, turnLooksOff } from './store.ts';
 import { themeLookId } from './theme-look.ts';
+import { composing } from '../keys/event.ts';
 
 let open: { close(): void } | null = null;
 
@@ -112,6 +113,7 @@ export function toggleLookPop(openStudio: () => void): void {
     close();
   });
   pop.addEventListener('keydown', (e) => {
+    if (composing(e)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       close();

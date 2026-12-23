@@ -18,6 +18,7 @@ import type { BranchContext } from '../../left/host-branch.ts';
 import type { ContextMenu } from '../../menu/context.ts';
 import type { MenuGroup, VerbMenuRow } from '../../selection/verb-menu.ts';
 import { runCommand } from './run.ts';
+import { composing } from '../../keys/event.ts';
 
 /** How long after the last move the order is written. */
 const WRITE_AFTER = 250;
@@ -284,7 +285,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   // ---- keys -----------------------------------------------------------------------------------------------------------
 
   function onKey(e: KeyboardEvent): void {
-    if (e.target !== list || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (e.target !== list || e.ctrlKey || e.metaKey || composing(e)) return;
     const ids = drawnIds();
     const at = cursor === null ? -1 : ids.indexOf(cursor);
     const k = cursor === null ? undefined : byId.get(cursor);
