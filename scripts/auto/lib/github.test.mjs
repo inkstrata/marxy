@@ -75,7 +75,9 @@ test('a pull request read from GitHub is judged on all of it: every page, and a 
   assert.deepEqual(judged({ 'issues/7/comments': [[approval], [changes]] }).reasons, ['changes requested on the current head']);
   const failed = { check_runs: [{ name: 'windows', status: 'completed', conclusion: 'failure' }] };
   assert.deepEqual(judged({ [`commits/${HEAD}/check-runs`]: [{ check_runs: [{ name: 'ci', status: 'completed', conclusion: 'success' }] }, failed] }).reasons, ['failed checks: windows']);
-  assert.deepEqual(judged({ [`commits/${HEAD}/status`]: [{ statuses: [{ context: 'old', state: 'failure' }] }] }).reasons, ['failed checks: old']);
+  for (const state of ['failure', 'error']) {
+    assert.deepEqual(judged({ [`commits/${HEAD}/status`]: [{ statuses: [{ context: 'old', state }] }] }).reasons, ['failed checks: old'], state);
+  }
 });
 
 test('what the owner adds to an old comment is read with the time it was added', () => {

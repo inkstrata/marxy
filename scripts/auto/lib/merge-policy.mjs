@@ -129,7 +129,7 @@ function checkReasons(checks = []) {
   const up = (s) => String(s ?? '').toUpperCase();
   // Every `ci` on the commit, not one of them: a second run still going, or one with no answer, has not passed.
   if (!checks.some((c) => c.name === 'ci') || checks.some((c) => c.name === 'ci' && up(c.conclusion) !== 'SUCCESS')) reasons.push('ci has not passed');
-  const bad = checks.filter((c) => ['FAILURE', 'CANCELLED', 'TIMED_OUT'].includes(up(c.conclusion)));
+  const bad = checks.filter((c) => ['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT'].includes(up(c.conclusion)));
   if (bad.length) reasons.push(`failed checks: ${bad.map((c) => c.name).join(', ')}`);
   return reasons;
 }
