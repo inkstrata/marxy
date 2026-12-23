@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 23, 01:12 PT. Week of 2026-12-11.
+Updated Dec 23, 01:15 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
-- day: day-20261220-0849: queue 7 unstarted, ready rows n/a, hunt yield 0, stopped: allowance too small and an owner session is open (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-day.md))
+- day: day-20261223-0113: queue 9 unstarted, ready rows n/a, hunt yield 0 confirmed, stopped: not allowed: owner is using this machine (input 5 mi... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-day.md))
 - now: now-20261219-0708: week of 2026-12-18 queue (plan PR #1033's head), stopped: the owner said stop (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
@@ -154,5 +154,5 @@ none
 
 ## Budget
 - last usage reading: 1m ago
-- automation this week: 21% of the weekly limit
+- automation this week: 38% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
