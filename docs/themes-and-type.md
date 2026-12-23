@@ -188,7 +188,8 @@ Reading (`loadLooks`) clamps every number to its dial's range (size 12 to 40, le
 measure 30 to 110, weight 200 to 800, ink 7 to 21 and so on), accepts colours only as `#rgb`,
 `#rrggbb`, `rgba(…)` or `@role`, and accepts only safe values for shadows and extra tokens. A file that
 does not parse makes the state fall back to defaults with a notice, and `look.toml` is not written
-over for the rest of the session. Writes are atomic, debounced 400 ms and flushed on quit. Removing an
+over for the rest of the session. A file edited by hand while Marxy runs (it no longer holds what Marxy last
+read or wrote) is not written over either: a notice says so, and a restart reads it. Writes are atomic, debounced 400 ms and flushed on quit. Removing an
 own look writes `removed = true` into its file.
 
 ## The Studio
