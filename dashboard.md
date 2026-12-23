@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 23, 12:30 PT. Week of 2026-12-11.
+Updated Dec 23, 13:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
@@ -156,7 +156,7 @@ none
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 3d ago
-- last cleanup macos: 8d ago
+- last cleanup macos: 9d ago
 
 ## Budget
 - last usage reading: 4h ago
