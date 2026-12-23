@@ -36,8 +36,9 @@ Work in this order, and finish one before you start the next.
    after. Then look at real pages with `shots`, prose and working text both.
 
 5. **The release.** Once 1 and 3 are in, run `gh workflow run release.yml --ref main` as a dry run, and rerun a job that found
-   no runner. Write a ten-minute checklist for each system (row R38), take the owner through it on this machine, and record the
-   result in the tracker. Then say 0.2.0 is ready to tag, and stop.
+   no runner. The ten-minute checklists of row R38 are [macOS](hand-check-macos.md), [Windows](hand-check-windows.md) and
+   [Linux](hand-check-linux.md): take the owner through the one for this machine, and record the result in the tracker. Then say
+   0.2.0 is ready to tag, and stop.
 
 Then put the three decisions of section 1 to the owner, one line each, and wait.
 
