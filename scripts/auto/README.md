@@ -93,6 +93,11 @@ On the owner's PC a run asks `lib/governor.mjs` before it starts, before each ne
 | No reading of the meters | at most two builders and three hours |
 | The owner at the machine | nothing new starts (`lib/presence.mjs`: typing, a full-screen app, a game); `now` and Friday's run go on with light work |
 
+**The boost, 23 and 24 December 2026** (`POLICY.boost`). The owner asked for these two days to go to Marxy. Every Marxy
+job, `now` included, runs at any hour with a 2% weekly reserve, no new agents from 80% of the 5-hour meter, a stop at 90%
+and at most five hours a run. At the machine it is light work, as on Friday. `research-now` keeps its own rules, and hunts
+keep theirs. Delete the entry once it has ended.
+
 `now` always starts, because the owner asked. A profile for another project's queue, `research-now`, shares the rules.
 
 ## What it leaves behind
