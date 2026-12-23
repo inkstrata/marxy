@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 23, 11:30 PT. Week of 2026-12-11.
+Updated Dec 23, 12:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
