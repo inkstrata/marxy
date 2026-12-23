@@ -113,10 +113,14 @@ let writing = LOOK_STATE_FILE;
 async function write(path: string, text: string): Promise<void> {
   const s = shell!;
   writing = path.startsWith(`${dir}/`) ? path.slice(dir.length + 1) : path;
-  const before = await s.readFile(path).catch(() => new Uint8Array());
+  // Only a file that is not there is empty; one that is there and cannot be read is no evidence of a hand edit.
+  const read = await readOrMissing(() => s.readFile(path));
+  if (read.kind === 'failed') throw read.error;
+  const before = read.kind === 'bytes' ? read.bytes : new Uint8Array();
   const after = encoder.encode(text);
-  const known = seen.get(path);
-  if (known !== undefined && decoder.decode(before) !== known) {
+  // A file Marxy never saw is taken to have been absent: one made since by hand is not written over either.
+  const known = seen.get(path) ?? '';
+  if (decoder.decode(before) !== known) {
     // A hand edit made while Marxy runs: the next write would put the state in memory over it with no word.
     if (!toldChanged.has(path)) {
       toldChanged.add(path);
@@ -126,6 +130,7 @@ async function write(path: string, text: string): Promise<void> {
   }
   await s.writeFileAtomic(path, after);
   seen.set(path, text);
+  toldChanged.delete(path);
   noteWritten(path, before, after);
 }
 
