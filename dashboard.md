@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 23, 07:30 PT. Week of 2026-12-11.
+Updated Dec 23, 08:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
@@ -158,6 +158,6 @@ none
 - last cleanup macos: 8d ago
 
 ## Budget
-- last usage reading: 6h ago
+- last usage reading: 7h ago
 - automation this week: 38% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
