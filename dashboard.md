@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 20, 19:30 PT. Week of 2026-12-11.
+Updated Dec 23, 01:12 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261220-0030: queue 7 unstarted, ready rows n/a, hunt yield 0 (no hunt), stopped: allowance used on carry-over (small allowance) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-night.md))
-- day: day-20261220-0849: queue 7 unstarted, ready rows n/a, hunt yield 0, stopped: allowance too small and an owner session is open (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-day.md))
-- now: now-20261219-0708: week of 2026-12-18 queue (plan PR #1033's head), stopped: the owner said stop (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
-- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
+- day: day-20261220-0849: queue 7 unstarted, ready rows n/a, hunt yield 0, stopped: allowance too small and an owner session is open (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-20-day.md))
+- now: now-20261219-0708: week of 2026-12-18 queue (plan PR #1033's head), stopped: the owner said stop (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-19-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 
 ## Asks
 none
@@ -36,7 +36,7 @@ none
 - 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
 - 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): merged #1021
 - 24 Lists and comments in Word and ODT table cells read as written: items... (M): merged #1020
-- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
+- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): not started
 - 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): merged #1018
 - 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
 - 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
@@ -53,6 +53,8 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): not started
 
 ## Changelog
+**2026-12-22**
+- #1101 docs(release): install steps, AppImage notices, and no names or attribution in the repository
 **2026-12-20**
 - #1099 test(linux): data files, notebooks and mail are not Marxy's default types
 - #1094 feat(desktop): Marxy is offered for data files, notebooks and mail, not made their default
@@ -128,29 +130,10 @@ none
 - #993 fix(export): keep heading ids, the list of notes and the container of an inner run
 - #1022 feat(versions): History, a file's git commits read-only
 - #1029 docs(work): Q5 has no branch in flight
-**2026-12-15**
-- #1025 refactor(typeset): idle scheduler fallback runs on yieldToMain
-- #1023 feat(explorer): first lines in the facts column
-- #1020 fix(office): read lists and comments in Word and ODT table cells as written
-- #1021 fix(sheets): number and date formats show what Excel shows
-- #1014 fix(parts): a log entry holds its stack, a hunk ends at the next file header
-- #1019 fix(shell): a hung volume no longer holds This computer
-**2026-12-14**
-- #1018 fix(outline): unique row keys for headings named like numbered ones
-- #1017 fix(notes): margin notes move down when the note above grows after placement
-- #1016 fix(test): green the three red nightly guard tests
-- #1015 fix(test): crafted pages pin the column centred (main red since #1012)
-- #1012 feat(page): the column sits Offset, with a Column setting
-**2026-12-13**
-- #1010 refactor(theme): give the start side of the column its own room for hangs
-- #1011 feat(page): Marxy's own pages follow the Column setting
-- #1009 feat(page): code and log pages fill the pane from the gutter in Read
-- #1008 docs(work): where the column sits, a design for the left margin
-- #998 feat(shell): files kept online are flagged and never read on rest
-- #1007 fix(encoding): the Line's file preview and the Links peek read a file in its own encoding
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
+- PR #1103 docs(agents): what Marxy is for, a shorter guide for agents...: waits for the owner: CODEOWNERS paths .claude/agents/builder.md, .claude/agents/reviewer....
 - PR #1073 fix(render): a raw HTML block is a part of the page, and th...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - PR #1070 test(desktop): mend the browser nightly's red files; guards...: waits for the owner: CODEOWNERS paths scripts/verify.mjs
 - PR #1067 docs(work): design the verbs that change files: labelled hold
@@ -162,14 +145,14 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 15m ago
-- windows: ok, verify ok, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
-- macos: ok, 4h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- main CI: success, 5h ago
+- windows: ok, verify ok, 3d ago, installer exit 0; kept D:\Dev\marxy\builds\20261220-0555-4f4b5912\Mar...
+- macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup windows: 15h ago
-- last cleanup macos: 6d ago
+- last cleanup windows: 3d ago
+- last cleanup macos: 8d ago
 
 ## Budget
-- last usage reading: 11h ago
+- last usage reading: 1m ago
 - automation this week: 21% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
