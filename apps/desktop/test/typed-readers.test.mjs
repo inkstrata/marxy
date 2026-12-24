@@ -69,8 +69,8 @@ test('Versions compares a kept copy with the typing', async () => {
     await showPanel(page, 'versions');
     const row = '.marxy-drawer [data-marxy-left-row^="c:"]';
     await page.waitForSelector(row);
-    await page.focus(row);
-    await page.keyboard.press('~');
+    await page.click(row, { button: 'right' });
+    await page.getByRole('menuitem', { name: /compare/i }).click();
     await diffShows(page, WORD);
   });
 });
@@ -156,7 +156,7 @@ test('Read as bytes over typed Source says why it does not read the file again',
 for (const [name, holds] of [['Copy the text as written', WORD], ['Copy it as Markdown', WORD]]) {
   test(`Clip: ${name} takes the typing, with the drawer already open`, async () => {
     await withApp({ files: FILES, open: [PAGE] }, async (page, app) => {
-      await page.keyboard.press('Alt+KeyC');
+      await run(page, 'branch.clip');
       await drawerShows(page, 'clip');
       await typeInSource(page, app);
       await page.locator('.marxy-drawer .marxy-ditem', { hasText: name }).click();
@@ -168,7 +168,7 @@ for (const [name, holds] of [['Copy the text as written', WORD], ['Copy it as Ma
 test('Clip opened over typed Source counts the bytes the editor has', async () => {
   await withApp({ files: FILES, open: [PAGE] }, async (page, app) => {
     await typeInSource(page, app);
-    await page.keyboard.press('Alt+KeyC');
+    await run(page, 'branch.clip');
     await drawerShows(page, 'clip');
     const want = `${new TextEncoder().encode(FILES[PAGE] + WORD).length} bytes`;
     await page.waitForFunction((w) => [...document.querySelectorAll('.marxy-drawer .marxy-ditem')].some((b) => b.textContent.includes('Copy the text as written') && b.textContent.includes(w)), want);
