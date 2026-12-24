@@ -27,6 +27,7 @@ import { comparison } from '../../frame/cards/more.ts';
 import { notesInMargin } from '../../proposals/notes-in-place.ts';
 import { proposalOn } from '../../proposals/state.ts';
 import { countWords, countsAsMarkdown, kindLabel } from '../../frame/model/facts.ts';
+import { markedNode } from '../../frame/model/metadata-marks.ts';
 import { frontMatterOf, modifiedWords, scanHidden } from '../../frame/model/metadata.ts';
 import { outlineModelFor, type HeadingRow } from '../../frame/model/outline.ts';
 import { partGuessed } from '../../frame/model/guess.ts';
@@ -550,7 +551,7 @@ function sessionSaid(ctx: Ctx, pane: PaneView, store: NonNullable<ReturnType<Pan
   body.append(sec('Written in it', now!.done ? 'what the session says of itself' : 'still being read'));
   for (const [key, value, title] of rows) {
     const copy = (): void => copyText(ctx.handle, value, `Copied ${key}`);
-    body.append(kv(key, value, { k: `w:${key}`, title, what: key, go: 'copy', run: copy, verbs: () => [['c', 'copy', copy]] }));
+    body.append(kv(key, markedNode(value), { k: `w:${key}`, title, what: key, go: 'copy', run: copy, verbs: () => [['c', 'copy', copy]] }));
   }
 }
 

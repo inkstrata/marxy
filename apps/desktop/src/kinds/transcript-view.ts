@@ -16,7 +16,6 @@
 //   between slices. `state().firstPaint` records how far the deriver had read when the first rows were painted.
 import type { DerivedAttached, DerivedThinking, DerivedTool, DerivedTranscript, DerivedTurn, TranscriptPending, TranscriptUnreadable } from '@marxy/core/src/contracts/derived.ts';
 import { createTranscriptDeriver, lineOfByte, lineStartOf, type TranscriptDeriver } from '@marxy/core/src/derive/jsonl-transcript.ts';
-import type { SessionFacts } from '@marxy/core/src/derive/session-facts.ts';
 import {
   attachedBodyHtml,
   countsOf,
@@ -63,6 +62,9 @@ const SLICE_MS = 8;
 const yieldNow = (): Promise<void> => yieldToMain();
 
 export type Only = 'you' | 'agent' | null;
+
+/** What a session says about itself: its models, its times and its tokens. */
+export type SessionFacts = ReturnType<TranscriptDeriver['facts']>;
 
 export interface TranscriptState {
   readonly done: boolean;
@@ -140,6 +142,19 @@ const views = new WeakMap<HTMLElement, TranscriptView>();
 /** The transcript view mounted in `article`, if one is. */
 export function transcriptIn(article: HTMLElement | null | undefined): TranscriptView | null {
   return article ? (views.get(article) ?? null) : null;
+}
+
+/**
+ * The facts of a session no view shows (it opened in Source), read in slices that give the loop back; null when
+ * `stopped` says the bytes are no longer the file's.
+ */
+export async function readSessionFacts(bytes: Uint8Array, stopped: () => boolean): Promise<SessionFacts | null> {
+  const deriver = createTranscriptDeriver(bytes, '');
+  while (!deriver.step(SLICE_BYTES)) {
+    await yieldToMain('background');
+    if (stopped()) return null;
+  }
+  return deriver.facts();
 }
 
 /** Text a reader sees, with what is only drawn left out: an invisible's label (its character is kept) and a link's destination. */
