@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 24, 09:00 PT. Week of 2026-12-11.
+Updated Dec 24, 09:28 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
-- day: day-20261223-0849: 1 opened, 1 repaired, stopped: queue's next piece (F51) waits on F50; top-up done (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-day.md))
+- day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
 - now: now-20261224-0317: 2 opened, 1 repaired, stopped: queue done for now (F51 waits on F50 merge) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
@@ -144,6 +144,7 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1033
+- PR #1110 Open all in Places opens every ticked file: labelled hold
 - PR #1108 feat(look): Look is a kit around the page, with its looks i...: waits for the owner: CODEOWNERS paths .claude/rules/look-and-type.md
 - PR #1107 fix(keys): a held Enter that opens a file takes its repeats...: labelled hold
 - PR #1073 fix(render): a raw HTML block is a part of the page, and th...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
@@ -157,13 +158,13 @@ none
 
 ## Health
 - main CI: success, 7h ago
-- windows: ok, verify ok, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- windows: ok, verify ok, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 4d ago
 - last cleanup macos: 9d ago
 
 ## Budget
-- last usage reading: 11m ago
+- last usage reading: 40m ago
 - automation this week: 43% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
