@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 08:30 PT. Week of 2026-12-11.
+Updated Dec 24, 09:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -164,6 +164,6 @@ none
 - last cleanup macos: 9d ago
 
 ## Budget
-- last usage reading: 8h ago
+- last usage reading: 11m ago
 - automation this week: 43% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
