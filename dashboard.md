@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 01:31 PT. Week of 2026-12-11.
+Updated Dec 24, 02:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -54,6 +54,8 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
+**2026-12-24**
+- #1109 fix(editor): bind only this platform's chords in the block editor
 **2026-12-23**
 - #1091 docs(work): bug hunt 11: 34 findings, 10 rows
 - #1106 fix(look): do not write over a look.toml edited by hand
@@ -154,7 +156,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 6h ago
+- main CI: in_progress, 0m ago
 - windows: ok, verify ok, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261223-0551-aaa9e6f9\Mar...
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -163,5 +165,5 @@ none
 
 ## Budget
 - last usage reading: 1h ago
-- automation this week: 40% of the weekly limit
+- automation this week: 43% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
