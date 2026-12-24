@@ -65,13 +65,11 @@ const inside = (byte: number | undefined): boolean => byte !== undefined && (byt
 
 /** `patch` with what shows it: the end of what stood before each place, and the start of what it replaced, in whole characters. */
 export function keptPlaces(patch: Patch, disk: Uint8Array): KeptPlace[] {
-  let before = 0;
   return patch.map((p) => {
-    let start = Math.max(before, p.from - LEAD_BYTES);
+    let start = Math.max(0, p.from - LEAD_BYTES);
     while (start < p.from && inside(disk[start])) start++;
     let end = Math.min(p.to, p.from + WAS_BYTES);
     if (end < p.to) while (end > p.from && inside(disk[end])) end--;
-    before = p.to;
     return { ...p, lead: disk.slice(start, p.from), was: disk.slice(p.from, end) };
   });
 }

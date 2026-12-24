@@ -18,6 +18,11 @@ test('each place says the line it stood after, what it replaced and what was typ
   assert.ok(!page.includes('\r'));
 });
 
+test('only a place at the start says so: one after a long run of empty lines does not', () => {
+  const page = typedPage({ places: keptPlaces([{ from: 400, to: 400, text: enc('x') }], enc('\n'.repeat(500))) }, 'a.md', 'a.md changed after that', 'today');
+  assert.match(page, /After empty lines\./);
+});
+
 test('what a place replaced is said to be cut when it was', () => {
   const page = typedPage({ places: keptPlaces([{ from: 0, to: 9000, text: enc('x') }], enc('y'.repeat(9000))) }, 'a.md', 'a.md is no longer where it was', 'today');
   assert.match(page, /Instead of this, of which this is the first 4,096 of 9,000 bytes/);

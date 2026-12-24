@@ -99,6 +99,24 @@ test('a change made in Read is kept too', async () => {
   });
 });
 
+test('typed into a block, killed: kept, and put back', async () => {
+  const disk = await crash({}, async (page, app) => {
+    await page.click('#doc p >> nth=0');
+    await page.keyboard.press(`${app.mod}+Enter`);
+    await app.present('.marxy-block-editor .cm-content');
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed here');
+    await kept(page, 1, 'typed here');
+  });
+  assert.equal(disk[PLAN].toString(), TEXT);
+  await withApp({ files: disk, open: [PLAN] }, async (page) => {
+    await asked(page, 'your changes to plan.md');
+    await press(page, 'Put them back');
+    await asked(page, 'are back');
+    assert.equal(await buffer(page), TEXT.replace('First line.', 'First line. typed here'));
+  });
+});
+
 test('the file changed since: it is never written over; what was typed opens as a page, and is asked about again at the next start', async () => {
   const disk = await crash({}, async (page, app) => {
     await typeInSource(page, app, ' of mine');

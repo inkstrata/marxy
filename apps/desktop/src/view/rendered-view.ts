@@ -57,6 +57,7 @@ import { readOnlyRefusal } from '../document/entries.ts';
 /** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
 interface MountedSourceEditor {
   docText(): string;
+  typed(of?: Uint8Array): TypedText | null;
   scrollToByte(byteOffset: number): void;
   /** The buffer the editor maps bytes through; its text is kept when it already matches. */
   replaceBuffer(buffer: Buffer): void;

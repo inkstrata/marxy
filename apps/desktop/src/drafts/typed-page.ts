@@ -25,7 +25,8 @@ function section(place: KeptPlace, n: number, of: number): string {
   const parts: string[] = [];
   if (of > 1) parts.push(`## Place ${n.toLocaleString('en-GB')} of ${of.toLocaleString('en-GB')}`);
   const before = lineBefore(place);
-  parts.push(before === null ? 'At the start of the file.' : `After this line:\n\n${fenced(before)}`);
+  const top = place.from === place.lead.length;
+  parts.push(before === null ? (top ? 'At the start of the file.' : 'After empty lines.') : `After this line:\n\n${fenced(before)}`);
   const replaced = place.to - place.from;
   if (replaced > 0) {
     const cut = place.was.length < replaced ? `, of which this is the first ${place.was.length.toLocaleString('en-GB')} of ${replaced.toLocaleString('en-GB')} bytes` : '';
