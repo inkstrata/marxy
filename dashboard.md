@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 13:30 PT. Week of 2026-12-11.
+Updated Dec 24, 14:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -144,7 +144,9 @@ none
 - #1029 docs(work): Q5 has no branch in flight
 
 ## Waiting for you
-- Decisions to tick in the plan: #1033
+- Decisions to tick in the plan: #1112
+- PR #1113 ci: the macOS job runs only by hand for now: waits for the owner: CODEOWNERS paths .claude/skills/build/SKILL.md, .github/workflows/ci...
+- PR #1112 plan(week): 2026-12-25: plan has no intake
 - PR #1111 docs(work): the rows 0.3 needs, and what waits until after...: labelled hold
 - PR #1110 Open all in Places opens every ticked file: labelled hold
 - PR #1107 fix(keys): a held Enter that opens a file takes its repeats...: labelled hold
@@ -158,7 +160,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: failure, 48m ago
+- main CI: queued, 1h ago
 - windows: ok, verify ok, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -166,6 +168,6 @@ none
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 9m ago
+- last usage reading: 12m ago
 - automation this week: 44% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
