@@ -169,14 +169,19 @@ const present = (value: unknown): boolean => {
 
 interface Line { n: number; text: string }
 
-/** The lines outside code fences, blank ones too, with their 1-based line numbers, and how many fences were left out. */
+/** The lines outside code fences and HTML comments (neither is the page's own text), blank ones too, with their 1-based line numbers, and how many fences were left out. */
 function proseLines(body: string): { lines: Line[]; fences: number } {
   const out: Line[] = [];
   let fences = 0;
   let fence: { ch: string; len: number } | null = null;
+  let comment = false;
   const lines = lfLinesOf(body);
   for (let i = 0; i < lines.length; i++) {
     const text = lines[i]!;
+    if (comment || (fence === null && /^ {0,3}<!--/.test(text))) {
+      comment = !text.includes('-->');
+      continue;
+    }
     const m = /^ {0,3}(`{3,}|~{3,})/.exec(text);
     if (fence) {
       if (m && m[1]![0] === fence.ch && m[1]!.length >= fence.len) fence = null;

@@ -45,6 +45,7 @@ test('signs inside a fence, a comment or the front matter do not count', () => {
   assert.equal(kindOf(page('Text.', '', '```md', ...body, '```')), 'article');
   assert.equal(kindOf(page('Text.', '', '<!--', ...body, '-->')), 'article');
   assert.equal(kindOf(page('<!-- one line -->', ...body)), 'report');
+  assert.equal(kindOf(page('<!--', '```', 'never closed', '-->', ...body)), 'report', 'a fence in a comment opens nothing');
   assert.equal(kindOf(page('---', 'a: "`x/y` `x/z` `q` `r`"', '---', 'Text.')), 'article');
 });
 
@@ -78,6 +79,20 @@ test('an essay that shows code is an article, and one that is about files is a r
   assert.equal(kindOf(essay('`tide.next()`')), 'article');
   assert.equal(kindOf(essay('`src/tide.ts`')), 'article', 'four paths in a long essay do not make it a report');
   assert.equal(kindOf(essay(Array.from({ length: 5 }, () => '`src/tide.ts:12`').join(' '))), 'report');
+});
+
+test('blank lines around a heading or a list change nothing', () => {
+  const section = (i: number): string[] => [`## Part ${i}`, '', `${PARAGRAPH} ${PARAGRAPH} Call \`go()\` and \`stop()\`.`, ''];
+  const essay = page('# Tides', '', ...[1, 2, 3, 4].flatMap(section), '```js', 'go()', '```');
+  const items = Array.from({ length: 8 }, (_, i) => `- finding ${i}: ${PARAGRAPH} See \`go()\`.`);
+  const findings = page('# Saves', '', 'What was found:', '', ...items, '', '## Next', '', 'x', '', '## Later', '', 'y');
+  assert.equal(kindOf(essay), 'article');
+  assert.equal(kindOf(findings), 'report');
+  const tight = (text: string): string => text.replace(/\n\n/g, '\n');
+  for (const eol of ['\n', '\r\n']) {
+    assert.equal(kindOf(tight(essay).replace(/\n/g, eol)), 'article');
+    assert.equal(kindOf(tight(findings).replace(/\n/g, eol)), 'report');
+  }
 });
 
 test('other kinds of page are not reports: a recipe, minutes, a chapter, a thesis, notes in a script without spaces', () => {

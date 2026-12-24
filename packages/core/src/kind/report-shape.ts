@@ -36,6 +36,8 @@ const TABLE_RULE = /^ {0,3}(?=[^|\n]*\|)\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-+:
 const OPENS_WITH_LINK = /^[ \t]*(?:[-*+]|\d{1,9}[.)]|\|)[ \t]*(?:\*\*|`)?\[[^\]\n]+\]\(/;
 /** What a paragraph does not open with: a heading, a list, a quote, a table, HTML, a picture, or an indented block. */
 const NOT_PROSE = /^(?: {4}|\t| {0,3}(?:#|[-*+][ \t]|\d{1,9}[.)][ \t]|>|\||<|!\[|\[[^\]\n]*\]:))/;
+/** What ends a paragraph with no blank line before it: a list, a quote or a table. */
+const INTERRUPTS = /^ {0,3}(?:[-*+][ \t]|\d{1,9}[.)][ \t]|>|\|)/;
 const PATH_CHAR = /[\w./-]/;
 
 /**
@@ -59,7 +61,7 @@ export interface ReportShape {
 }
 
 /**
- * The report's shape in `lines` (a page's lines outside its fenced blocks, blank ones included, each with its number),
+ * The report's shape in `lines` (a page's lines outside its fenced blocks and HTML comments, blank ones included, each with its number),
  * or null. `fences` counts the fenced blocks those lines leave out.
  */
 export function reportShape(lines: readonly { readonly n: number; readonly text: string }[], fences: number): ReportShape | null {
@@ -75,20 +77,15 @@ export function reportShape(lines: readonly { readonly n: number; readonly text:
   let first = 0;
   let paragraph = false; // whether the block this line belongs to opened as a paragraph
   let blank = true;
-  let comment = false; // inside an HTML comment: it is not drawn, so it says nothing about the page
   for (const { n, text } of lines) {
-    if (comment || /^ {0,3}<!--/.test(text)) {
-      comment = !text.includes('-->');
-      blank = true;
-      continue;
-    }
     if (text.trim() === '') { blank = true; continue; }
     chars += text.length;
-    if (blank) paragraph = !NOT_PROSE.test(text);
-    blank = false;
-    if (paragraph) prose += text.length;
-    let sign = true;
     const heading = atxHeading(text, 6);
+    if (blank) paragraph = !NOT_PROSE.test(text);
+    else if (INTERRUPTS.test(text)) paragraph = false;
+    blank = heading !== null; // a heading is a block of its own, with or without a blank line after it
+    if (paragraph && heading === null) prose += text.length;
+    let sign = true;
     if (heading !== null) {
       if (heading.level <= REPORT_SHAPE.headingLevel) headings++;
     } else if (TABLE_RULE.test(text)) tables++;

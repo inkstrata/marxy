@@ -149,7 +149,7 @@ open with a link. The other is an essay that shows code: more than 70% of it is 
 than once in 1,200 characters.
 
 Of this repository's working pages that are nothing more particular, about 87% read as reports, and none of the bundled
-literature does. On Markdown from elsewhere it finds nine in ten plans, audits and research reports, and takes no chapter
+literature does. On Markdown from elsewhere it finds more than eight in ten plans, audits and research reports, and takes no chapter
 of a novel or of philosophy, and next to no recipe or minutes, for one. It is wrong in two ways:
 
 - A tutorial, a set of study notes or a post about programming that is mostly lists and code reads as a report: about
