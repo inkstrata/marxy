@@ -149,6 +149,8 @@ export interface SelectionTarget {
    * `byte`. Null (or absent) when that is here.
    */
   coming?(byte?: number): Promise<void> | null;
+  /** While the page's parse is coming: the parse of the part that is shown. */
+  part?(): Document | null;
 }
 
 /** The first pane's article, which the selection starts on, and what every pane shares. */
@@ -1106,11 +1108,36 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return true;
   };
 
+  /** The cursor is on a node of the part's parse: found again in the whole one before it moves there. */
+  let onPart = false;
+
   const cursorMove = (move: CursorMove): boolean => {
+    if (!controller.cursorReady()) return false;
     const here = coming();
-    if (here !== null || later.length > 0) return controller.cursorReady() && moveLater(move, here ?? Promise.resolve());
-    const doc = opts.store()?.snapshot().ast;
-    if (!doc || !controller.cursorReady()) return false;
+    if (later.length > 0) return moveLater(move, Promise.resolve());
+    if (here === null) {
+      if (onPart) reresolve();
+      onPart = false;
+      const doc = opts.store()?.snapshot().ast;
+      return doc ? moveIn(doc, move) : false;
+    }
+    // A key is answered from the part of the page that is here. What it cannot say waits for the whole: a move past its
+    // end, and a heading whose section may go on below it.
+    const part = move === 'last' ? null : active.target.part?.() ?? null;
+    if (part === null || !moveIn(part, move, (block) => block.type !== 'heading' || sectionRange(part, block).end < part.src.end)) return moveLater(move, here);
+    if (!onPart) {
+      onPart = true;
+      const store = opts.store();
+      void here.then(() => {
+        if (onPart && opts.store() === store && coming() === null) reresolve();
+        onPart = false;
+      });
+    }
+    return true;
+  };
+
+  /** The move made in `doc`, the page's parse or its part's; false when there is nowhere to go, or `may` says not there. */
+  const moveIn = (doc: Document, move: CursorMove, may: (block: Block) => boolean = () => true): boolean => {
     const from = cursorHead(doc);
     let target: Block | null = null;
     if (move === 'first' || move === 'last') target = edgePart(doc, move, partOk);
@@ -1129,11 +1156,11 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const head = extendHead(doc, ends.anchor, ends.head, move === 'extend-down' ? 1 : -1, partOk);
       const far = head ? coming(head.src.start) : null;
       if (far !== null) return moveLater(move, far);
-      return head ? setCursor(doc, head, ends.anchor) : false;
+      return head && may(head) ? setCursor(doc, head, ends.anchor) : false;
     }
     const far = target ? coming(target.src.start) : null;
     if (far !== null) return moveLater(move, far);
-    return target ? setCursor(doc, target) : false;
+    return target && may(target) ? setCursor(doc, target) : false;
   };
 
   const controller: RenderedSelection = {

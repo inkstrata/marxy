@@ -170,23 +170,35 @@ test('the app shows the first part, and the finished page is the one it shows wh
   assert.ok(joined.html === drawnWhole.html, 'the two pages are the same');
 });
 
-test('before the rest is in: a key and a link wait for it, and are right when it comes', async () => {
+test('before the rest is in: keys move the cursor in the part, a key past it and a link wait, and all are right after', async () => {
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
     await openHeld(page);
     const before = await parses(page);
+    const cursor = () => text(page, '#doc .marxy-selected');
     await page.keyboard.press('j');
     await page.keyboard.press('j');
+    await until(page, () => /^Paragraph \d+ with/.test(document.querySelector('#doc .marxy-selected')?.textContent ?? ''));
+    const at = await cursor();
+    // The last part of the file is not here: the key waits for it, and so does the one after it.
+    await page.keyboard.press('Shift+G');
+    await page.keyboard.press('k');
     await app.frames(3);
+    assert.equal(await cursor(), at, 'the cursor stays until the end of the page is here');
     assert.equal(await parses(page), before, 'the keys made no parse on the page');
     await letRest(page);
-    await until(page, () => document.querySelector('#doc .marxy-selected') !== null);
+    await until(page, (want) => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith(want), 'Paragraph 2899 ');
     await app.contentComplete();
-    const waited = await text(page, '#doc .marxy-selected');
-    // The same two keys on the page once it is whole.
-    await run(page, 'cursor.prev');
-    await run(page, 'cursor.next');
-    assert.equal(await text(page, '#doc .marxy-selected'), waited);
-    assert.match(waited, /^Paragraph \d+ with/);
+  });
+  // The cursor of the part is the whole page's when it comes: the next key goes on from it.
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.keyboard.press('j');
+    await until(page, () => document.querySelector('#doc .marxy-selected') !== null);
+    const at = Number(/Paragraph (\d+)/.exec(await text(page, '#doc .marxy-selected'))?.[1]);
+    await letRest(page);
+    await app.contentComplete();
+    await page.keyboard.press('j');
+    await until(page, (want) => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith(want), `Paragraph ${at + 1} `);
   });
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
     await openHeld(page);

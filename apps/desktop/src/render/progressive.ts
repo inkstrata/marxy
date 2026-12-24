@@ -254,6 +254,17 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     // throttles timers would otherwise charge two throttled waits a chunk.
     else void nextFrame().then((framed) => (framed ? whenIdle(step) : step()));
   };
+  /** Whether the blocks waiting hold as many elements as a chunk takes. */
+  const chunkful = (): boolean => {
+    let nodes = 0;
+    // scale: stops at CHUNK_NODES elements
+    for (let el = from.firstElementChild; el !== null && nodes < CHUNK_NODES; el = el.nextElementSibling) nodes += sizeOf(el);
+    return nodes >= CHUNK_NODES;
+  };
+  const unpark = (): void => {
+    parked = false;
+    void whenIdle(step);
+  };
   if (!done) void Promise.resolve(opts.start).then(() => whenIdle(step), () => whenIdle(step));
 
   const made: ProgressiveMount = {
@@ -276,14 +287,15 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     add(more) {
       if (cancelled || !arriving) return;
       appendAll(from, more.childNodes);
-      if (!parked) return;
-      parked = false;
-      void whenIdle(step);
+      // A chunk costs a frame's layout of a page that grows, however little it brings: once what was here is in, the next
+      // waits until there is a chunk's worth.
+      if (parked && chunkful()) unpark();
     },
     end() {
       if (cancelled || !arriving) return;
       arriving = false;
       if (from.firstChild === null) finish();
+      else if (parked) unpark();
     },
     arriving: () => arriving,
   };

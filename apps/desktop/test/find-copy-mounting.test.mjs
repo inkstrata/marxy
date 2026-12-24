@@ -40,8 +40,9 @@ async function withPage(fn) {
     await bootTwoPanes(page, { files, open: ['/r/long.md'] });
     // Its first part is shown before the rest is made (first-screen.test.mjs has that moment): here every block is made.
     await page.waitForFunction(async () => {
-      const { stillArriving } = await import('/src/render/progressive.ts');
-      return !stillArriving(document.getElementById('doc'));
+      const { pendingBlocks, stillArriving } = await import('/src/render/progressive.ts');
+      const doc = document.getElementById('doc');
+      return pendingBlocks(doc) !== null && !stillArriving(doc);
     });
     const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
     await fn(page, mod);

@@ -77,6 +77,7 @@ function view(path: string, text: string, opts?: { wire?: boolean }): {
     mountThrough: (byte) => rendered?.mountThrough(byte),
     landOn: (byte) => rendered?.landOn(byte),
     coming: (byte) => rendered?.coming(byte) ?? null,
+    part: () => rendered?.document()?.ast ?? null,
     imageRoot: (p) => p.slice(0, p.lastIndexOf('/')) || '/',
   });
   rendered = createRenderedView(
