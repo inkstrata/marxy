@@ -314,3 +314,68 @@ test('a second pane\'s head and crumbs take their menus back when the pane close
     await page.evaluate(() => window.__unwatch());
   });
 });
+
+test('Open all on five ticked rows opens five tabs, the first in front', async () => {
+  const files = { '/r/z.md': '# Z\n\nzzz\n' };
+  for (const n of ['a', 'b', 'c', 'd', 'e']) files[`/r/${n}.md`] = `# ${n}\n\nbody ${n}\n`;
+  await withFrame({ files, open: ['/r/z.md'] }, async (page) => {
+    await page.waitForSelector(row('f:/r/a.md'));
+    await page.evaluate(() => document.querySelector('.marxy-drawer').focus());
+    for (const n of ['a', 'b', 'c', 'd', 'e']) {
+      await rightClick(page, row(`f:/r/${n}.md`));
+      await runRow(page, 'Tick');
+    }
+    await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer .marxy-l-row.marxy-l-sel').length === 5);
+    assert.equal((await rightClick(page, row('f:/r/c.md'))).head, '5 files');
+    await runRow(page, 'Open all');
+    await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length === 6 && window.__marxyHandle.currentPath() === '/r/a.md');
+    const paths = await page.evaluate(() => [...document.querySelectorAll('.marxy-tabbar .marxy-tab')].map((t) => t.getAttribute('data-marxy-tab-path')).sort());
+    assert.deepEqual(paths, ['/r/a.md', '/r/b.md', '/r/c.md', '/r/d.md', '/r/e.md', '/r/z.md']);
+  });
+});
+
+// The reader clicks y.md in Places from inside a shell call the run's own open makes: while c.md is read, and once b.md is
+// drawn and its open is only finishing (its folder's watch). Both files' opens are the run's; the click is the reader's.
+for (const [when, methods, reached, notOpened] of [
+  ['while a file of the run is read', ['readFile', 'peekFile'], (path) => path === '/r/c.md', ['a', 'd', 'e']],
+  ['once a file of the run is on screen and its open is finishing', ['watch'], () => window.__marxyHandle.currentPath() === '/r/b.md', ['a', 'c', 'd', 'e']],
+]) {
+  test(`a file the reader clicks ${when} opens and stays in front, and Open all stops`, async () => {
+    const files = { '/r/z.md': '# Z\n\nzzz\n', '/r/y.md': '# Y\n\nyyy\n' };
+    for (const n of ['a', 'b', 'c', 'd', 'e']) files[`/r/${n}.md`] = `# ${n}\n\nbody ${n}\n`;
+    await withFrame({ files, open: ['/r/z.md'] }, async (page) => {
+      await page.waitForSelector(row('f:/r/a.md'));
+      await page.evaluate(() => document.querySelector('.marxy-drawer').focus());
+      for (const n of ['a', 'b', 'c', 'd', 'e']) {
+        await rightClick(page, row(`f:/r/${n}.md`));
+        await runRow(page, 'Tick');
+      }
+      await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer .marxy-l-row.marxy-l-sel').length === 5);
+      await rightClick(page, row('f:/r/c.md'));
+      await page.evaluate(
+        ({ methods: names, reached: source, y }) => {
+          const { shell } = window.__marxyHandle;
+          const now = new Function(`return ${source}`)();
+          for (const method of names) {
+            const call = shell[method];
+            if (typeof call !== 'function') continue;
+            shell[method] = (...args) => {
+              if (!window.__askedY && now(args[0])) {
+                window.__askedY = true;
+                document.querySelector(y).click();
+              }
+              return call.apply(shell, args);
+            };
+          }
+        },
+        { methods, reached: reached.toString(), y: row('f:/r/y.md') },
+      );
+      await runRow(page, 'Open all');
+      await page.waitForFunction(() => window.__askedY === true);
+      await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/y.md');
+      const paths = await page.evaluate(() => [...document.querySelectorAll('.marxy-tabbar .marxy-tab')].map((t) => t.getAttribute('data-marxy-tab-path')));
+      assert.ok(paths.includes('/r/y.md') && paths.includes('/r/b.md'), paths.join(' '));
+      for (const n of notOpened) assert.ok(!paths.includes(`/r/${n}.md`), paths.join(' '));
+    });
+  });
+}
