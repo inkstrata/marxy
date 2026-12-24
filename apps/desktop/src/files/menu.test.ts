@@ -171,7 +171,49 @@ test('a file kept online: every verb that would fetch it goes, but Open, which s
   assert.equal(fileMenu({ path: PLAN }, 'column', env).rows[0]!.detail, undefined, 'a file on the disk says nothing of it');
 });
 
-test('ticked rows: the head counts them; Open all, Compare them with exactly two, Copy paths, Unpin', () => {
+test('Open all opens one file at a time, each settled before the next starts, the first last', async () => {
+  const { env } = stand();
+  const log: string[] = [];
+  let live = 0;
+  env.open = async (p, how) => {
+    assert.equal(live, 0, `${p} started while another open was still running`);
+    live++;
+    log.push(`open ${p}${how?.stay ? ' stay' : ''}`);
+    await new Promise((r) => setTimeout(r, 5));
+    live--;
+  };
+  const third = new Promise<void>((resolve) => {
+    const open = env.open;
+    env.open = async (p, how) => {
+      await open(p, how);
+      if (p === '/r/a.md') resolve();
+    };
+  });
+  run(tickedMenu({ paths: ['/r/a.md', '/r/b.md', '/r/c.md'] }, 'places', env), 'Open all');
+  await third;
+  assert.deepEqual(log, ['open /r/b.md stay', 'open /r/c.md stay', 'open /r/a.md']);
+});
+
+test('Open all stops when an open was asked past by one the reader made: nothing more is opened', async () => {
+  const { env } = stand();
+  const log: string[] = [];
+  let sawC!: () => void;
+  const asked = new Promise<void>((resolve) => (sawC = resolve));
+  env.open = async (p) => {
+    log.push(p);
+    if (p === '/r/c.md') {
+      sawC();
+      return false;
+    }
+    return true;
+  };
+  run(tickedMenu({ paths: ['/r/a.md', '/r/b.md', '/r/c.md', '/r/d.md'] }, 'places', env), 'Open all');
+  await asked;
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  assert.deepEqual(log, ['/r/b.md', '/r/c.md']);
+});
+
+test('ticked rows: the head counts them; Open all, Compare them with exactly two, Copy paths, Unpin', async () => {
   const three = ['/r/a.md', '/r/b.md', '/r/c.md'];
   const { env, calls } = stand({ pinned: ['/r/b.md'] });
   const menu = tickedMenu({ paths: three }, 'places', env);
@@ -179,6 +221,7 @@ test('ticked rows: the head counts them; Open all, Compare them with exactly two
   assert.deepEqual(groups(menu), [['Open all'], ['Copy paths'], ['Unpin']]);
   assert.deepEqual(groups(tickedMenu({ paths: three.slice(0, 2) }, 'places', stand().env)), [['Open all'], ['Copy paths'], ['Compare them']], 'Compare with two; Unpin only with a pin');
   run(menu, 'Open all');
+  await new Promise((r) => setTimeout(r, 0));
   run(menu, 'Copy paths');
   run(menu, 'Unpin');
   assert.deepEqual(calls, ['open /r/b.md stay', 'open /r/c.md stay', 'open /r/a.md', 'copy /r/a.md\n/r/b.md\n/r/c.md Copied 3 paths', 'pin /r/b.md']);

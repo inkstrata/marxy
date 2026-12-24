@@ -314,3 +314,57 @@ test('a second pane\'s head and crumbs take their menus back when the pane close
     await page.evaluate(() => window.__unwatch());
   });
 });
+
+test('Open all on five ticked rows opens five tabs, the first in front', async () => {
+  const files = { '/r/z.md': '# Z\n\nzzz\n' };
+  for (const n of ['a', 'b', 'c', 'd', 'e']) files[`/r/${n}.md`] = `# ${n}\n\nbody ${n}\n`;
+  await withFrame({ files, open: ['/r/z.md'] }, async (page) => {
+    await page.waitForSelector(row('f:/r/a.md'));
+    await page.evaluate(() => document.querySelector('.marxy-drawer').focus());
+    for (const n of ['a', 'b', 'c', 'd', 'e']) {
+      await rightClick(page, row(`f:/r/${n}.md`));
+      await runRow(page, 'Tick');
+    }
+    await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer .marxy-l-row.marxy-l-sel').length === 5);
+    assert.equal((await rightClick(page, row('f:/r/c.md'))).head, '5 files');
+    await runRow(page, 'Open all');
+    await page.waitForFunction(() => document.querySelectorAll('.marxy-tabbar .marxy-tab').length === 6 && window.__marxyHandle.currentPath() === '/r/a.md');
+    const paths = await page.evaluate(() => [...document.querySelectorAll('.marxy-tabbar .marxy-tab')].map((t) => t.getAttribute('data-marxy-tab-path')).sort());
+    assert.deepEqual(paths, ['/r/a.md', '/r/b.md', '/r/c.md', '/r/d.md', '/r/e.md', '/r/z.md']);
+  });
+});
+
+test('a file the reader opens while Open all runs is opened and stays in front', async () => {
+  const files = { '/r/z.md': '# Z\n\nzzz\n', '/r/y.md': '# Y\n\nyyy\n' };
+  for (const n of ['a', 'b', 'c', 'd', 'e']) files[`/r/${n}.md`] = `# ${n}\n\nbody ${n}\n`;
+  await withFrame({ files, open: ['/r/z.md'] }, async (page) => {
+    await page.waitForSelector(row('f:/r/a.md'));
+    await page.evaluate(() => document.querySelector('.marxy-drawer').focus());
+    for (const n of ['a', 'b', 'c', 'd', 'e']) {
+      await rightClick(page, row(`f:/r/${n}.md`));
+      await runRow(page, 'Tick');
+    }
+    await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer .marxy-l-row.marxy-l-sel').length === 5);
+    await rightClick(page, row('f:/r/c.md'));
+    // The reader asks for y.md while the run is reading c.md.
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      for (const method of ['readFile', 'peekFile']) {
+        const read = shell[method];
+        if (typeof read !== 'function') continue;
+        shell[method] = (...args) => {
+          if (args[0] === '/r/c.md' && !window.__askedY) {
+            window.__askedY = true;
+            void window.__marxyHandle.open('/r/y.md');
+          }
+          return read.apply(shell, args);
+        };
+      }
+    });
+    await runRow(page, 'Open all');
+    await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/y.md');
+    const paths = await page.evaluate(() => [...document.querySelectorAll('.marxy-tabbar .marxy-tab')].map((t) => t.getAttribute('data-marxy-tab-path')));
+    assert.ok(paths.includes('/r/y.md'));
+    assert.ok(!paths.includes('/r/a.md') && !paths.includes('/r/d.md') && !paths.includes('/r/e.md'), paths.join(' '));
+  });
+});

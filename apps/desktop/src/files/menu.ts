@@ -222,11 +222,13 @@ export function tickedMenu(ask: TickedAsk, place: FilePlace, env: FileEnv): File
     group: 'do',
     key: 'file.open-all',
     bind: 'o',
-    run: () => {
-      // The last opened has the focus: the first, so the reader lands where the list starts.
-      for (const p of paths.slice(1)) env.open(p, { stay: true });
-      if (paths[0] !== undefined) env.open(paths[0]);
-    },
+    run: () => void (async () => {
+      // One at a time: opens started together are asked past by the next (newest wins), so only the last would land.
+      // The last opened has the focus: the first, so the reader lands where the list starts. A file the reader asks
+      // for meanwhile wins, as it does over any open: the run stops there and takes nothing more.
+      for (const p of paths.slice(1)) if ((await env.open(p, { stay: true })) === false) return;
+      if (paths[0] !== undefined) await env.open(paths[0]);
+    })(),
   });
   ownRows(b, ask.own, 'do');
   b.add({ title: 'Copy paths', run: () => env.copy(paths.join('\n'), `Copied ${paths.length} paths`), group: 'copy', key: 'file.copy-paths', bind: 'c' });

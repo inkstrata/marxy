@@ -48,8 +48,9 @@ export interface FileEnv {
   entryName(path: string): string | null;
   /** The unsaved changes of `path` that no pane shows, or null. */
   unsaved(path: string): UnsavedActs | null;
-  /** Opens `path` in the focused pane; `stay` opens it without moving the focus (one of many). */
-  open(path: string, o?: { readonly stay?: boolean }): void;
+  /** Opens `path` in the focused pane; `stay` opens it without moving the focus (one of many). Settles once the open has run its course (not when the reader is only asked about unsaved changes), with false when
+   * a newer open asked past it: opens started together race on the one tab, so a caller that opens many awaits each. */
+  open(path: string, o?: { readonly stay?: boolean }): void | Promise<boolean | void>;
   openBeside(path: string): void;
   readAs(path: string): void;
   metadata(path: string): void;
