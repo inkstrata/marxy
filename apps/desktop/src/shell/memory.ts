@@ -355,6 +355,12 @@ function createScope(fold: (path: string) => string, assetScopes: ReadonlySet<st
 }
 
 /**
+ * Files Marxy writes on a schedule of its own: a file's earlier copies (`versions-<sha1>`) and what is typed and not saved
+ * (`draft-NN`). The next write a test has refused is the reader's or Marxy's other state, and these do not take it.
+ */
+const OWN_SCHEDULE = /\/(?:versions-[0-9a-f]{40}(?:\.json|-\d\d)|draft-\d\d)$/;
+
+/**
  * An in-memory filesystem the Playwright harness drives. Paths are POSIX absolute; a missing
  * `readFile` rejects with `code: 'not-found'`.
  */
@@ -745,9 +751,7 @@ export function createMemoryShell(
     async writeFileAtomic(path, bytes, expected) {
       record('writeFileAtomic', [path, bytes]);
       guard(path, 'write');
-      // The next write a test means is the reader's or Marxy's other state; Marxy's version copies (`versions-<sha1>`) are
-      // written on their own schedule after first text and must not take the refusal meant for a save.
-      if (writeReject && (writeReject.path === undefined || writeReject.path === path) && !/\/versions-[0-9a-f]{40}(?:\.json|-\d\d)$/.test(path)) {
+      if (writeReject && (writeReject.path === undefined || writeReject.path === path) && !OWN_SCHEDULE.test(path)) {
         const { code } = writeReject;
         writeReject = null;
         const err = new Error(`${path}: refused`) as Error & { code: typeof code; path: string };
@@ -770,7 +774,7 @@ export function createMemoryShell(
       record('writeFileNew', [path, bytes]);
       guard(path, 'create');
       beforeNew?.(path);
-      if (writeReject && (writeReject.path === undefined || writeReject.path === path)) {
+      if (writeReject && (writeReject.path === undefined || writeReject.path === path) && !OWN_SCHEDULE.test(path)) {
         const { code } = writeReject;
         writeReject = null;
         const err = new Error(`${path}: refused`) as Error & { code: typeof code; path: string };

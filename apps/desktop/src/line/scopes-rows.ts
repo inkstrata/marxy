@@ -346,7 +346,7 @@ function txPreview(id: string, name: string, ctx: AppContext, pane: LinePane | n
   const changes = changesOf(path, bytes, whole);
   if (!changes || changes.patch === '') return Promise.resolve({ type: 'lines', head: 'Would change nothing', lines: [], note: `On ${r.scope}.` });
   const lines = changes.patch.split('\n').slice(2, 60).map((t) => ({ no: '', text: t, at: /^[+-]/.test(t), ...(t.startsWith('+') ? { sign: '+' as const } : t.startsWith('-') ? { sign: '-' as const } : {}) }));
-  return Promise.resolve({ type: 'lines', head: `What it would change, on ${r.scope}`, lines, note: `${plural(changes.added, 'line')} added, ${plural(changes.removed, 'line')} removed. Enter stages it; nothing is written until you save.` });
+  return Promise.resolve({ type: 'lines', head: `What it would change, on ${r.scope}`, lines, note: `${plural(changes.added, 'line')} added, ${plural(changes.removed, 'line')} removed. Enter stages it; the file is not changed until you save.` });
 }
 
 function txRows(q: string, pane: LinePane | null, env: ScopeEnv): ScopeResult {

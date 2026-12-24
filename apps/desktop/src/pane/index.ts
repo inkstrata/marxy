@@ -14,6 +14,7 @@ import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
 import { createKeeper, type Keeper } from '../drafts/keeper.ts';
+import { offerDrafts } from '../drafts/offer.ts';
 import { createMoved, type Moved } from '../files/moved.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
@@ -230,9 +231,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
   const { configPaths } = shell;
+  const peekFile = (path: string): Promise<Uint8Array> => (shell.peekFile ?? shell.readFile)(path);
   if (configPaths) {
     drafts = createKeeper({
-      shell: { ...shell, configPaths, peekFile: (path) => (shell.peekFile ?? shell.readFile)(path) },
+      shell: { ...shell, configPaths, peekFile },
       panes,
       rootFor: (path) => deps.open.index.rootFor(path),
       ready: deps.view.measure.ready,
@@ -262,7 +264,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     if (path !== null) document.title = `${documentName(path)} — Marxy`;
     void panes.focused.content.refreshTitle();
   });
-  return Object.assign(panes, {
+  const app: AppPanes = Object.assign(panes, {
     moved,
     destroy() {
       offEncoding();
@@ -270,6 +272,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       looks.stop();
       for (const off of offMoved) off?.();
       void versions?.stop();
+      stopOffer?.();
       drafts?.stop();
       destroyPanes();
     },
@@ -296,4 +299,18 @@ export function createPanes(deps: PanesDeps): AppPanes {
       return { typesetters, resizeObservers };
     },
   });
+  // What an earlier start left unsaved is asked about once the first text is on the page.
+  const stopOffer =
+    drafts &&
+    offerDrafts({
+      keeper: drafts,
+      shell: { ...shell, peekFile },
+      panes,
+      storeAt: (path) => stores.held(path),
+      openFile: (path, landed) => panes.openIn('focused', path, { onLanded: landed }),
+      openPage: async (text, label) => (await app.openScratch(new TextEncoder().encode(text), { label, beside: panes.canSplit?.() ?? true })) !== null,
+      onDocument: app.onAnyDocumentChange,
+      ready: deps.view.measure.ready,
+    });
+  return app;
 }

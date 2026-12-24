@@ -344,6 +344,7 @@ Folders under `apps/desktop/src/`:
 | `viewers/` | the pages of the app's own picked by a `marxy:` address (`app-pages.ts`), the file card, hex, image, PDF, media, sheet, SQLite, font, mail, HTML page, archive, office (Word documents and decks, Word 97-2003 ones read by the shell) and book (EPUB) viewers |
 | `kinds/` | kind-specific views: table lens (`kinds/table-lens/`), log view, transcript view, kind profiles |
 | `read-as/` | the Read-as ladder and the bytes choice |
+| `drafts/` | what is typed and not saved, kept in the data folder for the start after a crash: a document's changes as places over the disk's bytes (`patch.ts`), the file that holds them (`record.ts`), the numbered files (`shelf.ts`), when each is written and emptied (`keeper.ts`), and the question at the next start (`offer.ts`, `typed-page.ts`). What the editor holds and has not folded in is followed by its own record of changes (`source/typed.ts`), never by reading its text |
 | `changes/`, `tray/`, `notes/`, `versions/` | staged changes and the changes page; the tray and reply page; margin notes; earlier copies |
 | `export/`, `transform/` | export forms and writing; the transform sheet and chains |
 | `find/` | find in Read |

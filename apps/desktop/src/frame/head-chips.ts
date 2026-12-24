@@ -50,7 +50,7 @@ export function mountHeadChips(pane: FramePane, handle: AppHandle): HeadChips {
   dot.setAttribute('aria-hidden', 'true');
   const words = document.createElement('span');
   unsaved.append(dot, words);
-  unsaved.title = 'Nothing is written until you save · press to read the changes as a patch (R)';
+  unsaved.title = 'The file is not changed until you save · press to read the changes as a patch (R)';
 
   function render(): void {
     reveal.hidden = !(pane.view.mode === 'rendered' && pane.path() !== null && (revealOn(pane) || pane.content.viewer()?.reveal?.on() === true));
