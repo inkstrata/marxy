@@ -68,8 +68,9 @@ export function linksOfPane(handle: AppHandle, pane: PaneView, path: string): Fi
 function saidOf(store: DocumentStore, path: string): Said | undefined {
   const snap = store.snapshot();
   const held = said.get(store);
-  if (held && held.version === snap.version) return held;
   const markdown = store.parsed();
+  // The parse can come after the page was first asked about, with the text the same.
+  if (held && held.version === snap.version && held.markdown === markdown) return held;
   const found = markdown ? linksSoon(store) : [];
   if (found === undefined) return undefined;
   const starts = lineStarts(snap.buffer);

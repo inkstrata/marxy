@@ -12,6 +12,23 @@ export const LARGE_OPEN_BYTES = 1024 * 1024;
 
 export const readingWords = (bytes: number): string => `Reading ${sizeWords(bytes)}…`;
 
+/** The work each pane last began: words are taken off by the work that put them there, never by an older one ending late. */
+const begun = new WeakMap<Element, object>();
+
+export function beginWorking(pane: Element, words: string): void {
+  begun.set(pane, {});
+  pane.setAttribute(WORKING, words);
+}
+
+/** The pane's work is done, or will be when `rest` settles (a page shown before the whole of it is made). */
+export function endWorking(pane: Element, rest: Promise<void> | null): void {
+  const mine = begun.get(pane);
+  if (rest === null) pane.removeAttribute(WORKING);
+  else void rest.then(() => {
+    if (begun.get(pane) === mine) pane.removeAttribute(WORKING);
+  });
+}
+
 /**
  * Resolves once a frame has painted, so words just written are seen before a long stretch of work. A hidden page paints
  * no frames: a timer stands in.

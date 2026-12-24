@@ -80,7 +80,12 @@ export function createFinish(c: OpenCtx) {
     if (!inSource && !s.openedInSource) view.showRenderedChrome();
     if (!scratch) {
       await config.offerThemeDocument(file);
-      if (s.current) await startWatch(s.current, file);
+      // While the rest of a page shown from its first part is still coming, a reload would set the page whole on this
+      // thread: the watch starts once it is in, and reads what changed meanwhile as it does for any open.
+      const rest = view.coming(Number.POSITIVE_INFINITY);
+      const store = s.current;
+      if (store && rest) void rest.then(() => (s.current === store && !s.closed ? startWatch(store, file) : undefined)).catch((e: unknown) => console.warn(`marxy: ${file} is not watched: ${String(e)}`));
+      else if (store) await startWatch(store, file);
     }
     await c.save.refreshTitle();
   }

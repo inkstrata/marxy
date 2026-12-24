@@ -33,6 +33,7 @@
 // document in its pane puts it away, and it comes back with that document, in whichever pane shows it
 // (commands/find.ts).
 
+import { stillArriving } from '../render/progressive.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { exposeAt } from '../depths/dress.ts';
 import type { Pane } from '../pane/pane-set.ts';
@@ -356,7 +357,9 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   function paintCount(): void {
     if (!countEl) return;
     const busy = pane.article.classList.contains('marxy-log-filter-busy') ? ' · still filtering' : '';
-    const more = (hiddenMore > 0 ? ` · ${hiddenMore} more in hidden lines` : '') + busy;
+    // A big page shown before the whole of it is made is counted again when the rest is in (`contentComplete`).
+    const rest = !inViewer && query.length > 0 && stillArriving(pane.article) ? ' so far · still reading' : '';
+    const more = rest + (hiddenMore > 0 ? ` · ${hiddenMore} more in hidden lines` : '') + busy;
     const total = inViewer ? viewerCount : spans.length;
     if (inViewer && counting && query.length > 0) {
       // A refresh keeps the current match while the count starts over: until the count reaches it, "N of M" would read N above M.

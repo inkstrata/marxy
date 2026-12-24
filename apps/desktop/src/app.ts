@@ -158,6 +158,7 @@ export async function startApp(
     currentPath: openPath.currentPath,
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),
     landOn: (byte) => view.landOn(byte),
+    coming: (byte) => view.coming(byte),
     imageRoot: imageRootFor,
   });
   selection = renderedSelection;

@@ -144,6 +144,11 @@ export interface SelectionTarget {
    * The newest place asked for, so a place the view held or was about to put back gives way to it.
    */
   landOn(byte: number): void;
+  /**
+   * What the page still waits for, when it is shown before the whole of it is made: its parse, or the block holding
+   * `byte`. Null (or absent) when that is here.
+   */
+  coming?(byte?: number): Promise<void> | null;
 }
 
 /** The first pane's article, which the selection starts on, and what every pane shares. */
@@ -301,6 +306,10 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     landOn: (byte: number) => active.target.landOn(byte),
   };
 
+  const coming = (byte?: number): Promise<void> | null => active.target.coming?.(byte) ?? null;
+  /** The parse, once the page has it: null while it is coming, and nothing here makes it on this thread meanwhile. */
+  const treeNow = (): Document | null => (coming() === null ? opts.store()?.snapshot().ast ?? null : null);
+
   const runtimeOf = (record: PaneRecord): SelectionRuntime | null => {
     const snap = record.target.store()?.snapshot();
     if (!snap) return null;
@@ -419,6 +428,15 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
    * moves. Another id is scrolled to if it is on the page; an id with nothing to land on does nothing.
    */
   const landFragment = (record: PaneRecord, fragment: string): void => {
+    // Where it is, is read from the parse: a page that waits for that lands once it is in.
+    const here = record.target.coming?.() ?? null;
+    if (here !== null) {
+      const store = record.target.store();
+      void here.then(() => {
+        if (record.target.store() === store) landFragment(record, fragment);
+      });
+      return;
+    }
     // A heading is landed on by the view, as an open lands on a place: held while the page is set around it, and newer
     // than a place the view was still putting back (an open landing on its stored place when the link was followed).
     const hit = fragmentTarget(record, fragment);
@@ -720,6 +738,14 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       selectNone();
       return Promise.resolve();
     }
+    // The parse of a page shown from its first part is still being made elsewhere: a click waits for it, as asking for it
+    // here would make it on this thread. A link needs none of it.
+    const here = how.link === 'follow' ? coming() : null;
+    if (here !== null) {
+      const link = article.contains(raw) ? raw.closest('a[href]') : null;
+      if (link instanceof HTMLAnchorElement) return followLink(link, ev);
+      return here.then(() => (active === record && opts.store()?.snapshot() === snap && raw.isConnected ? selectAt(raw, how, ev) : undefined));
+    }
     const { nodeMap } = snap;
     if (raw === article || !article.contains(raw)) {
       selectNone();
@@ -808,7 +834,12 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     // A click is no drag: nothing is recorded. Big Markdown read as lines has its rows' own ranges, and asking for its
     // blocks would parse the whole file, which it is never until it is shown rendered.
     if (domSel.rangeCount === 0 || domSel.isCollapsed) return;
-    const blocks = unparsedLines(article) ? [] : snap.ast.children.map((b) => b.src);
+    // Recorded again once the parse is in: until then it names the marked blocks alone.
+    const here = coming();
+    void here?.then(() => {
+      if (state.selection.kind === 'text' && opts.store()?.snapshot() === snap) recordTextSelection();
+    });
+    const blocks = here !== null || unparsedLines(article) ? [] : snap.ast.children.map((b) => b.src);
     const drag = recordDrag(article, domSel, snap.buffer.path, blocks);
     if (!drag) return;
     state = select(state, { kind: 'text', ...drag, version: active.shownVersion ?? snap.version });
@@ -981,6 +1012,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /** A block can hold the cursor once it is on the page: a long document is mounted as far as it, first. */
   const partOk: PartOk = (block) => {
+    // Further down than the page is yet: it will be there, and the move waits for it (`cursorMove`).
+    if (coming(block.src.start) !== null) return true;
     active.target.mountThrough(block.src.start);
     const el = carrierOf(block);
     // A part a lens left out is depth-hidden too (depths/lens.ts).
@@ -1059,7 +1092,23 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return true;
   };
 
+  /** Moves asked for while the parse, or the part one of them leads to, is still coming: made in order once it is here. */
+  let later: CursorMove[] = [];
+  const moveLater = (move: CursorMove, here: Promise<void>): boolean => {
+    later.push(move);
+    if (later.length > 1) return true;
+    const store = opts.store();
+    void here.then(() => {
+      const moves = later;
+      later = [];
+      if (opts.store() === store) for (const each of moves) cursorMove(each);
+    });
+    return true;
+  };
+
   const cursorMove = (move: CursorMove): boolean => {
+    const here = coming();
+    if (here !== null || later.length > 0) return controller.cursorReady() && moveLater(move, here ?? Promise.resolve());
     const doc = opts.store()?.snapshot().ast;
     if (!doc || !controller.cursorReady()) return false;
     const from = cursorHead(doc);
@@ -1078,8 +1127,12 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const sel = state.selection;
       const ends = sel.kind === 'blocks' ? runOf(sel) : { anchor: from, head: from };
       const head = extendHead(doc, ends.anchor, ends.head, move === 'extend-down' ? 1 : -1, partOk);
+      const far = head ? coming(head.src.start) : null;
+      if (far !== null) return moveLater(move, far);
       return head ? setCursor(doc, head, ends.anchor) : false;
     }
+    const far = target ? coming(target.src.start) : null;
+    if (far !== null) return moveLater(move, far);
     return target ? setCursor(doc, target) : false;
   };
 
@@ -1092,7 +1145,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       selectNone();
     },
     moveDown() {
-      const doc = opts.store()?.snapshot().ast;
+      const doc = treeNow();
       if (!doc) return;
       // A run collapses to its last block.
       if (state.selection.kind === 'blocks') {
@@ -1104,7 +1157,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       move(moveSibling(doc, state.selection, 1));
     },
     moveUp() {
-      const doc = opts.store()?.snapshot().ast;
+      const doc = treeNow();
       if (!doc) return;
       if (state.selection.kind === 'blocks') {
         const { first, els } = state.selection;
@@ -1115,7 +1168,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       move(moveSibling(doc, state.selection, -1));
     },
     extendDown() {
-      const doc = opts.store()?.snapshot().ast;
+      const doc = treeNow();
       if (!doc) return;
       const run = extendRun(doc, state.selection, 1);
       if (!run) return;
@@ -1124,7 +1177,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       selectRun(run.first, run.last);
     },
     moveParent() {
-      const doc = opts.store()?.snapshot().ast;
+      const doc = treeNow();
       if (doc) move(parentOf(doc, state.selection));
     },
     cursorReady() {
@@ -1137,7 +1190,15 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     },
     cursorMove,
     cursorAt(byte, length) {
-      const doc = opts.store()?.snapshot().ast;
+      const store = opts.store();
+      const here = coming() ?? coming(byte);
+      if (here !== null) {
+        void here.then(() => {
+          if (opts.store() === store) controller.cursorAt(byte, length);
+        });
+        return controller.cursorReady();
+      }
+      const doc = store?.snapshot().ast;
       const block = doc ? (length === undefined ? null : blockSpanning(doc, byte, length)) ?? blockAt(doc, byte) : null;
       if (!doc || !block || !controller.cursorReady()) return false;
       active.target.mountThrough(block.src.start);

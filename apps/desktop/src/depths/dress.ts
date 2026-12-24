@@ -5,6 +5,7 @@
 import { invisibleSegments } from '@marxy/core/src/render/index.ts';
 import { sectionRange, type Document, type Heading, type Node } from '@marxy/core';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
+import { stillArriving } from '../render/progressive.ts';
 import { appendInvisibleSegments } from '../render/invisibles-dom.ts';
 import { lineSpan } from '../selection/cursor.ts';
 import { foldCount, foldedBlocks, headingAt, mapRange, type Range } from './depth-maths.ts';
@@ -177,12 +178,15 @@ function dress(st: DepthState): void {
     }
     st.path = snap.path;
   }
-  const doc = snap.ast;
   const bytes = snap.buffer.bytes;
+  // The parse is read for what speaks for the whole page alone: a page shown from its first part does not have it yet, and
+  // is dressed again once it is in.
+  const spoken = st.reveal || st.folds.length > 0;
+  if (stillArriving(article) && (spoken || st.focus || st.lens)) return;
   // A long page mounts progressively; a fold, Reveal or the part alone speak for the whole of it.
   if (st.reveal || st.folds.length > 0 || st.focus || st.lens) st.target.mountThrough(bytes.length);
-  if (st.reveal) putReveal(article, doc, bytes);
-  if (st.folds.length > 0) st.folds = putFolds(article, doc, bytes, st.folds);
+  if (st.reveal) putReveal(article, snap.ast, bytes);
+  if (st.folds.length > 0) st.folds = putFolds(article, snap.ast, bytes, st.folds);
   if (st.focus) putFocus(article, [st.focus], bytes);
   else if (st.lens) {
     putFocus(article, st.lens.ranges, bytes);
