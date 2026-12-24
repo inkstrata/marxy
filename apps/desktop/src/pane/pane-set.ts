@@ -202,6 +202,7 @@ export function createPaneSet<C extends PaneContent>(deps: PaneSetDeps<C>): Pane
         glance: opts?.glance,
         onCommitted: opts?.onCommitted,
         onGivenUp: opts?.onGivenUp,
+        run: opts?.run,
         onLanded() {
           if (made) deps.mark('split_open', `ms=${(performance.now() - t0).toFixed(1)} blocks=${opened.article.childElementCount}`);
           emit({ kind: 'open', pane: opened });
