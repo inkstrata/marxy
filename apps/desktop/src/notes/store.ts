@@ -5,7 +5,7 @@
 import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { setAsideAndRestart, writeStateFile } from '@marxy/core/src/position/state-file.ts';
 import type { AppHandle } from '../app-types.ts';
-import { moveMap, type PathMove } from '../files/moved.ts';
+import { lands, moveMap, remap, type PathMove } from '../files/moved.ts';
 import { onChangesSummary, storeFor } from '../changes/state.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { followLines, linesOf, sameSpot, type Note } from './anchor.ts';
@@ -100,7 +100,7 @@ function load(): Promise<void> {
       readOnly = !kept;
       return;
     }
-    for (const move of missed) moveMap(read, move, bothLists);
+    for (const move of missed) moveMap(read, move, bothLists, 'keep');
     missed = [];
     for (const [path, list] of read) if (!notes.has(path) && !isUntitled(path)) notes.set(path, list);
   })();
@@ -154,14 +154,31 @@ export function onNotesMoved(cb: (move: PathMove) => void): () => void {
 const bothLists = (moved: readonly Note[], there: readonly Note[]): Note[] => [...there, ...moved.filter((n) => !there.some((t) => sameSpot(t, n) && t.text === n.text))];
 
 /**
- * A file or folder moved: the notes on it go with it. The whole of notes.json is written a moment later in one atomic write, so
+ * The notes of `from` are about to join those `path` has: these are found in the text that comes, which is `from`'s, first by
+ * the lines it had when its notes last followed it, else by their own line when the page is next read.
+ */
+function readyToJoin(path: string, from: string): void {
+  const there = notes.get(path);
+  if (!there || !notes.has(from)) return;
+  const lines = seen.get(from);
+  if (lines) notes.set(path, followLines(there, seen.get(path) ?? null, lines));
+  else seen.delete(path);
+}
+
+/**
+ * A file or folder moved: the notes on it go with it, and join any the new name has: a revised draft moved over a noted file
+ * is an ordinary thing to do, and a note is the reader's own words, with no other copy. The whole of notes.json is written a moment later in one atomic write, so
  * one that is refused leaves them on disk under the old name, and here under the new one for the next write.
  */
 async function moved(move: PathMove): Promise<void> {
   await load();
   if (!reached) missed.push(move);
-  moveMap(seen, move, (_moved, there) => there);
-  const touched = moveMap(notes, move, bothLists);
+  for (const path of [...notes.keys()]) {
+    const from = lands(move, path) ? remap({ ...move, from: move.to, to: move.from }, path) : null;
+    if (from !== null) readyToJoin(path, from);
+  }
+  moveMap(seen, move, (lines, there) => (move.again === true ? there : lines), 'keep');
+  const touched = moveMap(notes, move, bothLists, 'keep');
   carried = move.again === true ? null : move;
   for (const cb of [...moveListeners]) cb(move);
   if (touched.length === 0) return;
@@ -181,14 +198,13 @@ function follow(path: string, movedFrom?: string): void {
   if (movedFrom !== undefined && movedFrom !== path && !(carried?.from === movedFrom && carried.to === path)) {
     const took = notes.get(movedFrom);
     const lines = seen.get(movedFrom);
+    readyToJoin(path, movedFrom);
     seen.delete(movedFrom);
-    seen.delete(path);
     if (lines) seen.set(path, lines);
     if (took) {
-      // The text is the moved document's: notes the target path had were on other text.
       notes.delete(movedFrom);
       tell(movedFrom);
-      setNotes(path, took);
+      setNotes(path, bothLists(took, notes.get(path) ?? []));
     }
   }
   const list = notes.get(path);

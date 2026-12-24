@@ -33,7 +33,8 @@ What happens on open (`document/open.ts`):
    in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
    notes, the trust given it and its earlier copies (a rename onto a name that has earlier copies of its own leaves the file's
    copies under the old name, and says so in the console). A file whose tab is behind another follows the same way while Marxy
-   still holds it open: the last three tabs left, and any with changes not saved. If it was removed, the page stays with a notice. A log that
+   still holds its page: the last three tabs left. A file changed by a replace while no page showed it is not followed. A file
+   renamed over another keeps the margin notes of both. If it was removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file
@@ -607,7 +608,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   here*, then *Open with the system*, *Copy path*, *Copy link* and *Reveal*. An archive's entry has only what needs
   no disk: its open, *Copy path in the archive* and *Its metadata*. A file kept online keeps *Open*, which says it
   fetches, and only the rows that read nothing. Ticked rows in Places have one menu for all of them, headed `3
-  files`: *Open all*, *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
+  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened; with unsaved changes in the file in front only the first ticked file asks and opens), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
   *Copy the file's path*, *Reveal the file in its folder* and *Open the file with the system* for the file in front.
 - Every menu has the same shape: a head that names what it acts on (a long path is
   cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then

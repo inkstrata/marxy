@@ -26,6 +26,7 @@ import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import type { GlanceOpen } from './open-glance.ts';
 import { isArchiveEntry } from './entries.ts';
+import type { OpenRun } from './open-run.ts';
 import { createOpenState, gate, sourceHeld, TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { createKind } from './open-kind.ts';
 import { createStores } from './open-store.ts';
@@ -47,6 +48,7 @@ import { createBoot } from './open-boot.ts';
  * a file is read (its kind or its source reading) is applied by opening it again.
  * `onGivenUp` runs instead of `onLanded` when the open went ahead (`onCommitted` ran) and was then stopped because a newer open
  * was asked for: what `onCommitted` recorded for a page that was never shown is undone there.
+ * `run` makes the open one of a run (Places' *Open all*): see `OpenRun`.
  * `scratch` is what a scratch path (`untitled.ts`) opens: the bytes the document was born with, and a label
  * for its window title, and `saveIn`, the folder its Save As opens in (*New file here*). A scratch path another pane
  * already shows needs none.
@@ -59,6 +61,7 @@ export interface OpenOptions {
   /** Read at most `max` bytes on rest and show the file read-only, saying so when it is cut (`open-glance.ts`); the file is not marked opened, watched or remembered. */
   readonly glance?: GlanceOpen;
   readonly onGivenUp?: () => void;
+  readonly run?: OpenRun;
   readonly scratch?: { readonly bytes: Uint8Array; readonly label?: string; readonly saveIn?: string };
 }
 
@@ -321,6 +324,13 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   }
 
   function open(file: string, opts?: OpenOptions): Promise<void> {
+    const group = opts?.run;
+    // Compared and counted in one step, with nothing awaited between: whatever else is asked for comes before it, and stops
+    // the run, or after it, and is the newer open.
+    if (group?.last && (group.last.of !== s || group.last.request !== s.requests)) group.stopped = true;
+    if (group?.stopped) return Promise.resolve();
+    s.requests++;
+    if (group) group.last = { of: s, request: s.requests };
     const run = () => {
       // A scratch document is made from bytes already in hand, and its callers wait for it to land: it is never given up.
       const ticket = ++s.asked;
