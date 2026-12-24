@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 03:00 PT. Week of 2026-12-11.
+Updated Dec 24, 03:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -156,14 +156,14 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 1h ago
-- windows: ok, verify ok, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261223-0551-aaa9e6f9\Mar...
+- main CI: success, 2h ago
+- windows: ok, verify ok, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261223-0551-aaa9e6f9\Mar...
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 4d ago
 - last cleanup macos: 9d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 43% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
