@@ -8,7 +8,7 @@ outside this folder. Nothing in `apps/`, `packages/`, `scripts/` or `docs/` refe
 
 | Path | What it holds | Who changes it |
 | --- | --- | --- |
-| `todo.md` | the tracker: open work in sections (Next, To try in a real window, Waiting on the owner, Later, Housekeeping) | every branch that takes, finishes or adds a row |
+| `todo.md` | the tracker: open work in sections (Next, Structure and Big files, which the runs take rows from; To try in a real window, Waiting on the owner, After 0.3, Parked, Later, Housekeeping) | every branch that takes, finishes or adds a row |
 | `STATE.md` | where `main` stands now: what the app does, platforms, latest verify, performance, open work, risks | rewritten each week by the plan pull request, and by the branch that lands a run |
 | `hunt-coverage.md` | where bug hunts have looked: one row per axis run with its lens, area, commit and confirmed count, so the planner skips ground that came up empty | the `hunt` skill, when a hunt lands |
 | `ledger.md` | one row per landing, oldest first: date, run or week, pull request or commit, what changed for the reader, verify | one row a week from the plan pull request; a row from each run or hunt that lands |
