@@ -56,7 +56,7 @@ export function fileEnvIn(handle: AppHandle, context: () => AppContext): FileEnv
       if (!store) return null;
       return { save: () => void saveHeld(store), read: () => void openChangesPage(handle, store), discard: () => void discardAll(store) };
     },
-    open: (path, o) => void handle.open(path, o?.stay ? { focus: 'stay' } : undefined),
+    open: (path, { stay, ...o } = {}) => handle.open(path, { ...o, ...(stay ? { focus: 'stay' as const } : {}) }),
     openBeside: (path) => void handle.open(path, { target: 'other' }),
     readAs: (path) => void there(path, () => left()?.show('metadata', { card: 'reading' }, false)),
     metadata: (path) => void there(path, () => left()?.show('metadata', undefined, false)),

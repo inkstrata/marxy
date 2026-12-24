@@ -12,6 +12,7 @@ import { commandById, runCommand } from '../../frame/branches/run.ts';
 import { filesPageOf } from '../../document/page-address.ts';
 import { wholeStoreFor } from '../../document/open-glance.ts';
 import { openFromList } from '../../frame/glance.ts';
+import { intend } from '../../frame/intent.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
 import { verbMenuRowAnchor } from '../../selection/verb-menu.ts';
 import { kindLabel } from '../../frame/model/facts.ts';
@@ -322,7 +323,13 @@ const panel: PanelDef<PlacesState> = {
       const app = fileEnvOf(handle);
       return {
         ...app,
-        open: (p, o) => (o?.stay ? app.open(p, o) : open(ctx, p)),
+        open: (p, o) => {
+          if (!o?.run) return open(ctx, p);
+          // One of many: a tab of its own. Said once the open goes ahead: a refused one must not take the place of what the
+          // reader's own open said.
+          const { host } = handle.panes().focused;
+          return app.open(p, { ...o, onCommitted: () => intend(host, p, 'new') });
+        },
         togglePin: (p) => {
           app.togglePin(p);
           ctx.redraw();

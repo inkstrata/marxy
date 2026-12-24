@@ -165,6 +165,22 @@ test('clicking a placeholder unfolds that fold alone', async () => {
   });
 });
 
+test('a held Enter on a placeholder unfolds that fold once and types nothing into the text', async () => {
+  await withApp(JSON_PATH, async (page) => {
+    await run(page, 'source.fold-depth-2');
+    await page.locator('#marxy-source .marxy-fold-placeholder').first().focus();
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('marxy-fold-placeholder')), true);
+    await page.keyboard.down('Enter');
+    await page.waitForFunction(() => document.activeElement?.classList.contains('cm-content') === true);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await idle(page);
+    const s = await shown(page);
+    assert.equal(s.folds, 59, 'one fold opened');
+    assert.equal(s.doc, ITEMS, 'the repeats typed no line break');
+  });
+});
+
 test('a change inside a fold counts its lines again', async () => {
   await withApp(JSON_PATH, async (page) => {
     await run(page, 'source.fold-depth-2');
