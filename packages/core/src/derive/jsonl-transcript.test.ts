@@ -42,6 +42,7 @@ const raw = (bytes: Uint8Array, s: Source): string => dec.decode(bytes.subarray(
 const line = (o: unknown): string => JSON.stringify(o);
 const user = (content: unknown): string => line({ type: 'user', message: { role: 'user', content } });
 const agent = (content: unknown): string => line({ type: 'assistant', message: { role: 'assistant', content } });
+const attachment = (held: unknown): string => line({ type: 'attachment', attachment: held, timestamp: '2026-12-24T09:00:03.000Z' });
 
 // ---- the corpus fixture ----------------------------------------------------------------------------------------------------
 
@@ -420,6 +421,14 @@ function randomSession(r: () => number, n: number): Uint8Array {
     } else if (roll < 0.5) {
       const id = r() < 0.8 && ids.length > 0 ? pick(ids) : 'nobody';
       text = user([{ type: 'tool_result', tool_use_id: id, content: r() < 0.5 ? hostile() : [{ type: 'text', text: hostile() }, { type: 'image' }], is_error: r() < 0.2 }]);
+    } else if (roll < 0.54) {
+      text = pick([
+        attachment({ type: pick(['file', 'directory', 'nested_memory']), filename: hostile(), content: pick<unknown>([hostile(), { type: 'text', file: { content: hostile() } }, { type: 'image', file: { base64: 'AA' } }, undefined]) }),
+        attachment({ type: 'queued_command', prompt: pick<unknown>([hostile(), [{ type: 'text', text: hostile() }], 7]), commandMode: pick(['prompt', 'task-notification', undefined]) }),
+        line({ role: 'assistant', content: pick([null, '', hostile()]), tool_calls: [{ id: `t${k}`, function: { name: 'run', arguments: hostile() } }, { function: { name: 'ls', arguments: { path: hostile(), n: 1 } } }, 7] }),
+        agent([{ type: 'thinking', thinking: '', signature: 'sig' }, ...(r() < 0.5 ? [{ type: 'text', text: '' }] : [])]),
+      ]);
+      ids.push(`t${k}`);
     } else if (roll < 0.6) text = line({ type: pick(['summary', 'system', 'file-history-snapshot', 'mystery', 'queue-operation']), content: hostile() });
     else if (roll < 0.66) text = line({ role: pick(['user', 'assistant', 'tool', 'system']), content: hostile(), tool_call_id: pick(ids.length ? ids : ['z']) });
     else if (roll < 0.72) text = pick(['', '   ', '\t\r', '42', '[]', 'null']);
@@ -484,9 +493,9 @@ function referenceValues(lineBytes: Uint8Array, first: boolean): { kind: 'blank'
     if (!Array.isArray(c)) return [];
     return c.flatMap((item) => (typeof item === 'string' ? [item] : item && typeof item === 'object' && (item as { type?: unknown }).type === 'text' && typeof (item as { text?: unknown }).text === 'string' ? [(item as { text: string }).text] : []));
   };
-  const message = (speaker: 'you' | 'agent'): void => {
+  const message = (speaker: 'you' | 'agent', content: unknown): void => {
     if (typeof content === 'string') {
-      values.push(content);
+      if (content !== '') values.push(content);
       return;
     }
     if (!Array.isArray(content)) return;
@@ -494,16 +503,27 @@ function referenceValues(lineBytes: Uint8Array, first: boolean): { kind: 'blank'
       if (typeof block === 'string') values.push(block);
       if (!block || typeof block !== 'object' || Array.isArray(block)) continue;
       const b = block as Record<string, unknown>;
-      if (b.type === 'text' && typeof b.text === 'string') values.push(b.text);
-      else if (b.type === 'thinking' && speaker === 'agent' && typeof b.thinking === 'string') values.push(b.thinking);
+      if (b.type === 'text' && typeof b.text === 'string') values.push(...(b.text === '' ? [] : [b.text]));
+      else if (b.type === 'thinking' && speaker === 'agent' && typeof b.thinking === 'string' && b.thinking.trim() !== '') values.push(b.thinking);
       else if (b.type === 'tool_use' && speaker === 'agent' && typeof b.name === 'string') {
         values.push(b.name);
         if (b.input && typeof b.input === 'object' && !Array.isArray(b.input)) for (const x of Object.values(b.input)) if (typeof x === 'string') values.push(x);
       } else if (b.type === 'tool_result') values.push(...contentStrings(b.content));
     }
   };
-  if (role === 'user' && (type === undefined || type === 'user' || msg !== undefined)) message('you');
-  else if (role === 'assistant' && (type === undefined || type === 'assistant' || msg !== undefined)) message('agent');
+  if (role === 'user' && (type === undefined || type === 'user' || msg !== undefined)) message('you', content);
+  else if (role === 'assistant' && (type === undefined || type === 'assistant' || msg !== undefined)) {
+    message('agent', content);
+    for (const c of Array.isArray(o.tool_calls) ? (o.tool_calls as { function?: { name: string; arguments: string | Record<string, unknown> } }[]) : []) {
+      if (!c.function) continue;
+      const given = c.function.arguments;
+      values.push(c.function.name, ...(typeof given === 'string' ? [given] : Object.values(given).filter((x): x is string => typeof x === 'string')));
+    }
+  } else if (type === 'attachment') {
+    const held = o.attachment as { type: string; filename: string; content?: string | { file?: { content?: string } }; prompt?: unknown; commandMode?: string };
+    if (held.type === 'queued_command' && (held.commandMode ?? 'prompt') === 'prompt') message('you', held.prompt);
+    else if (held.type === 'file' || held.type === 'directory') values.push(held.filename, ...[typeof held.content === 'string' ? held.content : held.content?.file?.content].filter((x) => x !== undefined));
+  }
   else if (role === 'tool' && type === undefined) values.push(...contentStrings(o.content));
   return { kind: 'values', values };
 }
@@ -646,7 +666,6 @@ test('the differential over 1,000 generated sessions: the accounting rule and th
 // ---- what sessions hold today --------------------------------------------------------------------------------------------------
 
 const PNG = 'iVBORw0KGgo=';
-const attachment = (held: unknown): string => line({ type: 'attachment', attachment: held, timestamp: '2026-12-24T09:00:03.000Z' });
 
 test('a session with a line of each type a tool writes today has nothing of unknown type', () => {
   const types = ['summary', 'custom-title', 'ai-title', 'task-summary', 'agent-name', 'agent-color', 'agent-setting', 'last-prompt', 'tag', 'mode', 'permission-mode', 'queue-operation', 'worktree-state', 'pr-link', 'file-history-snapshot', 'file-history-delta', 'attribution-snapshot', 'content-replacement', 'speculation-accept', 'system', 'progress', 'result', 'stream_event'];

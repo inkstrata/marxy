@@ -25,14 +25,34 @@ const LONG = Array.from({ length: 60 }, (_, i) => [
   line({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: `Step ${i + 1} reads the file.\n\nIt then writes **${i + 1}** lines of output and stops.` }, { type: 'tool_use', id: `t${i}`, name: 'Bash', input: { command: `run --step ${i + 1}` } }] } }),
   line({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `t${i}`, content: `ok ${i + 1}\ndone` }] } }),
 ].join('\n')).join('\n') + '\n';
+const at = (time, o) => line({ ...o, timestamp: `2026-12-24T${time}.000Z`, sessionId: 's' });
+const said = (id, time, content, output) => at(time, { type: 'assistant', message: { id, role: 'assistant', model: 'model-a', content, usage: { input_tokens: 4, cache_creation_input_tokens: 1000, cache_read_input_tokens: 20000, output_tokens: output } } });
+const LONG_NAME = 'mcp__a_server_with_a_long_name__and_a_tool_with_a_longer_one';
+/** A session as tools write one today: bookkeeping, a file given with the prompt, thinking kept as a signature alone, and one message over three lines. */
+const TODAY = [
+  line({ type: 'permission-mode', permissionMode: 'default', sessionId: 's' }),
+  at('09:00:00', { type: 'user', message: { role: 'user', content: 'Read the plan and say what is left.' } }),
+  at('09:00:00', { type: 'attachment', attachment: { type: 'file', filename: '/Users/ada/notes/plan.md', displayPath: 'notes/plan.md', content: { type: 'text', file: { filePath: '/Users/ada/notes/plan.md', content: '- [x] parse\n- [ ] draw\n', numLines: 2 } } } }),
+  at('09:00:00', { type: 'attachment', attachment: { type: 'skill_listing', content: 'a list the reader never asked for' } }),
+  line({ type: 'file-history-delta', sessionId: 's' }),
+  said('m1', '09:00:04', [{ type: 'thinking', thinking: '', signature: 'sig' }], 1),
+  said('m1', '09:00:05', [{ type: 'text', text: 'One thing is left: **draw**.' }], 30),
+  said('m1', '09:00:06', [{ type: 'tool_use', id: 't1', name: LONG_NAME, input: { path: 'notes/plan.md, with more words than a narrow row has room for' } }], 80),
+  at('09:00:07', { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] } }),
+  said('m2', '11:30:00', [{ type: 'text', text: 'Done.' }], 5),
+  line({ type: 'last-prompt', lastPrompt: 'Read the plan and say what is left.', sessionId: 's' }),
+  line({ type: 'agent-name', agentName: 'reader', sessionId: 's' }),
+].join('\n') + '\n';
 const files = {
+  '/s/today.jsonl': TODAY,
   '/ruled/tool.py': 'print("a code file a rule reads")\n',
+  '/kept/today.jsonl': TODAY,
   '/kept/notes.md': '# Notes\n\nA Markdown file a rule keeps in Source.\n',
   '/s/40-session.jsonl': SESSION,
   '/s/long.jsonl': LONG,
   '/r/40-session.jsonl': SESSION,
   '/r/runs.jsonl': `${line({ at: '07:00', files: 1204, ok: true })}\n${line({ at: '08:00', files: 1210, ok: true })}\n${line({ at: '09:00', files: 1188, ok: false })}\n`,
-  '/config': `${RULE}\n[[kind]]\nglob = "/ruled/**"\nis = "code"\nread = true\n\n[[kind]]\nglob = "/kept/**"\nis = "notes"\nread = false\n`,
+  '/config': `${RULE}\n[[kind]]\nglob = "/ruled/**"\nis = "code"\nread = true\n\n[[kind]]\nglob = "/kept/*.jsonl"\nis = "transcript"\nread = false\n\n[[kind]]\nglob = "/kept/**"\nis = "notes"\nread = false\n`,
 };
 
 async function withPage(fn, open = ['/s/40-session.jsonl'], { width = 1440, height = 900, guard = false } = {}) {
@@ -375,3 +395,77 @@ test('a rule\'s read decides the mode of any file, not only a session: a code fi
     assert.equal(await modeNow(page), 'source', 'read = false opens a .md in Source');
     assert.equal(await writes(page), 0);
   }));
+
+test('a session as tools write it today: nothing of unknown type, no empty thinking, the file it was given; Metadata says its model, times and tokens', () =>
+  withPage(async (page) => {
+    await settled(page);
+    const seen = await page.evaluate(() => {
+      const root = window.__marxyHandle.panes().focused.parts.article.querySelector('[data-marxy-derived]');
+      return {
+        head: root.querySelector('.marxy-transcript-head').textContent,
+        folds: [...root.querySelectorAll('.marxy-tool-line')].map((b) => [...b.children].map((c) => c.textContent)),
+        speakers: [...root.querySelectorAll('.marxy-turn')].map((t) => t.getAttribute('data-marxy-turn')),
+      };
+    });
+    assert.match(seen.head, /^Derived from 12 lines of JSONL · 6 not shown · Source/);
+    assert.deepEqual(seen.speakers, ['you', 'agent']);
+    assert.deepEqual(seen.folds, [['Attached · plan.md', 'notes/', '2 lines'], [`Tool · ${LONG_NAME}`, 'notes/plan.md, with more words than a narrow row has room for', '1 line']]);
+    await page.locator('.marxy-attached .marxy-tool-line').click();
+    assert.match(await page.locator('.marxy-attached .marxy-tool-body').innerText(), /notes\/plan\.md\s+- \[x\] parse\n- \[ \] draw/);
+
+    // Metadata, in Read (from the view that is there) and for a file that opened in Source (from its bytes).
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.marxy-l-kv[data-marxy-left-row^="w:"]')].map((el) => [...el.children].slice(0, 2).map((c) => c.textContent)));
+    const saidRows = async () => {
+      await page.waitForFunction(() => document.querySelector('.marxy-l-kv[data-marxy-left-row="w:Tokens out"]') !== null);
+      return rows();
+    };
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('metadata'));
+    const inRead = await saidRows();
+    assert.deepEqual(inRead.map(([k]) => k), ['Model', 'Began', 'Last line', 'Tokens in', 'Tokens out']);
+    assert.equal(inRead[0][1], 'model-a');
+    assert.match(inRead[1][1], /^2[345] Dec 2026, \d\d:\d\d$/);
+    assert.equal(inRead[3][1], '42,008, 40,000 of them from the cache', 'one message over three lines is one message');
+    assert.equal(inRead[4][1], '85');
+    // The session is still going: a second line of its last message, then another message.
+    const more = `${said('m2', '11:30:01', [{ type: 'text', text: 'Really.' }], 6)}\n${said('m3', '11:31:00', [{ type: 'text', text: 'Yes.' }], 100)}\n`;
+    await page.evaluate((text) => window.__outside('/s/today.jsonl', text), TODAY + more);
+    await page.waitForFunction(() => document.querySelector('.marxy-l-kv[data-marxy-left-row="w:Tokens out"]')?.children[1]?.textContent === '186');
+    await openFile(page, '/r/40-session.jsonl');
+    await page.waitForFunction(() => /model-name-x/.test(document.querySelector('.marxy-l-kv[data-marxy-left-row="w:Model"]')?.textContent ?? ''));
+    await openFile(page, '/s/long.jsonl');
+    await page.waitForFunction(() => document.querySelector('.marxy-l-kv[data-marxy-left-row^="w:"]') === null, null, { timeout: 10_000 });
+  }, ['/s/today.jsonl'], { guard: true }));
+
+test('a session that opens in Source has its model, times and tokens in Metadata too', () =>
+  withPage(async (page) => {
+    assert.equal(await modeNow(page), 'source');
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('metadata'));
+    await page.waitForFunction(() => document.querySelector('.marxy-l-kv[data-marxy-left-row="w:Tokens out"]')?.children[1]?.textContent === '85');
+  }, ['/kept/today.jsonl']));
+
+test('a tool call with a long name keeps its row inside itself, narrow and wide, and says the name whole once open', () =>
+  withPage(async (page) => {
+    await settled(page);
+    for (const width of [360, 1360]) {
+      const row = await page.evaluate((w) => {
+        const line = document.querySelector('.marxy-tool .marxy-tool-line');
+        line.parentElement.style.width = `${w}px`;
+        const box = line.getBoundingClientRect();
+        const of = (cls) => line.querySelector(cls).getBoundingClientRect();
+        const [name, hint, size] = ['.marxy-tool-name', '.marxy-tool-hint', '.marxy-tool-size'].map(of);
+        return { width: box.width, over: line.scrollWidth - line.clientWidth, right: box.right - size.right, gaps: [hint.left - name.right, size.left - hint.right], hint: hint.width, cut: line.querySelector('.marxy-tool-name').scrollWidth > name.width + 1, title: line.querySelector('.marxy-tool-name').title };
+      }, width);
+      assert.equal(row.width, width);
+      assert.ok(row.over <= 0 && row.right >= 0 && row.gaps.every((g) => g >= 0) && row.hint > 20, `inside its row at ${width}: ${JSON.stringify(row)}`);
+      assert.equal(row.cut, width === 360);
+      assert.equal(row.title, LONG_NAME);
+    }
+    await page.locator('.marxy-tool .marxy-tool-line').click();
+    const open = await page.evaluate(() => {
+      const line = document.querySelector('.marxy-tool .marxy-tool-line');
+      line.parentElement.style.width = '360px';
+      const name = line.querySelector('.marxy-tool-name');
+      return { whole: name.scrollWidth <= Math.ceil(name.getBoundingClientRect().width) + 1, over: line.scrollWidth - line.clientWidth };
+    });
+    assert.ok(open.whole && open.over <= 0, JSON.stringify(open));
+  }, ['/s/today.jsonl']));
