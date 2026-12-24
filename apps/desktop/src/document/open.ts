@@ -26,7 +26,7 @@ import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import type { GlanceOpen } from './open-glance.ts';
 import { isArchiveEntry } from './entries.ts';
-import { createOpenState, gate, TypedDuringOpen, type OpenCtx } from './open-state.ts';
+import { createOpenState, gate, sourceHeld, TypedDuringOpen, type OpenCtx } from './open-state.ts';
 import { createKind } from './open-kind.ts';
 import { createStores } from './open-store.ts';
 import { createSaving } from './open-save.ts';
@@ -102,6 +102,8 @@ export interface OpenPathDeps {
    * only pane, which has nothing else to keep alive and reads at once, the fastest road to first text.
    */
   sliced?(): boolean;
+  /** A file the pane shows as a viewer (a picture, a PDF) was renamed by another program: what is kept for it follows (`files/moved.ts`). */
+  pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
   ownsTitle?(): boolean;
   /** What a page of the app's own is given (kits/context.ts); null before the app is made. */
@@ -215,14 +217,21 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
    * `file` was read: nothing was replaced, nothing is asked here, and what the caller does about it is its own (`open` asks, in the
    * same open; a rename's follow keeps the typing under the new name).
    */
-  async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true, answered = false): Promise<boolean> {
+  async function openReplacing(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false, keep = true): Promise<boolean> {
     if (s.closed) return false;
     s.gaveUp = false;
     s.keepLeaving = keep;
-    // What the document on screen holds now: the entry's ask (or its Discard) covered exactly this; typing after it is new.
-    s.answered = answered;
-    s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, unfolded: c.save.hasUnfoldedSource() } : null;
+    // What the document on screen holds now: the entry's ask (or its Discard, or the answer to typing during an earlier read)
+    // covered exactly this; typing after it is new, and is asked about again.
+    s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, views: new Map(c.viewsOf(s.current).map((v) => [v, sourceHeld(v)])) } : null;
     const openPath = currentPath();
+    // An app page asked for at another address of the page already shown answers in place: nothing is read or drawn again.
+    if (!again && !at && isAppPage(file) && openPath !== null && file !== openPath && s.viewing === openPath && view.viewer()?.retarget?.(file)) {
+      s.viewing = file;
+      for (const follow of [...s.followers]) follow(null);
+      await c.save.refreshTitle();
+      return false;
+    }
     // A scratch document asked for again, with no bytes to open it from: it is already here, and nothing
     // else could say what it was (there is no file to read back).
     if (!again && file === openPath && isUntitled(file) && !scratch && view.document()) return false;
@@ -308,7 +317,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   /** `openReplacing` for an entry with no callbacks: typing during its read is asked about, and the answer opens the file again. */
   async function openAsking(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false): Promise<void> {
     if (!(await openReplacing(file, at, scratch, again))) return;
-    askTyped(() => void serially(() => openReplacing(file, at, scratch, again, true, true).then(() => undefined)), () => undefined);
+    askTyped(() => void serially(() => openReplacing(file, at, scratch, again, true).then(() => undefined)), () => undefined);
   }
 
   function open(file: string, opts?: OpenOptions): Promise<void> {
@@ -317,12 +326,12 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       const ticket = ++s.asked;
       const givenUp = (): boolean => !opts?.scratch && ticket < s.asked;
       /** The open once, and what follows it: stopped for a newer open (its history entry undone), landed, or asking about typing. */
-      const attempt = async (answered: boolean): Promise<void> => {
+      const attempt = async (): Promise<void> => {
         s.running = opts?.scratch ? 0 : ticket;
         s.glance = opts?.glance ?? null;
         let typed: boolean;
         try {
-          typed = await openReplacing(file, opts?.at, opts?.scratch, false, true, answered);
+          typed = await openReplacing(file, opts?.at, opts?.scratch, false, true);
         } finally {
           s.running = 0;
         }
@@ -334,7 +343,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
               void serially(async () => {
                 // Asked past while the question stood: the newer open has the page, and this one never lands.
                 if (givenUp()) opts?.onGivenUp?.();
-                else await attempt(true);
+                else await attempt();
               }),
             () => opts?.onGivenUp?.(),
           );
@@ -362,7 +371,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
           return;
         }
         opts?.onCommitted?.();
-        await attempt(false);
+        await attempt();
       });
     };
     // Another document over unsaved edits asks first (save / discard / dismiss), as a close does. Moving

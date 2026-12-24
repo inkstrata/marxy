@@ -3,7 +3,7 @@
 // list's own order, so the cursor walks the tiles as it walks the rows and the parts and addresses are the list's. Windowed
 // as the list is; a tile's embed is made only as it nears the view and let go when it leaves it (destroyed, its entry
 // released from a pool of its own), at most TILES_LIVE at once. A folder's preview is its files as the same tiles.
-import { shortSize, sortedKids, type ArchiveNode, type ArchiveRow } from '@marxy/core/src/viewer/archive.ts';
+import { sortedKids, type ArchiveNode, type ArchiveRow } from '@marxy/core/src/viewer/archive.ts';
 import type { EntryReading } from '@marxy/core/src/viewer/archive-reading.ts';
 import { FILE_TYPES } from '@marxy/core/src/kind/registry.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
@@ -14,6 +14,7 @@ import { el, plural } from '../frame/dom.ts';
 import { setMarked, spokenText } from '../frame/model/metadata-marks.ts';
 import { entryShell } from './archive-entries.ts';
 import { createEmbed, type Embed } from './embed.ts';
+import { sizeWords } from '@marxy/core';
 
 export type EntriesAs = 'list' | 'sheet';
 
@@ -324,10 +325,10 @@ interface TileParts {
 }
 
 function saysOf(d: TileDeps, n: ArchiveNode): { text: string; warn: boolean } {
-  if (n.dir) return { text: `${plural(n.files, 'file')}, ${shortSize(n.size)}`, warn: false };
+  if (n.dir) return { text: `${plural(n.files, 'file')}, ${sizeWords(n.size)}`, warn: false };
   const s = d.says(n);
   const size = n.entry?.size;
-  return { text: `${s.text} · ${size === null || size === undefined ? 'its size not said' : shortSize(size)}`, warn: s.warn };
+  return { text: `${s.text} · ${size === null || size === undefined ? 'its size not said' : sizeWords(size)}`, warn: s.warn };
 }
 
 function setSays(d: TileDeps, n: ArchiveNode, t: TileParts): void {
@@ -507,7 +508,7 @@ export function createSheet(o: SheetOptions): Sheet {
     const b = el('b', 'marxy-arch-shead-name');
     setMarked(b, o.shown(n.path));
     const held = o.matching(n);
-    h.append(b, el('span', '', `${held === null ? '' : `${n2(held)} of `}${plural(n.files, 'file')}, ${shortSize(n.size)}`));
+    h.append(b, el('span', '', `${held === null ? '' : `${n2(held)} of `}${plural(n.files, 'file')}, ${sizeWords(n.size)}`));
     const id = o.idOf(n);
     h.addEventListener('click', () => setTimeout(() => o.go(id), 0));
     return h;

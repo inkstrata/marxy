@@ -117,11 +117,11 @@ test('damaged base64 and an indefinite length give a reason; a text file under t
   await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
     await open(page, '/r/c/broken.pem');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'A certificate the app cannot read');
-    assert.match(await page.innerText('.marxy-fcard-why'), /base64/);
+    assert.match(await page.innerText('.marxy-fcard-say'), /base64/);
     await open(page, '/r/c/indefinite.der');
-    assert.match(await page.innerText('.marxy-fcard-why'), /indefinite length/);
+    assert.match(await page.innerText('.marxy-fcard-say'), /indefinite length/);
     await open(page, '/r/c/notes.pem');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading for this file');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading');
   });
 });
 

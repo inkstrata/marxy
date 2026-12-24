@@ -4,6 +4,12 @@
 .marxy-pane[data-marxy-look] { background-color: var(--marxy-color-bg); color: var(--marxy-color-text); }
 :root[data-marxy-look] { transition: background-color 0.2s ease; }
 
+/* A big page's screen, standing in for it in a look only being shown (look/stand.ts): over the pane, under its head and
+   whatever lies over the page. The page under it takes the pointer and the wheel. */
+.marxy-look-stand { position: fixed; z-index: 4; overflow: hidden; pointer-events: none; container-type: inline-size; background: var(--marxy-color-bg); color: var(--marxy-color-text); }
+.marxy-look-stand > .marxy-article { margin-block: 0; padding-block: 0; }
+@media print { .marxy-look-stand { display: none; } }
+
 /* The pop-over: below the head, at the window's right. */
 .marxy-look-pop {
   position: fixed;

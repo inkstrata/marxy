@@ -150,3 +150,9 @@ test('dotExtensionOf is extensionOf with its dot, and the bare dot for a trailin
   assert.equal(dotExtensionOf('.a.b'), '.b');
 });
 
+
+test('fileKey keeps a part with a trailing dot or space apart from the one without: they can be two files on Windows', () => {
+  assert.notEqual(fileKey('C:/x/dot.'), fileKey('C:/x/dot'));
+  assert.notEqual(fileKey('C:/x/dot '), fileKey('C:/x/dot'));
+  assert.equal(fileKey('C:\\x\\DOT.'), fileKey('c:/x/dot.'));
+});

@@ -2,6 +2,7 @@
 // the two lines carried over are marked for a moment where they now sit, so the eye finds its place on the new screen.
 import type { AppHandle } from '../app-types.ts';
 import { proposalOn } from './state.ts';
+import { composing } from '../keys/event.ts';
 
 const CARRY_LINES = 2;
 const MARK_MS = 900;
@@ -28,7 +29,7 @@ function markCarried(article: HTMLElement, top: number, height: number): void {
 
 export function installPaging(handle: AppHandle): () => void {
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key !== ' ' || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || event.isComposing) return;
+    if (event.key !== ' ' || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || composing(event)) return;
     if (!proposalOn('paging')) return;
     if (event.target instanceof Element && event.target !== document.body && event.target.closest(OWN_SPACE)) return;
     const view = handle.panes().focused?.view;

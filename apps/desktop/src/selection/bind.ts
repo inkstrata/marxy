@@ -1,5 +1,5 @@
 // Binds registry commands to keyboard chords and builds AppContext.
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { commands, type AppContext, type Command } from '../commands/index.ts';
 import { recordPointer } from '../commands/copy-as.ts';
@@ -93,14 +93,14 @@ function inEditable(event: KeyboardEvent): boolean {
 
 /**
  * Whether a key pressed now is the page's: focus is on the page, or on nothing, and not in a field, an
- * editor, a pane's head, a menu, a list that moves with keys, or under a dialog. Only then may a single key act.
+ * editor, a pane's head, a kit's panel in the Side, a menu, a list that moves with keys, or under a dialog. Only then may a single key act.
  */
 export function keysOnPage(event: KeyboardEvent): boolean {
-  if (event.isComposing || !verbsOn() || verbMenuIsOpen() || pageModalOpen() || document.querySelector('dialog[open]') !== null) return false;
+  if (composing(event) || !verbsOn() || verbMenuIsOpen() || pageModalOpen() || document.querySelector('dialog[open]') !== null) return false;
   const target = event.target;
   if (target === document.body || target === document.documentElement || target === document) return true;
   if (!(target instanceof HTMLElement) || target.isContentEditable) return false;
-  if (target.closest('input, textarea, select, [contenteditable], .cm-editor, dialog, [role="dialog"], [role="menu"], [data-marxy-head]')) return false;
+  if (target.closest('input, textarea, select, [contenteditable], .cm-editor, dialog, [role="dialog"], [role="menu"], [data-marxy-head], [data-marxy-side-panel]')) return false;
   // A kind's grid, tree or bar in a viewer's page is walked by the parts cursor.
   if (target.closest('[role="listbox"], [role="tree"], [role="grid"], [role="tablist"]') && !(target.closest('.marxy-viewer-mount') && partsActive())) return false;
   return target.closest('.marxy-pane') !== null;
@@ -167,6 +167,7 @@ function menuOptions(): { registered: ReturnType<typeof commands>; allActions: (
 function installEnterOpener(signal: AbortSignal): void {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || verbMenuIsOpen()) return;
+    if (composing(event)) return;
     if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (inEditable(event) || document.querySelector('dialog[open]') !== null || pageModalOpen()) return;
     if (activatesOnEnter(event.target)) return;
@@ -267,6 +268,7 @@ export function installCommandKeys(handle: AppHandle): void {
     event.preventDefault();
   }, { signal });
   document.addEventListener('keydown', (event) => {
+    if (composing(event)) return;
     // German AltGr+ß types `\`, which `Mod+Alt+\` would otherwise take: such a character is only ever a page key.
     const typed = typedCharacter(event, isMac());
     // Export's dialog owns the keyboard: no command runs on the document under it.

@@ -7,11 +7,13 @@
     "export/viewer-dialog.ts": 1,
     "find/view.ts": 1,
     "frame/app-page.ts": 1,
+    "frame/branches/kits.ts": 1,
     "frame/frame.ts": 3,
     "kinds/log-view.ts": 1,
     "kinds/table-lens/events.ts": 1,
     "kinds/transcript-view.ts": 1,
     "kits/context-side.ts": 1,
+    "left/frame.ts": 1,
     "left/keys.ts": 1,
     "left/panels/links.ts": 1,
     "left/panels/notes.ts": 1,
@@ -25,12 +27,6 @@
     "selection/bind.ts": 1,
     "selection/view.ts": 1,
     "settings/settings.ts": 1,
-    "studio/compare.ts": 1,
-    "studio/shelf.ts": 1,
-    "studio/studio.ts": 2,
-    "studio/tab-adapts.ts": 1,
-    "studio/tab-colours.ts": 1,
-    "studio/tab-tone.ts": 2,
     "tray/page.ts": 1,
     "view/foot.ts": 1,
     "view/reading-sort.ts": 1,
@@ -41,5 +37,6 @@
     "viewers/pdf.ts": 1,
     "viewers/sandbox.ts": 1,
     "viewers/sqlite.ts": 1
-  }
+  },
+  "composing": {}
 }

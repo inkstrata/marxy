@@ -1,6 +1,6 @@
 // The preview of an archive's page: the head for the entry under the cursor, and the body under it (the entry drawn by
 // the viewer of its own kind, or a folder's files as tiles), made once the cursor has rested.
-import { entryBar, entryDate, shortSize, visibleRows, type ArchiveNode } from '@marxy/core/src/viewer/archive.ts';
+import { entryBar, entryDate, visibleRows, type ArchiveNode } from '@marxy/core/src/viewer/archive.ts';
 import type { ArchiveEntry } from '@marxy/shell-api';
 import { el, plural } from '../frame/dom.ts';
 import { setMarked } from '../frame/model/metadata-marks.ts';
@@ -10,6 +10,7 @@ import { folderTiles } from './archive-sheet.ts';
 import { createEmbed } from './embed.ts';
 import { viewerChanged } from './signal.ts';
 import { cap1, n2, PREVIEW_PAUSE, type ArchiveCtx } from './archive-state.ts';
+import { sizeWords } from '@marxy/core';
 
 export interface PreviewApi {
   drawHead(): void;
@@ -58,7 +59,7 @@ export function createPreview(c: ArchiveCtx): PreviewApi {
     headEl.append(where);
     const facts: string[] = [];
     if (n.dir) {
-      facts.push('A folder', `${plural(n.files, 'file')}, ${shortSize(n.size)} unpacked`);
+      facts.push('A folder', `${plural(n.files, 'file')}, ${sizeWords(n.size)} unpacked`);
       if (n.entry?.mtime) facts.push(entryDate(n.entry.mtime));
       else facts.push('named only in the paths of what it holds');
     } else {

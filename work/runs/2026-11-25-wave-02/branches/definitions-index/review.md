@@ -40,7 +40,7 @@ Reviewer started 16:55, the only reviewer in the tree. Saved by the orchestrator
 
 - Checked: the branch is `064bf53f`, `a6b0e42a` (committed 17:34:57; 10 lines added to `reparse.test.ts`). `definitions-index-verify.log` is a turn started 17:43:26, so after the fix: 9/9, exit 0 at 17:51:38. The tree is clean.
 - The plan's sliced-parse claim is already corrected at the top of `marxy-plan-harder-waves.md` (the "24 November, evening" note). Line 82's original sentence still stands below it as written, which is how corrections are kept there.
-- Second review: a fresh Opus reviewer, told to try to break the mechanism, especially the two survivors (`noHookContent`, `agreesAlways`). Goes to Ian afterwards.
+- Second review: a fresh Opus reviewer, told to try to break the mechanism, especially the two survivors (`noHookContent`, `agreesAlways`). Goes to the owner afterwards.
 
 # definitions-index: second review (Opus, told to break it)
 
@@ -75,5 +75,5 @@ Saved by the orchestrator from the reviewer's text report.
 
 ## Orchestrator's notes (second review)
 
-- Checked: the tree is clean at `a6b0e42a`. Both reviews say ready, so the branch is ready to bring to Ian.
+- Checked: the tree is clean at `a6b0e42a`. Both reviews say ready, so the branch is ready to bring to the owner.
 - Nothing yet shows the reader the gain: the page update still refuses on footnotes until `footnote-splice`.

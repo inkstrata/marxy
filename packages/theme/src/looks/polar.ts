@@ -1,4 +1,4 @@
-// Polar: the house theme of Ian's documents and dashboards (the polar-doc skill's polar.css), read as a page. Its night is
+// Polar: the house theme of the owner's documents and dashboards (the polar-doc skill's polar.css), read as a page. Its night is
 // that sheet's: a navy-black ground, the cyan accent, pink keywords, mint strings, gold numbers, lavender types; Literata
 // for reading at 380 and a plain sans for headings, drawn tight. Manrope and Geist Mono are not bundled, so Inter and
 // JetBrains Mono stand in. Its day was drawn for Marxy: glacier paper and navy ink in the same hues.

@@ -1,0 +1,5 @@
+count before 1 of 3
+Enter during composition: prevented = true count 2 of 3
+Enter keyCode 229 (WebKit confirm): prevented = true count 3 of 3
+Esc during composition: find still open = false
+(synthetic KeyboardEvents; a real IME was not driven)

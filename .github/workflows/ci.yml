@@ -2,6 +2,10 @@ name: ci
 # `pnpm verify` is the one definition of what checks a tree (scripts/verify.mjs, docs/testing.md); CI runs it and
 # nothing of its own, on the three platforms the code builds on, and keeps a pull request lean:
 #
+# - **macOS is off for now** (the owner, 2026-12-24): GitHub had no machine for 20 of 55 macOS jobs in three days, and each
+#   one missing failed `ci` and held every merge. The job runs only by hand, and has to before a tag (docs/development.md):
+#   `gh workflow run ci.yml --ref main -f tier=quick`. To turn it back on, take out its `if`, and in the `ci` job test
+#   `$MACOS` for `success` alone.
 # - A pull request runs the `changed` tier: the gates, and only the suites the diff touches (a docs-only change runs
 #   none). A push to main runs `full`, so every suite still runs once per merge. `--skip` takes steps out of the tier
 #   without losing that change mapping (`--only` would run its steps whatever changed).
@@ -40,6 +44,7 @@ env:
 
 jobs:
   macos:
+    if: github.event_name == 'workflow_dispatch' # off for now, see the header
     runs-on: macos-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }} # a push to main also runs the release build
     steps:
@@ -175,14 +180,14 @@ jobs:
           path: ${{ runner.temp }}/browser-timings.jsonl
           if-no-files-found: ignore
 
-  # Branch protection on main requires the one check `ci`; it passes only when all three platforms did, and the browser
-  # smoke too on a pull request (it is skipped on a push to main).
+  # Branch protection on main requires the one check `ci`; it passes only when every platform that ran did (macOS is off for
+  # now, see the header), and the browser smoke too on a pull request (it is skipped on a push to main).
   ci:
     if: always()
     needs: [macos, windows, linux, browser-smoke]
     runs-on: ubuntu-latest
     steps:
-      - name: All three platforms passed
+      - name: Every platform passed
         env:
           MACOS: ${{ needs.macos.result }}
           WINDOWS: ${{ needs.windows.result }}
@@ -190,4 +195,5 @@ jobs:
           SMOKE: ${{ needs.browser-smoke.result }}
         run: |
           echo "macos: $MACOS, windows: $WINDOWS, linux: $LINUX, browser-smoke: $SMOKE"
-          test "$MACOS" = success && test "$WINDOWS" = success && test "$LINUX" = success && { test "$SMOKE" = success || test "$SMOKE" = skipped; }
+          off_or_passed() { test "$1" = success || test "$1" = skipped; }
+          test "$WINDOWS" = success && test "$LINUX" = success && off_or_passed "$MACOS" && off_or_passed "$SMOKE"

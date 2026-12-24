@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { auditTheme } from '../../../scripts/gate-contrast.mjs';
 import { LANG_PALETTES, PALETTE_ROLES, hexToRgb, rgbToOklch } from './lang-palettes.ts';
 import { FLOOR, hexRatio, legible, maxContrast, nearestLegible, padFromTone, resolve, ruleMatches, schemeOf, toneFromPad, type Look, type LookState, type Scheme } from './look.ts';
-import { addRule, defaultLookState, fromFile, layOver, lookFileError, removeMine, removeRule, reset, saveAs, setLean, setLook, setMode, stateFromToml, stateToToml, toFile, toggleRule, tweak } from './look-state.ts';
+import { addRule, defaultLookState, fromFile, layOver, lookFileError, pointRule, removeMine, removeRule, reset, saveAs, setLean, setLook, setMode, stateFromToml, stateToToml, toFile, toggleRule, tweak } from './look-state.ts';
 import { FACE_IDS, LOOKS } from './looks.ts';
 
 const KINDS = ['article', 'report', 'book', 'readme', 'docs', 'code', 'transcript', 'data', 'notes', 'changelog', 'log', 'terminal', 'diff', 'html'];
@@ -120,10 +120,10 @@ test('a rule of your own: when it matches, it says so and sets what it sets; rem
 
 test('a rule for an absolute folder takes that folder and what is under it, never a sibling that starts the same', () => {
   const at = (path: string, p: string): boolean => ruleMatches({ path }, { path: p, kind: null, scheme: 'day', width: 800 });
-  assert.equal(at('C:/Users/ian/Notes', 'C:/Users/ian/Notes2/a.md'), false);
-  assert.equal(at('/home/ian/notes', '/home/ian/notes-private/a.md'), false);
-  assert.equal(at('C:\\Users\\ian\\Notes\\', 'c:\\users\\ian\\notes\\sub\\a.md'), true);
-  assert.equal(at('/home/ian/notes', '/home/ian/notes'), true);
+  assert.equal(at('C:/Users/sam/Notes', 'C:/Users/sam/Notes2/a.md'), false);
+  assert.equal(at('/home/sam/notes', '/home/sam/notes-private/a.md'), false);
+  assert.equal(at('C:\\Users\\sam\\Notes\\', 'c:\\users\\sam\\notes\\sub\\a.md'), true);
+  assert.equal(at('/home/sam/notes', '/home/sam/notes'), true);
   assert.equal(at('/', '/anything/a.md'), true);
   assert.equal(at('C:/', 'C:/x/a.md'), true);
 });
@@ -169,6 +169,24 @@ test('state: a change, undone; saved as mine, and removed; switches kept', () =>
   assert.equal(removeMine(state, look.id).id, 'ink');
   s = toggleRule(s, 'wide');
   assert.equal(s.rules.wide, true);
+});
+
+test('a rule pointed at a look saved from its page: that page takes it, its sentence names it, and what the window wears stays', () => {
+  const s = tweak(setLook(defaultLookState(), 'paper'), 'size', 25, 'book');
+  const { state, look } = saveAs({ ...s, id: 'book' }, 'Harbour');
+  const next = pointRule({ ...state, id: s.id }, 'reading', look.id);
+  assert.equal(next.id, 'paper');
+  const page = resolve(next, { kind: 'article', path: '/home/me/reading/essay.md', width: 900 });
+  assert.equal(page.look.id, look.id);
+  assert.equal(page.look.size, 25);
+  assert.equal(next.userRules.find((r) => r.id === 'reading')?.label, 'Files in reading/ use Harbour');
+  // Kept through its file, and a sentence of the reader's own wording is left alone.
+  assert.deepEqual(stateFromToml(stateToToml(next, true), [look]).userRules, next.userRules);
+  const worded = { ...next, userRules: next.userRules.map((r) => (r.id === 'reading' ? { ...r, label: 'Evenings' } : r)) };
+  assert.equal(pointRule(worded, 'reading', 'mint').userRules.find((r) => r.id === 'reading')?.label, 'Evenings');
+  // A rule that sets no look, or a look there is not, changes nothing.
+  assert.equal(pointRule(next, 'kinds', 'mint'), next);
+  assert.equal(pointRule(next, 'reading', 'no-such-look'), next);
 });
 
 test('Increase contrast holds every language’s own colours to 7 : 1 on the grounds code sits on, in every look', () => {

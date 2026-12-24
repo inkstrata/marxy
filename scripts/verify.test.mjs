@@ -78,7 +78,7 @@ test('classifyChanges: a desktop file a core test reads runs the core suite too'
   const guarded = classifyChanges(['apps/desktop/src/position/position.test.ts'], synthetic, () => true, reads);
   assert.deepEqual([...guarded.suites].sort(), ['core', 'desktop']);
   const fixture = classifyChanges(['apps/desktop/src-tauri/tests/fixtures/archives/a.zip'], synthetic, () => true, reads);
-  assert.deepEqual([...fixture.suites], ['core']);
+  assert.deepEqual([...fixture.suites].sort(), ['core', 'desktop'], 'a Rust-side fixture reaches the core test that reads it, and the shell-boundary guard');
   const other = classifyChanges(['apps/desktop/src/shell/memory.ts', 'apps/desktop/src/frame/tabs.ts'], synthetic, () => true, reads);
   assert.deepEqual([...other.suites], ['desktop'], 'a file no core test reads runs the desktop suite only');
 });
@@ -87,6 +87,8 @@ test('classifyChanges: Rust, packages, scripts, support files and test files', (
   const rust = classifyChanges(['apps/desktop/src-tauri/src/main.rs'], synthetic);
   assert.equal(rust.rust, true);
   assert.equal(rust.browser.size, 0);
+  assert.ok(rust.suites.has('desktop'), 'the shell-boundary guard reads the Rust files, so the desktop suite runs');
+  assert.ok(classifyChanges(['packages/shell-api/src/index.ts'], synthetic).suites.has('desktop'), 'the shell-api types are read by the same guard');
   const pk = classifyChanges(['packages/core/src/parse/parse.ts', 'packages/theme/src/x.css', 'scripts/check.mjs'], synthetic);
   assert.deepEqual([...pk.suites].sort(), ['core', 'scripts', 'theme']);
   const helper = classifyChanges(['scripts/playwright-webkit.mjs'], synthetic);

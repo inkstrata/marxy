@@ -5,7 +5,8 @@ import { dirname, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { setAsideAndRestart, writeStateFile } from '@marxy/core/src/position/state-file.ts';
 import { isNotFound } from '@marxy/core/src/position/storage.ts';
 import type { AppShell } from '../app.ts';
-import { adoptHistory, recordOpen, setPaletteHydration, togglePin, type PaletteSession } from './session.ts';
+import { remap, type PathMove } from '../files/moved.ts';
+import { adoptHistory, moveInSession, recordOpen, setPaletteHydration, togglePin, type PaletteSession } from './session.ts';
 
 export const HISTORY_FILE_VERSION = 1;
 export const HISTORY_OPENS_CAP = 500;
@@ -203,6 +204,23 @@ export function pinDocumentOnPaletteSession(session: PaletteSession, path: strin
   if (path.length === 0) return;
   void session;
   pendingPinPaths.push(path);
+}
+
+/**
+ * A file or folder moved: the mirror kept for history.json and the pins waiting for the quit flush follow it. The mounted
+ * palette's own session is moved by its controller (`moved`), which the mount registers beside this.
+ */
+export function moveInHistory(move: PathMove): void {
+  if (sessionMirror) {
+    const next = moveInSession(sessionMirror, move);
+    if (next !== sessionMirror) {
+      sessionMirror = next;
+      scheduleWrite();
+    }
+  }
+  pendingPinPaths.forEach((path, i) => {
+    pendingPinPaths[i] = remap(move, path) ?? path;
+  });
 }
 
 let openListener: ((path: string, root: string) => void) | undefined;

@@ -3,13 +3,13 @@ const { bootTwoPanes } = await import(R + 'two-pane.mjs');
 const { openBrowser } = await import(R + 'kit.mjs');
 const files = {
   '/r/CHANGELOG.md': '# Changelog\n\n## 1.0.0\n\n- first\n',
-  '/r/s.session': 'ian@eris ~ % git status\nclean\nian@eris ~ % ls\na b\n',
+  '/r/s.session': 'sam@eris ~ % git status\nclean\nian@eris ~ % ls\na b\n',
 };
 const browser = await openBrowser();
 const T = (p, ms = 15000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
 for (const [file, typed, cmd] of [
   ['/r/CHANGELOG.md', '## 2.0.0\n\n- typed new release\n\n', 'changelog.copy-release-notes'],
-  ['/r/s.session', 'ian@eris ~ % echo typed\ntyped out\n', 'terminal.copy-commands'],
+  ['/r/s.session', 'sam@eris ~ % echo typed\ntyped out\n', 'terminal.copy-commands'],
 ]) {
   const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
   try {

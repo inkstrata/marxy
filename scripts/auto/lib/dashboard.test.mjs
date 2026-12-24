@@ -4,7 +4,7 @@ import { render, tableRows, age, lastRuns } from './dashboard.mjs';
 
 const now = '2026-11-28T18:00:00Z';
 const todo = [
-  '## Waiting on Ian', '', '| # | What | Where |', '| --- | --- | --- |',
+  '## Waiting on the owner', '', '| # | What | Where |', '| --- | --- | --- |',
   `| R2 | ${'x'.repeat(150)} | GitHub |`, '', '## Later',
 ].join('\n');
 
@@ -22,7 +22,7 @@ const fixture = {
     { number: 40, title: 'Alpha landed', headRefName: 'agent/alpha', mergedAt: '2026-11-28T10:00:00Z' },
     { number: 39, title: 'Old', headRefName: 'agent/old', mergedAt: '2026-11-10T10:00:00Z' },
   ],
-  waitingOnOwner: tableRows(todo, 'Waiting on Ian'),
+  waitingOnOwner: tableRows(todo, 'Waiting on the owner'),
   ci: { conclusion: 'success', createdAt: '2026-11-28T15:00:00Z' },
   devices: {
     windows: { os: 'windows', finishedAt: '2026-11-28T14:30:00Z', install: { ok: true }, verify: { ok: false }, reruns: [{ file: 'a', verdict: 'real' }, { file: 'b', verdict: 'load' }] },
@@ -80,14 +80,14 @@ test('Last runs gives one line per job with a link, or says no run yet', () => {
     '2026-11-28-day.md': '# day-20261128-0845: stopped: not allowed',
   };
   const runs = lastRuns(files, (f) => text[f]);
-  assert.equal(runs.length, 5);
+  assert.equal(runs.length, 6);
   assert.equal(runs[0].file, '2026-11-28-night.md');
   assert.equal(runs[1].line, 'day-20261128-0845: stopped: not allowed');
   const md = render({ ...fixture, lastRuns: runs });
   const section = md.slice(md.indexOf('## Last runs'), md.indexOf('## Next up'));
   assert.ok(section.includes('- night: night-20261128-0020: queue 2 unstarted'));
   assert.ok(section.includes('(today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-11-28-night.md))'));
-  assert.ok(section.includes('- now: no run yet') && section.includes('- friday: no run yet') && section.includes('- plan: no run yet'));
+  assert.ok(section.includes('- now: no run yet') && section.includes('- friday: no run yet') && section.includes('- plan: no run yet') && section.includes('- cloud: no run yet'));
   assert.ok(md.indexOf('# Marxy dashboard') < md.indexOf('## Last runs'));
 });
 

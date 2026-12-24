@@ -88,3 +88,24 @@ test('Revert puts the looks back as they were found, and keeps a look saved sinc
   assert.deepEqual(s.found().tweaks, found.tweaks[id] ?? {});
   s.close();
 });
+
+test('a look chosen turns the looks on in its own appearance, said once; what a view shows is not taken for the scheme on screen', async () => {
+  await loadLooks(shell({}) as never, never);
+  let told = 0;
+  let worn: 'day' | 'night' | null = null;
+  const s = createLookSession({ path: '', changed: never, firstChange: () => told++, worn: () => worn });
+  assert.equal(s.moved(), false);
+  const screen = s.onScreen();
+  worn = screen === 'night' ? 'day' : 'night';
+  assert.equal(s.onScreen(), worn, 'while the window is only seen in another scheme, the one it wears is what counts');
+  worn = null;
+  s.choose({ ...setLook(lookState(), 'book'), mode: 'day' });
+  assert.deepEqual([looksOn(), lookState().id, lookState().mode, told], [true, 'book', 'day', 1]);
+  s.choose({ ...setLook(lookState(), 'ink'), mode: 'night' });
+  assert.equal(told, 1);
+  assert.equal(s.moved(), true);
+  s.revert();
+  assert.equal(looksOn(), false, 'back to the theme');
+  assert.equal(s.moved(), false);
+  s.close();
+});

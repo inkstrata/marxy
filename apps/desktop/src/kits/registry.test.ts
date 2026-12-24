@@ -27,9 +27,9 @@ test('the rail: eight panels in four groups, Notes (a proposal) in a fifth, then
 
 test('the panels are core\'s, in core\'s order, and each loads its own module', () => {
   assert.deepEqual(rows.filter((m) => m.panel).map((m) => m.id), [...LEFT_PANELS]);
-  assert.deepEqual(rows.filter((m) => m.branch).map((m) => m.id), ['clip', 'kits', 'settings']);
-  assert.deepEqual(rows.filter((m) => m.open).map((m) => m.id), ['look']);
-  for (const m of rows) assert.equal([m.panel, m.branch, m.open].filter(Boolean).length, 1, `${m.id} brings one thing`);
+  assert.deepEqual(rows.filter((m) => m.branch).map((m) => m.id), ['look', 'clip', 'kits', 'settings']);
+  assert.deepEqual(rows.filter((m) => m.side).map((m) => m.id), ['look'], 'one kit takes the Side, beside its branch');
+  for (const m of rows) assert.equal([m.panel, m.branch].filter(Boolean).length, 1, `${m.id} brings one thing`);
 });
 
 test('names, and the tip\'s second line', () => {
@@ -45,7 +45,7 @@ test('names, and the tip\'s second line', () => {
       ['export', 'Export', 'Save it as a page, a PDF or text'],
       ['versions', 'Versions', 'Copies kept before each save'],
       ['notes', 'Notes', 'Every note you wrote, and the tray'],
-      ['look', 'Look', 'Themes, type and measure, in the Studio'],
+      ['look', 'Look', 'Themes, type and measure, on the page you have open'],
       ['clip', 'Clip', null],
       ['kits', 'Kits', 'Every kit, and the rail’s order'],
       ['settings', 'Settings', 'Every line of config.toml'],

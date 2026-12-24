@@ -1,7 +1,7 @@
 // Ragged-right total-fit line breaking: Knuth and Plass's own formulation of unjustified setting,
 // TeX's `\rightskip = 0pt plus S`. Every line gets the same stretch S at its end, whatever it holds,
 // and the paragraph minimises the sum over its lines of (linePenalty + badness)², badness being
-// 100·(shortfall / S)³. The last line is free (parfillskip).
+// 100·(shortfall / S)³ with no ceiling (see `badness`). The last line is free (parfillskip).
 //
 // Why not justif/core here: justif is a justification engine and has no right-skip. The earlier
 // harness approximated one by giving every word space a little stretch, which prices a line's
@@ -46,21 +46,26 @@ export const DEFAULT_RAGGED: RaggedSettings = {
 };
 
 export interface RaggedResult {
-  /** Token indices (a space or a dash) after which a line ends; excludes the paragraph's end. */
+  /** Token indices (a space or a dash) after which a line ends; excludes the paragraph's end. Empty when overfull. */
   readonly after: readonly number[];
-  /** A line had to be set past the measure (one piece wider than it). */
+  /** No way of breaking keeps every line within the measure: one piece is wider than it. */
   readonly overfull: boolean;
 }
 
+/** TeX's infinite badness, for a line whose stretch is no length to divide by. */
 const INF_BAD = 10000;
 
-/** TeX's badness, 100·(t/s)³ capped at 10000. */
+/**
+ * TeX's badness, 100·(t/s)³, without TeX's ceiling of 10000. Under it every line past about 4.6 stretches
+ * costs the same, and where one short line cannot be helped (a long code span comes next) the breaker is
+ * as content with one word on it as with ten.
+ */
 export function badness(shortfall: number, stretch: number): number {
   if (shortfall <= 0) return 0;
-  // Non-finite stretch (e.g. fontSize failed to parse) would make Math.min propagate NaN and poison
-  // every cost comparison in pass(); worst line badness matches an unusable stretch.
+  // A non-finite stretch (e.g. fontSize failed to parse) would put NaN in every cost pass() compares:
+  // every short line is as bad as the next instead.
   if (!Number.isFinite(stretch) || stretch <= 0) return INF_BAD;
-  return Math.min(INF_BAD, 100 * (shortfall / stretch) ** 3);
+  return 100 * (shortfall / stretch) ** 3;
 }
 
 /**
@@ -100,52 +105,38 @@ function pass(tokens: readonly Measured[], measure: number, fontSize: number, se
   };
   const endsInDash = (b: number): boolean => b >= 0 && (tokens[b]!.kind === 'dash' || tokens[b]!.kind === 'hyphen');
 
+  // Infinity: no way of breaking up to here keeps every line within the measure.
   const best = new Float64Array(breaks.length).fill(Number.POSITIVE_INFINITY);
   const prev = new Int32Array(breaks.length).fill(-1);
-  const forced = new Uint8Array(breaks.length);
   best[0] = 0;
   for (let k = 1; k < breaks.length; k++) {
     const at = breaks[k]!;
     const dash = endsInDash(at);
     const penalty = tokens[at]!.kind === 'hyphen' ? settings.hyphenPenalty : settings.dashPenalty;
     for (let j = k - 1; j >= 0; j--) {
-      if (best[j] === Number.POSITIVE_INFINITY) continue;
       const w = width(breaks[j]!, at);
-      if (w > measure) {
-        // One piece wider than the measure has nowhere else to go: allow it, flagged.
-        if (j === k - 1 && best[j]! < Number.POSITIVE_INFINITY) {
-          const cost = best[j]! + INF_BAD * INF_BAD;
-          if (cost < best[k]!) { best[k] = cost; prev[k] = j; forced[k] = 1; }
-        }
-        break;
-      }
+      if (w > measure) break; // and so is a line from any break before this one
+      if (best[j] === Number.POSITIVE_INFINITY) continue;
       const b = badness(measure - w, stretch);
       let demerits = (settings.linePenalty + b) ** 2 + (dash ? penalty ** 2 : 0);
       if (dash && j > 0 && endsInDash(breaks[j]!)) demerits += settings.doubleDashDemerits;
       const cost = best[j]! + demerits;
-      if (cost < best[k]!) { best[k] = cost; prev[k] = j; forced[k] = 0; }
+      if (cost < best[k]!) { best[k] = cost; prev[k] = j; }
     }
   }
   // The last line: free when it fits (parfillskip), from the cheapest reachable break.
   let end = -1;
   let endCost = Number.POSITIVE_INFINITY;
-  let overfull = false;
   for (let j = breaks.length - 1; j >= 0; j--) {
-    if (best[j] === Number.POSITIVE_INFINITY) continue;
-    const w = width(breaks[j]!, n);
-    if (w > measure) {
-      if (end === -1) { end = j; endCost = best[j]!; overfull = true; }
-      break;
-    }
+    if (width(breaks[j]!, n) > measure) break;
     const cost = best[j]! + settings.linePenalty ** 2 + (j > 0 && tokens[breaks[j]!]!.kind === 'hyphen' ? settings.finalHyphenDemerits : 0);
-    if (cost < endCost) { endCost = cost; end = j; overfull = false; }
+    if (cost < endCost) { endCost = cost; end = j; }
   }
   const after: number[] = [];
   let worst = 0;
   for (let k = end; k > 0; k = prev[k]!) {
     after.push(breaks[k]!);
-    if (forced[k]) overfull = true;
     worst = Math.max(worst, badness(measure - width(breaks[prev[k]!]!, breaks[k]!), stretch));
   }
-  return { after: after.reverse(), overfull, worst };
+  return { after: after.reverse(), overfull: end === -1, worst };
 }

@@ -1,0 +1,3 @@
+"# a\nedit 1\nedit 2\nedit 3\nedit 4\nedit 5\n"
+cur t:trim-trailing
+after held u "# a\nedit 1\n"     (4 key-downs, repeat true after the first: 4 edits undone)

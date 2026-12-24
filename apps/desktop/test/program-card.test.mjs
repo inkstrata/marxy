@@ -47,7 +47,7 @@ test('a signed installer says what it claims and that its signature is present, 
     assert.match(r['built for'], /^x86, 32-bit · a window program\nthe file’s own claim, from its header$/);
     assert.match(r.built, /^14 Mar 2026, \d\d:\d\d\nthe file’s own claim/);
     assert.match(r.signature, /^Signature present, not verified\n/);
-    assert.equal(r.kind, 'a Windows program or library');
+    assert.equal(await page.textContent('.marxy-fcard-verdict b'), 'Windows program or library');
     // The button that would start it stays off; the card says the app never starts, loads or verifies it.
     assert.equal(await page.isDisabled('.marxy-fcard-acts button:text-is("Open")'), true);
     assert.match(await page.innerText('.marxy-fcard-note'), /never starts, loads or verifies it/);
@@ -98,7 +98,7 @@ test('a renamed text file called .exe is no program, and bytes that are not one 
     await page.waitForFunction(() => document.body.innerText.includes('They are still text.'));
     assert.equal(await page.$('.marxy-fcard-kicker:has-text("A Windows")'), null);
     await open(page, '/r/bin/noise.ocx');
-    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading for this file');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading');
     const r = await rows(page);
     assert.equal(r.product, undefined);
     assert.equal(r.signature, undefined);

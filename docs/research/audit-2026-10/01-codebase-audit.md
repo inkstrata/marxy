@@ -651,7 +651,7 @@ and every feature direction stands on them.
 
 ## Appendix: commands
 
-All commands were run from `/Users/ian/Dev/marxy-wt/MARXY-346` unless noted. Scratch scripts are in the
+All commands were run from `/Users/sam/Dev/marxy-wt/MARXY-346` unless noted. Scratch scripts are in the
 session scratchpad under `codebase-audit/`. Their full text is given where the result depends on them.
 
 - **[C1] Line counts by area.**

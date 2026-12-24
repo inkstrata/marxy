@@ -457,7 +457,7 @@ Append-only. Write through .claude/skills/bug-catch/finding.mjs.
 - Severity: S3 wrong result
 - Domain: kinds (terminal)
 - Where: apps/desktop/src/commands/kind-tools.ts:14-20 (`focusedTerminal` takes `store.snapshot().buffer.text`), :42-50 (`copyOf`), :172-185 (`when: canCopy`, offered in Source)
-- Repro: open a .session file with two prompt lines; switch to Source; type a third prompt line "ian@eris ~ % echo typed" and its output at the top; run "Copy commands" (or "Copy output")
+- Repro: open a .session file with two prompt lines; switch to Source; type a third prompt line "sam@eris ~ % echo typed" and its output at the top; run "Copy commands" (or "Copy output")
 - Expected: the typed command is among the copied commands (or the typing is folded in first)
 - Actual: only the two saved commands are copied ("git status\nls"); the typed command is missing; no notice that Source holds text not yet in the file
 - Evidence: probe probes/SNP/kind.mjs (probes/SNP/kind.out): source mode, unfolded edits true, copied "git status\nls" while the editor has three commands. Same cause as SNP-01, a different command pair.

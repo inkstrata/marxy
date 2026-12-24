@@ -14,6 +14,7 @@ import { collect, dropPiece, notePiece, onTray, trayPieces } from '../../tray/tr
 import { refindNote, refindPiece } from './notes-keep.ts';
 import type { KitPanelContext, KitPanelDef, RailBadge, RowEvent } from '../types.ts';
 import { empty, fld, gh, hint, row, sec } from '../ui.ts';
+import { composing } from '../../keys/event.ts';
 
 /**
  * What `e` is editing: a note (in its file) or a tray piece, held as the note or the piece itself and refound when the notes
@@ -256,7 +257,7 @@ function drawTop(ctx: Ctx, top: HTMLElement): void {
   });
   const input = field.querySelector('input');
   input?.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
+    if (ev.key !== 'Escape' || composing(ev)) return;
     // Escape leaves the note as it was.
     ev.preventDefault();
     ev.stopPropagation();

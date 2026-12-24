@@ -63,9 +63,75 @@ export function followLines(notes: readonly Note[], before: readonly string[] | 
     while (tail < before.length - head && tail < after.length - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
     const changed = { head, oldEnd: before.length - tail, newEnd: after.length - tail };
     const taken = new Set<number>();
-    out = notes.map((n) => followOne(n, changed, before, after, taken));
+    const turn = turnOf(before, after, changed);
+    out = notes.map((n) => followOne(n, changed, before, after, taken, turn));
   }
   return out.every((n, i) => n === notes[i]) ? notes : out;
+}
+
+/** Where an old line went when two neighbouring parts traded places, or -1 when it was not among them. */
+type Turn = (line: number) => number;
+
+const blanksAtEnd = (lines: readonly string[], from: number, to: number): number => {
+  let t = 0;
+  while (to - t > from && lines[to - 1 - t] === '') t++;
+  return t;
+};
+
+/**
+ * Whether the changed lines are two parts trading places (a section move): the lines [head, oldEnd) of `before` are A then B,
+ * and those of `after` are B then A, or B, A's line endings, A's text, B's line endings (the join of a move that ends the
+ * file). Twin lines inside the parts (a code fence, `---`) cannot tell by their text which one a note was on; the trade does.
+ * Null when the change is no trade.
+ */
+function turnOf(before: readonly string[], after: readonly string[], c: { readonly head: number; readonly oldEnd: number; readonly newEnd: number }): Turn | null {
+  if (c.newEnd - c.head !== c.oldEnd - c.head || c.oldEnd - c.head < 2) return null;
+  const tail = before.length - c.oldEnd;
+  // The two parts may share their first or last lines (a blank, a fence): those were trimmed as unchanged, so take them back.
+  for (let eh = 0; eh <= Math.min(c.head, EXTEND); eh++) {
+    for (let et = 0; et <= Math.min(tail, EXTEND); et++) {
+      const t = tradeOf(before, after, c.head - eh, c.oldEnd + et);
+      if (t) {
+        const lo = c.head - eh;
+        const hi = c.oldEnd + et;
+        return (line) => (line >= lo && line < hi ? lo + t(line - lo) : -1);
+      }
+    }
+  }
+  return null;
+}
+
+/** How many lines of the unchanged head and tail are taken back to find the two parts of a trade. */
+const EXTEND = 8;
+
+/** The trade of the two parts of lines [from, to), or null. */
+function tradeOf(before: readonly string[], after: readonly string[], from: number, to: number): Turn | null {
+  const len = to - from;
+  const first = after[from];
+  let tried = 0;
+  // scale: at most a few candidate splits are tried, each a pass that stops at its first mismatch
+  for (let k = 1; k < len && tried < 8; k++) {
+    if (before[from + k] !== first) continue;
+    tried++;
+    const at = (i: number): string | undefined => before[from + i];
+    const now = (i: number): string | undefined => after[from + i];
+    const rest = len - k;
+    let plain = true;
+    for (let i = 0; i < len && plain; i++) plain = now(i) === (i < rest ? at(k + i) : at(i - rest));
+    if (plain) return (i) => (i < k ? i + rest : i - k);
+    const ta = blanksAtEnd(before, from, from + k);
+    const tb = blanksAtEnd(before, from + k, to);
+    const bodyB = rest - tb;
+    const bodyA = k - ta;
+    if (bodyA <= 0 || bodyB <= 0) continue;
+    let joined = true;
+    for (let i = 0; i < len && joined; i++) {
+      const src = i < bodyB ? at(k + i) : i < bodyB + ta ? '' : i < bodyB + ta + bodyA ? at(i - bodyB - ta) : '';
+      joined = now(i) === src;
+    }
+    if (joined) return (i) => (i < bodyA ? i + bodyB + ta : i < k ? i - bodyA + bodyB : i - k < bodyB ? i - k : i - k + ta + bodyA);
+  }
+  return null;
 }
 
 /**
@@ -89,10 +155,19 @@ function nearestKey(after: readonly string[], key: string, from: number, to: num
  * again when the key comes back among the changed lines (an undo, an outside change and back). A note whose line is among
  * those changed follows its key to where that line went (a reorder), and only a line edited in place takes its new text as key.
  */
-function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number; readonly newEnd: number }, before: readonly string[], after: readonly string[], taken: Set<number>): Note {
+function followOne(n: Note, c: { readonly head: number; readonly oldEnd: number; readonly newEnd: number }, before: readonly string[], after: readonly string[], taken: Set<number>, turn: Turn | null): Note {
   if (n.address !== undefined) return n;
   const span = n.l1 - n.l0;
   const orphan = before[n.l0] !== n.key;
+  // A trade of two parts says where each line went, which its text alone cannot when the line is repeated.
+  const to = turn && !orphan ? turn(n.l0) : -1;
+  if (to >= 0) {
+    const at = to;
+    if (after[at] === n.key && !taken.has(at)) {
+      taken.add(at);
+      return at === n.l0 ? n : { ...n, l0: at, l1: Math.min(at + span, after.length) };
+    }
+  }
   // A blank key matches any blank line, however far: such an orphan waits where it is.
   if (orphan) {
     const at = n.key === '' ? -1 : nearestKey(after, n.key, c.head, c.newEnd, n.l0, taken);

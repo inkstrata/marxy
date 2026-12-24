@@ -177,3 +177,25 @@ test('a grant kept under a backslash path by an earlier build reads under the sl
   assert.deepEqual(Object.keys(loaded.envelope.documents).sort(), ['C:/n/a.html', 'C:/n/b.html']);
   assert.equal(loaded.envelope.documents['C:/n/a.html']!.at, 5);
 });
+
+test('a grant follows its file to a new path, a folder takes the grants under it, and the name it lands on loses its own', async () => {
+  const writes: Uint8Array[] = [];
+  const store = createTrustStore(emptyTrustEnvelope(), async (b) => { writes.push(b); });
+  await store.grant('/r/a.md', { html: true });
+  await store.grant('/r/dir/b.md', { html: true });
+  await store.grant('/r/landed.md', { html: true });
+  await store.move({ from: '/r/a.md', to: '/r/renamed.md', folder: false });
+  assert.deepEqual([store.grantsFor('/r/a.md').html, store.grantsFor('/r/renamed.md').html], [false, true]);
+  await store.move({ from: '/r/dir', to: '/r/moved', folder: true });
+  assert.deepEqual([store.grantsFor('/r/dir/b.md').html, store.grantsFor('/r/moved/b.md').html], [false, true]);
+  // A file with no grant moved onto a granted name: the grant was the old file's.
+  await store.move({ from: '/r/plain.md', to: '/r/landed.md', folder: false });
+  assert.equal(store.grantsFor('/r/landed.md').html, false);
+  const last = JSON.parse(new TextDecoder().decode(writes[writes.length - 1]));
+  assert.deepEqual(Object.keys(last.documents).sort(), ['/r/moved/b.md', '/r/renamed.md']);
+});
+
+test('a trust.json from a newer Marxy is not changed by a move', async () => {
+  const store = createTrustStore({ version: 99, documents: { '/r/a.md': { html: true, at: 1 } } }, async () => { throw new Error('written'); });
+  assert.equal(await store.move({ from: '/r/a.md', to: '/r/b.md', folder: false }), false);
+});

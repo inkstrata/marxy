@@ -1,5 +1,5 @@
 // The look that stands for the theme config.toml names: every bundled theme is a look too,
-// so while the theme paints the page the Studio and the look at hand show that look as the one in use, and a first change
+// so while the theme paints the page Look and the look at hand show that look as the one in use, and a first change
 // starts from it rather than from another look.
 import { LOOKS } from '@marxy/theme';
 import { currentThemeName } from '../theme/user-theme.ts';

@@ -1,7 +1,8 @@
 # Design principles
 
-The rules every change follows, a one-line fix as much as a new subsystem. `check-boundaries` and the other
-checks in `pnpm check` enforce some of them; the rest rely on whoever writes and reviews the change.
+The rules every change follows, a one-line fix as much as a new subsystem. The checks in `pnpm check` enforce some
+of them; the rest rely on whoever writes and reviews the change. A rule that keeps being broken is a check that has not
+been written yet.
 
 They come from a review of the whole code base in November 2026. The core was sound: the byte buffer, the parser,
 the sanitiser, the registries. The problems were at the seams: the same idea implemented several times, every
@@ -37,8 +38,11 @@ look for its owner. If there is none, make one, and do not add a second.
 | Whether a modal owns the keyboard | `pageModalOpen` (`pane/keys.ts`) | other places test their own selectors; `inEditable` is defined twice |
 | A work limit on untrusted input | `budget()` (`packages/core/src/util/budget.ts`) | some readers carry their own (`XmlBudget` in `office/xml.ts`) |
 | Text helpers in core | `packages/core/src/util/text.ts` (line starts, offsets, trimming, and `linesOf` / `lfLinesOf` for a text's lines); `utf8Length` in `util/count.ts` (a string's length in UTF-8 bytes, exported from `@marxy/core`) | several readers split lines themselves |
+| What follows a path when a file or folder is renamed or moved | `files/moved.ts`: `move(from, to)` once, each holder registered by the module that keeps something under a path (reading place, Recent and pins, kind chosen, trust, earlier copies) | the notes and the encoding chosen follow through the document store's rename |
 | A file's extension | `extensionOf` and `dotExtensionOf` in `packages/core/src/index-model/paths.ts` (the app imports it by that path, as it does the other index-model helpers) | none in core or the app |
 | Counted words the reader sees | `plural` in `frame/dom.ts` in the app; `plural` in `packages/core/src/util/count.ts` for the text core writes, since core cannot import the app (both group the digits: 1,234 files) | 18 other definitions print the bare number (1234 files); 5 more group the digits (`book/index.ts`, `reading/index.ts`, `reading/rows.ts`, `left/panels/metadata.ts`, `line/scopes-rows.ts`) |
+| What a kind is called | `packages/core/src/kind/words.ts`: three tables (file-type rows, pane viewers, reader kinds), each entry a noun, a title form and a verdict form; every list that names a kind reads from them (`aNoun`, `aTitle`, `rowNoun`), and `words.test.ts` fails on a row, viewer or reader kind with no entry. The phrase for a file with no reading is `NO_READING`, and its sentence `noReadingFor` | none |
+| A size the reader sees | `sizeWords` (`5.1 MB`, one decimal dropped when zero, the unit chosen after rounding; a count that is not a number, or is negative, reads `—`) and `sizeTitle` (the exact bytes, for a tooltip) in `packages/core/src/viewer/size.ts`, both exported from `@marxy/core` | `viewer/archive-read.ts`: its refusal sentences are the shell's, which prints the same words, so the two must change together; `commands/copy-write.ts`: decimal units, as the clipboard and the system's own size labels say them; the other formatters (`reading/rows.ts`, `reading/notebook.ts`, `reading/lines.ts`, `scale/class.ts`, `highlight/tier.ts`, `office/rtf-text.ts`, `frame/model/versions.ts`, `left/versions-model.ts`, `left/panels/export.ts`, `read-as/show-rendered.ts`, `settings/privacy.ts`) are unmigrated, not exceptions; a tracker row moves them |
 | Errors from Rust commands | `ShellError` (`src-tauri/src/error.rs`) | `commands/os.rs` defines a second one; many commands return `Result<_, String>` |
 | Limits and failures of a binary reader | `Limits` and `Fault`, as in `archive/`, `tables/`, `outlook/` and `legacy_office/` | none |
 
@@ -47,12 +51,13 @@ look for its owner. If there is none, make one, and do not add a second.
 - Packages never import the app, and `packages/core` uses no DOM and no Node (enforced).
 - Import core from the package, `@marxy/core`. If the name you need is not exported, export it from
   `packages/core/src/index.ts` instead of importing from `@marxy/core/src/...`. Most of the app still uses the
-  deep paths; do not add more.
+  deep paths; `check-coupling` counts them and fails on one more.
 - A module gets what it needs as arguments: an interface holding only the calls it makes. Viewers, renderers,
   document code, Source and the view do not call the global `appHandle()`; the composition root and command handlers
   pass them what they need.
 - A folder that many others use (the helpers in `frame/dom.ts`, `pane/`) does not import the folders that use it.
-  Folders that import each other cannot be moved, tested or understood alone.
+  Folders that import each other cannot be moved, tested or understood alone. `check-coupling` holds the pairs that do
+  and the calls to `appHandle()`, and both may only shrink; an interface taken as a type is how a pair is undone.
 
 ## The keyboard decides once
 
@@ -66,7 +71,7 @@ look for its owner. If there is none, make one, and do not add a second.
 
 - `createRenderedView`, typeset's `attach()`, and the archive viewer are closures over hundreds of
   `let`s and nested functions. New behaviour goes in its own module with explicit inputs, called from the factory,
-  not as one more nested function and one more `let`.
+  not as one more nested function and one more `let`. `check-coupling` holds the files over 1,500 lines to their size.
 - A listener, observer, timer or subscription is removed in the same change that adds it, on the owner's
   `destroy`.
 - Keeping the page still: the rendered view already has several ways to hold the scroll position. Use one of them
@@ -102,6 +107,35 @@ inline in logic: `atomic_write.rs` and `main.rs` show how that reads. In TypeScr
   to spare.
 - A test that passes only on one desktop is not finished.
 
+## What the app says about a file
+
+Every surface that says what a file is, how it was told, or why it cannot be read follows one writing rule. The
+words are a table (see "What a kind is called" above), so the rule is about order and restraint.
+
+1. **The verdict first, in a line.** Lead with what the file is, in words a person uses: "PNG image", "Sketch design
+   file", "SQLite database", "Bytes, your choice". Reasons and facts come after it, never before.
+2. **Where the verdict came from, in a word or two:** *from its name*, *from its first bytes*, *from its shape*
+   (prose, verse, a log), *your choice*. Name only what decided. When the name and the bytes disagree, say so in one
+   clause ("its name says .png, its bytes say ZIP"), because then it matters.
+3. **Three degrees of certainty, no others.** Plain for what the bytes prove ("PNG image"). *Probably* for a guess
+   from the name or the shape, after the noun ("Verse, probably"). *One of* when the name fits several kinds. No
+   "seems", "likely", "appears" or "may be".
+4. **Reasons one step away.** Past the verdict and its source, every reason is behind a disclosure (*Why?*) or in the
+   Metadata panel. A surface shows at most one sentence before the disclosure.
+5. **A number only where it decides something.** Size goes in a fact row, not a sentence. A limit is named only when
+   the file is past it, and then once: "Too large to colour: 5.1 MB". Hex belongs in the first-bytes row and X-ray.
+   The reasons can say "it is not text"; the counts behind that are for the disclosure.
+6. **One word for one thing.** One name per kind in every list. One size format, `5.1 MB`, with the exact bytes in a
+   tooltip. One phrase for no reading: **No reading**, and "Marxy has no reading for <kind>" in the one sentence that
+   explains it. A file nothing identifies is an **Unknown kind**.
+7. **End on what the reader can do,** named as its button or key: "Open", "Read as…", "r reads it another way". One
+   action, not a menu in prose.
+8. **The reader's words, not ours.** No library names (pdf.js), no internals (sqlite_master, detector ids, "bomb",
+   NUL), no byte-level terms outside the bytes rows. The house style stays: full words ("cannot"), plain sentences, no
+   exclamations.
+
+Where code still breaks the rule, the surface says so in its own row of the tracker; do not copy it.
+
 ## Every check runs somewhere
 
 A gate, probe or check runs in a `pnpm verify` tier or in CI. Otherwise its header and [Testing](testing.md) say it
@@ -119,7 +153,7 @@ When something new needs a design, model it on what already works:
 
 - **The byte buffer and `splice`:** one way to change a document, with byte provenance kept.
 - **The command registry:** one list, one shape per entry, read by the palette and the keyboard.
-- **The kind registry:** a new file type is one entry ([File types](file-kinds.md)).
+- **The kind registry:** a new file type is one entry ([File types](file-kinds.md)); what the app calls it is one entry in the kinds table.
 - **`scope::check` with a `Need`:** the question asked in one place, with what is needed stated.
 - **`Limits` and `Fault`:** limits as data, failures as values.
 - **`Shell` with two implementations:** privilege behind one interface, testable without a window.

@@ -51,7 +51,7 @@ test('the note line counts the columns past the edge, else those before it', () 
 });
 
 test('a large open says its size as the app says sizes', () => {
-  assert.equal(readingWords(2_145_779), 'Reading 2.0 MB…');
+  assert.equal(readingWords(2_145_779), 'Reading 2 MB…');
   assert.equal(readingWords(3_258_708), 'Reading 3.1 MB…');
 });
 

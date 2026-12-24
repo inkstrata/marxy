@@ -137,7 +137,7 @@ const NOT_IN_MENU = [
   [/^depths\./, "the depths' single keys: x-ray, Reveal, folds, only this; the page's own, as the cursor's are"],
   [/^(changes?|tray|note)\./, "the change, tray and note verbs: the page's own keys and the verb bar; the menu's Save is document.save"],
   [/^read\.as$/, "Read as: the page's own r, said on the verb bar and the pane head's chip"],
-  [/^look\./, "the look's single keys: a, A, + - 0, N, B; the page's own, said in the pop-over and the Studio"],
+  [/^look\./, "the look's single keys: a, A, + - 0, N, B; the page's own, said in the pop-over and in Look"],
   [/^reading\.toggle-rendered$/, "Show rendered's g r, the page's own as g ] and g [ are, said in its notice and the Metadata panel's Reading line"],
   [/^menu\.open$/, 'the menu key and Shift+F10: the menu of what has the focus, a key with no item of its own'],
   [/^line\./, "the Line's scope keys: @ / # : ! % ~ & open it in a scope; the page's own, said in the Line's help (?). Its own chords: Open Quickly is the menu's Own item, and Mod+Shift+P and Mod+/ are not on the card"],

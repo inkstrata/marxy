@@ -10,6 +10,8 @@ import { anchorBelow, menuOf, type MenuItem } from '../frame/menu.ts';
 import type { FrameStore } from '../frame/state.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
+import { lineFor, reasonOf } from '../kits/applies.ts';
+import { focusAt } from './focus-at.ts';
 import { onRail, railGroups } from '../kits/rail.ts';
 import type { KitContext } from '../kits/context.ts';
 import { kitName, kitOf, railKits } from '../kits/registry.ts';
@@ -20,12 +22,13 @@ import { openVerbMenu } from '../selection/verb-menu.ts';
 import { CARD_PANEL, addPanelCommands } from './registry.ts';
 import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEvent, RowOptions, Verb } from './types.ts';
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
-import { enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
+import { empty, enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
 import { hostExtra, type HostedBranch } from './host-branch.ts';
 import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
 import { railButtonMenu } from './rail-menu.ts';
 import { verbRows } from './verb-place.ts';
+import { composing } from '../keys/event.ts';
 
 export interface LeftHost {
   readonly handle: AppHandle;
@@ -39,6 +42,8 @@ export interface LeftHost {
   leave(): void;
   /** Whether the drawer shows now, docked or over the page. */
   drawerShown(): boolean;
+  /** Whether a window this wide holds the drawer, open, beside two columns: the page and a kit's panel in the Side. */
+  docksBeside(): boolean;
 }
 
 export interface LeftView extends Left {
@@ -52,8 +57,16 @@ export interface LeftView extends Left {
   cycle(): void;
   /** `Tab` from the page: the keys go to the panel (opening it if it is not shown). */
   focusPanel(): void;
-  /** Settings or Clip in the drawer, or back to the panel when it already shows. */
+  /**
+   * Look, Settings, Clip or Kits in the drawer, or back to the panel when it already shows. A kit with a panel in the Side
+   * too (Look) is shown in both and closed as one; with another panel in the drawer and its Side up, it takes the drawer back.
+   */
   toggleExtra(id: ExtraId, focus?: boolean): void;
+  /** The branch shown and given the keys, never closed. */
+  openExtra(id: ExtraId): void;
+  /** Branch `id` leaves the drawer, which goes back to its panel; nothing when it is not the one shown. */
+  dropExtra(id: ExtraId): void;
+  docksBeside(): boolean;
   extra(): ExtraId | null;
   /** The keys go back to the page; a drawer over the page goes. */
   toPage(): void;
@@ -115,7 +128,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
   const showTip = (b: HTMLElement, m: KitDef): void => {
     clearTimeout(restTimer);
-    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', m.line ?? ''));
+    tip.replaceChildren(h('span', 'marxy-l-tip-1', h('b', '', m.name), ' ', h('small', '', commandChordText(host.handle.keymap(), m.command))), ' ', h('span', 'marxy-l-tip-2', reasonOf(m, focusAt(handle)) ?? m.line ?? ''));
     const r = b.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 6)}px`;
     tip.style.top = `${Math.round(r.top + r.height / 2)}px`;
@@ -169,6 +182,23 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     railButtons.set(m.id, b);
     return b;
   };
+  /** A kit that cannot act on the focused tab keeps its button, marked; its tip says why (kits/applies.ts). */
+  function refusals(): void {
+    const focus = focusAt(handle);
+    for (const [id, b] of railButtons) {
+      const why = reasonOf(kitOf(id as Parameters<typeof kitOf>[0]), focus);
+      b.classList.toggle('marxy-l-rb-off', why !== null);
+      // The reason is read with the button's name: a hidden node it points at, not an attribute a browser may not announce.
+      b.querySelector('.marxy-l-why')?.remove(); // scale: one query inside one rail button, for each rail entry
+      if (why === null) b.removeAttribute('aria-describedby');
+      else {
+        const note = h('span', 'marxy-l-why', why);
+        note.id = `marxy-l-why-${id}`;
+        b.append(note);
+        b.setAttribute('aria-describedby', note.id);
+      }
+    }
+  }
   const badgeKeys = new Map<PanelId, string>();
   /** The rail's marks for state the reader made: each panel read so far is asked, cheaply. */
   function badges(): void {
@@ -192,10 +222,9 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       b.setAttribute('aria-label', `${kitName(id)}, ${mark.say}`);
     }
   }
-  /** A rail button's press: a panel shows (or, shown, shuts to the rail), a branch toggles in the drawer, Look opens the Studio. */
+  /** A rail button's press: a panel shows (or, shown, shuts to the rail), a branch toggles in the drawer. */
   const pressOf = (m: KitDef): (() => void) => {
     if (m.branch) return () => view.toggleExtra(m.id as ExtraId, true);
-    if (!m.panel) return () => void m.open?.();
     const id = m.id as PanelId;
     return () => {
       if (shownId() === id && extra === null && host.drawerShown()) {
@@ -206,10 +235,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
   /** A kit shown as its button's press shows it, never shut: the button's menu's Open. */
   const openKit = (m: KitDef): void => {
-    if (m.branch) {
-      if (extra?.id !== m.id || !host.drawerShown()) view.toggleExtra(m.id as ExtraId, true);
-    } else if (m.panel) view.show(m.id as PanelId);
-    else void m.open?.();
+    if (m.branch) view.openExtra(m.id as ExtraId);
+    else if (m.panel) view.show(m.id as PanelId);
   };
   /** The rail from its order (config.toml's `rail`, or the table's own), Look and Settings at its foot; again when the order changes. */
   function drawRail(): void {
@@ -223,6 +250,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     }
     rail.append(h('span', 'marxy-rail-grow'));
     for (const m of railKits('foot')) if (m.rail) rail.append(railButton(m, m.rail.glyph, pressOf(m)));
+    refusals();
     // A kit whose badge is why one looks at it is read now, so its badge is there before it is first shown.
     for (const { kit } of railGroups()) if (kit.badgeFirst && kit.panel) void ensure(kit.id as PanelId);
   }
@@ -320,9 +348,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   }
 
   function drawFoot(): void {
+    // A branch's foot is its own, and stays through the focus moving about in it.
+    if (extra) return;
     footEl.replaceChildren();
     const row = curRow();
-    if (extra) return;
     if (!row || !keysHere()) {
       footEl.append(h('span', 'marxy-l-what marxy-l-rest', defs.get(shownId())?.rest ?? 'Tab comes here. J K move, Enter lists the verbs.'));
       return;
@@ -474,10 +503,12 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       const inside = act instanceof HTMLElement && drawer.contains(act);
       const field = inside && act instanceof HTMLInputElement ? act.dataset.marxyLeftField : undefined;
       const caret = field !== undefined && act instanceof HTMLInputElement ? [act.selectionStart, act.selectionEnd] : null;
+      // A kit that cannot act on this tab draws one line saying so, with no controls.
+      const said = lineFor(kitOf(id), focusAt(handle));
       const same = bodyEl.dataset.marxyLeft === id;
       const scroll = bodyEl.scrollTop;
       headEl.replaceChildren(h('b', '', kitName(def.id)), h('span', 'marxy-l-subject', safe(() => def.subject(ctx), '')));
-      for (const b of safe(() => def.buttons?.(ctx) ?? [], []).slice(0, 2)) {
+      for (const b of said !== null ? [] : safe(() => def.buttons?.(ctx) ?? [], []).slice(0, 2)) {
         const button = h('button', 'marxy-l-hb', b.icon ? icon(b.icon) : b.label);
         button.type = 'button';
         button.title = b.title;
@@ -490,7 +521,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       bodyEl.replaceChildren();
       bodyEl.dataset.marxyLeft = id;
       try {
-        def.render(ctx, bodyEl, topEl);
+        if (said !== null) bodyEl.append(empty(said));
+        else def.render(ctx, bodyEl, topEl);
       } catch (error) {
         bodyEl.append(h('div', 'marxy-l-empty', 'This panel could not be drawn.'));
         console.warn(`marxy: the ${id} panel could not be drawn`, error);
@@ -544,7 +576,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     bodyEl.removeAttribute('aria-label');
     if (document.activeElement === bodyEl) drawer.focus({ preventScroll: true });
     point(null);
-    const subject = extra.id === 'settings' ? 'config.toml' : (handle.panes().focused.path()?.split(/[\\/]/).pop() ?? '');
+    const subject = extra.hosted.subject() ?? (extra.id === 'settings' ? 'config.toml' : (handle.panes().focused.path()?.split(/[\\/]/).pop() ?? ''));
     headEl.replaceChildren(h('b', '', kitName(extra.id)), h('span', 'marxy-l-subject', subject));
     topEl.replaceChildren();
     if (extra.hosted.el.parentElement !== bodyEl) bodyEl.replaceChildren(extra.hosted.el);
@@ -567,6 +599,54 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     extra = null;
     footEl.replaceChildren();
     bodyEl.replaceChildren();
+  }
+
+  /** The branch in the drawer, which is shown first: a layout run while it is still shut would take the branch away again. */
+  function showExtra(id: ExtraId, focus: boolean): void {
+    closeExtra();
+    if (store.state.leftMode !== 'open' || store.state.folded) store.update({ leftMode: 'open', folded: false });
+    host.visit();
+    extra = { id, hosted: hostExtra(id, handle, host.frame, kit, () => extra?.id === id && drawExtra()) };
+    view.sync();
+    drawExtra();
+    if (focus) extra.hosted.focusSoon();
+  }
+
+  function hideExtra(): void {
+    const had = drawer.contains(document.activeElement);
+    closeExtra();
+    draw();
+    if (had) toPage();
+    view.sync();
+  }
+
+  /** A kit whose branch stands with a panel in the Side is up: its branch shows, or its Side holds all of it. */
+  const bothUp = (m: KitDef): boolean => {
+    const shown = extra?.id === m.id && host.drawerShown();
+    return shown || (kit.side.id() === m.id && !host.docksBeside());
+  };
+  let opening = false;
+  /** Both of a kit's places: the Side first, as the drawer docks beside it or not by what is left; where the Side has no room, the drawer alone. */
+  async function openBoth(m: KitDef, focus: boolean): Promise<void> {
+    if (opening) return;
+    opening = true;
+    try {
+      const id = m.id as ExtraId;
+      if (store.state.folded) store.update({ folded: false });
+      if (kit.side.id() !== id && kit.glance.room()) await kit.side.show(id, (await m.side!()).default);
+      const up = kit.side.id() === id;
+      if (gone) return;
+      if (!up || host.docksBeside()) showExtra(id, focus);
+      else {
+        view.sync();
+        if (focus) kit.side.focus();
+      }
+    } catch (error) {
+      console.warn(`marxy: ${m.id} could not be shown`, error);
+      notify({ kind: 'error', text: `${m.name} could not be loaded · show it again to try once more.` });
+    } finally {
+      opening = false;
+    }
   }
 
   /** Focus to the panel's field (a hosted branch draws its own a moment later), else to its rows. */
@@ -606,7 +686,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   };
 
   function onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || composing(e)) return;
     if (e.altKey && !/^Arrow/.test(e.key)) return;
     if (document.querySelector('dialog[open], [role="menu"]')) return;
     const stop = (): void => {
@@ -757,6 +837,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     requestAnimationFrame(() => {
       queued = false;
       draw();
+      refusals();
       badges();
     });
   };
@@ -815,9 +896,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     sync() {
       followScroll();
       const shown = host.drawerShown();
-      for (const [id, b] of railButtons) b.setAttribute('aria-pressed', String(shown && (extra ? extra.id === id : id === shownId())));
+      for (const [id, b] of railButtons) b.setAttribute('aria-pressed', String(shown && (extra ? extra.id === id : id === shownId()) || kit.side.id() === id));
       if (shown) draw();
       else if (extra) closeExtra();
+      refusals();
       badges();
     },
     cycle() {
@@ -830,6 +912,9 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       store.update({ leftMode: mode === 'open' ? 'rail' : mode === 'rail' ? 'hidden' : 'open', folded: false });
     },
     focusPanel() {
+      // Look has the keys pass through it: the looks where the drawer shows them, else its panel in the Side.
+      if (extra && kitOf(extra.id).side && host.drawerShown()) return void extra.hosted.focusSoon();
+      if (!host.drawerShown() && kit.side.isOpen()) return kit.side.focus();
       if (!host.drawerShown() || extra) {
         view.show(shownId());
         return;
@@ -837,23 +922,27 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       void ensure(shownId()).then(() => focusFirst(shownId(), false));
     },
     toggleExtra(id, focus = true) {
-      if (extra?.id === id && host.drawerShown()) {
-        const had = drawer.contains(document.activeElement);
-        closeExtra();
-        draw();
-        if (had) toPage();
-        view.sync();
+      const m = kitOf(id);
+      if (m.side) {
+        if (!bothUp(m)) return void openBoth(m, focus);
+        if (extra?.id === id) hideExtra();
+        if (kit.side.id() === id) void kit.side.close().then(() => view.sync());
         return;
       }
-      closeExtra();
-      // The drawer is shown first: a layout run while it is still shut would take the branch away again.
-      if (store.state.leftMode !== 'open' || store.state.folded) store.update({ leftMode: 'open', folded: false });
-      host.visit();
-      extra = { id, hosted: hostExtra(id, handle, host.frame) };
-      view.sync();
-      drawExtra();
-      if (focus) extra.hosted.focusSoon();
+      if (extra?.id === id && host.drawerShown()) hideExtra();
+      else showExtra(id, focus);
     },
+    openExtra(id) {
+      const m = kitOf(id);
+      const shown = extra?.id === id && host.drawerShown();
+      if (shown) extra?.hosted.focusSoon();
+      else if (m.side && bothUp(m)) kit.side.focus();
+      else view.toggleExtra(id, true);
+    },
+    dropExtra(id) {
+      if (extra?.id === id) hideExtra();
+    },
+    docksBeside: () => host.docksBeside(),
     extra: () => extra?.id ?? null,
     toPage,
     showCard(card) {

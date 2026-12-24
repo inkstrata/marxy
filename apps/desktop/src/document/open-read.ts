@@ -225,7 +225,7 @@ export function createReading(c: OpenCtx) {
       else if (!holding.parsed()) holding.takeParse(parsing, made);
     }
     // Typing that arrived while this was read is the one thing the landing must not tear down unasked (open.ts asks).
-    if (!s.answered && c.store.typedSinceAsked()) throw new TypedDuringOpen();
+    if (c.store.typedSinceAsked()) throw new TypedDuringOpen();
     // Source, if it shows, stays on screen with the old text until the next document's page replaces it.
     c.store.teardownDocument(true, s.keepLeaving && file !== currentPath());
     // The kind is decided here, once per open, from the file's own first bytes (`decideKind`), before the page is

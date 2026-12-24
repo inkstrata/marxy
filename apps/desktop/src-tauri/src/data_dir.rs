@@ -192,14 +192,14 @@ mod tests {
     #[test]
     fn a_volume_that_is_not_mounted_is_not_gone() {
         assert!(holds_mounts(Path::new("/Volumes")));
-        assert!(holds_mounts(Path::new("/media/ian")));
-        assert!(holds_mounts(Path::new("/run/media/ian")));
+        assert!(holds_mounts(Path::new("/media/sam")));
+        assert!(holds_mounts(Path::new("/run/media/sam")));
         assert!(holds_mounts(Path::new("/mnt")));
         assert!(
             !holds_mounts(Path::new("/Volumes/Disk")),
             "a folder inside a mounted volume is an ordinary folder"
         );
-        assert!(!holds_mounts(Path::new("/home/ian")));
+        assert!(!holds_mounts(Path::new("/home/sam")));
         #[cfg(unix)]
         assert!(!root_is_gone(Path::new("/Volumes/marxy-unplugged-disk")));
     }

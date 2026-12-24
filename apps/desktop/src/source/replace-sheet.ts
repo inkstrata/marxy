@@ -43,6 +43,7 @@ import {
 import { closeButton } from '../frame/dom.ts';
 import { maxOf } from '@marxy/core/src/util/spread.ts';
 import { isMac } from '../platform.ts';
+import { composing } from '../keys/event.ts';
 
 /** What an editor is to the functions here: its state and a way to change it (an `EditorView`, or a test's stand-in). */
 export interface ReplaceTarget {
@@ -276,6 +277,7 @@ class ReplacePanel implements Panel {
   }
 
   private keydown(e: KeyboardEvent): void {
+    if (composing(e)) return;
     if (runScopeHandlers(this.view, e, 'search-panel')) {
       e.preventDefault();
     } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target === this.replaceField) {
@@ -605,6 +607,11 @@ function applyPreview(l: Live): void {
 
 function onKeyDown(l: Live, event: KeyboardEvent): void {
   if (live !== l) return;
+  if (composing(event)) {
+    // The input method's key; the sheet still keeps it from the app's keys behind it.
+    event.stopPropagation();
+    return;
+  }
   const mod = event.metaKey || event.ctrlKey;
   if (event.key === 'Escape') {
     event.preventDefault();

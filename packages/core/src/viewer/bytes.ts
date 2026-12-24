@@ -1,23 +1,8 @@
 // What can be said of a file from its first bytes, for the file card and the hex view: the size in
 // words, a byte as hex, the text test, and the magic the head carries. Pure: no DOM, no I/O.
 
-const n2 = (n: number): string => n.toLocaleString('en-GB');
-
 /** One byte as two upper-case hex digits. */
 export const hex2 = (b: number): string => b.toString(16).toUpperCase().padStart(2, '0');
-
-/** "418 bytes", "48.0 KB · 49,152 bytes", "2.0 GB · 2,147,483,648 bytes": binary units, one decimal. */
-export function sizeWords(bytes: number): string {
-  if (bytes < 1024) return `${n2(bytes)} ${bytes === 1 ? 'byte' : 'bytes'}`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = bytes / 1024;
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u++;
-  }
-  return `${v.toFixed(1)} ${units[u]} · ${n2(bytes)} bytes`;
-}
 
 /** The first `count` bytes as hex, space-separated, and as text with a middle dot for what does not print. */
 export function firstBytes(head: Uint8Array, count = 8): { readonly hex: string; readonly text: string } {

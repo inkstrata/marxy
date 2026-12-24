@@ -230,3 +230,21 @@ test('two notes on one line: a click opens the one clicked and finishing replace
   assert.equal(openNote([a], fresh).note, a);
   assert.equal(openNote([a], note(5, 6, 'y', '')).held, false);
 });
+
+test('followLines: a note on a line a section repeats follows its own section through a move, not the nearest twin', () => {
+  const section = (name: string) => [`## ${name}`, '', '```', 'code', '```', ''];
+  const before = [...section('A'), ...section('B'), ...section('C').slice(0, 5)];
+  // A moves down past B, then down past C (which ends the file with no blank line).
+  const afterB = [...section('B'), ...section('A'), ...section('C').slice(0, 5)];
+  const onFence = note(4, 5, '```');
+  const secondFenceOfA = note(2, 3, '```', 'a2');
+  const once = followLines([secondFenceOfA, onFence], before, afterB);
+  assert.deepEqual(once.map((n) => [n.text, n.l0]), [['a2', 8], ['n', 10]], 'the fences of A, now after B');
+  const afterC = [...section('B'), ...section('C').slice(0, 5), '', ...section('A').slice(0, 5)];
+  const twice = followLines(once, afterB, afterC);
+  const fences = afterC.map((l, i) => (l === '```' ? i : -1)).filter((i) => i >= 0);
+  assert.deepEqual(twice.map((n) => n.l0), [fences[4], fences[5]], 'A is last: its fences, not C\u2019s or B\u2019s');
+  assert.equal(afterC[twice[0]!.l0], '```');
+  // Moved back, each note is where it started.
+  assert.deepEqual(followLines(twice, afterC, afterB).map((n) => n.l0), [8, 10]);
+});

@@ -2,27 +2,15 @@
 // counts and sizes, the lede's facts, and the words each row says. Pure: the listing comes from the shell (Rust, or the
 // browser build's `archive-read.ts`), and nothing here reads a byte.
 import type { ArchiveEntryLike, ArchiveListingLike } from './archive-read.ts';
+import { sizeWords } from './size.ts';
 
-/** The most an entry may open with, as the page says it: "16.0 MB". */
+/** The most an entry may open with, as the page says it: "16 MB". */
 export const ENTRY_OPEN_CAP = 16 * 1024 * 1024;
 
 /** Past this many rows the folders start folded, so a 50,000-entry archive draws only its top. */
 export const FOLD_ABOVE_ROWS = 2_000;
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
-
-/** "418 bytes", "2.1 KB", "20.0 MB": the row's size, in the binary units the file card uses. */
-export function shortSize(bytes: number): string {
-  if (bytes < 1024) return `${n2(bytes)} ${bytes === 1 ? 'byte' : 'bytes'}`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = bytes / 1024;
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u++;
-  }
-  return `${v.toFixed(1)} ${units[u]}`;
-}
 
 export interface ArchiveNode {
   /** The segment's name, without its slash. */
@@ -174,8 +162,14 @@ export function archiveSums(listing: ArchiveListingLike): ArchiveSums {
 
 /** "524 : 1 on 39.1 KB" for the Archive card's unpacked row; null when it means nothing (nothing unpacked). */
 export function ratioWords(unpacked: number, onDisk: number): string | null {
-  if (unpacked <= 0 || onDisk <= 0) return null;
-  return `${n2(Math.max(1, Math.round(unpacked / onDisk)))} : 1 on ${shortSize(onDisk)}`;
+  const r = ratioOf(unpacked, onDisk);
+  return r === null ? null : `${r} on ${sizeWords(onDisk)}`;
+}
+
+/** "524 : 1" for what unpacks from what; null when it means nothing. The one ratio the page says, in the card and in a row. */
+export function ratioOf(unpacked: number, packed: number): string | null {
+  if (unpacked <= 0 || packed <= 0) return null;
+  return `${n2(Math.max(1, Math.round(unpacked / packed)))} : 1`;
 }
 
 /** Why an entry cannot open here, or null when it can: the row's note and the refusal said on Enter. */
@@ -185,7 +179,7 @@ export function entryBar(e: ArchiveEntryLike): string | null {
   if (e.kind === 'other') return 'not a file: a device, a pipe or the like';
   if (e.encrypted) return 'encrypted: the app does not ask for archive passwords';
   if (e.method) return `compressed with ${e.method}, which the app does not read`;
-  if (e.size !== null && e.size > ENTRY_OPEN_CAP) return `over the ${shortSize(ENTRY_OPEN_CAP)} an entry opens with`;
+  if (e.size !== null && e.size > ENTRY_OPEN_CAP) return `over the ${sizeWords(ENTRY_OPEN_CAP)} an entry opens with`;
   return null;
 }
 
@@ -201,11 +195,6 @@ export function entryDate(mtime: string | null): string {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** The largest files, for the Archive card. */
-export function largestEntries(listing: ArchiveListingLike, n = 4): ArchiveEntryLike[] {
-  return listing.entries.filter((e) => e.kind === 'file' && e.size !== null).sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, n);
-}
 
 const FORMS: Readonly<Record<string, string>> = {
   zip: 'A ZIP archive', tar: 'A tar archive', 'tar.gz': 'A tar archive, gzipped', 'tar.bz2': 'A tar archive, packed with bzip2',

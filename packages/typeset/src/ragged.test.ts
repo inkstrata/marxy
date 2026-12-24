@@ -76,14 +76,30 @@ test('never worse than first-fit on its own objective, and better on some paragr
   assert.ok(better > 50, `better on only ${better} of 200`);
 });
 
-test('a word wider than the measure is set alone and flagged', () => {
-  assert.equal(breakRagged(para(20, 500, 20), 100, 17).overfull, true);
+test('a word wider than the measure is flagged, with no breaks for the rest', () => {
+  assert.deepEqual(breakRagged(para(20, 500, 20), 100, 17), { after: [], overfull: true });
 });
 
-test('badness is TeX’s: 100 at the full stretch, capped at 10000', () => {
+test('badness is TeX’s cube, 100 at the full stretch, and goes on growing where TeX stops at 10000', () => {
   assert.equal(badness(34, 34), 100);
   assert.equal(badness(0, 34), 0);
-  assert.equal(badness(1000, 34), 10000);
+  assert.equal(badness(340, 34), 100_000);
+  assert.equal(badness(680, 34), 800_000);
+});
+
+test('the line before a long code span keeps every word that fits on it', () => {
+  // "its body ends with `<!-- marxy-author run=<id> model=<model> -->` on a line of its own;" in the body face at 20 px. The
+  // span does not fit beside the four words, so their line is short however it is set; "its" stood on it alone.
+  const tokens = para(24, 48, 45, 45, 454, 25, 11, 37, 19, 24, 49);
+  const { after } = breakRagged(tokens, 611, 20);
+  assert.equal(lines(tokens, after)[0], lines(tokens, firstFit(tokens, 611))[0]);
+});
+
+test('no line runs past the measure to fill another', () => {
+  // 395 px of a word and the hyphen after it run past 400; the word whole, 399, does not. The hyphen would send the last 4 px
+  // down to a line with one short word on it, and however much that line gains by them it is not worth running past.
+  const tokens: Measured[] = [...split(395, 4), space, { kind: 'piece', width: 30 }, space, { kind: 'piece', width: 390 }];
+  assert.deepEqual(breakRagged(tokens, 400, 17), { after: [3, 5], overfull: false });
 });
 
 test('non-finite stretch is worst badness, not NaN', () => {

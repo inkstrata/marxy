@@ -96,10 +96,14 @@ export function sortRows(base: readonly Row[], sort: Sort): readonly Row[] {
   return order.map((i) => base[i]!);
 }
 
-/** The view a page was left in: a table or columns, and how the table is sorted. */
+/** The view a page was left in: a table or columns, how the table is sorted, whether hidden names were shown, and the row the cursor was on in the column of the page's own folder. */
 export interface View {
   readonly table: boolean;
   readonly sort: Sort;
+  /** Whether hidden names were switched on. */
+  readonly hidden?: boolean;
+  /** The key of the row the cursor was on in the last column the address names; null or absent when on nothing. */
+  readonly cursor?: string | null;
 }
 
 // The page is made afresh when its tab comes back (Back from a file opened in the pane), so the view it was left in is

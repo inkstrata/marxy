@@ -88,7 +88,7 @@ const geometry = (page, id = 'doc') =>
 const leadFor = (place, { free, em }) =>
   place === 'left' ? Math.min(free / 2, 2.5 * em) : place === 'centred' ? free / 2 : Math.min(free / 2, Math.min(8 * em, Math.max(2.5 * em, free * 0.2)));
 
-/** Chooses the place as the Studio's Page tab does: written to config.toml (the default takes the key out) and applied. */
+/** Chooses the place as Look's Page section does: written to config.toml (the default takes the key out) and applied. */
 const place = (page, value) =>
   page.evaluate(async (v) => {
     const { writeAndApply } = await import('/src/theme/live-config.ts');

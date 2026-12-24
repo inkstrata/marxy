@@ -29,7 +29,9 @@ What happens on open (`document/open.ts`):
    as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
-   if it was renamed, the page follows it; if it was removed, the page stays with a notice. A log that
+   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its reading place, its line in Recent
+   and its pin, the kind chosen for it, the trust given it and its earlier copies (a rename onto a name that has earlier copies of
+   its own leaves the file's copies under the old name, and says so in the console); if it was removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file
@@ -62,7 +64,7 @@ Each pane shows its document in one of two modes.
   The column ruler shows only while the column guide is on. A binary file's Source is its hex view.
 
 **Where the page sits.** Read keeps text to its measure and places that column in the pane by the
-Column setting (`column`; Settings › Reading, or the Studio's Page tab). Offset, the default, leaves a
+Column setting (`column`; Settings › Reading, or Page in Look). Offset, the default, leaves a
 margin before the text that grows with the room, a fifth of it from 2.5 em to 8 em (50 to 160 px at 20 px
 type), and gives the rest of the width to what runs after the text: margin notes, footnotes set in the
 margin, wide tables, code and logs. Left keeps 2.5 em before the text; Centred puts the column in the
@@ -269,6 +271,13 @@ panel: Search's matches while a query stands, Transforms' staged edits, a dot on
 file is unsaved, links that lead nowhere once Links has found them, and the notes you wrote on this file
 on Notes.
 
+A kit knows when it cannot act on the focused tab (Outline on a file shown as bytes, Transforms on a picture, Metadata on
+a page of Marxy's own, though on the explorer it names the row under the cursor; Export on a glance, which holds only
+the start of the file). Its drawer then draws one line, the reason and what the kit does act on, with no controls; its
+command from the palette or a key says the same line in a notice and does not open it; and its rail button stays in its
+place, dimmed, with the reason as its tip in place of what the kit is for. Each kit's check is in its row of the kit table, and
+the words are `kits/applies.ts`'s alone.
+
 Keys inside a panel: Tab on the page hands the keys to the panel and Esc or Tab gives them back;
 `j` `k` and the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens a row's verb
 menu, `O` opens beside, Space ticks, `/` goes to the field.
@@ -298,7 +307,7 @@ Outline is drawn whole and follows the page the same way.
 | Export | this file, the selection, the files ticked in Places, or the tray, as a web page, a PDF (through the system's print), Markdown or the file as written, plain text, JSON Lines (tables), one combined page, or a zip bundle with a manifest, notes, unsaved changes as patches and the files linked | options: the look worn or plain, paper size, folded sections, notes in the margin; Copy instead of saving for text forms |
 | Versions | what is unsaved now; earlier copies of the file, with time, size and why each was made; backup settings | `o` read the patch, `s` save, `x` discard; for a copy: `~` compare, Enter restore (staged), `m` keep for good, `o` open, `d` delete; export all copies as a zip |
 
-Look (Mod+Alt+T) opens the Studio ([themes-and-type.md](themes-and-type.md#the-studio)). Settings (Mod+,)
+Look (Mod+Alt+T) opens around the page ([Looks](#looks)). Settings (Mod+,)
 opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection or the file.
 
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
@@ -338,11 +347,11 @@ the limit it goes in as the text it is.
   order round; sizes and dates start with the biggest and newest. Folders stay first, and a size or date the system did
   not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
   it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
-  on screen are drawn, so a folder of 100,000 names stays quick. Going to a file and Back finds the table as it was.
+  on screen are drawn, so a folder of 100,000 names stays quick. Going into a folder (**→**, or a click in a narrow window) or back out of one (**←**) is a step of Back (**←** to the folder just left goes back through history rather than adding a step), the tab's address following the column the cursor is in, as *Go to folder* is: the tab's address is the folder shown, and Back to a folder finds the cursor on its row, hidden names as they were, and a table sorted as it was. Going to a file and Back finds the table as it was.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
   field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
   case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
-  and may name a file, in which case its folder is listed with the cursor on the file. A path that is not there, is not allowed,
+  and may name a file, in which case its folder is listed with the cursor on the file. The path the page opens is the folder as the computer names it, not as it was typed: `notes`, `Notes` and `Notes.` are one folder and one place, and `C://` is the drive. A path that is not there, is not allowed,
   or is not spelled as a plain absolute path (a network share, `\\?\`, a drive without its separator such as `C:foo`, a path
   with `.` or `..` in it) is refused with a short notice and the page stays where it was. **Tab** completes the folder name
   typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).
@@ -481,10 +490,28 @@ Everything goes through the system's save dialog.
 
 ## Looks
 
-Look, at the foot of the rail (Mod+Alt+T or `A`), opens the Studio, where the page's theme, tone, type,
-measure and code colours are chosen or made (its Page tab also has the Column setting, which is the reader's and
-not the look's); `a` opens a small pop-over with the looks and the main
-dials. See [themes-and-type.md](themes-and-type.md).
+Look, at the foot of the rail (Mod+Alt+T or `A`), opens around the page you are reading: the looks in the drawer, the
+dials in the Side. The page between them is the preview, whatever its kind. `a` opens a small pop-over with the looks
+and the main dials.
+
+- **Try.** Rest on a look, or move to it with the arrows: the page shows it, the window keeps its own, and nothing is
+  written. The page's head says what it shows. *Try it on*, under the looks, puts another open document on the page, or
+  opens the specimen (every kind of text) and Fit (an eye test on your own words).
+- **Wear.** `l` or a click puts the look on the window, and on every page no rule gives another.
+- **Tune.** The dials change the look the page wears, live: the head of the dials says whose it is. *Why* lists each
+  reason the page looks as it does, with its rule's switch. The seven sections (Tone, Colours, Type, Page, Code, Adapts,
+  File) open one at a time. The dashed line on the page is the measure: drag its grip. Page also has the Column setting,
+  which is yours and not the look's.
+- **Before, Revert, Day and Night.** Hold *Before* (or `b`) to see the page as Look found it; *Revert* goes back to
+  that. Day and Night show the whole window in the other scheme until Esc, and write nothing.
+- **Keep.** `n` saves the look the page wears under a name. When a rule gave the page its look ("Files in reading/ use
+  Book"), the rule takes the new look and the window keeps what it wears.
+
+Another panel can take the drawer while the dials stay; a document beside waits behind the dials and comes back. In a
+window too narrow for the drawer and the Side together the looks stand at the top of the dials, and where there is no
+room for a Side the dials stand under the looks in the drawer. A page of a very long file shows a look on its screen
+alone while you try it or drag a dial, and is set whole when you wear it or the dial rests. See
+[themes-and-type.md](themes-and-type.md#the-look-kit).
 
 ## Settings
 
@@ -558,7 +585,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the left section* and *Arrange the rail…*; its foot opens the cursor row's menu. A Kits row's menu holds what its
   keys do (Open; Up and Down, a rule above, off the rail, switch off; Marxy's order); a Clip row's, Copy; a setting's,
   *Back to Marxy's value* (its dot), *Copy its name in config.toml* and *Edit config.toml*. A rail button's menu opens
-  its kit (its key beside it), takes it off the rail and arranges the rail; Look's holds the Studio, day or night,
+  its kit (its key beside it), takes it off the rail and arranges the rail; Look's holds Look itself, day or night,
   bigger, smaller and reset; Settings' opens it or config.toml in Source.
 - A file has one menu wherever it is shown: a file's row in Places (its open-files list and Pinned too), a tab, a
   crumb, the page's head, the file card, a search hit's file, a link to it on the page and a row of the columns. Only

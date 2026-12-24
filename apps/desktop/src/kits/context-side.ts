@@ -12,11 +12,12 @@ import { appPageLabel, isAppPage } from '../document/page-address.ts';
 import { el } from '../frame/dom.ts';
 import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
-import { clampToMain } from '../pane/divider.ts';
+import { clampToMain, SIDE_WIDTH } from '../pane/divider.ts';
 import type { AppPanes } from '../pane/index.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { KitContext } from './context.ts';
 import { SIDE_PAGE, sideOwnerOf } from './side.ts';
+import { composing } from '../keys/event.ts';
 
 /** What a kit's side panel is: its name, and how it draws itself into the column it is given. */
 export interface SidePanelDef {
@@ -37,16 +38,16 @@ export interface KitSidePanel {
   show(id: string, panel: SidePanelDef): Promise<boolean>;
   /** Gives the Side back as it was, and the focus to the pane that was in front. Nothing when no panel is up. */
   close(): Promise<void>;
+  /** The keys go to the panel that is up; nothing when none is. */
+  focus(): void;
   /** Whether a panel is up now. */
   isOpen(): boolean;
   /** The kit whose panel is up, or null. */
   id(): string | null;
 }
 
-export const KIT_SIDE_KEYS = ['show', 'close', 'isOpen', 'id'] as const satisfies readonly (keyof KitSidePanel)[];
+export const KIT_SIDE_KEYS = ['show', 'close', 'focus', 'isOpen', 'id'] as const satisfies readonly (keyof KitSidePanel)[];
 
-/** The Side's width while a panel is in it: where it starts, and how far its edge may be dragged. */
-export const SIDE_WIDTH = { start: 340, min: 300, max: 560 } as const;
 
 type Pane = AppPanes['panes'][number];
 
@@ -183,11 +184,6 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       const host = side.host;
       const main = host.parentElement;
       const ratio = panes.ratio;
-      if (main) {
-        const px = clampWidth(kept.get(handle) ?? SIDE_WIDTH.start);
-        const width = main.getBoundingClientRect().width;
-        if (width > 0) panes.setRatio(clampToMain(main, side.slot === 0 ? px / width : 1 - px / width));
-      }
       // Everything the pane held is covered and made unreachable by the keyboard; none of it is changed.
       const layer = el('section', 'marxy-sidepanel');
       const covered = new Set<HTMLElement>();
@@ -222,7 +218,7 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       layer.setAttribute('role', 'region');
       leaveButton.addEventListener('click', () => void after(leave), { signal: stop.signal });
       layer.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+        if (e.key !== 'Escape' || e.defaultPrevented || composing(e)) return;
         e.preventDefault();
         e.stopPropagation();
         void after(leave);
@@ -234,6 +230,12 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       }, { signal: stop.signal });
       host.append(layer);
       up = u;
+      // With the panel in place, for the clamp to hold the Side to a panel's width and not to a column of text's.
+      if (main) {
+        const px = clampWidth(kept.get(handle) ?? SIDE_WIDTH.start);
+        const width = main.getBoundingClientRect().width;
+        if (width > 0) panes.setRatio(clampToMain(main, side.slot === 0 ? px / width : 1 - px / width));
+      }
       const shown = await mountInto(u, panel);
       if (!shown) {
         await leave();
@@ -250,6 +252,7 @@ export function sidePanelOf(handle: AppHandle, kit: () => KitContext): KitSidePa
       return true;
     }),
     close: () => after(leave),
+    focus: () => up?.layer.focus({ preventScroll: true }),
     isOpen: () => up !== null,
     id: () => up?.id ?? null,
   });

@@ -3,7 +3,7 @@
 // Source); "Read as" is the ladder of readings, Bytes last; then the file as stored, what is odd in it, what is written
 // in it (front matter, a patch's header, a viewer's own metadata), what it holds (each count a lens on the page), and the
 // part under the cursor. Worked out when drawn from the file as it is; nothing is kept but the panel's own state.
-import type { Document, ListItem, Node } from '@marxy/core';
+import { NO_READING, sizeTitle, sizeWords, type Document, type ListItem, type Node } from '@marxy/core';
 import type { FileOrigin } from '@marxy/shell-api';
 import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
 import { PART_WORDS, namesPart } from '@marxy/core/src/reading/parts.ts';
@@ -27,7 +27,7 @@ import { comparison } from '../../frame/cards/more.ts';
 import { notesInMargin } from '../../proposals/notes-in-place.ts';
 import { proposalOn } from '../../proposals/state.ts';
 import { countWords, countsAsMarkdown, kindLabel } from '../../frame/model/facts.ts';
-import { frontMatterOf, modifiedWords, scanHidden, sizeFact } from '../../frame/model/metadata.ts';
+import { frontMatterOf, modifiedWords, scanHidden } from '../../frame/model/metadata.ts';
 import { outlineModelFor, type HeadingRow } from '../../frame/model/outline.ts';
 import { partGuessed } from '../../frame/model/guess.ts';
 import { levelOf } from '../../kinds/log-filter.ts';
@@ -360,8 +360,7 @@ function textAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement):
     b.addEventListener('click', () => void showRendered(path, on));
     return b;
   };
-  const mb = (n: number): string => `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  if (onRequest === 'lines') small.append(`Shown as lines, as the file writes it: it is ${mb(buffer.bytes.length)}, and past 5 MB Markdown is rendered only when asked, as that parses the whole file. `, flip('Show rendered (g r)', true));
+  if (onRequest === 'lines') small.append(`Shown as lines, as the file writes it: it is ${sizeWords(buffer.bytes.length)}, and past 5 MB Markdown is rendered only when asked, as that parses the whole file. `, flip('Show rendered (g r)', true));
   else if (onRequest === 'rendered') small.append('Rendered because you asked; at this size it opens as lines. ', flip('Back to lines (g r)', false), ' ');
   else if (chose) small.append('You chose this reading; Read as puts it back. ');
   else if (reading?.failed) small.append(`It does not read as ${reading.format}: at line ${reading.failed.line}, ${reading.failed.why}. ${reading.id === 'lines' ? 'Shown as lines.' : 'Set as written.'}`);
@@ -440,7 +439,7 @@ function textAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement):
   const size = glanced?.size ?? (held ? held.fileBytes : buffer.bytes.length);
   body.append(sec('The file', 'as stored'));
   const cutWords = glanced?.cut ? ` · only ${glanced.words} is shown, read-only: ${plural(facts.lines, 'line')} · ${plural(words, 'word')} in it` : null;
-  body.append(kv('Size', buffer.bytes.length === 0 ? 'Empty: 0 bytes' : cutWords !== null ? `${nf(size)} bytes${cutWords}` : `${nf(size)} bytes · ${plural(facts.lines, 'line')} · ${plural(words, 'word')}`, { title: sizeFact(size) }));
+  body.append(kv('Size', buffer.bytes.length === 0 ? 'Empty: 0 bytes' : cutWords !== null ? `${sizeWords(size)}${cutWords}` : `${sizeWords(size)} · ${plural(facts.lines, 'line')} · ${plural(words, 'word')}`, { title: sizeTitle(size) }));
   const enc = held ? encodingFactWords(held, facts.eol.toUpperCase()) : `${encodingFact(buffer).label}, ${buffer.bom ? 'with a byte order mark' : 'no byte order mark'}`;
   body.append(kv('Bytes', enc, held?.how === 'guess' ? { vcls: 'marxy-l-odd' } : undefined));
   const oddEnds = facts.eol === 'mixed' || (facts.lines > 0 && !facts.finalNewline);
@@ -614,7 +613,7 @@ function bytesAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement,
   const magic = b ? magicOf(b) : null;
   if (hidden) body.append(hero('A private key', 'The panel shows none of its bytes. Source shows the file, when you switch to it.'));
   else if (chosen) body.append(hero('Bytes', 'The file as it is stored, because you asked for it. Read as, below, puts the reading back.'));
-  else body.append(hero('No reading', `Shown as its bytes. ${magic ? `It begins like ${magic.format}, which this app has no page for.` : 'Nothing in the first bytes or the name says what it is.'}`, true));
+  else body.append(hero(NO_READING, `Shown as its bytes. ${magic ? `It begins like ${magic.format}, which this app has no page for.` : 'Nothing in the first bytes or the name says what it is.'}`, true));
   body.append(shownTool(ctx, pane, false, false));
   howShown(pane, body);
   // The file card's own cards: its Reading (why, folded), its Facts, and a byte picked in the hex view.
@@ -778,7 +777,7 @@ const panel: PanelDef<MetadataState> = {
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
     if (!pane || path === null) {
-      body.append(emptyFor(ctx));
+      body.append(emptyFor(ctx, 'metadata'));
       return;
     }
     if (!mayRead(path, pane.content.store()?.snapshot().buffer.bytes.length ?? 0)) {

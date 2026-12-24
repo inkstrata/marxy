@@ -17,3 +17,13 @@ export function mayAct(event: ActEvent, options: ActOptions = {}): boolean {
   if (!options.modifiers && (event.ctrlKey || event.altKey || event.metaKey)) return false;
   return true;
 }
+
+/**
+ * Whether a key belongs to an IME composition (the Enter that confirms a candidate, the Escape that cancels it, the arrows
+ * that walk the candidates): such a key is the input method's, never a command, so a handler that reads Enter or Escape
+ * asks this first and does nothing when it holds. A WebKit window sends the keydown that ends a composition with
+ * `isComposing` already false and keyCode 229, so `isComposing` alone lets that one through.
+ */
+export function composing(event: Pick<KeyboardEvent, 'isComposing' | 'keyCode'>): boolean {
+  return event.isComposing || event.keyCode === 229;
+}

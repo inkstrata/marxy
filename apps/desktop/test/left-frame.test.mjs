@@ -350,14 +350,16 @@ test('an open file in no place is Loose; d takes it off the list and nothing on 
   });
 });
 
-test('Look at the foot of the rail opens the Studio; Settings shows in the drawer, and again goes back to the panel', async () => {
+test('Look at the foot of the rail shows in the drawer and the Side, and Settings in the drawer; each again goes back to the panel', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
     await placesReady(page);
     await page.click('.marxy-rail .marxy-l-rb[data-marxy-left="look"]');
-    await page.waitForSelector('dialog.marxy-studio[open]');
-    assert.deepEqual((await frameNow(page)).pressed, ['places'], 'the drawer keeps its panel');
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog.marxy-studio', { state: 'detached' });
+    await drawerShows(page, 'look');
+    await page.waitForSelector('[data-marxy-side-panel="look"] .marxy-lk-section');
+    assert.deepEqual((await frameNow(page)).pressed, ['look']);
+    await page.click('.marxy-rail .marxy-l-rb[data-marxy-left="look"]');
+    await page.waitForSelector('[data-marxy-side-panel="look"]', { state: 'detached' });
+    await drawerShows(page, 'places');
     await page.click('.marxy-rail .marxy-l-rb[data-marxy-left="settings"]');
     await drawerShows(page, 'settings');
     await page.waitForSelector('.marxy-drawer [data-marxy-settings]');

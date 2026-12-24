@@ -2,8 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AppContext, Command } from '../commands/registry.ts';
-import { commandForKey, drillText, isPageKey, keyLabel, PALETTE_GROUPS, paletteCommands, paletteGroupOf, sequenceFor } from './commands.ts';
+import { chordMatches, commandForKey, drillText, isPageKey, keyLabel, PALETTE_GROUPS, paletteCommands, paletteGroupOf, sequenceFor } from './commands.ts';
 import { documentCommands } from '../commands/document.ts';
+import { commands } from '../commands/index.ts';
+import { shownChord } from '../keys/keymap.ts';
 import { setAppHandle } from '../commands/app-handle.ts';
 import type { AppHandle } from '../app.ts';
 import { DISK_CHANGED_CHOOSE } from '../notices/disk.ts';
@@ -91,6 +93,14 @@ test('"Read this file as" collapses to one row that opens its own list', () => {
   assert.equal(drillText('document.save'), undefined);
 });
 
+test('the Line shows no chord off a Mac that only a Mac has', () => {
+  const next = commands().find((c) => c.id === 'tab.next')!;
+  const comment = commands().find((c) => c.id === 'source.toggle-comment')!;
+  assert.equal(shownChord(next, false), undefined);
+  assert.equal(shownChord(comment, false), undefined);
+  assert.equal(keyLabel(shownChord(next, true)!, true), '⌃⇥');
+});
+
 test('keyLabel spells a chord for a Mac and for Linux', () => {
   assert.equal(keyLabel('Mod+Shift+S', true), '⇧⌘S');
   assert.equal(keyLabel('Mod+Shift+S', false), 'Ctrl+Shift+S');
@@ -134,6 +144,22 @@ test('commandForKey: a page key runs only where the page has the keys; a chord r
   assert.equal(commandForKey(key('j', { meta: true }), all, ctx, { inEditable: false, mac: true, pageKeys: true }), undefined, 'Mod+J is not j');
   assert.equal(commandForKey(key('j'), all, ctx, { inEditable: true, mac: true, pageKeys: true }), undefined, 'never in a field');
   assert.equal(commandForKey(key('ArrowDown', { alt: true }), all, ctx, { inEditable: false, mac: true }), chord);
+});
+
+test('chordMatches: on a Mac, Control with a letter is not the bare key and not a Mod chord', () => {
+  for (const k of ['d', 'j', 'a', 'e', 'n', 'r']) {
+    assert.equal(chordMatches(key(k, { ctrl: true }), k, true), false, `Control+${k} is not ${k}`);
+    assert.equal(chordMatches(key(k), k, true), true, `${k} alone`);
+  }
+  assert.equal(chordMatches(key('J', { ctrl: true, shift: true }), 'Shift+J', true), false, 'Control+Shift+J is not Shift+J');
+  assert.equal(chordMatches(key('k', { meta: true }), 'Mod+K', true), true, 'Command+K');
+  assert.equal(chordMatches(key('k', { meta: true, ctrl: true }), 'Mod+K', true), false, 'Control+Command+K is not Mod+K');
+  assert.equal(chordMatches(key('[', { ctrl: true }), 'Ctrl+[', true), true, 'the literal Control chord still matches');
+  assert.equal(chordMatches(key('+', { ctrl: true }), 'Plus', true), false, 'Control with + is not Plus');
+  // Off a Mac, Ctrl is Mod: unchanged.
+  assert.equal(chordMatches(key('k', { ctrl: true }), 'Mod+K', false), true, 'Ctrl+K off a Mac');
+  assert.equal(chordMatches(key('d', { ctrl: true }), 'd', false), false, 'Ctrl+D off a Mac is not d');
+  assert.equal(chordMatches(key('[', { ctrl: true }), 'Ctrl+[', false), false, 'a literal Control chord means nothing off a Mac');
 });
 
 test('sequenceFor: the first key is a prefix while its command holds; the second completes it', () => {
