@@ -4,6 +4,7 @@
 // Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
 // folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
 import { composing, mayAct } from '../keys/event.ts';
+import { carryHold } from '../keys/held.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { filesPageOf, filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
@@ -928,6 +929,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         case 'Enter':
         case 'o': {
           const r = rowUnder(i);
+          // The open takes a held key with it: its repeats must not land on the file that takes focus.
+          if (r) carryHold(e);
           if (r) activate(i, r);
           break;
         }

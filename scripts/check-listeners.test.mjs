@@ -51,6 +51,18 @@ test('a keydown listener that reads .key and never asks mayAct is counted, by fi
   assert.deepEqual(grown(counts, {}), ['tray/page.ts: 1 (recorded 0)']);
 });
 
+test('the keydown ratchet also sees a destructured key, an imported handler, an onkeydown and a mayAct whose answer is dropped', () => {
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', ({ key }) => { if (key === 'd') drop(); });`), 1, 'a destructured key');
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', ({ key, repeat }) => { if (key === 'd' && mayAct({ repeat })) drop(); });`), 0);
+  assert.equal(unguardedKeydowns(`import { onKey } from './keys.ts';\nel.addEventListener('keydown', onKey);`), 1, 'an imported handler cannot be shown to ask');
+  assert.equal(unguardedKeydowns(`import { onKey } from './keys.ts';\nel.addEventListener('keydown', (e) => onKey(e));`), 0, 'an arrow that forwards reads no key itself');
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (e.key === 'd') drop(); };`), 1, 'an onkeydown');
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (e.key === 'd' && mayAct(e)) drop(); };`), 0);
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  mayAct(e);\n  if (e.key === 'd') drop();\n});`), 1, 'a result nobody reads');
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  if (!mayAct(e)) return;\n  if (e.key === 'd') drop();\n});`), 0);
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  const ok = mayAct(e);\n  if (ok && e.key === 'd') drop();\n});`), 0);
+});
+
 test('a key handler that reads Enter or Escape and never asks composing is counted, by file, outside keys/', () => {
   assert.equal(uncomposedKeys(`field.addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });`), 1);
   assert.equal(uncomposedKeys(`field.addEventListener('keydown', (e) => { if (composing(e)) return; if (e.key === 'Escape') leave(); });`), 0);

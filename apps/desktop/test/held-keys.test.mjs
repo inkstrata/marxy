@@ -145,3 +145,56 @@ test('a held Mod+Shift+P leaves the Line open, and a held Mod+. pins once', asyn
     assert.equal(await pinned(), after, 'repeats left the pin as the first press made it');
   });
 });
+
+/** Counts the Enter repeats that reach the page below the window (what Source or the view would hear), once the file is open. */
+const spyRepeats = (page) =>
+  page.evaluate(() => {
+    window.__repeats = 0;
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) window.__repeats++; });
+  });
+
+test('a held Enter that opens a file from the Line takes its repeats with it', async () => {
+  const files = { '/r/a.md': '# A\n\nWords.\n', '/r/beta.txt': 'beta\n' };
+  await withFrame({ files, open: ['/r/a.md'] }, async (page, { mod }) => {
+    await spyRepeats(page);
+    await page.keyboard.press(`${mod}+KeyP`);
+    await page.waitForFunction(() => document.querySelector('#marxy-palette')?.open === true);
+    await page.keyboard.type('beta');
+    await page.waitForFunction(() => /beta/.test(document.querySelector('#marxy-palette .marxy-palette-row[aria-selected="true"]')?.textContent ?? ''));
+    await page.keyboard.down('Enter');
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/r/beta.txt');
+    await page.waitForFunction(() => document.querySelector('#marxy-palette')?.open !== true);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await idle(page);
+    assert.equal(await page.evaluate(() => window.__repeats), 0, 'the repeats did not reach what took focus');
+    await page.keyboard.up('Enter');
+    // Released, the hold is over: the next Enter is the reader's again.
+    await page.keyboard.press('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    assert.equal(await page.evaluate(() => window.__repeats), 1, 'a hold that began on the file is its own');
+  });
+});
+
+test('a held Enter that opens a file on the column page takes its repeats with it', async () => {
+  const DOCS = '/Users/ada/Documents';
+  const files = { [`${DOCS}/a.txt`]: 'plain\n', [`${DOCS}/b.txt`]: 'other\n' };
+  await withFrame({ files, open: [`${DOCS}/a.txt`] }, async (page) => {
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await page.evaluate((a) => window.__marxyHandle.open(a), `marxy:files:${DOCS}`);
+    const col = `[data-marxy-ex-col="${DOCS}"]`;
+    await page.waitForSelector(`${col}[data-marxy-ex-state="ready"] [role="option"]`);
+    await page.focus(`${col} .marxy-ex-body`);
+    // The cursor starts on no row: one step down is a.txt (already open), two is b.txt.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await spyRepeats(page);
+    await page.keyboard.down('Enter');
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/Users/ada/Documents/b.txt');
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await idle(page);
+    assert.equal(await page.evaluate(() => window.__repeats), 0, 'the repeats did not reach the file opened');
+    await page.keyboard.up('Enter');
+  });
+});
