@@ -1,5 +1,5 @@
 // Colour by language: each language in its own palette in Read and Source alike, at the contrast
-// floor on its code block; the reader's `[syntax.rust]` colours over it, written by the Studio's Code tab as one line and in
+// floor on its code block; the reader's `[syntax.rust]` colours over it, written by Look's Code section as one line and in
 // force at once in both modes; `by_language = false` back to the shared roles; the accent on a fence's word in Source; and
 // the hue test's code trials. The real app over the memory shell, config.toml at `/config`. Playwright WebKit.
 import { strict as assert } from 'node:assert';
@@ -114,15 +114,14 @@ test('a theme\'s own [data-marxy-lang] scope outranks the shipped palette', asyn
   });
 });
 
-test('the Studio\'s Code tab: By language writes one line to config.toml and the colour is in force at once in Read; Back to its own takes it out', async () => {
+test('Look\'s Code section: By language writes one line to config.toml and the colour is in force at once in Read; Back to its own takes it out', async () => {
   const before = '# Mine.\nsize = 20\n';
   await withFrame({ files: FILES, open: ['/r/a.md'], config: before }, async (page, { mod }) => {
     await readReady(page);
-    // The rail's Look is the Studio; the colours of your own are its Code tab's.
+    // The colours of your own are the dials' Code section.
     await page.keyboard.press(`${mod}+Alt+KeyT`);
-    await page.waitForSelector('dialog.marxy-studio[open]');
-    await page.locator('.marxy-studio-tab', { hasText: 'Code' }).click();
-    await page.click('.marxy-studio [data-marxy-lang-row="rust"]');
+    await page.locator('[data-marxy-side-panel="look"] .marxy-lk-section', { hasText: 'Code' }).click();
+    await page.click('[data-marxy-side-panel="look"] [data-marxy-lang-row="rust"]');
     await page.waitForSelector('[data-marxy-lang-role="rust:keyword"] input[type="color"]');
     await page.$eval('[data-marxy-lang-role="rust:keyword"] input[type="color"]', (i) => {
       i.value = '#00ff01';

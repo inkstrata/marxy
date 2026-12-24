@@ -35,7 +35,7 @@ import { warm } from './warm.ts';
  */
 export type LookGroup = 'dark' | 'light';
 
-/** The shelves, in order, each with the line the Studio says under its name. */
+/** The shelves, in order, each with the line Look says of it. */
 export const LOOK_GROUPS: readonly { readonly id: LookGroup; readonly name: string; readonly note: string }[] = [
   { id: 'dark', name: 'Dark', note: 'Light text on a dark page. Each has a light page for the day, said in its description.' },
   { id: 'light', name: 'Light', note: 'Dark text on a light page. Each turns to its own night page after dark.' },

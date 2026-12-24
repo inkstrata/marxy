@@ -47,7 +47,11 @@ came to be and bind nobody.
   optional one is off until it is switched on, and `proposals` in `config.toml` says so. (8 Dec 2026)
 - The Foot holds the siblings a page shows one at a time, and dials. Nothing else goes there. (8 Dec 2026)
 - The app's own pages are pages: a tab, Back, a place beside. (8 Dec 2026)
-- A look is chosen and tuned in the Look kit; the Studio makes new ones. (12 Dec 2026)
+- A look is chosen, tuned and made in the Look kit, on the page the reader has open: the looks in the Drawer, the dials in
+  the Side. What is only being seen (a look tried, Before, day or night) writes nothing. (12 Dec 2026)
+- A look saved from a page a rule gives its look stays on that page: the rule takes the new look, and the window keeps
+  what it wears. (12 Dec 2026)
+- A page of a heavy file is never styled again for something only being shown: its screen stands in for it. (24 Dec 2026)
 - One chord means one thing in one place. Every command's chord can be changed, in the settings file, under
   the command's stable name. (17 Dec 2026)
 - Every right-click in the window opens Marxy's menu, and a file has one menu wherever it is shown.

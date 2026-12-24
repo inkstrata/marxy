@@ -1,6 +1,6 @@
 // The file card: while Settings is open, the file it writes (config.toml), as it is on disk, with the lines
 // the last change made marked. Read when drawn, so a hand edit in another editor shows too. Drawn under Settings in the
-// drawer (left/host-branch.ts). The look's own file is the Studio's File tab.
+// drawer (left/host-branch.ts). The look's own file is shown in Look, under File.
 import { lastWritten } from '../../theme/written.ts';
 import { el } from '../dom.ts';
 import type { CardContext, CardDef } from './types.ts';

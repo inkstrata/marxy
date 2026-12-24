@@ -16,6 +16,7 @@ import { notify } from '../notices/index.ts';
 import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { folderOf, type KitFolder } from './context-folder.ts';
 import { glanceOf, type KitGlance } from './context-glance.ts';
+import { lookOf, type KitLook } from './context-look.ts';
 import { sidePanelOf, type KitSidePanel } from './context-side.ts';
 import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
 import { fileEnvOf } from '../files/env-of.ts';
@@ -88,6 +89,8 @@ export interface KitContext {
   readonly folder: KitFolder;
   /** A kit's panel in the Side (`KitSidePanel`): drawn in front of what is beside, which comes back when it leaves. */
   readonly side: KitSidePanel;
+  /** What Look asks of the window beyond the page it paints (`KitLook`): the tabs, the Column setting, a language's own colours, the keys handed on. */
+  readonly look: KitLook;
   /**
    * A right-click (or the menu key) in `el` opens the file menu (files/menu.ts) for the file or folder `at` names under
    * it, as a row of the columns has it; `at` answers null where nothing is a file, and the right-click goes on outward.
@@ -106,7 +109,7 @@ export interface KitFileAsk {
 }
 
 /** The context's members, all of them: a test holds the context to these, so a new one is a decision made here. */
-export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder', 'side', 'fileMenu'] as const satisfies readonly (keyof KitContext)[];
+export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder', 'side', 'look', 'fileMenu'] as const satisfies readonly (keyof KitContext)[];
 
 /** The byte line `line` (1-based) of `path` starts at, read from the pane that holds it; null when none does yet. */
 function byteAt(path: string, line: number): number | null {
@@ -177,6 +180,7 @@ export function kitContextOf(handle: AppHandle): KitContext {
     glance: glanceOf(handle),
     folder: folderOf(handle, (folder) => inPlace(folder, handle.index.roots())),
     side: sidePanelOf(handle, () => context),
+    look: lookOf(handle),
     async open(path: string, o?: KitOpen) {
       const where = o?.beside ? { target: 'other' as const } : {};
       if (o?.here && !o.beside) intend(handle.panes().focused.host, path, 'here');

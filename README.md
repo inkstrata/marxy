@@ -9,7 +9,7 @@ did not change.
 - **Read and Source.** Read shows a file as a page. Source is an editor over its exact bytes. One key
   switches, and your place is kept.
 - **Set, not only rendered.** Marxy breaks lines over the whole paragraph, hyphenates, hangs punctuation and
-  keeps a baseline grid. Dark and light looks meet fixed contrast floors, and a Studio makes your own.
+  keeps a baseline grid. Dark and light looks meet fixed contrast floors, and you tune your own on the page you have open.
 - **Nearly any file.** Markdown, text, code, data, logs, diffs, notebooks, mail, HTML, PDFs, archives,
   images, media, spreadsheets, Word documents, decks, SQLite. Each gets the page that suits it, or its bytes.
 - **Work on what you read.** A cursor moves over sections, blocks, rows and entries; single keys copy,

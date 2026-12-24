@@ -6,6 +6,7 @@ import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
 import { skip, withFrame } from './support/frame.mjs';
 import { idle } from './support/kit.mjs';
+import { openLook } from './support/look-kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -80,20 +81,19 @@ test('a held Space in Fit answers one round', async () => {
   const plan = ['# Plan', '', ...[1, 2, 3, 4, 5, 6].flatMap((n) => [para(n), ''])].join('\n');
   const files = { '/r/plan.md': plan, '/look.toml': 'on = true\nlook = "paper"\nmode = "day"\n' };
   await withFrame({ files, open: ['/r/plan.md'] }, async (page) => {
-    await page.evaluate(async () => (await import('/src/studio/studio.ts')).openStudioSurface('tone'));
-    await page.waitForSelector('.marxy-studio-now .marxy-article p');
-    await page.evaluate(async () => (await import('/src/studio/studio.ts')).openStudioSurface('fit'));
-    await page.waitForSelector('.marxy-studio-fit .marxy-studio-fit-step');
-    const q = () => page.evaluate(() => document.querySelector('.marxy-studio-fit-q')?.textContent ?? null);
+    await openLook(page);
+    await page.locator('.marxy-lk-tryrow', { hasText: 'Fit' }).click();
+    await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-step');
+    const q = () => page.evaluate(() => document.querySelector('.marxy-lk-fit-q')?.textContent ?? null);
     const first = await q();
     await page.keyboard.press('Space');
-    await page.waitForFunction((was) => document.querySelector('.marxy-studio-fit-q')?.textContent !== was, first);
+    await page.waitForFunction((was) => document.querySelector('.marxy-lk-fit-q')?.textContent !== was, first);
     const second = await q();
     await page.keyboard.press('Backspace');
-    await page.waitForFunction((was) => document.querySelector('.marxy-studio-fit-q')?.textContent === was, first);
+    await page.waitForFunction((was) => document.querySelector('.marxy-lk-fit-q')?.textContent === was, first);
     // Held, Space answers the round once: the question after the hold is the one after a single press.
     await hold(page, 'Space');
-    await page.waitForFunction((was) => document.querySelector('.marxy-studio-fit-q')?.textContent === was, second);
+    await page.waitForFunction((was) => document.querySelector('.marxy-lk-fit-q')?.textContent === was, second);
     await idle(page);
     assert.equal(await q(), second, 'one round answered, not one per repeat');
   });

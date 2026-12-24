@@ -4,7 +4,7 @@
 // the app wears Ink, whose sheet index.html also inlines for the first paint.
 /// <reference types="vite/client" />
 
-// In the Studio's shelf order (packages/theme/src/looks/index.ts); each sheet but Night and Paper's is written from its look.
+// In the order Look lists them (packages/theme/src/looks/index.ts); each sheet but Night and Paper's is written from its look.
 export const BUNDLED_THEME_NAMES = ['ink', 'night-paper', 'midnight', 'black', 'ember', 'fjord', 'polar', 'indigo', 'warm', 'solarized', 'gruvbox', 'rose-pine', 'catppuccin', 'high-contrast'] as const;
 export type BundledThemeName = (typeof BUNDLED_THEME_NAMES)[number];
 

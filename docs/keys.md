@@ -28,7 +28,7 @@ act. A held key runs its command once, so `d` held removes one part; the same ho
 A key that belongs to an input method's composition (Japanese, Chinese, Korean and other IMEs) is the input method's,
 never Marxy's: the Enter that confirms a candidate and the Escape that cancels one do nothing else. A margin note being
 written stays open, the transform sheet adds no step, the go-to boxes (hex offset, PDF page, database row) do not jump,
-Find neither steps nor closes, and no sheet, menu, panel or the Studio closes. Every handler that reads Enter or Escape
+Find neither steps nor closes, and no sheet, menu or panel closes. Every handler that reads Enter or Escape
 asks `composing` in `apps/desktop/src/keys/event.ts` first, which also catches the keydown a WebKit window sends as a
 composition ends (keyCode 229, with `isComposing` already false); `check-listeners` fails on one that does not, and on
 a test of `isComposing` alone.
@@ -116,7 +116,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Shift+E / Mod+Shift+F / Mod+Alt+R / Mod+Alt+V | Places / Search / Transforms / Versions |
 | Mod+Shift+G | Go to folder (on the column page): the head's path becomes a field; Enter goes there (a name jumps in the cursor's column, a path opens the columns there), Tab completes, Esc gives the crumbs back; `/` in a column does the same |
 | Mod+Shift+O | Show in columns: the open file's folder with the cursor on the file (This computer from a page that is no file); a column tab already open moves there |
-| Mod+Alt+T / Mod+Alt+C / Mod+, | Look (the Studio) / Clip / Settings |
+| Mod+Alt+T / Mod+Alt+C / Mod+, | Look (again closes it) / Clip / Settings |
 | `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS, the only place they are shown) | next / previous tab |
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
 | Alt+W | close the tab |
@@ -129,10 +129,25 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Key | Does |
 | --- | --- |
 | `a` | the look pop-over (looks, size, measure, leading, day or night, lean back) |
-| `A` | open the Studio |
+| `A` | open Look |
 | `+` or `=` / `-` / `0` | text larger / smaller / the look's own (they stand aside on a viewer page) |
 | `N` | day or night |
 | `B` | lean back |
+
+With Look open, Tab hands the keys on: the page, the looks, the dials, the page.
+
+| Where | Key | Does |
+| --- | --- | --- |
+| the looks | `↑` `↓`, `j` `k`, Home, End | move; the page shows the look under the cursor |
+| the looks | `l`, or a click | wear it |
+| the looks | Enter | its verbs: wear, save as new, copy its file, undo your changes, remove (yours) |
+| the looks | `n` | save the look the page wears as one of your own |
+| the looks | Esc | end what the page is only showing; then the page has the keys |
+| both panels | `b` held | the page as Look found it |
+| the dials | `↑` `↓`, `j` `k` | move between the sections |
+| the dials | Enter or `l` | open a section, or shut it |
+| the dials | Esc | end what is only being seen; then Look closes |
+| Fit | 1, 2, Space, Backspace, Enter, Esc | the first, the second, no difference, back a step, keep, leave |
 
 ## Source editor
 

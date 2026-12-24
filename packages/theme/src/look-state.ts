@@ -1,5 +1,5 @@
 // The reader's looks as state and as files: which look is in use, the reader's changes to each,
-// looks of their own, the rules' switches and rules of their own. Pure transitions, so the app's store, the Studio and the
+// looks of their own, the rules' switches and rules of their own. Pure transitions, so the app's store, the Look kit and the
 // tests share them. Two files beside config.toml hold it: `look.toml` (the state) and `looks/<id>.look.toml` (a look of
 // the reader's own, in the form `toFile` writes, which a person can read and edit).
 import { parse, stringify } from 'smol-toml';
@@ -82,6 +82,23 @@ export function saveAs(s: LookState, name: string, tweaks?: LookTweaks): { reado
   if (!tweaks) delete others[s.id];
   delete others[id];
   return { state: { ...s, mine: [...s.mine.filter((m) => m.id !== id), look], tweaks: others, id }, look };
+}
+
+/**
+ * The rule `id`, which gives a page its look, given `lookId` in its place: how a look saved from that page stays on it. Its
+ * sentence says the new name where it ended with the old one. A rule that sets no look, or a look there is not, changes nothing.
+ */
+export function pointRule(s: LookState, id: string, lookId: string): LookState {
+  const to = allLooks(s).find((l) => l.id === lookId);
+  if (!to || !s.userRules.some((r) => r.id === id && r.set?.look)) return s;
+  return {
+    ...s,
+    userRules: s.userRules.map((r) => {
+      if (r.id !== id) return r;
+      const old = lookById(s, r.set!.look!).name;
+      return { ...r, label: r.label.endsWith(` ${old}`) ? `${r.label.slice(0, -old.length)}${to.name}` : r.label, set: { ...r.set, look: lookId } };
+    }),
+  };
 }
 
 export function removeMine(s: LookState, id: string): LookState {
@@ -291,7 +308,7 @@ export function tweaksFromToml(t: Table): LookTweaks {
 
 /**
  * A look of the reader's own read from its file; values it leaves out are Paper's. Null when the file is not TOML, or says
- * `removed = true` (the Studio's remove: the shell deletes nothing, so the file stays and says it is set aside).
+ * `removed = true` (Look's Remove: the shell deletes nothing, so the file stays and says it is set aside).
  */
 export function fromFile(id: string, text: string): Look | null {
   let t: Table;
@@ -381,9 +398,9 @@ function tweaksToToml(k: LookTweaks): Table {
   return t;
 }
 
-/** A look file set aside: what the Studio writes over a look of the reader's own that is removed. */
+/** A look file set aside: what Look writes over a look of the reader's own that is removed. */
 export const removedLookFile = (id: string): string =>
-  `# ${id}${LOOK_FILE_SUFFIX}: removed in the Studio. Delete this file, or take the line below out to have the look back.\nremoved = true\n`;
+  `# ${id}${LOOK_FILE_SUFFIX}: removed in Look. Delete this file, or take the line below out to have the look back.\nremoved = true\n`;
 
 type Keyed = { readonly id: string };
 

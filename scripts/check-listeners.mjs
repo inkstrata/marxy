@@ -9,7 +9,7 @@
 // the event may act (a held key runs a one-shot action once; `docs/keys.md`). Most are fields, arrows or Escape, where a
 // repeat does no harm; the count may shrink, never grow.
 //
-// A third rule, counted per file: a key handler (a `keydown` listener, an `onkeydown`, the Studio's key owner) outside
+// A third rule, counted per file: a key handler (a `keydown` listener, an `onkeydown`, a sheet's key owner) outside
 // `keys/` that reads 'Enter' or 'Escape' and never asks `composing(`, or a test of `.isComposing` alone. The Enter that
 // confirms an IME candidate and the Escape that cancels one are the input method's (`docs/keys.md`): acting on them keeps
 // a step, runs a go-to or throws away a note being written. A WebKit window sends the keydown that ends a composition
@@ -127,7 +127,7 @@ function methodBody(text, name) {
   return brace < 0 ? '' : balanced(text, brace);
 }
 
-/** The bodies of the handlers in `source` that hear keydowns: a `keydown` listener, an `onkeydown`, the Studio's key owner. */
+/** The bodies of the handlers in `source` that hear keydowns: a `keydown` listener, an `onkeydown`, a sheet's key owner. */
 function keyHandlers(source) {
   const out = [];
   const re = /\baddEventListener\s*\(\s*(['"`])keydown\1\s*,|\.onkeydown\s*=|\bsetKeyOwner\s*\(/g;

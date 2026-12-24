@@ -12,11 +12,15 @@ const ALIGN_ATTR = 'data-marxy-look-align';
 
 /** A look shown on one pane in place of the one it wears; nothing of it is kept. */
 export interface PanePreview {
-  /** The state it is read from: the store as it was found, for Before. The store's own when absent. */
+  /** The state it is read from: the store as it was found, for Before. The state painted when absent. */
   readonly state?: LookState;
   /** Another look by id (the rules stand aside for it), with changes laid over it. Absent: the state's own, by its rules. */
   readonly id?: string;
   readonly tweaks?: LookTweaks;
+  /** The scheme it is seen in, whatever the window's: a look tried is seen as it is known (Paper as paper). A view comes first. */
+  readonly scheme?: Scheme;
+  /** The theme's own values, painted in place of any look's: the page as it was while the theme painted it. */
+  readonly theme?: Readonly<Record<string, string>>;
 }
 
 /** What the painter shows besides the store: the previews by pane, and a scheme the whole window is viewed in. */
@@ -41,7 +45,8 @@ const typeKey = (r: Resolved): string =>
     .map(([k, v]) => `${k}:${v}`)
     .join(';');
 
-function paintEl(el: HTMLElement, r: Resolved): boolean {
+/** Paints `r` on one box; whether its type moved since the look painted on it last. */
+export function paintEl(el: HTMLElement, r: Resolved): boolean {
   const before = painted.get(el);
   // A token the last paint set and this one does not (a preview's look has other tokens than the one it covered) goes.
   if (before) for (const k of before.props) if (!(k in r.tokens)) el.style.removeProperty(k);
@@ -52,8 +57,9 @@ function paintEl(el: HTMLElement, r: Resolved): boolean {
     el.style.setProperty(k, v);
     if (!/^--marxy-(color|tok|pl)-/.test(k)) retyped = true;
   }
-  el.setAttribute(LOOK_ATTR, r.look.id);
-  el.setAttribute(SCHEME_ATTR, r.scheme);
+  // Written only when it changes: a write of the same value still has the page's styles looked at again.
+  if (el.getAttribute(LOOK_ATTR) !== r.look.id) el.setAttribute(LOOK_ATTR, r.look.id);
+  if (el.getAttribute(SCHEME_ATTR) !== r.scheme) el.setAttribute(SCHEME_ATTR, r.scheme);
   // Only a pane is indented or justified: on the root they would reach every article under it (a pane a rule paints in
   // another look, a preview's).
   const pane = el !== el.ownerDocument.documentElement;
@@ -84,21 +90,25 @@ export function clearEl(el: HTMLElement): void {
 /** What a pane is painted with under the store's `state`, a preview over it and a view of the window. */
 export function resolvePane(state: LookState, env: Omit<LookContext, 'kind' | 'path' | 'width'>, pane: PaneInput, scheme: Scheme, over: Overlay): Resolved {
   const p = over.previews.get(pane.host);
-  const ctx: LookContext = { ...env, scheme: over.view ?? scheme, kind: pane.kind, path: pane.path, width: pane.width };
+  const ctx: LookContext = { ...env, scheme: over.view ?? p?.scheme ?? scheme, kind: pane.kind, path: pane.path, width: pane.width };
   if (!p) return resolve(state, ctx);
-  return resolve(p.state ?? state, ctx, p.id !== undefined ? { id: p.id, ...(p.tweaks ? { tweaks: p.tweaks } : {}) } : {});
+  const r = resolve(p.state ?? state, ctx, p.id !== undefined ? { id: p.id, ...(p.tweaks ? { tweaks: p.tweaks } : {}) } : {});
+  if (!p.theme) return r;
+  // No look has the theme's own colours or type: its values go on as they were, set plainly (no look's indent or justify).
+  return { ...r, look: { ...r.look, para: 'space' }, tokens: { ...p.theme, '--marxy-justify': '0', '--marxy-paragraph-indent': '0px' } };
 }
 
 /**
  * Paints the window and its panes. A scheme view is the window's scheme, for the chrome, the variant and every pane
- * (a previewed one too). Returns whether any type token moved, for the page to be measured again.
+ * (a previewed one too). Returns the panes whose type moved, for their pages to be measured again.
  */
-export function paintFrame(doc: Document, state: LookState, env: Omit<LookContext, 'kind' | 'path' | 'width'>, panes: readonly PaneInput[], over: Overlay): boolean {
+export function paintFrame(doc: Document, state: LookState, env: Omit<LookContext, 'kind' | 'path' | 'width'>, panes: readonly PaneInput[], over: Overlay): ReadonlySet<HTMLElement> {
   const root = doc.documentElement;
   const win = resolveWindow(state, { ...env, ...(over.view ? { scheme: over.view } : {}), width: root.clientWidth });
-  let moved = paintEl(root, win);
+  paintEl(root, win);
+  const moved = new Set<HTMLElement>();
   const variant = win.scheme === 'night' ? 'dark' : 'light';
   if (root.getAttribute('data-marxy-variant') !== variant) applyVariant(variant, doc);
-  for (const pane of panes) moved = paintEl(pane.host, resolvePane(state, env, pane, win.scheme, over)) || moved;
+  for (const pane of panes) if (paintEl(pane.host, resolvePane(state, env, pane, win.scheme, over))) moved.add(pane.host);
   return moved;
 }

@@ -93,14 +93,14 @@ function inEditable(event: KeyboardEvent): boolean {
 
 /**
  * Whether a key pressed now is the page's: focus is on the page, or on nothing, and not in a field, an
- * editor, a pane's head, a menu, a list that moves with keys, or under a dialog. Only then may a single key act.
+ * editor, a pane's head, a kit's panel in the Side, a menu, a list that moves with keys, or under a dialog. Only then may a single key act.
  */
 export function keysOnPage(event: KeyboardEvent): boolean {
   if (composing(event) || !verbsOn() || verbMenuIsOpen() || pageModalOpen() || document.querySelector('dialog[open]') !== null) return false;
   const target = event.target;
   if (target === document.body || target === document.documentElement || target === document) return true;
   if (!(target instanceof HTMLElement) || target.isContentEditable) return false;
-  if (target.closest('input, textarea, select, [contenteditable], .cm-editor, dialog, [role="dialog"], [role="menu"], [data-marxy-head]')) return false;
+  if (target.closest('input, textarea, select, [contenteditable], .cm-editor, dialog, [role="dialog"], [role="menu"], [data-marxy-head], [data-marxy-side-panel]')) return false;
   // A kind's grid, tree or bar in a viewer's page is walked by the parts cursor.
   if (target.closest('[role="listbox"], [role="tree"], [role="grid"], [role="tablist"]') && !(target.closest('.marxy-viewer-mount') && partsActive())) return false;
   return target.closest('.marxy-pane') !== null;

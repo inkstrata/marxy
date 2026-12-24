@@ -2,8 +2,8 @@
 // arithmetic). The numbers are read from the page, the same ones the divider clamps with; the refusal
 // names the width worked out from them, never a typed one.
 
-import { fitsTwoColumns, minSplitWidth, type SplitMetrics } from '@marxy/core/src/layout/index.ts';
-import { splitMetrics } from './divider.ts';
+import { fitsTwoColumns, minColumnWidth, minSplitWidth, type SplitMetrics } from '@marxy/core/src/layout/index.ts';
+import { SIDE_WIDTH, splitMetrics } from './divider.ts';
 import type { PaneContent, PaneSet } from './pane-set.ts';
 
 /** The theme's average character, the body size and the column gutter, read from the page now. */
@@ -23,8 +23,12 @@ export function setSplitRoom(room: (() => number | null) | null): void {
 
 const roomFor = (main: HTMLElement): number => splitRoom?.() ?? main.clientWidth;
 
-/** Whether `main` is wide enough to show two panes side by side. */
+/**
+ * Whether `main` is wide enough to show two panes side by side. A kit's panel standing in one of them is no column of text:
+ * it needs its own least width, so a larger type worn while it is up does not close it.
+ */
 export function canShowTwoColumns(main: HTMLElement): boolean {
+  if (main.querySelector('.marxy-pane > [data-marxy-side-panel]')) return roomFor(main) >= minColumnWidth(readSplitMetrics(main)) + SIDE_WIDTH.min;
   return fitsTwoColumns(roomFor(main), readSplitMetrics(main));
 }
 

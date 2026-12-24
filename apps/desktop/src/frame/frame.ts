@@ -242,6 +242,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
       layout();
     },
     drawerShown,
+    docksBeside: () => place({ ...store.state, folded: false, leftMode: 'open' }, window.innerWidth, 2).drawer === 'docked',
   });
   const offKeys = installLeftKeys(handle, leftView);
 
