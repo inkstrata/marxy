@@ -15,6 +15,7 @@ import type { ViewerCrumb } from '../viewers/types.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
+import { headingMenu } from './head-menus.ts';
 import type { Frame, FramePane } from './types.ts';
 
 /** Why a folder could not be listed, in words: a drive's or a share's own root is never read as a whole. */
@@ -59,6 +60,9 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
   let placeEnd: Node | null = null;
   /** What each folder or file crumb stands for, for its right-click: the folder or file, and what a click on it opens. */
   const meant = new WeakMap<Element, { readonly path: string; readonly folder: boolean; readonly click: () => void }>();
+
+  /** The heading each section's crumb stands for, for its right-click. */
+  const sections = new WeakMap<Element, HeadingMark>();
 
   const sep = (): HTMLElement => {
     const s = document.createElement('span');
@@ -206,7 +210,9 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
     while (placeEnd.nextSibling) placeEnd.nextSibling.remove();
     for (const i of chain) {
       const h = headings[i]!;
-      el.append(sep(), crumb('section', h.text || '(untitled heading)', h.text, (b) => sectionMenu(b, path, headings, i)));
+      const step = crumb('section', h.text || '(untitled heading)', h.text, (b) => sectionMenu(b, path, headings, i));
+      sections.set(step, h);
+      el.append(sep(), step);
     }
     fit();
   }
@@ -289,10 +295,12 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
   resized?.observe(el);
   // A folder becomes a place after its file is shown (a viewer's, at idle): the steps are drawn again from it.
   const offIndex = handle.index.subscribe(() => render());
-  // A folder's crumb opens the folder's file menu; the file's, the file menu with what a click shows first. A heading's
-  // crumb is the head's (head.ts).
+  // A folder's crumb opens the folder's file menu; the file's, the file menu with what a click shows first; a
+  // heading's, its section's. A viewer's own step is the head's (head.ts).
   const offMenu = handle.contextMenus().provideMenu(el, ({ target }) => {
     const b = target.closest('.marxy-crumb');
+    const h = b ? sections.get(b) : undefined;
+    if (h) return headingMenu(handle, pane, h) ?? undefined;
     const m = b ? meant.get(b) : undefined;
     if (!b || !m) return undefined;
     const own = m.folder ? [] : [{ title: 'What is beside it…', run: m.click }];

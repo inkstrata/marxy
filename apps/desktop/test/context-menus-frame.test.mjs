@@ -1,9 +1,8 @@
 // Nothing dead in the frame: each surface's own menu, by right-click. The window's menu where the frame has nothing of
 // its own (the rail's empty stretch, the page with no document); the tab row's end and its `+` (Tabs, with All tabs… a
-// second menu in place); the kind chip and the unsaved chip; a heading on the spine; the verb bar (the part's menu, as
-// Enter opens it); a notice; the divider; the foot of a database's tables; a sheet shown modal (its menu drawn inside it,
-// over it). Every head names what was clicked, every key comes from the keymap, and every surface takes its menu back
-// when it goes. Playwright WebKit, the whole app over the memory shell.
+// second menu in place); the unsaved chip; a heading on the spine or in the address; the verb bar (the part's menu, as
+// Enter opens it); a notice; the divider; a sheet or a dialog (its menu drawn over it). Every head names what was clicked,
+// every key comes from the keymap, and every surface takes its menu back when it goes. Playwright WebKit, the whole app over the memory shell.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { TRANSFORMS } from '../../../packages/core/src/index.ts';
@@ -40,8 +39,17 @@ const menuOf = (page) =>
     return { head: el.querySelector('.marxy-verb-menu-head')?.textContent ?? null, groups, keys };
   }, MENU);
 
+/** Whether the open menu is what the pointer meets at its middle and at each row: nothing lies over it. */
+const menuOnTop = (page) =>
+  page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    const boxes = [el, ...el.querySelectorAll('[role="menuitem"]')].map((n) => n.getBoundingClientRect());
+    return boxes.every((r) => el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)));
+  }, MENU);
+
 async function opened(page) {
   await page.waitForSelector(MENU);
+  assert.ok(await menuOnTop(page), 'nothing lies over the menu');
   return menuOf(page);
 }
 
@@ -164,13 +172,31 @@ test('the unsaved chip: Save, Read changes, Discard changes, as their keys run t
   });
 });
 
+/** The middle of each heading's tick on the first pane's spine. */
+const tickPoints = (page) =>
+  page.evaluate(() => [...document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')].map((t) => {
+    const r = t.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }));
+
+test('a heading in the address opens its section\'s menu, as its tick on the spine does', async () => {
+  const long = `# Notes\n\n## Scope\n\n${'What is in scope.\n\n'.repeat(120)}`;
+  await withFrame({ files: { [NOTES]: long }, open: [NOTES] }, async (page) => {
+    await page.evaluate(() => window.scrollTo(0, 900));
+    const crumb = '[data-marxy-head="0"] [data-marxy-crumb="section"]:last-child:not([hidden])';
+    await page.waitForFunction((s) => document.querySelector(s)?.textContent === 'Scope', crumb);
+    const menu = await rightClick(page, crumb);
+    assert.deepEqual([menu.head, menu.groups], ['Section · Scope', [['Go to it'], ['Copy section'], ['Fold it']]]);
+    await runRow(page, 'Copy section');
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
+    assert.deepEqual(await pasted(page), [long.slice(long.indexOf('## Scope'))]);
+  });
+});
+
 test('the spine: a heading\'s section to go to, copy or fold; above the first heading, the document\'s menu', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
     await page.waitForSelector('[data-marxy-pane="0"] .marxy-spine:not([hidden]) .marxy-spine-tick');
-    const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-marxy-pane="0"] .marxy-spine-tick')].map((t) => {
-      const r = t.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    }));
+    const ticks = await tickPoints(page);
     assert.equal(ticks.length, 3);
     const scope = await rightClickAt(page, ticks[1]);
     assert.deepEqual(scope, { head: 'Section · Scope', groups: [['Go to it'], ['Copy section'], ['Fold it']], keys: {} });
@@ -180,6 +206,11 @@ test('the spine: a heading\'s section to go to, copy or fold; above the first he
     await rightClickAt(page, ticks[1]);
     await runRow(page, 'Fold it');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"] .marxy-article [data-marxy-folded]'));
+    // Folded, the row says what it does now.
+    const again = await rightClickAt(page, (await tickPoints(page))[1]);
+    assert.deepEqual(again.groups.at(-1), ['Unfold it']);
+    await runRow(page, 'Unfold it');
+    await page.waitForFunction(() => !document.querySelector('[data-marxy-pane="0"] .marxy-article [data-marxy-folded]'));
     // Above the first tick: the document's menu, the head's.
     const top = await page.evaluate(() => document.querySelector('[data-marxy-pane="0"] .marxy-spine').getBoundingClientRect().top);
     const doc = await rightClickAt(page, { x: ticks[0].x, y: Math.min(top + 1, ticks[0].y - 6) });
@@ -312,5 +343,58 @@ test('a sheet shown modal: the menu is drawn inside it, over it, with its button
     await runRow(page, 'Close');
     await page.waitForFunction(() => !document.getElementById('marxy-transform')?.open);
     assert.equal(await page.evaluate((sel) => document.querySelector(sel), MENU), null);
+  });
+});
+
+test('the look at hand and Export, a sheet that is no dialog element: their buttons and Close, over them', async () => {
+  const BIN = '/r/index.tmk';
+  await withFrame({ files: { ...FILES, [BIN]: 'TMK1\u0000\u0001\u0002\u0000' }, open: [NOTES] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.commands().find((c) => c.id === 'look.pop').run());
+    await page.waitForSelector('.marxy-look-pop');
+    const look = await rightClick(page, '.marxy-look-pop .marxy-look-pop-why');
+    assert.deepEqual([look.head, look.groups], ['Look', [['Open Look'], ['Close']]]);
+    await runRow(page, 'Close');
+    await page.waitForSelector('.marxy-look-pop', { state: 'detached' });
+
+    await page.evaluate((p) => window.__marxyHandle.open(p), BIN);
+    await page.waitForSelector('.marxy-fcard');
+    await page.evaluate(() => window.__marxyHandle.commands().find((c) => c.id === 'document.export').run({}));
+    await page.waitForSelector('.marxy-export-go');
+    const sheet = await rightClick(page, '.marxy-export-head h2');
+    assert.deepEqual([sheet.head, sheet.groups], ['Export index.tmk', [['Save…'], ['Close']]]);
+    await closed(page);
+    assert.ok(await page.$('.marxy-export-scrim'), 'Esc closed the menu and left the sheet');
+    await rightClick(page, '.marxy-export-head h2');
+    await runRow(page, 'Close');
+    await page.waitForSelector('.marxy-export-scrim', { state: 'detached' });
+  });
+});
+
+test('from the drawer peeked over a folded window, the menu is over the drawer', async () => {
+  await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('outline', undefined, false));
+    await page.evaluate(() => window.__marxyHandle.frame().fold());
+    await page.waitForFunction(() => document.body.getAttribute('data-marxy-frame') === 'folded');
+    await page.mouse.move(400, 300);
+    await page.mouse.move(0, 300);
+    await page.waitForFunction(() => document.body.getAttribute('data-marxy-peek') === 'left' && document.querySelector('.marxy-drawer .marxy-l-prow')?.getBoundingClientRect().width > 0);
+    await rightClick(page, '.marxy-drawer .marxy-l-prow');
+  });
+});
+
+test('the divider beside a kit\'s panel gives the Side back, and the document stays', async () => {
+  await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.commands().find((c) => c.id === 'look.open').run());
+    await page.waitForSelector('[data-marxy-side-panel="look"]');
+    // The panel covers the half of the divider's grip that is on its side.
+    const menu = await rightClickAt(page, await page.evaluate(() => {
+      const r = document.querySelector('.marxy-divider').getBoundingClientRect();
+      return { x: r.left + 1, y: r.top + r.height / 2 };
+    }));
+    assert.equal(menu.head, 'Panes');
+    assert.deepEqual(menu.groups.at(-1), ['Give back the Side']);
+    await runRow(page, 'Give back the Side');
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes.length === 1);
+    assert.equal(await page.evaluate(() => window.__marxyHandle.currentPath()), NOTES);
   });
 });

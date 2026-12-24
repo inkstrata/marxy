@@ -1,6 +1,6 @@
 // Nothing dead in the window: a right-click at any point of the demo window below the title bar opens a menu. A grid of
 // points over the whole window (twelve across, eight down) is right-clicked one at a time, and the test fails naming each
-// point where no menu opened. WebKit's own menu never shows outside a field, so a field's points are left out. The menu
+// point where no menu opened, or where one lies under something. WebKit's own menu never shows outside a field, so a field's points are left out. The menu
 // is drawn inside the right-click's own event (menu/context.ts), so it is there, or not, when the click returns.
 // Playwright WebKit, the demo files as `vite` serves them to a plain browser (src/harness/web.ts).
 import { strict as assert } from 'node:assert';
@@ -65,11 +65,14 @@ async function deadPoints(page) {
       if (at === 'nothing' || at.field) continue;
       tried++;
       await page.mouse.click(x, y, { button: 'right' });
-      const opened = await page.evaluate((sel) => document.querySelector(sel) !== null, MENU);
-      if (!opened) {
-        dead.push(`(${x}, ${y}) ${at.said}`);
-        continue;
-      }
+      const opened = await page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return 'nothing opened';
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) ? null : 'the menu is covered';
+      }, MENU);
+      if (opened !== null) dead.push(`(${x}, ${y}) ${at.said}: ${opened}`);
+      if (opened === 'nothing opened') continue;
       await page.keyboard.press('Escape');
       await page.waitForFunction((sel) => !document.querySelector(sel), MENU);
     }

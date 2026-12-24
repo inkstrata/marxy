@@ -406,20 +406,13 @@ function runRow(row: VerbMenuRow, waiting: readonly VerbMenuRow[]): void {
 }
 
 /**
- * Where the menu is put: in the window, or inside a dialog shown modal. A modal dialog is in the top layer and makes the
- * rest of the window inert, so a menu beside it would be drawn under it and could not be pressed.
+ * Where the menu is put: in the window, or inside the dialog that is up. A modal dialog is in the top layer and makes the
+ * rest of the window inert, so a menu beside it would be drawn under it and could not be pressed; the look at hand, which
+ * is not modal, closes at a press outside it.
  */
 function layerFor(): HTMLElement {
-  let modal: HTMLElement | null = null;
-  for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) {
-    try {
-      if (d.matches(':modal')) modal = d;
-    } catch {
-      // A WebView that does not know :modal: an open dialog in the top layer is the one shown modal.
-      modal = d;
-    }
-  }
-  return modal ?? document.body;
+  // The one with the focus is on top where two are open.
+  return document.activeElement?.closest<HTMLElement>('dialog[open]') ?? document.querySelector<HTMLElement>('dialog[open]') ?? document.body;
 }
 
 /** Place `el` below and right of the anchor, flipped above or left when it would leave the viewport. */

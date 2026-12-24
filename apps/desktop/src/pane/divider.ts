@@ -106,8 +106,11 @@ export function createDivider<C extends PaneContent>(panes: PaneSet<C>, main: HT
     const grow = panes.focused.slot === 0 ? RATIO_STEP : -RATIO_STEP;
     if (moves(panes.ratio + grow)) item('Widen this', 'panes.widen', () => set(panes.ratio + grow));
     if (moves(panes.ratio - grow)) item('Narrow this', 'panes.narrow', () => set(panes.ratio - grow));
+    // A kit's panel in the Side is given back by its own button: closed as a pane, it could take the document's place.
+    const giveBack = main.querySelector<HTMLButtonElement>('.marxy-pane > [data-marxy-side-panel] .marxy-sidepanel-head button');
     const other = panes.panes.find((p) => p !== panes.focused);
-    if (other) item('Close the other pane', 'panes.close-other', () => void panes.close(other), 'view');
+    if (giveBack) item(giveBack.textContent ?? '', 'panes.give-back', () => giveBack.click(), 'view');
+    else if (other) item('Close the other pane', 'panes.close-other', () => void panes.close(other), 'view');
     return { label: 'Panes', rows };
   }
   const offMenu = menus?.provideMenu(el, () => panesMenu());

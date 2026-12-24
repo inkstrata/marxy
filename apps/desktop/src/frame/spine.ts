@@ -6,6 +6,7 @@
 // `spineMarks(pane).set(kind, ranges)`.
 import { appHandle } from '../commands/app-handle.ts';
 import { activeFind } from '../find/view.ts';
+import type { HeadingMark } from './address.ts';
 import { headingsOf } from './crumbs.ts';
 import { placesOfBlocks, scrollTopAt, spineFraction, thumbOf, type SpineGeometry } from './spine-map.ts';
 import type { FramePane } from './types.ts';
@@ -21,21 +22,12 @@ export interface SpineMarks {
   set(kind: string, ranges: readonly SpineRange[]): void;
 }
 
-/** A heading the spine draws a tick for: where it starts, its level and its words. */
-export interface SpineHeading {
-  readonly start: number;
-  readonly level: number;
-  readonly text: string;
-}
-
 export interface MountedSpine {
   readonly el: HTMLElement;
   draw(): void;
   destroy(): void;
   /** The heading whose tick is at or just above `clientY` on the spine (what the pointer's tip says), or null. */
-  headingAt(clientY: number): SpineHeading | null;
-  /** The headings ticked now, in the document's order. */
-  headings(): readonly SpineHeading[];
+  headingAt(clientY: number): HeadingMark | null;
 }
 
 interface Spine extends SpineMarks, MountedSpine {}
@@ -81,7 +73,7 @@ export function mountSpine(pane: FramePane): MountedSpine {
   pane.host.insertBefore(el, pane.host.querySelector(':scope > [role="status"]'));
   const kinds = new Map<string, readonly SpineRange[]>(waiting.get(pane.host) ?? []);
   waiting.delete(pane.host);
-  let ticks: (SpineHeading & { frac: number })[] = [];
+  let ticks: (HeadingMark & { frac: number })[] = [];
   let tip: HTMLElement | null = null;
 
   const scroller = (): HTMLElement => pane.view.scroller;
@@ -209,11 +201,11 @@ export function mountSpine(pane: FramePane): MountedSpine {
     el.addEventListener('pointercancel', up);
   });
   /** The tick at or just above `clientY`: the heading whose section the point is in. */
-  function headingAt(clientY: number): SpineHeading | null {
+  function headingAt(clientY: number): HeadingMark | null {
     if (el.hidden) return null;
     const box = el.getBoundingClientRect();
     const f = (clientY - box.top) / Math.max(1, box.height);
-    let at: SpineHeading | null = null;
+    let at: HeadingMark | null = null;
     for (const t of ticks) if (t.frac <= f + 3 / Math.max(1, box.height)) at = t;
     return at;
   }
@@ -338,7 +330,6 @@ export function mountSpine(pane: FramePane): MountedSpine {
   const spine: Spine = {
     el,
     headingAt,
-    headings: () => ticks,
     draw: () => later(true),
     set(kind, ranges) {
       if (ranges.length === 0) kinds.delete(kind);

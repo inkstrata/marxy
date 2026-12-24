@@ -198,8 +198,8 @@ transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's, the 
 the verbs of the page's selection, under the selection, the same menu Enter opens; where nothing answers, the window's
 menu. A right-click opens the same menus at the pointer, and those of the Drawer's heads, empty bodies and feet, Clip's
 and Settings' rows, the rail's empty stretch, a crumb of a folder or the file, the page's head and the file card, the
-tab row's end, the unsaved chip, the spine, the verb bar, a notice, the divider, the foot, and a sheet's or a dialog's
-buttons (in a modal, the menu is drawn inside it, over it). Each row shows its key from the keymap, or
+tab row's end, the unsaved chip, a heading in the address, the spine, the verb bar, a notice, the divider, the foot, and a sheet's or a dialog's
+buttons (the menu drawn over it). Each row shows its key from the keymap, or
 a panel row's letter as its foot shows it. A file's menu is the same wherever the file is shown
 ([using-marxy.md](using-marxy.md#menus-and-notices)); its letters show only where they work: in Places (`o` open, `O`
 open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,

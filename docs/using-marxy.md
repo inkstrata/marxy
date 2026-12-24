@@ -577,19 +577,20 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the keys; items are disabled, never hidden, when their command cannot run. Windows and Linux have no
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
-  (right-click or Shift+F10). Nothing in the window is dead to a right-click: a spot whose surface has nothing of its
+  (right-click or Shift+F10). Nothing in the window is dead to a right-click. A text field, Source and an HTML
+  page's own frame keep the system's menu; anywhere else, a spot whose surface has nothing of its
   own opens the window's menu, headed *Marxy*: *New*, *Open…*, *Reopen the closed tab*; *Open beside…*, *Split this
   document*; *The page alone*, *The left section*, *Look*, *Settings*; *All actions…* (the Line on its commands). A
   row that cannot run is left out (*Open…* in the browser build, *Reopen* with no tab closed).
 - Around the page: the tab row's end and its `+` open *Tabs* (*New*, *Open…*, *Reopen the closed tab*; *Split this
   document*; *All tabs…*, the list of tabs in the menu's place, ← back). The *Unsaved* chip opens *Save*, *Read
-  changes*, *Discard changes*. A heading's tick on the spine opens *Go to it*, *Copy section* (the heading to the
-  next of its level or higher) and *Fold it*; the rest of the spine, the file's menu. The verb bar opens the part's
-  menu, as Enter does. A notice opens its own buttons, *Copy its text* and *Dismiss* (Esc). The divider between two
+  changes*, *Discard changes*. A heading, on the spine or in the address, opens *Go to it*, *Copy section* (the
+  heading to the next of its level or higher) and *Fold it* or *Unfold it*; the rest of the spine, the file's menu. The
+  verb bar opens the part's menu, as Enter does. A notice opens its own buttons, *Copy its text* and *Dismiss* (Esc). The divider between two
   panes opens *Panes*: *Even them*, *Widen this*, *Narrow this* (each only when it would move), *Close the other
-  pane*. The foot of a viewer lists its items (the one under the pointer first), then the window's menu.
-- A sheet or a dialog (a transform, Replace, the Studio, the Line) opens its own buttons and *Close* (Esc); the menu is
-  drawn inside it, over it. A row of the Line opens what Enter does to it and its second (*Open beside*, *Show only
+  pane* (with a kit's panel in the Side, *Give back the Side*). The foot of a viewer lists its items (the one under the pointer first), then the window's menu.
+- A sheet or a dialog (a transform, Replace, Export of a page of the app's own, the look at hand, the Line) opens its
+  own buttons and *Close* (Esc), drawn over it. A row of the Line opens what Enter does to it and its second (*Open beside*, *Show only
   what matches*), in the foot's words; a file's row opens the file's menu, and the Line closes once a row has run.
 - In the left section a right-click works on every panel's rows, heads and feet, on Kits', Clip's and Settings' rows
   and on the rail. A panel's row becomes the cursor row, as arrowing to it would (nothing opens), and its verbs open in

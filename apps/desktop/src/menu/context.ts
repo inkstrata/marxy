@@ -5,8 +5,7 @@
 // makes one per app and hands it to the surfaces through their deps (`AppHandle.contextMenus`); nothing here is global.
 //
 // Nothing is dead: where no surface answers, the window's menu opens (frame/window-menu.ts, given by the composition
-// root), and inside a sheet or a dialog shown modal, the dialog's own (dialog-menu.ts), since the window behind it
-// cannot be acted on while it is up.
+// root), and in a sheet or a dialog, the dialog's own (dialog-menu.ts).
 import type { AppContext } from '../commands/registry.ts';
 import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { dialogMenu } from './dialog-menu.ts';
@@ -75,7 +74,7 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
 
   /**
    * The first answer from `from` outward: a menu, or null (taken, nothing opens). Where no surface answers, the window's
-   * menu; inside a modal dialog, the dialog's, never the window's behind it.
+   * menu; in a sheet or a dialog, the dialog's, never the window's behind it.
    */
   function ask(from: Element, point: MenuAsk['point']): ContextMenu | null | undefined {
     for (let el: Element | null = from; el !== null; el = el.parentElement) {
@@ -84,8 +83,8 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
       const answer = provider({ target: from, point });
       if (answer !== undefined) return answer;
     }
-    const dialog = from.closest('dialog');
-    if (dialog instanceof Element && (dialog as HTMLDialogElement).open) return dialogMenu(dialog as HTMLDialogElement);
+    const sheet = from.closest<HTMLElement>('dialog[open], [role="dialog"][aria-modal="true"]');
+    if (sheet !== null) return dialogMenu(sheet);
     return deps.windowMenu?.() ?? undefined;
   }
 

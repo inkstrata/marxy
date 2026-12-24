@@ -1,7 +1,7 @@
-// The menu of a sheet or a dialog shown modal (a transform's result, Replace, the Studio, the Line): its buttons, then
-// Close. While one is up the window behind it cannot be acted on, so a right-click anywhere in it opens this, never the
-// window's menu. Read from the dialog as drawn: each row presses one of its buttons, so the menu does what the button
-// does; Close is Esc's, the dialog's own cancel, so the sheet closes the way it always does.
+// The menu of a sheet or a dialog (a transform's result, Replace, Export, the look at hand, the Line): its buttons, then
+// Close. A right-click anywhere in one opens this, never the window's menu. Read from the dialog as drawn: each row
+// presses one of its buttons, so the menu does what the button does; Close is Esc's, the dialog's own cancel, or the close
+// button of a sheet made of a `div`, so each closes the way it always does.
 import type { ContextMenu } from './context.ts';
 import type { VerbMenuRow } from '../selection/verb-menu.ts';
 
@@ -9,50 +9,62 @@ import type { VerbMenuRow } from '../selection/verb-menu.ts';
 const BUTTONS_MAX = 8;
 
 /** What a dialog's close button says: the Close row is that, so it is not a row twice. */
-const CLOSE_WORDS = /^(close|cancel|esc|×|✕|done)$/i;
+const CLOSE_WORDS = /^(close|cancel|esc|×|✕)$/i;
+
+const isDialog = (el: HTMLElement): el is HTMLDialogElement => el.tagName === 'DIALOG';
 
 /** A dialog's name, as it gives it: its label, the element that labels it, or its first heading. */
-function nameOf(dialog: HTMLDialogElement): string {
-  const label = dialog.getAttribute('aria-label');
+function nameOf(sheet: HTMLElement): string {
+  const label = sheet.getAttribute('aria-label');
   if (label) return label;
-  const by = dialog.getAttribute('aria-labelledby');
-  const named = by ? dialog.ownerDocument.getElementById(by) : null;
-  const text = (named ?? dialog.querySelector('h1, h2, h3'))?.textContent?.replace(/\s+/g, ' ').trim();
+  const by = sheet.getAttribute('aria-labelledby');
+  const named = by ? sheet.ownerDocument.getElementById(by) : null;
+  const text = (named ?? sheet.querySelector('h1, h2, h3'))?.textContent?.replace(/\s+/g, ' ').trim();
   return text || 'Sheet';
 }
 
-/** A button's words: what it shows, its key mark left out (the row is pressed, not keyed), else its accessible name. */
+/** A button's words: what it shows, its key mark left out (the row is pressed, not keyed); a mark with no words (`−`), its accessible name. */
 function wordsOf(b: HTMLButtonElement): string {
   let words = '';
   for (const n of b.childNodes) {
     if (n instanceof Element && (n.tagName === 'KBD' || /(^|-)key\b/.test(n.className))) continue;
     words += n.textContent ?? '';
   }
-  return words.replace(/\s+/g, ' ').trim() || (b.getAttribute('aria-label') ?? '').trim();
+  words = words.replace(/\s+/g, ' ').trim();
+  return /[\p{L}\p{N}]/u.test(words) ? words : (b.getAttribute('aria-label') ?? '').trim() || words;
 }
 
-/** The buttons a reader sees and can press, outside lists and tab rows (those are rows, not the sheet's actions). */
+/** What is a row of its own or a setting's choice, not an action of the sheet. */
+const NOT_ACTIONS = '[hidden], [role="tablist"], [role="listbox"], [role="menu"], [role="radiogroup"], [aria-pressed], [aria-checked]';
+
+/** The buttons a reader sees and can press. */
 function pressable(buttons: Iterable<HTMLButtonElement>): HTMLButtonElement[] {
   const out: HTMLButtonElement[] = [];
   for (const b of buttons) {
-    if (b.disabled || b.hidden || b.getAttribute('aria-disabled') === 'true' || b.closest('[hidden], [role="tablist"], [role="listbox"], [role="menu"], [role="tab"], [role="option"]')) continue;
+    if (b.disabled || b.getAttribute('aria-disabled') === 'true' || b.closest(NOT_ACTIONS)) continue;
     if (b.getClientRects().length === 0) continue; // scale: a sheet's own buttons, a handful, read once per right-click
     out.push(b);
   }
   return out;
 }
 
-/** Closes `dialog` as Esc would: its cancel, which a sheet answers by closing itself; closed here when none answers. */
-function cancel(dialog: HTMLDialogElement): void {
-  if (!dialog.open) return;
-  const unheard = dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-  if (unheard && dialog.open) dialog.close();
+/** What closes `sheet` as Esc would, or null: a dialog's cancel, which a sheet answers by closing itself (closed here when none answers); else its close button. */
+function closerOf(sheet: HTMLElement): (() => void) | null {
+  if (isDialog(sheet)) {
+    return () => {
+      if (!sheet.open) return;
+      const unheard = sheet.dispatchEvent(new Event('cancel', { cancelable: true }));
+      if (unheard && sheet.open) sheet.close();
+    };
+  }
+  const button = [...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => CLOSE_WORDS.test(wordsOf(b)));
+  return button ? () => button.click() : null;
 }
 
-/** The menu of `dialog`: its action buttons (a sheet's row of actions when it has one, else its buttons), then Close. */
-export function dialogMenu(dialog: HTMLDialogElement): ContextMenu {
-  const actions = pressable(dialog.querySelectorAll<HTMLButtonElement>('[class*="-actions"] button'));
-  const buttons = actions.length > 0 ? actions : pressable(dialog.querySelectorAll<HTMLButtonElement>('button'));
+/** The menu of `sheet`: the buttons of its row of actions when it has one, else its buttons, then Close. */
+export function dialogMenu(sheet: HTMLElement): ContextMenu {
+  const actions = pressable(sheet.querySelectorAll<HTMLButtonElement>('[class*="-actions"] button, [class*="-buttons"] button'));
+  const buttons = actions.length > 0 ? actions : pressable(sheet.querySelectorAll<HTMLButtonElement>('button'));
   const rows: VerbMenuRow[] = [];
   const seen = new Set<string>();
   for (const b of buttons) {
@@ -62,6 +74,7 @@ export function dialogMenu(dialog: HTMLDialogElement): ContextMenu {
     rows.push({ command: null, title, key: `dialog.button.${rows.length}`, group: 'do', run: () => b.click() });
     if (rows.length === BUTTONS_MAX) break;
   }
-  rows.push({ command: null, title: 'Close', key: 'dialog.close', chord: 'Escape', group: 'view', run: () => cancel(dialog) });
-  return { label: nameOf(dialog), rows };
+  const close = closerOf(sheet);
+  if (close) rows.push({ command: null, title: 'Close', key: 'dialog.close', chord: 'Escape', group: 'view', run: close });
+  return { label: nameOf(sheet), rows };
 }
