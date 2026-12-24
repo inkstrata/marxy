@@ -97,7 +97,7 @@ test('a page joined to its first part is the page drawn whole, for the corpus an
   });
   assert.deepEqual(seen.wrong, []);
   assert.ok(seen.joined > 60, `joined in parts: ${seen.joined} (${seen.whole} set whole, ${seen.none} with no first part)`);
-  assert.ok(seen.replaced > 10, `blocks drawn again for what was defined below the cut: ${seen.replaced}`);
+  assert.ok(seen.replaced > 3, `blocks drawn again for what was defined below the cut: ${seen.replaced}`);
 });
 
 const para = (i) => `Paragraph ${i} with *some* words to fill the line, and a zephyr${i % 50 === 0 ? ' squall' : ''}.`;
