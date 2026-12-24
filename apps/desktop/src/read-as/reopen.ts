@@ -13,7 +13,7 @@ type Handle = NonNullable<ReturnType<typeof appHandle>>;
  */
 export async function refusedOverUnsaved(handle: Handle, path: string): Promise<boolean> {
   const pane = handle.panes().panes.find((p) => p.path() === path && !p.view.viewer()?.binary);
-  const store = pane?.content.store();
+  const store = pane?.content.store?.();
   if (!store) return false;
   await asTyped(store);
   if (!hasUnsaved(handle, store)) return false;
