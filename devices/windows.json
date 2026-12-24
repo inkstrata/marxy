@@ -1,8 +1,8 @@
 {
   "os": "windows",
-  "sha": "aaa9e6f9b0fca65a52ddc10f731d47da1c88b1da",
-  "startedAt": "2026-12-23T13:15:02.478Z",
-  "finishedAt": "2026-12-23T13:52:06.113Z",
+  "sha": "b49c2aa3c46fbddff71339f696912fbbfaee5d67",
+  "startedAt": "2026-12-24T13:15:02.591Z",
+  "finishedAt": "2026-12-24T13:50:42.374Z",
   "verify": {
     "ok": true,
     "steps": [
@@ -14,7 +14,7 @@
       {
         "name": "typecheck",
         "ok": true,
-        "seconds": 31
+        "seconds": 32
       },
       {
         "name": "lint",
@@ -29,12 +29,12 @@
       {
         "name": "golden",
         "ok": true,
-        "seconds": 4
+        "seconds": 3
       },
       {
         "name": "fidelity",
         "ok": true,
-        "seconds": 14
+        "seconds": 12
       },
       {
         "name": "licences",
@@ -44,12 +44,12 @@
       {
         "name": "unit-core",
         "ok": true,
-        "seconds": 215
+        "seconds": 216
       },
       {
         "name": "unit-theme",
         "ok": true,
-        "seconds": 41
+        "seconds": 36
       },
       {
         "name": "unit-typeset",
@@ -59,27 +59,27 @@
       {
         "name": "unit-scripts",
         "ok": true,
-        "seconds": 77
+        "seconds": 75
       },
       {
         "name": "unit-desktop",
         "ok": true,
-        "seconds": 83
+        "seconds": 81
       },
       {
         "name": "unit-desktop-browser",
         "ok": true,
-        "seconds": 106
+        "seconds": 105
       },
       {
         "name": "lint-rust",
         "ok": true,
-        "seconds": 38
+        "seconds": 18
       },
       {
         "name": "cargo",
         "ok": true,
-        "seconds": 97
+        "seconds": 45
       },
       {
         "name": "aesthetics",
@@ -94,18 +94,18 @@
       {
         "name": "build",
         "ok": true,
-        "seconds": 383
+        "seconds": 382
       },
       {
         "name": "tauri",
         "ok": true,
-        "seconds": 120
+        "seconds": 127
       }
     ]
   },
   "reruns": [],
   "install": {
     "ok": true,
-    "notes": "installer exit 0; kept D:\\Dev\\marxy\\builds\\20261223-0551-aaa9e6f9\\Marxy_0.2.0_x64-setup.exe; installed exe C:\\Users\\i\\AppData\\Local\\Marxy\\marxy.exe; smoke pass"
+    "notes": "installer exit 0; kept D:\\Dev\\marxy\\builds\\20261224-0550-b49c2aa3\\Marxy_0.2.0_x64-setup.exe; installed exe C:\\Users\\i\\AppData\\Local\\Marxy\\marxy.exe; smoke pass"
   }
 }
