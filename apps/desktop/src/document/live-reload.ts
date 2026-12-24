@@ -43,6 +43,8 @@ export interface LiveReloadDeps {
    * new one (`files/moved.ts`). Without it only what the store carries follows.
    */
   pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
+  /** Every batch the folder's watch hears, the store's own file or not: a rename in it may be a tab's that nothing holds (`files/heard.ts`). */
+  readonly heard?: (events: readonly WatchEvent[]) => void;
   /** Says the change is waiting for the reader's choice, in a pane; the page's own notice unless a test names one. */
   readonly onConflict?: (target: NoticeTarget) => void;
   /** Says the open file can no longer be opened, in a pane; the page's own notice unless a test names one. */
@@ -563,6 +565,7 @@ export async function watchDocument(
     };
     try {
       const watch = await shell.watch(dirname(file), (events) => {
+        deps.heard?.(events);
         if (waiting !== null && quiet(events)) {
           pushAll(waiting, events);
           return;

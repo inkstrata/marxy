@@ -313,3 +313,104 @@ test('a margin note being written when its file is renamed is kept on the file',
     await browser.close();
   }
 });
+
+test('tabs whose documents have gone follow a rename: one older than those kept, a picture, a file read as bytes, and one put back at launch and never shown', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const [old, dot, raw, back] = ['/r/old.md', '/r/dot.png', '/r/raw.md', '/r/back.md'];
+    const kept = ['/r/k1.md', '/r/k2.md', '/r/k3.md', '/r/k4.md'];
+    const text = (name) => Buffer.from(`# ${name}\n\nText.\n`);
+    const files = Object.fromEntries([old, raw, back, ...kept].map((path) => [path, b64(text(path))]));
+    // The launch with no file named puts the saved row back: `back` is a tab no pane has shown.
+    const layout = { version: 1, columns: [{ path: kept[0], mode: 'rendered' }], ratio: 0.5, focused: 0, tabs: [back, kept[0]] };
+    await bootApp(
+      page,
+      {
+        ...files,
+        [dot]: b64(png),
+        '/data/layout.json': json(layout),
+        '/data/readings.json': json({ version: 1, parts: {}, bytes: [raw] }),
+        '/data/notes.json': json({ version: 1, files: { [old]: [{ l0: 1, l1: 2, key: '# /r/old.md', text: 'keep me' }] } }),
+      },
+      [],
+      { mountPalette: true },
+    );
+    await eventually(page, (back) => window.__marxyHandle.frame().tabs.model.tabs.some((t) => t.path === back), back, 'the saved row is back');
+    for (const path of [old, dot, raw, ...kept]) {
+      await page.evaluate((path) => window.__marxyHandle.open(path), path);
+      await page.waitForFunction((path) => window.__marxyHandle.panes().focused.path() === path, path, { timeout: 8000 });
+    }
+    await page.evaluate((old) => window.__marxyHandle.palette.togglePin(old), old);
+    const front = kept.at(-1);
+    const bytesOf = { [old]: text(old), [dot]: png, [raw]: text(raw), [back]: text(back) };
+    assert.deepEqual(
+      await page.evaluate((paths) => paths.filter((path) => window.__marxyHandle.panes().stores.held(path) !== null), Object.keys(bytesOf)),
+      [],
+      'nothing holds any of the four',
+    );
+    const named = (path) => path.replace('/r/', '/r/new-');
+    for (const [path, bytes] of Object.entries(bytesOf)) {
+      await page.evaluate((path) => window.__marxyHandle.shell.remove(path), path);
+      await renameOnDisk(page, path, named(path), bytes);
+    }
+    await eventually(page, (want) => {
+      const have = window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path);
+      return want.every((path) => have.includes(path)) && have.length === 8;
+    }, Object.keys(bytesOf).map(named), 'each tab has the new name, and none was added');
+    await eventually(page, ({ old, now }) => {
+      const s = window.__marxyHandle.palette.session;
+      return s.pinned.join() === now && s.mru.includes(now) && !s.mru.includes(old);
+    }, { old, now: named(old) }, 'the pin and Recent follow');
+    await eventually(page, async (now) => {
+      const read = async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)));
+      const [notes, readings] = [await read('/data/notes.json'), await read('/data/readings.json')];
+      return Object.keys(notes.files).join() === now.old && notes.files[now.old][0].text === 'keep me' && readings.bytes.join() === now.raw;
+    }, { old: named(old), raw: named(raw) }, 'the note and the choice of bytes are under the new names only');
+    assert.equal(await page.evaluate(() => window.__marxyHandle.currentPath()), front, 'the page in front stays');
+    for (const path of Object.keys(bytesOf).map(named)) {
+      await page.evaluate((path) => {
+        const tabs = window.__marxyHandle.frame().tabs;
+        return tabs.show(tabs.model.byPath(path).id);
+      }, path);
+      await page.waitForFunction((path) => window.__marxyHandle.panes().focused.path() === path, path, { timeout: 8000 });
+      const page_ = await page.evaluate(() => document.querySelector('main')?.textContent ?? document.body.textContent);
+      assert.doesNotMatch(page_, /Nothing is at this path/, `${path} opens`);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a tab keeps its name when its file is moved aside and written afresh, and says nothing is there when the file is gone', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const paths = ['/r/old.md', '/r/gone.md', '/r/k1.md', '/r/k2.md', '/r/k3.md', '/r/k4.md'];
+    const [old, gone] = paths;
+    await bootApp(page, Object.fromEntries(paths.map((path) => [path, b64(Buffer.from('# Same\n\nThe same words.\n'))])), [old], { mountPalette: true });
+    for (const path of paths.slice(1)) {
+      await page.evaluate((path) => window.__marxyHandle.open(path), path);
+      await page.waitForFunction((path) => window.__marxyHandle.currentPath() === path, path);
+    }
+    // `old` is there again under its own name; `gone` went, and a file with the very same bytes came.
+    await page.evaluate(async ({ old, gone }) => {
+      const { shell } = window.__marxyHandle;
+      shell.emit([{ kind: 'renamed', path: old, to: `${old}~` }]);
+      const bytes = await shell.peekFile(gone);
+      shell.remove(gone);
+      await shell.writeFileAtomic('/r/alike.md', bytes);
+      shell.emit([{ kind: 'removed', path: gone }, { kind: 'created', path: '/r/alike.md' }]);
+      await window.__marxyHandle.panes().renames.hear([]);
+    }, { old, gone });
+    assert.deepEqual(await page.evaluate(tabPaths), paths);
+    await page.evaluate((gone) => {
+      const tabs = window.__marxyHandle.frame().tabs;
+      return tabs.show(tabs.model.byPath(gone).id);
+    }, gone);
+    await page.waitForFunction(() => document.body.textContent.includes('Nothing is at this path now.'), undefined, { timeout: 8000 });
+  } finally {
+    await browser.close();
+  }
+});

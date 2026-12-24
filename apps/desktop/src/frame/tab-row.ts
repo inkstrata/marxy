@@ -171,6 +171,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const offMoved = panes().moved.register('tabs', (move) => {
     if (model.moved(move)) render();
   });
+  const offRenames = panes().renames.tabs(() => model.tabs.map((t) => t.path));
 
   const row: TabRow = {
     el,
@@ -306,6 +307,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     destroy() {
       offHeld();
       offMoved();
+      offRenames();
       offMenu();
       offPanes();
       offProposals();
