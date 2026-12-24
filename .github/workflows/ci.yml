@@ -4,8 +4,8 @@ name: ci
 #
 # - **macOS is off for now** (the owner, 2026-12-24): GitHub had no machine for 20 of 55 macOS jobs in three days, and each
 #   one missing failed `ci` and held every merge. The job runs only by hand, and has to before a tag (docs/development.md):
-#   `gh workflow run ci.yml --ref main -f tier=quick`. To turn it back on, take out its `if` and the word `skipped` for it
-#   in the `ci` job.
+#   `gh workflow run ci.yml --ref main -f tier=quick`. To turn it back on, take out its `if`, and in the `ci` job test
+#   `$MACOS` for `success` alone.
 # - A pull request runs the `changed` tier: the gates, and only the suites the diff touches (a docs-only change runs
 #   none). A push to main runs `full`, so every suite still runs once per merge. `--skip` takes steps out of the tier
 #   without losing that change mapping (`--only` would run its steps whatever changed).
