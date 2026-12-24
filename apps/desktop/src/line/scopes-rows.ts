@@ -8,6 +8,7 @@ import { markdownPastLines } from '@marxy/core/src/reading/lines.ts';
 import { readingOf } from '@marxy/core/src/reading/index.ts';
 import { markdownHeadings } from '../view/reading-lines.ts';
 import { appHandle } from '../commands/app-handle.ts';
+import { asTyped } from '../commands/edits.ts';
 import { compareTwoFiles, showVersionChanges, keptWhen } from '../commands/compare.ts';
 import { findInPane } from '../commands/find.ts';
 import { logFilterChoices } from '../commands/log.ts';
@@ -443,7 +444,8 @@ function pairRows(q: string, pane: LinePane | null, env: ScopeEnv): ScopeResult 
       run: () =>
         void (async () => {
           const read = await versionRecorder()?.store.read(here, v.id);
-          const now = pane?.content.store()?.snapshot();
+          const shown = pane?.content.store();
+          const now = shown ? await asTyped(shown) : undefined;
           if (read?.kind === 'bytes' && now) await showVersionChanges(now, read.bytes, v.time);
           else ctx.showNotice('That copy could not be read.', { kind: 'refused' });
         })(),

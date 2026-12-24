@@ -66,6 +66,7 @@ import { acceptedHits, fuzzyScore, jumpForHit, paletteResults, sectionQuery, SEC
 import { appHandle } from '../commands/app-handle.ts';
 import { orTypeRows, referenceRows, tabRows } from '../line/go-rows.ts';
 import { drawLinePreview, isLinePreview, type LinePreview, type LineRow } from '../line/rows.ts';
+import { settleTyped } from '../line/go.ts';
 import { scopeRows, type ScopeEnv } from '../line/scopes-rows.ts';
 import { footHints, KEEP_IN, PLACEHOLDER, scopeOf, type ScopeId } from '../line/scopes.ts';
 import { kitName } from '../kits/registry.ts';
@@ -1628,6 +1629,9 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     input.value = typeof withQuery === 'string' ? withQuery : model.query;
     syncContent();
     repaint();
+    settleTyped(() => {
+      if (open) repaint();
+    });
     input.focus();
     // A given query is kept and typed after (`>` then the action's name); a remembered one is replaced.
     if (typeof withQuery === 'string') input.setSelectionRange(withQuery.length, withQuery.length);

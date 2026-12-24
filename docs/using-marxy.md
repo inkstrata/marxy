@@ -187,7 +187,7 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
 - Click shows a tab in the focused pane; Ctrl+click shows it beside; a double-click keeps a glance tab.
 - Middle-click, the close button, Alt+W or Delete closes it. A pane left with nothing closes; the last
   tab cannot be closed.
-- An unsaved document is marked on its close button; a file gone from disk is marked too. Source text typed and not yet folded into the file counts as unsaved everywhere: the commands that show or discard the changes, Places, Versions and the tab cap, and Export and Transforms take it in first.
+- An unsaved document is marked on its close button; a file gone from disk is marked too. Source text typed and not yet folded into the file counts as unsaved everywhere: the commands that show or discard the changes, Places, Versions and the tab cap, and Export and Transforms take it in first. So do a comparison, the patch of the unsaved changes, a kind's copies, the Clip panel's and the Line's line numbers. *Read as…* reads the file again from disk, so with unsaved changes it says to save or undo them first.
 - Tabs keep their own width while the row has room. Past that, one width is found and only the tabs
   wider than it are cut to it, down to 124 px at 13 px type; then the row scrolls (the wheel over it
   scrolls it sideways) and fades at an edge with tabs beyond it. A cut name keeps its extension, starts

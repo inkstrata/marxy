@@ -4,6 +4,8 @@ import { byteToUtf16 } from '@marxy/core';
 import { COPY_TARGETS } from '@marxy/core';
 import { runTransform } from '@marxy/core/src/transforms/registry.ts';
 import { writeCopy } from '../../commands/copy-write.ts';
+import { asTyped } from '../../commands/edits.ts';
+import type { DocumentSnapshot } from '../../document/store.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { chordText, commandChordText } from '../branch-info.ts';
@@ -30,10 +32,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   let formats = new WeakSet<HTMLElement>();
 
   /** The section the reading line is in, as a byte range of the file. */
-  const sectionHere = (): { heading: HeadingRow; text: string } | null => {
-    const store = handle.panes().focused.content.store();
-    if (!store || !store.parsed()) return null;
-    const snap = store.snapshot();
+  const sectionHere = (snap: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
     const rows = outlineModelFor(snap.ast, snap.buffer).rows.filter((r): r is HeadingRow => r.kind === 'heading');
     const at = currentRow(rows, handle.panes().focused.view.position().byteOffset);
     const heading = rows[at];
@@ -63,26 +62,41 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     what.root.append(el('p', 'marxy-dnote', `${commandChordText(ctx.handle.keymap(), 'copy-as.menu')} opens these forms at the pointer.`));
     body.append(what.root);
 
-    const here = sectionHere();
+    /** A copy of the document as the reader has it at the press, typed Source included. */
+    const copy = (from: (snap: DocumentSnapshot) => { readonly text: string; readonly said: string } | null) => (): void =>
+      void asTyped(store).then((snap) => {
+        const got = from(snap);
+        if (got) void writeCopy(buildAppContext(handle), { text: got.text }, got.said);
+      });
+    const here = store.parsed() ? sectionHere(store.snapshot()) : null;
     if (here) {
       const words = countWords(here.text, { markdown: true });
       const sec = section('This section', `§ ${here.heading.text}`);
       sec.root.append(
-        row('Copy it as Markdown', plural(words, 'word'), () => void writeCopy(buildAppContext(handle), { text: here.text }, `Copied § ${here.heading.text}`)),
-        row('Copy its code blocks', '', () => {
-          const code = runTransform('extract-code-blocks', here.text);
-          void writeCopy(buildAppContext(handle), { text: code }, code.trim() === '' ? 'This section has no code blocks' : `Copied the code of § ${here.heading.text}`);
-        }),
-        row('Copy its links', '', () => void writeCopy(buildAppContext(handle), { text: runTransform('extract-links', here.text) }, 'Copied its links')),
+        row('Copy it as Markdown', plural(words, 'word'), copy((snap) => {
+          const now = sectionHere(snap);
+          return now && { text: now.text, said: `Copied § ${now.heading.text}` };
+        })),
+        row('Copy its code blocks', '', copy((snap) => {
+          const now = sectionHere(snap);
+          if (!now) return null;
+          const code = runTransform('extract-code-blocks', now.text);
+          return { text: code, said: code.trim() === '' ? 'This section has no code blocks' : `Copied the code of § ${now.heading.text}` };
+        })),
+        row('Copy its links', '', copy((snap) => {
+          const now = sectionHere(snap);
+          return now && { text: runTransform('extract-links', now.text), said: 'Copied its links' };
+        })),
       );
       body.append(sec.root);
     }
 
     const path = pane.path() ?? '';
     const file = section('This file');
-    const bytes = store.snapshot().buffer;
+    // Typing since the drawer last folded has no count yet: the copy takes it, the label says so.
+    const size = pane.view.sourceHasUnfoldedEdits() ? 'with what is typed' : plural(store.snapshot().buffer.bytes.length, 'byte');
     file.root.append(
-      row('Copy the text as written', plural(bytes.bytes.length, 'byte'), () => void writeCopy(buildAppContext(handle), { text: bytes.text }, 'Copied the file as written')),
+      row('Copy the text as written', size, copy((snap) => ({ text: snap.buffer.text, said: 'Copied the file as written' }))),
       row('Copy its path', '', () => void writeCopy(buildAppContext(handle), { text: path }, 'Copied its path'), { disabled: isUntitled(path) }),
       row('Copy its folder', '', () => void writeCopy(buildAppContext(handle), { text: path.slice(0, path.lastIndexOf('/')) }, 'Copied its folder'), { disabled: isUntitled(path) }),
     );
@@ -113,6 +127,10 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     return { label: formats.has(b) ? `Copy as ${name}` : name, rows: [{ command: null, title: 'Copy', key: 'clip.copy', run: () => b.click() }] };
   });
   draw();
+  // Opened over typed Source: folded once, so the byte count and the section are of what the editor holds.
+  const shown = handle.panes().focused;
+  const held = shown.content.store();
+  if (held && shown.view.mode === 'source' && shown.view.sourceHasUnfoldedEdits()) void asTyped(held).then(() => body.isConnected && draw());
   return () => {
     offMenu();
     main?.removeEventListener('pointerup', later);

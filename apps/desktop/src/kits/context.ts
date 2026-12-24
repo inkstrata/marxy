@@ -7,6 +7,7 @@
 import type { AppHandle } from '../app-types.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { storeFor } from '../changes/state.ts';
+import { asTyped } from '../commands/edits.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { canRun, runCommand } from '../frame/branches/run.ts';
@@ -218,8 +219,8 @@ export function kitContextOf(handle: AppHandle): KitContext {
       }),
     copy: (text: string, said: string) => writeCopy(buildAppContext(handle), { text }, said),
     async textOf(path: string) {
-      const held = storeFor(path)?.snapshot().buffer.text;
-      if (held !== undefined) return held;
+      const store = storeFor(path);
+      if (store) return (await asTyped(store)).buffer.text;
       try {
         return new TextDecoder().decode(await handle.shell.readFile(path));
       } catch {
