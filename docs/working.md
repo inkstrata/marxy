@@ -50,7 +50,7 @@ branch has landed.
 | Build | the change, its test and its documents, on the branch | [development.md](development.md) |
 | Verify | the checks that cover what changed, then a look at it | `pnpm verify --tier changed`, `shots` |
 | Open | a pull request against `main` | `git push -u origin agent/<name>`, `gh pr create` |
-| Review | someone who did not write it reads the diff, and `ci` runs on Windows, macOS and Linux | the `review` skill |
+| Review | someone who did not write it reads the diff, and `ci` runs on Windows and Linux (macOS by hand for now) | the `review` skill |
 | Land | the gate merges it, or the owner does | [the merge gate](../scripts/auto/README.md#the-merge-gate) |
 | Clear | worktrees and branches that have landed go | `pnpm work clean --apply` |
 

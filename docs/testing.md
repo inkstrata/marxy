@@ -50,7 +50,9 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 A change under `apps/desktop/src-tauri/` or `packages/shell-api/` also runs the desktop unit suite, because `apps/desktop/scripts/shell-boundary.test.mjs` reads the Rust command list (`main.rs`, `build.rs`, the capability file) and the shell-api types.
 
 CI (`.github/workflows/ci.yml`) runs this tool and nothing of its own, in three jobs (macOS, Windows, Linux), and a fourth, `ci` (the check branch
-protection requires), which passes when all three do (`linux` joined after two green runs in a row). A pull request runs `--tier changed`, so it pays only for the suites its diff
+protection requires), which passes when all three do (`linux` joined after two green runs in a row). **The macOS job is
+off for now** (since 2026-12-24: GitHub had no machine for a third of its jobs, and each one missing failed `ci`): it runs
+only by hand, `gh workflow run ci.yml --ref <branch> -f tier=quick`, and `ci` passes without it. A pull request runs `--tier changed`, so it pays only for the suites its diff
 touches; a push to `main` runs `--tier full`. Both leave out `browser` and `tauri` with `--skip` (the browser suite takes
 two hours on a hosted runner and 14 of its files fail there). A pull request also runs the browser smoke set, a job of its own on Windows (see "Tests that wait for conditions"), with `--reruns 1`. macOS also skips
 `unit-desktop-browser`, whose first WebKit boot misses its budget on a hosted macOS runner (Windows runs it), and
