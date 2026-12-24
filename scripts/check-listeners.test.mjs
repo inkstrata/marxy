@@ -60,6 +60,11 @@ test('the keydown ratchet also sees a destructured key, an imported handler, an 
   assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (e.key === 'd' && mayAct(e)) drop(); };`), 0);
   assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'd') drop(); };`), 1, 'a handler of several statements is read whole');
   assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (e.key === 'x') { a(); } if (!mayAct(e)) return; b(); };`), 0, 'and a guard after a block counts');
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e: KeyboardEvent): void => { e.stopPropagation(); if (e.key === 'd') drop(); };`), 1, 'an arrow with a return type');
+  assert.equal(unguardedKeydowns(`el.onkeydown = e => { e.stopPropagation(); if (e.key === 'd') drop(); };`), 1, 'an arrow with a bare parameter');
+  assert.equal(unguardedKeydowns(`el.onkeydown = async (e) => { e.stopPropagation(); if (e.key === 'd') drop(); };`), 1, 'an async arrow');
+  assert.equal(unguardedKeydowns('el.onkeydown = e => { say("};", `${n ? `}` : ";"};`, /[/}];/); if (e.key === "d") drop(); };'), 1, 'a bracket or a semicolon in a string, a template or a regular expression ends nothing');
+  assert.equal(unguardedKeydowns(`el.onkeydown = e => { half(a / 2); stop(); };\nconst at = b / 2;\nif (other.key === 'd') drop();`), 0, 'and what follows the statement is not the handler');
   assert.equal(unguardedKeydowns(`function onKey({ key }) { if (key === 'd') drop(); }\nel.addEventListener('keydown', onKey);`), 1, 'a destructured key of a declared handler');
   assert.equal(unguardedKeydowns(`el.addEventListener('keydown', function ({ key }) { if (key === 'd') drop(); });`), 1, 'and of an inline function');
   assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  mayAct(e);\n  if (e.key === 'd') drop();\n});`), 1, 'a result nobody reads');

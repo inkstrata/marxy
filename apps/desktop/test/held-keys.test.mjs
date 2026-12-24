@@ -214,7 +214,7 @@ test('a held Shift+O that opens a file beside on the column page takes its repea
     await spyRepeats(page);
     await page.keyboard.down('Shift');
     await page.keyboard.down('O');
-    await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() !== '/Users/ada/Documents/a.txt');
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes.some((p) => p.path() === '/Users/ada/Documents/b.txt'));
     for (let i = 0; i < 3; i++) await page.keyboard.down('O');
     await idle(page);
     assert.equal(await page.evaluate(() => window.__repeats), 0, 'the repeats did not reach the file opened');

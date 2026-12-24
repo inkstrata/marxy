@@ -86,25 +86,40 @@ function balanced(text, open) {
   return text.slice(open + 1);
 }
 
-/** The handler a `.onkeydown =` assignment gives, from `from` (just past the `=`): a whole function body, or an expression to its `;`. */
-function assignedHandler(source, from) {
-  let i = from;
-  while (/\s/.test(source[i] ?? '')) i++;
-  const rest = source.slice(i);
-  let at = i;
-  if (rest.startsWith('function')) at = source.indexOf('(', i);
-  if (source[at] === '(') {
-    const close = at + balanced(source, at).length + 2;
-    let j = close;
-    while (/\s/.test(source[j] ?? '')) j++;
-    if (source.startsWith('=>', j)) {
-      j += 2;
-      while (/\s/.test(source[j] ?? '')) j++;
-    }
-    if (source[j] === '{') return source.slice(i, j) + balanced(source, j);
+/** The index just past the string, template literal or regular expression that opens at `i`, or `i` when none does. */
+function pastLiteral(text, i) {
+  const quote = text[i];
+  if (quote === '/') {
+    // A slash after a value divides; after an operator, an opening bracket or a keyword it opens an expression.
+    if (!/(?:^|[=(,:;!&|?{}[+\-*%<>~^]|\b(?:return|typeof|case|in|of|void|delete))\s*$/.test(text.slice(Math.max(0, i - 40), i))) return i;
+    const literal = /^\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//.exec(text.slice(i, i + 2000));
+    return literal ? i + literal[0].length : i;
   }
-  const end = source.indexOf(';', from);
-  return source.slice(from, end < 0 ? undefined : end);
+  if (quote !== "'" && quote !== '"' && quote !== '`') return i;
+  for (let j = i + 1; j < text.length; j++) {
+    if (text[j] === '\\') j++;
+    else if (text[j] === quote) return j + 1;
+    else if (quote === '`' && text.startsWith('${', j)) j = statementEnd(text, j + 2, false);
+  }
+  return text.length;
+}
+
+/** The index where the code from `from` ends: the bracket that closes around it, or (`semicolon`) the first `;` outside every bracket. */
+function statementEnd(text, from, semicolon = true) {
+  let depth = 0;
+  for (let i = from; i < text.length; i++) {
+    const past = pastLiteral(text, i);
+    if (past > i) i = past - 1;
+    else if ('([{'.includes(text[i])) depth++;
+    else if (')]}'.includes(text[i]) && --depth < 0) return i;
+    else if (semicolon && depth === 0 && text[i] === ';') return i;
+  }
+  return text.length;
+}
+
+/** The handler a `.onkeydown =` assignment gives, from `from` (just past the `=`) to the end of its statement, whatever its shape. */
+function assignedHandler(source, from) {
+  return source.slice(from, statementEnd(source, from));
 }
 
 /** The body of the function a bare name stands for in `text` (an arrow `const name = ... => {` or `function name(...) {`), or ''. */
