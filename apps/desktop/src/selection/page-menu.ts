@@ -35,7 +35,11 @@ function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMe
   const local = localLinkTarget(from, url, handle.imageRoot(from));
   if ('refused' in local || local.target === from) return [];
   const titles = new Set(taken.map((r) => r.title));
-  return fileMenu({ path: local.target }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
+  // A folder is told by the slash after it, or by the files the index holds under it: nothing asks the disk for a menu.
+  const under = `${local.target}/`;
+  // scale: one pass over the index's paths, once per right-click on a link to a file
+  const folder = /\/(?:[?#]|$)/.test(url) || handle.index.entries().some((e) => e.path.startsWith(under));
+  return fileMenu({ path: local.target, folder }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
 }
 
 /** The same menu Enter opens: the selection's verbs, then the verb bar's, each with its chord from the app's keymap. */
