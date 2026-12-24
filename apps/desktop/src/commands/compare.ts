@@ -243,7 +243,7 @@ async function show(
 }
 
 /** The local day of `time` in words, beside its hour: "today", "yesterday", or "on 12 Oct". */
-function dayWords(time: number, now: number): string {
+export function dayWords(time: number, now: number): string {
   const day = (t: number): string => new Date(t).toDateString();
   if (day(time) === day(now)) return 'today';
   if (day(time) === day(now - 24 * 60 * 60 * 1000)) return 'yesterday';
