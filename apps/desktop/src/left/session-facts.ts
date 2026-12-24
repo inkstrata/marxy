@@ -70,7 +70,8 @@ export function sessionRows(facts: SessionFacts): [string, string, string][] {
   if (latest !== null && latest !== began) rows.push(['Last line', modifiedWords(latest), 'The latest time a line gives']);
   if (tokens !== null) {
     const counted = `Counted once for each of its ${nf(messages)} ${messages === 1 ? 'message' : 'messages'}`;
-    rows.push(['Tokens in', `${nf(tokens.read)}${tokens.cached > 0 ? `, ${nf(tokens.cached)} of them from the cache` : ''}`, `What the model was sent. ${counted}`]);
+    rows.push(['Tokens in', nf(tokens.read), `What the model was sent. ${counted}`]);
+    if (tokens.cached > 0) rows.push(['From cache', nf(tokens.cached), 'How many of the tokens in came from the model’s cache']);
     rows.push(['Tokens out', nf(tokens.written), `What the model wrote. ${counted}`]);
   }
   return rows;

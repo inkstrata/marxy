@@ -421,11 +421,10 @@ test('a session as tools write it today: nothing of unknown type, no empty think
     };
     await page.evaluate(() => window.__marxyHandle.frame().left.show('metadata'));
     const inRead = await saidRows();
-    assert.deepEqual(inRead.map(([k]) => k), ['Model', 'Began', 'Last line', 'Tokens in', 'Tokens out']);
+    assert.deepEqual(inRead.map(([k]) => k), ['Model', 'Began', 'Last line', 'Tokens in', 'From cache', 'Tokens out']);
     assert.equal(inRead[0][1], 'model-a');
     assert.match(inRead[1][1], /^2[345] Dec 2026, \d\d:\d\d$/);
-    assert.equal(inRead[3][1], '42,008, 40,000 of them from the cache', 'one message over three lines is one message');
-    assert.equal(inRead[4][1], '85');
+    assert.deepEqual(inRead.slice(3).map(([, v]) => v), ['42,008', '40,000', '85'], 'one message over three lines is one message');
     // The session is still going: a second line of its last message, then another message.
     const more = `${said('m2', '11:30:01', [{ type: 'text', text: 'Really.' }], 6)}\n${said('m3', '11:31:00', [{ type: 'text', text: 'Yes.' }], 100)}\n`;
     await page.evaluate((text) => window.__outside('/s/today.jsonl', text), TODAY + more);
