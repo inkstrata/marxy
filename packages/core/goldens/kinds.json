@@ -1,25 +1,39 @@
 {
   "01-long-technical.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, paths, a table, lists and headings",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "01-long-technical.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
   "02-readme-real-world.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, a table, lists, headings and a code block",
+        "kind": "report",
+        "at": "line 10",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "02-readme-real-world.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
@@ -32,6 +46,13 @@
         "kind": "report",
         "at": "line 5",
         "decisive": true
+      },
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, a table, lists, headings and a code block",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": false
       },
       {
         "tier": 7,
@@ -91,14 +112,21 @@
     ]
   },
   "05-pathological-table-and-nesting.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, a table, lists and headings",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "05-pathological-table-and-nesting.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
@@ -147,6 +175,13 @@
         "kind": "report",
         "at": "line 41",
         "decisive": true
+      },
+      {
+        "tier": 6,
+        "signal": "the shape of a report: a table, lists, headings and a code block",
+        "kind": "report",
+        "at": "line 2",
+        "decisive": false
       },
       {
         "tier": 7,
@@ -206,14 +241,21 @@
     ]
   },
   "14-marxy-plan.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, paths, lists and headings",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "14-marxy-plan.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
@@ -230,38 +272,59 @@
     ]
   },
   "16-api-reference.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, paths, a table, lists, headings and a code block",
+        "kind": "report",
+        "at": "line 3",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "16-api-reference.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
   "17-changelog.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, lists and headings",
+        "kind": "report",
+        "at": "line 3",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "17-changelog.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
   "18-agent-transcript.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, paths, headings and a code block",
+        "kind": "report",
+        "at": "line 3",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "18-agent-transcript.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
@@ -305,6 +368,13 @@
         "kind": "report",
         "at": "line 68",
         "decisive": true
+      },
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, paths, a table, lists, headings and a code block",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": false
       },
       {
         "tier": 7,
@@ -359,14 +429,21 @@
     ]
   },
   "28-llm-answer.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, paths, a table, lists, headings and a code block",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "28-llm-answer.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
@@ -383,14 +460,21 @@
     ]
   },
   "30-notebook-export.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, a table, headings and a code block",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "30-notebook-export.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
@@ -531,14 +615,21 @@
     ]
   },
   "39-changelog.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, lists, headings and a code block",
+        "kind": "report",
+        "at": "line 1",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "39-changelog.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
@@ -570,6 +661,13 @@
         "kind": "readme",
         "at": "README.md",
         "decisive": true
+      },
+      {
+        "tier": 6,
+        "signal": "the shape of a report: code spans, paths and headings",
+        "kind": "report",
+        "at": "line 3",
+        "decisive": false
       },
       {
         "tier": 7,
@@ -617,26 +715,40 @@
     ]
   },
   "sections-crlf.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: a table, headings and a code block",
+        "kind": "report",
+        "at": "line 4",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "sections-crlf.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   },
   "sections.md": {
-    "kind": "article",
+    "kind": "report",
     "reasons": [
+      {
+        "tier": 6,
+        "signal": "the shape of a report: a table, headings and a code block",
+        "kind": "report",
+        "at": "line 4",
+        "decisive": true
+      },
       {
         "tier": 7,
         "signal": "nothing else fired",
         "kind": "article",
         "at": "sections.md",
-        "decisive": true
+        "decisive": false
       }
     ]
   }
