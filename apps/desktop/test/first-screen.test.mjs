@@ -137,7 +137,8 @@ async function openHeld(page) {
 }
 const run = (page, id) =>
   page.evaluate(async (id) => {
-    const { commands, buildAppContext } = await import('/src/commands/registry.ts');
+    const { commands } = await import('/src/commands/index.ts');
+    const { buildAppContext } = await import('/src/selection/bind.ts');
     await commands().find((c) => c.id === id).run(buildAppContext(window.__marxyHandle));
   }, id);
 /** How many whole parses this page's own thread has made. */
@@ -178,8 +179,14 @@ test('before the rest is in: a key and a link wait for it, and are right when it
     await app.frames(3);
     assert.equal(await parses(page), before, 'the keys made no parse on the page');
     await letRest(page);
-    await until(page, () => /The first paragraph/.test(document.querySelector('.marxy-selected')?.textContent ?? ''));
+    await until(page, () => document.querySelector('#doc .marxy-selected') !== null);
     await app.contentComplete();
+    const waited = await text(page, '#doc .marxy-selected');
+    // The same two keys on the page once it is whole.
+    await run(page, 'cursor.prev');
+    await run(page, 'cursor.next');
+    assert.equal(await text(page, '#doc .marxy-selected'), waited);
+    assert.match(waited, /^Paragraph \d+ with/);
   });
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
     await openHeld(page);
