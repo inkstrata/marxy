@@ -5,6 +5,7 @@
 import { basename, dirname, relativePath } from '@marxy/core/src/index-model/paths.ts';
 import type { AppShell } from '../app-types.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
+import type { OpenRun } from '../document/open-run.ts';
 import type { NoticeKind } from '../notices/index.ts';
 
 /** The system's file manager by its name, for Reveal's words. */
@@ -48,8 +49,12 @@ export interface FileEnv {
   entryName(path: string): string | null;
   /** The unsaved changes of `path` that no pane shows, or null. */
   unsaved(path: string): UnsavedActs | null;
-  /** Opens `path` in the focused pane; `stay` opens it without moving the focus (one of many). */
-  open(path: string, o?: { readonly stay?: boolean }): void;
+  /**
+   * Opens `path` in the focused pane; `stay` opens it without moving the focus. Settles once the open has run its course, or
+   * the reader is asked about unsaved changes. A caller that opens many gives each the same `run` and awaits it: the run is
+   * `stopped` once the reader has asked for something else. `onCommitted` runs once the open goes ahead (`OpenOptions`).
+   */
+  open(path: string, o?: { readonly stay?: boolean; readonly run?: OpenRun; readonly onCommitted?: () => void }): void | Promise<void>;
   openBeside(path: string): void;
   readAs(path: string): void;
   metadata(path: string): void;

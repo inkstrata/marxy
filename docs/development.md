@@ -236,7 +236,9 @@ they run on that glibc and later).
 - **A release**: set the same version in `apps/desktop/src-tauri/tauri.conf.json`,
   `apps/desktop/src-tauri/Cargo.toml`, `apps/desktop/src-tauri/Cargo.lock` and
   `apps/desktop/package.json`, write the notes as `docs/releases/<version>.md`, land both on `main`,
-  wait for `ci` to pass there, then push the tag `v<version>` on that commit.
+  wait for `ci` to pass there, then push the tag `v<version>` on that commit. While the macOS job of `ci` is off
+  (`docs/testing.md`), start it by hand first, `gh workflow run ci.yml --ref main -f tier=quick`, and see it pass: nothing
+  else tests the code on a Mac.
 
 A tag publishes nothing until it passes. A first job stops the run if the tag and the four version strings
 differ, if the notes are missing, or if no `ci` run passed on the tagged commit; it then makes one draft
