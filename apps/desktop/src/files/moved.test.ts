@@ -1,7 +1,7 @@
 // What follows a path: the one owner's mapping of a moved path, and the order and the failures of its holders.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { createMoved, lands, remap, remapList, remapRecord, type PathMove } from './moved.ts';
+import { createMoved, lands, moveMap, moveSet, remap, remapList, remapRecord, type PathMove } from './moved.ts';
 
 const file = (from: string, to: string): PathMove => ({ from, to, folder: false });
 const folder = (from: string, to: string): PathMove => ({ from, to, folder: true });
@@ -87,4 +87,28 @@ test('a Windows file renamed only in case moves its entry, and a record keeps no
   assert.equal(remapRecord({ 'C:/Docs/notes.md': 1 }, move), null);
   assert.equal(lands(folder('C:/a', 'C:/B'), 'c:/b/x.md'), true);
   assert.equal(lands({ ...folder('C:/a', 'C:/B'), again: true }, 'c:/b/x.md'), false);
+});
+
+test('a move said twice is the same move the second time, so what the first filed under the new name is not dropped; a rename back is a move', async () => {
+  const moved = createMoved();
+  const kept = new Map([['/r/a.md', 'mine'], ['/r/b.md', "another file's"]]);
+  moved.register('kept', (m) => void moveMap(kept, m));
+  await Promise.all([moved.move('/r/a.md', '/r/b.md'), moved.move('/r/a.md', '/r/b.md')]);
+  assert.deepEqual([...kept], [['/r/b.md', 'mine']]);
+  await moved.move('/r/b.md', '/r/a.md');
+  assert.deepEqual([...kept], [['/r/a.md', 'mine']]);
+  await moved.move('/r/a.md', '/r/b.md');
+  assert.deepEqual([...kept], [['/r/b.md', 'mine']]);
+});
+
+test('a map says every name it touched, joins two entries that meet, and a set follows the same rules', () => {
+  const map = new Map([['/r/a.md', 'late'], ['/r/b.md', 'first'], ['/r/c.md', 'c']]);
+  const again = { ...file('/r/a.md', '/r/b.md'), again: true };
+  assert.deepEqual(moveMap(map, again, (m, there) => `${there}+${m}`), ['/r/a.md', '/r/b.md']);
+  assert.deepEqual([...map].sort(), [['/r/b.md', 'first+late'], ['/r/c.md', 'c']]);
+  assert.deepEqual(moveMap(map, file('/r/x.md', '/r/y.md')), []);
+  const set = new Set(['C:/Docs/Notes.md', 'C:/Docs/z.md']);
+  assert.equal(moveSet(set, file('C:/Docs/Notes.md', 'C:/Docs/notes.md')), true);
+  assert.deepEqual([...set].sort(), ['C:/Docs/notes.md', 'C:/Docs/z.md']);
+  assert.equal(moveSet(set, file('C:/Docs/none.md', 'C:/Docs/some.md')), false);
 });

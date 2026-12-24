@@ -29,9 +29,11 @@ What happens on open (`document/open.ts`):
    as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
-   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its reading place, its line in Recent
-   and its pin, the kind chosen for it, the trust given it and its earlier copies (a rename onto a name that has earlier copies of
-   its own leaves the file's copies under the old name, and says so in the console); if it was removed, the page stays with a notice. A log that
+   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
+   in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
+   notes, the trust given it and its earlier copies (a rename onto a name that has earlier copies of its own leaves the file's
+   copies under the old name, and says so in the console). A file whose tab is behind another follows the same way while Marxy
+   still holds it open: the last three tabs left, and any with changes not saved. If it was removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file

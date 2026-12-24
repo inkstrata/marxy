@@ -143,6 +143,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
         await focused?.content.refreshTitle();
       },
       unseen: () => stores.markUnseen(store),
+      dropKept: () => stores.warm().includes(store) && stores.drop(store.snapshot().path),
       watching(ok) {
         if (ok) return void unwatched.delete(store);
         unwatched.add(store);

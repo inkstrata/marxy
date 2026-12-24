@@ -1,5 +1,6 @@
 // A file another program renames or moves keeps what Marxy knew about it: its line in Recent and its pin, its chosen kind, its
-// trust, its reading place and its earlier copies are filed under the new name (files/moved.ts), through the memory shell.
+// trust, its reading place, its earlier copies, its margin notes and how the reader chose to read it are filed under the new name
+// (files/moved.ts), through the memory shell, whether its page is in front or its tab is behind another.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -205,6 +206,109 @@ test('a picture renamed by another program keeps its line in Recent, its pin and
       const kinds = JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/data/kinds.json'))).kinds;
       return Object.keys(kinds).join() === b && kinds[b] === 'data';
     }, b, 'the picture keeps its kind under the new name');
+  } finally {
+    await browser.close();
+  }
+});
+
+// "日本" as Shift_JIS, in a comment of a code file.
+const sjis = Buffer.concat([Buffer.from('// '), Buffer.from([0x93, 0xfa, 0x96, 0x7b]), Buffer.from('\nexport const one = 1;\n')]);
+const tabPaths = () => window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path);
+
+/** Boots with a.md and b.ts as tabs, b.ts pinned, noted, read as Shift_JIS and put in Source, with `front` the one shown. */
+async function bootNoted(page, front) {
+  const [a, b] = ['/r/a.md', '/r/b.ts'];
+  await bootApp(
+    page,
+    {
+      [a]: b64(Buffer.from('# Front\n\nText.\n')),
+      [b]: b64(sjis),
+      '/data/notes.json': json({ version: 1, files: { [b]: [{ l0: 1, l1: 2, key: 'export const one = 1;', text: 'keep me' }] } }),
+      '/data/readings.json': json({ version: 1, parts: {}, encodings: { [b]: 'shift_jis' }, source: [b] }),
+    },
+    [a],
+    { mountPalette: true },
+  );
+  await page.evaluate(async (b) => {
+    await window.__marxyHandle.open(b);
+    window.__marxyHandle.palette.togglePin(b);
+  }, b);
+  await page.waitForFunction((b) => window.__marxyHandle.currentPath() === b, b);
+  if (front === a) {
+    await page.evaluate((a) => window.__marxyHandle.open(a), a);
+    await page.waitForFunction((a) => window.__marxyHandle.currentPath() === a, a);
+  }
+  assert.deepEqual(await page.evaluate(tabPaths), [a, b]);
+}
+
+for (const front of ['/r/a.md', '/r/b.ts']) {
+  const behind = front === '/r/a.md';
+  test(`a file renamed while its tab is ${behind ? 'behind another' : 'in front'} takes its tab, its pin, its line in Recent, its notes, its encoding and its choice of Source`, async () => {
+    const browser = await openBrowser();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+      const [b, c] = ['/r/b.ts', '/r/c.ts'];
+      await bootNoted(page, front);
+      await page.evaluate((b) => window.__marxyHandle.shell.remove(b), b);
+      await renameOnDisk(page, b, c, sjis);
+      await eventually(page, (c) => window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path).join() === `/r/a.md,${c}`, c, 'the tab has the new name, in its place');
+      await eventually(page, ({ b, c }) => {
+        const s = window.__marxyHandle.palette.session;
+        return s.pinned.join() === c && s.mru.includes(c) && !s.mru.includes(b);
+      }, { b, c }, 'the pin and Recent follow');
+      await eventually(page, async (c) => {
+        const read = async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)));
+        const [notes, readings] = [await read('/data/notes.json'), await read('/data/readings.json')];
+        return Object.keys(notes.files).join() === c && notes.files[c][0].text === 'keep me' && JSON.stringify(readings.encodings) === JSON.stringify({ [c]: 'shift_jis' }) && readings.source.join() === c;
+      }, c, 'the notes and the choices are on disk under the new name only');
+      if (behind) {
+        assert.equal(await page.evaluate(() => window.__marxyHandle.currentPath()), front, 'the page in front stays');
+        await page.click('.marxy-tab:not([aria-selected="true"])');
+      }
+      await eventually(page, (c) => {
+        const pane = window.__marxyHandle.panes().focused;
+        return pane.path() === c && pane.content.view.mode === 'source' && (pane.content.store()?.snapshot().buffer.text ?? '').startsWith('// 日本');
+      }, c, 'the new name opens, in Source, in the encoding chosen');
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
+test('a file read as its bytes is still read so after another program renames it', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    const [a, b] = ['/r/a.md', '/r/b.md'];
+    await bootApp(page, { [a]: b64(longMd), '/r/z.md': b64(longMd), '/data/readings.json': json({ version: 1, parts: {}, bytes: [a] }) }, ['/r/z.md'], { mountPalette: true });
+    await page.evaluate((a) => window.__marxyHandle.open(a), a);
+    const asBytes = (path) => window.__marxyHandle.currentPath() === path && window.__marxyHandle.panes().focused.content.store() === null && document.querySelector('[data-marxy-viewer]') !== null;
+    await page.waitForFunction(asBytes, a, { timeout: 8000 });
+    await renameOnDisk(page, a, b, longMd);
+    await page.waitForFunction(asBytes, b, { timeout: 8000 });
+    await eventually(page, async (b) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/data/readings.json'))).bytes?.join() === b, b, 'the choice is kept under the new name only');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a margin note being written when its file is renamed is kept on the file', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+    const [a, b] = ['/r/a.md', '/r/b.md'];
+    const bytes = Buffer.from('# Front\n\nText.\n');
+    await bootApp(page, { [a]: b64(bytes) }, [a], { mountPalette: true });
+    await page.evaluate(async (a) => (await import('/src/notes/margin.ts')).beginNote(a, { l0: 2, l1: 3, key: 'Text.', text: '' }), a);
+    await page.waitForSelector('.marxy-mnote-field');
+    await page.fill('.marxy-mnote-field', 'half typed');
+    await renameOnDisk(page, a, b, bytes);
+    await page.waitForFunction((b) => window.__marxyHandle.currentPath() === b, b, { timeout: 8000 });
+    await page.evaluate(async () => (await import('/src/notes/margin.ts')).flushNotesAtExit());
+    await eventually(page, async (b) => {
+      const files = JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/data/notes.json'))).files;
+      return Object.keys(files).join() === b && files[b].map((n) => n.text).join() === 'half typed';
+    }, b, 'the note is on the new name');
   } finally {
     await browser.close();
   }

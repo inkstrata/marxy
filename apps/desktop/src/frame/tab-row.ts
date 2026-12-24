@@ -167,6 +167,11 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     render();
   });
 
+  // Before a pane that shows the file is on its new name (it lands on the tab there), and all there is for a tab no pane shows.
+  const offMoved = panes().moved.register('tabs', (move) => {
+    if (model.moved(move)) render();
+  });
+
   const row: TabRow = {
     el,
     model,
@@ -300,6 +305,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     render,
     destroy() {
       offHeld();
+      offMoved();
       offMenu();
       offPanes();
       offProposals();

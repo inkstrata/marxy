@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { choosePart, onPartChoice, partChoice, partChoiceCount, restorePartChoices } from './parts.ts';
+import type { ChoiceLists, PartChoices } from '@marxy/core/src/reading/part-choices.ts';
+import { encodingChoiceOf } from '../document/encoding.ts';
+import type { PathMove } from '../files/moved.ts';
 import { forgetPartReadings, keepPartChoices } from './readings-file.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -115,5 +118,62 @@ test('a refused write is tried again by the flush at close', async () => {
   refusing = false;
   await keeper.flush();
   assert.deepEqual(onDisk(disk), { '/c.md': { 'x\u00000': 'written' } });
+  keeper.destroy();
+});
+
+/** Every list readings.json holds, with `path` in each: a list added to the file does not type-check here until it is added too. */
+const everyChoice = (path: string): Omit<ChoiceLists, 'pages'> & { readonly parts: PartChoices } => ({
+  parts: { [path]: { 'k\u00000': 'written' } },
+  colour: [path],
+  alone: [path],
+  encodings: { [path]: 'shift_jis' },
+  bytes: [path],
+  source: [path],
+});
+const move = (from: string, to: string, again = false): PathMove => ({ from, to, folder: false, again });
+const whole = (disk: Map<string, string>): unknown => JSON.parse(disk.get('/data/readings.json')!);
+
+test('a renamed file takes every choice of how it is read, drops those of the file it replaced, and brings them back when renamed back', async () => {
+  await forgetPartReadings();
+  const both = { version: 1, ...everyChoice('/r/a.md') };
+  const { shell, disk } = memoryShell({
+    '/data/readings.json': JSON.stringify({ ...both, encodings: { '/r/a.md': 'shift_jis', '/r/b.md': 'macintosh' }, bytes: ['/r/a.md', '/r/other.md'] }),
+  });
+  const keeper = keepPartChoices(shell);
+  // Said before the file is read: carried once it is.
+  await keeper.moved(move('/r/a.md', '/r/b.md'));
+  await keeper.moved(move('/r/a.md', '/r/b.md', true));
+  await keeper.flush();
+  assert.deepEqual(whole(disk), { version: 1, ...everyChoice('/r/b.md'), bytes: ['/r/b.md', '/r/other.md'] });
+  assert.equal(encodingChoiceOf('/r/b.md'), 'shift_jis');
+  assert.equal(encodingChoiceOf('/r/a.md'), null);
+  await keeper.moved(move('/r/b.md', '/r/a.md'));
+  await keeper.flush();
+  assert.deepEqual(whole(disk), { version: 1, ...everyChoice('/r/a.md'), bytes: ['/r/a.md', '/r/other.md'] });
+  keeper.destroy();
+});
+
+test('a change of case only on Windows moves the choices to the new spelling, once', async () => {
+  await forgetPartReadings();
+  const { shell, disk } = memoryShell({ '/data/readings.json': JSON.stringify({ version: 1, ...everyChoice('C:/r/Notes.md') }) });
+  const keeper = keepPartChoices(shell);
+  await keeper.moved(move('C:/r/Notes.md', 'C:/r/notes.md'));
+  await keeper.flush();
+  assert.deepEqual(whole(disk), { version: 1, ...everyChoice('C:/r/notes.md') });
+  keeper.destroy();
+});
+
+test('choices whose write is refused after a move stay on disk under the old name, and the next flush carries them', async () => {
+  await forgetPartReadings();
+  const { shell, disk } = memoryShell({ '/data/readings.json': JSON.stringify({ version: 1, ...everyChoice('/r/a.md') }) });
+  const write = shell!.writeFileAtomic;
+  shell!.writeFileAtomic = async () => Promise.reject(new Error('disk full'));
+  const keeper = keepPartChoices(shell);
+  await keeper.moved(move('/r/a.md', '/r/b.md'));
+  await keeper.flush();
+  assert.deepEqual(whole(disk), { version: 1, ...everyChoice('/r/a.md') });
+  shell!.writeFileAtomic = write;
+  await keeper.flush();
+  assert.deepEqual(whole(disk), { version: 1, ...everyChoice('/r/b.md') });
   keeper.destroy();
 });

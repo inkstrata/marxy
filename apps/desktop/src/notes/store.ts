@@ -5,9 +5,10 @@
 import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { setAsideAndRestart, writeStateFile } from '@marxy/core/src/position/state-file.ts';
 import type { AppHandle } from '../app-types.ts';
+import { moveMap, type PathMove } from '../files/moved.ts';
 import { onChangesSummary, storeFor } from '../changes/state.ts';
 import { isUntitled } from '../document/untitled.ts';
-import { followLines, linesOf, type Note } from './anchor.ts';
+import { followLines, linesOf, sameSpot, type Note } from './anchor.ts';
 
 const FILE = 'notes.json';
 const WRITE_DELAY_MS = 400;
@@ -24,6 +25,11 @@ let readOnly = false;
 const seen = new Map<string, readonly string[]>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<(path: string) => void>();
+const moveListeners = new Set<(move: PathMove) => void>();
+/** Moves carried before notes.json could be read: what it holds is carried by them when it is. */
+let missed: PathMove[] = [];
+/** The move being carried, until it is said again: the store's own rename, heard meanwhile, finds the notes at the new name already. */
+let carried: PathMove | null = null;
 
 const dataFile = async (): Promise<string | null> => {
   const paths = await shell?.configPaths?.();
@@ -94,6 +100,8 @@ function load(): Promise<void> {
       readOnly = !kept;
       return;
     }
+    for (const move of missed) moveMap(read, move, bothLists);
+    missed = [];
     for (const [path, list] of read) if (!notes.has(path) && !isUntitled(path)) notes.set(path, list);
   })();
   return loading;
@@ -136,6 +144,32 @@ export function onNotes(cb: (path: string) => void): () => void {
   return () => listeners.delete(cb);
 }
 
+/** `cb` hears a file or folder move once its notes are at the new path, before anything is drawn: for an edit of a note still open. */
+export function onNotesMoved(cb: (move: PathMove) => void): () => void {
+  moveListeners.add(cb);
+  return () => moveListeners.delete(cb);
+}
+
+/** Two lists that meet under one name: every note of both, one that is in both once. */
+const bothLists = (moved: readonly Note[], there: readonly Note[]): Note[] => [...there, ...moved.filter((n) => !there.some((t) => sameSpot(t, n) && t.text === n.text))];
+
+/**
+ * A file or folder moved: the notes on it go with it. The whole of notes.json is written a moment later in one atomic write, so
+ * one that is refused leaves them on disk under the old name, and here under the new one for the next write.
+ */
+async function moved(move: PathMove): Promise<void> {
+  await load();
+  if (!reached) missed.push(move);
+  moveMap(seen, move, (_moved, there) => there);
+  const touched = moveMap(notes, move, bothLists);
+  carried = move.again === true ? null : move;
+  for (const cb of [...moveListeners]) cb(move);
+  if (touched.length === 0) return;
+  for (const path of new Set(touched)) tell(path);
+  clearTimeout(timer);
+  timer = setTimeout(() => void write(), WRITE_DELAY_MS);
+}
+
 /** Settles once notes.json has been read. */
 export const notesLoaded = (): Promise<void> => load();
 
@@ -144,7 +178,7 @@ export const flushNotes = (): Promise<void> => write();
 
 /** The notes of `path` against its text now: moved to their lines again when the text moved under them. */
 function follow(path: string, movedFrom?: string): void {
-  if (movedFrom !== undefined && movedFrom !== path) {
+  if (movedFrom !== undefined && movedFrom !== path && !(carried?.from === movedFrom && carried.to === path)) {
     const took = notes.get(movedFrom);
     const lines = seen.get(movedFrom);
     seen.delete(movedFrom);
@@ -177,5 +211,10 @@ export function installNotesStore(handle: AppHandle): () => void {
       tell(path);
     }
   });
-  return onChangesSummary(follow);
+  const offMoved = handle.panes().moved.register('margin notes', moved);
+  const offChanges = onChangesSummary(follow);
+  return () => {
+    offMoved();
+    offChanges();
+  };
 }
