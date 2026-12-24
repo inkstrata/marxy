@@ -1,0 +1,189 @@
+// What was typed and not saved outlives the app. Each case types in one start, takes the disk as it is at that moment (no
+// close event, as a crash leaves it), and starts again on that disk. The reader's file is read back at every step: only a
+// save may change it.
+import { strict as assert } from 'node:assert';
+import { after, test as nodeTest } from 'node:test';
+import { closeKit, skip, until, withApp } from './support/kit.mjs';
+
+const test = (name, fn) => nodeTest(name, { skip }, fn);
+after(closeKit);
+
+const PLAN = '/w/plan.md';
+const TEXT = '# Plan\n\nFirst line.\n\nSecond line.\n';
+
+/** Every file of the folder Marxy keeps its own in, and the reader's, as they are now. */
+const diskOf = async (page, paths = [PLAN]) => {
+  const files = await page.evaluate(async (paths) => {
+    const { shell } = window.__marxyHandle;
+    const out = {};
+    const own = (await shell.readDir('/data')).filter((e) => !e.isDir).map((e) => e.path);
+    for (const path of [...own, ...paths]) {
+      const bytes = await shell.peekFile(path).catch(() => null);
+      if (bytes) out[path] = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
+    }
+    return out;
+  }, paths);
+  return Object.fromEntries(Object.entries(files).map(([path, bytes]) => [path, Buffer.from(bytes, 'base64')]));
+};
+const draftsIn = (disk) => Object.entries(disk).filter(([path, bytes]) => /\/draft-\d\d$/.test(path) && bytes.length > 0).map(([path]) => path);
+/** Waits until as many drafts hold something as `n`, and (`holding`) one of them holds this text. */
+const kept = (page, n, holding = '') =>
+  until(
+    page,
+    async ({ n, holding }) => {
+      const { shell } = window.__marxyHandle;
+      const texts = [];
+      for (const e of await shell.readDir('/data')) if (/\/draft-\d\d$/.test(e.path) && e.size > 0) texts.push(new TextDecoder().decode(await shell.peekFile(e.path)));
+      return texts.length === n && (holding === '' || texts.some((t) => t.includes(holding)));
+    },
+    { n, holding },
+  );
+
+const typeInSource = async (page, app, text) => {
+  await page.keyboard.press(`${app.mod}+KeyE`);
+  await app.present('#marxy-source .cm-editor');
+  await page.click('#marxy-source .cm-line >> nth=0');
+  await page.keyboard.press('End');
+  await page.keyboard.type(text);
+};
+const QUESTION = '.marxy-notice-text';
+const asked = (page, words) => until(page, ({ s, words }) => [...document.querySelectorAll(s)].some((e) => e.textContent.includes(words)), { s: QUESTION, words });
+const press = (page, label) => page.locator('.marxy-notice-action', { hasText: label }).first().click();
+const buffer = (page) => page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.openDocument().buffer.bytes));
+
+/** Types over `files` in one start, and gives the disk a crash would leave. */
+async function crash({ files = { [PLAN]: TEXT }, open = [PLAN], paths = Object.keys(files), config } = {}, typing) {
+  let disk;
+  await withApp({ files, open, config }, async (page, app) => {
+    await typing(page, app);
+    disk = await diskOf(page, paths);
+  });
+  return disk;
+}
+
+test('typed in Source, killed, put back: the text is there, unsaved, one undo takes it out, and a save ends it', async () => {
+  const disk = await crash({}, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 1, ' of mine');
+  });
+  assert.equal(disk[PLAN].toString(), TEXT, 'nothing of it is in the file');
+  await withApp({ files: disk, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'Marxy closed before your changes to plan.md were saved · 1 place, last typed today');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plan.md');
+    assert.equal(await buffer(page), TEXT.replace('# Plan', '# Plan of mine'));
+    assert.equal(await app.fileText(PLAN), TEXT, 'putting back writes nothing to the file');
+    await page.evaluate(() => window.__marxyHandle.panes().focused.content.store().undo());
+    assert.equal(await buffer(page), TEXT);
+    await kept(page, 0);
+    await page.evaluate(() => window.__marxyHandle.panes().focused.content.store().redo());
+    await kept(page, 1, ' of mine');
+    await page.keyboard.press(`${app.mod}+KeyS`);
+    await until(page, async (p) => new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)).startsWith('# Plan of mine'), PLAN);
+    await kept(page, 0);
+  });
+});
+
+test('a change made in Read is kept too', async () => {
+  const disk = await crash({ files: { [PLAN]: '# T\n\n- [ ] one\n' } }, async (page, app) => {
+    await app.present('#doc input[type=checkbox]');
+    await page.evaluate(() => document.querySelector('#doc input[type=checkbox]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+    await kept(page, 1);
+  });
+  await withApp({ files: disk, open: [PLAN] }, async (page) => {
+    await asked(page, 'Marxy closed before your changes to plan.md were saved');
+    await press(page, 'Put them back');
+    await asked(page, 'are back');
+    assert.equal(await buffer(page), '# T\n\n- [x] one\n');
+  });
+});
+
+test('the file changed since: it is never written over; what was typed opens as a page, and is asked about again at the next start', async () => {
+  const disk = await crash({}, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 1, ' of mine');
+  });
+  const theirs = '# Plan of theirs\n';
+  let next;
+  await withApp({ files: { ...disk, [PLAN]: theirs }, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'plan.md changed after Marxy closed, so your unsaved changes cannot go back into it');
+    assert.equal(await page.locator('.marxy-notice-action', { hasText: 'Put them back' }).count(), 0);
+    await press(page, 'Open what you typed');
+    await until(page, () => window.__marxyHandle.panes().panes.some((p) => new TextDecoder().decode(p.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()).includes('What you typed in plan.md')));
+    const typed = await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => new TextDecoder().decode(p.content.store()?.snapshot().buffer.bytes ?? new Uint8Array())).find((t) => t.includes('What you typed in')));
+    assert.match(typed, /You typed:\n\n```\n of mine\n```/);
+    assert.equal(await app.fileText(PLAN), theirs);
+    next = await diskOf(page);
+    assert.equal(draftsIn(next).length, 1, 'the page is only a view');
+  });
+  await withApp({ files: next, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'plan.md changed after Marxy closed');
+    await press(page, 'Throw it away');
+    await asked(page, 'Thrown away');
+    await kept(page, 0);
+    await press(page, 'Undo');
+    await asked(page, 'plan.md changed after Marxy closed');
+    await kept(page, 1, ' of mine');
+    assert.equal(await app.fileText(PLAN), theirs);
+  });
+});
+
+test('dismissed, it waits for the next start; a file no pane shows is opened before its changes go back', async () => {
+  const other = '/w/other.md';
+  const disk = await crash({ files: { [PLAN]: TEXT, [other]: '# Other\n' } }, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 1, ' of mine');
+  });
+  let next;
+  await withApp({ files: disk, open: [other] }, async (page) => {
+    await asked(page, 'your changes to plan.md');
+    await page.locator('.marxy-notice-dismiss').first().click();
+    await until(page, (s) => ![...document.querySelectorAll(s)].some((e) => e.textContent.includes('plan.md')), QUESTION);
+    next = await diskOf(page, [PLAN, other]);
+    assert.equal(draftsIn(next).length, 1);
+  });
+  await withApp({ files: next, open: [other] }, async (page) => {
+    await asked(page, 'your changes to plan.md');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plan.md');
+    assert.equal(await page.evaluate(() => window.__marxyHandle.panes().focused.path()), PLAN);
+    assert.equal(await buffer(page), TEXT.replace('# Plan', '# Plan of mine'));
+  });
+});
+
+test('text typed since the start is not written over: the question stays until it is undone', async () => {
+  const disk = await crash({}, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 1, ' of mine');
+  });
+  await withApp({ files: disk, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'your changes to plan.md');
+    await typeInSource(page, app, '!');
+    await press(page, 'Put them back');
+    await asked(page, 'You have changed plan.md since · undo that first, or open what you typed');
+    assert.equal(await page.evaluate(() => document.querySelector('#marxy-source .cm-line').textContent), '# Plan!');
+    await kept(page, 2);
+  });
+});
+
+test('opened without saving: what was typed is let go, and the next start asks nothing', async () => {
+  const other = '/w/other.md';
+  const disk = await crash({ files: { [PLAN]: TEXT, [other]: '# Other\n' } }, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 1, ' of mine');
+    await page.evaluate((p) => void window.__marxyHandle.open(p), other);
+    await press(page, 'Open without saving');
+    await until(page, (p) => window.__marxyHandle.panes().focused.path() === p, other);
+    await kept(page, 0);
+  });
+  assert.equal(disk[PLAN].toString(), TEXT);
+});
+
+test('keep_unsaved = false: nothing is written', async () => {
+  const disk = await crash({ config: 'keep_unsaved = false\n' }, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    // The keeper's own flush, which writes at once whatever is due.
+    await page.evaluate(() => window.__marxyHandle.panes().drafts.flush());
+  });
+  assert.deepEqual(draftsIn(disk), []);
+});
