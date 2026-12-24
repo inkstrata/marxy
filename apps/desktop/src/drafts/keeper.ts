@@ -122,6 +122,8 @@ interface Doc {
 interface Look {
   readonly path: string;
   readonly disk: Uint8Array;
+  /** The document's draft as it was then: a draft put back meanwhile is another, and not written over from an older look. */
+  readonly main: Kept;
   readonly drafts: readonly { readonly view: KeeperView | null; readonly places: Patch }[];
   /** Text in a view that could not be placed: nothing is emptied on the strength of this look. */
   readonly unsure: boolean;
@@ -187,7 +189,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
         drafts.push({ view, places: fold === null ? NOTHING : [{ from: fold.range.start, to: fold.range.end, text: fold.replacement }] });
       } else unsure = true;
     }
-    return { path: snap.path, disk, drafts: drafts.map((d) => (givesDisk(d.places, disk) ? { ...d, places: NOTHING } : d)), unsure };
+    return { path: snap.path, disk, main: doc.main, drafts: drafts.map((d) => (givesDisk(d.places, disk) ? { ...d, places: NOTHING } : d)), unsure };
   }
 
   const unsaved = (look: Look): boolean => look.unsure || look.drafts.some((d) => d.places.length > 0);
@@ -269,7 +271,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     }
     const views = viewsOf(doc.store);
     for (const { view, places } of look.drafts) {
-      let kept = view === null ? doc.main : doc.apart.get(view);
+      let kept = view === null ? look.main : doc.apart.get(view);
       if (places.length > 0 && why === null) {
         if (!kept) doc.apart.set(view!, (kept = { slot: null }));
         await write(doc, kept, look, places, null);
@@ -480,10 +482,9 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       doc.leftUnsaved = unsaved(look);
       if (typed > 0 && doc.leftUnsaved && !doc.discarded) {
         // Text goes with this view that nobody was asked about: its draft is left for the next start, and the document's next is another.
-        const kept = doc.apart.get(view) ?? doc.main;
+        if (!look.drafts.some((d) => d.view === view)) doc.main = { slot: null };
         void step(doc, async () => {
           await settle(doc, look);
-          if (doc.main === kept) doc.main = { slot: null };
           doc.apart.delete(view);
         });
       }
@@ -507,7 +508,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
           }
           return step(doc, async () => {
             // Nothing on the shelf: nothing the next start could take for unsaved.
-            if (doc.main.slot !== null && places.length > 0) await write(doc, doc.main, look, places, exact ? bytes : null);
+            if (look.main.slot !== null && places.length > 0) await write(doc, look.main, look, places, exact ? bytes : null);
           });
         });
       if (stamps.length > 0) await within(Promise.all(stamps), STAMP_MS);
