@@ -86,7 +86,7 @@ test('classifyChanges: a desktop file a core test reads runs the core suite too'
 test('classifyChanges: Rust, packages, scripts, support files and test files', () => {
   const rust = classifyChanges(['apps/desktop/src-tauri/src/main.rs'], synthetic);
   assert.equal(rust.rust, true);
-  for (const f of ['apps/desktop/src/shell/tauri.ts', 'packages/shell-api/src/index.ts']) {
+  for (const f of ['apps/desktop/src/shell/tauri.ts', 'apps/desktop/test/support/shell-promises.ts', 'apps/desktop/scripts/shell-suite-rust.mjs', 'packages/shell-api/src/index.ts']) {
     const shell = classifyChanges([f], synthetic);
     assert.deepEqual([shell.rust, shell.shell], [false, true], `${f}: a cargo test runs the shell's TypeScript`);
   }

@@ -1,9 +1,9 @@
-// The shell that lives in memory, held to what every shell promises (suite/promises.ts). Another program at work on its
+// The shell that lives in memory, held to what every shell promises (test/support/shell-promises.ts). Another program at work on its
 // disk is the harness's own `plant` and `remove`, each followed by the event a real watch would have seen: this shell's
 // watches hear what they are told of.
 import { test } from 'node:test';
-import { createMemoryShell } from '../memory.ts';
-import { keeps, PROMISES, type Elsewhere, type SuiteHost } from './promises.ts';
+import { createMemoryShell } from './memory.ts';
+import { keeps, PROMISES, type Elsewhere, type SuiteHost } from '../../test/support/shell-promises.ts';
 
 function host(): SuiteHost {
   const shell = createMemoryShell({}, { scoped: true });

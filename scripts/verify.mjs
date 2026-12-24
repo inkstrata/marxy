@@ -175,7 +175,7 @@ export function classifyChanges(files, map, exists = () => true, coreReads = [])
     if (coreReads.some(p => (p.endsWith('/') ? f.startsWith(p) : f === p))) out.suites.add('core');
     if (f.startsWith('apps/desktop/src-tauri/')) out.rust = true;
     // A cargo test runs the page's half of the shell over the real commands (src-tauri/src/shell_suite.rs).
-    if (f.startsWith('apps/desktop/src/shell/') || f.startsWith('packages/shell-api/')) out.shell = true;
+    if (/^(apps\/desktop\/(src\/shell\/|test\/support\/shell-promises\.ts$|scripts\/shell-suite-rust\.mjs$)|packages\/shell-api\/)/.test(f)) out.shell = true;
     const test = f.match(/^apps\/desktop\/test\/([^/]+\.test\.mjs)$/);
     if (test) {
       if (exists(test[1])) out.browser.add(test[1]);

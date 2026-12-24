@@ -1,5 +1,5 @@
 //! The app's own shell held to what every shell promises. The cases are the page's, in TypeScript
-//! (`apps/desktop/src/shell/suite/promises.ts`), and so is the half of the shell that asks (`shell/tauri.ts`), so this
+//! (`apps/desktop/test/support/shell-promises.ts`), and so is the half of the shell that asks (`shell/tauri.ts`), so this
 //! test runs them in Node over the real commands and real files: Node sends each `invoke` as a frame on its stdout, it is
 //! answered through Tauri's own IPC on a window with no webview behind it, and what a watch sees goes back as a frame of
 //! its own. Everything but the webview is what ships: the argument names, the headers, the scope, the disk.
@@ -124,6 +124,8 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
             crate::commands::browse::browse_dir,
             crate::commands::browse::read_rest,
             crate::commands::archive::list_archive,
+            crate::commands::archive::read_archive_entry,
+            crate::commands::archive::read_archive_heads,
             crate::commands::search::search_content,
             crate::commands::search::cancel_content_search,
         ])
@@ -137,7 +139,7 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
     let own = scratch.0.join("own");
     crate::scope::open_app_folder(crate::scope::opened(), &own);
 
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/shell/suite/rust.mjs");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts/shell-suite-rust.mjs");
     let mut node = Command::new("node")
         .args(["--experimental-strip-types", "--no-warnings"])
         .arg(&script)
@@ -159,7 +161,8 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
     let heard = out.clone();
     app.listen_any("fs-watch", move |event| {
         let payload: Value = serde_json::from_str(event.payload()).unwrap();
-        send(&heard, &json!({ "event": "fs-watch", "payload": payload }), &[]);
+        let header = json!({ "event": "fs-watch", "payload": payload });
+        send(&heard, &header, &[]);
     });
 
     let mut asks = node.stdout.take().unwrap();

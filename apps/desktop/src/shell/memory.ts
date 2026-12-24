@@ -296,12 +296,12 @@ type Need = 'read' | 'list' | 'folder' | 'write' | 'create' | 'rest';
  * file below it but those in the folders of tools and in the ones it was told to leave out. A rename that crosses the
  * watch's edge is a file made or a file gone, since the watch knows nothing of the other side.
  */
-function watchScope(root: string, recursive: boolean, ignore: readonly string[]) {
+function watchScope(root: string, recursive: boolean, ignore: readonly string[], linked: readonly string[] = []) {
   const prefix = root === '/' ? '/' : `${root}/`;
   let left = ignore.map(normalizePath);
   const holds = (path: string): boolean => {
     const at = normalizePath(path);
-    if (!at.startsWith(prefix)) return false;
+    if (!at.startsWith(prefix)) return linked.includes(dirname(at));
     const folders = at.slice(prefix.length).split('/').slice(0, -1);
     if (!recursive) return folders.length === 0;
     return !folders.some(isDeniedName) && !left.some((dir) => at.startsWith(`${dir}/`));
@@ -425,9 +425,12 @@ export function createMemoryShell(
   const store = new Map<string, Uint8Array>();
   /** Every folder a file has lain in: one emptied since is still there to write in, and one never made is not. */
   const folders = new Set<string>(['/', '/data', '/config']);
+  const madeFolder = (path: string): void => {
+    for (let dir = path; !folders.has(dir); dir = dirname(dir)) folders.add(dir);
+  };
   const put = (path: string, bytes: Uint8Array): void => {
     store.set(path, bytes);
-    for (let dir = dirname(path); !folders.has(dir); dir = dirname(dir)) folders.add(dir);
+    madeFolder(dirname(path));
   };
   for (const [path, bytes] of Object.entries(files)) put(path, bytes.slice());
   const sparse = new Map<string, SparseFile>(Object.entries(options.sparse ?? {}));
@@ -935,7 +938,9 @@ export function createMemoryShell(
       guard(root, recursive ? 'read' : 'folder');
       const top = normalizePath(await shell.realPath(root));
       if (!folders.has(top) && !(await shell.exists(top))) throw notFound(root);
-      const seen = watchScope(top, recursive, opts?.ignore ?? []);
+      // A folder's own watch also hears where the documents linked in it are.
+      const linked = recursive ? [] : [...fileLinks].filter(([from]) => dirname(from) === top).map(([from]) => dirname(followed(from)));
+      const seen = watchScope(top, recursive, opts?.ignore ?? [], linked);
       const hear = (events: readonly WatchEvent[]): void => {
         const mine = seen.of(events);
         if (mine.length > 0) onEvents(mine);
@@ -971,7 +976,11 @@ export function createMemoryShell(
       const path = queuedSave ?? null;
       queuedSave = undefined;
       // The name the reader chose is theirs to write, as the desktop's `save_dialog` records it.
-      if (path !== null) scope?.open(path, 'file');
+      if (path !== null) {
+        scope?.open(path, 'file');
+        // The system's dialog names a file in a folder that is there.
+        madeFolder(dirname(path));
+      }
       return path;
     },
     async clipboardWrite(data) {

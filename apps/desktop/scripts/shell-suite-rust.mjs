@@ -1,6 +1,6 @@
-// The page's half of src-tauri/src/shell_suite.rs, which starts this file: the app's shell (../tauri.ts) as it ships, its
+// The page's half of src-tauri/src/shell_suite.rs, which starts this file: the app's shell (../src/shell/tauri.ts) as it ships, its
 // `invoke` sent to that test as frames on stdout and answered on stdin by the real commands over real files. Runs every
-// case of ./promises.ts, says each on stderr, and exits 1 when one is broken. Not run by hand: `cargo test shell_suite`.
+// case of ../test/support/shell-promises.ts, says each on stderr, and exits 1 when one is broken. Not run by hand: `cargo test shell_suite`.
 import { promises as fs, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -79,8 +79,8 @@ globalThis.fetch = async (url, { headers } = {}) => {
   return { status: answer.status, ok: answer.status >= 200 && answer.status < 300, arrayBuffer: async () => answer.bytes.buffer };
 };
 
-const { shell } = await import('../tauri.ts');
-const { keeps, PROMISES } = await import('./promises.ts');
+const { shell } = await import('../src/shell/tauri.ts');
+const { keeps, PROMISES } = await import('../test/support/shell-promises.ts');
 
 const elsewhere = {
   async write(path, bytes) {

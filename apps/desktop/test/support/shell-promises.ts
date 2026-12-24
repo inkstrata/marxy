@@ -1,13 +1,16 @@
 /**
- * What every shell promises, one case for each promise in the comments of the `Shell` interface (packages/shell-api). A
+ * What every shell promises of files, taken from the comments of the `Shell` interface (packages/shell-api). A
  * case is given a shell and a scratch folder and asks nothing about which shell it is, so the shell in memory, the app's
- * own and any later one are held to the same answers: `suite/memory.test.ts` runs them over the first, and a cargo test
+ * own and any later one are held to the same answers: `src/shell/memory-promises.test.ts` runs them over the first, and a cargo test
  * (src-tauri/src/shell_suite.rs) over the second, with real files.
+ *
+ * Not asked here: the tables (`tablesOpen` and the rest, whose reader in memory is a stand-in), an archive's limits, a
+ * tree watch that grows too large, and whatever a window, the system or the network answers.
  *
  * Nothing of Node is used, so a shell that lives in a browser can be held to them there. Bytes are compared as bytes.
  */
 import type { Shell, WatchEvent } from '@marxy/shell-api';
-import type { AppShell } from '../../app-types.ts';
+import type { AppShell } from '../../src/app-types.ts';
 
 /** The calls the cases make: each a `Shell` member that a file on disk can answer, and what the app adds around them. */
 export type SuiteShell = Pick<
@@ -21,6 +24,8 @@ export type SuiteShell = Pick<
   | 'fileOrigin'
   | 'imageFacts'
   | 'listArchive'
+  | 'readArchiveEntry'
+  | 'readArchiveHeads'
   | 'writeFileAtomic'
   | 'writeFileNew'
   | 'watch'
@@ -89,7 +94,7 @@ function hearing(): { readonly heard: WatchEvent[]; readonly on: (events: readon
   return {
     heard,
     on: (events) => {
-      heard.push(...events);
+      for (const event of events) heard.push(event);
       look();
     },
     until: (what, test) =>
@@ -111,6 +116,25 @@ const names = (e: WatchEvent, path: string): boolean => e.path === path || e.to 
 const ODD = Uint8Array.from([0xef, 0xbb, 0xbf, 0x61, 0x0d, 0x0a, 0x62, 0x0a, 0x00, 0xff, 0xfe, 0xc3, 0x28, ...Array.from({ length: 256 }, (_, i) => i)]);
 /** Names with what a header, a URL or a glob would trip on. */
 const ODD_NAME = 'a b%20#c-[é] (fork).md';
+
+/** A picture one pixel wide and high. */
+const GIF = Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0, 0x3b]);
+
+/** A zip holding one stored entry. */
+function zipped(name: string, data: Uint8Array): Uint8Array {
+  let crc = ~0;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+  }
+  const u16 = (n: number): number[] => [n & 255, (n >>> 8) & 255];
+  const u32 = (n: number): number[] => [...u16(n & 0xffff), ...u16(n >>> 16)];
+  // From the version needed to the length of the extra field, the same in the entry's header and in the directory.
+  const facts = [...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(~crc >>> 0), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+  const entry = [...u32(0x04034b50), ...facts, ...bytes(name), ...data];
+  const directory = [...u32(0x02014b50), ...u16(20), ...facts, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(0), ...bytes(name)];
+  return Uint8Array.from([...entry, ...directory, ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(1), ...u16(1), ...u32(directory.length), ...u32(entry.length), ...u16(0)]);
+}
 
 export const PROMISES: readonly Promised[] = [
   // Reading.
@@ -324,6 +348,40 @@ export const PROMISES: readonly Promised[] = [
       same(await shell.imageFacts(`${folder}/a.md`), null, 'imageFacts');
       same(await shell.listArchive(`${folder}/a.md`), null, 'listArchive');
       same(await shell.fileOrigin(`${folder}/a.md`), null, 'fileOrigin');
+    },
+  },
+  {
+    name: 'a picture\'s size and facts are read from its bytes, and only for a file the page has opened',
+    async run({ shell, folder, elsewhere }) {
+      await elsewhere.write(`${folder}/a.gif`, GIF);
+      await elsewhere.write(`${folder}/b.gif`, GIF);
+      await shell.markOpened(`${folder}/a.gif`);
+      await shell.readHead(`${folder}/a.gif`, 100);
+      same(await shell.imageSize(`${folder}/a.gif`), { width: 1, height: 1 }, 'its size');
+      const facts = await shell.imageFacts(`${folder}/a.gif`);
+      same([facts?.width, facts?.height], [1, 1], 'its facts');
+      same(await shell.imageFacts(`${folder}/b.gif`), null, 'facts of its neighbour');
+      await refused(shell.imageSize(`${folder}/b.gif`), 'outside', 'the size of its neighbour');
+    },
+  },
+  {
+    name: 'an archive the page has opened is listed and its entries read, whole and by their first bytes; its neighbour is not',
+    async run({ shell, folder, elsewhere }) {
+      await elsewhere.write(`${folder}/a.zip`, zipped('docs/a.md', ODD));
+      await elsewhere.write(`${folder}/b.zip`, zipped('docs/a.md', ODD));
+      await shell.markOpened(`${folder}/a.zip`);
+      await shell.readHead(`${folder}/a.zip`, 100);
+      const listing = await shell.listArchive(`${folder}/a.zip`);
+      const at = listing?.entries.findIndex((e) => e.path === 'docs/a.md') ?? -1;
+      yes(at >= 0, `the entry is not listed: ${shown(listing)}`);
+      same(listing!.entries[at]!.size, ODD.length, 'its size');
+      same(await shell.readArchiveEntry(`${folder}/a.zip`, at, 'docs/a.md'), ODD, 'the entry');
+      await refused(shell.readArchiveEntry(`${folder}/a.zip`, at, 'docs/b.md'), 'invalid', 'an entry by another name');
+      const heads = await shell.readArchiveHeads(`${folder}/a.zip`, [{ index: at, name: 'docs/a.md' }, { index: at, name: 'docs/b.md' }], 3);
+      same(heads.map((h) => (h.refused === null ? [...h.bytes] : 'refused')), [[...ODD.slice(0, 3)], 'refused'], 'the first bytes of two');
+      await refused(shell.listArchive(`${folder}/b.zip`), 'outside', 'its neighbour listed');
+      await refused(shell.readArchiveEntry(`${folder}/b.zip`, at, 'docs/a.md'), 'outside', 'an entry of its neighbour');
+      await refused(shell.readArchiveHeads(`${folder}/b.zip`, [{ index: at, name: 'docs/a.md' }], 3), 'outside', 'heads of its neighbour');
     },
   },
   {
@@ -594,6 +652,23 @@ export const PROMISES: readonly Promised[] = [
         await ear.until('the rename', (e) => e.kind === 'renamed' && e.path === `${folder}/new.md` && e.to === `${folder}/named.md`);
         await elsewhere.remove(`${folder}/named.md`);
         await ear.until('the removal', (e) => e.kind === 'removed' && e.path === `${folder}/named.md`);
+      } finally {
+        watch.close();
+      }
+    },
+  },
+  {
+    name: 'a watched folder hears a change to a document linked in it, where the document is',
+    async run({ shell, folder, elsewhere }) {
+      await elsewhere.write(`${folder}/real/doc.md`, bytes('one'));
+      await elsewhere.write(`${folder}/here/a.md`, bytes('x'));
+      if (!(await elsewhere.link(`${folder}/here/link.md`, `${folder}/real/doc.md`))) return NO_LINKS;
+      await shell.markOpened(folder, 'root');
+      const ear = hearing();
+      const watch = await shell.watch(`${folder}/here`, ear.on);
+      try {
+        await elsewhere.write(`${folder}/real/doc.md`, bytes('longer than it was'));
+        await ear.until('the change', (e) => e.kind === 'modified' && e.path === `${folder}/real/doc.md`);
       } finally {
         watch.close();
       }

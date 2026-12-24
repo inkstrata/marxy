@@ -566,7 +566,7 @@ The page's own files are listed in [data-on-disk.md](data-on-disk.md).
   and `tests.rs` modules); `pnpm lint:rust` runs `cargo fmt --check` and `clippy -D warnings`.
 - Fixtures: `src-tauri/tests/fixtures/` (archives, images) and the repo's `fixtures/` (corpus, demo,
   detect, sheets, media, content-search cases).
-- `shell_suite.rs` runs the cases of `apps/desktop/src/shell/suite/promises.ts` in Node through `shell/tauri.ts` over the
+- `shell_suite.rs` runs the cases of `apps/desktop/test/support/shell-promises.ts` in Node through `shell/tauri.ts` over the
   real commands and real files, on a window with no webview behind it. Dialogs, the clipboard, the window, the menu,
   opening in another program and the network are not asked there: only a stand-in answers for them in tests.
 - `MARXY_BLESS=1 cargo test stand_in` rewrites `apps/desktop/src/harness/native-facts.ts`, the font and

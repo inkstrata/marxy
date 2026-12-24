@@ -429,8 +429,8 @@ export type ShellError = {
 };
 
 /**
- * Every privileged operation. What the comments here promise of files, `apps/desktop/src/shell/suite/promises.ts` asks of
- * every shell, one case each: a promise that changes changes there too. A path is absolute, else `invalid`; one with a
+ * Every privileged operation. `apps/desktop/test/support/shell-promises.ts` asks every shell for what these comments promise of
+ * files (its head says what it leaves out): a promise that changes changes there too. A path is absolute, else `invalid`; one with a
  * `..` in it, or that the reader neither opened nor chose, is `outside`.
  */
 export interface Shell {
