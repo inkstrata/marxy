@@ -13,7 +13,7 @@ const ask = (page, text, labels) =>
 
 const TYPED = `# What you typed in pg16-upgrade-plan.md
 
-Marxy closed before these changes were saved, and the file has changed since, so they were not put into it. 2 places, last typed 24 December 2026, 14:32. This page is not saved.
+Marxy closed before these changes were saved, and the file has changed since, so they were not put into it. 2 places, last typed 24 December 2026, 14:32. This page is a view of them: Marxy keeps them until you throw them away.
 
 ## After “Expected downtime is **under 4 minutes**, dominated by the final sync”
 
