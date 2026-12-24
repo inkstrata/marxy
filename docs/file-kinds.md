@@ -149,12 +149,13 @@ open with a link. The other is an essay that shows code: more than 70% of it is 
 than once in 1,200 characters.
 
 Of this repository's working pages that are nothing more particular, about 87% read as reports, and none of the bundled
-literature does. On Markdown from elsewhere it finds nearly all plans, proposals and research reports, and no novel,
-poem or recipe collection of the ones tried. It is wrong in two ways:
+literature does. On Markdown from elsewhere it finds nine in ten plans, audits and research reports, and takes no chapter
+of a novel or of philosophy, and next to no recipe or minutes, for one. It is wrong in two ways:
 
-- A tutorial or a post about programming that is mostly lists and code reads as a report, and so do about half of the
-  technical notes tried. They get the report's type, not the essay's.
-- A long report written as plain paragraphs, with few paths and no table, stays an article.
+- A tutorial, a set of study notes or a post about programming that is mostly lists and code reads as a report: about
+  half of the notes tried, and a quarter of the posts.
+- A report written as plain paragraphs, with few paths and no table, stays an article: about half of the long design
+  proposals tried.
 
 *Read this file as…* in the palette puts either right for that file and is remembered (`kinds.json`); a `[[kind]]` rule
 does it for a folder. Metadata gives the signs that decided.
