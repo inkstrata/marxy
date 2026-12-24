@@ -741,7 +741,8 @@ export const shell: Pick<
         opts?.onRefused?.(refusal);
         return;
       }
-      const mine = eventsForWatch(payload, key);
+      // Spelled with `/` as `readDir` and `realPath` spell a path: Rust names a Windows file with backslashes.
+      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: normalizePath(e.path) } : { ...e, path: normalizePath(e.path), to: normalizePath(e.to) }));
       if (mine.length === 0) return;
       pushAll(pending, mine);
       if (timer !== undefined) clearTimeout(timer);
