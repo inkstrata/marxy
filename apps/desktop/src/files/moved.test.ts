@@ -112,3 +112,21 @@ test('a map says every name it touched, joins two entries that meet, and a set f
   assert.deepEqual([...set].sort(), ['C:/Docs/notes.md', 'C:/Docs/z.md']);
   assert.equal(moveSet(set, file('C:/Docs/none.md', 'C:/Docs/some.md')), false);
 });
+
+test('a move said again with others between is still the same; the same names long after are another file', async () => {
+  let time = 0;
+  const moved = createMoved(() => time);
+  const kept = new Map([['/r/a.log', 'a'], ['/r/x.md', 'x']]);
+  moved.register('kept', (m) => void moveMap(kept, m));
+  for (const [from, to] of [['/r/a.log', '/r/b.log'], ['/r/x.md', '/r/y.md'], ['/r/a.log', '/r/b.log'], ['/r/x.md', '/r/y.md']] as const) await moved.move(from, to);
+  assert.deepEqual([...kept].sort(), [['/r/b.log', 'a'], ['/r/y.md', 'x']]);
+  time = 60_000;
+  await moved.move('/r/a.log', '/r/b.log');
+  assert.deepEqual([...kept], [['/r/y.md', 'x']], 'the name is another file\'s now, and what it held went with the one replaced');
+});
+
+test('what a move lands on stays when a holder asks to keep it', () => {
+  const map = new Map([['/r/b.md', 'theirs']]);
+  assert.deepEqual(moveMap(map, file('/r/a.md', '/r/b.md'), undefined, 'keep'), []);
+  assert.deepEqual([...map], [['/r/b.md', 'theirs']]);
+});

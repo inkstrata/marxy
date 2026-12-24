@@ -444,3 +444,61 @@ test("a picture's own watch is enough for a tab never shown to follow", async ()
     await browser.close();
   }
 });
+
+test('files renamed in one go each keep their note: the page in front and two tabs left a moment ago', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const paths = ['/r/x.md', '/r/u.md', '/r/front.md'];
+    const bytes = Buffer.from('# Page\n\nText.\n');
+    const notes = Object.fromEntries(paths.map((path) => [path, [{ l0: 2, l1: 3, key: 'Text.', text: `on ${path}` }]]));
+    await bootApp(page, { ...Object.fromEntries(paths.map((path) => [path, b64(bytes)])), '/data/notes.json': json({ version: 1, files: notes }) }, [paths[0]], { mountPalette: true });
+    for (const path of paths.slice(1)) {
+      await page.evaluate((path) => window.__marxyHandle.open(path), path);
+      await page.waitForFunction((path) => window.__marxyHandle.currentPath() === path, path);
+    }
+    const named = (path) => path.replace('/r/', '/r/new-');
+    await page.evaluate(async ({ pairs, bytes }) => {
+      const { shell } = window.__marxyHandle;
+      for (const [from, to] of pairs) {
+        shell.remove(from);
+        await shell.writeFileAtomic(to, new Uint8Array(bytes));
+      }
+      shell.emit(pairs.map(([path, to]) => ({ kind: 'renamed', path, to })));
+    }, { pairs: paths.map((path) => [path, named(path)]), bytes: [...bytes] });
+    await page.waitForFunction((path) => window.__marxyHandle.currentPath() === path, named('/r/front.md'), { timeout: 8000 });
+    await eventually(page, async (want) => {
+      const files = JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/data/notes.json'))).files;
+      return JSON.stringify(Object.entries(files).map(([path, list]) => [path, list.map((n) => n.text).join()]).sort()) === want;
+    }, JSON.stringify(paths.map((path) => [named(path), `on ${path}`]).sort()), 'every note is on its own file under the new name');
+    assert.deepEqual(await page.evaluate(tabPaths), paths.map(named));
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a file changed by a replace that no page has shown takes its change to the new name', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const [a, b, c] = ['/r/a.md', '/r/b.md', '/r/c.md'];
+    const bytes = Buffer.from('# Bee\n');
+    await bootApp(page, { [a]: b64(longMd), [b]: b64(bytes) }, [a], { mountPalette: true });
+    await page.evaluate(async (b) => {
+      const { storeToStage } = await import('/src/left/held.ts');
+      const store = await storeToStage(window.__marxyHandle, b);
+      await store.apply({ range: { file: b, start: 2, end: 5 }, replacement: 'Wasp', label: 'replace' });
+    }, b);
+    await eventually(page, (b) => window.__marxyHandle.frame().tabs.model.tabs.some((t) => t.path === b), b, 'the changed file is a tab');
+    await page.evaluate((b) => window.__marxyHandle.shell.remove(b), b);
+    await renameOnDisk(page, b, c, bytes);
+    await eventually(page, ({ a, c }) => {
+      const { stores } = window.__marxyHandle.panes();
+      return window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path).join() === [a, c].join() && stores.held('/r/b.md') === null && stores.held(c)?.snapshot().dirty === true;
+    }, { a, c }, 'the tab and the change are at the new name');
+    await page.evaluate((c) => window.__marxyHandle.open(c), c);
+    await page.waitForFunction((c) => window.__marxyHandle.currentPath() === c && window.__marxyHandle.panes().focused.content.store()?.snapshot().buffer.text === '# Wasp\n', c, { timeout: 8000 });
+  } finally {
+    await browser.close();
+  }
+});

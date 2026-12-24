@@ -75,17 +75,17 @@ export function lands(move: PathMove, path: string): boolean {
 /**
  * Moves the entries of `map`, keyed by path, to their new names, and answers with every name touched (moved from, moved to,
  * dropped), none when nothing changed. What was kept under a name the move lands on is dropped (it was another file's), and
- * the moved entry takes its place. Two entries can still meet under one name (a move said again, two spellings of a
+ * the moved entry takes its place; with `landed` as `keep` it stays (words the reader wrote are never dropped for them). Two entries can still meet under one name (a move said again, two spellings of a
  * Windows path): `join` makes one of the moved entry and the one there, else the moved one stands.
  */
-export function moveMap<V>(map: Map<string, V>, move: PathMove, join?: (moved: V, there: V) => V): readonly string[] {
+export function moveMap<V>(map: Map<string, V>, move: PathMove, join?: (moved: V, there: V) => V, landed: 'drop' | 'keep' = 'drop'): readonly string[] {
   // Read whole before anything is written, so a case-only rename (`a` to `A`) cannot delete what it has just set.
   const moves: { readonly from: string; readonly to: string; readonly value: V }[] = [];
   const stale: string[] = [];
   for (const [key, value] of map) {
     const to = remap(move, key);
     if (to === null) {
-      if (lands(move, key)) stale.push(key);
+      if (landed === 'drop' && lands(move, key)) stale.push(key);
     } else if (to !== key) moves.push({ from: key, to, value });
   }
   for (const key of stale) map.delete(key);
@@ -127,11 +127,14 @@ export function remapList(list: readonly string[], move: PathMove): readonly str
   return changed ? out : null;
 }
 
-export function createMoved(): Moved {
+/** How long a move said is taken for the same one when it is said again: watches that hear one rename say so within a moment. */
+const SAID_FOR_MS = 5000;
+
+export function createMoved(now: () => number = () => performance.now()): Moved {
   const holders = new Map<symbol, { readonly name: string; readonly holder: MovedHolder }>();
   let queue: Promise<unknown> = Promise.resolve();
-  /** The last move said. */
-  let last: PathMove | null = null;
+  /** The moves said a moment ago, with when. */
+  let said: { readonly move: PathMove; readonly at: number }[] = [];
   return {
     register(name, holder) {
       const id = Symbol(name);
@@ -140,11 +143,14 @@ export function createMoved(): Moved {
     },
     move(from, to, opts) {
       const folder = opts?.folder === true;
-      // Two watches can each say one rename (a picture in both panes). The second is the first again, whoever says it: read as a
-      // move of its own, it would drop what the first has just filed under the new name as another file's.
-      const repeated = last !== null && last.folder === folder && sameSpelling(last.from, from) && sameSpelling(last.to, to);
+      // Two watches can each say one rename (a picture in both panes), with others said between. The second is the first again,
+      // whoever says it: read as a move of its own, it would drop what the first has just filed under the new name as another
+      // file's. Said long after, it is another file with the same name (a log rotated again).
+      const at = now();
+      said = said.filter((s) => at - s.at < SAID_FOR_MS);
+      const repeated = said.some((s) => s.move.folder === folder && sameSpelling(s.move.from, from) && sameSpelling(s.move.to, to));
       const move: PathMove = { from, to, folder, again: opts?.again === true || repeated };
-      if (!sameSpelling(from, to)) last = move;
+      if (!repeated && !sameSpelling(from, to)) said.push({ move, at });
       const run = async (): Promise<readonly string[]> => {
         if (sameSpelling(from, to)) return [];
         const failed: string[] = [];

@@ -85,3 +85,12 @@ test('a tab shown while the old name is asked about is left to its own watch', a
   await at.heard.hear([renamed('/r/a.md', '/r/b.md')]);
   assert.deepEqual(at.moves, []);
 });
+
+test('of a checkout\'s thousands of renames only the tabs\' are asked about, and one renamed on within the batch still is', async () => {
+  let asked = 0;
+  const { heard, moves } = setUp(['/r/a.md'], { stat: async () => (asked++, null) });
+  const others = Array.from({ length: 5000 }, (_, i) => renamed(`/r/x${i}.md`, `/r/y${i}.md`));
+  await heard.hear([...others, renamed('/r/a.md', '/r/b.md'), renamed('/r/b.md', '/r/c.md')]);
+  assert.equal(asked, 2);
+  assert.deepEqual(moves, ['/r/a.md > /r/b.md', '/r/b.md > /r/c.md']);
+});

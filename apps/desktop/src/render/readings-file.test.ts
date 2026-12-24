@@ -177,3 +177,14 @@ test('choices whose write is refused after a move stay on disk under the old nam
   assert.deepEqual(whole(disk), { version: 1, ...everyChoice('/r/b.md') });
   keeper.destroy();
 });
+
+test('a file with no choices renamed over one that has them is read as it was: the choices were for the bytes that went', async () => {
+  await forgetPartReadings();
+  const { shell, disk } = memoryShell({ '/data/readings.json': JSON.stringify({ version: 1, ...everyChoice('/r/b.md') }) });
+  const keeper = keepPartChoices(shell);
+  await keeper.moved(move('/r/a.md', '/r/b.md'));
+  await keeper.flush();
+  assert.equal(encodingChoiceOf('/r/b.md'), null);
+  assert.ok(!JSON.stringify(whole(disk)).includes('/r/b.md'));
+  keeper.destroy();
+});

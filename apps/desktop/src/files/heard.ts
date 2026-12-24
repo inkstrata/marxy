@@ -31,6 +31,8 @@ export interface RenamesHeard {
 export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
   let list: () => readonly string[] = () => [];
   let queue: Promise<void> = Promise.resolve();
+  const loose = (path: string): string => path.replace(/\\/g, '/').toLowerCase();
+  const tabNames = (): Set<string> => new Set(list().map(loose));
   const tabOf = (from: string, to: string): string | undefined => list().find((tab) => remap({ from, to, folder: false }, tab) !== null);
 
   async function follow(from: string, to: string): Promise<void> {
@@ -52,9 +54,13 @@ export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
       const renames = events.filter((e) => e.kind === 'renamed' && e.to !== undefined && e.to !== e.path);
       if (renames.length === 0) return queue;
       queue = queue.then(async () => {
+        // A checkout can rename thousands: what is no tab's is passed over at once.
+        let names = tabNames();
         for (const { path, to } of renames) {
+          if (!names.has(loose(path))) continue;
           // Whether the old name is empty could not be learned: the tab stays where it is.
           await follow(path, to!).catch((e: unknown) => console.warn(`marxy: ${path} was not followed to ${to}: ${String(e)}`));
+          names = tabNames();
         }
       });
       return queue;

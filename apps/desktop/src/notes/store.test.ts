@@ -175,7 +175,7 @@ test('a notes.json that is not notes and cannot be copied is not written over', 
 
 const written = (writes: string[]): Record<string, Note[]> => JSON.parse(writes.at(-1)!).files;
 
-test('a renamed file takes its notes, said twice or not, and back again; those of the file it replaced go', async () => {
+test('a renamed file takes its notes, said twice or not, and back again; those of the file it replaced are kept with them', async () => {
   const mine = [note(1, 'b', 'mine')];
   const { mod, moved, writes, off } = await setup({ read: async () => fileOf({ '/r/a.md': mine, '/r/b.md': [note(0, 'x', "another file's")], '/r/c.md': [note(0, 'c')] }) });
   const told: string[] = [];
@@ -185,12 +185,13 @@ test('a renamed file takes its notes, said twice or not, and back again; those o
   await moved.move('/r/a.md', '/r/b.md');
   await moved.move('/r/a.md', '/r/b.md', { again: true });
   assert.deepEqual(mod.notesFor('/r/a.md'), []);
-  assert.deepEqual(mod.notesFor('/r/b.md'), mine);
+  const theirs = note(0, 'x', "another file's");
+  assert.deepEqual(mod.notesFor('/r/b.md'), [theirs, ...mine]);
   await mod.flushNotes();
-  assert.deepEqual(written(writes), { '/r/b.md': mine, '/r/c.md': [note(0, 'c')] });
+  assert.deepEqual(written(writes), { '/r/b.md': [theirs, ...mine], '/r/c.md': [note(0, 'c')] });
   await moved.move('/r/b.md', '/r/a.md');
   await mod.flushNotes();
-  assert.deepEqual(written(writes), { '/r/a.md': mine, '/r/c.md': [note(0, 'c')] });
+  assert.deepEqual(written(writes), { '/r/a.md': [theirs, ...mine], '/r/c.md': [note(0, 'c')] });
   off();
 });
 
@@ -244,5 +245,34 @@ test('a move heard while notes.json cannot be read is carried when it can', asyn
   read = async () => fileOf({ '/r/a.md': [note(0, 'a')] });
   await mod.flushNotes();
   assert.deepEqual(written(writes), { '/r/b.md': [note(0, 'a')] });
+  off();
+});
+
+test('a file with no notes renamed over one that has them leaves them there, and they find their lines in its text', async () => {
+  const doc = fakeDoc('/r/draft.md', 'new top\na\nb\n');
+  const { mod, moved, writes, off } = await setup({ read: async () => fileOf({ '/r/report.md': [note(1, 'b', 'keep me')] }), docs: [doc] });
+  await moved.move('/r/draft.md', '/r/report.md');
+  doc.set({ path: '/r/report.md' }, { kind: 'rename', from: '/r/draft.md' });
+  await moved.move('/r/draft.md', '/r/report.md', { again: true });
+  await mod.flushNotes();
+  assert.deepEqual(written(writes), { '/r/report.md': [note(2, 'b', 'keep me')] });
+  off();
+});
+
+test('two noted files that meet: each note stays on its own line of the text that came', async () => {
+  const doc = fakeDoc('/r/draft.md', 'new top\na\nb\n');
+  const { mod, moved, off } = await setup({ read: async () => fileOf({ '/r/draft.md': [note(0, 'new top', 'mine')], '/r/report.md': [note(1, 'b', 'theirs')] }), docs: [doc] });
+  await moved.move('/r/draft.md', '/r/report.md');
+  doc.set({ path: '/r/report.md' }, { kind: 'rename', from: '/r/draft.md' });
+  assert.deepEqual(mod.notesFor('/r/report.md'), [note(2, 'b', 'theirs'), note(0, 'new top', 'mine')]);
+  off();
+});
+
+test('a Save As over a noted file keeps the notes of both', async () => {
+  const doc = fakeDoc('/r/a.md', 'a\nb\n');
+  const { mod, off } = await setup({ read: async () => fileOf({ '/r/a.md': [note(0, 'a', 'mine')], '/r/b.md': [note(0, 'b', 'theirs')] }), docs: [doc] });
+  doc.set({ path: '/r/b.md' }, { kind: 'rename', from: '/r/a.md' });
+  assert.deepEqual(mod.notesFor('/r/b.md'), [note(1, 'b', 'theirs'), note(0, 'a', 'mine')]);
+  assert.deepEqual(mod.notesFor('/r/a.md'), []);
   off();
 });

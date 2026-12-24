@@ -112,8 +112,17 @@ export function createPanes(deps: PanesDeps): AppPanes {
 
   const renames = createRenamesHeard({
     shell,
-    held: (path) => stores.held(path) !== null || (set?.panes ?? []).some((pane) => pane.path() === path),
-    move: (from, to) => moved.move(from, to),
+    // Kept warm for its tab, or held with a watch: that follows it. One a replace opened, which no page has shown, has none.
+    held: (path) => {
+      const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path);
+      return (store !== undefined && watches.of(store) !== null) || (set?.panes ?? []).some((pane) => pane.path() === path);
+    },
+    async move(from, to) {
+      const staged = stores.held(from);
+      await moved.move(from, to);
+      // Its change not yet saved goes to the new name with it.
+      if (staged && staged.snapshot().path !== to) await staged.rename(to);
+    },
   });
 
   /** The panes that show `store`, left to right: the views its one watch reloads. */

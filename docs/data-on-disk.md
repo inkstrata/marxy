@@ -64,10 +64,11 @@ grant in `trust.json`, and the earlier copies (`versions-<sha1 of the path>.json
 of what follows: the watcher says that an open file was renamed by another program, whether its page is in front or its tab is behind, and each holder carries its own under the new path, a folder taking every path under it. The copies are written under the
 new key first and the old record is emptied last, so a failure part way leaves them under the old name; a new path that already has
 earlier copies of its own is refused and nothing of either is changed. A path the move lands on loses what it kept (it was
-another file's). The same move said twice is one move, so nothing the first carried is dropped by the second, and notes that meet
-under one name are all kept. `notes.json` and `readings.json` are each written whole in one atomic write: one that is refused leaves
+another file's): its place, kind, trust and reading choices, but never its notes, which are the reader's own words. Notes that meet
+under one name are all kept, those of the name found by their line in the text that came. The same move said twice within a few seconds is one move, so nothing the first carried is dropped by the second. `notes.json` and `readings.json` are each written whole in one atomic write: one that is refused leaves
 the old names on disk, and the next write carries them. A Save As takes the notes along through the document store. A file renamed
-while Marxy is closed is a new file to it, and so is one renamed while its tab is behind and Marxy no longer holds it open.
+while Marxy is closed is a new file to it, and so is one whose tab is behind, no longer held open, when no folder or project Marxy
+watches is where it was renamed (`files/heard.ts`).
 
 ## Timing
 
