@@ -65,7 +65,7 @@ test('what stood before a place and what it replaced are bounded, and cut betwee
   const [place] = keptPlaces([{ from: 3000, to: 12000, text: new Uint8Array(0) }], disk);
   assert.ok(place!.lead.length <= LEAD_BYTES && place!.was.length <= WAS_BYTES);
   assert.ok(!dec.decode(place!.lead).includes('\ufffd') && !dec.decode(place!.was).includes('\ufffd'));
-  // The bytes before the second place begin where the first ended.
+  // The file as it was, also where another place stood just before: what stood before a place is never nothing for that.
   const two = keptPlaces([{ from: 0, to: 3, text: new Uint8Array(1) }, { from: 9, to: 9, text: new Uint8Array(1) }], disk);
-  assert.equal(two[1]!.lead.length, 6);
+  assert.equal(two[1]!.lead.length, 9);
 });
