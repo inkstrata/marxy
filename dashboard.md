@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 12:30 PT. Week of 2026-12-11.
+Updated Dec 24, 13:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -49,12 +49,13 @@ none
 - 34 Getting there: This computer at the head of Places, an editable path,... (M): merged #1052
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): merged #1054
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
-- 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #955
+- 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #1108
 - 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
 **2026-12-24**
+- #1108 feat(look): Look is a kit around the page, with its looks in the drawer and its dials in the Side
 - #1109 fix(editor): bind only this platform's chords in the block editor
 **2026-12-23**
 - #1091 docs(work): bug hunt 11: 34 findings, 10 rows
@@ -145,7 +146,6 @@ none
 ## Waiting for you
 - Decisions to tick in the plan: #1033
 - PR #1110 Open all in Places opens every ticked file: labelled hold
-- PR #1108 feat(look): Look is a kit around the page, with its looks i...: waits for the owner: CODEOWNERS paths .claude/rules/look-and-type.md
 - PR #1107 fix(keys): a held Enter that opens a file takes its repeats...: labelled hold
 - PR #1073 fix(render): a raw HTML block is a part of the page, and th...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/hostile-fixture.test.ts,...
 - PR #1067 docs(work): design the verbs that change files: labelled hold
@@ -157,12 +157,12 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: success, 11h ago
+- main CI: in_progress, 17m ago
 - windows: ok, verify ok, 7h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 4d ago
-- last cleanup macos: 9d ago
+- last cleanup macos: 10d ago
 
 ## Budget
 - last usage reading: 4h ago
