@@ -104,7 +104,7 @@ test('both keys are learnt where they are met: on the word, on the button beside
     assert.deepEqual(await caps(), ['w']);
     // Help's Keyboard shortcuts opens this list.
     await page.keyboard.press('ControlOrMeta+Shift+P');
-    await page.fill('#marxy-palette .marxy-palette-query', '>changed on disk');
+    await page.fill('#marxy-palette .marxy-palette-query', 'changed on disk');
     for (const [id, key] of [['changed.next', 'W'], ['compare.since-reload', 'Shift+W']])
       await page.waitForFunction(([id, k]) => document.querySelector(`#marxy-palette [data-row-key="${id}"] .marxy-palette-key`)?.textContent.replace('⇧', 'Shift+') === k, [id, key]);
     await page.keyboard.press('Escape');
