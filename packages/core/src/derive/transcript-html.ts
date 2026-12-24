@@ -211,14 +211,18 @@ function unshownValueHtml(u: UnshownValue, bytes: Uint8Array): string {
 
 const firstInput = (tool: DerivedTool): DerivedText | undefined => tool.children.find((c) => c.role === 'tool-input');
 
+/** The first line of `text`, faint after the name of a fold; nothing when it is empty. */
+function hintOf(text: string): string {
+  const hint = text.split('\n', 1)[0]!;
+  const short = hint.length > 72 ? `${hint.slice(0, 71)}…` : hint;
+  return short === '' ? '' : `<span class="marxy-tool-hint">${plainTextHtml(short, [], { inCode: true })}</span>`;
+}
+
 /** One line of a tool at rest: its name, the first of its input, and the size of its result. */
 export function toolLineHtml(tool: DerivedTool): string {
   const name = tool.orphan ? 'Tool result' : `Tool · ${plainTextHtml(toolName(tool), tool.children[0]?.replaced ?? [])}`;
   const input = firstInput(tool);
-  const hint = input ? input.value.split('\n', 1)[0]! : '';
-  const short = hint.length > 72 ? `${hint.slice(0, 71)}…` : hint;
-  const hintHtml = short === '' ? '' : `<span class="marxy-tool-hint">${plainTextHtml(short, [], { inCode: true })}</span>`;
-  return `${nameHtml(name, tool.orphan ? null : toolName(tool))}${hintHtml}<span class="marxy-tool-size">${toolSize(tool)}</span>`;
+  return `${nameHtml(name, tool.orphan ? null : toolName(tool))}${input ? hintOf(input.value) : ''}<span class="marxy-tool-size">${toolSize(tool)}</span>`;
 }
 
 /** The name on a fold's line; `whole` is its tooltip, for a name the row is too narrow for. */
@@ -229,6 +233,11 @@ const nameHtml = (html: string, whole: string | null): string =>
 const attachedName = (node: DerivedAttached): DerivedText => node.children[0]!;
 const attachedText = (node: DerivedAttached): DerivedText | undefined => node.children.find((c) => c.role === 'attached-text');
 
+/** The prompt an attachment holds, typed while the agent's calls were out; null for a file. */
+const attachedPrompt = (node: DerivedAttached): string | null =>
+  node.children[0]!.role === 'attached-prompt' ? node.children.map((c) => c.value).join('\n\n') : null;
+const MEANWHILE = 'You, meanwhile';
+
 /** The words on an attached file's line after its name: the text it held, or why there is none. */
 function attachedSize(node: DerivedAttached): string {
   const text = attachedText(node);
@@ -238,6 +247,8 @@ function attachedSize(node: DerivedAttached): string {
 
 /** An attached file at rest: its name, the folder it is in, and how much of it the session holds. */
 export function attachedLineHtml(node: DerivedAttached): string {
+  const prompt = attachedPrompt(node);
+  if (prompt !== null) return `${nameHtml(MEANWHILE, null)}${hintOf(prompt)}<span class="marxy-tool-size">${plural(lineCountOf(prompt), 'line')}</span>`;
   const { value, replaced } = attachedName(node);
   const cut = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\')) + 1;
   const base = cut === value.length ? value : value.slice(cut);
@@ -248,6 +259,7 @@ export function attachedLineHtml(node: DerivedAttached): string {
 
 /** An attached file's body: its text in the code face, bounded, or what the session holds of it as written. */
 export function attachedBodyHtml(node: DerivedAttached, bytes: Uint8Array): string {
+  if (attachedPrompt(node) !== null) return [...node.children.map((c) => `<p class="marxy-derived-plain" ${range(c)}>${plainTextHtml(c.value, c.replaced)}</p>`), ...node.unshown.map((u) => unshownValueHtml(u, bytes))].join('');
   const name = attachedName(node);
   const text = attachedText(node);
   const key = `<span class="marxy-tool-key" ${range(name)}>${plainTextHtml(name.value, name.replaced)}</span>`;
@@ -458,6 +470,9 @@ function childText(child: DerivedTurn['children'][number], isOpen: (node: Derive
     return [line, ...inputs, toolOutput(child)].filter((s) => s !== '').join('\n');
   }
   if (child.type === 'attached') {
+    // Your own words are copied whole, folded or not.
+    const prompt = attachedPrompt(child);
+    if (prompt !== null) return `${MEANWHILE}: ${prompt}`;
     const line = `Attached · ${attachedName(child).value} · ${attachedSize(child)}`;
     return isOpen(child) ? [line, attachedText(child)?.value ?? ''].filter((s) => s !== '').join('\n') : line;
   }
@@ -475,8 +490,7 @@ export function turnText(turn: DerivedTurn, isOpen: (node: DerivedTool | Derived
 /** `copy-user-prompts`: every prompt of yours, in order, a blank line between. */
 export function userPrompts(tree: DerivedTranscript): string {
   return tree.children
-    .filter((c): c is DerivedTurn => c.type === 'turn' && c.speaker === 'you')
-    .map((t) => t.children.filter((c): c is DerivedText => c.type === 'derivedText').map((c) => c.value).join('\n\n'))
+    .flatMap((t) => (t.type !== 'turn' ? [] : t.speaker === 'you' ? [t.children.filter((c): c is DerivedText => c.type === 'derivedText').map((c) => c.value).join('\n\n')] : t.children.map((c) => (c.type === 'attached' ? attachedPrompt(c) : null)).filter((p) => p !== null)))
     .join('\n\n');
 }
 

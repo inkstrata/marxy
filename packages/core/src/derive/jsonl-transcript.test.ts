@@ -717,6 +717,15 @@ test('a prompt typed while the agent worked is a prompt; a queued command of the
   assert.deepEqual(turns(tree).map((t) => t.speaker), ['you', 'agent', 'you', 'agent']);
   assert.equal(userPrompts(tree), 'Start.\n\nUse the other file.');
   assert.deepEqual(tree.dropped.map((d) => d.line), [5]);
+  // Between a call and its result it is a row of the agent's turn, and the result still finds the call.
+  const queued = (prompt: unknown) => attachment({ type: 'queued_command', prompt, commandMode: 'prompt' });
+  const text = [user('Go.'), agent([{ type: 'tool_use', id: 'c1', name: 'Read', input: {} }]), queued('Not that one.\nThe other.'), queued([{ type: 'text', text: '' }, { type: 'image' }]), user([{ type: 'tool_result', tool_use_id: 'c1', content: 'ok' }]), agent('Read.'), queued('Thanks.'), ''].join('\n');
+  const mid = derive(text);
+  assert.deepEqual(turns(mid).map((t) => t.speaker), ['you', 'agent', 'you']);
+  assert.equal(turnText(turns(mid)[1]!), 'Tool · Read · 1 line\n\nYou, meanwhile: Not that one.\nThe other.\n\nRead.');
+  assert.equal(userPrompts(mid), 'Go.\n\nNot that one.\nThe other.\n\nThanks.');
+  assert.deepEqual(mid.dropped.map((d) => d.line), [4], 'one that holds no text is left out');
+  assert.match(rowHtml(turns(mid)[1]!, bytesOf(text), { path: '/r/s.jsonl', expanded: true }), /You, meanwhile<\/span><span class="marxy-tool-hint">Not that one\.<\/span><span class="marxy-tool-size">2 lines<\/span>.*<p class="marxy-derived-plain"[^>]*>Not that one\.\nThe other\.<\/p>/);
 });
 
 test('a chat-completions session shows its calls, each with its arguments and the result that names it', () => {
@@ -738,6 +747,8 @@ test('a chat-completions session shows its calls, each with its arguments and th
   assert.deepEqual(turns(odd)[0]!.children.map((c) => (c.type === 'tool' ? c.children.map((l) => l.value) : c.type)), ['derivedText', ['ls', 'src'], ['sql', 'select 1'], ['pwd', '']]);
   assert.deepEqual(turns(odd)[0]!.unshown.length, 1, 'the call with no name is counted on its turn');
   assert.deepEqual(odd.dropped.map((d) => d.line), [3]);
+  const pictured = derive(`${line({ role: 'assistant', content: [{ type: 'image' }], tool_calls: [fn('a', 'ls', '{}')] })}\n`);
+  assert.deepEqual(turns(pictured)[0]!.unshown.map((u) => u.what), ['image'], 'what stands beside the calls is counted');
 });
 
 // ---- what a session says of itself ---------------------------------------------------------------------------------------------

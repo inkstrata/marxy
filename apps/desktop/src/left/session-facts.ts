@@ -2,7 +2,7 @@
 // Read shows the session through a view that has counted them on the way, so they are asked of that view. A session that
 // opened in Source has none: its bytes are read once, in slices that give the loop back, and kept while they are the file's.
 import { modifiedWords } from '../frame/model/metadata.ts';
-import { readSessionFacts, transcriptIn, type SessionFacts } from '../kinds/transcript-view.ts';
+import { readSessionFacts, transcriptIn, type SessionFacts, type TranscriptView } from '../kinds/transcript-view.ts';
 
 export interface SessionNow {
   readonly facts: SessionFacts;
@@ -12,16 +12,16 @@ export interface SessionNow {
 
 /** The facts of bytes no view has read, or null while they are being read. */
 const read = new WeakMap<Uint8Array, SessionFacts | null>();
-/** The bytes whose end a view was asked to say, so a redraw before then does not ask again. */
-const awaited = new WeakSet<Uint8Array>();
+/** The bytes each view was asked to say the end of, so a redraw before then does not ask again; another view of the same bytes is asked itself. */
+const awaited = new WeakMap<TranscriptView, Uint8Array>();
 
 /** The session's facts as far as they are known; `ready` is called when they are whole. Null when nothing is read yet. */
 export function sessionNow(article: HTMLElement, bytes: Uint8Array, bytesNow: () => Uint8Array | null, ready: () => void): SessionNow | null {
   const view = transcriptIn(article);
   if (view?.bytes === bytes) {
     const { done } = view;
-    if (!done && !awaited.has(bytes)) {
-      awaited.add(bytes);
+    if (!done && awaited.get(view) !== bytes) {
+      awaited.set(view, bytes);
       void view.settled().then(ready);
     }
     return { facts: view.facts(), done };

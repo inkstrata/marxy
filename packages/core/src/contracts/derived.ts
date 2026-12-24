@@ -111,7 +111,7 @@ export type TranscriptDecoding = 'json-string';
 export type TurnSpeaker = 'you' | 'agent';
 
 /** What a leaf is to the node that holds it. */
-export type DerivedTextRole = 'text' | 'thinking' | 'tool-name' | 'tool-input' | 'tool-output' | 'attached-name' | 'attached-text';
+export type DerivedTextRole = 'text' | 'thinking' | 'tool-name' | 'tool-input' | 'tool-output' | 'attached-name' | 'attached-text' | 'attached-prompt';
 
 /**
  * A leaf holding decoded text: one JSON string token, quotes included, whose decoding is `value`.
@@ -174,12 +174,15 @@ export interface DerivedThinking {
   readonly children: readonly DerivedText[];
 }
 
-/** A file or a folder given with a prompt, folded at rest: the record's `attachment` object. */
+/**
+ * What a session keeps as an attachment, folded at rest: a file or a folder given with a prompt, or a prompt typed while
+ * the agent's calls were still out, which its turn holds so that their results still find them.
+ */
 export interface DerivedAttached {
   readonly type: 'attached';
   readonly src: Source;
   readonly from: readonly Source[];
-  /** The name leaf first, then the text it held, when the session kept that. */
+  /** A file's name leaf, then the text it held when the session kept that; or the prompt's texts. */
   readonly children: readonly DerivedText[];
   /** What it held that is not text (an image's data): counted on its line, never set. */
   readonly unshown: readonly UnshownValue[];

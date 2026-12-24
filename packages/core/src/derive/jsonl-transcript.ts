@@ -15,7 +15,8 @@
 // - a `tool_result` line of its own, or a `role: tool` line: the result of the call it names by id, or, naming none, of the
 //   turn's first call that named none;
 // - an `attachment` line: a file or folder given with a prompt joins the turn it follows, a prompt typed while the agent
-//   worked is a prompt, and what the tool attached for itself (reminders, listings) is dropped as known;
+//   worked is a prompt (a row of the agent's turn while calls are out, whose results come after it), and what the tool
+//   attached for itself (reminders, listings) is dropped as known;
 // - a record of another type (`summary`, `system`, a file snapshot…), or a message with no text: dropped, and counted
 //   by its type, a type the deriver knows apart from one it does not. Thinking whose text was not kept is no text;
 // - a blank line: dropped as `blank`;
@@ -696,18 +697,16 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
    * The calls a chat-completions message lists beside its text (`tool_calls`: each a `function`, or a `custom` tool, with
    * its arguments as one string of JSON). A call with no name cannot be drawn as one: it is counted on the turn.
    */
-  const listedCalls = (holder: JsonValue, lineSrc: Source): number => {
+  const listedCalls = (holder: JsonValue, lineSrc: Source, unshown: UnshownValue[]): number => {
     const list = field(b, holder, 'tool_calls');
     if (list?.k !== 'a') return 0;
     let made = 0;
-    const unshown: UnshownValue[] = [];
     for (const item of list.items) {
       const tool = field(b, item, 'function') ?? field(b, item, 'custom');
       const name = field(b, tool, 'name');
       if (item.k === 'o' && name?.k === 's') made += toolCall(item, name, field(b, tool, 'arguments') ?? field(b, tool, 'input'), 'arguments', lineSrc);
       else unshown.push(unshownOf(item));
     }
-    if (unshown.length > 0 && turn !== null && (turn as WTurn).from.at(-1)?.start === lineSrc.start) pushAll((turn as WTurn).unshown, unshown);
     return made;
   };
 
@@ -716,7 +715,18 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     if (held?.k !== 'o') return 0;
     const kind = str(b, field(b, held, 'type')) ?? '';
     // A queued command that names a mode other than `prompt` is the tool's own (a task that ended).
-    if (kind === 'queued_command') return (str(b, field(b, held, 'commandMode')) ?? 'prompt') === 'prompt' ? message('you', field(b, held, 'prompt'), lineSrc) : 0;
+    if (kind === 'queued_command') {
+      if ((str(b, field(b, held, 'commandMode')) ?? 'prompt') !== 'prompt') return 0;
+      const prompt = field(b, held, 'prompt');
+      if (open.size === 0 || turn === null) return message('you', prompt, lineSrc);
+      // Calls are out: a turn of yours here would part them from their results.
+      const unshown: UnshownValue[] = [];
+      const children = contentLeaves(prompt, 'attached-prompt', 'plain', unshown).filter((c) => c.value !== '');
+      if (children.length === 0) return 0;
+      const s = src(held.s, held.e);
+      turnFor('agent', lineSrc).children.push({ type: 'attached', src: s, from: [s], children, unshown });
+      return children.length;
+    }
     const name = field(b, held, 'displayPath') ?? field(b, held, 'filename') ?? field(b, held, 'path');
     if (!GIVEN.has(kind) || name?.k !== 's') return 0;
     const children: DerivedText[] = [leaf(name, 'attached-name', 'plain')];
@@ -752,12 +762,20 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
   };
 
   /**
-   * The blocks of one message; returns how many leaves it made. A block that is not text, thinking or a tool is counted in
+   * The blocks of one message, and the calls `holder` lists beside them; returns how many leaves it made. A block that is not text, thinking or a tool is counted in
    * the turn's `unshown`. In a prompt, a tool's result is read before the prompt's own text: it answers a call of the turn
    * before, which the prompt's turn would otherwise close.
    */
-  const message = (speaker: TurnSpeaker, content: JsonValue | undefined, lineSrc: Source): number => {
-    if (content === undefined) return 0;
+  const message = (speaker: TurnSpeaker, content: JsonValue | undefined, lineSrc: Source, holder?: JsonValue): number => {
+    const unshown: UnshownValue[] = [];
+    let made = content === undefined ? 0 : blocks(speaker, content, lineSrc, unshown);
+    if (holder !== undefined) made += listedCalls(holder, lineSrc, unshown);
+    // Counted on the turn the line went into; a line that showed nothing is dropped and counted as a whole instead.
+    const into = turn as WTurn | null;
+    if (made > 0 && into !== null && unshown.length > 0) pushAll(into.unshown, unshown);
+    return made;
+  };
+  const blocks = (speaker: TurnSpeaker, content: JsonValue, lineSrc: Source, unshown: UnshownValue[]): number => {
     const textSyntax = speaker === 'agent' ? 'markdown' : 'plain';
     if (content.k === 's') {
       if (isEmpty(content)) return 0;
@@ -766,7 +784,6 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     }
     if (content.k !== 'a') return 0;
     let made = 0;
-    const unshown: UnshownValue[] = [];
     const kindOf = (block: JsonValue): string | undefined => (block.k === 'o' ? str(b, field(b, block, 'type')) : undefined);
     const results = speaker === 'you' ? content.items.filter((block) => kindOf(block) === 'tool_result') : [];
     for (const block of results) made += result(block as JsonObject, str(b, field(b, block, 'tool_use_id')), lineSrc);
@@ -806,9 +823,6 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
         made += toolCall(block, field(b, block, 'name') as JsonString, field(b, block, 'input'), 'input', lineSrc);
       } else unshown.push(unshownOf(block));
     }
-    // Counted on the turn the line went into; a line that showed nothing is dropped and counted as a whole instead.
-    const into = turn as WTurn | null;
-    if (made > 0 && into !== null && unshown.length > 0) pushAll(into.unshown, unshown);
     return made;
   };
 
@@ -852,7 +866,7 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     uncount = tally.note(factsOf(value, holder, role));
     let made = 0;
     if (role === 'user' && (type === undefined || type === 'user' || msg !== undefined)) made = message('you', content, lineSrc);
-    else if (role === 'assistant' && (type === undefined || type === 'assistant' || msg !== undefined)) made = message('agent', content, lineSrc) + listedCalls(holder, lineSrc);
+    else if (role === 'assistant' && (type === undefined || type === 'assistant' || msg !== undefined)) made = message('agent', content, lineSrc, holder);
     else if (role === 'tool' && type === undefined) made = result(value, str(b, field(b, value, 'tool_call_id')), lineSrc);
     else if (type === 'attachment') made = attached(field(b, value, 'attachment'), lineSrc);
     // A result written as a line of its own, not inside a prompt.
