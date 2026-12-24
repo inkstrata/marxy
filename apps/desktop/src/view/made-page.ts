@@ -1,7 +1,6 @@
 // The page a view shows, as it was made: the record the view keeps of it, and the sanitised HTML of a parse kept for the
 // next time it is shown.
-import type { Document } from '@marxy/core';
-import { renderDocumentSafeHtml } from '@marxy/core/src/render/index.ts';
+import { renderDocumentSafeHtml, type Document } from '@marxy/core';
 import type { RenderRecord } from '../render/incremental.ts';
 import type { BlockList, NodeMap } from '../render/post.ts';
 import type { OpenDocument } from './rendered-view.ts';

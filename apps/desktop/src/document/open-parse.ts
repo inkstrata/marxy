@@ -1,7 +1,6 @@
 // The Markdown parse a large document gets in slices or in a worker, and the one a plain reading leaves for later.
 // Part of `createOpenPath` (open.ts): its state is the one object in open-state.ts, read at call time.
-import { lastChunkedParse, parseMarkdownChunked, slicesWithin, type Document } from '@marxy/core';
-import { UNCUT_SLICE_BYTES } from '@marxy/core/src/reading/lines.ts';
+import { lastChunkedParse, parseMarkdownChunked, slicesWithin, UNCUT_SLICE_BYTES, type Document } from '@marxy/core';
 import { buildNodeMap, buildNodeMapInSlices } from '../render/post.ts';
 import { type FirstPartAsked, parseInWorker, parseWorkerAvailable } from './parse-worker.ts';
 import { yieldToEventLoop } from '../startup/yield.ts';

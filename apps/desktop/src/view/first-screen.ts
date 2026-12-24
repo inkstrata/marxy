@@ -13,9 +13,7 @@
 // page (a landing further down). The join belongs to one store, one version of its bytes and one mount, and stops when any
 // of them is gone. Where the whole cannot be made in pieces (raw HTML that leaves an element open) the page is set whole.
 
-import { Abandoned, type Document } from '@marxy/core';
-import { renderDocumentSafeHtmlInSlices, type RenderResult } from '@marxy/core/src/render/pipeline.ts';
-import type { Policy } from '@marxy/core/src/sanitize/policy.ts';
+import { Abandoned, renderDocumentSafeHtmlInSlices, type Document, type Policy, type RenderResult } from '@marxy/core';
 import type { DocumentStore } from '../document/store.ts';
 import type { NodeMap } from '../render/post.ts';
 import { parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
