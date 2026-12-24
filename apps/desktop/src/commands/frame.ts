@@ -1,5 +1,5 @@
-// The frame's commands: the fold, the left section (each kit of the rail and the drawer: a panel, Settings and Clip in the
-// drawer, Look the Studio), and the window's tabs. Most chords here are heard on the physical key by pane/keys.ts, so they
+// The frame's commands: the fold, the left section (each kit of the rail and the drawer: a panel, Look, Settings and
+// Clip in the drawer), and the window's tabs. Most chords here are heard on the physical key by pane/keys.ts, so they
 // work from a Source editor and on any layout; which command each runs is still its `key` here, as the keymap reads it.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
@@ -90,21 +90,6 @@ function branchCommand(m: KitDef): Command {
   };
 }
 
-function openCommand(m: KitDef): Command {
-  return {
-    id: m.command,
-    title: m.title ?? m.name,
-    key: kitKey(m),
-    group: 'view',
-    when: has,
-    async run(ctx) {
-      ctx.closePalette();
-      if (refused(m)) return;
-      await m.open?.();
-    },
-  };
-}
-
 const ROWS: readonly KitDef[] = KITS;
 
 const row = () => frame()?.tabs ?? null;
@@ -166,8 +151,7 @@ export function frameCommands(): readonly Command[] {
     },
     ...ROWS.filter((m) => m.panel).map(panelCommand),
     ...panelCommands(),
-    // Look is the Studio, where the drawer's look branch was; Settings and Clip are branches in the drawer.
-    ...ROWS.filter((m) => !m.panel).map((m) => (m.branch ? branchCommand(m) : openCommand(m))),
+    ...ROWS.filter((m) => m.branch).map(branchCommand),
     {
       id: 'tab.next',
       title: 'Next tab',

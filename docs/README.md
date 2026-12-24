@@ -25,7 +25,7 @@ it is, except [Where Marxy is going](direction.md); file paths are relative to t
 | [Architecture](architecture.md) | the packages, the path from bytes to page, editing and saving, the shell boundary, the front end's modules |
 | [Design principles](principles.md) | the owner of each concern, and the reasons behind the rules every change follows |
 | [The desktop shell](desktop-shell.md) | the Rust side: startup, commands, file access, watching, archives and decoders, OS integration |
-| [Themes, looks and type](themes-and-type.md) | theme sheets, the look engine, tokens, the Studio, colour per language, typesetting, fonts |
+| [Themes, looks and type](themes-and-type.md) | theme sheets, the look engine, tokens, the Look kit, colour per language, typesetting, fonts |
 | [What Marxy keeps on disk](data-on-disk.md) | the config and data folders and every file in them |
 | [Big files](big-files.md) | what a 1 to 5 MB file goes through, the rules every feature follows so it stays usable, and the checks that hold them |
 

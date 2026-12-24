@@ -46,16 +46,17 @@ test('the rail holds the eight panels, Look and Settings; a press draws each pan
       await drawerShows(page, null);
       assert.deepEqual(await frameNow(page), { frame: 'unfolded', drawer: 'closed', left: 'rail', panel: id, branch: null, pressed: [] }, 'the second press shuts the drawer to the rail');
     }
-    // Settings hosts the rail's branch; its icon again goes back to the panel. Look is the Studio.
+    // Settings hosts the rail's branch; its icon again goes back to the panel. Look is a branch too, with its dials in the Side.
     await page.click(railButton('settings'));
     await drawerShows(page, 'settings');
     assert.deepEqual((await frameNow(page)).pressed, ['settings']);
     await page.click(railButton('settings'));
     await drawerShows(page, PANELS.at(-1)[0]);
     await page.click(railButton('look'));
-    await page.waitForSelector('dialog.marxy-studio[open]');
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog.marxy-studio', { state: 'detached' });
+    await drawerShows(page, 'look');
+    await page.waitForSelector('[data-marxy-side-panel="look"] .marxy-lk-section');
+    await page.click(railButton('look'));
+    await page.waitForSelector('[data-marxy-side-panel="look"]', { state: 'detached' });
     await drawerShows(page, PANELS.at(-1)[0]);
     assert.ok(!(await notices(page)).some((n) => /could not be/.test(n)), 'every panel loaded and drew');
   });
@@ -84,12 +85,15 @@ test("each panel's Alt+n and kept chord shows it; Look, Clip and Settings chords
     }
     // Search's field has the focus after its chord.
     await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.closest('.marxy-drawer'));
-    // Look's chord opens the Studio; Clip and Settings toggle their branch, the second press back to the panel.
+    // Look, Clip and Settings toggle their branch (Look its dials in the Side with it), the second press back to the panel.
     await blur(page);
     await page.keyboard.press(`${mod}+Alt+T`);
-    await page.waitForSelector('dialog.marxy-studio[open]');
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog.marxy-studio', { state: 'detached' });
+    await drawerShows(page, 'look');
+    await page.waitForSelector('[data-marxy-side-panel="look"] .marxy-lk-section');
+    await blur(page);
+    await page.keyboard.press(`${mod}+Alt+T`);
+    await page.waitForSelector('[data-marxy-side-panel="look"]', { state: 'detached' });
+    await drawerShows(page, 'search');
     for (const [chord, id] of [['Alt+C', 'clip'], [',', 'settings']]) {
       await blur(page);
       await page.keyboard.press(`${mod}+${chord}`);

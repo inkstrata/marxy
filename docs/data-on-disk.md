@@ -78,7 +78,7 @@ atomic write. A write the folder refuses is said once and tried again at the nex
 
 ## Not kept
 
-The tray, panel filters, folds and ticks, the Studio's view, glance and pair marks on tabs, each pane's
+The tray, panel filters, folds and ticks, what Look is only showing (a look tried, Before, a view of day or night), glance and pair marks on tabs, each pane's
 back and forward history, and closed tabs live only as long as the window.
 
 ## Clearing it

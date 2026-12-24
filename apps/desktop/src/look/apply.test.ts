@@ -99,3 +99,22 @@ test('the paint reaches for no store, settings or file', async () => {
   const src = await readFile(new URL('./apply.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(src.replace(/^\/\/.*$/gm, ''), /store\.ts|writeFile|setLookState|shell/);
 });
+
+test('a look tried is painted in its own scheme whatever the window’s; the theme as it was goes on as its own values, with no look’s indent or justify', () => {
+  const p = page();
+  const state = { ...lookState(), mode: 'night' as const };
+  paintFrame(p.doc, state, env, [p.a, p.b], none);
+  const rest = snap(p);
+  const host = p.a.host as unknown as El;
+  paintFrame(p.doc, state, env, [p.a, p.b], { previews: new Map([[p.a.host, { id: 'book', scheme: 'day' }]]), view: null });
+  assert.deepEqual([host.attrs.get('data-marxy-scheme'), host.attrs.get('data-marxy-look-align'), host.attrs.get('data-marxy-look-para')], ['day', 'justify', 'indent']);
+  assert.equal((p.b.host as unknown as El).attrs.get('data-marxy-scheme'), 'night');
+  // A view of the window comes before the scheme a look is known by.
+  paintFrame(p.doc, state, env, [p.a, p.b], { previews: new Map([[p.a.host, { id: 'book', scheme: 'day' }]]), view: 'night' });
+  assert.equal(host.attrs.get('data-marxy-scheme'), 'night');
+  paintFrame(p.doc, state, env, [p.a, p.b], { previews: new Map([[p.a.host, { state, id: 'book', theme: { '--marxy-color-bg': '#123456' } }]]), view: null });
+  assert.equal(host.props.get('--marxy-color-bg'), '#123456');
+  assert.deepEqual([host.attrs.has('data-marxy-look-align'), host.attrs.has('data-marxy-look-para')], [false, false]);
+  paintFrame(p.doc, state, env, [p.a, p.b], none);
+  assert.equal(snap(p), rest);
+});

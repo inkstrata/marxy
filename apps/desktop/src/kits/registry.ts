@@ -101,12 +101,12 @@ export const KITS = [
     id: 'look',
     applies: anywhere('any file'),
     name: 'Look',
-    line: 'Themes, type and measure, in the Studio',
+    line: 'Themes, type and measure, on the page you have open',
     rail: { glyph: 'look', at: 'foot' },
     command: 'branch.look',
-    title: 'Look: open the Studio',
-    page: 'the Studio',
-    open: () => import('../look/commands.ts').then((m) => m.openStudio()),
+    title: 'Look: the looks, and the dials beside the page',
+    branch: () => import('../look/kit/looks.ts'),
+    side: () => import('../look/kit/dials.ts'),
   },
   {
     // No button: Clip is shown by its command alone.
@@ -142,7 +142,7 @@ export const KITS = [
 
 type Row = (typeof KITS)[number];
 export type KitId = Row['id'];
-/** The kits drawn whole in the drawer as a branch: Settings, Clip and Kits. */
+/** The kits drawn whole in the drawer as a branch: Look, Settings, Clip and Kits. */
 export type BranchKitId = Extract<Row, { readonly branch: unknown }>['id'];
 type PanelKitId = Extract<Row, { readonly panel: unknown }>['id'];
 

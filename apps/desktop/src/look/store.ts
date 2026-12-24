@@ -44,7 +44,7 @@ const listeners = new Set<() => void>();
 /** Looks of the reader's own whose file has not been written since they changed. */
 const dirtyMine = new Set<string>();
 const removedMine = new Set<string>();
-/** A change shown but not yet in the state (the Studio's dial, committed a moment after it moves). */
+/** A change shown but not yet in the state (a dial of Look's, committed a moment after it moves). */
 let held: (() => void) | null = null;
 /** A change not yet written: a quit flushes, and with nothing changed it writes no look.toml at all. */
 let unwritten = false;
@@ -134,7 +134,7 @@ async function write(path: string, text: string): Promise<void> {
   noteWritten(path, before, after);
 }
 
-/** The Studio's commit, run before a flush so a quit keeps the dial it just moved; null lets it go. */
+/** Look's commit, run before a flush so a quit keeps the dial it just moved; null lets it go. */
 export function holdLookChange(commit: (() => void) | null): void {
   held = commit;
 }

@@ -7,7 +7,7 @@ How it fits together is in [docs/architecture.md](../../docs/architecture.md) an
 
 | Path | What it is |
 | --- | --- |
-| `src/` | the app: boot, the window and its panes, panels, the rendered page, Source, commands and keys, viewers, the Studio |
+| `src/` | the app: boot, the window and its panes, panels, the rendered page, Source, commands and keys, viewers, looks |
 | `src/shell/` | the only code that talks to Tauri (`src/shell/tauri.ts`), and the in-memory shell the browser build and the tests use (`src/shell/memory.ts`) |
 | `src/harness/` | the browser build's boot over the demo files |
 | `src-tauri/` | the Rust shell: commands, file access, watching, archives and decoders; `src-tauri/capabilities/`, `src-tauri/tauri.conf.json` |

@@ -3,7 +3,6 @@ paths:
   - "packages/theme/**"
   - "packages/typeset/**"
   - "apps/desktop/src/look/**"
-  - "apps/desktop/src/studio/**"
 ---
 
 # Looks and type (`packages/theme`, `packages/typeset`)

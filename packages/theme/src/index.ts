@@ -19,7 +19,7 @@ export type { FaceRole, Facts, Look, LookContext, LookState, LookTweaks, Mode, O
 export { BUILT_IN_RULES, DEFAULT_LOOK, FACES, FACE_IDS, LOOKS, LOOK_GROUPS, SAMPLE_RULES, TONES } from './looks.ts';
 export type { Face, FaceId, LookGroup } from './looks.ts';
 export {
-  LOOKS_DIR, LOOK_FILE_SUFFIX, LOOK_STATE_FILE, addRule, defaultLookState, fromFile, layOver, lookFileError, lookFileName, lookFileOn, removeMine, removedLookFile, removeRule, reset, saveAs, setLean, setLook, setMode,
+  LOOKS_DIR, LOOK_FILE_SUFFIX, LOOK_STATE_FILE, addRule, defaultLookState, fromFile, layOver, lookFileError, lookFileName, lookFileOn, pointRule, removeMine, removedLookFile, removeRule, reset, saveAs, setLean, setLook, setMode,
   stateFromToml, stateToToml, toFile, toggleRule, tweak, tweaksFromToml,
 } from './look-state.ts';
 export { PROPOSALS, PROPOSAL_DEFAULTS, PROPOSAL_IDS, proposalsAfter, type Proposal, type ProposalId, type Proposals } from './proposals.ts';
