@@ -60,6 +60,8 @@ export interface OpenState {
    * its next slice once a newer one was asked for: the reader has moved on, and the newer open waits on its queue place.
    */
   asked: number;
+  /** Every open asked for, counted when it is asked: one still waiting for the reader's answer over unsaved edits has no number in `asked` yet. */
+  requests: number;
   running: number;
   /**
    * The file's size and times as the open's read began, and for which file: the watch compares them with the file's
@@ -133,6 +135,7 @@ export function createOpenState(): OpenState {
     carriedPlace: undefined,
     closed: false,
     asked: 0,
+    requests: 0,
     running: 0,
     readStamp: null,
     glance: null,
