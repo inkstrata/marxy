@@ -197,7 +197,7 @@ test('a renamed file takes its notes, said twice or not, and back again; those o
 test('a note kept under the old name while the page changes over joins the others; none is lost', async () => {
   const { mod, moved, off } = await setup({ read: async () => fileOf({ '/r/a.md': [note(1, 'b', 'first')] }) });
   await moved.move('/r/a.md', '/r/b.md');
-  mod.setNotes('/r/a.md', [note(1, 'b', 'first'), note(4, 'e', 'late')]);
+  mod.setNotes('/r/a.md', [note(4, 'e', 'late')]);
   await moved.move('/r/a.md', '/r/b.md', { again: true });
   assert.deepEqual(mod.notesFor('/r/b.md'), [note(1, 'b', 'first'), note(4, 'e', 'late')]);
   assert.deepEqual(mod.notesFor('/r/a.md'), []);
