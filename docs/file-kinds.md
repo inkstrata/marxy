@@ -10,7 +10,7 @@ in `packages/core/src/kind/`; readings in `packages/core/src/reading/`; viewers 
 | Question | Answered by | Example |
 | --- | --- | --- |
 | What type of file is it? | the file-type registry: name first, then content corrections | `Cargo.lock` is TOML; a PNG named `notes.txt` is an image |
-| What kind of document is it? | reader-kind detection over the name, format and shape | a Markdown file with "Summary" and "Next step" headings is a report |
+| What kind of document is it? | reader-kind detection over the name, format and shape | a Markdown file full of code spans, paths and tables is a report |
 | How should it be read? | the row's reading, the kind, the reader's own choices | JSON reads as a data tree; a `.txt` poem reads as verse; a `.txt` that is a log reads as a log |
 
 ## The file-type registry
@@ -114,7 +114,7 @@ Metadata panel shows.
 | Kind | Given when |
 | --- | --- |
 | article | the default; front matter with an author and a date or source |
-| report | two working headings (Summary, Context, Risk, Next step, Open question, Verified, Recommendation), or a task list |
+| report | the shape of one: three of six signs (below); or two working headings (Summary, Context, Risk, Next step, Open question, Verified, Recommendation), or a task list |
 | book | a "Chapter" heading with long paragraphs, or a chapter-numbered name |
 | readme | names like README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, SUPPORT, FAQ |
 | docs | alerts, `:::` or `!!!` blocks, or Parameters / Returns / Errors / Example headings |
@@ -135,6 +135,29 @@ a `terminal` or a `diff` is that kind's page, parsed as that kind's code as a `.
 maths; prose kinds read plain text by its shape (below); a reader's choice of a prose kind for text
 with no reading parses it as Markdown; `data` gets data readings, `changelog` offers Copy release
 notes, `log` gets level counts and the time strip.
+
+### A report by its shape
+
+`reportShape` (`packages/core/src/kind/report-shape.ts`) counts six signs in the 16 KB of body detection reads, outside
+fences and HTML comments: four code spans or more, two that name a path, a table, five list items, three headings, a
+fenced block. Three of the six make a report. It reads no word, so it works in any language and says nothing of who
+wrote the page. The reader's choice, the file's name, its front matter and every other shape come first: a README, a
+dated note and a page with a byline stay what they are.
+
+Two pages carry those signs and stay articles. One is a page of links, where most lines are list items or table rows that
+open with a link. The other is an essay that shows code: more than 70% of it is paragraphs, and it names a path less
+than once in 1,200 characters.
+
+Of this repository's working pages that are nothing more particular, about 87% read as reports, and none of the bundled
+literature does. On Markdown from elsewhere it finds nearly all plans, proposals and research reports, and no novel,
+poem or recipe collection of the ones tried. It is wrong in two ways:
+
+- A tutorial or a post about programming that is mostly lists and code reads as a report, and so do about half of the
+  technical notes tried. They get the report's type, not the essay's.
+- A long report written as plain paragraphs, with few paths and no table, stays an article.
+
+*Read this file as…* in the palette puts either right for that file and is remembered (`kinds.json`); a `[[kind]]` rule
+does it for a folder. Metadata gives the signs that decided.
 
 ### Log lines
 

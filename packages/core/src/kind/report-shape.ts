@@ -88,8 +88,9 @@ export function reportShape(lines: readonly { readonly n: number; readonly text:
     blank = false;
     if (paragraph) prose += text.length;
     let sign = true;
-    if (atxHeading(text, 6) !== null) {
-      if (atxHeading(text, REPORT_SHAPE.headingLevel) !== null) headings++;
+    const heading = atxHeading(text, 6);
+    if (heading !== null) {
+      if (heading.level <= REPORT_SHAPE.headingLevel) headings++;
     } else if (TABLE_RULE.test(text)) tables++;
     else {
       held++;
