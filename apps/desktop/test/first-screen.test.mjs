@@ -102,7 +102,7 @@ test('a page joined to its first part is the page drawn whole, for the corpus an
 
 const para = (i) => `Paragraph ${i} with *some* words to fill the line, and a zephyr${i % 50 === 0 ? ' squall' : ''}.`;
 const paras = (from, n) => Array.from({ length: n }, (_, i) => para(from + i)).join('\n\n');
-const BIG = `# Big\n\nThe first paragraph, with [a reference][far], a note[^n] and [a way down](#the-far-heading).\n\n${paras(0, 1200)}\n\n${Array.from({ length: 6000 }, (_, i) => `- item ${i} of a list that is 300 KB long, all told`).join('\n')}\n\n## The far heading\n\n${paras(2000, 900)}\n\n[far]: https://example.test/far\n\n[^n]: The note itself.\n`;
+const BIG = `# Big\n\nThe first paragraph, with [a reference][far], a note[^n] and [a way down](#the-far-heading).\n\n${paras(0, 40)}\n\n## A near heading\n\n${paras(40, 3)}\n\n## The next one\n\n${paras(43, 1157)}\n\n${Array.from({ length: 6000 }, (_, i) => `- item ${i} of a list that is 300 KB long, all told`).join('\n')}\n\n## The far heading\n\n${paras(2000, 900)}\n\n[far]: https://example.test/far\n\n[^n]: The note itself.\n`;
 const FILES = { '/r/home.md': '# Home\n\nStart here.\n', '/r/small.md': '# Small\n\nA short one.\n', '/r/big.md': BIG };
 
 /** The parse worker's pieces of the whole wait until `letRest`; its first part is let through, or with `whole`, refused. */
@@ -180,16 +180,33 @@ test('before the rest is in: keys move the cursor in the part, a key past it and
     await page.keyboard.press('j');
     await page.keyboard.press('j');
     await until(page, () => /^Paragraph \d+ with/.test(document.querySelector('#doc .marxy-selected')?.textContent ?? ''));
-    const at = await cursor();
+    // A run of parts, and a heading with its section.
+    await page.keyboard.press('Shift+J');
+    await until(page, () => document.querySelectorAll('#doc .marxy-selected').length === 2);
+    await page.keyboard.press(']');
+    await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'A near heading' && document.querySelectorAll('#doc .marxy-in-section').length === 3);
     // The last part of the file is not here: the key waits for it, and so does the one after it.
     await page.keyboard.press('Shift+G');
     await page.keyboard.press('k');
     await app.frames(3);
-    assert.equal(await cursor(), at, 'the cursor stays until the end of the page is here');
+    assert.equal(await cursor(), 'A near heading', 'the cursor stays until the end of the page is here');
     assert.equal(await parses(page), before, 'the keys made no parse on the page');
     await letRest(page);
     await until(page, (want) => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith(want), 'Paragraph 2899 ');
     await app.contentComplete();
+  });
+  // An operation on what was selected in the part reads the whole parse, and acts on those bytes.
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+    await openHeld(page);
+    await page.keyboard.press(']');
+    await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'A near heading');
+    await run(page, 'copy-as.markdown');
+    const copied = await until(page, () => {
+      const write = window.__marxyHandle.shell.calls.find((c) => c.method === 'clipboardWriteItem');
+      return write ? new TextDecoder().decode(write.args[0].find((r) => /plain/.test(r.type)).bytes) : null;
+    });
+    assert.equal(copied.trim(), `## A near heading\n\n${paras(40, 3)}`);
+    await letRest(page);
   });
   // The cursor of the part is the whole page's when it comes: the next key goes on from it.
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {

@@ -162,6 +162,11 @@ export interface RenderedSelectionOptions extends SelectionTarget {
 
 export interface RenderedSelection {
   state(): SelectionState;
+  /**
+   * `sel` as the whole parse has it. A cursor moved while the page's parse was coming is on a node of the part's parse, and
+   * an operation resolves against the whole one: asked here before the operation reads either.
+   */
+  settled(sel: Selection): Selection;
   /** Whether the page's parse is still coming: what acts on the selection would make it here, and is offered once it is in. */
   waiting(): boolean;
   /** The open document as the selection resolves against it; null when nothing is open. */
@@ -314,6 +319,9 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   /** The parse, once the page has it: null while it is coming, and nothing here makes it on this thread meanwhile. */
   const treeNow = (): Document | null => (coming() === null ? opts.store()?.snapshot().ast ?? null : null);
 
+  /** The parse the page on screen is drawn from: its part's, while the whole is coming. */
+  const treeHere = (): Document | null => (coming() === null ? null : active.target.part?.()) ?? opts.store()?.snapshot().ast ?? null;
+
   const runtimeOf = (record: PaneRecord): SelectionRuntime | null => {
     const snap = record.target.store()?.snapshot();
     if (!snap) return null;
@@ -382,7 +390,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const end = runOf(sel).head;
       head = elementForRange(article, end.src.start, end.src.end);
     } else if (sel.kind === 'section') {
-      for (const block of opts.store()?.snapshot().ast.children ?? []) {
+      for (const block of treeHere()?.children ?? []) {
         if (block.src.start < sel.heading.src.end || block.src.end > sel.range.end) continue;
         const el = elementForRange(article, block.src.start, block.src.end);
         if (el) held.push(el);
@@ -668,7 +676,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /** Select the run `first`..`last`, painted together; the browser's own selection goes, so nothing competes with it. */
   const selectRun = (from: Block, to: Block): void => {
-    const doc = opts.store()?.snapshot().ast;
+    const doc = treeHere();
     if (!doc) return;
     const { first, last } = runHull(doc, from, to);
     const els = elementsOfRun(doc, first, last);
@@ -691,6 +699,14 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /** `Shift+click` with a block or a run selected: the run grows to the clicked block's sibling; elsewhere, nothing happens. */
   const extendTo = (raw: Element): void => {
+    const here = coming();
+    if (here !== null) {
+      const store = opts.store();
+      void here.then(() => {
+        if (opts.store() === store && raw.isConnected) extendTo(raw);
+      });
+      return;
+    }
     const snap = opts.store()?.snapshot();
     const target = blockOfElement(raw);
     if (!snap || !target) return;
@@ -1112,14 +1128,19 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /** The cursor is on a node of the part's parse: found again in the whole one before it moves there. */
   let onPart = false;
+  /** The selections made so, which an operation may still hold when the whole parse is in. */
+  const madeOnPart = new WeakSet<Selection>();
+  const settlePart = (): void => {
+    if (onPart) reresolve();
+    onPart = false;
+  };
 
   const cursorMove = (move: CursorMove): boolean => {
     if (!controller.cursorReady()) return false;
     const here = coming();
     if (later.length > 0) return moveLater(move, Promise.resolve());
     if (here === null) {
-      if (onPart) reresolve();
-      onPart = false;
+      settlePart();
       const doc = opts.store()?.snapshot().ast;
       return doc ? moveIn(doc, move) : false;
     }
@@ -1127,12 +1148,13 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     // end, and a heading whose section may go on below it.
     const part = move === 'last' ? null : active.target.part?.() ?? null;
     if (part === null || !moveIn(part, move, (block) => block.type !== 'heading' || sectionRange(part, block).end < part.src.end)) return moveLater(move, here);
+    madeOnPart.add(state.selection);
     if (!onPart) {
       onPart = true;
       const store = opts.store();
       void here.then(() => {
         const same = opts.store() === store && coming() === null;
-        if (onPart && same) reresolve();
+        if (same) settlePart();
         onPart = false;
         // What acts on the part under the cursor asks the whole parse, and was not shown until now.
         if (same) changed();
@@ -1170,6 +1192,11 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   const controller: RenderedSelection = {
     state: () => state,
+    settled(sel) {
+      if (!madeOnPart.has(sel)) return sel;
+      settlePart();
+      return state.selection;
+    },
     waiting: () => coming() !== null,
     runtime,
     selectAt: (target, how) => selectAt(target, how),
