@@ -4,6 +4,7 @@
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeKit, skip, until, withApp } from './support/kit.mjs';
+import { digestOf, encodeDraft, keptPlaces } from '../src/drafts/record.ts';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 after(closeKit);
@@ -177,6 +178,39 @@ test('opened without saving: what was typed is let go, and the next start asks n
     await kept(page, 0);
   });
   assert.equal(disk[PLAN].toString(), TEXT);
+});
+
+/** A draft an earlier start left: `typed` after the first line of `over`. */
+const draftOf = async ({ path = PLAN, over = TEXT, typed = ' of mine', saving = null } = {}) => {
+  const disk = new TextEncoder().encode(over);
+  const at = over.indexOf('\n');
+  const places = keptPlaces([{ from: at, to: at, text: new TextEncoder().encode(typed) }], disk);
+  return Buffer.from(await encodeDraft({ path, time: new Date().toISOString(), run: 'earlier', over: await digestOf(disk), places, saving: saving && (await digestOf(new TextEncoder().encode(saving))) }));
+};
+
+test('killed between the write of the file and the emptying of the draft: nothing is asked, and the draft is let go', async () => {
+  const saved = TEXT.replace('# Plan', '# Plan of mine');
+  await withApp({ files: { [PLAN]: saved, '/data/draft-01': await draftOf({ saving: saved }) }, open: [PLAN] }, async (page, app) => {
+    await kept(page, 0);
+    assert.equal((await app.textsOf(QUESTION)).filter((t) => t.includes('plan.md')).length, 0);
+    assert.equal(await app.fileText(PLAN), saved);
+  });
+});
+
+test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left alone, and a file that is gone is offered as a page', async () => {
+  const damaged = await draftOf();
+  damaged[damaged.length - 1] ^= 1;
+  const newer = Buffer.from((await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":2'), 'latin1');
+  const files = { [PLAN]: TEXT, '/data/draft-01': damaged, '/data/draft-02': newer, '/data/draft-03': await draftOf({ path: '/w/gone.md' }) };
+  await withApp({ files, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'A newer Marxy kept unsaved changes');
+    await asked(page, 'are damaged and could not be read');
+    await press(page, 'Throw it away');
+    await asked(page, 'gone.md is no longer where it was, and Marxy closed before your changes to it were saved');
+    await until(page, async () => (await window.__marxyHandle.shell.peekFile('/data/draft-01')).length === 0);
+    assert.equal(await app.fileText('/data/draft-02'), newer.toString());
+    assert.equal(await app.fileText(PLAN), TEXT);
+  });
 });
 
 test('keep_unsaved = false: nothing is written', async () => {

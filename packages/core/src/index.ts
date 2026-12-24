@@ -35,7 +35,7 @@ export { FILE_TYPES, UNKNOWN_FILE_TYPE, BINARY_FILE_TYPE, PAGE_VIEWERS, fileType
 export type { ContentSignals, FileType, FileTypeRow, FileKind, FileMode, FileParser, FileReading, FileViewer, FileMatch } from './kind/registry.ts';
 
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
-export { utf8Length } from './util/count.ts';
+export { plural, utf8Length } from './util/count.ts';
 export type { DiffOp, DiffLinesOptions } from './diff/lines.ts';
 export { unifiedDiff } from './diff/unified.ts';
 export type { UnifiedDiff, UnifiedOptions } from './diff/unified.ts';
