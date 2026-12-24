@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 15:00 PT. Week of 2026-12-11.
+Updated Dec 24, 15:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -24,11 +24,11 @@ none
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
-- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): not started
+- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
-- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
+- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1111 docs(work): the rows 0.3 needs, and what waits until after it
+- #1116 docs(work): the design of drafts: typed text outlives the app
 - #1073 fix(render): a raw HTML block is a part of the page, and the theme reaches through its wrapper
 - #1107 fix(keys): a held Enter that opens a file takes its repeats with it
 - #1110 Open all in Places opens every ticked file
@@ -148,21 +150,24 @@ none
 - #1029 docs(work): Q5 has no branch in flight
 
 ## Waiting for you
-- B13 Pasting HTML into Source of a file that is not Markdown converts it to Markdown, as docs/using-marx...
-- R20 Name a core tier of formats held to the full standard (Markdown and the text family: code, logs, da...
-- R22 Backup's shape: where the copies Versions keeps go, and Marxy's own things out to one file and back...
-- R27 The Git kit: what changed, each change as a diff, commit the ticked files, take the commit back, an...
-- R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
+- Decisions to tick in the plan: #1112
+- PR #1121 fix(files): a tab Marxy no longer holds follows its renamed...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1118 fix(shell): answer a command only for the app's own page: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
+- PR #1117 test(shell): one suite of promises that every shell keeps,...: waits for the owner: CODEOWNERS paths scripts/verify.mjs
+- PR #1115 fix(files): a renamed file takes its notes, its reading cho...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1112 plan(week): 2026-12-25: plan has no intake
+- PR #1067 docs(work): design the verbs that change files: labelled hold
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 8m ago
-- windows: ok, verify ok, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: in_progress, 21m ago
+- windows: ok, verify ok, 10h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 4d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 44% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
