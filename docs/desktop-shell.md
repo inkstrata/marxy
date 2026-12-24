@@ -270,7 +270,8 @@ them by name (the journal is read from its judged handle on every system). A wri
 file's place by that handle and holds it through the write: on Windows without delete sharing, so neither that folder
 nor one above it can be renamed or swapped for a junction meanwhile; on Unix the handle is judged once, before staging.
 Paths compare with one separator, without the `\\?\` prefix, and in one case on Windows. A refusal is the shell error
-`outside`; a path in scope that is not there is `not-found` (`stat_file`: null).
+`outside`; a path in scope that is not there is `not-found` (`stat_file`: null). A write into a folder that is not there is
+`not-found` too, except inside Marxy's own folders, where the write makes the folder (`scope::make_own_folder`).
 
 | Command | Must be in |
 | --- | --- |
@@ -565,6 +566,9 @@ The page's own files are listed in [data-on-disk.md](data-on-disk.md).
   and `tests.rs` modules); `pnpm lint:rust` runs `cargo fmt --check` and `clippy -D warnings`.
 - Fixtures: `src-tauri/tests/fixtures/` (archives, images) and the repo's `fixtures/` (corpus, demo,
   detect, sheets, media, content-search cases).
+- `shell_suite.rs` runs the cases of `apps/desktop/src/shell/suite/promises.ts` in Node through `shell/tauri.ts` over the
+  real commands and real files, on a window with no webview behind it. Dialogs, the clipboard, the window, the menu,
+  opening in another program and the network are not asked there: only a stand-in answers for them in tests.
 - `MARXY_BLESS=1 cargo test stand_in` rewrites `apps/desktop/src/harness/native-facts.ts`, the font and
   media facts the browser dev loop uses in place of the Rust readers; the test fails while they differ.
 - Ignored tests write `apps/desktop/src/harness/tables-demo.json` (`write_the_demo_tables`) and run

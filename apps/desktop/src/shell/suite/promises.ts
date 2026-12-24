@@ -295,6 +295,16 @@ export const PROMISES: readonly Promised[] = [
     },
   },
   {
+    name: 'a folder reached through a link is listed as the folder it leads to',
+    async run({ shell, folder, elsewhere }) {
+      await elsewhere.write(`${folder}/real/a.md`, bytes('x'));
+      if (!(await elsewhere.link(`${folder}/linked`, `${folder}/real`))) return NO_LINKS;
+      await shell.markOpened(folder, 'root');
+      same((await shell.readDir(`${folder}/linked`)).map((e) => e.path), [`${folder}/real/a.md`], 'its listing');
+      same(await shell.realPath(`${folder}/linked`), `${folder}/real`, 'its canonical path');
+    },
+  },
+  {
     name: '`realPath` spells a path as the listings do, with every link followed',
     async run({ shell, folder, elsewhere }) {
       await elsewhere.write(`${folder}/real/a.md`, bytes('x'));

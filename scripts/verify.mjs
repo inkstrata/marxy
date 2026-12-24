@@ -156,7 +156,7 @@ function coreTestTexts(root) {
  * desktop-only pull request would not run them otherwise, and only the full run on main would.
  */
 export function classifyChanges(files, map, exists = () => true, coreReads = []) {
-  const out = { suites: new Set(), rust: false, browser: new Set(), unmapped: [], any: false };
+  const out = { suites: new Set(), rust: false, shell: false, browser: new Set(), unmapped: [], any: false };
   const keys = Object.keys(map.map).sort((a, b) => b.length - a.length);
   const owns = (k, f) => {
     if (k === 'apps/desktop/src') return /^apps\/desktop\/src\/[^/]+$/.test(f);
@@ -174,6 +174,8 @@ export function classifyChanges(files, map, exists = () => true, coreReads = [])
     else if (ROOT_FILES_ALL.includes(f)) ['core', 'theme', 'typeset', 'scripts', 'desktop'].forEach(s => out.suites.add(s));
     if (coreReads.some(p => (p.endsWith('/') ? f.startsWith(p) : f === p))) out.suites.add('core');
     if (f.startsWith('apps/desktop/src-tauri/')) out.rust = true;
+    // A cargo test runs the page's half of the shell over the real commands (src-tauri/src/shell_suite.rs).
+    if (f.startsWith('apps/desktop/src/shell/') || f.startsWith('packages/shell-api/')) out.shell = true;
     const test = f.match(/^apps\/desktop\/test\/([^/]+\.test\.mjs)$/);
     if (test) {
       if (exists(test[1])) out.browser.add(test[1]);
@@ -349,7 +351,7 @@ export function catalog(ctx) {
       cwd: '.',
       timeout: Math.max(3600, 60 * Math.ceil(browserFiles.length / jobs)),
     },
-    { name: 'cargo', tiers: ['changed', 'full'], when: () => full || change.rust, cmd: 'cargo', args: ['test'], cwd: 'apps/desktop/src-tauri', timeout: 2400 },
+    { name: 'cargo', tiers: ['changed', 'full'], when: () => full || change.rust || change.shell, cmd: 'cargo', args: ['test'], cwd: 'apps/desktop/src-tauri', timeout: 2400 },
     // The aesthetics gate renders every corpus page through the real app in WebKit (about ten minutes). It runs
     // mechanical: the screenshot baselines are per machine and font stack, so a runner would never match them.
     pnpm('aesthetics', ['gate:aesthetics', '--mechanical'], 3000, ['full']),
@@ -546,7 +548,7 @@ export async function main(argv) {
     console.error(`verify: ${e.message}`);
     return 2;
   }
-  const changeLine = `${change.files.length} files changed against ${o.base}; unit suites: ${[...change.suites].join(', ') || 'none'}; browser files: ${change.browser.size}${change.rust ? '; rust changed' : ''}${change.unmapped.length ? `; unmapped: ${change.unmapped.slice(0, 5).join(', ')}${change.unmapped.length > 5 ? ', ...' : ''}` : ''}`;
+  const changeLine = `${change.files.length} files changed against ${o.base}; unit suites: ${[...change.suites].join(', ') || 'none'}; browser files: ${change.browser.size}${change.rust ? '; rust changed' : ''}${change.shell ? '; shell changed' : ''}${change.unmapped.length ? `; unmapped: ${change.unmapped.slice(0, 5).join(', ')}${change.unmapped.length > 5 ? ', ...' : ''}` : ''}`;
   console.log(`verify ${o.tier} in ${root}\n${changeLine}`);
   if (o.list) {
     for (const s of steps) console.log(`  ${pad(s.name, 14)} ${s.cmd} ${s.args.join(' ')}   (${s.cwd}, timeout ${s.timeout} s)`);

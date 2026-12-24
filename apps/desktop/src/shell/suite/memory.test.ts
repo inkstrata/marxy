@@ -29,7 +29,8 @@ function host(): SuiteHost {
     read: async (path) => shell.bytesAt(path),
     names: async (dir) => shell.namesIn(dir),
     async link(path, target) {
-      shell.symlink(path, target);
+      if (shell.hasFile(target) || !shell.namesIn(target).length) shell.symlink(path, target);
+      else shell.link(path, target);
       return true;
     },
   };

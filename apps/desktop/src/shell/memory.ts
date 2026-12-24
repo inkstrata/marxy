@@ -492,6 +492,23 @@ export function createMemoryShell(
     for (let hops = 0; hops < 40 && fileLinks.has(at); hops++) at = fileLinks.get(at)!;
     return at;
   };
+  /** `path` with its folder links followed, segment by segment as the OS does: a link is replaced by its target before a later `..` pops it. */
+  const throughLinks = (path: string): string => {
+    let out: string[] = [];
+    let todo = path.split('/').filter((s) => s !== '' && s !== '.');
+    for (let hops = 0; todo.length > 0; ) {
+      // scale: the segments of one path, shifted off a short list
+      const seg = todo.shift()!;
+      if (seg === '..') { out.pop(); continue; }
+      out.push(seg);
+      const target = links.get(`/${out.join('/')}`);
+      if (target !== undefined && ++hops < 40) {
+        out = [];
+        todo = [...target.split('/').filter((s) => s !== '' && s !== '.'), ...todo];
+      }
+    }
+    return `/${out.join('/')}`;
+  };
   /** The stored bytes of the document at `path`, refused as the desktop refuses a folder and a file that is not there. */
   const documentAt = (path: string): Uint8Array => {
     onDiskOnly(path);
@@ -762,21 +779,7 @@ export function createMemoryShell(
         return at;
       }
       guard(path, 'list');
-      // Segment by segment, as the OS does: a link is replaced by its target before a later `..` pops it.
-      let out: string[] = [];
-      let todo = path.split('/').filter((s) => s !== '' && s !== '.');
-      for (let hops = 0; todo.length > 0; ) {
-        // scale: the segments of one path, shifted off a short list
-        const seg = todo.shift()!;
-        if (seg === '..') { out.pop(); continue; }
-        out.push(seg);
-        const target = links.get(`/${out.join('/')}`);
-        if (target !== undefined && ++hops < 40) {
-          out = [];
-          todo = [...target.split('/').filter((s) => s !== '' && s !== '.'), ...todo];
-        }
-      }
-      const at = followed(`/${out.join('/')}`);
+      const at = followed(throughLinks(path));
       if (!links.has(at) && !folders.has(at) && !(await shell.exists(at))) throw notFound(path);
       return at;
     },
@@ -800,7 +803,9 @@ export function createMemoryShell(
       record('readDir', [dir]);
       onDiskOnly(dir);
       guard(dir, 'folder');
-      const root = normalizePath(dir).replace(/\/$/, '');
+      // A folder reached through a link is listed as the folder it leads to, its children named there.
+      const named = normalizePath(dir);
+      const root = (named.startsWith('/') ? throughLinks(named) : named).replace(/\/$/, '');
       if (root !== '' && !folders.has(root)) throw notFound(dir);
       const prefix = `${root}/`;
       const children = new Map<string, FileStat>();

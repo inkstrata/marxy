@@ -97,8 +97,8 @@ const elsewhere = {
     return bytes && Uint8Array.from(bytes);
   },
   names: (dir) => fs.readdir(dir),
-  link: (path, target) =>
-    fs.symlink(target, path, 'file').then(
+  link: async (path, target) =>
+    fs.symlink(target, path, (await fs.stat(target).catch(() => null))?.isDirectory() ? 'dir' : 'file').then(
       () => true,
       (e) => {
         if (e.code === 'EPERM' && process.platform === 'win32') return false;
