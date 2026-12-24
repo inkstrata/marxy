@@ -74,7 +74,6 @@ already in the tree. An empty `// scale:` bounds nothing.
 
 ## For coding agents
 
-`AGENTS.md` carries these rules in short, and the project skill `.claude/skills/big-files` is the checklist for a
-change that reads, renders, searches, transforms or stores a document's content. In Claude Code, a hook in
-`.claude/settings.json` runs `check-scale --hook` after each edit of the app or the packages: the first edit of a
-session gets the rules in short, and an edit that adds an unbounded shape gets told where, before `pnpm check` fails.
+`.claude/rules/big-files.md` is the checklist, and Claude Code loads it with any file of the app, the core or the
+typesetter. A hook in `.claude/settings.json` runs `check-scale --hook` after each edit there: the first edit of a session
+gets the rules in short, and an edit that adds an unbounded shape is told where, before `pnpm check` fails.

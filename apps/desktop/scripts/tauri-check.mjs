@@ -2,7 +2,7 @@
 // launched with WebView2's debugging port open and Playwright connects to its window; a second launch with a file goes to the
 // running app (single instance), as a double-click in Explorer does. Checks the window (the rail and its
 // panels, the tab row, the pane head's crumbs) and its grammar (a part copied with j and c, x-ray, Alt and a number, the
-// Line's scopes and its Tab into Search through the Rust side's search, the Studio, a staged change read as unsaved and
+// Line's scopes and its Tab into Search through the Rust side's search, Look, a staged change read as unsaved and
 // saved), the readings, Settings, character names, the window answering while a read stalls on a share, diagrams, a save by rename and its comparison page, afolder's page,
 // Versions, an image, a HEIC through the system decoder (or the card that names it), a PSD's preview and an SVGZ, and a 2 GB video through marxy-file:// with Range and a path outside what the reader opened refused,
 // a PNG as the image page and the 2 GB video, which has no reading, as the file card whose hex view reaches its last byte,
@@ -22,6 +22,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROPOSALS } from '../../../packages/theme/src/proposals.ts';
 import { KITS } from '../src/kits/registry.ts';
+import { sizeWords } from '../../../packages/core/src/viewer/size.ts';
 import { chromium } from 'playwright';
 import { newDataFolder, removeDataFolder, webviewsGone } from './data-folder.mjs';
 import { frameColour, writeLargeMp4 } from './large-video.mjs';
@@ -281,11 +282,12 @@ try {
   await page.keyboard.press('Escape');
   await blurPage();
   await page.keyboard.press('Shift+A');
-  await page.waitForSelector('dialog.marxy-studio[open]', { timeout: 8000 }).catch(() => {});
-  const studioOpen = await ev(() => !!document.querySelector('dialog.marxy-studio[open]'));
+  await page.waitForSelector('.marxy-lk-dials .marxy-lk-section', { timeout: 8000 }).catch(() => {});
+  const lookOpen = await ev(() => !!document.querySelector('.marxy-lk-themerow') && !!document.querySelector('.marxy-lk-dials'));
+  await page.locator('.marxy-lk-dials .marxy-lk-section').first().focus().catch(() => {});
   await page.keyboard.press('Escape');
-  await page.waitForSelector('dialog.marxy-studio', { state: 'detached', timeout: 5000 }).catch(() => {});
-  check('A opens the Studio and Esc closes it', studioOpen && !(await ev(() => !!document.querySelector('dialog.marxy-studio'))));
+  await page.waitForSelector('.marxy-lk-dials', { state: 'detached', timeout: 5000 }).catch(() => {});
+  check('A opens Look and Esc in the dials closes it', lookOpen && !(await ev(() => !!document.querySelector('.marxy-lk-dials, .marxy-lk-themerow'))));
 
   const openOther = async (file, selector) => {
     const second = launch(file);
@@ -674,12 +676,12 @@ try {
       return word ? getComputedStyle(word).color : null;
     }, root);
   const shippedRust = await rustReturn('.cm-editor[data-marxy-lang="rust"]');
-  // The rail's Look is the Studio; a language's own colours are its Code tab's (lang-palettes.test.mjs).
+  // A language's own colours are in Look's dials, under Code (lang-palettes.test.mjs).
   await page.click('.marxy-rail .marxy-l-rb[aria-label="Look"]');
-  await page.waitForSelector('dialog.marxy-studio[open]', { timeout: 8000 }).catch(() => {});
-  await page.locator('.marxy-studio-tab', { hasText: 'Code' }).click().catch(() => {});
-  await page.waitForSelector('.marxy-studio [data-marxy-lang-row="rust"]', { timeout: 8000 }).catch(() => {});
-  await page.click('.marxy-studio [data-marxy-lang-row="rust"]').catch(() => {});
+  await page.waitForSelector('.marxy-lk-dials .marxy-lk-section', { timeout: 8000 }).catch(() => {});
+  await page.locator('.marxy-lk-section[data-marxy-lk-section="code"]').click().catch(() => {});
+  await page.waitForSelector('.marxy-lk-dials [data-marxy-lang-row="rust"]', { timeout: 8000 }).catch(() => {});
+  await page.click('.marxy-lk-dials [data-marxy-lang-row="rust"]').catch(() => {});
   await page.waitForSelector('[data-marxy-lang-role="rust:keyword"] input', { timeout: 8000 }).catch(() => {});
   await page.$eval('[data-marxy-lang-role="rust:keyword"] input', (i) => {
     i.value = '#d01f6a';
@@ -694,15 +696,15 @@ try {
   const lookSource = await rustReturn('.cm-editor[data-marxy-lang="rust"]');
   const configs = readdirSync(dataDir, { recursive: true }).filter((f) => basename(String(f)) === 'config.toml').map((f) => readFileSync(join(dataDir, String(f)), 'utf8'));
   const lines = configs.join('\n').split(/\r?\n/).filter((l) => l.includes('#d01f6a'));
-  check('the Studio\'s Code tab: a Rust keyword is one line in config.toml and in force at once in Source', lookSource === 'rgb(208, 31, 106)' && shippedRust !== lookSource && lines.length === 1 && lines[0] === 'keyword = "#d01f6a"' && configs.join('').includes('[syntax.rust]'), `${shippedRust} -> ${lookSource}; ${JSON.stringify(lines)}`);
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('dialog.marxy-studio', { state: 'detached', timeout: 5000 }).catch(() => {});
-  check('the Studio closes on Esc', !(await ev(() => !!document.querySelector('dialog.marxy-studio'))));
+  check('Look\'s Code section: a Rust keyword is one line in config.toml and in force at once in Source', lookSource === 'rgb(208, 31, 106)' && shippedRust !== lookSource && lines.length === 1 && lines[0] === 'keyword = "#d01f6a"' && configs.join('').includes('[syntax.rust]'), `${shippedRust} -> ${lookSource}; ${JSON.stringify(lines)}`);
+  await page.click('.marxy-rail .marxy-l-rb[aria-label="Look"]');
+  await page.waitForSelector('.marxy-lk-dials', { state: 'detached', timeout: 5000 }).catch(() => {});
+  check('Look\'s button closes it', !(await ev(() => !!document.querySelector('.marxy-lk-dials, .marxy-lk-themerow'))));
   const tideMd = spawn(exe, [join(dir, 'tide.md')], { env, stdio: 'ignore' });
   await new Promise((r) => tideMd.on('exit', r));
   await page.waitForSelector('pre[data-marxy-lang="rust"] .marxy-tok-keyword', { timeout: 15000 }).catch(() => {});
   const lookRead = await rustReturn('pre[data-marxy-lang="rust"]');
-  check('the Rust keyword set in the Studio is the same colour in Read', lookRead === 'rgb(208, 31, 106)', String(lookRead));
+  check('the Rust keyword set in Look is the same colour in Read', lookRead === 'rgb(208, 31, 106)', String(lookRead));
   // The tiers: a 5 MB JavaScript file opens as plain text and the head says so; colour anyway, from the
   // Reading card, colours what is in view, and the time from the choice to the first coloured token is recorded.
   const bundleLine = 'export function f(a) { return "s" + a * 2; } // a comment\n';
@@ -820,7 +822,7 @@ try {
   await showLeft('metadata');
   const mediaSays = await ev(() => ({ line: document.querySelector('.marxy-media-line')?.textContent ?? '', facts: document.querySelector('[data-marxy-card="facts"]')?.innerText ?? '' }));
   check(`a ${(videoSize / 2 ** 30).toFixed(2)} GB video opens as the media page, its facts read from its header`,
-    mediaSays.line.startsWith('MP4 · VP9') && mediaSays.facts.includes(`${videoSize.toLocaleString('en-GB')} bytes`), JSON.stringify({ ...mediaSays, facts: mediaSays.facts.slice(0, 80) }));
+    mediaSays.line.startsWith('MP4 · VP9') && mediaSays.facts.includes(`size\n${sizeWords(videoSize)}`), JSON.stringify({ ...mediaSays, facts: mediaSays.facts.slice(0, 80) }));
   const hexSteps = [];
   await page.click('.marxy-rs-source', { timeout: 8000 }).catch((e) => hexSteps.push(`Source: ${String(e).split('\n')[0]}`));
   await page.waitForSelector('.marxy-viewer-mount:not([hidden]) .marxy-hexpage', { timeout: 15000 }).catch(() => {});
@@ -853,9 +855,9 @@ try {
   const afterWrite = await ev(() => ({
     byte: document.querySelector('.marxy-viewer-mount:not([hidden]) .marxy-hex-b [data-marxy-byte="64"]')?.textContent ?? null,
     on: document.querySelector('.marxy-viewer-mount:not([hidden]) .marxy-hex-b [data-marxy-byte="64"]')?.hasAttribute('data-marxy-on') ?? false,
-    size: /8,192 bytes/.test(document.querySelector('.marxy-fcard')?.innerText ?? ''),
+    size: document.querySelector('.marxy-fcard')?.innerText ?? '',
   }));
-  check('a binary file written on disk is shown as it is now, the byte picked kept', afterWrite.byte === '7A' && afterWrite.on && afterWrite.size, JSON.stringify(afterWrite));
+  check('a binary file written on disk is shown as it is now, the byte picked kept', afterWrite.byte === '7A' && afterWrite.on && afterWrite.size.includes(`size\n${sizeWords(rewritten.length)}`), JSON.stringify({ ...afterWrite, size: afterWrite.size.slice(0, 60) }));
 
   // A notebook reads as its cells under the app's CSP: its figure drawn from the data URL it carries, its HTML
   // output cleaned, and nothing in it run (a script, an onerror, a JavaScript output would each set the flag).

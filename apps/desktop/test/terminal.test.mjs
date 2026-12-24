@@ -139,7 +139,7 @@ test('Copy commands writes the three commands with no prompt, one multi-line com
     await run(page, 'terminal.copy-output');
     await page.waitForFunction((n) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').length > n, before);
     const output = (await copied(page)).split('\n');
-    const expected = fixtureLines.filter((l) => !/^ian@eris .* % /.test(l) && l !== '  -- --test-threads=1');
+    const expected = fixtureLines.filter((l) => !/^sam@eris .* % /.test(l) && l !== '  -- --test-threads=1');
     assert.deepEqual(output, expected);
     assert.ok(output.includes(''), 'a blank line inside output stays');
     assert.ok(output.at(-1).includes('\u001b[1;34mold\u001b[0m'), 'ESC bytes and all');

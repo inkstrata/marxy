@@ -1,4 +1,4 @@
-// The look's commands: `a` the look at hand, `A` the Studio, `+` `-` `0` the size
+// The look's commands: `a` the look at hand, `A` Look, `+` `-` `0` the size
 // and the look as it shipped, `N` day or night now, `B` lean back, and each look by name in the palette. Single keys act
 // only with focus on the page and `verbs` on (selection/bind.ts). With the looks off, `+` `-` `0` and `N` keep their old
 // meaning on config.toml's size and variant, so the keys do the expected thing whichever paints the page.
@@ -12,10 +12,9 @@ import { lookContext, shownLookId } from './painted.ts';
 import { toggleLookPop } from './pop.ts';
 import { lookState, looksOn, setLookState, turnLooksOff } from './store.ts';
 
-/** The Studio, loaded when first asked for: it is not part of the launch. */
-export async function openStudio(arg?: string): Promise<void> {
-  const { openStudioSurface } = await import('../studio/studio.ts');
-  openStudioSurface(arg);
+/** Look opened and given the keys (its looks, or its dials where the looks stand with them); already open, only the keys go to it. */
+export function openLook(): void {
+  appHandle()?.frame()?.left.openExtra('look');
 }
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
@@ -37,18 +36,20 @@ async function remember(ctx: AppContext, key: 'size' | 'variant', value: string)
   }
 }
 
+const focusedPane = () => appHandle()?.panes().focused;
+
 /**
  * A viewer drawing the focused pane (a PDF, a picture) has its own + - 0 for its zoom (viewers/index.ts reads them after
  * the page's keys): the look's size keys stand aside there and apply to text pages.
  */
 function viewerOwnsPage(): boolean {
-  const pane = appHandle()?.panes().focused;
+  const pane = focusedPane();
   const viewer = pane?.content.viewer();
   return pane !== undefined && viewer != null && viewer.owns(pane.view.mode);
 }
 
 /** The look the focused pane wears: with "files in reading/ use Book", + on an essay changes Book. */
-const shownId = (): string => shownLookId(lookState(), appHandle()?.panes().focused);
+const shownId = (): string => shownLookId(lookState(), focusedPane());
 
 const bump = (d: number): void => {
   const s = lookState();
@@ -64,15 +65,15 @@ export function lookCommands(): readonly Command[] {
       key: 'a',
       group: 'view',
       when: () => true,
-      run: async () => toggleLookPop(() => void openStudio()),
+      run: async () => toggleLookPop(openLook),
     },
     {
-      id: 'look.studio',
-      title: 'Open the Studio: the whole window becomes the place where you shape how text looks',
+      id: 'look.open',
+      title: 'Open Look: choose a look and tune it on the page you have open',
       key: 'Shift+A',
       group: 'view',
       when: () => true,
-      run: () => openStudio(),
+      run: async () => openLook(),
     },
     {
       id: 'look.bigger',
@@ -105,7 +106,7 @@ export function lookCommands(): readonly Command[] {
         const id = shownId();
         if (!isTweaked(s, id)) return;
         setLookState(reset(s, id));
-        notify({ kind: 'done', text: `Your changes to ${lookById(s, id).name} are gone. The Studio's shelf has them back with undo while it is open.` });
+        notify({ kind: 'done', text: `Your changes to ${lookById(s, id).name} are gone. While Look is open, its Revert has them back.` });
       },
     },
     {
@@ -134,7 +135,7 @@ export function lookCommands(): readonly Command[] {
       when: () => true,
       async run() {
         if (!looksOn()) {
-          notify({ kind: 'info', text: 'Lean back is part of a look. Choose one with a, or in the Studio (Shift A), and B leans back.' });
+          notify({ kind: 'info', text: 'Lean back is part of a look. Choose one with a, or in Look (Shift A), and B leans back.' });
           return;
         }
         const s = lookState();

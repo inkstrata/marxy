@@ -1,5 +1,5 @@
 commit afde17085ddb5bdec1d02a97ed8c53d9ef5b6b32
-Author: Ian Dempsey <ian.dempsey@flexdental.co>
+Author: inkstrata <inkstrata@users.noreply.github.com>
 Date:   Tue Nov 24 17:29:14 2026 -0800
 
     test(source): wait for Markdown's marks before reading their colours

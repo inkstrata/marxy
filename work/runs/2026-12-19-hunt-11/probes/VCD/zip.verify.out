@@ -1,0 +1,29 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-11/work/runs/2026-12-19-hunt-11/probes/VCD/zip.verify.mjs" "--browser" "chromium"
+LEDE A ZIP archive: 3 files. 14.9 KB in the file, 7.8 KB unpacked. 1 entry needs a careful look. | unpacked | not said
+PANEL marxy-card: format zip unpacked 13.3 KB · 1 : 1 on 14.7 KB locked none o
+marxy-card-head: Archive15 files
+marxy-card-body: format zip unpacked 13.3 KB · 1 : 1 on 14.7 KB locked none o
+marxy-card-sub: By kind
+marxy-card-sub: Biggest files
+HEADS Archive15 files
+RANKS 19
+Prose 1.9 KB · 2 | fill=100% fillPx=270 barPx=270
+Data 1.8 KB · 2 | fill=96% fillPx=259.1875 barPx=270
+Pages 1.8 KB · 2 | fill=95% fillPx=256.5 barPx=270
+Sound and film 910 bytes · 1 | fill=48% fillPx=129.59375 barPx=270
+Containers 908 bytes · 1 | fill=48% fillPx=129.59375 barPx=270
+Fonts 908 bytes · 1 | fill=48% fillPx=129.59375 barPx=270
+Pictures 908 bytes · 1 | fill=48% fillPx=129.59375 barPx=270
+No reading 904 bytes · 1 | fill=48% fillPx=129.59375 barPx=270
+other kinds 3.5 KB · 4 | fill=189% fillPx=510.296875 barPx=270
+f0.txt 1,000 bytes · not smaller packed | fill=100% fillPx=270 barPx=270
+f12.sqlite 916 bytes · not smaller packed | fill=92% fillPx=248.390625 barPx=270
+f5.mp3 910 bytes · not smaller packed | fill=91% fillPx=245.6875 barPx=270
+f13.pdf 909 bytes · not smaller packed | fill=91% fillPx=245.6875 barPx=270
+f4.png 908 bytes · not smaller packed | fill=91% fillPx=245.6875 barPx=270
+f6.ttf 908 bytes · not smaller packed | fill=91% fillPx=245.6875 barPx=270
+f7.zip 908 bytes · not smaller packed | fill=91% fillPx=245.6875 barPx=270
+f14.exe 904 bytes · not smaller packed | fill=90% fillPx=243 barPx=270
+f1.js 900 bytes · not smaller packed | fill=90% fillPx=243 barPx=270
+f2.csv 900 bytes · not smaller packed | fill=90% fillPx=243 barPx=270
+0 pictures in D:\Dev\marxy-wt\hunt-11\work\shots\hunt-11-20261219-1708

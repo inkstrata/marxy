@@ -1,0 +1,18 @@
+none start => {"t":"P331 Sentenc","s":"108605","top":60898,"h":111241}
+  back => {"t":"P331 Sentenc","s":"108605","top":60898,"h":111241}
+disk-above-while-away start => {"t":"P331 Sentenc","s":"108605","top":60898,"h":111241}
+  back => {"t":"P328 Sentenc","s":"108342","top":60748,"h":111616}
+store-edit-before-leaving start => {"t":"","top":61104,"h":111616}
+  edited above => {"t":"P328 Sentenc","s":"109024","top":61096,"h":111991}
+  back => {"t":"P328 Sentenc","s":"109024","top":61096,"h":111991}
+disk-below-while-away start => {"t":"","top":61104,"h":111616}
+  back => {"t":"- Sentence 3","s":"109050","top":61111,"h":111976}
+✔ geo landing holds across edits (43216.8986ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43804.214

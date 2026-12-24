@@ -21,6 +21,9 @@ const files = {
   '/Users/ada/Private/a.md': '# Private\n',
   [`/Users/ada/Wide/${'w'.repeat(70)}.md`]: '# Wide\n',
   '/Users/ada/Wide/b.md': '# B\n',
+  '/Users/ada/Nest/sub/one.txt': 'one\n',
+  '/Users/ada/Nest/sub/two.txt': 'two\n',
+  '/Users/ada/Nest/top.txt': 'top\n',
   ...pictures,
   ...many,
 };
@@ -253,6 +256,102 @@ test('a crumb opens that folder, and Back returns to where the page was', async 
     await p.keyboard.press('Alt+ArrowLeft');
     await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${DOCS}`);
     await p.waitForSelector(col(DOCS));
+  });
+});
+
+test('going into a folder with → is a step of Back: a file opened there, Back lands in that folder with the cursor on the file', async () => {
+  await withColumns(async (p) => {
+    const NEST = '/Users/ada/Nest';
+    await at(p, `marxy:files:${NEST}`, NEST);
+    assert.equal(await cursor(p, NEST), null);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, NEST), 'sub');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    await ready(p, `${NEST}/sub`);
+    await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent === 'one.txt', `${NEST}/sub`);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((f) => window.__marxyHandle.panes().focused.path() === f, `${NEST}/sub/two.txt`);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    await ready(p, `${NEST}/sub`);
+    await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent === 'two.txt', `${NEST}/sub`);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}`);
+    await ready(p, NEST);
+    assert.equal(await cursor(p, NEST), 'sub');
+  });
+});
+
+test('a step into or out of a folder changes the tab’s address without listing the columns to its left again or remaking the page', async () => {
+  await withColumns(async (p) => {
+    const NEST = '/Users/ada/Nest';
+    await at(p, `marxy:files:${NEST}`, NEST);
+    const listed = () => p.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'browseDir').map((c) => c.args[0]));
+    const mark = await p.evaluate(() => { const c = document.querySelector('[data-marxy-ex-col]'); c.dataset.testMark = 'kept'; return document.querySelectorAll('[data-marxy-ex-col]').length; });
+    assert.ok(mark > 0);
+    const before = (await listed()).length;
+    const path = () => p.evaluate(() => window.__marxyHandle.panes().focused.path());
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    assert.deepEqual((await listed()).slice(before), [`${NEST}/sub`], 'only the new folder is listed');
+    assert.equal(await p.evaluate(() => document.querySelector('[data-marxy-ex-col]').dataset.testMark), 'kept', 'the page is not made again');
+    await p.keyboard.press('ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}`);
+    assert.equal(await focused(p), NEST);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, NEST), 'top.txt');
+    assert.equal(await path(), `marxy:files:${NEST}`, 'the tab names the folder the cursor is in');
+    await p.keyboard.press('Alt+ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    assert.equal(await p.evaluate(() => document.querySelector('[data-marxy-ex-col]').dataset.testMark), 'kept', 'Forward between addresses answers in place');
+    assert.equal(await focused(p), `${NEST}/sub`);
+  });
+});
+
+test('Back and Forward in place leave the keyboard on the cursor row of the column that holds the cursor', async () => {
+  await withColumns(async (p) => {
+    const NEST = '/Users/ada/Nest';
+    await at(p, `marxy:files:${NEST}`, NEST);
+    // The window title is set by a call that takes time, and the pane takes focus when the open ends, after it.
+    await p.evaluate(() => {
+      const h = window.__marxyHandle;
+      h.shell.delayTitle(60);
+      // Counts the pane's own focus calls, so the test waits for the late one to have happened before it looks.
+      window.__paneFocusCalls = 0;
+      const set = h.panes();
+      const focus = set.focus.bind(set);
+      set.focus = (pane) => {
+        window.__paneFocusCalls++;
+        return focus(pane);
+      };
+    });
+    const settled = (p, before) =>
+      p.waitForFunction(
+        (b) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'setTitle').length > b.titles && window.__paneFocusCalls > b.focuses,
+        before,
+      );
+    const counts = (p) => p.evaluate(() => ({ titles: window.__marxyHandle.shell.calls.filter((c) => c.method === 'setTitle').length, focuses: window.__paneFocusCalls }));
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    let before = await counts(p);
+    await p.keyboard.press('Alt+ArrowLeft');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}`);
+    await settled(p, before);
+    await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, NEST);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, NEST), 'top.txt');
+    await p.keyboard.press('ArrowUp');
+    before = await counts(p);
+    await p.keyboard.press('Alt+ArrowRight');
+    await p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${NEST}/sub`);
+    await settled(p, before);
+    await p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, `${NEST}/sub`);
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await cursor(p, `${NEST}/sub`), 'two.txt');
   });
 });
 

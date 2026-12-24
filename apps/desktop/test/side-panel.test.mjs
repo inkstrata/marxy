@@ -132,7 +132,7 @@ test('the glance and a panel take the Side from each other through the one owner
     await show(p);
     await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 2);
     await p.evaluate((f) => window.__kit.glance.show(f, { line: 'x', onlineOnly: false, size: 1 }), HOME);
-    await p.waitForFunction(() => window.__marxyHandle.panes().panes[1]?.path()?.startsWith('marxy:glance:'));
+    await p.waitForFunction((f) => window.__kit.glance.isOpen() && window.__marxyHandle.panes().panes[1]?.path() === f, HOME);
     assert.equal(await layers(p), 0, 'the panel gave the Side back before the glance took it');
     assert.equal(await p.evaluate(() => window.__left), 1);
     assert.equal(await holder(p), 'glance');

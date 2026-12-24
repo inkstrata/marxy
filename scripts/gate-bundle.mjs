@@ -285,7 +285,8 @@ const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (
 const files = bundleDirs.flatMap(walk).filter((f) => /\.(dmg|AppImage|deb)$/.test(f));
 for (const f of files) {
   const mb = statSync(f).size / 1048576;
-  const limit = f.endsWith('.dmg') ? budgets.macos : budgets.linux;
+  // An AppImage carries its own WebKitGTK and GTK, so it has a limit of its own beside the .deb's.
+  const limit = f.endsWith('.dmg') ? budgets.macos : f.endsWith('.AppImage') ? budgets.linux_appimage : budgets.linux;
   console.log(`${f.split('/').pop()}: ${mb.toFixed(1)} MB (limit ${limit})`);
   if (mb > limit) fail = true;
 }

@@ -1,0 +1,112 @@
+/* Look's Tone, Type and Page sections. Colours only from tokens; the tone pad's field, its
+   dots, the swatches and the hue strip show the engine's own colours, which are data. */
+
+/* ---- Tone ---- */
+.marxy-lk-tone-padcol { display: flex; gap: 8px; flex: none; }
+.marxy-lk-tone-pad {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  flex: none;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--marxy-frame-hair-2);
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+}
+.marxy-lk-tone-pad:focus-visible { box-shadow: 0 0 0 2px var(--marxy-color-accent); }
+.marxy-lk-tone-field { display: block; width: 128px; height: 128px; border-radius: 6px; }
+.marxy-lk-tone-puck {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--marxy-color-text), 0 0 0 3.5px var(--marxy-color-bg);
+  pointer-events: none;
+}
+.marxy-lk-tone-pad[data-marxy-held] .marxy-lk-tone-puck { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+.marxy-lk-tone-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--marxy-color-rule-strong);
+}
+.marxy-lk-tone-dot:hover { box-shadow: 0 0 0 2px var(--marxy-color-accent); }
+.marxy-lk-tone-axis {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 92px;
+  height: 128px;
+  font-size: calc(10.5 * var(--marxy-c));
+  color: var(--marxy-color-text-faint);
+}
+.marxy-lk-tone-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  transform: translateY(-50%);
+  line-height: 1.2;
+  color: var(--marxy-color-text-secondary);
+}
+.marxy-lk-tone-bandmark { flex: none; width: 10px; border-top: 1px dashed var(--marxy-color-text-faint); margin-left: -6px; }
+
+.marxy-lk-tone-words { color: var(--marxy-color-text-strong); font-weight: 600; }
+.marxy-lk-tone-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, auto)); gap: 3px 4px; justify-content: start; margin-top: 2px; }
+.marxy-lk-tone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 5px;
+  color: var(--marxy-color-text-secondary);
+  font-size: calc(12 * var(--marxy-c));
+}
+.marxy-lk-tone-chip:hover { background: var(--marxy-frame-chrome); }
+.marxy-lk-tone-chip[aria-pressed="true"] { color: var(--marxy-color-text-strong); box-shadow: inset 0 0 0 1px var(--marxy-color-accent); }
+.marxy-lk-tone-swatch { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 1px var(--marxy-color-rule-strong); }
+
+.marxy-lk-tone-hue { position: relative; height: 22px; display: flex; align-items: center; cursor: ew-resize; touch-action: none; outline: none; width: 100%; min-width: 0; }
+.marxy-lk-tone-hue:focus-visible .marxy-lk-tone-strip { box-shadow: 0 0 0 2px var(--marxy-color-accent); }
+.marxy-lk-tone-strip { display: block; width: 100%; height: 14px; border-radius: 7px; box-shadow: 0 0 0 1px var(--marxy-frame-hair-2); }
+.marxy-lk-tone-hue-mark {
+  position: absolute;
+  top: 1px;
+  width: 6px;
+  height: 20px;
+  margin-left: -3px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1.5px var(--marxy-color-text), 0 0 0 3px var(--marxy-color-bg);
+  pointer-events: none;
+}
+
+/* ---- Type ---- */
+/* The faces as a list: each its own name set in it, and what it is. */
+.marxy-lk-type-faces { display: flex; flex-direction: column; gap: 1px; }
+.marxy-lk-type-face { display: flex; align-items: baseline; gap: 10px; padding: 3px 8px; border-radius: 5px; }
+.marxy-lk-type-face:hover { background: var(--marxy-frame-chrome-2); }
+.marxy-lk-type-face[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--marxy-color-accent); background: var(--marxy-frame-chrome-2); }
+.marxy-lk-type-facename { flex: none; font-size: calc(14 * var(--marxy-c)); color: var(--marxy-color-text-strong); white-space: nowrap; }
+.marxy-lk-type-facenote { min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; font-size: calc(11 * var(--marxy-c)); color: var(--marxy-color-text-faint); white-space: nowrap; }
+.marxy-lk-type-select {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--marxy-color-edge);
+  border-radius: 5px;
+  background: var(--marxy-color-bg);
+  color: var(--marxy-color-text);
+  font: inherit;
+}
+
+/* ---- Page ---- */
+.marxy-lk-page-note { margin: 0; color: var(--marxy-color-text-faint); font-size: calc(11 * var(--marxy-c)); line-height: 1.35; }
+.marxy-lk-page-figs { font-family: var(--marxy-font-text); font-size: calc(15 * var(--marxy-c)); color: var(--marxy-color-text-strong); }

@@ -43,6 +43,7 @@ import type { ContextMenu, ContextMenus } from '../menu/context.ts';
 import { keyLabel } from '../palette/commands.ts';
 import { plural } from '../frame/dom.ts';
 import { yieldToMain } from '../scheduler/index.ts';
+import { composing } from '../keys/event.ts';
 
 /** The root's attribute (scripts/registry.json): the deriver that made the view. */
 export const DERIVED_ATTRIBUTE = 'data-marxy-derived';
@@ -586,6 +587,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
   });
 
   root.addEventListener('keydown', (event) => {
+    if (composing(event)) return;
     const target = targetOf(event.target);
     const turn = target.turn ?? selectedTurn() ?? undefined;
     let handled = true;

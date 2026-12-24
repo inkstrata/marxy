@@ -6,7 +6,7 @@
 // How it looks is `.marxy-divider` in the theme's base.css and three `--marxy-*` tokens. Its right-click (or the menu key
 // on it) opens Panes: even them, widen or narrow the focused pane by a step, close the other pane.
 
-import { DEFAULT_RATIO, clampRatio, type SplitMetrics } from '@marxy/core/src/layout/index.ts';
+import { DEFAULT_RATIO, clampRatio, minColumnWidth, type SplitMetrics } from '@marxy/core/src/layout/index.ts';
 import type { ContextMenu, ContextMenus } from '../menu/context.ts';
 import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import type { PaneContent, PaneSet } from './pane-set.ts';
@@ -26,8 +26,21 @@ export function splitMetrics(main: HTMLElement): SplitMetrics {
   };
 }
 
-/** `ratio` held to the floor for `main`'s width now. */
+/** The Side's width while a kit's panel is in it: where it starts, and how far its edge may be dragged. */
+export const SIDE_WIDTH = { start: 340, min: 300, max: 560 } as const;
+
+/**
+ * `ratio` held to the floor for `main`'s width now. A column a kit's panel stands in (kits/context-side.ts) is no column of
+ * text: it is held to a panel's own width, and only the other keeps the floor.
+ */
 export function clampToMain(main: HTMLElement, ratio: number): number {
+  const side = main.querySelector('.marxy-pane > [data-marxy-side-panel]')?.parentElement;
+  const width = main.getBoundingClientRect().width;
+  if (side && width > 0) {
+    const first = side.getAttribute('data-marxy-pane') === '0';
+    const px = Math.min(SIDE_WIDTH.max, width - minColumnWidth(splitMetrics(main)), Math.max(SIDE_WIDTH.min, (first ? ratio : 1 - ratio) * width));
+    return first ? px / width : 1 - px / width;
+  }
   return clampRatio(ratio, main.getBoundingClientRect().width, splitMetrics(main));
 }
 

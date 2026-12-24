@@ -65,7 +65,7 @@ All five are LF, UTF-8 without BOM, end with a newline, and are original text. N
 secret, or resolving URL appears in any of them.
 
 ```sh
-cd /private/tmp/claude-501/-Users-ian-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/corpus
+cd /private/tmp/claude-501/-Users-sam-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/corpus
 wc -c 28-llm-answer.md 24-issue-thread.md 30-notebook-export.md 31-essay.md 32-long-reference.md
 grep -c $'\r' 28-llm-answer.md 24-issue-thread.md 30-notebook-export.md 31-essay.md 32-long-reference.md
 shasum -a 256 28-llm-answer.md 24-issue-thread.md 30-notebook-export.md 31-essay.md 32-long-reference.md
@@ -112,7 +112,7 @@ The corpus also has no document above 53 KB that is not the hostile fixture, and
 HTML). There is no large document that renders to a large page.
 
 ```sh
-cd /Users/ian/Dev/marxy-wt/MARXY-346
+cd /Users/sam/Dev/marxy-wt/MARXY-346
 ls -l fixtures/corpus/*.md | awk '{print $5, $9}' | sort -n | tail -6
 cat fixtures/corpus/*.md | wc -c        # 376,917 bytes over 23 files
 ```
@@ -527,7 +527,7 @@ node --experimental-strip-types <scratch>/probe.mjs fixtures/corpus/01-long-tech
 
 ```sh
 # sizes, line counts, line endings, hashes
-cd /private/tmp/claude-501/-Users-ian-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/corpus
+cd /private/tmp/claude-501/-Users-sam-Dev-marxy/846bd58f-e5cb-4052-8d36-5ad2cf9af740/scratchpad/corpus
 wc -c 28-llm-answer.md 24-issue-thread.md 30-notebook-export.md 31-essay.md 32-long-reference.md
 tr -cd '\033' < 24-issue-thread.md | wc -c           # 38
 node gen-long-reference.mjs | tr -d '\n '            # the generator summary

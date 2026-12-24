@@ -121,7 +121,7 @@ export interface Look {
   readonly tint?: { readonly h: number; readonly c: number };
   /** A look of the reader's own. */
   readonly mine?: boolean;
-  /** The shelf it stands on in the Studio. */
+  /** The group Look lists it in. */
   readonly group?: LookGroup;
   /** Whose colours these are, when they are someone else's, and under what licence. */
   readonly credit?: string;

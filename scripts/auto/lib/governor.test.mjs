@@ -216,30 +216,38 @@ test('a get_usage plan object (with its own plan: "Max" field) is read, not mist
   assert.equal(JSON.parse(out).blind, false);
 });
 
-// The owner's boost, 10-18 Dec 2026, to the weekly reset (standard time, UTC-8): the final sweep's rules at any hour, 80/90, 5 hours a run.
-test('boost: any hour, a flat 2% reserve, 80 soft and 90 hard, until the 18 Dec 20:00 reset', () => {
-  const at = (s, u, profile) => decide({ now: la(s), usage: u, profile });
-  const d = at('2026-12-10T16:00:00', usage({ weekly: 60 }));
-  assert.deepEqual([d.allowed, d.boost, d.reservePct, d.allowancePct, d.stopAt, d.reason],
-    [true, true, 2, 38, iso('2026-12-10T21:00:00'), 'boost: spend the week on Marxy']);
-  assert.deepEqual([at('2026-12-12T03:00:00', usage({ five: 85 }), 'now').noNewAgents, at('2026-12-12T03:00:00', usage({ five: 85 }), 'now').allowed], [true, true]);
-  assert.equal(at('2026-12-12T03:00:00', usage({ five: 79 })).noNewAgents, false);
-  assert.equal(at('2026-12-12T03:00:00', usage({ five: 90 })).reason, '5-hour hard stop');
-  assert.equal(at('2026-12-12T03:00:00', null).allowed, false);
-  assert.equal(at('2026-12-18T18:00:00', usage()).stopAt, iso('2026-12-18T20:00:00'));
-  assert.deepEqual([at('2026-12-18T20:00:00', usage()).boost, at('2026-12-19T15:00:00', usage()).reason], [undefined, 'owner window']);
-  assert.equal(at('2026-12-09T23:59:00', usage()).boost, undefined);
-  assert.equal(at('2026-12-10T16:00:00', usage(), 'research-now').boost, undefined);
+test('a now run always starts, past the hard line too', () => {
+  const d = decide({ now: la('2026-12-19T15:00:00'), usage: usage({ five: 95 }), profile: 'now' });
+  assert.deepEqual([d.allowed, d.noNewAgents], [true, true]);
 });
 
-test('boost: a now run takes the boost lines and is never refused', () => {
-  const at = (s, u) => decide({ now: la(s), usage: u, profile: 'now' });
-  const d = at('2026-12-12T03:00:00', usage({ five: 65, weekly: 60 }));
-  assert.deepEqual([d.allowed, d.boost, d.noNewAgents, d.allowancePct, d.stopAt], [true, true, false, 38, iso('2026-12-12T08:00:00')]);
-  assert.equal(at('2026-12-12T03:00:00', usage({ five: 80 })).noNewAgents, true);
-  const hard = at('2026-12-12T03:00:00', usage({ five: 95 }));
-  assert.deepEqual([hard.allowed, hard.noNewAgents], [true, true]);
-  assert.deepEqual([at('2026-12-12T03:00:00', null).allowed, at('2026-12-12T03:00:00', usage({ weekly: 99 })).allowed], [true, true]);
-  // Outside the boost a now run still always starts.
-  assert.equal(decide({ now: la('2026-12-19T15:00:00'), usage: usage({ five: 95 }), profile: 'now' }).allowed, true);
+// 23 Dec 2026 is a Wednesday, 24 a Thursday, 25 a Friday.
+test('boost: any hour on 23 and 24 December, a flat 2% reserve, 80 soft and 90 hard, five hours a run', () => {
+  const at = (s, u, profile) => decide({ now: la(s), usage: u, profile });
+  const d = at('2026-12-23T16:00:00', usage({ weekly: 60 }));
+  assert.deepEqual([d.allowed, d.boost, d.reservePct, d.allowancePct, d.stopAt, d.reason],
+    [true, true, 2, 38, iso('2026-12-23T21:00:00'), 'boost: spend the headroom on Marxy']);
+  assert.deepEqual([79, 80].map((five) => at('2026-12-24T03:00:00', usage({ five })).noNewAgents), [false, true]);
+  assert.deepEqual([89, 90].map((five) => at('2026-12-24T03:00:00', usage({ five })).allowed), [true, false]);
+  assert.equal(at('2026-12-24T03:00:00', usage({ weekly: 98 })).reason, 'weekly reserve');
+  assert.equal(at('2026-12-24T03:00:00', null).reason, 'boost needs a usage reading');
+});
+
+test('boost: it starts and ends at midnight, and no run goes past its end', () => {
+  const at = (s, profile) => decide({ now: la(s), usage: usage(), profile });
+  assert.equal(at('2026-12-24T21:00:00').stopAt, iso('2026-12-25T00:00:00'));
+  assert.deepEqual(['2026-12-22T23:59:59', '2026-12-23T00:00:00', '2026-12-24T23:59:59', '2026-12-25T00:00:00'].map((s) => at(s).boost), [undefined, true, true, undefined]);
+  assert.equal(at('2026-12-25T00:00:00', 'now').stopAt, iso('2026-12-25T03:00:00'));
+  assert.equal(at('2026-12-23T16:00:00', 'research-now').boost, undefined);
+});
+
+test('boost: a now run takes its lines and is never refused', () => {
+  const at = (u) => decide({ now: la('2026-12-23T19:00:00'), usage: u, profile: 'now' });
+  const d = at(usage({ five: 65, weekly: 60 }));
+  assert.deepEqual([d.allowed, d.boost, d.noNewAgents, d.allowancePct, d.stopAt], [true, true, false, 38, iso('2026-12-24T00:00:00')]);
+  for (const u of [usage({ five: 95 }), usage({ weekly: 99 })]) assert.deepEqual([at(u).allowed, at(u).noNewAgents], [true, true]);
+  assert.deepEqual([at(null).allowed, at(null).blind], [true, true]);
+  // The owner at the machine turns it to light work, not off.
+  const p = withPresence(d, { busy: true, why: ['input 0 min ago'] }, 'now');
+  assert.deepEqual([p.allowed, p.lightOnly], [true, true]);
 });

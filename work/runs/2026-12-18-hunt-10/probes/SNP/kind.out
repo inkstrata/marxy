@@ -1,2 +1,2 @@
 changelog.copy-release-notes {"mode":"source","unf":true,"offered":true,"copied":"## 1.0.0\n\n- first\n","editor":"# Changelog\n\n## 2.0.0\n\n- typed new release\n\n## 1.0.0\n\n- first\n"}
-terminal.copy-commands {"mode":"source","unf":true,"offered":true,"copied":"git status\nls","editor":"ian@eris ~ % echo typed\ntyped out\nian@eris ~ % git status\nclean\nian@eris ~ % ls\na b\n"}
+terminal.copy-commands {"mode":"source","unf":true,"offered":true,"copied":"git status\nls","editor":"sam@eris ~ % echo typed\ntyped out\nian@eris ~ % git status\nclean\nian@eris ~ % ls\na b\n"}

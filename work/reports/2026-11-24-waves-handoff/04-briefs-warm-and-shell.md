@@ -15,7 +15,7 @@ Rules for builders and reviewers: `C:\Dev\reader\work\wave1\wave1-cut.md`. Line 
 
 ## warm-store
 
-Decided by Ian (24 November): a kept store keeps its undo history across a tab switch.
+Decided by the owner (24 November): a kept store keeps its undo history across a tab switch.
 
 **What the reader gets.** Coming back to a tab, or going Back, does not read the file again or parse it again.
 

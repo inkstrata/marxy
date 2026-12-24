@@ -213,7 +213,7 @@ test('the rail: each button\'s menu, Look\'s and Settings\', by right-click and 
     await runRow(page, 'Open');
     await page.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-body')?.dataset.marxyLeft === 'search');
     const look = await rightClick(page, button('look'));
-    assert.deepEqual(look, { head: 'Look', groups: [['Open the Studio', 'Day or night', 'Bigger', 'Smaller', 'Reset'], ['Arrange the rail…']] });
+    assert.deepEqual(look, { head: 'Look', groups: [['Open Look', 'Day or night', 'Bigger', 'Smaller', 'Reset'], ['Arrange the rail…']] });
     await closed(page);
     const settings = await rightClick(page, button('settings'));
     assert.deepEqual(settings, { head: 'Settings', groups: [['Open'], ['Edit config.toml'], ['Arrange the rail…']] });

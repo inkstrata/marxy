@@ -95,8 +95,8 @@ test('exact names and the extension-less text family', () => {
 test('the Tauri file associations list what the table calls markdown, text and source', () => {
   const conf = JSON.parse(readFileSync(new URL('../../../../apps/desktop/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
   const assoc = conf.bundle.fileAssociations as { name: string; ext: string[] }[];
-  const textGroups = ['Markdown', 'Logs, data and mail', 'Source and text'];
-  // Notebooks and mail are page viewers, not in the table, but are offered with the logs.
+  const textGroups = ['Markdown', 'Logs and diffs', 'Data, notebooks and mail', 'Source and text'];
+  // Notebooks and mail are page viewers, not in the table, but are offered with the data files.
   const listed = assoc.filter((a) => textGroups.includes(a.name)).flatMap((a) => a.ext).filter((e) => e !== 'ipynb' && e !== 'eml').sort();
   const wanted = tableExtensions().sort();
   assert.deepEqual(listed, wanted);

@@ -11,6 +11,7 @@ import { sizeLine, type ViewedFile } from './file.ts';
 import { viewerChanged } from './signal.ts';
 import type { HexPlace, PartTree, PartUnit } from './types.ts';
 import { maxOf, minOf } from '@marxy/core/src/util/spread.ts';
+import { composing } from '../keys/event.ts';
 
 /** What the view reads at a time: a screen is a few hundred bytes, so one read covers many screens. */
 const CHUNK = 64 * 1024;
@@ -295,7 +296,7 @@ export function createHexView(file: ViewedFile, read: (offset: number, length: n
     }
   });
   input.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' || composing(e)) return;
     e.preventDefault();
     const off = parseOffset(input.value, size);
     if (off === null) {

@@ -1,7 +1,7 @@
 # @marxy/theme
 
 Tokens and base CSS, the bundled themes, the look engine, and the parsing of `config.toml` with its
-settings schema. It imports no Tauri and no Node built-ins. Themes, looks, tokens and the Studio are
+settings schema. It imports no Tauri and no Node built-ins. Themes, looks, tokens and the Look kit are
 described in [docs/themes-and-type.md](../../docs/themes-and-type.md).
 
 | Path | What it is |

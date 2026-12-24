@@ -10,6 +10,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
 import { build } from './support/shared-vite.mjs';
+import { INDEX_SNAPSHOT_VERSION } from '@marxy/core/src/index-model/persist.ts';
 import { createMemoryShell } from '../src/shell/memory.ts';
 import { createIndexService, indexShellFor } from '../src/index/service.ts';
 import { openBrowser, skip } from './support/kit.mjs';
@@ -287,7 +288,7 @@ nodeTest('a snapshot with a malformed entry is no snapshot: the walk still runs 
   const good = { path: '/r/README.md', root: '/r', title: 'Rho', headings: [], mtimeMs: 1, size: 12, kind: 'markdown' };
   const { headings: _h, ...noHeadings } = good;
   for (const entries of [[null], [noHeadings], [{ ...good, size: '12' }], [{ ...good, kind: 'nope' }]]) {
-    const snapshot = JSON.stringify({ version: 1, root: '/r', generatedAtMs: 1, entries });
+    const snapshot = JSON.stringify({ version: INDEX_SNAPSHOT_VERSION, root: '/r', generatedAtMs: 1, entries });
     const { shell, host } = stampedShell({ ...snapshotRepo(), [snapshotPath]: enc(snapshot) });
     const service = createIndexService(host);
     const seen = [];
@@ -356,7 +357,7 @@ nodeTest('a second service instance over the same data directory reports the sam
 nodeTest('a snapshot\'s baselineMs is served as kept, not replaced by its generatedAtMs or the walk time', async () => {
   const shell = createMemoryShell(snapshotRepo());
   const snapshot = {
-    version: 1,
+    version: INDEX_SNAPSHOT_VERSION,
     root: '/r',
     generatedAtMs: 1_700_000_500_000,
     baselineMs: 1_600_000_000_000,
@@ -707,7 +708,7 @@ nodeTest('checkoutKey: worktrees of one repository share a group; a folder the w
 // a root as large as a home directory is walked under a budget, skips the folders macOS guards,
 // and a recent one is served from its snapshot only.
 
-const HOME = '/Users/ian';
+const HOME = '/Users/sam';
 const homeShell = (files) => {
   const shell = createMemoryShell(files);
   return { shell, host: { ...shell, configPaths: async () => ({ config: `${HOME}/.config/marxy`, data: '/data' }) } };
@@ -842,7 +843,7 @@ nodeTest('startCollection serves a recent ~/Downloads from its snapshot and walk
 nodeTest('a snapshot of ~ written before Library was skipped never serves its files', async () => {
   const { shell, host } = homeShell(homeTree());
   const stale = {
-    version: 1, root: HOME, generatedAtMs: 1, baselineMs: 1,
+    version: INDEX_SNAPSHOT_VERSION, root: HOME, generatedAtMs: 1, baselineMs: 1,
     entries: ['notes.md', 'Library/Application Support/x/leak.md'].map((rel) => ({
       path: `${HOME}/${rel}`, root: HOME, title: rel, mtimeMs: 1, size: 1, kind: 'markdown', headings: [],
     })),
@@ -861,7 +862,7 @@ nodeTest('a volume root is budgeted and a plain folder is not', async () => {
   assert.equal(walkPolicy(`${HOME}/Downloads`, HOME, 9).snapshotOnlyWhenRecent, true);
   assert.deepEqual(walkPolicy(`${HOME}/Downloads`, HOME, 9).skip, []);
   assert.equal(walkPolicy(`${HOME}/Documents/notes`, HOME, 9).budget, undefined);
-  assert.equal(walkPolicy('/Users/ianthony', HOME, 9).budget, undefined, 'a sibling that shares a prefix is not home');
+  assert.equal(walkPolicy('/Users/samantha', HOME, 9).budget, undefined, 'a sibling that shares a prefix is not home');
   assert.equal(walkPolicy('/Volumes/X/sub', HOME, 9).budget, undefined);
   assert.equal(walkPolicy('/r', undefined, 9).budget, undefined, 'home unknown: only a volume root is sized');
 });

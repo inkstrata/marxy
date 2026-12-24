@@ -51,7 +51,10 @@ test('each format is read as an image: the card names it, its facts give size an
       const path = `/r/pics/${name}`;
       await open(page, path);
       assert.equal(await page.textContent('.marxy-viewer-mount:not([hidden]) .marxy-fcard-kicker'), 'An image this system cannot draw', name);
-      assert.match(await card(page), new RegExp(`an image, ${words.replace(/[()]/g, '\\$&')}`), name);
+      const named = new RegExp(words.replace(/[()]/g, '\\$&'));
+      assert.match(await card(page), named, name);
+      // The verdict line leads with the format and where it came from; an SVGZ's bytes read as gzip, so its line says that.
+      if (name !== 'tiny.svgz') assert.match(await page.textContent('.marxy-viewer-mount:not([hidden]) .marxy-fcard-verdict'), new RegExp(`${named.source} image · from its`), name);
       assert.match(await card(page), /This browser|this browser/, name);
       assert.deepEqual(await factsOf(page, path), facts, name);
     }
@@ -88,7 +91,7 @@ test('a PSD saved without a preview says so and offers the bytes; damaged files 
   await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
     await open(page, '/r/pics/bare.psd');
     assert.match(await card(page), /saved without a preview: it holds no thumbnail/);
-    assert.match(await card(page), /an image, Photoshop \(PSD\)/);
+    assert.match(await card(page), /Photoshop \(PSD\) image · from its first bytes/);
     await page.click('.marxy-rs-source');
     await page.waitForSelector('.marxy-hexpage');
     assert.match(await page.textContent('.marxy-hexbar-what'), /166 bytes/);

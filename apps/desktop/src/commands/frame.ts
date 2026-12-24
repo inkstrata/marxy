@@ -1,12 +1,15 @@
-// The frame's commands: the fold, the left section (each kit of the rail and the drawer: a panel, Settings and Clip in the
-// drawer, Look the Studio), and the window's tabs. Most chords here are heard on the physical key by pane/keys.ts, so they
+// The frame's commands: the fold, the left section (each kit of the rail and the drawer: a panel, Look, Settings and
+// Clip in the drawer), and the window's tabs. Most chords here are heard on the physical key by pane/keys.ts, so they
 // work from a Source editor and on any layout; which command each runs is still its `key` here, as the keymap reads it.
 import { panelCommands } from '../left/registry.ts';
 import type { ExtraId, PanelId } from '../left/types.ts';
+import { lineFor } from '../kits/applies.ts';
+import { focusAt } from '../left/focus-at.ts';
 import { kitOn, railKey } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
 import { paneChordRunning } from '../pane/keys.ts';
+import { notify } from '../notices/index.ts';
 import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
 
@@ -36,6 +39,15 @@ const kitKeys = (m: KitDef): { readonly keys?: readonly string[] } => {
   return keys ? { keys: [...keys] } : {};
 };
 
+/** Says, in a notice, why `m` cannot act on the focused tab, and tells the command to stop; false when it can act. */
+function refused(m: KitDef): boolean {
+  const handle = appHandle();
+  const line = handle ? lineFor(m, focusAt(handle)) : null;
+  if (line === null) return false;
+  notify({ kind: 'refused', text: line });
+  return true;
+}
+
 function panelCommand(m: KitDef): Command {
   const id = m.id as PanelId;
   return {
@@ -57,6 +69,7 @@ function panelCommand(m: KitDef): Command {
         frame()?.store.update({ leftMode: 'rail' });
         return;
       }
+      if (refused(m)) return;
       left.show(id, m.fieldFirst ? '' : undefined);
     },
   };
@@ -73,20 +86,6 @@ function branchCommand(m: KitDef): Command {
     async run(ctx) {
       ctx.closePalette();
       frame()?.left.toggleExtra(m.id as ExtraId);
-    },
-  };
-}
-
-function openCommand(m: KitDef): Command {
-  return {
-    id: m.command,
-    title: m.title ?? m.name,
-    key: kitKey(m),
-    group: 'view',
-    when: has,
-    async run(ctx) {
-      ctx.closePalette();
-      await m.open?.();
     },
   };
 }
@@ -152,8 +151,7 @@ export function frameCommands(): readonly Command[] {
     },
     ...ROWS.filter((m) => m.panel).map(panelCommand),
     ...panelCommands(),
-    // Look is the Studio, where the drawer's look branch was; Settings and Clip are branches in the drawer.
-    ...ROWS.filter((m) => !m.panel).map((m) => (m.branch ? branchCommand(m) : openCommand(m))),
+    ...ROWS.filter((m) => m.branch).map(branchCommand),
     {
       id: 'tab.next',
       title: 'Next tab',

@@ -27,20 +27,20 @@ Marxy is a Tauri 2 desktop reader for local files (`C:\Dev\reader\app`, git, def
 
 ## Who does what
 
-- **You orchestrate.** You cut branches, hand out briefs, read reports, send reviewers, integrate, run the full verify, measure, and report to Ian (the owner). You do not build, and you do not review a diff yourself as the review of record.
+- **You orchestrate.** You cut branches, hand out briefs, read reports, send reviewers, integrate, run the full verify, measure, and report to the owner. You do not build, and you do not review a diff yourself as the review of record.
 - **Builders are Sonnet**, one per branch, in the branch's own worktree. Four branches go to **Opus builders** with two reviewers: `definitions-index`, `footnote-splice`, `geometry-table`, `skipped-layout`. Experiments: X1 to an Opus builder, the rest as the table in `01-experiments.md` says.
 - **Reviewers run on a different model from the builder** (the repository's rule): Opus reviews Sonnet's work; Sonnet reviews Opus's, followed by a second, fresh Opus reviewer told to try to break it.
 - **Lookups and plain runs** (does this file exist, run this command and give the last lines) go to Haiku.
 - A builder or reviewer is given the path of the rules file and of its brief, its worktree, and the folder for its logs. It is not given your conclusions. A reviewer is given the branch and the builder's report as claims to check.
 - **You save the reports.** A subagent returns its report as text and is not allowed to write report files (the first builder to try was refused). When a builder reports, write its text to `<group folder>\<branch>\report.md`; when a reviewer reports, to `review.md` there; add your own notes for the next reader under a heading at the end. `work\wave1\first-click\report.md` is the pattern. Do it at once: the report exists nowhere else. The group folder is the folder of the cut file the branch is listed in (`work\wave1`, `work\wave2`, and `work\wave3` onward as you create them); experiments use `work\experiments\<id>-<name>\`.
-- When a builder and a reviewer disagree after two rounds, you read the diff and both positions, decide, and write the decision and its reason in the cut file's log. If the disagreement is about what the reader should see, it goes to Ian.
+- When a builder and a reviewer disagree after two rounds, you read the diff and both positions, decide, and write the decision and its reason in the cut file's log. If the disagreement is about what the reader should see, it goes to the owner.
 
-## What Ian has said (his words carry the authority; nothing else does)
+## What the owner has said (his words carry the authority; nothing else does)
 
 - "merge wave 1 into master when verified": you may fast-forward `master` to `agent/wave1` without asking again when all three hold: every wave-1 branch has a reviewer's verdict of ready; `agent/wave1` contains `master`'s current tip; `pnpm verify --tier full` is green on that exact tip (a red whose file passes when run alone is load: rerun it alone, record it, and only then count it green). This covers wave 1 and its `residue` branch. It does not cover any other branch.
 - "use your recommended defaults for the decisions": far paragraphs may wait to be typeset until approached (export, print and the rag gate set everything); a kept store keeps its undo history across a tab switch; the skipped-layout spike (X1) runs beside wave 2; the hard steps go to the strongest builder with a second reviewer; the measuring tool and a smoke set of tests run in the shipped engine as well as WebKit.
 - "suborchestrate with smaller models", "use main brain for planning and big picture work", "prioritize planning and writing the experiments and plans so we can hand off to opus": hence this package.
-- Everything after wave 1 is built and verified on branches and brought to Ian before `master` moves. Ask him with the branch, what changed for the reader, the numbers before and after, and what is not verified.
+- Everything after wave 1 is built and verified on branches and brought to the owner before `master` moves. Ask him with the branch, what changed for the reader, the numbers before and after, and what is not verified.
 - X7 installs a developer tool (`cargo install cargo-bloat`): ask first.
 
 ## Never
@@ -64,8 +64,8 @@ Check it rather than trust it: `pnpm work` (from inside `C:\Dev\reader\app`), `g
 | `verify-defaults` | wave 1 | built (4 commits, tip `d70aa2c6`) | the same |
 | `perf-record` | wave 1 | built (2 commits, tip `9bed3e34`) and reported; the plain document and `--doc` are in; verify on the first commit 12 of 13 (core's 10 MB notebook timing under load, passes alone 19/19) | Opus review started by the planning session; see "The measuring tool" below |
 | `key-lookup` (update) | wave 1 | reviewed, ready, no change (`key-lookup\review.md`) | integration |
-| `typeset-waste` | wave 2 | built (`10b8fa32`), waiting for a verify slot | report, then Opus review; goes to Ian, not into wave 1 |
-| `definitions-index` | wave 2 | building (Opus), nothing committed yet | report, then a Sonnet review, then a second Opus review; goes to Ian |
+| `typeset-waste` | wave 2 | built (`10b8fa32`), waiting for a verify slot | report, then Opus review; goes to the owner, not into wave 1 |
+| `definitions-index` | wave 2 | building (Opus), nothing committed yet | report, then a Sonnet review, then a second Opus review; goes to the owner |
 | `residue` | wave 1 | not cut | cut from `agent/wave1` once the six are merged there |
 
 The builders were started by the planning session. If you are that session continuing on another model, their reports arrive as messages (save each to disk as above) and you can send a builder follow-ups by its agent id. If you are a fresh session, you will not hear from them, and a report that arrived after the planning session stopped saving is lost: read each branch's `report.md` if there is one, its verify log and its commits; if a branch has commits and a finished verify log but no report, start a reviewer on it anyway with the brief and the diff; if a branch needs changes, start a new builder on the same worktree with the brief, the diff so far, and the review or the failing log.
@@ -109,7 +109,7 @@ Check a report before you believe it: the commits exist (`git log master..agent/
 4. Full verify. Hold both verify slots as described under "Verify turns", then from inside the worktree, in the background: `pnpm verify --tier full` (about an hour; it builds the release exe and runs `check:tauri` under the machine lock). Its step logs are named in its output. For each red step, rerun the failing file alone; if it passes alone, record it as load with the file's name in the log; if it fails alone, it is real: find which branch caused it (revert one merge at a time in a scratch worktree) and send it back.
 5. Measure. In the worktree: `node scripts/measure-interactions.mjs --record C:\Dev\reader\work\wave1\interactions-wave1-<tip>.json --compare <the current baseline record>`. Expected on the 195 KB document: cursor key from 40-110 ms to about 10 ms; first click from 166-250 ms to under 30 ms; open's main-thread work down by about a second; undo and reload unchanged. For the build: `pnpm --filter @marxy/desktop build:web`, then `node scripts/gate-highlight-bundle.mjs` passes (no grammar twice), the JavaScript under `apps/desktop/dist/assets` is about 7.7 MB smaller than `master`'s build (sum the `.js` file sizes in each), and no `checks-digest-*` chunk exists. If a number has not moved, the fix did not do what its builder said: find out before landing.
 6. Land. Check `git -C C:\Dev\reader\app status` is clean and there is no `.git\MERGE_HEAD`, then `git -C C:\Dev\reader\app merge --ff-only agent/wave1`. `pnpm work todo --check` names the rows to remove from the tracker (E1 to E7); remove them. Clear only your own worktrees and branches, by name: for each of the six, `residue` and `wave1`, `git -C C:\Dev\reader\app worktree remove C:\Dev\reader\worktrees\<name>` then `git -C C:\Dev\reader\app branch -d agent/<name>`, and delete any `node_modules` folder left behind. Do not use `pnpm work clean --apply` here.
-7. Tell Ian: the commit, what changed for the reader, the table of numbers before and after, the verify result with any load reds named, and what was not checked in a real window (nothing in wave 1 was seen in an installed build; `pnpm work installer` is his to ask for).
+7. Tell the owner: the commit, what changed for the reader, the table of numbers before and after, the verify result with any load reds named, and what was not checked in a real window (nothing in wave 1 was seen in an installed build; `pnpm work installer` is his to ask for).
 
 ## After wave 1: what to start, in order
 
@@ -117,21 +117,21 @@ The plan's table of waves (in `marxy-plan-harder-waves.md`, under "Order") is th
 
 **One at a time on shared files.** `apps/desktop/src/view/rendered-view.ts` is edited by `splice-all`, `source-return`, `drop-floor`, `typeset-view` and `geometry-table`, each of which also moves code out of it. They run strictly in that order, each cut from the one before or from `master` once it has landed. `drop-floor` is a one-constant change gated by X10; if X10 is not done when its turn comes, let `typeset-view` go ahead and do `drop-floor` after `geometry-table`. `apps/desktop/src/render/post.ts`: `typeset-view` before `geometry-table`. Test files: `quiet-waits` before `timings-out`. Tauri command lists: `read-tree` and `scope-keys` before `one-source`.
 
-1. At once: **X9** (what the test engine supports; an hour, read-only in effect), and reviews of `typeset-waste` and `definitions-index` as they report. Bring those two to Ian when reviewed and verified.
+1. At once: **X9** (what the test engine supports; an hour, read-only in effect), and reviews of `typeset-waste` and `definitions-index` as they report. Bring those two to the owner when reviewed and verified.
 2. When wave 1 is in `master`: **X1** (Opus; the spike), **`splice-all`**, **`verify-lock`**, and from the shell briefs **`one-listing`**, **`search-handle`**, **`scope-keys`** (different files from everything else). Not more than four builders at a time on this machine, fewer if verify runs start timing out.
-3. **X4 and X5** time things under controlled load and need the machine otherwise quiet: run each alone, when no builder is in a verify turn (for example while a group waits on Ian). They are allowed to exceed the two-browser-files rule for their loaded runs; nothing else is.
+3. **X4 and X5** time things under controlled load and need the machine otherwise quiet: run each alone, when no builder is in a verify turn (for example while a group waits on the owner). They are allowed to exceed the two-browser-files rule for their loaded runs; nothing else is.
 4. After `splice-all`: **`source-return`**, **X10** then **`drop-floor`**, **`footnote-splice`** (Opus), **`block-cache`**, **`warm-store`**. After X1: **X2** (it needs X1's bounded-queue variant, nothing else).
 5. After `typeset-waste` has landed and `rendered-view.ts` is free: **`typeset-view`**, then **`geometry-table`** (Opus). After `geometry-table`, X1 and X2: **`near-typeset`**. After that, and only if X1 said go: **`skipped-layout`** (Opus).
-6. When their experiments report: **`harness-bundle`** (X4), **`quiet-waits`** (X5), **`read-tree`** (X8, which needs an exe build), **`startup-split`** (X6, likewise; brief in `05`), the decoder trims (X7, with Ian's OK to install the tool).
-7. Last, because they touch many files or wait on Ian: **`timings-out`**, **`one-source`**, **`core-sweeps`**, **`helpers-one`**, **`shell-one`**, **`rust-trims`**, **`watch-ignore`**.
+6. When their experiments report: **`harness-bundle`** (X4), **`quiet-waits`** (X5), **`read-tree`** (X8, which needs an exe build), **`startup-split`** (X6, likewise; brief in `05`), the decoder trims (X7, with the owner's OK to install the tool).
+7. Last, because they touch many files or wait on the owner: **`timings-out`**, **`one-source`**, **`core-sweeps`**, **`helpers-one`**, **`shell-one`**, **`rust-trims`**, **`watch-ignore`**.
 
-Group what lands together into integration branches as wave 1 does: `agent/wave2`, `agent/wave3` and so on, each with its cut file, a full verify, and a measurement against the last baseline, and bring each to Ian.
+Group what lands together into integration branches as wave 1 does: `agent/wave2`, `agent/wave3` and so on, each with its cut file, a full verify, and a measurement against the last baseline, and bring each to the owner.
 
-An experiment's branch (`agent/x-<name>`) is never merged, so nothing clears it. Once its report is saved and Ian has seen the result, remove its worktree and delete the branch by name (`git branch -D agent/x-<name>`).
+An experiment's branch (`agent/x-<name>`) is never merged, so nothing clears it. Once its report is saved and the owner has seen the result, remove its worktree and delete the branch by name (`git branch -D agent/x-<name>`).
 
-An experiment's report can change this queue. When one does (X1 says no-go, X2 finds nothing holds the page still, X4 shows no gain), write what changed and why at the top of the plan file under a dated heading, and tell Ian in the next report; do not quietly build the planned thing anyway.
+An experiment's report can change this queue. When one does (X1 says no-go, X2 finds nothing holds the page still, X4 shows no gain), write what changed and why at the top of the plan file under a dated heading, and tell the owner in the next report; do not quietly build the planned thing anyway.
 
-## What to bring Ian, and how
+## What to bring the owner, and how
 
 - He reads pages, not Markdown: a report for him is a static HTML file in the reader's own Night theme. Write the Markdown into `C:\Dev\reader\work\evaluation-2026-11-24\` (the build script reads only that folder) and run `node --experimental-strip-types C:\Dev\reader\work\evaluation-2026-11-24\build\build-page.mjs <basename> "<title>"`, which writes `<basename>.html` beside it using the repository's theme and renderer. Plain prose and tables; no badges, pills, tinted tags, icons or emojis. Lead with the conclusion; numbers before and after in a table; what is not verified said plainly.
 - Markdown is for agents: briefs, logs, reports between you and subagents.
@@ -156,4 +156,4 @@ An experiment's report can change this queue. When one does (X1 says no-go, X2 f
 
 ## If something is not covered
 
-Prefer the smaller step: a branch that does less and is proved, an experiment before a redesign, a fallback to today's behaviour when a new path cannot be shown equal. When two rules pull apart, the repository's own documents win, then Ian's words above, then the plan, then the briefs.
+Prefer the smaller step: a branch that does less and is proved, an experiment before a redesign, a fallback to today's behaviour when a new path cannot be shown equal. When two rules pull apart, the repository's own documents win, then the owner's words above, then the plan, then the briefs.

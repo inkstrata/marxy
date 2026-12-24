@@ -7,6 +7,9 @@ import { lastReset } from './merge-policy.mjs';
 import { readJsonl } from './state.mjs';
 
 const TOP_UP_ROWS = 2;
+// In ten days of December four hunts added 104 rows, and the tracker went from 26 to 188: past this many open bug rows,
+// finding more is not fixing more.
+export const HUNT_BACKLOG = 40;
 // A row waits only when it names the row it waits on; the bare word "after" in prose means nothing.
 const WAITS = /\b(?:[Aa]fter|[Ww]aits for|[Ww]ith) [A-Z]{1,3}\d+\b/;
 const NEEDS_BUILDER = /^changes requested|^failed checks|merge state is (BEHIND|DIRTY|CONFLICTING)/;
@@ -28,16 +31,16 @@ export function nextSteps(f) {
     steps.push({ step: 'top-up', reason: `only ${unstarted.length} unstarted piece(s), ${ready.length} ready row(s)${f.sweep ? ' (sweep)' : ''}`, rows: ready.slice(0, TOP_UP_ROWS) });
   }
   const quiet = f.daysSinceHunt == null || f.daysSinceHunt >= 2;
+  const backlogged = (f.bugRows || 0) >= HUNT_BACKLOG;
   // Tuesday has its own full hunt, so a small one would only crowd it.
-  if (f.weekday !== TUESDAY && ready.length < 3 && (f.huntsThisWeek || 0) < 2 && quiet && !f.smallHuntsThisRun) {
+  if (!backlogged && f.weekday !== TUESDAY && ready.length < 3 && (f.huntsThisWeek || 0) < 2 && quiet && !f.smallHuntsThisRun) {
     steps.push({ step: 'small-hunt', reason: `only ${ready.length} ready row(s), ${f.huntsThisWeek || 0} hunt(s) this week, last hunt ${f.daysSinceHunt ?? 'never'} day(s) ago` });
   }
   // The day run must not hunt again after the night's hunt.
-  if (f.weekday === TUESDAY && !f.huntToday) steps.push({ step: 'hunt', reason: "Tuesday's regular hunt" });
-  // The owner's boost (governor POLICY.boost): a run with nothing to build hunts and then plans more work, once a run.
-  if (f.boost && !steps.length && !f.dryThisRun) steps.push({ step: 'hunt', reason: 'boost: no new work' }, { step: 'replan', reason: 'boost: plan more work' });
+  if (!backlogged && f.weekday === TUESDAY && !f.huntToday) steps.push({ step: 'hunt', reason: "Tuesday's regular hunt" });
   if (!steps.length) {
-    const why = f.finalSweep || f.sweep ? 'sweep night with no ready rows and no hunt due' : 'queue empty, no ready rows, no hunt due';
+    const none = backlogged ? `no hunt while ${f.bugRows} bug rows are open (limit ${HUNT_BACKLOG})` : 'no hunt due';
+    const why = f.finalSweep || f.sweep ? `sweep night with no ready rows and ${none}` : `queue empty, no ready rows, ${none}`;
     steps.push({ step: 'stop', reason: why });
   }
   return steps;
@@ -68,6 +71,9 @@ export function readyRows(todoMd, sections = ['Next', 'Structure', 'Big files'])
   // The README's "Order of work": data loss, then cause rows (most ids covered first), then S1 to S3; Array.sort is stable, so tracker order breaks ties.
   return out.sort((a, b) => rank(a) - rank(b));
 }
+
+/** Open rows a hunt or a report made: the tracker numbers them `B<n>`. */
+export const bugRows = (todoMd) => (String(todoMd).match(/^\|\s*B\d+\s*\|/gm) || []).length;
 
 const covered = (r) => (/^Covers:([^;]*)/i.exec(r.why || '')?.[1].match(/\b[A-Z]{1,4}-?\d+\b/g) || []).length;
 // A cause row covers two or more ids; a single-id "Covers:" row is an ordinary row and ranks by its severity.
@@ -100,7 +106,7 @@ export function runCounts(rows, runId) {
   const starts = rows.map((r, i) => (r.event === 'start' && (!runId || r.run === runId) ? i : -1)).filter((i) => i >= 0);
   const mine = rows.slice(starts.length ? starts.at(-1) : 0).filter((r) => r.event === 'note' && (!runId || r.run === runId));
   const n = (kind) => mine.filter((r) => r.kind === kind).length;
-  return { topUpsThisRun: n('top-up'), smallHuntsThisRun: n('small-hunt'), targetedHuntsThisRun: n('targeted-hunt'), dryThisRun: n('hunt') + n('replan') };
+  return { topUpsThisRun: n('top-up'), smallHuntsThisRun: n('small-hunt'), targetedHuntsThisRun: n('targeted-hunt') };
 }
 
 // A saved run state is resumable only for the same job, under 6 hours old, and while its run has not ended.
@@ -119,6 +125,7 @@ function originBranches(root) {
 export function gatherFacts(collected, { root, now = new Date(), runId } = {}) {
   const read = (p) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return ''; } };
   const runs = readJsonl('runs');
+  const todo = read('work/todo.md');
   let hunts = [];
   try { hunts = fs.readdirSync(path.join(root, 'work', 'runs')); } catch { /* none yet */ }
   const queued = new Set((collected.queue?.rows || []).flatMap((r) => String(r[1]).split(/[^A-Za-z0-9]+/)));
@@ -131,13 +138,13 @@ export function gatherFacts(collected, { root, now = new Date(), runId } = {}) {
     // An ask is a one-piece queue: issue #n builds on agent/ask-n; a held one waits for the owner.
     asksUnstarted: unstartedPieces((collected.asks || []).filter((a) => !a.held).map((a) => [`#${a.number}`, a.title, '', '', `ask-${a.number}`]), collected.prs, collected.merged, branches),
     // A row the week's queue already names is that piece's, not spare work.
-    readyRows: readyRows(read('work/todo.md')).filter((r) => !queued.has(r.id)),
+    readyRows: readyRows(todo).filter((r) => !queued.has(r.id)),
+    bugRows: bugRows(todo),
     ...huntFacts(huntDates({ folders: hunts, runs, prs: collected.prs }), now),
     ...runCounts(runs, runId),
     offline: !!collected.offline,
     weekday: l.weekday,
     sweep: l.weekday === 4 || (l.weekday === 5 && l.hour < POLICY.lastBlockEnd),
     finalSweep,
-    boost: !!POLICY.boost && now >= new Date(POLICY.boost.starts) && now < new Date(POLICY.boost.ends),
   };
 }

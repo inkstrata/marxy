@@ -172,7 +172,7 @@ test('4. a 20 MB entry shows its first 256 KB and says so', async () => {
   const BIG = '/r/archives/bench.zip';
   await withFrame({ files: { ...FILES, [BIG]: deflatedZip([['bench/fixtures/huge.log', huge]]) }, open: [BIG] }, async (page) => {
     await page.waitForSelector(`${body} .marxy-embed-note`, { timeout: 30_000 });
-    assert.equal(await page.textContent(`${body} .marxy-embed-note`), 'The first 256 KB of 20.0 MB. It is over 16.0 MB, so it does not open in a tab: this is how far it is read.');
+    assert.equal(await page.textContent(`${body} .marxy-embed-note`), 'The first 256 KB of 20 MB. It is over 16 MB, so it does not open in a tab: this is how far it is read.');
     await page.waitForSelector(`${body} pre.marxy-run .marxy-line`);
     assert.doesNotMatch(await page.textContent('.marxy-arch-pfacts'), /checksum/, 'a beginning says nothing of the checksum');
     assert.equal((await calls(page, 'readArchiveEntry')).length, 0, 'never unpacked whole');

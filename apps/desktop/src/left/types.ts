@@ -13,7 +13,7 @@ import type { BranchKitId } from '../kits/registry.ts';
 export type PanelId = LeftPanelId;
 export type PaneView = FramePane;
 
-/** What the drawer can show besides a panel: the kits drawn whole as a branch (Settings, Clip). Look is the Studio. */
+/** What the drawer can show besides a panel: the kits drawn whole as a branch (Look, Settings, Clip, Kits). */
 export type ExtraId = BranchKitId;
 
 export interface HeadButton {

@@ -24,6 +24,7 @@ import type { KitContext } from '../kits/context.ts';
 import { mountLeft, type LeftView } from '../left/frame.ts';
 import { installLeftKeys } from '../left/keys.ts';
 import { markPainted, mayRead } from '../left/painted.ts';
+import { composing } from '../keys/event.ts';
 
 export type { Frame } from './types.ts';
 
@@ -241,6 +242,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
       layout();
     },
     drawerShown,
+    docksBeside: () => place({ ...store.state, folded: false, leftMode: 'open' }, window.innerWidth, 2).drawer === 'docked',
   });
   const offKeys = installLeftKeys(handle, leftView);
 
@@ -333,7 +335,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
     if (folded() && box.scrollTop < was - 2) wake();
   };
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || document.querySelector('dialog[open], .marxy-verb-menu, .marxy-export-scrim')) return;
+    if (e.key !== 'Escape' || composing(e) || document.querySelector('dialog[open], .marxy-verb-menu, .marxy-export-scrim')) return;
     // In the drawer its own keys decide (a field clears first); here, only what lies over the page from outside it.
     if (drawerEl.contains(document.activeElement)) return;
     if (peek) {
@@ -348,12 +350,12 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
   // one that used the key has said so (`defaultPrevented`), and what is open and owns Esc is looked for besides.
   const escTaken = (e: KeyboardEvent): boolean =>
     e.defaultPrevented ||
-    e.isComposing ||
+    composing(e) ||
     document.querySelector('dialog[open], [role="menu"], .marxy-verb-menu, .marxy-export-scrim, [role="dialog"][aria-modal="true"], .marxy-find') !== null ||
     (document.activeElement instanceof HTMLElement && document.activeElement.closest('input, textarea, select, [contenteditable], .cm-editor, .marxy-drawer') !== null) ||
     peek;
   const onEsc = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || !fullScreen.on) return;
+    if (e.key !== 'Escape' || !fullScreen.on || composing(e)) return;
     if (escTaken(e)) return;
     e.preventDefault();
     void fullScreen.escape(false).then(() => {});

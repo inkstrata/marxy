@@ -44,6 +44,8 @@ export interface ViewerSubject {
 
 export interface PaneViewer {
   readonly path: string;
+  /** The page's address moved to `path` without the page being made again (an app page that can answer in place); false when it cannot. */
+  retarget?(path: string): boolean;
   /** The viewer's kind, on the pane as `data-marxy-viewer`. */
   readonly kind: 'card' | 'image' | 'archive' | 'pdf' | 'sqlite' | 'sheet' | 'mail' | 'page' | 'font' | 'media' | 'office' | 'book' | 'app';
   /** The panel's card choices are kept for this group of kinds. */

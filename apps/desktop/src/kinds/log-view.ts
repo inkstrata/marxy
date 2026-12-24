@@ -26,6 +26,7 @@ import { applyLinesToCode } from '../render/highlight.ts';
 import { sourceTextFromCode } from '../render/invisibles-dom.ts';
 import { hiddenRuns, LEVELS, runWords, type HiddenRun, type Level } from './log-filter.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
+import { composing } from '../keys/event.ts';
 
 /** A piece of a log: the `code` inside a `pre.language-log.marxy-run`. */
 export const LOG_PIECE = 'pre.language-log.marxy-run > code';
@@ -460,7 +461,7 @@ function createLogFilter(article: HTMLElement, current: () => boolean, forget: (
     open(words);
   };
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if ((event.key !== 'Enter' && event.key !== ' ') || composing(event)) return;
     const words = (event.target as HTMLElement | null)?.closest?.<HTMLElement>(`.${HIDDEN_RUN}`);
     if (!words || !article.contains(words)) return;
     event.preventDefault();

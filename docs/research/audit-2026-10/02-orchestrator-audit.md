@@ -214,7 +214,7 @@ weak resolvers, a cause the ADR does not name. The log of the last cycle, 2026-0
 reads "draining", with `main` red and 30 items under **Needs you**:
 
 ```sh
-sed -n '/## Needs you/,/^## In flight/p' /Users/ian/Dev/marxy/.git/marxy-fleet/status.md | grep -c '^- '   # 30
+sed -n '/## Needs you/,/^## In flight/p' /Users/sam/Dev/marxy/.git/marxy-fleet/status.md | grep -c '^- '   # 30
 ```
 
 Of those 30, eight were escalations, five were stories parked after three failed conflict
@@ -225,7 +225,7 @@ red. The reconciler did what ADR-0034 promised: nothing waited silently. But
 09-26 to 18 to 35 on 09-28:
 
 ```sh
-grep -o '^── cycle [0-9T:-]*Z: [0-9]* in flight, [0-9]* need you' /Users/ian/Dev/marxy/.git/marxy-fleet/loop.log \
+grep -o '^── cycle [0-9T:-]*Z: [0-9]* in flight, [0-9]* need you' /Users/sam/Dev/marxy/.git/marxy-fleet/loop.log \
  | awk '{d=substr($3,1,10);n=$7;if(!(d in a)||n<a[d])a[d]=n;if(n>b[d])b[d]=n}END{for(d in a)print d,a[d],b[d]}' | sort
 # 2026-09-26 6 11 · 2026-09-27 7 19 · 2026-09-28 18 35 · 2026-09-29 21 34
 ```
@@ -239,7 +239,7 @@ unread escalations and the four fleet parks", which is not a count of merges; at
 loop reported 9 of 10. The guard existed and was read loosely.
 
 ```sh
-grep -o 'planner: due — [^;]*; [0-9]* of the last 10 merges were ops' /Users/ian/Dev/marxy/.git/marxy-fleet/loop.log | sort | uniq -c
+grep -o 'planner: due — [^;]*; [0-9]* of the last 10 merges were ops' /Users/sam/Dev/marxy/.git/marxy-fleet/loop.log | sort | uniq -c
 ```
 
 **A human wave cleaned up after the fleet.** On 2026-09-29 the author landed MARXY-337, "a
@@ -425,10 +425,10 @@ has since replaced the changelog with fragments and accepted ADR-0042 to replace
 ```sh
 python3 - <<'EOF'
 import json,glob,collections
-c=collections.Counter(json.load(open(f))['role'] for f in glob.glob('/Users/ian/Dev/marxy/.git/marxy-fleet/runs/*/run.json'))
+c=collections.Counter(json.load(open(f))['role'] for f in glob.glob('/Users/sam/Dev/marxy/.git/marxy-fleet/runs/*/run.json'))
 print(c)   # resolve 139, implement 86, review 80, plan 13
 EOF
-grep -c 'still conflicts with main after 3 resolution runs' <(python3 -c "import json;[print(json.loads(l).get('why','')) for l in open('/Users/ian/Dev/marxy/.git/marxy-fleet/events.jsonl') if json.loads(l).get('to')=='blocked']")   # 19
+grep -c 'still conflicts with main after 3 resolution runs' <(python3 -c "import json;[print(json.loads(l).get('why','')) for l in open('/Users/sam/Dev/marxy/.git/marxy-fleet/events.jsonl') if json.loads(l).get('to')=='blocked']")   # 19
 grep -o -i -E "widen(s|ed|ing)?|Paths gain" docs/plan/deltas/*.md | wc -l    # 90
 grep -l -i -E "widen|Paths gain" docs/plan/deltas/*.md | wc -l                 # 31
 ```
@@ -523,7 +523,7 @@ The run records show what actually ran from 2026-09-26 to 2026-09-29:
 ```sh
 python3 - <<'EOF'
 import json,glob,collections
-c=collections.Counter((r['role'],r['model']) for r in (json.load(open(f)) for f in glob.glob('/Users/ian/Dev/marxy/.git/marxy-fleet/runs/*/run.json')))
+c=collections.Counter((r['role'],r['model']) for r in (json.load(open(f)) for f in glob.glob('/Users/sam/Dev/marxy/.git/marxy-fleet/runs/*/run.json')))
 print(c)
 EOF
 ```
@@ -543,12 +543,12 @@ kept growing. Implementation outcomes in the same window: 57 exited, 26 timed ou
 python3 - <<'EOF'
 import json,glob,collections,os
 c=collections.Counter()
-for f in glob.glob('/Users/ian/Dev/marxy/.git/marxy-fleet/runs/*/run.json'):
+for f in glob.glob('/Users/sam/Dev/marxy/.git/marxy-fleet/runs/*/run.json'):
     r=json.load(open(f)); x=f.replace('run.json','exit.json')
     c[(r['role'], json.load(open(x)).get('outcome') if os.path.exists(x) else 'none')]+=1
 print(c)
 EOF
-python3 -c "import json;print(len({json.loads(l)['key'] for l in open('/Users/ian/Dev/marxy/.git/marxy-fleet/events.jsonl') if json.loads(l).get('to')=='escalate'}))"   # 11
+python3 -c "import json;print(len({json.loads(l)['key'] for l in open('/Users/sam/Dev/marxy/.git/marxy-fleet/events.jsonl') if json.loads(l).get('to')=='escalate'}))"   # 11
 ```
 
 ---
@@ -830,7 +830,7 @@ signatures of the last four days; if they recur, the conditions were not met.
 ## Appendix: commands behind the numbers
 
 All run from the worktree at `4526b811`, with the fleet store read at
-`/Users/ian/Dev/marxy/.git/marxy-fleet/`. The event log there starts at 2026-09-26 19:01 UTC
+`/Users/sam/Dev/marxy/.git/marxy-fleet/`. The event log there starts at 2026-09-26 19:01 UTC
 (an `imported` snapshot of the older `state.json`), so run and event counts cover
 2026-09-26 to 2026-09-29 only.
 
@@ -917,7 +917,7 @@ print(t)   # process 37859, other 30823, preamble 4289, product 3889 (of 76860)
 **Needs-you breakdown (section 2.3).** Read from the last `status.md` (2026-09-29 07:35 UTC):
 
 ```sh
-sed -n '/## Needs you/,/^## In flight/p' /Users/ian/Dev/marxy/.git/marxy-fleet/status.md \
+sed -n '/## Needs you/,/^## In flight/p' /Users/sam/Dev/marxy/.git/marxy-fleet/status.md \
   | grep '^- ' | sed -E 's/^- (\*\*gate\*\* )?\*\*[^*]+\*\* — //' | cut -c1-40 | sort | uniq -c | sort -rn
 ```
 

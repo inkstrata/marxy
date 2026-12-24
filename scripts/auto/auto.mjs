@@ -77,7 +77,7 @@ async function merge(args) {
     if (only && String(pr.number) !== String(only)) continue;
     const row = { at: new Date().toISOString(), number: pr.number, merge: pr.merge && !merged, reasons: pr.merge && merged ? ['one merge per tick'] : pr.reasons, dryRun: dry, override: pr.override };
     if (row.merge && !dry) {
-      try { mergePR(pr.number, pr.headRefOid); merged = true; } catch (e) { Object.assign(row, { merge: false, reasons: [`merge failed: ${first(e)}`] }); }
+      try { mergePR(pr); merged = true; } catch (e) { Object.assign(row, { merge: false, reasons: [`merge failed: ${first(e)}`] }); }
     } else if (row.merge) merged = true;
     if (!dry) appendJsonl('merge', row);
     console.log(`#${row.number} ${row.merge ? (dry ? 'would merge' : 'merged') : 'held'}${row.override ? ' (owner override)' : ''}${row.reasons.length ? `: ${row.reasons.join('; ')}` : ''}`);

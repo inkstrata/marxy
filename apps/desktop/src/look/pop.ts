@@ -1,5 +1,5 @@
 // The look at hand (`lookPop`): `a` on the page opens a small pop-over with the
-// looks as live swatches, size, measure and leading, day or night, lean back, the way into the Studio, and why the focused
+// looks as live swatches, size, measure and leading, day or night, lean back, the way into Look, and why the focused
 // pane looks as it does. Every change goes through the look store, so the page follows at once and the file a moment later.
 import { LOOK_GROUPS, allLooks, isTweaked, merged, reset, resolve, setLean, setLook, setMode, shownScheme, tweak, type Mode } from '@marxy/theme';
 import { btn, el, segmented, toggle } from '../frame/dom.ts';
@@ -7,6 +7,7 @@ import { appHandle } from '../commands/app-handle.ts';
 import { lookContext, paneResolved, shownLookId } from './painted.ts';
 import { lookState, looksOn, onLookChange, setLookState, turnLooksOff } from './store.ts';
 import { themeLookId } from './theme-look.ts';
+import { composing } from '../keys/event.ts';
 
 let open: { close(): void } | null = null;
 
@@ -14,7 +15,7 @@ export const lookPopOpen = (): boolean => open !== null;
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 
-export function toggleLookPop(openStudio: () => void): void {
+export function toggleLookPop(openLook: () => void): void {
   if (open) {
     open.close();
     return;
@@ -31,7 +32,7 @@ export function toggleLookPop(openStudio: () => void): void {
     const grid = el('div', 'marxy-look-pop-looks');
     const using = looksOn() ? s.id : themeLookId();
     const looks = allLooks(s);
-    // Dark and light apart, as the Studio's shelf has them; each swatch in the appearance the look is known by, and a look
+    // Dark and light apart, as Look has them; each swatch in the appearance the look is known by, and a look
     // chosen here is seen as chosen (a dark one turns the page dark).
     const ordered = LOOK_GROUPS.flatMap((g) => {
       const of = looks.filter((l) => (l.group ?? 'light') === g.id);
@@ -71,12 +72,12 @@ export function toggleLookPop(openStudio: () => void): void {
     const leanRow = el('div', 'marxy-look-pop-row');
     leanRow.append(el('span', 'marxy-look-pop-k', 'Lean back'), toggle('Lean back', s.lean, (v) => setLookState(setLean(lookState(), v))));
     const buttons = el('div', 'marxy-look-pop-row marxy-look-pop-buttons');
-    const studio = btn('marxy-btn', 'Open the Studio', () => {
+    const look = btn('marxy-btn', 'Open Look', () => {
       close();
-      openStudio();
+      openLook();
     });
-    studio.setAttribute('data-marxy-primary', '');
-    buttons.append(studio);
+    look.setAttribute('data-marxy-primary', '');
+    buttons.append(look);
     if (looksOn() && isTweaked(s, shown)) buttons.append(btn('marxy-btn', 'Undo my changes', () => setLookState(reset(lookState(), shown))));
     if (looksOn()) buttons.append(btn('marxy-btn', 'Use the theme', () => turnLooksOff()));
     const why = el('div', 'marxy-look-pop-why');
@@ -112,6 +113,7 @@ export function toggleLookPop(openStudio: () => void): void {
     close();
   });
   pop.addEventListener('keydown', (e) => {
+    if (composing(e)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       close();

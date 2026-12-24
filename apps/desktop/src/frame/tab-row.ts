@@ -26,7 +26,7 @@ import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FileEnv } from '../files/menu.ts';
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import type { Command } from '../commands/registry.ts';
 import type { MenuGroup, VerbMenuRow } from '../selection/verb-menu.ts';
@@ -667,6 +667,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   }
 
   strip.addEventListener('keydown', (e) => {
+    if (composing(e)) return;
     const node = (e.target as HTMLElement).closest<HTMLElement>('.marxy-tab');
     if (!node || !strip.contains(node)) return;
     const nodes = [...strip.querySelectorAll<HTMLElement>('.marxy-tab')];

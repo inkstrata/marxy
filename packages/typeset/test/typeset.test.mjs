@@ -142,6 +142,24 @@ test('the rag is better than the engine’s own wrapping, for the same number of
   assert.ok(Math.abs(lines(pooled.set) - lines(pooled.native)) <= 2, `lines ${lines(pooled.native)} → ${lines(pooled.set)}`);
 });
 
+test('the line before a long code span holds every word that comes before it', async () => {
+  // The span fits a line but not beside the four words, so their line is short however it is set. At most of these widths only
+  // two or three of the words stood on it, the rest moved down to the span.
+  const text = 'its body ends with <code>&lt;!-- marxy-author run=&lt;id&gt; model=&lt;model&gt; --&gt;</code> on a line of its own;';
+  const widths = [540, 555, 570, 585, 600];
+  const page = await harness.open(widths.map((w, i) => `<p data-marxy-s="${i}" style="max-width: ${w}px">${text}</p>`).join(''));
+  await attach(page);
+  const first = await page.evaluate(() => [...document.querySelectorAll('#doc p')].map((p) => {
+    const line = document.createRange();
+    line.selectNodeContents(p);
+    const end = p.querySelector('.marxy-lb');
+    if (end !== null) line.setEndBefore(end);
+    return line.toString().trim();
+  }));
+  assert.deepEqual(first, widths.map(() => 'its body ends with'));
+  await page.close();
+});
+
 test('the kill switch leaves everything to the engine', async () => {
   const page = await harness.open(renderCorpus('15-prose-volume.md'), { extraCss: '.marxy-article { --marxy-typeset: none; }' });
   await attach(page);

@@ -103,6 +103,30 @@ export function upsertStoredPosition(
 }
 
 /**
+ * The envelope with each place kept under a path `to` renames, or null when none is: the file was moved, and its place
+ * goes with it. A place already kept under the new name was of another file, now gone from it.
+ */
+export function moveStoredPositions(
+  envelope: PositionsEnvelope,
+  to: (path: string) => string | null,
+  lands: (path: string) => boolean = () => false,
+): PositionsEnvelope | null {
+  const moves: [string, string][] = [];
+  const stale: string[] = [];
+  for (const key of Object.keys(envelope.positions)) {
+    const next = to(key);
+    if (next !== null && next !== key) moves.push([key, next]);
+    else if (lands(key)) stale.push(key);
+  }
+  if (moves.length === 0 && stale.length === 0) return null;
+  const positions = { ...envelope.positions };
+  for (const key of stale) delete positions[key];
+  for (const [key] of moves) delete positions[key];
+  for (const [key, next] of moves) positions[next] = envelope.positions[key]!;
+  return { ...envelope, positions };
+}
+
+/**
  * Whether a stored coordinate is still valid for a file of `byteLength` bytes; for a place in a page made from the file,
  * only when the page's `stamp` is the one stored with it.
  */

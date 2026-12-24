@@ -1,7 +1,7 @@
 // Look's session: the state a reader's tuning of the looks keeps while it is open. It holds the looks as they were found,
 // the dials' live changes laid over the store until they are committed, the first change (which turns the looks on, from
-// the theme's own look), the look the dials change by the focused page's rules, and Revert. The Studio runs on it; it
-// draws nothing and reaches for no element.
+// the theme's own look), the look the dials change by the focused page's rules, and Revert. Look's panels run on it
+// (look/kit); it draws nothing and reaches for no element.
 import {
   resolve,
   schemeOf,
@@ -22,6 +22,10 @@ export const COMMIT_MS = 250;
 
 /** The look being edited as the session found it. */
 export interface Found {
+  /** The whole state then: a page's rules pick its look from it, for Before. */
+  readonly state: LookState;
+  /** The scheme on screen then. */
+  readonly scheme: Scheme;
   readonly id: string;
   readonly tweaks: LookTweaks;
   /** The theme's own values, read off the page, when no look painted it: nothing else has its colours. */
@@ -47,6 +51,12 @@ export interface LookSession {
   apply(next: LookState, opts?: { readonly mine?: string; readonly removed?: string }): void;
   /** The state as the first change makes it while the theme paints the page. */
   seeded(s: LookState, chosen?: boolean): LookState;
+  /** A look chosen outright, in the appearance `next` says: the live change committed first, then `next` taken as it is. */
+  choose(next: LookState): void;
+  /** Whether a live change is waiting to be committed. */
+  live(): boolean;
+  /** Whether the looks are other than they were found (a theme saved since does not count). */
+  moved(): boolean;
   /** The live change goes into the store now. */
   commit(): void;
   /** The looks go back to how they were found; a theme saved since stays saved. */
@@ -62,11 +72,16 @@ export interface SessionOptions {
   readonly changed: () => void;
   /** Said once, when a change turns the looks on. */
   readonly firstChange?: () => void;
+  /** The scheme the window is in when it is only being seen in another (a view of Day or Night); null for what is on screen. */
+  readonly worn?: () => Scheme | null;
 }
+
+/** The two states dress every page the same; the themes of the reader's own are left out, as Revert leaves them. */
+const sameLooks = (a: LookState, b: LookState): boolean => a === b || JSON.stringify({ ...a, mine: null }) === JSON.stringify({ ...b, mine: null });
 
 export function createLookSession(opts: SessionOptions): LookSession {
   const env = lookContext();
-  const onScreen = (): Scheme => (document.documentElement.getAttribute('data-marxy-variant') === 'light' ? 'day' : 'night');
+  const onScreen = (): Scheme => opts.worn?.() ?? (document.documentElement.getAttribute('data-marxy-variant') === 'light' ? 'day' : 'night');
   const themeAtOpen = !looksOn();
   const atOpen = themeLook();
   const wasOn = looksOn();
@@ -76,11 +91,12 @@ export function createLookSession(opts: SessionOptions): LookSession {
     const s = foundState;
     const r = resolve(s, { ...env, kind: 'article', path: opts.path, width: 900 });
     const id = atOpen ?? r.look.id;
-    if (!themeAtOpen) return { id, tweaks: { ...(s.tweaks[id] ?? {}) } };
+    const base = { state: s, scheme: onScreen(), id, tweaks: { ...(s.tweaks[id] ?? {}) } };
+    if (!themeAtOpen) return base;
     // No look has the theme's colours: Before is the theme itself, its values read off the page now.
     const cs = getComputedStyle(document.documentElement);
     const theme = Object.fromEntries(Object.keys(r.tokens).map((k) => [k, cs.getPropertyValue(k).trim() || 'initial']));
-    return { id, tweaks: { ...(s.tweaks[id] ?? {}) }, theme };
+    return { ...base, theme };
   })();
   let live: { readonly id: string; tweaks: LookTweaks } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -97,13 +113,16 @@ export function createLookSession(opts: SessionOptions): LookSession {
     return schemeOf(next, lookContext()) === onScreen() ? next : setMode(next, onScreen());
   };
 
+  const tellOnce = (wasThemePainting: boolean): void => {
+    if (!wasThemePainting || told) return;
+    told = true;
+    opts.firstChange?.();
+  };
+
   /** Puts `s` in the store; a change made while the looks were off turns them on, and says so once. */
   function put(s: LookState, wasThemePainting: boolean, chosen: boolean, more: { readonly mine?: string; readonly removed?: string } = {}): void {
     setLookState(wasThemePainting ? seeded(s, chosen) : s, more);
-    if (wasThemePainting && !told) {
-      told = true;
-      opts.firstChange?.();
-    }
+    tellOnce(wasThemePainting);
   }
 
   const state = (): LookState => {
@@ -154,6 +173,14 @@ export function createLookSession(opts: SessionOptions): LookSession {
       put(next, theme, chosen, more);
     },
     seeded,
+    choose(next) {
+      const theme = !looksOn();
+      commit();
+      setLookState(next);
+      tellOnce(theme);
+    },
+    live: () => live !== null,
+    moved: () => live !== null || looksOn() !== wasOn || !sameLooks(lookState(), foundState),
     commit,
     revert() {
       clearTimeout(timer);

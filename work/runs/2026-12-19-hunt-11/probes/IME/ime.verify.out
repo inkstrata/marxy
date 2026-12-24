@@ -1,0 +1,19 @@
+IME-01 field after composing Escape: false
+IME-01 reopened value: ""
+IME-01 keyCode229 Escape: field present false
+✔ IME-01 margin: Escape in composition, then does the draft survive a reopen? (5867.445ms)
+IME-02 before [ 'Sort lines' ]
+IME-02 after keyCode229 Enter [ 'Sort lines', 'UPPERCASE' ]
+IME-02 sheet open after 2 composing Escapes: false
+✔ IME-02 transform: keyCode 229 Enter (WebKit shape) and Escape (4364.6194ms)
+IME-04 hex: notice after composing Enter: ["NoteNo byte at 0x: the file has 4,096 bytes.Dismiss","NoteNo byte at 0x: the file has 4,096 bytes.Dismiss",""]
+IME-04 hex: focus left input: marxy-hexbar-input
+✔ IME-04 hex go-to (1917.6291ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12862.8519

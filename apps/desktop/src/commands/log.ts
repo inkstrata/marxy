@@ -12,6 +12,7 @@ import { appHandle } from './app-handle.ts';
 import { yieldToMain } from '../scheduler/index.ts';
 import { linesViewIn, type LinesView } from '../view/reading-lines.ts';
 import type { AppContext, Command } from './registry.ts';
+import { composing } from '../keys/event.ts';
 
 const yieldNow = (): Promise<void> => yieldToMain();
 
@@ -122,7 +123,7 @@ async function setLevel(level: Level): Promise<void> {
     if (el) el.textContent = text;
   };
   const onEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || level.min === 0) return;
+    if (event.key !== 'Escape' || level.min === 0 || composing(event)) return;
     event.preventDefault();
     event.stopPropagation();
     void setLevel(levelOf('all'));
@@ -207,7 +208,7 @@ async function setLinesLevel(view: LinesView, level: Level): Promise<void> {
     `${level.min === 0 ? 'Showing all lines' : `Filtering to ${level.label}`} · ${Math.round(fraction * 100)}% · the file is unchanged · Esc stops`;
   const pill = notify({ kind: 'info', text: words(0), actions: level.min === 0 ? [] : [{ label: 'Show all', onClick: () => void setLevel(levelOf('all')) }] });
   const onEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || level.min === 0) return;
+    if (event.key !== 'Escape' || level.min === 0 || composing(event)) return;
     event.preventDefault();
     event.stopPropagation();
     void setLevel(levelOf('all'));

@@ -56,7 +56,7 @@ marxy: not watching /n: Error: /n: too many files
 ✔ a declared ~/Documents, ~/Downloads or volume is budgeted but still watched recursively, with no notice (47.1632ms)
 marxy: not watching /n: Error: /n: too many files
 ✔ a summon rescans a refused home folder no sooner than HOME_REVALIDATE_MIN_MS, an ordinary tree at REVALIDATE_MIN_MS (93.3512ms)
-marxy: not watching /Users/ian/Documents: Error: /Users/ian/Documents: too many files
+marxy: not watching /Users/sam/Documents: Error: /Users/sam/Documents: too many files
 ✔ a declared ~/Documents refused for another reason is rescanned at REVALIDATE_MIN_MS, not HOME_REVALIDATE_MIN_MS (45.9956ms)
 ✔ watchState and indexing tell what is true now: live, refused, none; and a walk in flight (1.7146ms)
 ✔ a paragraph, list item, task and quote end at their text, a trailing break excluded (1.5065ms)

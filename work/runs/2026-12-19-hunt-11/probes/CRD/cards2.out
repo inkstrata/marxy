@@ -1,0 +1,23 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-11/work/runs/2026-12-19-hunt-11/probes/CRD/cards2.mjs"
+
+== /demo/lie.wav
+demo | › | lie.wav | Read | Source | How this is shown
+
+== /demo/zero.wav
+demo | › | zero.wav | Read | Source | How this is shown
+
+== /demo/empty.wav
+demo | › | empty.wav | Read | Source | UTF-8 | 0 bytes | 0 lines | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | Ln 1, Col 1 · byte 0 | End of file
+
+== /demo/fake.mp3
+demo | › | fake.mp3 | Read | Source | UTF-8 | 25 bytes | 1 line | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | this is not an mp3 at all | Ln 1, Col 1 · byte 0 | U+0074 t
+
+== /demo/id3.mp3
+demo | › | id3.mp3 | Read | Source | Open | Reveal | Copy path | FACTS ONLY | This system cannot play this MP3 file | Its container is not one the app reads, and this system has no decoder for it. The player said: PipelineStatus::DEMUXER_ERROR_COULD_NOT_OPEN: FFmpegDemuxer: open context failed. | Try to play it anyway | Nothing was decoded. Source has the bytes.
+
+== /demo/stub.ttf
+demo | › | stub.ttf | Read | Source | TrueType | The webview would not draw this face: Invalid font data in ArrayBuffer.. Metadata lists its tables, and Source has the bytes. | ITS TABLES0, from the file’s own table directory | TABLE | AT BYTE | BYTES
+
+== /demo/fake.woff2
+demo | › | fake.woff2 | Read | Source | WOFF2 | The webview would not draw this face: Invalid font data in ArrayBuffer.. Metadata lists its tables, and Source has the bytes. | ITS TABLES0, from the file’s own table directory | TABLE | AT BYTE | BYTES
+0 pictures in D:\Dev\marxy-wt\hunt-11\work\shots\hunt-11-20261219-1740

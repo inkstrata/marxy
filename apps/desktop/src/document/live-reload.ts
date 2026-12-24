@@ -37,6 +37,12 @@ export interface LiveReloadDeps {
   foldSource(): Promise<void>;
   /** The store follows a rename under unsaved edits and every view has set the page again: title and selection. */
   renamed(path: string): Promise<void>;
+  /**
+   * The open file was renamed or moved by another program, heard before the store or any view follows it: what Marxy kept
+   * under the old path (its reading place, its line in Recent, its pin, its kind, trust and earlier copies) is filed under the
+   * new one (`files/moved.ts`). Without it only what the store carries follows.
+   */
+  pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
   /** Says the change is waiting for the reader's choice, in a pane; the page's own notice unless a test names one. */
   readonly onConflict?: (target: NoticeTarget) => void;
   /** Says the open file can no longer be opened, in a pane; the page's own notice unless a test names one. */
@@ -342,23 +348,30 @@ export async function watchDocument(
     }
     if (effect.action === 'follow') {
       refreshIndexForWatch(events, path, null);
-      // Already inside `serially`: queuing the open would put it behind the task waiting for it, and
-      // every open, mode switch and reload after it would wait forever. Any view's unfolded Source text
-      // counts: the store follows the rename once, under every pane, rather than each pane opening the new
-      // path on a store of its own.
-      if (hasUnsavedChanges()) {
-        await retarget(effect.path);
-        return;
-      }
-      const places = views().map((view) => [view, view.position()] as const);
-      for (const [view, place] of places) {
-        await deps.open(effect.path, followPath(place, effect.path).byteOffset, view);
-        // Typing arrived while the new path was read, so the open stopped before replacing anything (open.ts): this view still shows
-        // the store, now unsaved. It follows the rename under the new name with the typing, as it does when the typing came first.
-        if (!closed && views().includes(view) && hasUnsavedChanges()) {
+      // First, so the open under the new name finds its place, and the earlier copies are not met by the new name's own.
+      await deps.pathMoved?.(path, effect.path);
+      try {
+        // Already inside `serially`: queuing the open would put it behind the task waiting for it, and
+        // every open, mode switch and reload after it would wait forever. Any view's unfolded Source text
+        // counts: the store follows the rename once, under every pane, rather than each pane opening the new
+        // path on a store of its own.
+        if (hasUnsavedChanges()) {
           await retarget(effect.path);
           return;
         }
+        const places = views().map((view) => [view, view.position()] as const);
+        for (const [view, place] of places) {
+          await deps.open(effect.path, followPath(place, effect.path).byteOffset, view);
+          // Typing arrived while the new path was read, so the open stopped before replacing anything (open.ts): this view still shows
+          // the store, now unsaved. It follows the rename under the new name with the typing, as it does when the typing came first.
+          if (!closed && views().includes(view) && hasUnsavedChanges()) {
+            await retarget(effect.path);
+            return;
+          }
+        }
+      } finally {
+        // And once the views are on the new path: the place the old one noted as it went is the new one's, and the old name keeps none.
+        await deps.pathMoved?.(path, effect.path, true);
       }
       return;
     }

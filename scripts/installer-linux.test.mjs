@@ -68,8 +68,9 @@ test('the default types are the Default-rank extensions\' types', () => {
   const conf = JSON.parse(readFileSync(new URL('tauri.conf.json', tauri), 'utf8'));
   const table = JSON.parse(readFileSync(new URL('linux/mime-types.json', tauri), 'utf8'));
   const d = defaultTypes(conf, table);
-  for (const t of ['text/markdown', 'text/x-log', 'application/jsonl', 'text/x-patch', 'application/x-ipynb+json', 'message/rfc822', 'application/yaml', 'application/toml']) assert.ok(d.includes(t), t);
-  for (const t of ['text/plain', 'application/json', 'application/pdf', 'image/png']) assert.ok(!d.includes(t), t);
+  for (const t of ['text/markdown', 'text/x-log', 'application/jsonl', 'text/x-patch']) assert.ok(d.includes(t), t);
+  // Data files, notebooks and mail are offered, not taken: editors, Jupyter and mail clients keep them.
+  for (const t of ['text/plain', 'application/json', 'application/pdf', 'image/png', 'application/x-ipynb+json', 'message/rfc822', 'application/yaml', 'application/toml']) assert.ok(!d.includes(t), t);
 });
 
 test('gio\'s answer: the default named, or none', () => {

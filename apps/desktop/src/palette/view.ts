@@ -44,7 +44,7 @@ import {
   type ContentState,
 } from './content.ts';
 import { lineOpens, lineQuery, paletteChordFor } from './chords.ts';
-import { mayAct } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { COPY_CHORD, shownChord, type Keymap } from '../keys/keymap.ts';
 import type { PaletteKey } from './keys.ts';
 import { drillText, keyLabel, paletteCommands, paletteGroupOf, type PaletteGroup } from './commands.ts';
@@ -58,7 +58,8 @@ import {
   EMPTY_STATE_LIMIT,
   suggestedCommands,
 } from './empty-state.ts';
-import { setOpenListener } from './history.ts';
+import { moveInHistory, setOpenListener } from './history.ts';
+import type { PathMove } from '../files/moved.ts';
 import { createIndexFeed, type IndexFeed } from './index-feed.ts';
 import type { CheckoutKey } from './fold.ts';
 import { acceptedHits, fuzzyScore, jumpForHit, paletteResults, sectionQuery, SECTION_LIMIT, type FoldCopies, type PreparedIndex, type RootRank, type SectionScope } from './search.ts';
@@ -74,6 +75,7 @@ import {
   goBack,
   goForward,
   markRead,
+  moveInSession,
   recentExcluding,
   recordOpen,
   setHydrationListener,
@@ -206,6 +208,8 @@ export interface PaletteController {
    * MRU order alone.
    */
   noteRead(path: string, how: 'open' | 'save'): void;
+  /** A file or folder moved: its line in Recent, its pin and its steps in the history follow it. */
+  moved(move: PathMove): void;
   /** Pins `path`, or unpins it (Places' `m`); kept in history.json as a pin made here is. */
   togglePin(path: string): void;
   /** One step back through the session history; false when there is none (the key is then left alone). */
@@ -1853,7 +1857,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   input.addEventListener('keydown', (event) => {
     // A key that drives an IME composition (candidate confirm, cancel, navigation) is the
     // IME's, not the palette's. Safari reports keyCode 229 for the keydown after compositionend.
-    if (event.isComposing || event.keyCode === 229) return;
+    if (composing(event)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       dismiss();
@@ -1985,6 +1989,13 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
       session = togglePin(session, path);
       syncSession();
     },
+    moved(move) {
+      const next = moveInSession(session, move);
+      if (next === session) return;
+      session = next;
+      syncSession();
+      setTimeout(() => feed.refresh(), 0);
+    },
     back: () => travel(goBack(session)),
     forward: () => travel(goForward(session)),
     open: summon,
@@ -2038,6 +2049,16 @@ export function mountPaletteFromHandle(
     fileMenu: (path) => fileMenu({ path, entry: isArchiveEntry(path) }, 'search', fileEnvOf(handle)),
   });
   setPaletteCloser(() => controller.close());
+  // What a rename carries: the history mirror kept for history.json, and this palette's own session.
+  const offMoved = handle.panes().moved.register('recent files and pins', (move) => {
+    moveInHistory(move);
+    controller.moved(move);
+  });
+  const destroyPalette = controller.destroy;
+  controller.destroy = () => {
+    offMoved();
+    destroyPalette();
+  };
   setPaletteOpener((query) => controller.open(query));
   // Any open the app records (command line, menu, a link), not only the palette's own.
   setOpenListener((path) => controller.noteRead(path, 'open'));

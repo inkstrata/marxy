@@ -16,7 +16,7 @@ Rules for builders and reviewers: `C:\Dev\reader\work\wave1\wave1-cut.md`. Line 
 | `rust-trims` | Dependency and feature trims | X7 for the decoders | `src-tauri/Cargo.toml`, small Rust edits | Sonnet | Opus | S |
 | `startup-split` | The startup chunk loads only what first paint needs | X6 says the gain is 50 ms or more | `apps/desktop/src/main.ts`, `boot.ts`, `app.ts`, the modules made lazy | Sonnet | Opus | M |
 
-`residue` is the last piece of wave 1 and is covered by Ian's word for that wave. The rest come back to him.
+`residue` is the last piece of wave 1 and is covered by the owner's word for that wave. The rest come back to him.
 
 Order where files are shared: `quiet-waits` before `timings-out` (both edit browser test files); `read-tree` and `scope-keys` (in `04`) before `one-source`'s third part (the Tauri command lists); `helpers-one` after the render-path and warm-store branches have landed.
 
@@ -118,8 +118,8 @@ After the render and warm-store work has landed, since it touches about 80 files
 - `toml` from 0.9 to the 1.x Tauri's stack already uses (one fewer crate version; check the API change in the one place it is used).
 - `tauri` with `default-features = false` and the features actually used; confirm the build and `check:tauri` at integration.
 - `tauri-plugin-clipboard-manager` only where the native pasteboard does not exist, with the one Studio button that calls it directly (`apps/desktop/src/studio/tab-file.ts:25`) going through the pasteboard first.
-- The decoders, by X7's numbers and Ian's choice.
-- Not the hand-written SHA-256 or the hand-declared Win32 calls: they exist because `atomic_write.rs` and `watch/mod.rs` must compile alone for a gate, and changing that gate is a decision for Ian.
+- The decoders, by X7's numbers and the owner's choice.
+- Not the hand-written SHA-256 or the hand-declared Win32 calls: they exist because `atomic_write.rs` and `watch/mod.rs` must compile alone for a gate, and changing that gate is a decision for the owner.
 
 Every dependency change goes through `scripts/allowlists/dependencies.json` and `pnpm gate:licences`.
 

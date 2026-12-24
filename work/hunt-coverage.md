@@ -1,8 +1,8 @@
 # Hunt coverage
 
 Where each bug hunt has looked, with what lens, and what it confirmed, so the next hunt does not sweep the same
-empty ground again. One row per axis run. `bug-triage` appends a hunt's rows when it lands; the planner reads the
-table first (`bug-catch`, "Plan the axes"). Paths are relative to the repository root; `apps/desktop/src` is
+empty ground again. One row per axis run. A hunt appends its rows when it lands, and the next one reads the
+table before it chooses axes (the `hunt` skill). Paths are relative to the repository root; `apps/desktop/src` is
 written `src`. Commit is the `main` commit the hunt ran on (hunts 02 and 03: the commit its pull request landed on
 top of). Source is `planner` or `proposed:<run-id>`, so the table shows whether proposed axes pay off. Confirmed is the number of confirmed findings the axis found, duplicates of known rows included.
 
@@ -81,3 +81,10 @@ top of). Source is `planner` or `proposed:<run-id>`, so the table shows whether 
 | 2026-12-18 | 10 | BRW | invariant: a browsed folder gives names and first bytes, never more; typed paths and two spellings | `apps/desktop/src-tauri/src/commands/browse.rs`, `apps/desktop/src-tauri/src/scope.rs`, `apps/desktop/src-tauri/src/scope/`, `apps/desktop/src-tauri/src/user_path.rs`, `apps/desktop/src-tauri/src/commands/origin.rs`, `src/explorer/goto.ts`, `src/explorer/pictures.ts`, `src/shell/memory.ts` | f3104402 | 2 | planner |
 | 2026-12-18 | 10 | STL | pattern: a row or target picked, acted on after its list was rebuilt | `src/left/panels/versions.ts`, `src/kits/arrange.ts`, `src/menu/context.ts`, `src/left/panels/places.ts`, `src/frame/tab-row.ts`, `src/explorer/model.ts` | f3104402 | 2 | planner |
 | 2026-12-18 | 10 | NBE | pattern: the case beside each editing and place fix since hunt 09 | `src/notes/anchor.ts`, `src/source/line-ending-guard.ts`, `packages/core/src/buffer/`, `src/position/`, `src/document/open-read.ts`, `src/frame/window-tabs.ts`, `src/changes/` | f3104402 | 3 | planner |
+| 2026-12-19 | 11 | FMN | domain: the one file menu and what follows a file renamed or moved | `src/files/`, `src/menu/`, `src/commands/`, `src/document/live-reload.ts`, `src/left/` | ca0d0a64 | 4 | planner |
+| 2026-12-19 | 11 | HKY | pattern: every keydown handler outside the keymap, after the held-key fix | `src/` (every `keydown` listener), `src/left/frame.ts`, `src/frame/branches/kits.ts` | ca0d0a64 | 4 | proposed:2026-12-18-hunt-10 |
+| 2026-12-19 | 11 | VCD | spec: the new viewer cards, the one kinds table and sizes | `src/viewers/`, `packages/core/src/viewer/`, `packages/core/src/kind/`, `packages/core/src/reading/` | ca0d0a64 | 3 | planner |
+| 2026-12-19 | 11 | GEO | invariant: the geometry table after a splice, a fold, a moved section and a late landing | `src/view/mounted-set.ts`, `src/depths/`, `src/position/`, `packages/typeset/` | ca0d0a64 | 1 | planner |
+| 2026-12-19 | 11 | IME | pattern: text fields and keys that act on composition outside the keymap | `src/source/margin.ts`, `src/find/`, `src/studio/`, the transform sheet, the go-to boxes, `src/left/frame.ts` | ca0d0a64 | 3 | planner |
+| 2026-12-19 | 11 | REN | pattern: what a rename, a folder move or a case change leaves under the old name | `src/files/moved.ts`, `src/palette/session.ts`, `src/notes/store.ts`, `src/document/` | ca0d0a64 | 0 | planner |
+| 2026-12-19 | 11 | CRD | spec: the cards and listings VCD did not reach (PDF, media, fonts, tar, gz) | `src/viewers/`, `packages/core/src/viewer/`, `src-tauri/src/archive/`, `src-tauri/src/font/` | ca0d0a64 | 8 | planner |

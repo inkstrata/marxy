@@ -6,6 +6,7 @@ import { partsGoTo, partsHere } from '../parts/cursor.ts';
 import { viewerChanged } from './signal.ts';
 import type { ViewerRows } from './types.ts';
 import { n2, type ArchiveCtx } from './archive-state.ts';
+import { composing } from '../keys/event.ts';
 
 export interface FilterApi {
   /** A node the filter keeps: a matching file, or a folder that holds one. */
@@ -65,7 +66,7 @@ export function createFilter(c: ArchiveCtx): FilterApi {
   // Esc lets the filter go, before the cursor lets go (as a log's level filter takes it): only in this page, focused, with
   // no field, menu or dialog over it (the Escape that closes the Line is the Line's).
   const onEscape = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || !s.filter || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.key !== 'Escape' || composing(e) || !s.filter || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (!s.host || s.mode !== 'rendered' || state.asCard || !c.focused()) return;
     const t = e.target instanceof Element ? e.target : null;
     // A closed Line keeps the focus in its field until the page takes it: that field is not one being typed in.

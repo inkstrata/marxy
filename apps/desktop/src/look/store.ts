@@ -44,7 +44,7 @@ const listeners = new Set<() => void>();
 /** Looks of the reader's own whose file has not been written since they changed. */
 const dirtyMine = new Set<string>();
 const removedMine = new Set<string>();
-/** A change shown but not yet in the state (the Studio's dial, committed a moment after it moves). */
+/** A change shown but not yet in the state (a dial of Look's, committed a moment after it moves). */
 let held: (() => void) | null = null;
 /** A change not yet written: a quit flushes, and with nothing changed it writes no look.toml at all. */
 let unwritten = false;
@@ -52,6 +52,10 @@ let unwritten = false;
 let unreadable = false;
 /** Changes made before look.toml was read: laid over what it says once it is, never replaced by it. */
 let early: { readonly base: LookState; next: LookState; on: boolean } | null = null;
+/** What each settings file held when Marxy last read or wrote it: a file that holds anything else now was edited by hand. */
+const seen = new Map<string, string>();
+/** Files already named as changed on disk, so a reader who keeps changing looks is told once. */
+const toldChanged = new Set<string>();
 
 export const lookState = (): LookState => state;
 /** Whether the looks paint the page now. */
@@ -109,13 +113,28 @@ let writing = LOOK_STATE_FILE;
 async function write(path: string, text: string): Promise<void> {
   const s = shell!;
   writing = path.startsWith(`${dir}/`) ? path.slice(dir.length + 1) : path;
-  const before = await s.readFile(path).catch(() => new Uint8Array());
+  // Only a file that is not there is empty; one that is there and cannot be read is no evidence of a hand edit.
+  const read = await readOrMissing(() => s.readFile(path));
+  if (read.kind === 'failed') throw read.error;
+  const before = read.kind === 'bytes' ? read.bytes : new Uint8Array();
   const after = encoder.encode(text);
+  // A file Marxy never saw is taken to have been absent: one made since by hand is not written over either.
+  const known = seen.get(path) ?? '';
+  if (decoder.decode(before) !== known) {
+    // A hand edit made while Marxy runs: the next write would put the state in memory over it with no word.
+    if (!toldChanged.has(path)) {
+      toldChanged.add(path);
+      tell({ kind: 'error', text: `${writing} was changed outside Marxy · it is not written over · restart Marxy to read it, and the look is in force until then` });
+    }
+    return;
+  }
   await s.writeFileAtomic(path, after);
+  seen.set(path, text);
+  toldChanged.delete(path);
   noteWritten(path, before, after);
 }
 
-/** The Studio's commit, run before a flush so a quit keeps the dial it just moved; null lets it go. */
+/** Look's commit, run before a flush so a quit keeps the dial it just moved; null lets it go. */
 export function holdLookChange(commit: (() => void) | null): void {
   held = commit;
 }
@@ -162,6 +181,8 @@ export async function loadLooks(from: Shell, say: (n: NoticeInput) => unknown = 
     dir = '';
   }
   const mine: Look[] = [];
+  seen.clear();
+  toldChanged.clear();
   /** Own looks whose file is there but did not read or parse: look.toml's word on them is kept as written. */
   const broken = new Map<string, string>();
   let text: string | null = null;
@@ -176,6 +197,7 @@ export async function loadLooks(from: Shell, say: (n: NoticeInput) => unknown = 
         if (read.kind === 'failed') broken.set(id, `${LOOKS_DIR}/${name} could not be read · ${failureText(read.error)}`);
         if (read.kind !== 'bytes') continue;
         const body = decoder.decode(read.bytes);
+        seen.set(stat.path, body);
         const look = fromFile(id, body);
         if (look) mine.push(look);
         else if (lookFileError(body) !== null) broken.set(id, `${LOOKS_DIR}/${name} could not be read · ${lookFileError(body)}`);
@@ -185,7 +207,8 @@ export async function loadLooks(from: Shell, say: (n: NoticeInput) => unknown = 
     }
     const read = await readOrMissing(() => from.readFile(joinPath(dir, LOOK_STATE_FILE)));
     if (read.kind === 'bytes') text = decoder.decode(read.bytes);
-    else if (read.kind === 'failed') error = `${LOOK_STATE_FILE} could not be read · ${failureText(read.error)}`;
+    if (read.kind !== 'failed') seen.set(joinPath(dir, LOOK_STATE_FILE), text ?? '');
+    if (read.kind === 'failed') error = `${LOOK_STATE_FILE} could not be read · ${failureText(read.error)}`;
   }
   if (text !== null) {
     const parseError = lookFileError(text);
