@@ -108,7 +108,8 @@ test('both keys are learnt where they are met: on the word, on the button beside
     for (const [id, key] of [['changed.next', 'W'], ['compare.since-reload', 'Shift+W']])
       await page.waitForFunction(([id, k]) => document.querySelector(`#marxy-palette [data-row-key="${id}"] .marxy-palette-key`)?.textContent.replace('⇧', 'Shift+') === k, [id, key]);
     await page.keyboard.press('Escape');
-    await page.waitForSelector('#marxy-palette', { state: 'hidden' });
+    // The closed list lets go of the keys a moment later in WebKit.
+    await page.waitForFunction(() => !document.activeElement?.classList.contains('marxy-palette-query'));
     await page.keyboard.press('w');
     await chipSays(page, 'Changed · 1 of 1');
     assert.deepEqual(await caps(), ['w', 'W']);
