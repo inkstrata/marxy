@@ -1,0 +1,50 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-11/work/runs/2026-12-19-hunt-11/probes/CRD/cards.mjs"
+
+== /demo/empty.pdf
+demo | › | empty.pdf | Read | Source | UTF-8 | 0 bytes | 0 lines | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | Ln 1, Col 1 · byte 0 | End of file
+
+== /demo/stub.pdf
+demo | › | stub.pdf | Read | Source | A PDF THE APP CANNOT READ | stub.pdf | /demo/ | Open | Reveal | Copy path | PDF · from its first bytes | pdf.js could not read it: Invalid PDF structure. | Why? | size | 9 bytes | first bytes | 25 50 44 46 2D 31 2E 34 “%PDF-1.4” | modified | 14 Nov 2023, 14:13 | created | 14 Nov 2023, 14:13 | 9 bytes · the first 8 bytes are %PDF-1.4 | Go to | OFFSET | AS TEXT | 00000000 | 25 | 50 | 44 | 46 | 2D | 31 | 2E | 34 | 0A | % | P | D | F | - | 1 | . | 4 | ·
+
+== /demo/cut.pdf
+demo | › | cut.pdf | Read | Source | Page | of 1 | 389 % | Fit width | Fit page | PDF 1.4 · 71 × 71 mm
+
+== /demo/lie.wav
+demo | › | lie.wav | Read | Source | How this is shown
+
+== /demo/zero.wav
+demo | › | zero.wav | Read | Source | How this is shown
+
+== /demo/empty.wav
+demo | › | empty.wav | Read | Source | UTF-8 | 0 bytes | 0 lines | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | Ln 1, Col 1 · byte 0 | End of file
+
+== /demo/fake.mp3
+demo | › | fake.mp3 | Read | Source | UTF-8 | 25 bytes | 1 line | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | this is not an mp3 at all | Ln 1, Col 1 · byte 0 | U+0074 t
+
+== /demo/fake.mp4
+demo | › | fake.mp4 | Read | Source | Open | Reveal | Copy path | FACTS ONLY | This system cannot play this MP4 file | Its container is not one the app reads, and this system has no decoder for it. The player said: PipelineStatus::DEMUXER_ERROR_COULD_NOT_OPEN: FFmpegDemuxer: open context failed. | Try to play it anyway | Nothing was decoded. Source has the bytes.
+
+== /demo/empty.ttf
+demo | › | empty.ttf | Read | Source | UTF-8 | 0 bytes | 0 lines | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | Ln 1, Col 1 · byte 0 | End of file
+
+== /demo/stub.ttf
+demo | › | stub.ttf | Read | Source | TrueType | The webview would not draw this face: Invalid font data in ArrayBuffer.. Metadata lists its tables, and Source has the bytes. | ITS TABLES0, from the file’s own table directory | TABLE | AT BYTE | BYTES
+
+== /demo/fake.woff2
+demo | › | fake.woff2 | Read | Source | WOFF2 | The webview would not draw this face: Invalid font data in ArrayBuffer.. Metadata lists its tables, and Source has the bytes. | ITS TABLES0, from the file’s own table directory | TABLE | AT BYTE | BYTES
+
+== /demo/cut.tar
+demo | › | cut.tar | Read | Source | UTF-8 | 512 bytes | 1 line | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA | Ln 1, Col 1 · byte 0 | U+0041 A
+
+== /demo/empty.tar
+demo | › | empty.tar | Read | Source | AN ARCHIVE THE APP CANNOT LIST | empty.tar | /demo/ | Open | Reveal | Copy path | Archive · from its name | Its bytes are not an archive the app can list. | Why? | size | 1 KB | first bytes | 00 00 00 00 00 00 00 00 “········” | modified | 14 Nov 2023, 14:13 | created | 14 Nov 2023, 14:13 | 1 KB | Go to | OFFSET | AS TEXT | 00000000 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 00000010 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 00000020 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 00000030 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 |
+
+== /demo/fake.7z
+demo | › | fake.7z | Read | Source | AN ARCHIVE THE APP CANNOT LIST | fake.7z | /demo/ | Open | Reveal | Copy path | 7z archive · from its first bytes | This build does not read 7z: the desktop app does. | Why? | size | 32 bytes | first bytes | 37 7A BC AF 27 1C 00 04 “7z··'···” | modified | 14 Nov 2023, 14:13 | created | 14 Nov 2023, 14:13 | 32 bytes · the first 6 bytes are the 7z signature | Go to | OFFSET | AS TEXT | 00000000 | 37 | 7A | BC | AF | 27 | 1C | 00 | 04 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 7 | z | · | · | ' | · | · | · | · | · | · | · | · | · | · | · | 00000010 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | 00 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ·
+
+== /demo/empty.gz
+demo | › | empty.gz | Read | Source | UTF-8 | 0 bytes | 0 lines | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 | 110 | 1 | Ln 1, Col 1 · byte 0 | End of file
+
+== /demo/fake.gz
+demo | › | fake.gz | Read | Source | A gzip stream of one file: fake. 44 bytes in the file, 112.4 MB unpacked. It is read below as what it is. | fake could not be read: the archive is damaged.
+0 pictures in D:\Dev\marxy-wt\hunt-11\work\shots\hunt-11-20261219-1734

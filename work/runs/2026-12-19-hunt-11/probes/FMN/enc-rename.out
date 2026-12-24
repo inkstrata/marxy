@@ -1,0 +1,4 @@
+Probe: copy of apps/desktop/test/path-moved.test.mjs harness; /r/a.md = Shift_JIS bytes; /data/readings.json = {encodings:{/r/a.md:shift_jis}, bytes:[/r/a.md], source:[/r/a.md]}; renameOnDisk(/r/a.md -> /r/b.md).
+before: encodingChoicesNow {"/r/a.md":"shift_jis"}; page shows "READ AS BYTES ... Bytes, your choice"
+after : encodingChoicesNow {"/r/a.md":"shift_jis"} (still old key); page shows b.md as rendered "Shift_JIS · guessed" (bytes choice gone)
+readings.json after: {"encodings":{"/r/a.md":"shift_jis"},"bytes":["/r/a.md"],"source":["/r/a.md"]} -- nothing re-keyed

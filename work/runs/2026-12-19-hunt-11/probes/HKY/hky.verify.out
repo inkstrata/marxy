@@ -1,0 +1,10 @@
+HKY-01 edits before 5
+after 1 press 4
+after 3 repeat=true events 1
+HKY-03 tray before 6
+after 1 press 5
+after 3 repeat events 2
+find 1 of 3
+after Enter composing 2 of 3
+after Enter 229 3 of 3
+after Esc composing CLOSED

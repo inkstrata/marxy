@@ -1,0 +1,6 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-11/work/runs/2026-12-19-hunt-11/probes/VCD/card.verify.mjs" "--browser" "chromium"
+### v.rtf => A RICH TEXT DOCUMENT THE APP CANNOT READ / v.rtf / /demo/ / Open / Reveal / Copy path / Unknown kind · from its name / Its bytes do not start with {\rtf, as every RTF file does. / Why? / size / 21 bytes / first bytes / 70 6C 61 69 6E 20 77 6F “plain wo” / modi
+### v.crt => A CERTIFICATE THE APP CANNOT READ / v.crt / /demo/ / Open / Reveal / Copy path / Unknown kind · from its name / it is not a certificate: it does not begin with a sequence / Why? / size / 59 bytes / first bytes / 2D 2D 2D 2D 2D 42 45 47 “-----BEG” / modified / 
+### v.pdf => A PDF THE APP CANNOT READ / v.pdf / /demo/ / Open / Reveal / Copy path / PDF · from its first bytes / pdf.js could not read it: Invalid PDF structure. / Why? / size / 16 bytes / first bytes / 25 50 44 46 2D 31 2E 34 “%PDF-1.4” / modified / 14 Nov 2023, 14:13 /
+### v.xyz => NOCARD
+0 pictures in D:\Dev\marxy-wt\hunt-11\work\shots\hunt-11-20261219-1708
