@@ -220,7 +220,17 @@ test('before the rest is in: find says it is still reading, Copy of all refuses,
     await run(page, 'selection.copy-plain');
     await until(page, () => /Still reading this file · nothing was copied/.test(document.body.textContent));
     await page.evaluate(() => getSelection().removeAllRanges());
+    // A query with nothing in the first part is gone to when the rest brings it.
+    await page.keyboard.press(`${app.mod}+f`);
+    await page.waitForSelector('.marxy-find input');
+    await page.fill('.marxy-find input', 'The note itself');
+    await until(page, () => document.querySelector('.marxy-find-count')?.textContent.startsWith('0 of 0 so far'));
     await letRest(page);
+    await until(page, () => {
+      const box = [...(CSS.highlights.get('marxy-find-current') ?? [])][0]?.getClientRects()[0];
+      return document.querySelector('.marxy-find-count')?.textContent === '1 of 1' && box && box.top >= 0 && box.top < innerHeight;
+    });
+    await page.keyboard.press('Escape');
     await app.contentComplete();
     await page.keyboard.press(`${app.mod}+f`);
     await page.waitForSelector('.marxy-find input');

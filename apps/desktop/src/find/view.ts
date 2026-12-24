@@ -193,6 +193,8 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   let taskWalk: Walked | null = null;
   /** When the keystroke the pending run answers was typed; null for a run no keystroke asked for. */
   let typedAt: number | null = null;
+  /** The query was asked for and found nothing in a page still arriving. */
+  let owed = false;
   /** Bumped on every open and close: a late `contentComplete` answers only the open it was asked for. */
   let generation = 0;
   /** A page of the app's own with text of its own (a PDF's text layer) finds in that text instead of the article. */
@@ -686,7 +688,10 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
     }
     typedAt = null;
     paintCurrent();
-    if (!opts.keep) land();
+    // What was asked for and is not in the part of the page that is here is gone to when the rest brings it.
+    const goes = !opts.keep || owed;
+    if (goes) land();
+    owed = goes && spans.length === 0 && stillArriving(pane.article);
   }
 
   /** Whether a keystroke's run is still to come. */
