@@ -447,10 +447,28 @@ follows a file through renames, and opening an older commit shows the file under
 repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
 it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
+## What changed
+
+When another program rewrites the file you are reading, the page takes the new text and stays at your line, and the
+head says so in a word: "Changed · 3 places", or "Rewritten" when almost nothing is left of the file. The word goes
+once you have seen what is new.
+
+- **`w`**, or a press on the word, marks the changes where they stand, a bar beside each part that is new or changed and
+  a short rule where something was taken out, and goes to the first one from where you are. Again goes to the next,
+  round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
+  The cursor is on the part, so its verbs work there.
+- **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
+  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
+  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+- A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
+- In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
+  opens both sides at once.
+
 ## Compare
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
-marked: what changed on disk at the last reload, the unsaved changes, the file in the other pane, or an
+marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
 earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace

@@ -58,7 +58,7 @@ const boxOf = new WeakMap<Element, HTMLElement>();
 const same = (a: Range, b: Range): boolean => a.start === b.start && a.end === b.end;
 const within = (inner: Range, outer: Range): boolean => inner.start >= outer.start && inner.end <= outer.end;
 
-function rangeAttr(el: Element): Range | null {
+export function rangeAttr(el: Element): Range | null {
   const s = el.getAttribute('data-marxy-s');
   const e = el.getAttribute('data-marxy-e');
   return s === null || e === null ? null : { start: Number(s), end: Number(e) };

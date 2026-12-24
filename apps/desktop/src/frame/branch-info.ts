@@ -14,6 +14,12 @@ export function chordText(spec: string): string {
   return [...parts.map((p) => (p === 'Mod' ? 'Ctrl' : p)), key.length === 1 ? key.toUpperCase() : key].join('+');
 }
 
+/** `commandChordText` in a sentence: a bare letter stays small (`w`), so it is not read as the one with Shift. */
+export function commandKeyText(keymap: Keymap, id: string): string {
+  const spec = keymap.shown(id);
+  return spec !== undefined && spec.length === 1 ? spec : commandChordText(keymap, id);
+}
+
 /** The chord the command `id` is shown with, as `keymap` says, written the platform's way; empty when it has none. */
 export function commandChordText(keymap: Keymap, id: string): string {
   const spec = keymap.shown(id);

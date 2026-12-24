@@ -1,0 +1,98 @@
+// The elements on the page that stand for a stretch of the file, for a bar beside each: found by halving down the page's
+// own byte ranges, so a place in a long page costs a few dozen attribute reads and never a walk of it.
+import { rangeAttr } from '../depths/dress.ts';
+import type { Range } from '../depths/depth-maths.ts';
+
+const BLOCKS = 'p,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,table,thead,tbody,tr,dl,dt,dd,hr,div,figure,section,details,summary,aside,.marxy-tree-leaf,.marxy-tree-branch,.marxy-written-line,.marxy-lines-row';
+/** The most elements one place is drawn as; a longer one is drawn from its first to its last. */
+const MOST = 200;
+
+/** Where `el` starts in the file: its own range, or its first carrier's. Null for one with none (a note in the margin). */
+function startOf(el: Element): number | null {
+  const own = el.getAttribute('data-marxy-s') ?? el.querySelector('[data-marxy-s]')?.getAttribute('data-marxy-s') ?? null;
+  return own === null ? null : Number(own);
+}
+
+/** The index of the last child that starts at or before `byte`, or of the first that starts anywhere; -1 when none does. */
+function childAt(kids: HTMLCollection, byte: number): number {
+  let lo = 0;
+  let hi = kids.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    let probe = mid;
+    let start = startOf(kids[probe]!);
+    while (start === null && probe > lo) start = startOf(kids[--probe]!);
+    if (start === null) {
+      lo = mid + 1;
+      continue;
+    }
+    if (start <= byte) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = probe - 1;
+  }
+  while (found > 0 && startOf(kids[found]!) === null) found--;
+  return Math.max(found, kids.length > 0 ? 0 : -1);
+}
+
+/** The lines of a code block that hold `range`: its lines carry no ranges, and are counted from the block's first byte. */
+function codeLines(code: HTMLElement, range: Range, bytes: Uint8Array): HTMLElement[] {
+  const own = rangeAttr(code);
+  const lines = code.getElementsByClassName('marxy-line');
+  if (!own || lines.length === 0) return [];
+  const lineOf = (byte: number, from: number, line: number): number => {
+    let n = line;
+    // scale: from one place in the block to the next, natively, one hit a line
+    for (let i = bytes.indexOf(0x0a, from); i !== -1 && i < byte; i = bytes.indexOf(0x0a, i + 1)) n++;
+    return n;
+  };
+  const start = Math.max(range.start, own.start);
+  const first = lineOf(start, own.start, 0);
+  const last = Math.min(lineOf(Math.min(range.end, own.end) - 1, start, first), first + MOST);
+  const out: HTMLElement[] = [];
+  for (let i = first; i <= last && i < lines.length; i++) out.push(lines[i] as HTMLElement);
+  return out;
+}
+
+/**
+ * The elements under `root` that hold `range` (an empty one stands before the part that starts there), in the page's order:
+ * a block, or the items, rows or lines of one that is changed only in part. Empty when that part of the file is not on the
+ * page yet.
+ */
+export function elementsAt(root: HTMLElement, range: Range, bytes: Uint8Array): HTMLElement[] {
+  const wide = range.end > range.start ? range : { start: range.start, end: range.start + 1 };
+  const out: HTMLElement[] = [];
+  const visit = (el: HTMLElement): void => {
+    if (out.length >= MOST) return;
+    if (el.localName === 'pre') {
+      const code = el.querySelector<HTMLElement>('code');
+      const lines = code ? codeLines(code, wide, bytes) : [];
+      for (const line of lines.length === 0 ? [el] : lines) out.push(line);
+      return;
+    }
+    const own = el === root ? null : rangeAttr(el);
+    if (own && own.start >= wide.start && own.end <= wide.end && el.localName !== 'table') return void out.push(el);
+    if (el !== root && (el.localName === 'tr' || el.querySelector(`:scope > :is(${BLOCKS})`) === null)) return void out.push(el);
+    // Rows in an order of the reader's own do not run as the file does: each is asked.
+    const kids = el.children;
+    const sorted = el.closest('[data-marxy-sorted]') !== null;
+    const had = out.length;
+    for (let i = sorted ? 0 : childAt(kids, wide.start); i >= 0 && i < kids.length && out.length < MOST; i++) {
+      const kid = kids[i] as HTMLElement;
+      const start = startOf(kid);
+      if (start === null) continue;
+      if (start >= wide.end) {
+        if (sorted) continue;
+        break;
+      }
+      const end = rangeAttr(kid)?.end;
+      // A part that ends before the place: the place is in what its holder has after it, or in the next part.
+      if (end !== undefined && end <= wide.start) continue;
+      if (kid.matches(BLOCKS)) visit(kid);
+    }
+    if (out.length === had && own && own.start < wide.end && own.end > wide.start) out.push(el);
+  };
+  visit(root);
+  return out;
+}

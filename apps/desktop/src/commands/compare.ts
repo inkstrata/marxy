@@ -2,7 +2,7 @@
 // document holding a summary line and one `diff` fence. Not a split, not a mode, not a mark: nothing is
 // drawn on the document, and the document itself is not touched (no write, no transition on its store).
 //
-// The "before" bytes are the ones Marxy held: `previousDisk` (what a reload replaced) or `disk` (what it last
+// The "before" bytes are the ones Marxy held: what the reader last saw (since/since.ts) or `disk` (what it last
 // loaded or wrote), never a fresh read of the file. Both sides are decoded for reading only.
 //
 // The local versions add *Clear versions of this file* and *Clear all versions*, and the diff from a stored version to the
@@ -292,22 +292,34 @@ const unsavedIn = (store: DocumentStore): boolean => {
   return handle ? hasUnsaved(handle, store) : store.snapshot().dirty;
 };
 
+/** The open file's bytes as the reader last had them in front of them, or null when no other program has changed it since. */
+const lastSeen = (ctx: AppContext): Uint8Array | null => {
+  const path = ctx.document?.snapshot().path;
+  return path === undefined ? null : (appHandle()?.panes?.().since?.of(path)?.base ?? null);
+};
+
+/** What other programs changed since the reader last saw the file, however many rewrites ago, as a page of two sides. */
+export async function showSinceLastSeen(ctx: AppContext): Promise<void> {
+  const snap = ctx.document?.snapshot();
+  const before = lastSeen(ctx);
+  if (!snap?.disk || !before) return;
+  appHandle()?.panes().since.seen(snap.path);
+  await show(ctx.showNotice, snap, before, snap.disk, 'the file as you last saw it (the − lines) against the file on disk now (the + lines)', false, {
+    before: side('before', 'as you last saw it', before),
+    after: side('on disk', 'as it is now', snap.disk),
+    actions: [],
+  });
+}
+
 export function compareCommands(): readonly Command[] {
   return [
     {
       id: 'compare.since-reload',
       title: 'Show what changed on disk',
       group: 'document',
-      when: (ctx) => (ctx.document?.snapshot().previousDisk ?? null) !== null,
-      async run(ctx) {
-        const snap = ctx.document?.snapshot();
-        if (!snap?.previousDisk || !snap.disk) return;
-        await show(ctx.showNotice, snap, snap.previousDisk, snap.disk, 'the file before it last changed on disk (the − lines) against the file on disk now (the + lines)', false, {
-          before: side('before', 'as Marxy had it', snap.previousDisk),
-          after: side('on disk', 'as it is now', snap.disk),
-          actions: [],
-        });
-      },
+      key: 'Shift+W',
+      when: (ctx) => lastSeen(ctx) !== null,
+      run: showSinceLastSeen,
     },
     {
       id: 'compare.unsaved',

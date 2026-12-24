@@ -34,6 +34,18 @@ test('tokens stop at the limit', () => {
   assert.deepEqual(wordTokens('a b', 10), ['a', ' ', 'b']);
 });
 
+test('one word changed in a paragraph of a thousand is marked on both sides; a paragraph rewritten is left whole', () => {
+  const words = Array.from({ length: 1000 }, (_, i) => `word${i}`);
+  const edited = words.map((w, i) => (i === 700 ? 'changed' : w));
+  const said = (list: readonly string[]): string => `${list.join(' ')}.`;
+  const [pair, ...rest] = pairChangedLines([said(words)], [said(edited)]);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(pair!.delTokens.filter((_, i) => pair!.delChanged[i]), ['word700']);
+  assert.deepEqual(pair!.addTokens.filter((_, i) => pair!.addChanged[i]), ['changed']);
+  assert.equal(pair!.addTokens.join(''), said(edited));
+  assert.deepEqual(pairChangedLines([said(words)], [said(words.map((w) => `${w}x`))]), []);
+});
+
 test('a run of very long changed lines is left whole, in time bounded by the token cap', () => {
   const long = (w: string): string => `${w} `.repeat(200_000);
   const dels = Array.from({ length: 40 }, (_, i) => long(`old${i}`));
