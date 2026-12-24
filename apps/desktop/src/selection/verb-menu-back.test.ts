@@ -61,6 +61,9 @@ class FakeElement extends Target {
     for (let el = other as FakeElement | null; el; el = el.parent) if (el === this) return true;
     return false;
   }
+  closest(): null {
+    return null;
+  }
   focus(): void {
     fakeDocument.activeElement = this;
   }
@@ -79,7 +82,7 @@ const fakeDocument = Object.assign(new Target(), {
   documentElement: { clientWidth: 1200, clientHeight: 800 },
   createElement: () => new FakeElement(),
   // No dialog is open: the menu goes in the body.
-  querySelectorAll: () => [],
+  querySelector: () => null,
 });
 const fakeWindow = Object.assign(new Target(), { innerWidth: 1200, innerHeight: 800 });
 const g = globalThis as Record<string, unknown>;
