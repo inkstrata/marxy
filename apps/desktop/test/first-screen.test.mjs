@@ -8,8 +8,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { generated, generatedHostile, random } from '../../../packages/core/src/parse/testing/structured.ts';
-import { harnessBase } from './support/two-pane.mjs';
-import { inFreshPage, skip, until, withApp } from './support/kit.mjs';
+import { bootTwoPanes, harnessBase } from './support/two-pane.mjs';
+import { holdBudget, inFreshPage, skip, until, withApp } from './support/kit.mjs';
+import { launchChromiumSkippable, launchWebkit, skippingWithoutChromium } from '../../../scripts/playwright-webkit.mjs';
+import { generateLarge } from '../../../scripts/perf-harness.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 300_000 }, fn);
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -291,3 +293,38 @@ test('a small file is drawn as it was: no worker is asked for a part of it', asy
     assert.equal(await text(page, '#doc h1'), 'Small');
   });
 });
+
+// The first line and a key pressed as soon as it shows, on a 1 MB file, in both engines. The limits are far above what
+// they take (a quarter and three quarters of a second on the owner's PC): a page that waits for the whole is over them.
+for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChromiumSkippable]]) {
+  test(`a 1 MB file shows its first line, and answers a key, before the rest of it is made (${engine})`, (t) => skippingWithoutChromium(t, async () => {
+    const browser = await launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await bootTwoPanes(page, { files: { '/r/home.md': '# Home\n', '/r/large.md': generateLarge(1024 * 1024) }, open: ['/r/home.md'], full: true });
+      const seen = await page.evaluate(async () => {
+        const { stillArriving } = await import('/src/render/progressive.ts');
+        const doc = document.getElementById('doc');
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        const t0 = performance.now();
+        const opened = window.__marxyHandle.open('/r/large.md');
+        while (doc.childElementCount < 5) await frame();
+        const first = performance.now() - t0;
+        const arriving = stillArriving(doc);
+        const t1 = performance.now();
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ', bubbles: true, cancelable: true }));
+        while (!doc.querySelector('.marxy-selected')) await frame();
+        const key = performance.now() - t1;
+        const answered = stillArriving(doc);
+        await opened;
+        await window.__marxyHandle.contentComplete();
+        return { first, key, arriving, answered, selected: doc.querySelector('.marxy-selected') !== null };
+      });
+      assert.deepEqual([seen.arriving, seen.answered, seen.selected], [true, true, true], 'the line and the key came before the rest of the page, and the cursor stayed');
+      holdBudget(assert, `1 MB Markdown, first line (${engine})`, seen.first, 4000);
+      holdBudget(assert, `1 MB Markdown, a key at the first line (${engine})`, seen.key, 2000);
+    } finally {
+      await browser.close();
+    }
+  }));
+}

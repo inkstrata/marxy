@@ -162,6 +162,8 @@ export interface RenderedSelectionOptions extends SelectionTarget {
 
 export interface RenderedSelection {
   state(): SelectionState;
+  /** Whether the page's parse is still coming: what acts on the selection would make it here, and is offered once it is in. */
+  waiting(): boolean;
   /** The open document as the selection resolves against it; null when nothing is open. */
   runtime(): SelectionRuntime | null;
   clear(): void;
@@ -1129,8 +1131,11 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       onPart = true;
       const store = opts.store();
       void here.then(() => {
-        if (onPart && opts.store() === store && coming() === null) reresolve();
+        const same = opts.store() === store && coming() === null;
+        if (onPart && same) reresolve();
         onPart = false;
+        // What acts on the part under the cursor asks the whole parse, and was not shown until now.
+        if (same) changed();
       });
     }
     return true;
@@ -1165,6 +1170,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   const controller: RenderedSelection = {
     state: () => state,
+    waiting: () => coming() !== null,
     runtime,
     selectAt: (target, how) => selectAt(target, how),
     clear() {
