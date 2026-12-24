@@ -370,15 +370,12 @@ test('the look at hand and Export, a sheet that is no dialog element: their butt
   });
 });
 
-test('from the drawer peeked over a folded window, the menu is over the drawer', async () => {
-  await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
-    await page.evaluate(() => window.__marxyHandle.frame().left.show('outline', undefined, false));
-    await page.evaluate(() => window.__marxyHandle.frame().fold());
-    await page.waitForFunction(() => document.body.getAttribute('data-marxy-frame') === 'folded');
-    await page.mouse.move(400, 300);
-    await page.mouse.move(0, 300);
-    await page.waitForFunction(() => document.body.getAttribute('data-marxy-peek') === 'left' && document.querySelector('.marxy-drawer .marxy-l-prow')?.getBoundingClientRect().width > 0);
+test('from the drawer lying over the page of a narrow window, the menu is over the drawer', async () => {
+  await withFrame({ files: FILES, open: [NOTES], viewport: { width: 760, height: 800 } }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('outline'));
+    await page.waitForFunction(() => document.body.getAttribute('data-marxy-drawer') === 'over' && document.querySelector('.marxy-drawer .marxy-l-prow')?.getBoundingClientRect().width > 0);
     await rightClick(page, '.marxy-drawer .marxy-l-prow');
+    assert.equal(await page.evaluate(() => document.body.getAttribute('data-marxy-drawer')), 'over', 'the drawer is still there under it');
   });
 });
 
