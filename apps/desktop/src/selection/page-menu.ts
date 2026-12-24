@@ -9,7 +9,7 @@ import type { ContextMenu, MenuProvider } from '../menu/context.ts';
 import { buildAppContext, menuAnchorFor, openPalette } from './bind.ts';
 import { isAllActionsRow, verbMenuLabel, verbMenuRows, type MenuAnchor, type VerbMenuRow } from './verb-menu.ts';
 import { linkKind, selectedLinkUrl } from './link-address.ts';
-import { localLinkTarget } from './link-target.ts';
+import { localLinkTarget } from '../names/link-target.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
 
