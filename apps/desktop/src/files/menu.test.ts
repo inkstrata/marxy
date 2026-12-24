@@ -194,18 +194,17 @@ test('Open all opens one file at a time, each settled before the next starts, th
   assert.deepEqual(log, ['open /r/b.md stay', 'open /r/c.md stay', 'open /r/a.md']);
 });
 
-test('Open all stops when an open was asked past by one the reader made: nothing more is opened', async () => {
+test('Open all stops when the reader has asked for something else: nothing more is opened', async () => {
   const { env } = stand();
   const log: string[] = [];
   let sawC!: () => void;
   const asked = new Promise<void>((resolve) => (sawC = resolve));
-  env.open = async (p) => {
+  env.open = async (p, how) => {
     log.push(p);
     if (p === '/r/c.md') {
+      how!.run!.stopped = true;
       sawC();
-      return false;
     }
-    return true;
   };
   run(tickedMenu({ paths: ['/r/a.md', '/r/b.md', '/r/c.md', '/r/d.md'] }, 'places', env), 'Open all');
   await asked;
