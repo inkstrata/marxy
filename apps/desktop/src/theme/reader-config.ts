@@ -54,7 +54,7 @@ const notReadable = (what: string): string => `config.toml ${what} · every sett
 const firstLine = (text: string): string => text.split('\n', 1)[0]!.trim().replace(/\.$/, '');
 
 /** A read failure without the path the shell prefixes it with or the OS error number. */
-function plainReason(e: unknown, path: string): string {
+export function plainReason(e: unknown, path: string): string {
   const raw = e instanceof Error ? e.message : typeof (e as { message?: unknown } | null)?.message === 'string' ? (e as { message: string }).message : String(e);
   const text = (raw.startsWith(`${path}:`) ? raw.slice(path.length + 1) : raw).replace(/\s*\(os error \d+\)/, '').trim().replace(/\.$/, '');
   return text === '' ? 'the file could not be opened' : text;

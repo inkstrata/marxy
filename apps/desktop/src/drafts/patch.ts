@@ -21,6 +21,15 @@ export interface Splice {
   readonly text: Uint8Array;
 }
 
+/** What a view holds typed that its store has not been given yet. */
+export interface TypedText {
+  /** The bytes it was typed over: the store's own, unless this view is held apart from it. */
+  readonly over: { readonly bytes: Uint8Array };
+  readonly splices: readonly Splice[];
+  /** The document's whole text as the view holds it (the file's own line separator, no byte-order mark); null when it holds one block. Reads the file. */
+  readonly text: (() => string) | null;
+}
+
 export const NOTHING: Patch = [];
 
 /** More places than this are joined with what lies between them, so a replace over a whole file is not a list as long as the file. */
@@ -191,6 +200,12 @@ export function givesDisk(patch: Patch, disk: Uint8Array): boolean {
   if (lengthOver(patch, disk) !== disk.length) return false;
   const one = asOne(patch, disk)!;
   return one.text.length === one.to - one.from && one.text.every((byte, i) => byte === disk[one.from + i]);
+}
+
+/** `after` over `before` as at most one place, for bytes whose changes nobody followed. Reads both. */
+export function between(before: Uint8Array, after: Uint8Array): Patch {
+  const place = trimmed(before, { from: 0, to: before.length, text: after });
+  return place === null ? NOTHING : [place];
 }
 
 /** Whether every place is where a place can be over `size` bytes: what is read from a file is checked before it is used. */

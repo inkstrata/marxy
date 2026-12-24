@@ -13,6 +13,7 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
+import { createKeeper, type Keeper } from '../drafts/keeper.ts';
 import { createMoved, type Moved } from '../files/moved.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
@@ -38,7 +39,7 @@ export interface PanesDeps {
   /** What every pane's view shares: the trust controller, the asset roots, the launch measure, the root lookup. */
   readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
-  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin'>;
+  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin' | 'beforeSave'>;
   /** The selection on the first pane's article. */
   selection(): RenderedSelection | null;
   /** The registry context commands on the first pane's article run in. */
@@ -76,6 +77,8 @@ export type AppPanes = PaneSet<AppPane> & {
   foldStore(store: DocumentStore): Promise<void>;
   /** One store per open document, shared by the panes and by the left section's staged files (left/held.ts). */
   readonly stores: StoreRegistry;
+  /** Keeps the changes that are not saved, for the start after a crash (drafts/keeper.ts); null where Marxy has no folder of its own. */
+  readonly drafts: Keeper | null;
 };
 
 /** Stores kept open for tabs the reader left: three, and none over 16 MB, so a long session holds a bounded few. */
@@ -106,6 +109,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const { main, parts: first } = adoptFirstPane();
   /** Set once the set exists: the first pane's content is made while it is built. */
   let set: PaneSet<AppPane> | null = null;
+  /** Set once the panes it follows exist. */
+  let drafts: Keeper | null = null;
 
   /** The panes that show `store`, left to right: the views its one watch reloads. */
   const showing = (store: DocumentStore): AppPane[] =>
@@ -175,6 +180,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       modeChosen: (path, mode) => {
         if (landsInRead(path)) setSourceChosen(path, mode === 'source');
       },
+      typed: () => drafts?.typed(view),
+      leaving: () => drafts?.leaving(view),
     });
     live.add(view);
     openPath = createOpenPath({
@@ -185,6 +192,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       stores,
       watches,
       viewsOver,
+      beforeSave: async (bytes) => drafts?.beforeSave(bytes),
       rejoin: async (store) => {
         const path = store.snapshot().path;
         for (const pane of set?.panes ?? []) {
@@ -221,6 +229,16 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // Local versions: each store the panes open is followed, and a copy kept before each save and before each
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
+  const { configPaths } = shell;
+  if (configPaths) {
+    drafts = createKeeper({
+      shell: { ...shell, configPaths, peekFile: (path) => (shell.peekFile ?? shell.readFile)(path) },
+      panes,
+      rootFor: (path) => deps.open.index.rootFor(path),
+      ready: deps.view.measure.ready,
+      window,
+    });
+  }
   // Its earlier copies are filed under the new name when a file is renamed (the key is made from the path).
   const offMoved = [
     moved.register('reading place', (move) => deps.open.persistence.moved(move)),
@@ -252,6 +270,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       looks.stop();
       for (const off of offMoved) off?.();
       void versions?.stop();
+      drafts?.stop();
       destroyPanes();
     },
     openScratch(bytes: Uint8Array, opts?: Parameters<AppPanes['openScratch']>[1]) {
@@ -263,6 +282,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       });
     },
     stores,
+    drafts,
     foldStore,
     onAnyDocumentChange: (cb: () => void) => followAnyDocument(panes, cb),
     debugCounts() {

@@ -332,6 +332,11 @@ async function openResolved(ctx: AppContext): Promise<void> {
     original,
     nodeStart: node.src.start,
     dirty: () => !released && textNow() !== original,
+    typed() {
+      if (released) return null;
+      const fold = foldSlice(snapshot.buffer, range, textNow());
+      return { over: snapshot.buffer, splices: fold === null ? [] : [{ start: fold.range.start, end: fold.range.end, text: fold.replacement }], text: null };
+    },
     fold: () => self.leave({ reselect: false, refocus: false }),
     owns: (change) =>
       committing !== null && change.kind === 'apply' && change.edit.label === LABEL && change.edit.range.start === committing.start && change.edit.range.end === committing.end,
@@ -394,6 +399,7 @@ async function openResolved(ctx: AppContext): Promise<void> {
     const nestedAt = nested && nested.src.start > range.start ? sourceTextOfRange(snapshot.buffer, { ...range, end: nested.src.start }).length : null;
     editor = await openBlockEditor(host, snapshot.buffer, range, {
       leave: () => void setTimeout(() => void self.leave(), 0),
+      typed: () => view.noteTyped(),
       caret: caretOffset(original, nestedAt),
     });
   } catch (e) {

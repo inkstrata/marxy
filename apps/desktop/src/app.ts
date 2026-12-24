@@ -75,7 +75,7 @@ export async function startApp(
   const shell: AppShell = {
     ...injected,
     configPaths: pathsOnce(injected.configPaths?.bind(injected)),
-    ...flushingOnExit(injected, () => [persistence, frameStore, readings, { flush: flushNotesAtExit }, { flush: flushLooks }]),
+    ...flushingOnExit(injected, () => [persistence, frameStore, readings, { flush: flushNotesAtExit }, { flush: flushLooks }, { flush: async () => panes.drafts?.flush() }]),
   };
   const persistence = createReadingPersistence(shell, () => paletteSession?.());
   // Read beside config.toml; the frame waits for both (so it is never drawn in Night first), for this one briefly.
@@ -264,7 +264,7 @@ export async function startApp(
   const offTabRemoved = onTabRemoved(() => void setTimeout(() => void index.sweep().catch(() => undefined), 0));
   // The close guard asks about each pane's document, in that pane: quitting walks every unsaved one,
   // closing a pane asks about its own.
-  const offCloseGuard = installCloseGuard({ shell, panes: () => panes.panes });
+  const offCloseGuard = installCloseGuard({ shell, panes: () => panes.panes, discarded: (stores, closes) => panes.drafts?.discarded(stores, closes) });
   guardPaneClose(panes);
   try {
     // The launch opens the first pane's document first; the rest of the saved layout follows it.
