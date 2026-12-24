@@ -437,3 +437,9 @@ test('references nested past the pass budget are refused in time, not decoded in
   // A few layers, as a pasted URL can carry, still decode and are judged as before.
   assert.equal(sanitizeUrl('https://x.example/?a=1&amp;amp;b=2', 'link', DEFAULT_POLICY).allowed, true);
 });
+
+test('a dropped block wrapper keeps words apart, but not inside pre or code, where the text is exact', () => {
+  assert.equal(sanitizeHtml('<div>a</div><div>b</div>').html.replace(/\s+/g, ' ').trim(), 'a b');
+  assert.equal(sanitizeHtml('<pre>a<div>b</div>c</pre>').html, '<pre>abc</pre>');
+  assert.equal(sanitizeHtml('<code>a<div>b</div>c</code>').html, '<code>abc</code>');
+});
