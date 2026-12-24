@@ -241,15 +241,15 @@
    A docs page sets its signature block (the code block right after the title and its byline, or after the one-line summary
    under them) apart with the accent's edge, and its admonitions (a GitHub alert, which core renders as a quote whose first words are its bold
    label) in the code ground with that edge; the label is a word, so no colour carries the type. */
-[data-marxy-kind="docs"] .marxy-article > :is(h1, h1 + dl[data-marxy-fm-part="head"]) + pre,
-[data-marxy-kind="docs"] .marxy-article > :is(h1, h1 + dl[data-marxy-fm-part="head"]) + p + pre {
+[data-marxy-kind="docs"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > :is(h1, h1 + dl[data-marxy-fm-part="head"]) + pre,
+[data-marxy-kind="docs"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > :is(h1, h1 + dl[data-marxy-fm-part="head"]) + p + pre {
   /* Given through custom properties by the rule below, which names no heading: the title is only where the signature is found. */
   --marxy-signature-edge: 3px;
   --marxy-signature-ink: var(--marxy-color-text-strong);
 }
-[data-marxy-kind="docs"] .marxy-article > pre { border-inline-start: var(--marxy-signature-edge, 0) solid var(--marxy-color-accent); }
-[data-marxy-kind="docs"] .marxy-article > pre code { color: var(--marxy-signature-ink, inherit); }
-[data-marxy-kind="docs"] .marxy-article > blockquote:has(> p:first-child > strong:first-child) {
+[data-marxy-kind="docs"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > pre { border-inline-start: var(--marxy-signature-edge, 0) solid var(--marxy-color-accent); }
+[data-marxy-kind="docs"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > pre code { color: var(--marxy-signature-ink, inherit); }
+[data-marxy-kind="docs"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > blockquote:has(> p:first-child > strong:first-child) {
   background: var(--marxy-color-code-bg);
   border-inline-start-color: var(--marxy-color-accent);
   border-start-end-radius: 4px;
@@ -261,8 +261,8 @@
    document at every element inserted anywhere. Two selectors, not one `:is(p:has(…), p:has(…) ~ *)`: in WebKit a `:has()`
    inside `:is()` with `~ *` made every node added, removed or merged in any paragraph restyle the siblings after it, so
    un-setting the paragraphs of a 1 MB page at a new width took 20 ms a paragraph and froze the reader for half a minute. */
-[data-marxy-kind="docs"] .marxy-article > blockquote > p:first-child:last-child:has(> strong:first-child),
-[data-marxy-kind="docs"] .marxy-article > blockquote > p:first-child:has(> strong:first-child) ~ :last-child { margin-bottom: 0; }
+[data-marxy-kind="docs"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > blockquote > p:first-child:last-child:has(> strong:first-child),
+[data-marxy-kind="docs"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > blockquote > p:first-child:has(> strong:first-child) ~ :last-child { margin-bottom: 0; }
 /* A notes file's date is quiet: the byline is quiet already, and (app/kinds/quiet-dates.ts) a first line that is only a
    date. A changelog's version headings take their date the same way, through the same highlight. */
 ::highlight(marxy-quiet-date) { color: var(--marxy-color-text-secondary); }
@@ -293,7 +293,7 @@
   padding-bottom: 0;
 }
 [data-marxy-kind="transcript"] [data-marxy-speaker="you"] { --marxy-weight-heading: 700; }
-[data-marxy-kind="transcript"] .marxy-article > :is(p, ul, ol, blockquote, table, figure, pre) {
+[data-marxy-kind="transcript"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > :is(p, ul, ol, blockquote, table, figure, pre) {
   margin-bottom: calc(var(--marxy-root-line-box) / 2);
 }
 /* Wide enough, the label hangs left of the turn, on the turn's first line: the article takes the label's column as
@@ -405,14 +405,14 @@
 /* An article's dek: a paragraph wholly in emphasis directly under the title and its byline, larger and quieter than
    the text (TYPOGRAPHY "Article"): 1.2 of the body on its line box, in the text face, in the secondary text colour
    (given through --marxy-dek-color, so no heading is coloured). */
-[data-marxy-kind="article"] .marxy-article > h1:first-child + dl[data-marxy-fm-part="head"]:has(> dd[data-marxy-fm-part="byline"]) + p[data-marxy-emphasis="whole"] {
+[data-marxy-kind="article"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > h1:first-child + dl[data-marxy-fm-part="head"]:has(> dd[data-marxy-fm-part="byline"]) + p[data-marxy-emphasis="whole"] {
   --marxy-dek-color: var(--marxy-color-text-secondary);
   font-family: var(--marxy-font-text);
   font-size: calc(1.2 * var(--marxy-size-body));
   font-style: italic;
   line-height: var(--marxy-line-box);
 }
-[data-marxy-kind="article"] .marxy-article > p[data-marxy-emphasis="whole"] {
+[data-marxy-kind="article"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > p[data-marxy-emphasis="whole"] {
   /* Unset (any other paragraph wholly in emphasis), the property is invalid and the colour inherits as before. */
   color: var(--marxy-dek-color);
 }

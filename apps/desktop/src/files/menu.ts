@@ -4,6 +4,7 @@
 // the link's own. The rest is the same everywhere, in the menu's one order, and a verb that cannot run is left out,
 // never drawn grey. A folder, an archive's entry, a file kept online and ticked rows have their own shapes. Pure: it
 // reads nothing and draws nothing; each row runs through the calls it is given (`FileEnv`).
+import { openRun } from '../document/open-run.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import type { MenuGroup, VerbMenuRow } from '../selection/verb-menu.ts';
 import { FILE_COMMANDS, type FileCommand, type FileEnv, type FileTarget } from './commands.ts';
@@ -222,11 +223,17 @@ export function tickedMenu(ask: TickedAsk, place: FilePlace, env: FileEnv): File
     group: 'do',
     key: 'file.open-all',
     bind: 'o',
-    run: () => {
-      // The last opened has the focus: the first, so the reader lands where the list starts.
-      for (const p of paths.slice(1)) env.open(p, { stay: true });
-      if (paths[0] !== undefined) env.open(paths[0]);
-    },
+    run: () => void (async () => {
+      // One at a time: opens started together are asked past by the next (newest wins), so only the last would land.
+      // The last opened has the focus: the first, so the reader lands where the list starts. A file the reader asks
+      // for meanwhile wins, whenever it is asked for: the run (`OpenRun`) stops there and takes nothing more.
+      const all = openRun();
+      for (const p of paths.slice(1)) {
+        await env.open(p, { stay: true, run: all });
+        if (all.stopped) return;
+      }
+      if (paths[0] !== undefined) await env.open(paths[0], { run: all });
+    })(),
   });
   ownRows(b, ask.own, 'do');
   b.add({ title: 'Copy paths', run: () => env.copy(paths.join('\n'), `Copied ${paths.length} paths`), group: 'copy', key: 'file.copy-paths', bind: 'c' });
