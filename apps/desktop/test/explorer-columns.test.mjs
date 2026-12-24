@@ -19,6 +19,18 @@ const files = {
   '/Users/ada/Documents/a.txt': 'plain\n',
   '/Users/ada/Documents/.secret': 'hidden\n',
   '/Users/ada/Private/a.md': '# Private\n',
+  '/Users/ada/Hid/.env': 'KEY=1\n',
+  '/Users/ada/Hid/a.txt': 'a\n',
+  '/Users/ada/Hid/.hid/in.txt': 'in\n',
+  '/Users/ada/Hid/kept/x.txt': 'x\n',
+  '/Users/ada/Only/.sole/in.txt': 'in\n',
+  '/Users/ada/Spelt/readme.md': '# R\n',
+  '/Users/ada/Twice/readme.md': '# R\n',
+  '/Users/ada/Twice/Readme.md': '# R\n',
+  '/Users/ada/Pics/.h.png': ICON,
+  '/Users/ada/Pics/a.png': ICON,
+  '/Users/ada/Pics/b.png': ICON,
+  '/Users/ada/Pics/c.png': ICON,
   [`/Users/ada/Wide/${'w'.repeat(70)}.md`]: '# Wide\n',
   '/Users/ada/Wide/b.md': '# B\n',
   '/Users/ada/Nest/sub/one.txt': 'one\n',
@@ -230,6 +242,127 @@ test('. shows and hides hidden names, dim, and the tool says the same', async ()
     await p.keyboard.press('.');
     await p.waitForFunction((d) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === 2, DOCS);
     assert.equal(await p.getAttribute('.marxy-ex-tools button', 'aria-pressed'), 'false');
+  });
+});
+
+const HID = '/Users/ada/Hid';
+const rowCount = (p, dir, n) => p.waitForFunction(([d, k]) => document.querySelectorAll(`[data-marxy-ex-col="${d}"] [role="option"]`).length === k, [dir, n]);
+const cursorIs = (p, dir, name) => p.waitForFunction(([d, n]) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-l-cur .marxy-l-nm`)?.textContent === n, [dir, name]);
+const addressIs = (p, dir) => p.waitForFunction((a) => window.__marxyHandle.panes().focused.path() === a, `marxy:files:${dir}`);
+const focusIs = (p, dir) => p.waitForFunction((d) => document.activeElement?.closest('[data-marxy-ex-col]')?.getAttribute('data-marxy-ex-col') === d, dir);
+const pressed = (p) => p.getAttribute('.marxy-ex-tools button', 'aria-pressed');
+
+test('a hidden file picked, or a hidden folder on the way, turns hidden names on and takes the cursor', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${HID}#pick=.env`, HID);
+    await cursorIs(p, HID, '.env');
+    assert.equal(await pressed(p), 'true');
+  });
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${HID}/.hid`, `${HID}/.hid`);
+    await cursorIs(p, HID, '.hid');
+    assert.equal(await pressed(p), 'true');
+    // Up by the crumb: the folder left is still the row the cursor is on.
+    await p.click('.marxy-ex-crumb:text-is("Hid")');
+    await addressIs(p, HID);
+    await cursorIs(p, HID, '.hid');
+  });
+});
+
+test('hiding names moves a hidden cursor to the next listed row, and the address and keyboard leave a closed column', async () => {
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${HID}/.hid`, `${HID}/.hid`);
+    await cursorIs(p, HID, '.hid');
+    await p.keyboard.press('.');
+    await cursorIs(p, HID, 'kept');
+    await addressIs(p, HID);
+    await focusIs(p, HID);
+    assert.equal(await pressed(p), 'false');
+    const drawnNow = await colsDrawn(p);
+    assert.ok(!drawnNow.includes(`${HID}/.hid`) && drawnNow.includes(`${HID}/kept`), drawnNow.join(' | '));
+    await p.keyboard.press('Alt+ArrowLeft');
+    await addressIs(p, `${HID}/.hid`);
+    await cursorIs(p, HID, '.hid');
+  });
+});
+
+test('a folder of hidden names says Empty with no cursor, and in the table the cursor moves and nothing opens', async () => {
+  await withColumns(async (p) => {
+    const ONLY = '/Users/ada/Only';
+    await at(p, `marxy:files:${ONLY}/.sole`, `${ONLY}/.sole`);
+    await cursorIs(p, ONLY, '.sole');
+    await p.keyboard.press('.');
+    await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-say`)?.textContent === 'Empty', ONLY);
+    assert.equal(await cursor(p, ONLY), null);
+    assert.deepEqual((await colsDrawn(p)).at(-1), ONLY);
+    await focusIs(p, ONLY);
+  });
+  await withColumns(async (p) => {
+    await at(p, `marxy:files:${HID}#pick=.env`, HID);
+    await cursorIs(p, HID, '.env');
+    await p.keyboard.press('v');
+    await p.waitForSelector(`${col(HID)} [role="grid"]`);
+    const before = await colsDrawn(p);
+    await p.keyboard.press('.');
+    await cursorIs(p, HID, 'a.txt');
+    assert.deepEqual(await colsDrawn(p), before);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().focused.path()), `marxy:files:${HID}#pick=.env`);
+  });
+});
+
+test('a picked name in another case is the one entry it can mean, and no guess between two', async () => {
+  await withColumns(async (p) => {
+    await at(p, 'marxy:files:/Users/ada/Spelt#pick=README.md', '/Users/ada/Spelt');
+    await cursorIs(p, '/Users/ada/Spelt', 'readme.md');
+  });
+  await withColumns(async (p) => {
+    await at(p, 'marxy:files:/Users/ada/Twice#pick=README.md', '/Users/ada/Twice');
+    assert.equal(await cursor(p, '/Users/ada/Twice'), null);
+  });
+});
+
+/** Holds the shell's `method` for `dir` until `window.__release()`. */
+const hold = (p, method, dir) => p.evaluate(({ method, dir }) => {
+  const shell = window.__marxyHandle.shell;
+  const real = shell[method].bind(shell);
+  const gate = new Promise((r) => { window.__release = r; });
+  shell[method] = async (d, ...rest) => {
+    if (d === dir) {
+      window.__waiting = true;
+      await gate;
+    }
+    return real(d, ...rest);
+  };
+}, { method, dir });
+
+test('. pressed again and again while a column is still reading leaves the hidden folder of the path listed', async () => {
+  await withColumns(async (p) => {
+    await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await hold(p, 'browseDir', HID);
+    await at(p, `marxy:files:${HID}/.hid`, `${HID}/.hid`);
+    for (let i = 0; i < 4; i++) await p.keyboard.press('.');
+    await p.waitForFunction(() => window.__waiting === true);
+    await p.evaluate(() => window.__release());
+    await cursorIs(p, HID, '.hid');
+    assert.equal(await pressed(p), 'true');
+  });
+});
+
+test('. pressed while a folder of pictures is being allowed lists its hidden names', async () => {
+  await withColumns(async (p) => {
+    const PICS = '/Users/ada/Pics';
+    await at(p, `marxy:files:${PICS}`, PICS);
+    await p.keyboard.press('+');
+    await p.waitForFunction(() => window.__marxyHandle.shell.readFile('/collection.toml').then((b) => new TextDecoder().decode(b).includes('/Users/ada/Pics'), () => false));
+    await opened(p, 'marxy:files:/Users/ada');
+    await p.waitForFunction((d) => !document.querySelector(`[data-marxy-ex-col="${d}"]`), PICS);
+    await hold(p, 'allowAssetScope', PICS);
+    await opened(p, `marxy:files:${PICS}`);
+    await p.waitForFunction(() => window.__waiting === true);
+    await p.focus(`${col(PICS)} .marxy-ex-body`);
+    await p.keyboard.press('.');
+    await p.evaluate(() => window.__release());
+    await rowCount(p, PICS, 4);
   });
 });
 
