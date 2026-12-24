@@ -78,6 +78,19 @@ test('each tree passes on only the events under it, and every root holding the p
   trees.stop();
 });
 
+test('a tree passes on what it hears besides patching the index', async () => {
+  const shell = createMemoryShell(files());
+  const index = createIndexService(shell);
+  const heard: string[] = [];
+  const trees = startTreeWatches({ shell, index, heard: (events) => void heard.push(...events.map((e) => `${e.path} > ${e.to}`)) });
+  await index.ensureFor('/c/README.md');
+  await trees.settled();
+  shell.emit([{ kind: 'renamed', path: '/c/dot.png', to: '/c/docs/dot.png' }]);
+  await index.settled();
+  assert.deepEqual(heard, ['/c/dot.png > /c/docs/dot.png']);
+  trees.stop();
+});
+
 test('a refused watch reaches the notice line at once, with no walk to carry it, and summon re-walks only that tree', async () => {
   const shell = createMemoryShell(files());
   const watch = shell.watch;

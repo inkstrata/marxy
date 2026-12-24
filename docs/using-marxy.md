@@ -32,8 +32,11 @@ What happens on open (`document/open.ts`):
    if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
    in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
    notes, the trust given it and its earlier copies (a rename onto a name that has earlier copies of its own leaves the file's
-   copies under the old name, and says so in the console). A file whose tab is behind another follows the same way while Marxy
-   still holds it open: the last three tabs left, and any with changes not saved. If it was removed, the page stays with a notice. A log that
+   copies under the old name, and says so in the console). A file whose tab is behind another follows the same way when
+   Marxy hears of the rename: in the folder of a page it still holds open (the pages shown, the last three tabs left, any with
+   changes not saved), and anywhere in the project of the open document or in a watched folder. A tab renamed elsewhere, moved
+   out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is at its path, and one
+   gone at launch is left out of the row. Marxy never takes another file for it, however alike. If it was removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file

@@ -575,3 +575,13 @@ test('a file renamed while a staged edit holds it and no view shows it: the stor
   assert.equal(new TextDecoder().decode(store.snapshot().buffer.bytes), '# mine\n');
   assert.deepEqual(fake.watches.map((w) => [w.root, w.closed]), [['/d', true], ['/e', false]]);
 });
+
+test('every batch the folder hears is passed on, one that names only another file too', async () => {
+  const fake = fakeShell(new Map([['/d/b.md', enc.encode('# B\n')]]));
+  const heard: string[] = [];
+  const d = Object.assign(deps(fake.shell), { heard: (events: readonly { readonly path: string; readonly to?: string }[]) => void heard.push(...events.map((e) => `${e.path}>${e.to}`)) });
+  await watchDocument(storeFor(fake, '/d/b.md'), () => [], d);
+  fake.watches[0]!.emit([{ kind: 'renamed', path: '/d/x.png', to: '/d/y.png' }]);
+  await d.queue;
+  assert.deepEqual(heard, ['/d/x.png>/d/y.png']);
+});

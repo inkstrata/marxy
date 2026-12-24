@@ -414,3 +414,21 @@ test('a tab keeps its name when its file is moved aside and written afresh, and 
     await browser.close();
   }
 });
+
+test('with only a picture shown, the watch of its folder is enough for a tab never shown to follow', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const [dot, back, now] = ['/r/dot.png', '/r/back.md', '/r/now.md'];
+    const layout = { version: 1, columns: [{ path: dot, mode: 'rendered' }], ratio: 0.5, focused: 0, tabs: [dot, back] };
+    await bootApp(page, { [dot]: b64(png), [back]: b64(longMd), '/data/layout.json': json(layout) }, [], { mountPalette: true });
+    await eventually(page, (want) => window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path).join() === want, [dot, back].join(), 'the saved row is back');
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'watch' && c.args[0] === '/r' && c.args[1] === undefined), undefined, { timeout: 8000 });
+    await page.evaluate((back) => window.__marxyHandle.shell.remove(back), back);
+    await renameOnDisk(page, back, now, longMd);
+    await eventually(page, (want) => window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path).join() === want, [dot, now].join(), 'the tab has the new name');
+  } finally {
+    await browser.close();
+  }
+});
