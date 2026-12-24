@@ -31,6 +31,7 @@ function disk(o: { files?: string[]; folders?: string[]; links?: Record<string, 
     },
     async readHead(path, max) {
       calls.push(`readHead ${path} ${max}`);
+      if (o.links?.[path] !== undefined) throw code('refused');
       if ((o.locked ?? []).includes(path)) throw code('permission');
       return new Uint8Array(max);
     },
@@ -48,9 +49,9 @@ test('a file opens as itself and a folder as its column page, one with a build\'
 
 test('a symlink is followed inside the repository and refused where it leads out of it', async () => {
   const { shell, calls } = disk({
-    files: ['/r/AGENTS.md', '/home/key', '/r2/x.md'],
-    folders: ['/r', '/r/real', '/home', '/r2'],
-    links: { '/r/CLAUDE.md': '/r/AGENTS.md', '/r/there': '/r/real', '/r/key': '/home/key', '/r/up': '/home', '/r/next': '/r2' },
+    files: ['/r/AGENTS.md', '/elsewhere/key', '/r2/x.md'],
+    folders: ['/r', '/r/real', '/elsewhere', '/r2'],
+    links: { '/r/CLAUDE.md': '/r/AGENTS.md', '/r/there': '/r/real', '/r/key': '/elsewhere/key', '/r/up': '/elsewhere', '/r/next': '/r2' },
   });
   assert.deepEqual(await lookAt(shell, '/r/CLAUDE.md', '/r'), { open: '/r/CLAUDE.md', folder: false });
   assert.deepEqual(await lookAt(shell, '/r/there', '/r'), { open: filesPageOf('/r/there'), folder: true });
