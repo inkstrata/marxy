@@ -14,9 +14,11 @@
 // - **First text never waits for the whole file** (commitment 5). The first slice of lines is derived and its turns drawn
 //   in the task that mounts the view; the rest is derived and drawn a few milliseconds a slice, the loop given back
 //   between slices. `state().firstPaint` records how far the deriver had read when the first rows were painted.
-import type { DerivedThinking, DerivedTool, DerivedTranscript, DerivedTurn, TranscriptPending, TranscriptUnreadable } from '@marxy/core/src/contracts/derived.ts';
+import type { DerivedAttached, DerivedThinking, DerivedTool, DerivedTranscript, DerivedTurn, TranscriptPending, TranscriptUnreadable } from '@marxy/core/src/contracts/derived.ts';
 import { createTranscriptDeriver, lineOfByte, lineStartOf, type TranscriptDeriver } from '@marxy/core/src/derive/jsonl-transcript.ts';
+import type { SessionFacts } from '@marxy/core/src/derive/session-facts.ts';
 import {
+  attachedBodyHtml,
   countsOf,
   headHtml,
   rowHtml,
@@ -109,6 +111,10 @@ export interface TranscriptView {
   readonly root: HTMLElement;
   readonly bytes: Uint8Array;
   readonly tree: DerivedTranscript;
+  /** What the session says of itself, as far as it is read (`done`): for Metadata, never on the page. */
+  facts(): SessionFacts;
+  /** Every line of the file is read. */
+  readonly done: boolean;
   /** The block list of what is on the page: each leaf, tool, thinking and row, at the start of its line. */
   blocks(): BlockList;
   /** Derives and draws every row through `byte`, now. */
@@ -160,9 +166,9 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
   /** The row elements in tree order, and the row each stands for. */
   const rowEls: HTMLElement[] = [];
   const rowOf = new WeakMap<HTMLElement, TranscriptRow>();
-  /** The tool and thinking nodes of a drawn row's folds, by element. */
-  const foldOf = new WeakMap<HTMLElement, DerivedTool | DerivedThinking | TranscriptUnreadable | TranscriptPending>();
-  const open = new WeakSet<DerivedTool | DerivedThinking>();
+  /** The tool, thinking and attached nodes of a drawn row's folds, by element. */
+  const foldOf = new WeakMap<HTMLElement, DerivedTool | DerivedThinking | DerivedAttached | TranscriptUnreadable | TranscriptPending>();
+  const open = new WeakSet<DerivedTool | DerivedThinking | DerivedAttached>();
   let only: Only = opts.carry?.only ?? null;
   let toolsCollapsed = opts.carry?.toolsCollapsed ?? false;
   let selected: number | null = null;
@@ -215,8 +221,8 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       rowOf.set(el, row);
       if (row.type === 'turn') {
         // scale: one query inside one transcript turn's own children
-        const folds = el.querySelectorAll<HTMLElement>(':scope > .marxy-tool, :scope > .marxy-thinking');
-        const units = row.children.filter((c): c is DerivedTool | DerivedThinking => c.type === 'tool' || c.type === 'thinking');
+        const folds = el.querySelectorAll<HTMLElement>(':scope > .marxy-tool, :scope > .marxy-thinking, :scope > .marxy-attached');
+        const units = row.children.filter((c): c is DerivedTool | DerivedThinking | DerivedAttached => c.type !== 'derivedText');
         folds.forEach((f, i) => foldOf.set(f, units[i]!));
       } else if (row.type === 'unreadable') foldOf.set(el, row);
       const at = fresh + k;
@@ -372,14 +378,14 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     if (!unit || !line || !body) return;
     if (on && body.childElementCount === 0) {
       template.innerHTML =
-        unit.type === 'tool' ? toolBodyHtml(unit, bytes) : unit.type === 'thinking' ? thinkingBodyHtml(unit, { path }) : unreadableBodyHtml(unit, bytes);
+        unit.type === 'tool' ? toolBodyHtml(unit, bytes) : unit.type === 'thinking' ? thinkingBodyHtml(unit, { path }) : unit.type === 'attached' ? attachedBodyHtml(unit, bytes) : unreadableBodyHtml(unit, bytes);
       applyInvisibleMarkers(template.content);
       applyLinkDestinations(template.content);
       body.replaceChildren(template.content);
     }
     body.hidden = !on;
     line.setAttribute('aria-expanded', String(on));
-    if (unit.type === 'tool' || unit.type === 'thinking') {
+    if (unit.type === 'tool' || unit.type === 'thinking' || unit.type === 'attached') {
       if (on) open.add(unit);
       else open.delete(unit);
     }
@@ -499,7 +505,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
   function targetOf(node: EventTarget | null): { turn?: DerivedTurn; tool?: DerivedTool; fold?: HTMLElement; turnEl?: HTMLElement } {
     const el = node instanceof Element ? node : node instanceof Node ? node.parentElement : null;
     const turnEl = el?.closest<HTMLElement>('.marxy-turn') ?? undefined;
-    const fold = el?.closest<HTMLElement>('.marxy-tool, .marxy-thinking, .marxy-unreadable') ?? undefined;
+    const fold = el?.closest<HTMLElement>('.marxy-tool, .marxy-thinking, .marxy-attached, .marxy-unreadable') ?? undefined;
     const unit = fold ? foldOf.get(fold) : undefined;
     const row = turnEl ? rowOf.get(turnEl) : undefined;
     return { turn: row?.type === 'turn' ? row : undefined, tool: unit?.type === 'tool' ? unit : undefined, fold, turnEl };
@@ -634,6 +640,10 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       return bytes;
     },
     tree,
+    facts: () => deriver.facts(),
+    get done() {
+      return deriver.done;
+    },
     blocks,
     ensureThrough(byte) {
       if (closed) return;

@@ -642,3 +642,133 @@ test('the differential over 1,000 generated sessions: the accounting rule and th
   console.log(`  1,000 sessions: ${lines} lines, ${leaves} leaves, ${replaced} with replaced bytes, ${surrogates} with surrogates, ${unreadable} unreadable, ${pending} pending, ${ms.toFixed(0)} ms`);
   assert.ok(replaced > 50 && surrogates > 50 && unreadable > 200 && pending > 10, 'the generator reached every hostile case');
 });
+
+// ---- what sessions hold today --------------------------------------------------------------------------------------------------
+
+const PNG = 'iVBORw0KGgo=';
+const attachment = (held: unknown): string => line({ type: 'attachment', attachment: held, timestamp: '2026-12-24T09:00:03.000Z' });
+
+test('a session with a line of each type a tool writes today has nothing of unknown type', () => {
+  const types = ['summary', 'custom-title', 'ai-title', 'task-summary', 'agent-name', 'agent-color', 'agent-setting', 'last-prompt', 'tag', 'mode', 'permission-mode', 'queue-operation', 'worktree-state', 'pr-link', 'file-history-snapshot', 'file-history-delta', 'attribution-snapshot', 'content-replacement', 'speculation-accept', 'system', 'progress', 'result', 'stream_event'];
+  const tree = derive([user('Fix the build.'), ...types.map((type) => line({ type, sessionId: 's' })), attachment({ type: 'skill_listing', content: 'x' }), agent('Done.'), ''].join('\n'));
+  const counts = countsOf(tree);
+  assert.deepEqual([counts.unknown, counts.notShown, counts.turns], [0, types.length + 1, 2]);
+  assert.equal(countsOf(derive(`${line({ type: 'made-up-next-year' })}\n`)).unknown, 1, 'a type nobody has told Marxy of is still said');
+});
+
+test('thinking whose text was not kept draws no row, and a line with nothing else is left out; thinking with words stays', () => {
+  const kept = { type: 'thinking', thinking: 'The cache is cold.', signature: 'sig' };
+  const gone = { type: 'thinking', thinking: '', signature: 'sig' };
+  const tree = derive([user('Why?'), agent([gone]), agent([gone, { type: 'text', text: 'Because.' }]), agent([kept]), agent([{ ...gone, thinking: ' \n' }]), ''].join('\n'));
+  assert.deepEqual(turns(tree)[1]!.children.map((c) => c.type), ['derivedText', 'thinking']);
+  assert.deepEqual(tree.dropped.map((d) => [d.line, d.record, d.known]), [[2, 'assistant', true], [5, 'assistant', true]]);
+  assert.equal(turns(tree)[1]!.unshown.length, 0);
+  assert.doesNotMatch(turnText(turns(tree)[1]!), /0 words/);
+});
+
+test('a file attached to a prompt is drawn in its turn, with the text the session kept; the tool\'s own notes are not', () => {
+  const text = [
+    user('Read this.'),
+    attachment({ type: 'file', filename: '/Users/ada/notes/plan.md', displayPath: 'notes/plan.md', content: { type: 'text', file: { filePath: '/Users/ada/notes/plan.md', content: 'one\ntwo\n', numLines: 2 } } }),
+    attachment({ type: 'directory', path: '/Users/ada/notes', displayPath: 'notes', content: 'plan.md\ntodo.md' }),
+    attachment({ type: 'file', filename: 'C:\\shots\\a.png', content: { type: 'image', file: { base64: PNG } } }),
+    attachment({ type: 'compact_file_reference', filename: '/Users/ada/big.log', displayPath: 'big.log' }),
+    attachment({ type: 'todo_reminder', content: [], itemCount: 0 }),
+    attachment({ type: 'file', content: { type: 'text' } }),
+    line({ type: 'attachment' }),
+    agent('Read.'),
+    '',
+  ].join('\n');
+  const tree = derive(text);
+  assert.deepEqual(turns(tree).map((t) => t.speaker), ['you', 'agent']);
+  assert.equal(turnText(turns(tree)[0]!), 'Read this.\n\nAttached · notes/plan.md · 2 lines\n\nAttached · notes · 2 lines\n\nAttached · C:\\shots\\a.png · image not shown\n\nAttached · big.log · text not kept');
+  assert.match(turnText(turns(tree)[0]!, () => true), /plan\.md · 2 lines\none\ntwo\n/);
+  assert.deepEqual(tree.dropped.map((d) => [d.line, d.record, d.known]), [[6, 'attachment', true], [7, 'attachment', true], [8, 'attachment', true]], 'a note of the tool\'s, and two that name no file');
+  const html = rowHtml(turns(tree)[0]!, bytesOf(text), { path: '/r/s.jsonl', expanded: true });
+  assert.match(html, /title="notes\/plan\.md">Attached · plan\.md<\/span><span class="marxy-tool-hint">notes\/<\/span>/);
+  assert.match(html, /<pre class="marxy-tool-output"><code>one\ntwo\n<\/code>/);
+  assert.ok(html.includes(PNG), 'an image\'s data is there as written once its row is open');
+  // Attached while the agent has calls out: the result still finds its call.
+  const mid = derive([agent([{ type: 'tool_use', id: 'c1', name: 'Read', input: {} }]), attachment({ type: 'file', filename: 'a.md', content: { type: 'text', file: { content: 'x' } } }), user([{ type: 'tool_result', tool_use_id: 'c1', content: 'ok' }]), ''].join('\n'));
+  assert.deepEqual(turns(mid)[0]!.children.map((c) => (c.type === 'tool' ? c.answered : c.type)), [true, 'attached']);
+});
+
+test('a prompt typed while the agent worked is a prompt; a queued command of the tool\'s own is not', () => {
+  const tree = derive([user('Start.'), agent('Working.'), attachment({ type: 'queued_command', prompt: 'Use the other file.', commandMode: 'prompt' }), agent('Will do.'), attachment({ type: 'queued_command', prompt: '<done/>', commandMode: 'task-notification' }), ''].join('\n'));
+  assert.deepEqual(turns(tree).map((t) => t.speaker), ['you', 'agent', 'you', 'agent']);
+  assert.equal(userPrompts(tree), 'Start.\n\nUse the other file.');
+  assert.deepEqual(tree.dropped.map((d) => d.line), [5]);
+});
+
+test('a chat-completions session shows its calls, each with its arguments and the result that names it', () => {
+  const fn = (id: string, name: string, args: unknown) => ({ id, type: 'function', function: { name, arguments: args } });
+  const text = [
+    line({ role: 'user', content: 'What is the weather?' }),
+    line({ role: 'assistant', content: null, tool_calls: [fn('c1', 'get_weather', '{"city":"Oslo"}'), fn('c2', 'get_time', '{}')] }),
+    line({ role: 'tool', tool_call_id: 'c2', content: '09:00' }),
+    line({ role: 'tool', tool_call_id: 'c1', content: 'Snow' }),
+    line({ role: 'assistant', content: 'Snow in Oslo.' }),
+    '',
+  ].join('\n');
+  const tree = derive(text);
+  const units = turns(tree)[1]!.children.filter((c): c is DerivedTool => c.type === 'tool');
+  assert.deepEqual(units.map((u) => [u.orphan, u.answered, u.children.map((c) => c.value)]), [[false, true, ['get_weather', '{"city":"Oslo"}', 'Snow']], [false, true, ['get_time', '{}', '09:00']]]);
+  assert.deepEqual(tree.dropped, []);
+  // Text beside calls, an empty string for no text, arguments already an object, a custom tool, and a call with no name.
+  const odd = derive([line({ role: 'assistant', content: 'Looking.', tool_calls: [fn('a', 'ls', { path: 'src' }), { id: 'b', type: 'custom', custom: { name: 'sql', input: 'select 1' } }, { id: 'c' }] }), line({ role: 'assistant', content: '', tool_calls: [fn('d', 'pwd', '')] }), line({ role: 'assistant', content: '', tool_calls: 'no' }), ''].join('\n'));
+  assert.deepEqual(turns(odd)[0]!.children.map((c) => (c.type === 'tool' ? c.children.map((l) => l.value) : c.type)), ['derivedText', ['ls', 'src'], ['sql', 'select 1'], ['pwd', '']]);
+  assert.deepEqual(turns(odd)[0]!.unshown.length, 1, 'the call with no name is counted on its turn');
+  assert.deepEqual(odd.dropped.map((d) => d.line), [3]);
+});
+
+// ---- what a session says of itself ---------------------------------------------------------------------------------------------
+
+const factsOf = (text: string) => {
+  const d = createTranscriptDeriver(enc.encode(text), '/r/s.jsonl');
+  while (!d.step(1)) { /* a line at a time */ }
+  return d.facts();
+};
+const said = (id: string | undefined, usage: unknown, more: Record<string, unknown> = {}) =>
+  line({ type: 'assistant', timestamp: '2026-12-24T09:00:05.000Z', message: { id, role: 'assistant', model: 'model-a', content: 'x', usage }, ...more });
+
+test('a message written over three lines is counted once, at the most it said', () => {
+  const use = (out: number) => ({ input_tokens: 10, cache_creation_input_tokens: 200, cache_read_input_tokens: 3000, output_tokens: out });
+  const facts = factsOf([line({ type: 'user', timestamp: '2026-12-24T09:00:00.000Z', message: { role: 'user', content: 'Go.' } }), said('m1', use(1)), said('m1', use(40)), said('m1', use(40)), said('m2', { input_tokens: 5, output_tokens: 7 }, { timestamp: '2026-12-24T11:30:00.000Z' }), ''].join('\n'));
+  assert.deepEqual(facts, { models: ['model-a'], began: Date.UTC(2026, 11, 24, 9), latest: Date.UTC(2026, 11, 24, 11, 30), tokens: { read: 3215, cached: 3000, written: 47 }, messages: 2 });
+});
+
+test('the other spelling of usage counts its cache within its input; a message with no id is counted by itself', () => {
+  const chat = line({ role: 'assistant', content: 'x', model: 'model-b', usage: { prompt_tokens: 100, completion_tokens: 9, prompt_tokens_details: { cached_tokens: 60 } } });
+  assert.deepEqual(factsOf(`${chat}\n${chat}\n`).tokens, { read: 200, cached: 120, written: 18 });
+});
+
+test('a session that says none of it has no facts, and what is not a model, a moment or a count is not taken for one', () => {
+  const none = { models: [], began: null, latest: null, tokens: null, messages: 0 };
+  assert.deepEqual(factsOf(`${user('a')}\n${agent('b')}\n`), none);
+  assert.deepEqual(factsOf(''), none);
+  const odd = [said('m', { input_tokens: -1, output_tokens: 1.5 }), said('n', { output_tokens: '9' }), said('o', 'lots')].map((l) => l.replace('"model-a"', '"<synthetic>"').replace('2026-12-24T09:00:05.000Z', '2026'));
+  assert.deepEqual(factsOf(`${odd.join('\n')}\n`), none);
+  assert.deepEqual(factsOf(`${line({ type: 'user', message: { role: 'user', content: 'x', model: 'm', usage: { input_tokens: 1 } } })}\n`), none, 'only an agent\'s message is asked');
+});
+
+test('a growing session: the unfinished last line is counted once when it is read again', () => {
+  const whole = `${said('m1', { input_tokens: 1, output_tokens: 2 })}\n${said('m1', { input_tokens: 1, output_tokens: 9 }, { timestamp: '2026-12-24T10:00:00.000Z' })}\n${said('m2', { input_tokens: 4, output_tokens: 4 })}\n`;
+  const bytes = enc.encode(whole);
+  const want = factsOf(whole);
+  // Cut everywhere, a whole line with no newline yet among them, then grown to the end in two steps.
+  for (let cut = 0; cut < bytes.length; cut += 7) {
+    const d = createTranscriptDeriver(bytes.slice(0, cut), '/r/s.jsonl');
+    while (!d.step(1)) { /* read on */ }
+    for (const to of [Math.min(bytes.length, cut + 150), bytes.length]) {
+      assert.ok(d.extend(bytes.slice(0, to)) >= 0);
+      while (!d.step(1)) { /* read on */ }
+    }
+    assert.deepEqual(d.facts(), want, `cut at ${cut}`);
+  }
+  const lines = whole.trimEnd().split('\n');
+  const d = createTranscriptDeriver(enc.encode(lines.slice(0, 2).join('\n')), '/r/s.jsonl');
+  d.step(1e9);
+  d.extend(bytes);
+  d.step(1e9);
+  assert.deepEqual(d.facts(), want, 'the last line was whole JSON with no newline');
+});

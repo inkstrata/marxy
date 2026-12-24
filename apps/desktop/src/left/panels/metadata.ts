@@ -45,6 +45,7 @@ import { encodingFact } from '../../source/frame-facts.ts';
 import type { PaneViewer, ViewerSubject } from '../../viewers/types.ts';
 import { eolWords, hexRows, INDENT_WORDS, logShapeFor, readable, storedFacts, utf8Trial, type StoredFacts } from '../doc-model.ts';
 import { linkCount } from '../doc-links.ts';
+import type * as SessionFactsModule from '../session-facts.ts';
 import { byteOfLine, cardContext, copyText, depthTarget, emptyFor, followSignals, goByte, hostCard, hostedFor, lineOfByte, lineStarts, subjectOf, whereWords, type HostedCards } from '../doc-shared.ts';
 import { mayRead } from '../painted.ts';
 import type { PanelContext, PanelDef, PaneView, RowOptions, Verb } from '../types.ts';
@@ -531,8 +532,34 @@ function textAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement):
   thisPart(ctx, pane, path, store, starts, body);
 }
 
+/** What an agent's session says about itself, loaded with the first session asked about: it brings the transcript's reader. */
+let sessions: typeof SessionFactsModule | null = null;
+
+/** A session's models, times and tokens, each a row that copies. Nothing for one that says none of them. */
+function sessionSaid(ctx: Ctx, pane: PaneView, store: NonNullable<ReturnType<PaneView['content']['store']>>, body: HTMLElement): void {
+  if (sessions === null) {
+    void import('../session-facts.ts').then((m) => {
+      sessions = m;
+      ctx.redraw();
+    });
+    return;
+  }
+  const now = sessions.sessionNow(pane.article, store.snapshot().buffer.bytes, () => pane.content.store()?.snapshot().buffer.bytes ?? null, () => ctx.redraw());
+  const rows = now ? sessions.sessionRows(now.facts) : [];
+  if (rows.length === 0) return;
+  body.append(sec('Written in it', now!.done ? 'what the session says of itself' : 'still being read'));
+  for (const [key, value, title] of rows) {
+    const copy = (): void => copyText(ctx.handle, value, `Copied ${key}`);
+    body.append(kv(key, value, { k: `w:${key}`, title, what: key, go: 'copy', run: copy, verbs: () => [['c', 'copy', copy]] }));
+  }
+}
+
 function writtenIn(ctx: Ctx, pane: PaneView, path: string, store: NonNullable<ReturnType<PaneView['content']['store']>>, reading: Reading | null, kind: string | null, body: HTMLElement): void {
   const { handle } = ctx;
+  if (kind === 'transcript' && /\.jsonl$/i.test(path)) {
+    sessionSaid(ctx, pane, store, body);
+    return;
+  }
   const buffer = store.snapshot().buffer;
   const starts = lineStarts(buffer);
   const said: [string, string, number][] = [];
