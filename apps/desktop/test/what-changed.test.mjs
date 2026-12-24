@@ -29,8 +29,8 @@ async function withApp(files, fn, { open = [PLAN], viewport = { width: 1200, hei
 }
 
 const CHIP = (slot = 0) => `[data-marxy-head="${slot}"] [data-marxy-chip="changed"]:not([hidden])`;
-const chip = (page, slot = 0) => page.evaluate((s) => document.querySelector(s)?.textContent ?? null, CHIP(slot));
-const chipSays = (page, text, slot = 0) => page.waitForFunction(([s, t]) => document.querySelector(s)?.textContent === t, [CHIP(slot), text]);
+const chip = (page, slot = 0) => page.evaluate((s) => document.querySelector(`${s} > span`)?.textContent ?? null, CHIP(slot));
+const chipSays = (page, text, slot = 0) => page.waitForFunction(([s, t]) => document.querySelector(`${s} > span`)?.textContent === t, [CHIP(slot), text]);
 const noChip = (page) => page.waitForFunction((s) => document.querySelector(s) === null, CHIP());
 const outside = (page, path, text) => page.evaluate(([p, t]) => window.__outside(p, t), [path, text]);
 /** The page shows the file as another program left it. */
@@ -94,6 +94,24 @@ test('two rewrites in a row by another program, one key, and the changes of both
     await page.keyboard.press('Escape');
     assert.equal(await cursor(page), null);
     assert.deepEqual(await written(page), []);
+  }));
+
+test('both keys are learnt where they are met: on the word, on the button beside it, and in the list of every shortcut', () =>
+  withApp({ [PLAN]: plan() }, async (page) => {
+    await rewrite(page, PLAN, plan({ 2: 'Second.' }));
+    await chipSays(page, 'Changed · 1 place');
+    const caps = () => page.evaluate(() => [...document.querySelectorAll('[data-marxy-head="0"] .marxy-head-chip:not([hidden]) > kbd')].filter((k) => k.getClientRects().length > 0).map((k) => k.textContent));
+    assert.deepEqual(await caps(), ['w']);
+    // Help's Keyboard shortcuts opens this list.
+    await page.keyboard.press('ControlOrMeta+Shift+P');
+    await page.fill('#marxy-palette .marxy-palette-query', '>changed on disk');
+    for (const [id, key] of [['changed.next', 'W'], ['compare.since-reload', 'Shift+W']])
+      await page.waitForFunction(([id, k]) => document.querySelector(`#marxy-palette [data-row-key="${id}"] .marxy-palette-key`)?.textContent.replace('⇧', 'Shift+') === k, [id, key]);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#marxy-palette', { state: 'hidden' });
+    await page.keyboard.press('w');
+    await chipSays(page, 'Changed · 1 of 1');
+    assert.deepEqual(await caps(), ['w', 'W']);
   }));
 
 test('in the middle of a long page nothing moves, and the walk goes to the change below first, then the one above', () =>

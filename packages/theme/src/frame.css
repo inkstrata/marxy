@@ -1246,6 +1246,7 @@ body[data-marxy-frame="folded"] .marxy-spine:hover { opacity: 1; }
 .marxy-head-chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--marxy-color-accent); }
 /* What another program changed: its word before the tools, the marks beside the page while the reader walks through them. */
 .marxy-since { display: contents; }
+@media (pointer: coarse) { .marxy-since .marxy-kbd { display: none; } }
 .marxy-ktools .marxy-head-chip:is([data-marxy-chip="changed"], [data-marxy-chip="both-sides"]) { box-shadow: inset 0 0 0 1px var(--marxy-color-status-ok); }
 .marxy-ktools .marxy-head-chip[data-marxy-chip="changed"][aria-pressed="true"] { background: var(--marxy-color-status-ok-wash); }
 .marxy-ktools .marxy-head-chip[data-marxy-chip="both-sides"] { box-shadow: inset 0 0 0 1px var(--marxy-color-rule-strong); }

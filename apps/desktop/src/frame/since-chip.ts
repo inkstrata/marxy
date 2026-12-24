@@ -7,6 +7,7 @@ import type { AppHandle } from '../app-types.ts';
 import type { Since } from '../since/since.ts';
 import { NEXT_CHANGE, placeWords } from '../commands/what-changed.ts';
 import { commandKeyText } from './branch-info.ts';
+import { verbKeyLabel } from '../selection/verb-bar.ts';
 import { chip, runIn } from './chip.ts';
 import type { FramePane } from './types.ts';
 
@@ -34,6 +35,18 @@ export function sinceWords(now: Since | null): string | null {
   return `Changed · ${places.length.toLocaleString('en-US')} ${places.length === 1 ? 'place' : 'places'}`;
 }
 
+/** The key that does what the button does, drawn on it as the verb bar draws a verb's: here is where it is learnt. */
+function keycap(): HTMLElement {
+  const el = document.createElement('kbd');
+  el.className = 'marxy-kbd';
+  el.setAttribute('aria-hidden', 'true');
+  return el;
+}
+function label(cap: HTMLElement, chord: string | undefined): void {
+  cap.hidden = chord === undefined;
+  cap.textContent = chord === undefined ? '' : verbKeyLabel(chord);
+}
+
 export function mountSinceChip(pane: FramePane, handle: AppHandle): SinceChip {
   const { since } = handle.panes();
   const el = document.createElement('span');
@@ -43,9 +56,11 @@ export function mountSinceChip(pane: FramePane, handle: AppHandle): SinceChip {
   dot.className = 'marxy-head-chip-dot';
   dot.setAttribute('aria-hidden', 'true');
   const words = document.createElement('span');
-  next.append(dot, words);
+  const nextKey = keycap();
+  next.append(dot, words, nextKey);
   const both = chip('both-sides');
-  both.textContent = 'Both sides';
+  const bothKey = keycap();
+  both.append('Both sides', bothKey);
   // Said to a screen reader and not shown: the chip's own words are a control's, and are not read out as they change.
   const spoken = document.createElement('span');
   spoken.className = 'marxy-since-spoken';
@@ -70,6 +85,8 @@ export function mountSinceChip(pane: FramePane, handle: AppHandle): SinceChip {
     }
     if (words.textContent !== text) words.textContent = text;
     const key = commandKeyText(handle.keymap(), NEXT_CHANGE);
+    label(nextKey, handle.keymap().shown(NEXT_CHANGE));
+    label(bothKey, handle.keymap().shown('compare.since-reload'));
     const up = now?.at ?? null;
     next.setAttribute('aria-pressed', String(up !== null));
     next.title = up !== null ? `Go to the next change · ${key}, and Esc puts the marks away` : `Another program changed this file · ${key} shows where`;
