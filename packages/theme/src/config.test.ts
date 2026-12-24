@@ -548,6 +548,17 @@ test('copy_format names the Copy as row that comes first; markdown is the defaul
   assert.equal(parse('copy_format = 3\n').config.copyFormat, 'markdown');
 });
 
+test('keep_unsaved = false keeps no unsaved changes; absent or true keeps them; anything else warns and keeps them', () => {
+  const parse = (text: string) => parseConfig(new TextEncoder().encode(text));
+  assert.equal(parse('').config.keepUnsaved, true);
+  assert.equal(parse('keep_unsaved = true\n').config.keepUnsaved, true);
+  assert.equal(parse('keep_unsaved = false\n').config.keepUnsaved, false);
+  assert.deepEqual(parse('keep_unsaved = false\n').unknownKeys, []);
+  const bad = parse('keep_unsaved = 0\n');
+  assert.equal(bad.config.keepUnsaved, true);
+  assert.match(bad.warnings[0]!, /keep_unsaved was invalid/);
+});
+
 test('versions = false turns local versions off; absent or true keeps them on; anything else warns and keeps them on', () => {
   const parse = (toml: string) => parseConfig(new TextEncoder().encode(toml));
   assert.equal(parse('').config.versions, true);
