@@ -936,8 +936,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         }
         case 'O': {
           const r = rowUnder(i);
-          if (r?.kind === 'file') void kit.open(r.path, { beside: true });
-          else if (r) kit.say('O opens a file beside; this is not a file.');
+          if (r?.kind === 'file') {
+            carryHold(e);
+            void kit.open(r.path, { beside: true });
+          } else if (r) kit.say('O opens a file beside; this is not a file.');
           break;
         }
         case ' ': toggleGlance(rowUnder(i), c); break;

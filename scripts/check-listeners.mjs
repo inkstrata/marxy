@@ -86,6 +86,27 @@ function balanced(text, open) {
   return text.slice(open + 1);
 }
 
+/** The handler a `.onkeydown =` assignment gives, from `from` (just past the `=`): a whole function body, or an expression to its `;`. */
+function assignedHandler(source, from) {
+  let i = from;
+  while (/\s/.test(source[i] ?? '')) i++;
+  const rest = source.slice(i);
+  let at = i;
+  if (rest.startsWith('function')) at = source.indexOf('(', i);
+  if (source[at] === '(') {
+    const close = at + balanced(source, at).length + 2;
+    let j = close;
+    while (/\s/.test(source[j] ?? '')) j++;
+    if (source.startsWith('=>', j)) {
+      j += 2;
+      while (/\s/.test(source[j] ?? '')) j++;
+    }
+    if (source[j] === '{') return source.slice(i, j) + balanced(source, j);
+  }
+  const end = source.indexOf(';', from);
+  return source.slice(from, end < 0 ? undefined : end);
+}
+
 /** The body of the function a bare name stands for in `text` (an arrow `const name = ... => {` or `function name(...) {`), or ''. */
 function bodyOf(text, name) {
   const def = new RegExp(`(?:const|let|function)\\s+${name}\\b`).exec(text);
@@ -95,12 +116,12 @@ function bodyOf(text, name) {
   const params = rest.indexOf('(');
   if (def[0].startsWith('function') && params >= 0) {
     const brace = rest.indexOf('{', params + balanced(rest, params).length + 2);
-    return brace < 0 ? '' : rest.slice(0, brace) + balanced(rest, brace);
+    return brace < 0 ? '' : rest.slice(0, brace) + '{' + balanced(rest, brace) + '}';
   }
   const arrow = rest.indexOf('=>');
   const from = arrow >= 0 && arrow < 400 ? arrow : rest.indexOf(')');
   const brace = rest.indexOf('{', from);
-  return brace < 0 ? '' : rest.slice(0, brace) + balanced(rest, brace);
+  return brace < 0 ? '' : rest.slice(0, brace) + '{' + balanced(rest, brace) + '}';
 }
 
 /** Whether `name` is brought in by an import: its body is in another file, where this one cannot see what it asks. */
@@ -110,7 +131,7 @@ function imported(text, name) {
 
 /** Whether a handler's text reads the key (`.key`, or a destructured `{ key }`) and never asks `mayAct(` for an answer it uses. */
 function unguarded(handler) {
-  const reads = /\.key\b|\{[^{}]*\bkey\b[^{}]*\}\s*(?::[^=)]*)?\)?\s*=>|\bkey\b\s*\}\s*=\s*\w+/.test(handler);
+  const reads = /\.key\b|\{[^{}]*\bkey\b[^{}]*\}\s*(?::[^)]*)?\)\s*(?:=>|\{)|\bkey\b\s*\}\s*=\s*\w+/.test(handler);
   if (!reads) return false;
   const asks = /\bmayAct\(/.test(handler);
   // A call whose result is dropped (a statement of its own) asks nothing.
@@ -130,8 +151,7 @@ export function unguardedKeydowns(text) {
   for (let m = re.exec(source); m; m = re.exec(source)) {
     let handler;
     if (m[0].startsWith('.onkeydown')) {
-      const end = source.indexOf(';', m.index);
-      handler = source.slice(m.index + m[0].length, end < 0 ? undefined : end);
+      handler = assignedHandler(source, m.index + m[0].length);
     } else {
       const args = balanced(source, source.indexOf('(', m.index));
       handler = args.slice(args.indexOf(',') + 1);
@@ -162,8 +182,7 @@ function keyHandlers(source) {
   for (let m = re.exec(source); m; m = re.exec(source)) {
     let handler;
     if (m[0].startsWith('.onkeydown')) {
-      const end = source.indexOf(';', m.index);
-      handler = source.slice(m.index + m[0].length, end < 0 ? undefined : end);
+      handler = assignedHandler(source, m.index + m[0].length);
     } else {
       const args = balanced(source, source.indexOf('(', m.index));
       handler = m[1] ? args.slice(args.indexOf(',') + 1) : args;

@@ -58,6 +58,10 @@ test('the keydown ratchet also sees a destructured key, an imported handler, an 
   assert.equal(unguardedKeydowns(`import { onKey } from './keys.ts';\nel.addEventListener('keydown', (e) => onKey(e));`), 0, 'an arrow that forwards reads no key itself');
   assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (e.key === 'd') drop(); };`), 1, 'an onkeydown');
   assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (e.key === 'd' && mayAct(e)) drop(); };`), 0);
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'd') drop(); };`), 1, 'a handler of several statements is read whole');
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (e.key === 'x') { a(); } if (!mayAct(e)) return; b(); };`), 0, 'and a guard after a block counts');
+  assert.equal(unguardedKeydowns(`function onKey({ key }) { if (key === 'd') drop(); }\nel.addEventListener('keydown', onKey);`), 1, 'a destructured key of a declared handler');
+  assert.equal(unguardedKeydowns(`el.addEventListener('keydown', function ({ key }) { if (key === 'd') drop(); });`), 1, 'and of an inline function');
   assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  mayAct(e);\n  if (e.key === 'd') drop();\n});`), 1, 'a result nobody reads');
   assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  if (!mayAct(e)) return;\n  if (e.key === 'd') drop();\n});`), 0);
   assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  const ok = mayAct(e);\n  if (ok && e.key === 'd') drop();\n});`), 0);

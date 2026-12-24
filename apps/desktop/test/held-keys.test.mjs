@@ -150,7 +150,7 @@ test('a held Mod+Shift+P leaves the Line open, and a held Mod+. pins once', asyn
 const spyRepeats = (page) =>
   page.evaluate(() => {
     window.__repeats = 0;
-    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) window.__repeats++; });
+    document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === 'O') && e.repeat) window.__repeats++; });
   });
 
 test('a held Enter that opens a file from the Line takes its repeats with it', async () => {
@@ -196,5 +196,29 @@ test('a held Enter that opens a file on the column page takes its repeats with i
     await idle(page);
     assert.equal(await page.evaluate(() => window.__repeats), 0, 'the repeats did not reach the file opened');
     await page.keyboard.up('Enter');
+  });
+});
+
+test('a held Shift+O that opens a file beside on the column page takes its repeats with it', async () => {
+  const DOCS = '/Users/ada/Documents';
+  const files = { [`${DOCS}/a.txt`]: 'plain\n', [`${DOCS}/b.txt`]: 'other\n' };
+  await withFrame({ files, open: [`${DOCS}/a.txt`] }, async (page) => {
+    await page.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await page.evaluate((a) => window.__marxyHandle.open(a), `marxy:files:${DOCS}`);
+    const col = `[data-marxy-ex-col="${DOCS}"]`;
+    await page.waitForSelector(`${col}[data-marxy-ex-state="ready"] [role="option"]`);
+    await page.focus(`${col} .marxy-ex-body`);
+    // The cursor starts on no row: one step down is a.txt (already open), two is b.txt.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await spyRepeats(page);
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('O');
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() !== '/Users/ada/Documents/a.txt');
+    for (let i = 0; i < 3; i++) await page.keyboard.down('O');
+    await idle(page);
+    assert.equal(await page.evaluate(() => window.__repeats), 0, 'the repeats did not reach the file opened');
+    await page.keyboard.up('O');
+    await page.keyboard.up('Shift');
   });
 });
