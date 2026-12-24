@@ -13,14 +13,14 @@ proposals in plain paragraphs do not.
 
 ## Tried on
 
-Every row counts the pages the detector found nothing more particular in. A README, a changelog or a dated note is told
-by its name and is not judged by its shape.
+A README, a changelog or a dated note is told by its name, so the first three rows leave those out. The pages from
+outside were all given a plain name, so that only their shape spoke.
 
 | Pages | Read as reports | Right? |
 | --- | --- | --- |
 | This repository's working pages | 460 of 530 | yes; it was 2 |
 | Working pages of five other projects: research, plans, runbooks | 634 of 710 | yes |
-| Chapters and pages of public-domain books, ten languages and more | 72 of 3,214 | the 72 are the books' own title pages: contents, a table of sources, file names |
+| Chapters and pages of public-domain books, in several languages | 72 of 3,214 | the 72 are the books' own title pages: contents, a table of sources, file names |
 | Bundled pieces of literature, bylines taken off | 0 of 38 | yes |
 | Chapters of novels | 0 of 30 | yes |
 | Recipes | 3 of 120 | yes, but for three |
@@ -33,9 +33,10 @@ by its name and is not judged by its shape.
 | Short how-tos | 7 of 30 | arguable |
 | Study notes, Chinese and German | 29 of 60 | no, for the 29 |
 | Guides to software | 28 of 90 | arguable |
+| A newsletter, a handbook, linked notes and other single places | 7 of 55 | arguable |
 | Design proposals | 51 of 94 | the 43 it misses are long and in plain paragraphs |
 
-The pages from outside are public ones, read over the web and not kept: at most 30 from each of some forty places. The
+The pages from outside are public ones, read over the web and not kept: at most 30 from each of some thirty-five places. The
 bounds were set with the first half of the places in view, and the second half was read once they stood. In the second
 half: novels 0 of 30, recipes 2 of 60, essays about programming 23 of 60 (19 of them from one place, whose posts are
 lists), study notes 29 of 60. After that one bound changed: a dotted name counts as a path only when its ending is a
@@ -44,7 +45,7 @@ file type Marxy knows, so `this.props` does not.
 ## What changed from the rule as first measured
 
 The first rule (`reports/2026-12-24-after-0-2/`) asked for three of the six signs and nothing else, and found 474. Read
-against pages from outside, it also took two in three essays that show code. Two exceptions were added, at a cost of 14
+against pages from outside, it also took more than half the essays that show code. Two exceptions were added, at a cost of 14
 pages here:
 
 - a page where most lines are items or rows that open with a link is contents, and stays an article;
