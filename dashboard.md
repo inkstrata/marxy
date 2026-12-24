@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 23, 23:30 PT. Week of 2026-12-11.
+Updated Dec 24, 00:00 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
-- day: day-20261223-0849: 1 opened, 1 repaired, stopped: queue's next piece (F51) waits on F50; top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-day.md))
-- now: now-20261224-0317: 2 opened, 1 repaired, stopped: queue done for now (F51 waits on F50 merge) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-now.md))
-- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
+- day: day-20261223-0849: 1 opened, 1 repaired, stopped: queue's next piece (F51) waits on F50; top-up done (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-day.md))
+- now: now-20261224-0317: 2 opened, 1 repaired, stopped: queue done for now (F51 waits on F50 merge) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 - cloud: no run yet
 
 ## Asks
