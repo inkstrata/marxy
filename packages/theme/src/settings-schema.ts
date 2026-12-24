@@ -88,7 +88,7 @@ const yes: ChoiceOption[] = [
 ];
 
 /**
- * The bundled themes, one for each look that names a sheet, in the Studio's shelf order (`apps/desktop/src/theme/
+ * The bundled themes, one for each look that names a sheet, in the order Look lists them (`apps/desktop/src/theme/
  * bundled-themes.ts` lists the same, held equal by the page's own test); '' is Ink, the default.
  */
 const themeLabel = (l: (typeof LOOKS)[number]): string => (l.partner ? `${l.name} and ${l.partner}` : l.only === 'night' ? `${l.name} (dark only)` : l.name);

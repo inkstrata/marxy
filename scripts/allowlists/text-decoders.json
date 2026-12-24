@@ -35,7 +35,6 @@
     "apps/desktop/src/selection/copy-text.ts": 2,
     "apps/desktop/src/shell/clipboard.ts": 2,
     "apps/desktop/src/source/tab-width.ts": 1,
-    "apps/desktop/src/studio/studio.ts": 1,
     "apps/desktop/src/theme/written.ts": 1,
     "apps/desktop/src/tray/markdown.ts": 1,
     "apps/desktop/src/trust/trust.ts": 1,

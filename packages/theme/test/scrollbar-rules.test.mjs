@@ -28,7 +28,7 @@ const rel = (p) => relative(repo, p).replaceAll('\\', '/');
 
 test('the scan reaches the app and every package, theme sheets included', () => {
   const files = css.map(rel);
-  for (const f of ['packages/theme/src/frame.css', 'packages/theme/src/left.css', 'packages/theme/ink/theme.css', 'apps/desktop/src/studio/studio.css', 'apps/desktop/src/viewers/tables.css']) {
+  for (const f of ['packages/theme/src/frame.css', 'packages/theme/src/left.css', 'packages/theme/ink/theme.css', 'apps/desktop/src/look/kit/kit.css', 'apps/desktop/src/viewers/tables.css']) {
     assert.ok(files.includes(f), `${f} is scanned`);
   }
 });

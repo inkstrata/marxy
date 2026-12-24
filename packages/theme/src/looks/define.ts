@@ -1,5 +1,5 @@
 // What the looks that ship share: the classic type set as one value, and `pinned`, which reads a hand-drawn theme's dials
-// off its palette (tone from its ground, ink from its text's contrast, accent from its accent's hue), so the Studio shows
+// off its palette (tone from its ground, ink from its text's contrast, accent from its accent's hue), so Look shows
 // where the theme stands and a dial moves the palette from there.
 import { contrastRatio, hexToRgb, rgbToOklch } from '../lang-palettes.ts';
 import type { Look, Pins, Tone } from '../look.ts';

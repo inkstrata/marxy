@@ -3,7 +3,7 @@
 How Marxy colours and sets a page: theme sheets, the look engine that resolves them per pane, the
 `--marxy-*` token contract, a reader's own themes and looks, colour per language, the typesetter and
 the bundled fonts. Code lives in `packages/theme`, `packages/typeset`, `fonts/`,
-`apps/desktop/src/look/`, `apps/desktop/src/theme/` and `apps/desktop/src/studio/`.
+`apps/desktop/src/look/` and `apps/desktop/src/theme/`.
 
 ## Two layers
 
@@ -192,28 +192,36 @@ over for the rest of the session. A file edited by hand while Marxy runs (it no 
 read or wrote) is not written over either: a notice says so, and a restart reads it. Writes are atomic, debounced 400 ms and flushed on quit. Removing an
 own look writes `removed = true` into its file.
 
-## The Studio
+## The Look kit
 
-`apps/desktop/src/studio/studio.ts` is the full-window editor for looks, opened from Look at the
-foot of the rail.
+Look is a kit of two places around the page: the looks in the drawer and the dials in the Side. The page is the
+reader's own document in its own viewer, so the kinds, folder and narrow rules act on it as they will when Look is
+closed. Its code is `apps/desktop/src/look/kit/`; it is handed the kit context and the look painter, never the app.
 
 | Part | File | Does |
 | --- | --- | --- |
-| Session | `look/session.ts` | the state under the Studio: the looks as found (Compare's before), the dials' live changes and their commit 250 ms after the last move, the first change that turns the looks on from the theme's own look, the look the dials change by the page's rules, and Revert; it draws nothing |
-| Shelf | `shelf.ts` | every look as a row drawn in itself, dark then light, the reader's own first; hover or arrows preview, click or Enter chooses |
-| Tone | `tab-tone.ts` | tone pad (warmth by lightness), ink contrast dial, accent hue strip; the pad refuses tones where no ink reaches 7:1 |
-| Colours | `tab-colours.ts` | each pinned role as swatch, hex field and measured contrast; setting a colour pins it |
-| Type | `tab-type.ts` | face, size, leading, weights, heading scale, face, style and capitals |
-| Page | `tab-page.ts` | measure (45 to 80 characters), the Column setting (written to `config.toml`, never to the look), paragraphs (space or indent), alignment, figures |
-| Code | `tab-code.ts` | how much colour in code, one palette or one per language, per-role contrast |
-| Adapts | `tab-adapts.ts` | rule switches, a builder for the reader's own rules, how night is decided |
-| File | `tab-file.ts` | the look as its `.look.toml`, live, with Copy |
-| Canvas | `galley.ts`, `specimens.ts` | specimens of prose, code, data, a table, a log, a patch and a conversation in the look |
-| Compare | `compare.ts` | a draggable seam between the look as it was when the Studio opened and now |
-| Fit | `fit.ts` | two settings side by side; the reader picks the easier one until a look of their own results |
+| Session | `look/session.ts` | the state while Look is open: the looks as found (Before, Revert), the dials' live changes and their commit 250 ms after the first move of each burst, the first change, which turns the looks on from the theme's own look and says so, and the look the dials change by the page's rules; it draws nothing |
+| Painter | `look/paint.ts`, `look/apply.ts` | the store's look on the window and each pane; over it, none of it written: a preview on one pane, the live change, a view of the window by day or night |
+| Stand-in | `look/stand.ts` | a heavy page (`scaleClass`) is not painted for a preview or a dial being moved: the blocks on screen are copied into a page of their own over the pane, painted with the look, and the page is painted once when the dial rests or the look is worn |
+| Look, open | `kit.ts`, `context.ts` | the one session and page behind both panels, and what they are given (`LookCtx`) |
+| The looks | `looks.ts`, `shelf.ts` | every look as a row drawn in itself, the reader's own first, then dark, then light; the pointer at rest for 120 ms or the arrows preview, `l` or a click wears; then *Try it on* |
+| The dials | `dials.ts` | whose look, Day or Night, Before, Revert, Why and what is measured, and the sections as rows, each saying in a line where it stands |
+| On the page | `measure-edge.ts`, `seeing.ts` | the measure's edge with its grip; the line in the pane's head while the page shows something it does not wear |
+| Tone | `tone.ts` | tone pad (warmth by lightness), ink contrast dial, accent hue strip; the pad refuses tones where no ink reaches 7:1 |
+| Colours | `colours.ts` | each pinned role as swatch, hex field and measured contrast; setting a colour pins it |
+| Type | `type.ts` | face, size, leading, weights, heading scale, face, style and capitals |
+| Page | `page.ts` | measure (45 to 80 characters), the Column setting (written to `config.toml`, never to the look), paragraphs (space or indent), alignment, figures |
+| Code | `code.ts` | how much colour in code, one palette or one per language, per-role contrast (the page's own language first), the reader's own colours for a language |
+| Adapts | `adapts.ts` | rule switches, a builder for the reader's own rules, how night is decided |
+| File | `file.ts` | the look as its `.look.toml`, live, with Copy |
+| Specimen | `sheet.ts`, `specimen.ts`, `specimens.ts` | prose, code, data, a table, a log, a patch, a conversation and eight languages in the look, a sheet over the window |
+| Fit | `sheet.ts`, `fit.ts` | two settings of the reader's own passage side by side; the reader picks the easier one until a look of their own results |
 
-"Save as a new theme" (`saveAs` in `packages/theme/src/look-state.ts`) stores the look in use with the
-reader's changes as `mine-<slug>`, with any moved pinned colours baked in.
+A picture and a PDF keep their own page: there the dials change the window's look and say so.
+
+Saving (`saveAs` in `packages/theme/src/look-state.ts`) stores the look the page wears with the reader's changes as
+`mine-<slug>`, with any moved pinned colours baked in. Where a rule gave the page that look, `pointRule` has the rule
+name the new one and the window keeps what it wears.
 
 ## Colour per language
 
@@ -343,7 +351,7 @@ and their licences into the build, preloads the roman, sans and mono faces and i
 | `node scripts/check-tokens.mjs [--write]` | the token contract |
 | `node packages/theme/scripts/write-theme-sheets.mjs --check` | generated sheets match their looks |
 
-Desktop tests for this area are in `apps/desktop/test/` (`look`, `island-look`, `studio-*`,
+Desktop tests for this area are in `apps/desktop/test/` (`look`, `look-kit*`, `island-look`,
 `lang-palettes`, `lang-scope`, `user-theme`, `bundled-themes`, `contrast`, `fonts`, `frame-fonts`).
 The study tools in `packages/typeset/scripts/` (`measure-rag.mjs`, `measure-rendered.mjs`,
 `rag-model.mjs`, `font-metrics.mjs`) measure rag and font metrics over the corpus and print tables.

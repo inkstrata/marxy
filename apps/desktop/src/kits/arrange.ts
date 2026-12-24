@@ -121,5 +121,6 @@ export function placesOf(kit: KitDef): Set<string> {
   if (kit.rail) out.add('R');
   if (kit.panel || kit.branch) out.add('D');
   if (kit.page) out.add('P');
+  if (kit.side) out.add('S');
   return out;
 }

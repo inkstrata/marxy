@@ -20,9 +20,9 @@ export interface RailMenuDeps {
   arrange(): void;
 }
 
-/** Look's own commands, in the menu's words: the Studio first, then the look at hand. */
+/** Look's own commands, in the menu's words: Look itself first, then the look at hand. */
 const LOOK_ROWS: readonly (readonly [id: string, title: string])[] = [
-  ['look.studio', 'Open the Studio'],
+  ['look.open', 'Open Look'],
   ['look.night', 'Day or night'],
   ['look.bigger', 'Bigger'],
   ['look.smaller', 'Smaller'],

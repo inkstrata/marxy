@@ -1,5 +1,5 @@
 // Writes each bundled theme's sheet (packages/theme/<theme>/theme.css and theme.toml) from its look under src/looks/, so
-// the theme config.toml names and the look the Studio shows are one definition. A colour is written as the theme drew it
+// the theme config.toml names and the look Look shows are one definition. A colour is written as the theme drew it
 // (rgba and all) where nothing moved it, as the colour it resolves to otherwise, and as var() where it names another
 // role. Night and Paper is the exception: its sheet is default/theme.css, the base every theme is laid over, hand-written;
 // theme-twins.test.ts holds its look equal to it.

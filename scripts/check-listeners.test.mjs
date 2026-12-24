@@ -58,7 +58,7 @@ test('a key handler that reads Enter or Escape and never asks composing is count
   assert.equal(uncomposedKeys(`function onKey(e) {\n  const stop = () => { e.preventDefault(); };\n  if (e.key === 'Enter') go();\n}\nlist.addEventListener('keydown', onKey);`), 1, 'a declared handler is read past the arrows inside it');
   assert.equal(uncomposedKeys(`dialog.onkeydown = (event) => onKeyDown(l, event);\nfunction onKeyDown(l, event) {\n  if (event.key === 'Enter') add();\n}`), 1, 'an onkeydown is read through the function it calls');
   assert.equal(uncomposedKeys(`class P {\n  constructor() { this.dom.addEventListener('keydown', (e) => this.keydown(e)); }\n  private keydown(e) {\n    if (e.key === 'Enter') next();\n  }\n}`), 1, 'and through the method it calls');
-  assert.equal(uncomposedKeys(`ctx.setKeyOwner((e) => { if (e.key === 'Escape') end(); return true; });`), 1, "the Studio's key owner");
+  assert.equal(uncomposedKeys(`ctx.setKeyOwner((e) => { if (e.key === 'Escape') end(); return true; });`), 1, "a sheet's key owner");
   assert.equal(uncomposedKeys(`input.addEventListener('keydown', (e) => { if (e.isComposing) return; if (e.key === 'Enter') go(); });`), 2, 'isComposing alone misses the keyCode 229 WebKit sends');
   const counts = countComposing([
     { path: 'apps/desktop/src/notes/margin.ts', text: `field.addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });` },
