@@ -1,16 +1,20 @@
-// The branches drawn whole: Settings, Clip and Kits, in the drawer from the rail's foot or their commands (Look is
-// the Studio). Each branch's code stays its own chunk.
+// The branches drawn whole: Look, Settings, Clip and Kits, in the drawer from the rail's foot or their commands. Each branch's code stays its own chunk.
 import type { AppHandle } from '../app-types.ts';
 import { el } from '../frame/dom.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import { onWritten } from '../theme/written.ts';
 import { kitOf } from '../kits/registry.ts';
+import type { KitContext } from '../kits/context.ts';
 import type { ExtraId } from './types.ts';
 
 export interface BranchContext {
   readonly handle: AppHandle;
+  /** The kit context: all a branch that is a kit's own reaches the app through. */
+  readonly kit: KitContext;
   readonly frame: Frame;
+  /** The grey words beside the branch's name in the drawer's head, in place of the page's name. */
+  subject(words: string): void;
   /** A strip under the body for a note or a button; empty and not drawn unless filled. */
   readonly foot: HTMLElement;
   /** Runs `cb` when the focused pane's document or focus changes; the branch goes, the subscription goes with it. */
@@ -23,6 +27,8 @@ export interface HostedBranch {
   /** The branch's body, kept across the panel's draws. */
   readonly el: HTMLElement;
   readonly foot: HTMLElement;
+  /** The words the branch gave for the head, or null: the page's name stands there. */
+  subject(): string | null;
   /** Resolves once the branch has mounted. */
   readonly ready: Promise<void>;
   /** Focus to the branch's first control once it is drawn. */
@@ -30,7 +36,7 @@ export interface HostedBranch {
   dispose(): void;
 }
 
-function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch {
+function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame, kit: KitContext, renamed: () => void): HostedBranch {
   const root = el('div', 'marxy-l-host');
   const body = el('div', 'marxy-l-host-body');
   const foot = el('div', 'marxy-drawer-foot');
@@ -40,6 +46,7 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch 
   let own: (() => void) | void;
   let gone = false;
   let wantFocus = false;
+  let words: string | null = null;
   const focusNow = (tries = 12): void => {
     if (gone || !wantFocus) return;
     // A list that holds its own keys (Kits) is one stop, as a field is.
@@ -53,7 +60,18 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch 
     (mod) => {
       if (gone) return;
       try {
-        own = mod.mount(body, { handle, frame, foot, onPage: (cb) => offs.push(frame.onChange(cb)) });
+        own = mod.mount(body, {
+          handle,
+          kit,
+          frame,
+          foot,
+          subject(next) {
+            if (next === words || gone) return;
+            words = next;
+            renamed();
+          },
+          onPage: (cb) => offs.push(frame.onChange(cb)),
+        });
       } catch (error) {
         console.warn(`marxy: the ${id} branch could not be drawn`, error);
       }
@@ -67,6 +85,7 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch 
   return {
     el: root,
     foot,
+    subject: () => words,
     ready,
     focusSoon() {
       wantFocus = true;
@@ -80,10 +99,10 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch 
   };
 }
 
-/** Settings or Clip in the drawer; Settings keeps the file card under it. */
-export function hostExtra(id: ExtraId, handle: AppHandle, frame: Frame): HostedBranch {
-  const hosted = hostBranch(id, handle, frame);
-  if (id === 'clip') return hosted;
+/** A branch in the drawer; Settings keeps the file card under it. `renamed` is called when the branch says other words for the head. */
+export function hostExtra(id: ExtraId, handle: AppHandle, frame: Frame, kit: KitContext, renamed: () => void): HostedBranch {
+  const hosted = hostBranch(id, handle, frame, kit, renamed);
+  if (id === 'clip' || id === 'look') return hosted;
   const card = el('section', 'marxy-card');
   card.dataset.marxyCard = 'now-file';
   hosted.el.append(card);

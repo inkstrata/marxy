@@ -1,0 +1,24 @@
+59.96 -> 60.0 s
+119.6 -> 1 min 60 s
+3599.6 -> 59 min 60 s
+7199 -> 1 h 60 min
+7199.9 -> 1 h 60 min
+86399.5 -> 23 h 60 min
+0 -> 0.0 s
+-1 -> -1.0 s
+1000000000000 -> 277777777 h 47 min
+D:20250299 -> 99 Feb 2025
+D:20251340250 -> null
+D:20251231246099Z -> 31 Dec 2025, 24:60 UTC
+D:2025 -> 2025
+D:20250302180000+25'00' -> 2 Mar 2025, 18:00 UTC+25:00
+D:20250302180000-05'30' -> 2 Mar 2025, 18:00 UTC-05:30
+210 × 297 mm, A4 | 0 × 0 mm | 216 × 279 mm, Letter
+MP3 · MP3, stereo, 44,100 Hz · 3 min 20 s
+[
+  [ 'container', 'MPEG audio, with its ID3 tag where it has one' ],
+  [ 'length', '3 min 20 s, from its bit rate and size: an estimate' ],
+  [ 'audio', 'MP3 · stereo · 44,100 Hz' ],
+  [ 'data rate', '128 kbit/s over the whole file' ],
+  [ 'plays', 'in the webview' ]
+]

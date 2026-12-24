@@ -1,5 +1,5 @@
 // What a row of the kit table says. A kit is a named part of the app that may have a button in the rail and brings a
-// panel, a drawer branch or a dialog. A row is data and loads nothing: its code is behind the loaders, read the first
+// panel or a drawer branch, and may have a panel in the Side beside it. A row is data and loads nothing: its code is behind the loaders, read the first
 // time it is shown.
 import type { ProposalId } from '@marxy/theme';
 import type { RailIconName } from '../frame/icons.ts';
@@ -51,10 +51,8 @@ export interface KitDef {
    * closed after, never a standing panel.
    */
   readonly side?: () => Promise<{ readonly default: SidePanelDef }>;
-  /** A branch drawn whole in the drawer. */
+  /** A branch drawn whole in the drawer. With a `side`, showing the kit shows both, and the kit closes as one (left/frame.ts). */
   readonly branch?: () => Promise<BranchModule>;
   /** A page of its own it opens, named as Kits names it ("the comparison page"). */
   readonly page?: string;
-  /** Neither: a dialog of its own (Look is the Studio). */
-  readonly open?: () => Promise<void>;
 }

@@ -12,6 +12,7 @@ import { FontSizes, measureTokens, scratchRange } from './measure.ts';
 import { DEFAULT_RAGGED, breakRagged } from './ragged.ts';
 import { insertSlashBreaks } from './slash-break.ts';
 export { insertSlashBreaks };
+export { revert } from './apply.ts';
 import { collectTokens, type Token } from './runs.ts';
 import { BackgroundQueue } from './background-queue.ts';
 import { idleScheduler, type Scheduler } from './scheduler.ts';

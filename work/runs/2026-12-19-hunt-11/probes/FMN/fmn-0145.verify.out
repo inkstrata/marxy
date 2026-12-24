@@ -1,0 +1,4 @@
+FMN04 run1/run2 MID {"cur":"/r/a.md","tabs":["/r/a.md","/r/b.md","/r/x.md"],"pinned":["/r/b.md"],"mru":["/r/x.md","/r/b.md","/r/a.md"]}  (b.md renamed to c.md while behind: nothing moved; END open('/r/b.md') shows b.md as a loose entry, c.md untouched)
+FMN05 {"a":1,"c":0,"drawer":false}  (note stays under /r/a.md; c.md shows none)
+FMN01 before {"choices":{"/r/a.md":"shift_jis"}, page "Shift_JIS · your choice"}
+FMN01 after  {"choices":{"/r/a.md":"shift_jis"}}, readings.json {"encodings":{"/r/a.md":"shift_jis"},"source":["/r/a.md"]}  (nothing re-keyed to /r/b.md)

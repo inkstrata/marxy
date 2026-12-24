@@ -1,5 +1,5 @@
 // The last joins and the defaults, in WebKit over the memory shell. The default look is the
-// Ink theme, dark; the rail's Look is the Studio; the Line's Tab keeps a result in its panel; one lens; files with
+// Ink theme, dark; the rail's Look is a kit in the drawer and the Side; the Line's Tab keeps a result in its panel; one lens; files with
 // unsaved changes that no pane shows; the smaller things the earlier slices left.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
@@ -317,22 +317,22 @@ test('4: one lens: the Line\'s % and Metadata\'s rows share it; it survives a re
   });
 });
 
-test('2: the rail\'s Look opens the Studio, whose shelf chooses the theme, dark or light; a puts up the pop-over, whose Use the theme puts a look away', async () => {
+test('2: the rail\'s Look shows the looks in the drawer, where the theme is chosen, dark or light; a puts up the pop-over, whose Use the theme puts a look away', async () => {
   await withFrame({ files: FILES, open: ['/r/plan.md'], config: '# mine\n' }, async (page) => {
     await page.click('.marxy-rail .marxy-l-rb[data-marxy-left="look"]');
-    await page.waitForSelector('dialog.marxy-studio[open] .marxy-studio-themerow[data-marxy-look="ink"]');
-    assert.equal(await page.getAttribute('.marxy-studio-themerow[aria-selected="true"]', 'data-marxy-look'), 'ink', 'Ink, the default, is the one in force');
-    await page.click('.marxy-studio-themerow[data-marxy-look="night-paper"]');
+    await page.waitForSelector('.marxy-drawer[data-marxy-branch="look"] .marxy-lk-themerow[data-marxy-look="ink"]');
+    await page.waitForSelector('[data-marxy-side-panel="look"] .marxy-lk-section');
+    assert.equal(await page.getAttribute('.marxy-lk-themerow[aria-selected="true"]', 'data-marxy-look'), 'ink', 'Ink, the default, is the one in force');
+    await page.click('.marxy-lk-themerow[data-marxy-look="night-paper"]');
     await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--marxy-color-bg').trim() === '#0f1113');
-    assert.equal(await page.getAttribute('.marxy-studio-themerow[aria-selected="true"]', 'data-marxy-look'), 'night-paper');
+    assert.equal(await page.getAttribute('.marxy-lk-themerow[aria-selected="true"]', 'data-marxy-look'), 'night-paper');
     // A light theme is seen light.
-    await page.click('.marxy-studio-themerow[data-marxy-look="book"]');
+    await page.click('.marxy-lk-themerow[data-marxy-look="book"]');
     await page.waitForFunction(() => document.documentElement.getAttribute('data-marxy-variant') === 'light');
     await page.waitForFunction(() => document.querySelector('[data-marxy-pane="0"]').getAttribute('data-marxy-look') === 'book');
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog.marxy-studio', { state: 'detached' });
-    // The drawer never hosts a look branch.
-    assert.equal(await page.evaluate(() => document.querySelector('.marxy-drawer[data-marxy-branch="look"]')), null);
+    // Its button again closes both its places.
+    await page.click('.marxy-rail .marxy-l-rb[data-marxy-left="look"]');
+    await page.waitForFunction(() => !document.querySelector('[data-marxy-side-panel="look"]') && !document.querySelector('.marxy-drawer[data-marxy-branch="look"]'));
     // The pop-over's Use the theme puts the look away.
     await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
     await page.keyboard.press('a');

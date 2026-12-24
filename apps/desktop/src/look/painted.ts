@@ -1,4 +1,4 @@
-// What the look painter last painted, and the context it reads beyond a pane, for the pop-over, the Studio and the
+// What the look painter last painted, and the context it reads beyond a pane, for the pop-over, Look's panels and the
 // commands to read without loading the painter (which carries a stylesheet).
 import { resolve, type LookContext, type LookState, type Resolved } from '@marxy/theme';
 

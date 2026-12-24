@@ -14,7 +14,6 @@
     "read-as": 4,
     "selection": 4,
     "source": 6,
-    "studio": 4,
     "viewers": 14
   },
   "deep": {
@@ -51,7 +50,6 @@
     "selection": 9,
     "shell": 26,
     "source": 31,
-    "studio": 1,
     "theme": 6,
     "tray": 1,
     "trust": 4,

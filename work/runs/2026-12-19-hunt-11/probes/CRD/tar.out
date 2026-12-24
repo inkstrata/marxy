@@ -1,0 +1,17 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-11/work/runs/2026-12-19-hunt-11/probes/CRD/tar.mjs"
+
+== /demo/unsafe.tar
+demo | › | unsafe.tar | Read | Source | A tar archive: 1 file. 2 KB in the file, 1 byte unpacked. 1 entry needs a careful look. | evil.txt | 1 byte | To scale by what each thing unpacks to. | entries as | a list | a sheet | NAME | READS AS | SIZE | evil.txt | climbs out | 1 byte | evil.txt | Plain text · 1 byte | The archive names it ../evil.txt: unpacked as written, it would land outside the folder it is unpacked into. | 1 | x
+
+== /demo/abs.tar
+demo | › | abs.tar | Read | Source | A tar archive: 2 files in 2 folders. 3 KB in the file, 2 bytes unpacked. 2 entries need a careful look. | etc/1 byte | passwd | 1 byte | x/1 byte | y.txt | 1 byte | To scale by what each thing unpacks to. The largest is etc/passwd, 50% of it. | entries as | a list | a sheet | NAME | READS AS | SIZE | etc/ | 1 file | 1 byte | passwd | starts at the root | 1 byte | x/ | 1 file | 1 byte | y.txt | starts at the root | 1 byte | etc/passwd | Plain text · 1 byte | The archive names it /etc/passwd: unpacked as written, it would land at the root of a disk. | x | 
+
+== /demo/ok.tar
+demo | › | ok.tar | Read | Source | A tar archive: 1 file. 2 KB in the file, 5 bytes unpacked. | a.txt | 5 bytes | To scale by what each thing unpacks to. | entries as | a list | a sheet | NAME | READS AS | SIZE | a.txt | plain text | 5 bytes | a.txt | Plain text · 5 bytes | 1 | hello
+
+== /demo/zerosize.tar
+demo | › | zerosize.tar | Read | Source | A tar archive: 0 files, all inside d/. 1.5 KB in the file, 0 bytes unpacked. | To scale by what each thing unpacks to. | entries as | a list | a sheet | NAME | READS AS | SIZE
+
+== /demo/cut2.tar
+demo | › | cut2.tar | Read | Source | A tar archive: 1 file. 1.1 KB in the file, 5 bytes unpacked. | The listing stopped at a damaged part: failed to read entire block. | a.txt | 5 bytes | To scale by what each thing unpacks to. | entries as | a list | a sheet | NAME | READS AS | SIZE | a.txt | plain text | 5 bytes | a.txt | Plain text · 5 bytes | 1 | hello
+0 pictures in D:\Dev\marxy-wt\hunt-11\work\shots\hunt-11-20261219-1741

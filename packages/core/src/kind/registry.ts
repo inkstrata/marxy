@@ -447,7 +447,7 @@ export function parserOf(path: string, kind?: Kind): FileParser {
 
 /**
  * Whether `path` is a Markdown page: its row's kind, as corrected by its head. The app asks this, not an extension list,
- * before treating a file as Markdown (Source structure, tab width, the minimap, Export, the Studio, links).
+ * before treating a file as Markdown (Source structure, tab width, the minimap, Export, Look, links).
  */
 export function isMarkdownPath(path: string): boolean {
   return fileTypeOf(path)?.kind === 'markdown';

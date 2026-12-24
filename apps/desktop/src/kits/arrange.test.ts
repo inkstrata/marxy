@@ -61,11 +61,11 @@ test('off the rail takes it out; back on puts it last in the last group shown', 
   assert.deepEqual(toggleOnRail([], 'places', all), ['places']);
 });
 
-test('the places a kit takes: the rail, the drawer, a page of its own', () => {
+test('the places a kit takes: the rail, the drawer, a page of its own, the Side', () => {
   const marks = (id: Parameters<typeof kitOf>[0]): string => [...placesOf(kitOf(id))].join('');
   assert.equal(marks('places'), 'RD');
   assert.equal(marks('versions'), 'RDP');
-  assert.equal(marks('look'), 'RP');
+  assert.equal(marks('look'), 'RDS');
   assert.equal(marks('clip'), 'D');
   assert.equal(marks('kits'), 'D');
 });

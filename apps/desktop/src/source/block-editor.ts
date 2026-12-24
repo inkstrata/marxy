@@ -9,9 +9,10 @@ import { sourceTextOfRange, type Buffer, type Source } from '@marxy/core';
 import { Compartment, EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap, type KeyBinding } from '@codemirror/view';
 import { SOURCE_EDIT_ENTRIES } from '../commands/source-edit.ts';
+import { isMac } from '../platform.ts';
 import { baseExtensions } from './editor.ts';
 import { attachLanguage } from './language.ts';
-import { runStructure } from './structure.ts';
+import { registryChord, runStructure } from './structure.ts';
 
 export interface BlockEditor {
   readonly view: EditorView;
@@ -41,9 +42,9 @@ function cmKeyName(chord: string): string {
  * only while the pane shows Source, so in the island the editor answers them itself with the same functions;
  * `baseExtensions` leaves them out of CodeMirror's own keymap for exactly that reason.
  */
-function structureKeymap(path: string): KeyBinding[] {
+function structureKeymap(path: string, mac: boolean = isMac()): KeyBinding[] {
   return SOURCE_EDIT_ENTRIES.flatMap((entry) =>
-    entry.key === undefined || entry.op === undefined
+    entry.key === undefined || entry.op === undefined || registryChord(entry.key, mac) === null
       ? []
       : [{ key: cmKeyName(entry.key), preventDefault: true, run: (view: EditorView) => runStructure(entry.op, view, path) }],
   );

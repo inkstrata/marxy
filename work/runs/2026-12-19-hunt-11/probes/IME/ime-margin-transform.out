@@ -1,0 +1,18 @@
+before half typed note
+after IME-cancel Escape: field present = false note boxes: []
+✔ margin note (3259.503ms)
+rows [ 'Transform clipboard: Sort lines', 'Transform: Sort lines' ]
+steps [ 'Sort lines' ]
+options [ 'UPPERCASECase', 'Unwrap hard-wrapped linesClean' ]
+after IME Enter in picker: steps [ 'Sort lines', 'UPPERCASE' ]
+after IME Esc in picker: sheet open true picker present false
+Escape plain...
+✔ transform sheet (2828.7078ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6711.4826

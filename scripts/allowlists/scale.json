@@ -221,38 +221,6 @@
     "apps/desktop/src/startup/idle-work.ts": {
       "layout-in-loop": 4
     },
-    "apps/desktop/src/studio/compare.ts": {
-      "layout-in-loop": 2
-    },
-    "apps/desktop/src/studio/dials.ts": {
-      "spread-call": 2
-    },
-    "apps/desktop/src/studio/fit.ts": {
-      "spread-call": 2
-    },
-    "apps/desktop/src/studio/galley.ts": {
-      "layout-in-loop": 1,
-      "line-split": 1,
-      "spread-call": 1
-    },
-    "apps/desktop/src/studio/shelf.ts": {
-      "spread-call": 2
-    },
-    "apps/desktop/src/studio/studio.ts": {
-      "spread-call": 2
-    },
-    "apps/desktop/src/studio/tab-adapts.ts": {
-      "spread-call": 1
-    },
-    "apps/desktop/src/studio/tab-code.ts": {
-      "spread-call": 1
-    },
-    "apps/desktop/src/studio/tab-tone.ts": {
-      "spread-call": 1
-    },
-    "apps/desktop/src/studio/tab-type.ts": {
-      "spread-call": 1
-    },
     "apps/desktop/src/versions/store.ts": {
       "queue-in-loop": 1
     },
