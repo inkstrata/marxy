@@ -147,7 +147,7 @@ CodeMirror's default, history and search keys, minus the chords the app owns, pl
 | Alt+↑ / Alt+↓ | move lines |
 | Enter / Mod+Enter in the replace field | replace one / preview "Replace all…" |
 
-The block editor (`e`) opens with the caret at the end of the block's text, after any list or quote marker, and leaves with Esc or Mod+Enter, folding the text in as one undo step.
+The block editor (`e`) opens with the caret at the end of the block's text, after any list or quote marker, and leaves with Esc or Mod+Enter, folding the text in as one undo step. Its structure and line chords are the Source editor's: a literal Ctrl chord (Ctrl+Shift+B, Ctrl+Shift+S, Ctrl+J, Ctrl+Shift+Q, Ctrl+Shift+ArrowRight, Ctrl+Shift+C, Ctrl+Shift+T) is a Mac's and is not bound elsewhere, so off a Mac Ctrl+Shift+C is Copy as alone.
 
 ## Panels
 
