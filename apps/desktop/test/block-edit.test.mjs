@@ -868,3 +868,17 @@ test('a block with a stray byte that is opened and left with nothing typed, or e
     assert.deepEqual(await bytesOf(page), [...withStray('# Title\n\nalpha ', [0xff], ' omega\n\n> second ', [0xe9], ' para\n')]);
   });
 });
+
+// A literal Ctrl chord is a Mac's Control key. Off a Mac, Ctrl+Shift+C is Copy as, and the block's Toggle comment must not
+// also run on the block's text.
+test('off a Mac, Ctrl+Shift+C in the block editor does not toggle a comment on the block', async () => {
+  await withTypedBlock(async (page, mod) => {
+    if (mod === 'Meta') return;
+    await page.keyboard.press('Control+Shift+C');
+    await page.waitForSelector('.marxy-verb-menu');
+    const text = await page.evaluate(
+      () => document.querySelector('.marxy-block-editor .cm-content')?.textContent ?? new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes),
+    );
+    assert.equal(text.includes('<!--'), false, 'no comment was toggled onto the block');
+  });
+});
