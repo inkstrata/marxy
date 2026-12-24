@@ -122,5 +122,5 @@ for (const [i, promised] of PROMISES.entries()) {
     process.stderr.write(`BROKEN  ${promised.name}\n        ${e?.stack ?? JSON.stringify(e)}\n`);
   }
 }
-process.stderr.write(`${kept} promises kept, ${broken} broken\n`);
-process.exit(broken === 0 && kept > 0 ? 0 : 1);
+// Exits once the pipe has taken it: what is still being written to one is lost at an exit on Windows.
+process.stderr.write(`${kept} promises kept, ${broken} broken\n`, () => process.exit(broken === 0 && kept > 0 ? 0 : 1));
