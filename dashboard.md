@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 10:30 PT. Week of 2026-12-11.
+Updated Dec 24, 11:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
