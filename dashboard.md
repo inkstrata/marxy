@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 23, 19:30 PT. Week of 2026-12-11.
+Updated Dec 23, 20:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261223-0113: not allowed: owner is using this machine (input 2 min ago); nothing started (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-23**
+- #1091 docs(work): bug hunt 11: 34 findings, 10 rows
 - #1106 fix(look): do not write over a look.toml edited by hand
 - #1105 docs(work): what was checked before v0.2.0, and what was deferred
 - #1104 feat(auto): the owner's boost runs on 23 and 24 December
@@ -151,7 +152,7 @@ none
 - R25 Atlas needs a design pass before it is built: what the map is, what weighing may read (a whole tree...
 
 ## Health
-- main CI: in_progress, 10h ago
+- main CI: queued, 0m ago
 - windows: ok, verify ok, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261223-0551-aaa9e6f9\Mar...
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
