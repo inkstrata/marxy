@@ -184,7 +184,7 @@ test('Clip: a section row copies the section it names after the page is scrolled
     await drawerShows(page, 'clip');
     const row = page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' });
     await row.waitFor();
-    const box = await page.locator('#doc').boundingBox();
+    const box = await page.locator('article#doc').boundingBox();
     await page.mouse.move(box.x + box.width / 2, 450);
     for (let i = 0; i < 60; i++) {
       await page.mouse.wheel(0, 600);
