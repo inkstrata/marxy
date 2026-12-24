@@ -10,6 +10,7 @@ import { closeVerbMenu } from '../selection/verb-menu.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
 import { mayAct } from '../keys/event.ts';
 import { keymapOf, type Keymap } from '../keys/keymap.ts';
+import { dialogOver } from '../keys/owner.ts';
 import { railNth } from '../kits/rail.ts';
 
 export interface PaneChord {
@@ -126,14 +127,6 @@ export function paneChordFor(event: KeyLike & Pick<KeyboardEvent, 'shiftKey'>, m
   );
 }
 
-/**
- * A modal the page made of a `div` (Export's), not a `<dialog>`: it owns the keyboard as an open dialog does, and nothing
- * under it may be closed or moved. The sheets that are `<dialog>`s keep `aria-modal` after they close, so they are left out.
- */
-export function pageModalOpen(doc: Document = document): boolean {
-  return doc.querySelector('[role="dialog"][aria-modal="true"]:not(dialog)') !== null;
-}
-
 /** A Source editor or a text field: where the editor's own chords are the reader's. */
 function inEditable(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select') !== null);
@@ -162,7 +155,8 @@ export function installPaneKeys(deps: PaneKeysDeps): () => void {
   const onKey = (event: KeyboardEvent): void => {
     const chord = paneChordFor(event, deps.mac());
     if (!chord) return;
-    if (pageModalOpen() || (!chord.overDialog && document.querySelector('dialog[open]') !== null)) {
+    const over = dialogOver();
+    if (over === 'modal' || (over !== null && !chord.overDialog)) {
       // An open dialog (the outline, the palette) owns the keyboard and is bound to the pane it opened
       // from: moving focus under it would split the overlay from the selection. The chord is held here,
       // at the key, and stopped so the registry's bubble-phase dispatcher does not run it by `event.key`;

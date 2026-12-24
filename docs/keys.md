@@ -15,6 +15,9 @@ chord asks it. Three listeners hear the keys, in this order:
 2. Then the command registry (`installCommandKeys`, `apps/desktop/src/selection/bind.ts`): the first
    command whose key matches and whose condition holds runs. Then the focused viewer's own keys.
 
+Whether a key is the page's at all is asked of `keyOwner` (`apps/desktop/src/keys/owner.ts`): an open menu, the Line, a
+sheet or a modal has the keyboard while it is up, and the handlers of what is under it leave the key alone.
+
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
 tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, and anywhere
