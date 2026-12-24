@@ -8,8 +8,8 @@
 //
 // Only a rename is followed, which the shell says when the very file (its id on the volume) has another name. A file gone and
 // another come is never one, however alike the two.
-import { fileKey } from '@marxy/core/src/index-model/paths.ts';
 import type { FileStat, WatchEvent } from '@marxy/shell-api';
+import { remap } from './moved.ts';
 
 export interface HeardDeps {
   readonly shell: {
@@ -31,14 +31,11 @@ export interface RenamesHeard {
 export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
   let list: () => readonly string[] = () => [];
   let queue: Promise<void> = Promise.resolve();
-  const tabAt = (path: string): string | undefined => {
-    const key = fileKey(path);
-    return list().find((tab) => fileKey(tab) === key);
-  };
+  const tabOf = (from: string, to: string): string | undefined => list().find((tab) => remap({ from, to, folder: false }, tab) !== null);
 
   async function follow(from: string, to: string): Promise<void> {
     // Two watches can hear one rename: the first has taken the tab to its new name by the time the second is read.
-    const tab = tabAt(from);
+    const tab = tabOf(from, to);
     if (tab === undefined || deps.held(tab)) return;
     // An editor that moves the file aside and writes it afresh has a file at the old name again: that is the reader's. A
     // change of case only finds the same file under both names.
@@ -46,7 +43,7 @@ export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
     // It is the file the reader has open, under its new name: theirs to open there.
     await deps.shell.markOpened?.(to).catch(() => undefined);
     // Shown or read while that was asked: its own watch has it from here.
-    if (tabAt(from) === undefined || deps.held(tab)) return;
+    if (tabOf(from, to) === undefined || deps.held(tab)) return;
     await deps.move(from, to);
   }
 
