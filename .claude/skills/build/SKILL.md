@@ -13,7 +13,7 @@ gate are in `scripts/auto/README.md`.
 | --- | --- | --- |
 | Job | `night`, `day`, `friday`, or `now` when the owner asked in this session | `cloud` |
 | Budget | `auto.mjs gate` answers (step 3) | two pieces, then stop; skip step 3 |
-| Can check | everything, the real window included | what Linux can. `ci` covers Windows and macOS, and the pull request says `check:tauri` was not run |
+| Can check | everything, the real window included | what Linux can. `ci` covers Windows (its macOS job is off for now), and the pull request says `check:tauri` was not run |
 | Branches | `agent/<name>` | `agent/<name>` too, not the session's own `claude/` branch: the gate reads no other |
 
 Write to GitHub as the contributor: `export GH_TOKEN=$(gh auth token -u inkstrata)` on the owner's machines
