@@ -1,0 +1,12 @@
+import { listArchiveBytes } from '../../../../../packages/core/src/viewer/archive-read.ts';
+import { gzipSync } from 'node:zlib';
+const inflate = async () => { throw new Error('no'); };
+const body = Buffer.alloc(100000, 'hello world\n');
+const gz = gzipSync(body);
+const show = async (label, b) => { const l = await listArchiveBytes(new Uint8Array(b), 'notes.txt.gz', inflate); console.log(label, 'actual', body.length, '->', l?.entries[0]?.size, 'unpacked', l?.unpacked); };
+await show('intact', gz);
+await show('truncated 30 B short (cut download)', gz.subarray(0, gz.length - 30));
+const wrapped = Buffer.from(gz); wrapped.writeUInt32LE((5 * 2 ** 30 + 7) >>> 0, wrapped.length - 4);
+await show('ISIZE as a 5 GiB+7 file writes it', wrapped);
+await show('two members (cat a.gz b.gz)', Buffer.concat([gz, gzipSync(Buffer.from('x'))]));
+await show('zero padded', Buffer.concat([gz, Buffer.alloc(512)]));

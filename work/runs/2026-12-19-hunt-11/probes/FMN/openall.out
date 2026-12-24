@@ -1,0 +1,2 @@
+OPENALL {"cur":"/r/a.md","tabs":["/r/z.md","/r/a.md"]}  after the exact calls tickedMenu "Open all" makes for 5 files (4x open(p,{focus:stay}) then open(first)), not awaited
+OPENALL awaited: {"cur":"/r/a.md","tabs":["/r/z.md","/r/b.md","/r/c.md","/r/d.md","/r/e.md","/r/a.md"]}  (same probe with each open awaited)

@@ -1,0 +1,2 @@
+delete+create a: [{"kind":"renamed","path":"/r/a"}]
+mv a a.bak; new a: [{"kind":"created","path":"/r/a.bak"},{"kind":"renamed","path":"/r/a"}]

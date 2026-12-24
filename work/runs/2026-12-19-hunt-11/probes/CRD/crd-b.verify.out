@@ -1,0 +1,14 @@
+$ node scripts/shots.mjs "D:/Dev/marxy-wt/hunt-11/work/runs/2026-12-19-hunt-11/probes/CRD/crd-b.verify.mjs" "--browser" "chromium"
+
+== /demo/two-folders.tar
+demo | › | two-folders.tar | Read | Source | A tar archive: 0 files, all inside p/q/. 2 KB in the file, 0 bytes unpacked. | To scale by what each thing unpacks to. | entries as | a list | a sheet | NAME | READS AS | SIZE
+
+== /demo/cut-b.tar
+demo | › | cut-b.tar | Read | Source | A tar archive: 2 files. 2.2 KB in the file, 10 bytes unpacked. | The listing stopped at a damaged part: failed to read entire block. | a.txt | 5 bytes | b.txt | 5 bytes | To scale by what each thing unpacks to. The largest is a.txt, 50% of it. | entries as | a list | a sheet | NAME | READS AS | SIZE | a.txt | plain text | 5 bytes | b.txt | plain text | 5 bytes | a.txt | Plain text · 5 bytes | 1 | hello
+
+== /demo/junk.gz
+demo | › | junk.gz | Read | Source | A gzip stream of one file: junk. 64 bytes in the file, 144.6 MB unpacked. It is read below as what it is. | junk could not be read: the archive is damaged.
+
+== /demo/stub2.ttf
+demo | › | stub2.ttf | Read | Source | TrueType | The webview would not draw this face: Invalid font data in ArrayBuffer.. Metadata lists its tables, and Source has the bytes. | ITS TABLES0, from the file’s own table directory | TABLE | AT BYTE | BYTES
+0 pictures in D:\Dev\marxy-wt\hunt-11\work\shots\hunt-11-20261219-1743

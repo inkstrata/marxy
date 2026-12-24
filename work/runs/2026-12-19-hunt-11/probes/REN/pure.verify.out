@@ -1,0 +1,7 @@
+sameFilePath win true
+R1 mru ["c:/r/notes.md","C:\\r\\Notes.md"]
+R1 pin x2 ["C:/r/Notes.md","C:/R/NOTES.md"]
+R2 effect {"action":"reload"}
+R2 remap C:/r/README.md
+R4 effect {"action":"ignore"}
+R4 if called ["C:/r/dir2/a.md"]

@@ -1,0 +1,2 @@
+SCENARIO remove+create {"path":"/r/a.md","text":"a.md not on disk ... OLD body OLD Note The file was removed from disk · your open copy is unchanged · Save as to keep it."}   (disk has NEW)
+SCENARIO rename-away+create {"path":"/r/a.md.bak","text":"a.md a.md.bak ... r › a.md.bak ... # OLD body OLD"}   (a.md on disk has NEW; tab follows the backup)

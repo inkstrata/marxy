@@ -1,0 +1,5 @@
+intact actual 100000 -> 100000 unpacked null
+truncated 30 B short (cut download) actual 100000 -> 3722304989 unpacked null
+ISIZE as a 5 GiB+7 file writes it actual 100000 -> 1073741831 unpacked null
+two members (cat a.gz b.gz) actual 100000 -> 1 unpacked null
+zero padded actual 100000 -> 0 unpacked null

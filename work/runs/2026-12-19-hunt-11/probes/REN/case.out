@@ -1,0 +1,10 @@
+CASE {"path":"C:/r/a.md","tabs":["a.mdnot on disk"],"notesA":1,"notesCap":0,"notesLower":0,"notice":"not on disk"}
+✔ case-only rename on a windows path (5022.3135ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5684.3826
