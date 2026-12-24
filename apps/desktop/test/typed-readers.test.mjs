@@ -16,11 +16,14 @@ const PAGE = '/r/a.md';
 const LOG = '/r/CHANGELOG.md';
 const SESSION = '/r/shell.session';
 const OTHER = '/r/b.md';
+const LONG = '/r/long.md';
+const filler = (word) => Array.from({ length: 80 }, (_, i) => `${word} paragraph ${i}.`).join('\n\n');
 const FILES = {
   [PAGE]: '# Alpha\n\nFirst page.\n',
   [OTHER]: '# Alpha\n\nAnother page.\n',
   [LOG]: '# Changelog\n\n## 1.0.0\n\n- the first one\n',
   [SESSION]: '$ ls\na b\n',
+  [LONG]: `# Doc\n\n${filler('Alpha')}\n\n## Beta\n\n${filler('Beta')}\n`,
 };
 
 const run = (page, id) =>
@@ -172,5 +175,46 @@ test('Clip opened over typed Source counts the bytes the editor has', async () =
     await drawerShows(page, 'clip');
     const want = `${new TextEncoder().encode(FILES[PAGE] + WORD).length} bytes`;
     await page.waitForFunction((w) => [...document.querySelectorAll('.marxy-drawer .marxy-ditem')].some((b) => b.textContent.includes('Copy the text as written') && b.textContent.includes(w)), want);
+  });
+});
+
+test('Clip: a section row copies the section it names after the page is scrolled past it', async () => {
+  await withApp({ files: FILES, open: [LONG] }, async (page) => {
+    await run(page, 'branch.clip');
+    await drawerShows(page, 'clip');
+    const row = page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' });
+    await row.waitFor();
+    const box = await page.locator('#doc').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, 450);
+    for (let i = 0; i < 60; i++) {
+      await page.mouse.wheel(0, 600);
+      const past = await page.evaluate(() => window.__marxyHandle.panes().focused.view.position().byteOffset > window.__marxyHandle.document().snapshot().buffer.text.indexOf('Beta paragraph 3.'));
+      if (past) break;
+    }
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.position().byteOffset > window.__marxyHandle.document().snapshot().buffer.text.indexOf('## Beta'));
+    await row.click();
+    await copiedHolds(page, 'Alpha paragraph 0.');
+    assert.match(await copied(page), /^# Doc/);
+  });
+});
+
+test('Clip: a section whose heading is gone from the typing says so and copies nothing', async () => {
+  await withApp({ files: FILES, open: [PAGE] }, async (page, app) => {
+    await run(page, 'branch.clip');
+    await drawerShows(page, 'clip');
+    await typeInSource(page, app, 'Was ', ['Home', 'Delete', 'Delete']);
+    await page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' }).click();
+    await page.waitForFunction(() => document.querySelector('#marxy-notices')?.textContent.includes('is no longer in the file'));
+    assert.equal(await copied(page), null);
+  });
+});
+
+test('Read this file as a kind over typed Source says why, and keeps no choice', async () => {
+  await withApp({ files: FILES, open: [PAGE] }, async (page, app) => {
+    await typeInSource(page, app);
+    await run(page, 'kind.show-as.log');
+    assert.match(await notices(page), /Save or undo the changes first/);
+    assert.doesNotMatch(await notices(page), /shown as/);
+    assert.deepEqual(await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic' && String(c.args[0]).endsWith('kinds.json'))), []);
   });
 });

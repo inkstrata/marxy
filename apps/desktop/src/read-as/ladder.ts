@@ -5,7 +5,6 @@
 import { KINDS, type Kind } from '@marxy/core/src/contracts/kinds.ts';
 import { aTitle, NO_READING, READER_KIND_WORDS, VIEWER_KIND_WORDS, VIEWER_KINDS, type ViewerKind } from '@marxy/core';
 import { appHandle } from '../commands/app-handle.ts';
-import { asTyped } from '../commands/edits.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { notify } from '../notices/index.ts';
@@ -13,7 +12,7 @@ import type { PaneViewer } from '../viewers/types.ts';
 import { archiveChosen, readsAsArchive, setArchiveChosen } from './archive-choice.ts';
 import { bytesChosen, setBytesChosen } from './bytes-choice.ts';
 import { markdownPastLines, renderedChosen } from '@marxy/core/src/reading/lines.ts';
-import { reopen } from './reopen.ts';
+import { refusedOverUnsaved, reopen } from './reopen.ts';
 import { showRendered } from './show-rendered.ts';
 
 export type ReadingGroup = 'The reading found' | 'Read it another way' | 'The floor';
@@ -116,13 +115,8 @@ export async function readAs(path: string, id: string, ctx: AppContext): Promise
   const handle = appHandle();
   const pane = handle ? paneFor(handle, path) : null;
   if (!handle || !pane) return;
-  // Every other reading of a text file reads it again from disk, which an open over unsaved edits will not do: said,
-  // with the typed Source counted as such edits. A viewer's own floor rereads nothing.
-  const store = pane.content.store?.();
-  if (store && !pane.view.viewer()?.binary && (await asTyped(store)).dirty) {
-    notify({ kind: 'refused', text: 'Save or undo the changes first: the file is read again from disk.', transient: true });
-    return;
-  }
+  // A viewer's own floor rereads nothing; every other reading of a text file does.
+  if (await refusedOverUnsaved(handle, path)) return;
   const viewer = pane.view.viewer();
   const detected = pane.content.detected();
   const chose = detected?.reasons.find((r) => r.decisive)?.tier === 1;

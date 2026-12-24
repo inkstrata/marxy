@@ -45,6 +45,7 @@ import {
 } from './content.ts';
 import { lineOpens, lineQuery, paletteChordFor } from './chords.ts';
 import { composing, mayAct } from '../keys/event.ts';
+import { carryHold } from '../keys/held.ts';
 import { COPY_CHORD, shownChord, type Keymap } from '../keys/keymap.ts';
 import type { PaletteKey } from './keys.ts';
 import { drillText, keyLabel, paletteCommands, paletteGroupOf, type PaletteGroup } from './commands.ts';
@@ -1859,6 +1860,9 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     }
     if (event.key === 'Enter') {
       event.preventDefault();
+      // A held Enter runs the row once; the open takes the hold with it, so the repeats do not land on what it opens.
+      if (event.repeat) return;
+      carryHold(event);
       choose(selected, { beside: isMod(event), alt: event.altKey });
     }
   }, { signal: life.signal });

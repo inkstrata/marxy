@@ -31,14 +31,34 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   /** The rows that copy the selection in a form: their menu's head names the form. */
   let formats = new WeakSet<HTMLElement>();
 
+  const headingsOf = (snap: DocumentSnapshot): readonly HeadingRow[] =>
+    outlineModelFor(snap.ast, snap.buffer).rows.filter((r): r is HeadingRow => r.kind === 'heading');
+  const textOf = (snap: DocumentSnapshot, heading: HeadingRow): string =>
+    snap.buffer.text.slice(byteToUtf16(snap.buffer, heading.start), byteToUtf16(snap.buffer, heading.end));
+
   /** The section the reading line is in, as a byte range of the file. */
   const sectionHere = (snap: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
-    const rows = outlineModelFor(snap.ast, snap.buffer).rows.filter((r): r is HeadingRow => r.kind === 'heading');
-    const at = currentRow(rows, handle.panes().focused.view.position().byteOffset);
-    const heading = rows[at];
-    if (!heading) return null;
-    const text = snap.buffer.text.slice(byteToUtf16(snap.buffer, heading.start), byteToUtf16(snap.buffer, heading.end));
-    return { heading, text };
+    const rows = headingsOf(snap);
+    const heading = rows[currentRow(rows, handle.panes().focused.view.position().byteOffset)];
+    return heading ? { heading, text: textOf(snap, heading) } : null;
+  };
+
+  /**
+   * The section a row names, in the document as it is at the press: the page may have scrolled and Source been typed in
+   * since the draw. Of the headings with its level and words, the one nearest where it was, moved by what was typed above.
+   */
+  const sectionNamed = (was: DocumentSnapshot, named: HeadingRow, now: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
+    const a = was.buffer.bytes;
+    const b = now.buffer.bytes;
+    let same = 0;
+    while (same < named.start && a[same] === b[same]) same++;
+    const expected = same >= named.start ? named.start : named.start + b.length - a.length;
+    let heading: HeadingRow | undefined;
+    for (const row of headingsOf(now)) {
+      if (row.level !== named.level || row.text !== named.text) continue;
+      if (!heading || Math.abs(row.start - expected) < Math.abs(heading.start - expected)) heading = row;
+    }
+    return heading ? { heading, text: textOf(now, heading) } : null;
   };
 
   function draw(): void {
@@ -63,30 +83,32 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     body.append(what.root);
 
     /** A copy of the document as the reader has it at the press, typed Source included. */
-    const copy = (from: (snap: DocumentSnapshot) => { readonly text: string; readonly said: string } | null) => (): void =>
+    const copy = (from: (snap: DocumentSnapshot) => { readonly text: string; readonly said: string }) => (): void =>
       void asTyped(store).then((snap) => {
         const got = from(snap);
-        if (got) void writeCopy(buildAppContext(handle), { text: got.text }, got.said);
+        void writeCopy(buildAppContext(handle), { text: got.text }, got.said);
       });
-    const here = store.parsed() ? sectionHere(store.snapshot()) : null;
+    const drawn = store.snapshot();
+    const here = store.parsed() ? sectionHere(drawn) : null;
     if (here) {
+      /** A copy of the section these rows name, or a word that it is gone. */
+      const copyNamed = (from: (text: string) => { readonly text: string; readonly said: string }) => (): void =>
+        void asTyped(store).then((snap) => {
+          const now = sectionNamed(drawn, here.heading, snap);
+          const app = buildAppContext(handle);
+          if (!now) return app.showNotice(`§ ${here.heading.text} is no longer in the file · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
+          const got = from(now.text);
+          void writeCopy(app, { text: got.text }, got.said);
+        });
       const words = countWords(here.text, { markdown: true });
       const sec = section('This section', `§ ${here.heading.text}`);
       sec.root.append(
-        row('Copy it as Markdown', plural(words, 'word'), copy((snap) => {
-          const now = sectionHere(snap);
-          return now && { text: now.text, said: `Copied § ${now.heading.text}` };
+        row('Copy it as Markdown', plural(words, 'word'), copyNamed((text) => ({ text, said: `Copied § ${here.heading.text}` }))),
+        row('Copy its code blocks', '', copyNamed((text) => {
+          const code = runTransform('extract-code-blocks', text);
+          return { text: code, said: code.trim() === '' ? 'This section has no code blocks' : `Copied the code of § ${here.heading.text}` };
         })),
-        row('Copy its code blocks', '', copy((snap) => {
-          const now = sectionHere(snap);
-          if (!now) return null;
-          const code = runTransform('extract-code-blocks', now.text);
-          return { text: code, said: code.trim() === '' ? 'This section has no code blocks' : `Copied the code of § ${now.heading.text}` };
-        })),
-        row('Copy its links', '', copy((snap) => {
-          const now = sectionHere(snap);
-          return now && { text: runTransform('extract-links', now.text), said: 'Copied its links' };
-        })),
+        row('Copy its links', '', copyNamed((text) => ({ text: runTransform('extract-links', text), said: 'Copied its links' }))),
       );
       body.append(sec.root);
     }
