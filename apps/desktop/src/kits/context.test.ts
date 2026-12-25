@@ -282,15 +282,16 @@ test('a path with a . or .. part, or on another folder, is in no place; backslas
 
 test('textOf of a file no pane holds reads it in its own encoding', async () => {
   const { handle } = fakeHandle();
-  const utf16 = new Uint8Array([0xff, 0xfe, ...[...'café\n'].flatMap((c) => [c.charCodeAt(0), 0])]);
-  const latin = new Uint8Array([0x63, 0x61, 0x66, 0xe9, 0x0a]);
+  const text = 'Un café très animé, déjà fermé.\n';
+  const latin = Uint8Array.from([...text], (c) => c.charCodeAt(0));
+  const utf16 = Uint8Array.from([0xff, 0xfe, ...[...latin].flatMap((b) => [b, 0])]);
   (handle as unknown as { shell: unknown }).shell = {
     readFile: async (path: string) => (path === '/r/u.md' ? utf16 : latin),
     decodeText: async (bytes: Uint8Array, chosen?: string | null) => decodeBytes(bytes, chosen),
   };
   const kit = kitContextOf(handle);
-  assert.equal(await kit.textOf('/r/u.md'), 'café\n');
-  assert.equal(await kit.textOf('/r/l.md'), 'café\n');
+  assert.equal(await kit.textOf('/r/u.md'), text);
+  assert.equal(await kit.textOf('/r/l.md'), text);
 });
 
 test('textOf of a held file takes the typed Source in before it reads', async () => {
