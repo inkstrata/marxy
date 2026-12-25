@@ -772,7 +772,9 @@ async function checkHanging(page) {
       const marginPx = -parseFloat(getComputedStyle(el).marginInlineStart) || 0;
       if (marginPx <= 0) continue;
       const outside = contentLeft - rect.left;
-      if (marginPx >= 0.4 * rect.width) {
+      // `{` hangs by 40 % of its width, which is the floor itself, so that it could only meet it and never pass it. A mark
+      // asked to hang no further than the floor is judged as every other protrusion is, by the margin it was given.
+      if (marginPx > 0.4 * rect.width + tol) {
         if (!(rect.left < contentLeft - 0.4 * rect.width)) {
           out.push(`hang ${el.textContent.slice(0, 12)} does not sit outside the edge`);
         }
@@ -1672,6 +1674,13 @@ async function selftest(browser, origin) {
       html: crafted(
         '<p style="margin:0;padding-left:20px"><span class="marxy-hang" style="display:inline-block;margin-inline-start:-14px;position:relative;left:13px">\u201c</span>Short</p>',
       ),
+      run: checkHanging,
+    },
+    {
+      // A brace hung by exactly 40 % of its width is right; one given that margin and pushed back to the edge is not.
+      name: 'hanging-brace',
+      html: crafted('<p style="margin:0;padding-left:20px"><span class="marxy-hang" style="display:inline-block;width:15px;margin-inline-start:-6px;position:relative;left:6px">{</span>Short</p>'),
+      ok: crafted('<p style="margin:0;padding-left:20px"><span class="marxy-hang" style="display:inline-block;width:15px;margin-inline-start:-6px">{</span>Short</p>'),
       run: checkHanging,
     },
   ];
