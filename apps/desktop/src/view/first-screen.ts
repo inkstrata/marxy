@@ -182,6 +182,10 @@ function swapped(host: JoinHost, swaps: readonly [ChildNode, ChildNode][]): HTML
   const pending = host.mount.pending();
   const drawn: HTMLElement[] = [];
   for (const [old] of swaps) if (old.parentNode !== host.article && old.parentNode !== pending) throw new Error('a block of the first part is no longer where it was mounted');
+  // What the mount does to a block as it goes on the page (a report's marks), before these go on it.
+  const going = host.article.ownerDocument.createDocumentFragment();
+  for (const [, now] of swaps) going.append(now);
+  host.mount.entering(going);
   for (const [old, now] of swaps) {
     const inPage = old.parentNode === host.article;
     old.replaceWith(now);
