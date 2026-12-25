@@ -150,7 +150,7 @@ test('a part with no close delimiter runs to the end; a missing Content-Type is 
   assert.equal(m.parts[2]!.text(), '<p>second</p>\n');
 });
 
-/** parseAddresses as it was, with the two regexes, for the inputs short enough to be fair to them. */
+/** parseAddresses as it was, with a regex, for the inputs short enough to be fair to it: no brackets, which hold comments now. */
 function addressesByRegex(value: string): { name: string; address: string }[] {
   const out: { name: string; address: string }[] = [];
   let cur = '';
@@ -162,7 +162,7 @@ function addressesByRegex(value: string): { name: string; address: string }[] {
     if (s === '') return;
     const m = /^(.*?)<([^>]*)>\s*$/.exec(s);
     if (m) out.push({ name: decodeWords(m[1]!.trim().replace(/^"(.*)"$/, '$1').replace(/\\(.)/g, '$1')).trim(), address: m[2]!.trim() });
-    else out.push({ name: '', address: s.replace(/\s*\(.*\)\s*$/, '') });
+    else out.push({ name: '', address: s });
   };
   for (const ch of value) {
     if (ch === '"' && !angle) quoted = !quoted;
@@ -182,8 +182,8 @@ function addressesByRegex(value: string): { name: string; address: string }[] {
   return out.filter((a) => a.address !== '' || a.name !== '');
 }
 
-test('addresses read as the regexes read them, in time in proportion to the header', () => {
-  const pieces = ['<', '>', '(', ')', '"', ',', ';', ':', '@', ' ', '\n', '\r', String.fromCharCode(0x2028), 'a', 'b.example', String.fromCharCode(92), '=?utf-8?q?J=C3=B6rg?=', '\t'];
+test('addresses read as the regex read them, in time in proportion to the header', () => {
+  const pieces = ['<', '>', '"', ',', ';', ':', '@', ' ', '\n', '\r', String.fromCharCode(0x2028), 'a', 'b.example', String.fromCharCode(92), '=?utf-8?q?J=C3=B6rg?=', '\t'];
   let seed = 99;
   const next = (): number => (seed = (seed * 1103515245 + 12345) & 0x7fffffff);
   for (let i = 0; i < 5000; i += 1) {
@@ -191,11 +191,101 @@ test('addresses read as the regexes read them, in time in proportion to the head
     for (let j = 0, n = 1 + (next() % 24); j < n; j += 1) text += pieces[next() % pieces.length];
     assert.deepEqual(parseAddresses(text), addressesByRegex(text), JSON.stringify(text));
   }
-  for (const header of ['<'.repeat(256_000), '('.repeat(256_000), `a${' '.repeat(256_000)}b)`]) {
+  for (const header of ['<'.repeat(256_000), '('.repeat(256_000), `a${' '.repeat(256_000)}b)`, 'a()'.repeat(85_000), `${'('.repeat(128_000)}${')'.repeat(128_000)}`, '(a) '.repeat(64_000), `a@x${' (b)'.repeat(64_000)}`]) {
     const t0 = cpuNow();
     parseAddresses(header);
     assert.ok(cpuNow() - t0 < 500, `${JSON.stringify(header.slice(0, 2))}: ${(cpuNow() - t0).toFixed(0)} ms`);
   }
+});
+
+test('a comment beside an address is no part of it, and names one that has no name', () => {
+  const both = (header: string): string[] => parseAddresses(header).map((a) => `${a.name}|${a.address}`);
+  assert.deepEqual(both('Jane <jane@y.example> (Boss)'), ['Jane|jane@y.example']);
+  assert.deepEqual(both('"Doe, J" <j@x.example> (c)'), ['Doe, J|j@x.example']);
+  assert.deepEqual(both('john@x.example (John, Jr.), b@y.example'), ['John, Jr.|john@x.example', '|b@y.example']);
+  assert.deepEqual(both('<jane@y.example> (Jane)'), ['Jane|jane@y.example']);
+  // Nested, escaped, in a name, before the address, after the comma, encoded, and with a colon or a bracket inside.
+  assert.deepEqual(both('a@x.example (one (two) three), b@x.example (a \\) b)'), ['one (two) three|a@x.example', 'a ) b|b@x.example']);
+  assert.deepEqual(both('Jane (of the lab) Doe <jane@y.example>'), ['Jane Doe|jane@y.example']);
+  assert.deepEqual(both('(Jane) jane@y.example, (next: <x>) b@y.example'), ['Jane|jane@y.example', 'next: <x>|b@y.example']);
+  assert.deepEqual(both('j@x.example (=?utf-8?q?J=C3=B6rg?=)'), ['Jörg|j@x.example']);
+  assert.deepEqual(both('team (all of us): a@x.example;'), ['|a@x.example']);
+  // A bracket in a quoted name or in the address is its own; one that is never closed takes nothing after it with it.
+  assert.deepEqual(both('"Jane (Boss)" <jane@y.example>, <a(b)@y.example>'), ['Jane (Boss)|jane@y.example', '|a(b)@y.example']);
+  assert.deepEqual(both('Jane (Boss <jane@y.example>, b@y.example'), ['Jane (Boss|jane@y.example', '|b@y.example']);
+});
+
+/** `head`, an empty line, then `body` as its bytes. */
+const message = (head: string, body: readonly number[]): Uint8Array => Uint8Array.from([...enc(`${head}\r\n\r\n`), ...body]);
+const latin = (text: string): number[] => [...text].map((c) => c.charCodeAt(0));
+
+test('letters above ASCII with no charset: UTF-8 where they read as it, else the encoding given, else Windows-1252', () => {
+  const plain = (body: readonly number[], head = 'Subject: x', unsaid?: string): string | null => parseMessage(message(head, body), unsaid === undefined ? {} : { unsaid }).text!.text();
+  assert.equal(plain(latin('caf\u00e9')), 'café');
+  assert.equal(plain([0x93, 0x61, 0x94]), '“a”');
+  assert.equal(plain([...enc('café')]), 'café');
+  // A label that says nothing of them, or that nothing knows.
+  assert.equal(plain(latin('caf\u00e9'), 'Content-Type: text/plain; charset=us-ascii'), 'café');
+  assert.equal(plain(latin('caf\u00e9'), 'Content-Type: text/plain; charset=unknown-8bit'), 'café');
+  assert.equal(plain([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2], undefined, 'windows-1251'), 'Привет');
+  // A charset that is said is kept, right or wrong, and UTF-8 with a byte lost is still UTF-8.
+  assert.equal(plain(latin('caf\u00e9'), 'Content-Type: text/plain; charset=utf-8'), 'caf�');
+  assert.equal(plain([0xcf], 'Content-Type: text/plain; charset=koi8-r', 'windows-1251'), 'о');
+  assert.equal(plain([...enc('naïve caf'), 0xc3]), 'naïve caf�');
+  // The headers of the same message.
+  const m = parseMessage(Uint8Array.from([...enc('Subject: '), 0xcf, 0xf0, ...enc('\n\nx')]), { unsaid: 'windows-1251' });
+  assert.equal(m.subject, 'Пр');
+});
+
+test('an HTML part with no charset in its header is read in the one its own <meta> names', () => {
+  const html = (markup: string, tail: readonly number[], head = 'Content-Type: text/html'): string => parseMessage(message(head, [...latin(markup), ...tail])).html!.text()!.slice(markup.length);
+  assert.equal(html('<meta charset="koi8-r">', [0xcf]), 'о');
+  assert.equal(html('<META http-equiv=Content-Type content="text/html; charset=windows-1251">', [0xcf]), 'П');
+  assert.equal(html("<head><meta name=x><meta charset = 'windows-1251' />", [0xcf]), 'П');
+  // The header's own charset wins; one in a comment or past the first 1,024 bytes is none.
+  assert.equal(html('<meta charset="koi8-r">', [0xcf], 'Content-Type: text/html; charset=windows-1251'), 'П');
+  assert.equal(html('<!-- <meta charset="koi8-r"> -->', [0xcf]), 'Ï');
+  assert.equal(html(`${' '.repeat(1024)}<meta charset="koi8-r">`, [0xcf]), 'Ï');
+  assert.equal(html('<meta charset="utf-16">', [...enc('é')]), 'é');
+});
+
+test('a page’s own text of a message that was not UTF-8 is read as UTF-8, whatever charset its parts name', () => {
+  const m = parseMessage(enc('Content-Type: multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain; charset=iso-8859-1\n\ncafé\n--b\nContent-Type: text/plain; charset=iso-8859-1; name=a.txt\nContent-Transfer-Encoding: base64\n\nY2Fm6Q==\n--b--\n'), { utf8: true });
+  assert.deepEqual(m.parts.slice(1).map((p) => p.text()), ['café', 'café']);
+});
+
+test('text with no header, or no empty line under its headers, is the body and not lost', () => {
+  const read = (text: string): (string | number | null)[] => {
+    const m = parseMessage(enc(text));
+    return [m.headers.length, m.subject, m.text!.text()];
+  };
+  assert.deepEqual(read('just words, not a database'), [0, '', 'just words, not a database']);
+  assert.deepEqual(read('just words\n\nand more of them: here\n'), [0, '', 'just words\n\nand more of them: here\n']);
+  assert.deepEqual(read('Subject: hi\r\n there\r\nFrom: a@b\r\nbody line, no empty one above\r\nNote: more'), [2, 'hi there', 'body line, no empty one above\r\nNote: more']);
+  // Headers alone, a line that is no header among headers, and a mailbox's own first line, as before.
+  assert.deepEqual(read('Subject: hi\nFrom: a@b\n'), [2, 'hi', '']);
+  assert.deepEqual(read('Subject: hi\nstray\nFrom: a@b\n\nbody'), [2, 'hi', 'body']);
+  assert.deepEqual(read('From a@b Mon Nov  2 08:14:09 2026\nSubject: hi\nbody'), [1, 'hi', 'body']);
+  assert.deepEqual(read('\nSubject: not one'), [0, '', 'Subject: not one']);
+  const m = parseMessage(enc('Content-Type: multipart/mixed; boundary=b\n\n--b\nno header here\n--b\n\nplain\n--b--\n'));
+  assert.deepEqual(m.parts.slice(1).map((p) => p.text()), ['no header here', 'plain']);
+});
+
+test('each part says where it lies in the bytes', () => {
+  const bytes = demo('low-water-notice.eml');
+  const m = parseMessage(bytes);
+  const at = (from: number, to: number): string => new TextDecoder().decode(bytes.subarray(from, to));
+  assert.deepEqual(m.root.at, { start: 0, headEnd: m.root.at.headEnd, bodyStart: m.root.at.bodyStart, end: bytes.length });
+  for (const p of m.parts) {
+    assert.match(at(p.at.start, p.at.headEnd), /^[\w-]+: [\s\S]*\r?\n$/, p.id);
+    assert.match(at(p.at.headEnd, p.at.bodyStart), /^\r?\n$/, p.id);
+    for (const c of p.children) {
+      assert.ok(c.at.start > p.at.bodyStart && c.at.end < p.at.end, c.id);
+      assert.match(at(p.at.bodyStart, c.at.start), /--[^\n]+\n$/, c.id);
+      assert.match(at(c.at.end, p.at.end), /^\r?\n--/, c.id);
+    }
+  }
+  assert.deepEqual(decodeBase64(bytes.subarray(m.attachments[0]!.at.bodyStart, m.attachments[0]!.at.end)), m.attachments[0]!.bytes());
 });
 
 test('an RFC 2231 continuation of 200,000 characters reads', () => {

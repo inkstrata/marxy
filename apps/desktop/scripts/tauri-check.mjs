@@ -11,8 +11,8 @@
 // that is gone was swept; then closes the window as its X does, launches again, checks the drawer's panel and the place
 // came back, and drags a tab by the mouse. Prints PASS or FAIL for each, and exits with the number of
 // failures. The app runs on a data folder of its own (MARXY_DATA_DIR, a new temporary folder each run, removed after), so the
-// reader's history, layout, Versions and WebView2 profile are never read or written. WKWebView (macOS) has no such port:
-// Windows only.
+// reader's history, layout, Versions and WebView2 profile are never read or written. WebKit has no such port: on Linux and
+// macOS the same command runs the ten cases of window-check.mjs instead.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -30,17 +30,20 @@ import { longPdf } from './pdf-fixture.mjs';
 import { describeDifference, embeddedSignature, largeLog, launchVerdict, minimalPe, treeMemory, utf16LeWithBom, utf8WithBom } from './real-window-fixtures.mjs';
 import { takeLock } from '../../../scripts/lib/machine-lock.mjs';
 
-if (process.platform !== 'win32') {
-  console.log('tauri-check: drives WebView2, so Windows only; on macOS use the smoke check (pnpm verify:cli)');
-  process.exit(0);
-}
-
 // One run per machine: port 9333 and the single-instance lock are shared by every checkout. MARXY_LOCK_WAIT_SEC waits for a running one.
 try {
   await takeLock('check-tauri', { waitMs: Number(process.env.MARXY_LOCK_WAIT_SEC ?? 0) * 1000, log: (m) => console.log(`tauri-check: ${m}`) });
 } catch (e) {
   console.error(`tauri-check: ${e.message}`);
   process.exit(1);
+}
+// WebView2 is Windows' own: elsewhere the window is driven another way, through fewer cases.
+if (process.platform !== 'win32') {
+  const { main } = await import('./window-check.mjs');
+  process.exit(await main(process.argv.slice(2)).catch((error) => {
+    console.error(`tauri-check: ${error.message}`);
+    return 1;
+  }));
 }
 
 const desktop = fileURLToPath(new URL('..', import.meta.url));

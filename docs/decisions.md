@@ -97,6 +97,9 @@ came to be and bind nobody.
 - On Linux a player plays from a file the shell hands to a file input of the page's own, since WebKitGTK's player reads no
   scheme of ours before 2.54.5. No local web server, which every program on the machine could reach, and no `file:`
   address, which would open the disk to a page. (25 Dec 2026)
+- Marxy adds no way in of its own to a release for a test: what the window check needs inside the app is behind a cargo
+  feature that a release does not compile with. The web views' own stay as their makers ship them (WebView2's debugging
+  port, WebKitGTK's automation): each is off until an environment variable is set before Marxy starts. (25 Dec 2026)
 - Lockdown holds every page at Read and closes each way out of the file; an administrator can lock it on. The
   system's own confinement comes later, Linux first. (17 Dec 2026)
 - No plugins. `[[command]]` runs the reader's own programs.

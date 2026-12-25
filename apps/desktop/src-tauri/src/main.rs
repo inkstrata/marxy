@@ -33,7 +33,14 @@ mod watch;
 mod watch_notify;
 #[path = "watch/tree.rs"]
 mod watch_tree;
+#[cfg(all(feature = "window-check", target_os = "macos"))]
+mod window_check;
 mod window_state;
+
+#[cfg(all(feature = "window-check", not(debug_assertions)))]
+compile_error!(
+    "`window-check` lets a program drive the window: build it with --debug, never for a release"
+);
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -478,11 +485,13 @@ fn next_watch_id() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
-/// What `watch_root` returns: the key the watch's `fs-watch` payloads carry, and the id its
-/// `unwatch_root` names.
+/// What `watch_root` returns: the key the watch's `fs-watch` payloads carry, the folder as the events
+/// name it (links followed: one watch may serve askers who spell it differently, so each puts its own
+/// spelling back), and the id its `unwatch_root` names.
 #[derive(serde::Serialize)]
 struct WatchHandle {
     key: String,
+    folder: String,
     id: u64,
 }
 
@@ -792,7 +801,11 @@ fn start_watch(
     let key = watch_table_key(&canonical, recursive);
     let raw_key = watch_table_key(root, recursive);
     if let Some(id) = share_watch(table, raw_roots, &raw_key, &key)? {
-        return Ok(WatchHandle { key, id });
+        return Ok(WatchHandle {
+            key,
+            folder: canonical,
+            id,
+        });
     }
     let id = next_watch_id();
     let emit_key = key.clone();
@@ -816,7 +829,11 @@ fn start_watch(
     if let Some(mut spare) = spare {
         spare.stop();
     }
-    Ok(WatchHandle { key, id })
+    Ok(WatchHandle {
+        key,
+        folder: canonical,
+        id,
+    })
 }
 
 /// Tells the running tree watch the handle `id` holds which folders to leave out from now on, and has it read the tree
@@ -1621,6 +1638,8 @@ fn main() {
             }
             #[cfg(target_os = "macos")]
             _app.set_menu(build_app_menu(_app.handle())?)?;
+            #[cfg(all(feature = "window-check", target_os = "macos"))]
+            window_check::listen(_app.handle().clone());
             Ok(())
         })
         .channel_interceptor(events::send_as_script)
