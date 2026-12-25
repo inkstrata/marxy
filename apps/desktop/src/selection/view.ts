@@ -536,7 +536,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
    */
   const followName = async (el: Element): Promise<void> => {
     const record = active;
-    const path = record.target.currentPath() ?? record.target.store()?.snapshot().buffer.path;
+    const path = record.target.currentPath();
     const panes = panesNow();
     if (!path) return;
     const beside = panes !== undefined && splitRefusal(panes) === null;

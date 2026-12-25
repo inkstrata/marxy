@@ -26,6 +26,9 @@ export function canAsk(el: Element): boolean {
 /** What is watched: the block or the row a name is in, a page of names having far fewer of those. */
 const UNIT = 'p, li, tr, dt, dd, h1, h2, h3, h4, h5, h6';
 
+/** How long names that come near are gathered: marks written a paragraph at a time, a frame apart, cost a scroll a style pass each. */
+const GATHER_MS = 120;
+
 /** How long the index is quiet before the names are asked again: a folder being indexed changes it many times a second. */
 const QUIET_MS = 400;
 
@@ -74,6 +77,7 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
     const { names } = deps;
     await names.rootSoon(page.file);
     const stale = (): boolean => pages.get(article) !== page || !article.isConnected;
+    await new Promise((resolve) => setTimeout(resolve, GATHER_MS));
     await whenIdle(() => undefined);
     if (stale()) return;
     const from = fromOf(names, page.file);

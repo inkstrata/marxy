@@ -44,6 +44,8 @@ came to be and bind nobody.
 - HTML is held to the same standard as Markdown. (17 Dec 2026)
 - A written name leads to one place, a list, or nothing, and never to a guess. A page looks for it in its own repository;
   only the Line looks in every place. A link's own address comes first, with its refusals. (24 Dec 2026)
+- A name in a page's text that leads somewhere has dots under it, in the text's own colour, and opens beside; a link has a
+  line and the link's colour, and opens in its place. A name that leads nowhere is not marked. (24 Dec 2026)
 - What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
   "probably" comes after the noun. (18 Dec 2026)
 
