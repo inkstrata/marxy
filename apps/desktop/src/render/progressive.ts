@@ -41,6 +41,8 @@ export interface ProgressiveMount {
   add(parsed: HTMLElement): void;
   /** A page mounted `arriving`: every block of it has been added. */
   end(): void;
+  /** Gives `blocks`, about to take the place of some on the page, what the mount's own get (`ProgressiveOptions.entering`). */
+  entering(blocks: ParentNode & Node): void;
   /** Whether there is more of the page than the article and `pending` hold: `end` has not been called. */
   arriving(): boolean;
 }
@@ -307,6 +309,7 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
       if (from.firstChild === null) finish();
       else if (parked) unpark();
     },
+    entering: (blocks) => opts.entering?.(blocks),
     arriving: () => arriving,
   };
   mounts.set(article, made);
@@ -376,6 +379,7 @@ function whole(): ProgressiveMount {
     pending: () => null,
     add() {},
     end() {},
+    entering() {},
     arriving: () => false,
   };
 }
