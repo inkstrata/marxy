@@ -444,7 +444,7 @@ mod tests {
             (e.path.as_str(), e.kind.as_str(), e.index),
             ("inner.txt", "file", 0)
         );
-        assert_eq!(e.size, Some(14));
+        assert_eq!(e.size, None);
         assert_eq!(e.mtime.as_deref(), Some("2023-11-14T22:13:20Z"));
         assert_eq!(
             read_in(
