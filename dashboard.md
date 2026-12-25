@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 08:00 PT. Week of 2026-12-11.
+Updated Dec 25, 08:31 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1187 fix(source): the address, the Outline's mark and Clip name the section on the reading line after typing
+- #1191 fix(theme): a removed word in a patch is readable on its tint in every look
 - #1179 fix(left): a panel that comes late shows itself, and leaves the page, the keys and Find to what was asked since
 - #1177 fix(export): a bundle takes the files a click on the page's links would open, however they are written
 - #1180 fix(since): mark text taken out of a quote or before a note where it stood, and a long diff further
@@ -191,14 +193,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: success, 52m ago
-- windows: ok, verify ok, 2h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: pending, 0m ago
+- windows: ok, verify ok, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 18h ago
+- last usage reading: 19h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
