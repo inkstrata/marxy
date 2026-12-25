@@ -10,7 +10,7 @@
 import { basename, fileTypeOf } from '@marxy/core';
 import { runSliced } from '../scheduler/index.ts';
 import { whenIdle } from '../startup/idle-work.ts';
-import { fromOf, fromSoon, type Names } from './follow.ts';
+import { fromSoon, type Names } from './follow.ts';
 import { leadsTo, readName, whereOf, type FilesHere, type From, type Lead, type WrittenName } from './leads-to.ts';
 import { NAME } from './written.ts';
 
