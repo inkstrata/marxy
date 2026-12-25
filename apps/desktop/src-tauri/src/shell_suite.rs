@@ -1,8 +1,9 @@
 //! The app's own shell held to what every shell promises. The cases are the page's, in TypeScript
 //! (`apps/desktop/test/support/shell-promises.ts`), and so is the half of the shell that asks (`shell/tauri.ts`), so this
 //! test runs them in Node over the real commands and real files: Node sends each `invoke` as a frame on its stdout, it is
-//! answered through Tauri's own IPC on a window with no webview behind it, and what a watch sees goes back as a frame of
-//! its own. Everything but the webview is what ships: the argument names, the headers, the scope, the disk.
+//! answered through Tauri's own IPC on a window with no webview behind it, and what a watch sees, sent to the page's
+//! channel, goes back as a frame of its own. Everything but the webview is what ships: the argument names, the headers,
+//! the check of who asks, the scope, the disk.
 //!
 //! What a window or the system answers (dialogs, the clipboard, the menu, full screen, the network) is not asked here.
 //!
@@ -11,13 +12,13 @@
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use serde_json::{json, Value};
 use tauri::ipc::{CallbackFn, InvokeBody, InvokeResponseBody};
 use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, INVOKE_KEY};
 use tauri::webview::InvokeRequest;
-use tauri::{Listener, WebviewWindowBuilder};
+use tauri::WebviewWindowBuilder;
 
 const MAX_PART: usize = 64 << 20;
 
@@ -107,33 +108,48 @@ impl Drop for Scratch {
 
 #[test]
 fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
+    // Where a channel's message goes, once Node is there to take it: the mock webview would drop the script.
+    let heard: Arc<OnceLock<Out>> = Arc::default();
+    let hears = heard.clone();
     let app = mock_builder()
-        .invoke_handler(tauri::generate_handler![
-            crate::read_file,
-            crate::read_head,
-            crate::write_file_atomic,
-            crate::write_file_new,
-            crate::watch_root,
-            crate::watch_ignore,
-            crate::unwatch_root,
-            crate::commands::fs::image_size,
-            crate::commands::image::image_facts,
-            crate::commands::fs::allow_asset_scope,
-            crate::scope::mark_opened,
-            crate::scope::forget_root,
-            crate::commands::fs::read_dir,
-            crate::commands::fs::stat_file,
-            crate::commands::fs::real_path,
-            crate::commands::origin::file_origin,
-            crate::commands::browse::mark_browsed,
-            crate::commands::browse::browse_dir,
-            crate::commands::browse::read_rest,
-            crate::commands::archive::list_archive,
-            crate::commands::archive::read_archive_entry,
-            crate::commands::archive::read_archive_heads,
-            crate::commands::search::search_content,
-            crate::commands::search::cancel_content_search,
-        ])
+        .channel_interceptor(move |_, callback, index, body| {
+            if let (Some(out), InvokeResponseBody::Json(json)) = (hears.get(), body) {
+                let message: Value = serde_json::from_str(json).unwrap();
+                let header = json!({ "channel": callback.0, "index": index, "message": message });
+                send(out, &header, &[]);
+            }
+            true
+        })
+        .invoke_handler(crate::own_address::answer_only_the_app(
+            tauri::generate_handler![
+                crate::events::listen_event,
+                crate::events::unlisten_event,
+                crate::read_file,
+                crate::read_head,
+                crate::write_file_atomic,
+                crate::write_file_new,
+                crate::watch_root,
+                crate::watch_ignore,
+                crate::unwatch_root,
+                crate::commands::fs::image_size,
+                crate::commands::image::image_facts,
+                crate::commands::fs::allow_asset_scope,
+                crate::scope::mark_opened,
+                crate::scope::forget_root,
+                crate::commands::fs::read_dir,
+                crate::commands::fs::stat_file,
+                crate::commands::fs::real_path,
+                crate::commands::origin::file_origin,
+                crate::commands::browse::mark_browsed,
+                crate::commands::browse::browse_dir,
+                crate::commands::browse::read_rest,
+                crate::commands::archive::list_archive,
+                crate::commands::archive::read_archive_entry,
+                crate::commands::archive::read_archive_heads,
+                crate::commands::search::search_content,
+                crate::commands::search::cancel_content_search,
+            ],
+        ))
         .build(mock_context(noop_assets()))
         .unwrap();
     let window = WebviewWindowBuilder::new(&app, "main", Default::default())
@@ -163,12 +179,7 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
         text
     });
 
-    let heard = out.clone();
-    app.listen_any("fs-watch", move |event| {
-        let payload: Value = serde_json::from_str(event.payload()).unwrap();
-        let header = json!({ "event": "fs-watch", "payload": payload });
-        send(&heard, &header, &[]);
-    });
+    assert!(heard.set(out.clone()).is_ok());
 
     let mut asks = node.stdout.take().unwrap();
     // Ends when Node closes its end: its cases are done, or it is gone.
