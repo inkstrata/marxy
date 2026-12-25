@@ -12,7 +12,7 @@ import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { ownBytesOf } from '../document/encoding.ts';
+import { fileBytesFor, ownBytesOf } from '../document/encoding.ts';
 import { holdEntry } from '../document/entries.ts';
 import { el, plural } from '../frame/dom.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
@@ -542,7 +542,8 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         sub: 'every byte, under a name you choose',
         extension: /\.([^./]+)$/.exec(path)?.[1] ?? 'eml',
         async build() {
-          const bytes = source.bytes.slice();
+          // The file's own bytes, edits not yet saved in its own encoding: what a UTF-16 message is read from is its text.
+          const bytes = (outlook ? source.bytes : await fileBytesFor(shell, path, o.text())).slice();
           return { bytes, preview: `${basename(path)}: ${sizeWords(bytes.length)}.\n\nThe message as it travels, headers and every part, byte for byte. Nothing is converted.` };
         },
       },

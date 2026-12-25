@@ -97,6 +97,13 @@ test('a PDF opens as its pages, drawn from ranges: the bar, the text layer, the 
     }
     await page.keyboard.press(`${mod}+Digit0`);
     assert.equal(await page.getAttribute('.marxy-pdfbar [data-marxy-zoom="width"]', 'aria-checked'), 'true');
+    // With the keys in a field too, where they size the text of any other page.
+    await page.focus('.marxy-pdfbar-input');
+    const fit = await sizes();
+    await page.keyboard.press(`${mod}+Equal`);
+    assert.ok((await sizes()).zoom > fit.zoom, 'from the page number\'s field');
+    await page.keyboard.press(`${mod}+Digit0`);
+    assert.equal((await sizes()).zoom, fit.zoom);
     assert.ok(first.text);
     assert.equal((await sizes()).text, first.text);
   });
