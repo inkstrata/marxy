@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 15:01 PT. Week of 2026-12-11.
+Updated Dec 25, 15:50 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1213 fix(open): a late save's answer opens nothing over a newer file, and two ends of playing on Linux
+- #1201 fix(left): Search's keys tick each file once, and bring the page and the cursor to any match
 - #1210 fix(document): one document at a path when an open file is moved onto another open one
 - #1209 fix(archives): a size is a total only when every part of it is said
 - #1197 feat(names): a path in a session's turn or a big file's line opens what it names
@@ -196,32 +198,33 @@ none
 **2026-12-18**
 - #1068 feat(files): one file menu wherever a file is shown, and the file's verbs as commands that take the file
 - #1064 fix(outline): moving a section keeps the blank line between the two
-- #1047 docs(work): a rule for what the app says about a file, and the words it changes
-- #1065 feat(menu): right-click in the left section: a panel's rows, head, empty body and foot, Kits', Clip's and Settings' rows, the rail's buttons
-- #1063 docs(work): hunt 10's rows ready to build
-- #1060 docs(work): bug hunt 10: 58 findings, 22 rows
-- #1062 fix(selection): Select all then Copy of a windowed reading table copies every row
-- #1061 test(desktop): mend three stale browser tests
-- #1055 perf(view): a change of a few blocks splices the page's geometry table instead of building it again
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
-- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
-- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
-- PR #1112 plan(week): 2026-12-25: plan has no intake
-- PR #1067 docs(work): design the verbs that change files: labelled hold
-- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
+- PR #1217 fix(sheets): text cells show in their number format, and da...: CODEOWNERS on main could not be read
+- PR #1216 perf(view): an edit, its undo and a reload work over the bl...: CODEOWNERS on main could not be read
+- PR #1215 fix(files): a file gone is said once and its new place offe...: CODEOWNERS on main could not be read
+- PR #1214 fix(position): a file changed on disk while it was away ope...: CODEOWNERS on main could not be read
+- PR #1206 fix(export): a long table or a big log prints every row, no...: CODEOWNERS on main could not be read
+- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold; CODEOWNERS on main could not be read
+- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: labelled hold; CODEOWNERS on main could not be read
+- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold; CODEOWNERS on main could not be read
+- PR #1112 plan(week): 2026-12-25: plan has no intake; CODEOWNERS on main could not be read
+- PR #1089 feat(core): name what Marxy cannot read from a hand-checked...: CODEOWNERS on main could not be read
+- PR #1067 docs(work): design the verbs that change files: labelled hold; CODEOWNERS on main could not be read
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head; CODEOWNERS on main could not be read
+- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
+- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
 
 ## Health
-- main CI: in_progress, 6m ago
-- windows: ok, verify ok, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: pending, 10m ago
+- windows: ok, verify ok, 10h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: 53m ago
+- last usage reading: 2h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
