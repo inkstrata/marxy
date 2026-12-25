@@ -224,20 +224,20 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
         namesOf: (unit) => (unit.hasAttribute(NAME) ? [unit as HTMLElement] : unit.querySelectorAll<HTMLElement>(`[${NAME}]`)),
         again() {
           seen = new WeakSet();
+          page.answers.clear();
           look();
         },
         off: () => undefined,
       });
       const look = (): void => {
         if (pages.get(root) !== page) return;
-        const known = page.of !== null && page.of === deps.names.here();
         for (const unit of near()) {
           if (seen.has(unit)) continue;
           seen.add(unit);
           const cwd = cwdOf(unit);
           let ask = false;
           for (const el of page.namesOf(unit)) {
-            const mark = known ? page.answers.get(keyOf(cwd, el.textContent ?? '')) : undefined;
+            const mark = page.answers.get(keyOf(cwd, el.textContent ?? ''));
             if (mark === undefined) ask = true;
             else put(el, mark);
           }
