@@ -790,6 +790,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     } else if (!row || !o) {
       if (k.length > 1) return;
     } else if (k === 'J' || k === 'K') {
+      const w = rowWalk();
+      // Where there is no row to move to, the hold ends: the next repeat would untick this one. The hold may have come here
+      // by a repeat, so it is handed over as the press it is.
+      if (w.index(row) === (k === 'J' ? w.n - 1 : 0)) carryHold({ key: e.key, repeat: false });
       o.tick?.(e);
       move(k === 'J' ? 1 : -1);
     } else if (k === 'l' || k === 'ArrowRight') {
