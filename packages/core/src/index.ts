@@ -13,7 +13,7 @@ export { parseCount, parseMarkdown } from './parse/parse.ts';
 export type { ParseOptions } from './parse/parse.ts';
 export { codeLanguageOf, isCodeFile, parseCode } from './parse/code.ts';
 export type { CodeParseOptions } from './parse/code.ts';
-export { lastReparse, reparseMarkdown } from './parse/reparse.ts';
+export { changedBlocks, lastReparse, reparseMarkdown, type ChangedBlocks } from './parse/reparse.ts';
 export { lfParseOf } from './parse/lf-copy.ts';
 export { Abandoned, lastChunkedParse, parseMarkdownChunked, parseMarkdownSteps, slicesWithin } from './parse/chunked.ts';
 export type { ChunkedParseOptions } from './parse/chunked.ts';

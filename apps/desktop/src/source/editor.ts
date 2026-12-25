@@ -11,7 +11,7 @@ import { columnGuideLook, liveMarxyTheme, NO_GUIDE, NO_MARKS, sourceHang, whites
 import { resolveColumnGuide, resolveShowWhitespace } from './view-aids.ts';
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
 import { isUntitled } from '../document/untitled.ts';
-import { scrollSourceToByte } from './mode-switch.ts';
+import type { TypedPlace } from './typed.ts';
 import { save } from '../save.ts';
 import { maxLineLengthForFile, tabSizeForFile } from './tab-width.ts';
 import { appHandle } from '../commands/app-handle.ts';
@@ -45,7 +45,13 @@ export interface SourceEditor {
   readonly buffer: Buffer;
   destroy(): void;
   replaceBuffer(buffer: Buffer): void;
+  /** Byte `byteOffset` of the buffer at the reading line. */
   scrollToByte(byteOffset: number): void;
+  /** A position of the editor's text at the reading line. */
+  scrollToPos(pos: number): void;
+  /** The bytes a position of the editor's text stands at, and the position for a byte (`TypingRecord`). */
+  placeAt(pos: number): TypedPlace;
+  posAt(byte: number): number;
   docText(): string;
   /** What was typed and not folded into the buffer; with `of`, what was typed over those bytes (`TypingRecord.typed`). */
   typed(of?: Uint8Array): TypedText | null;
@@ -330,4 +336,4 @@ export async function refreshColumnGuide(view: EditorView, path: string): Promis
   if (view.dom.isConnected) setColumnGuideInView(view, column);
 }
 
-export { scrollSourceToByte, cmDocText, lineSeparatorFor };
+export { cmDocText, lineSeparatorFor };

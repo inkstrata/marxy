@@ -208,7 +208,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch *Arrange the rail…* (in Kits) and the window's menu | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
-| Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
+| Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line; in Source, a heading just typed is named once it is saved or Read is shown), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
 | Spine | a map down the right edge of a page in Read: heading ticks, the view, the cursor's part, find hits, unsaved changes and notes; press or drag to move | `frame/spine.ts` |
 | Notices | messages at the foot of each pane | `notices/index.ts` |
 | Verb bar | the verbs for the part under the cursor, at the foot of the focused pane | `selection/verb-bar.ts` |
