@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cpuNow } from '../testing/cpu-clock.ts';
-import { common, commonByEdits, pairChangedLines, wordTokens } from './words.ts';
+import { budget } from '../util/budget.ts';
+import { common, commonByEdits, pairChangedLines, wordTokens, wordWork } from './words.ts';
 
 const changed = (tokens: readonly string[], marks: readonly boolean[]): string[] => tokens.filter((_, k) => marks[k]);
 
@@ -58,44 +59,68 @@ test('words changed far apart in one long paragraph are each marked, on both sid
   assert.equal(kept(pair!.delTokens, pair!.delChanged), kept(pair!.addTokens, pair!.addChanged));
 });
 
-test('walked edit by edit, two lines share as many words as the table of them finds, and the same ones on both sides', () => {
+test('walked edit by edit, two lines keep as many tokens as the table of them does, and the same text on both sides', () => {
   let seed = 7;
   const upTo = (n: number): number => (seed = (seed * 48271) % 2147483647) % n;
-  const line = (length: number, words: number): string[] => Array.from({ length }, () => String.fromCharCode(97 + upTo(words)));
+  // A token as the lines hold it: a number for each text, a run of space below zero.
+  const token = (words: number): number => (upTo(2) === 0 ? -1 : 1 + upTo(words));
+  const line = (length: number, words: number): number[] => Array.from({ length }, () => token(words));
   for (let round = 0; round < 400; round++) {
     const words = 1 + upTo(12);
-    const a = line(upTo(40), words);
-    // Half the time a line of its own, else the first with some of its words changed, put in or taken out.
-    const b = round % 2 === 0 ? line(upTo(40), words) : a.flatMap((w) => [[w], [w], [w], ['new'], [], [w, 'new']][upTo(6)]!);
+    const a = Int32Array.from(line(upTo(40), words));
+    // Half the time a line of its own, else the first with some of its tokens changed, put in or taken out.
+    const b = Int32Array.from(round % 2 === 0 ? line(upTo(40), words) : [...a].flatMap((w) => [[w], [w], [w], [99], [], [w, 99]][upTo(6)]!));
     const table = common(a, b);
-    const walked = commonByEdits(a, b, { steps: 1e6 })!;
-    const said = `${a.join('')} / ${b.join('')}`;
-    assert.equal(walked.sameWords, table.sameWords, said);
-    const kept = (tokens: readonly string[], keep: readonly boolean[]): string[] => tokens.filter((_, k) => keep[k]);
+    const walked = commonByEdits(a, b, wordWork())!;
+    const said = `${a.join(' ')} / ${b.join(' ')}`;
+    const kept = (tokens: Int32Array, keep: readonly boolean[]): number[] => [...tokens].filter((_, k) => keep[k]);
+    assert.equal(kept(a, walked.keepA).length, kept(a, table.keepA).length, said);
     assert.deepEqual(kept(a, walked.keepA), kept(b, walked.keepB), said);
-    assert.equal(kept(a, walked.keepA).length, walked.sameWords, said);
+    assert.equal(walked.sameWords, kept(a, walked.keepA).filter((w) => w > 0).length, said);
     assert.deepEqual([walked.keepA.length, walked.keepB.length], [a.length, b.length], said);
   }
 });
 
 test('two long lines with nothing in common are given up on within the steps of one pair', () => {
-  const a = Array.from({ length: 4000 }, (_, i) => `a${i}`);
-  const budget = { steps: 6_400_000 };
-  assert.equal(commonByEdits(a, a.map((w) => `b${w}`), budget), null);
-  assert.equal(budget.steps, 6_400_000 - 160_000);
-  // A pair that is read costs what was walked, and a run with nothing left reads no more.
-  assert.equal(commonByEdits(a, a.map((w, i) => (i === 10 || i === 3990 ? 'x' : w)), budget)?.sameWords, 3998);
-  assert.ok(budget.steps > 6_400_000 - 160_000 - 5_000, `${budget.steps}`);
-  assert.equal(commonByEdits(a, a, { steps: 100 }), null);
+  const a = Int32Array.from({ length: 4000 }, (_, i) => i + 1);
+  const work = budget(2_000_000);
+  assert.equal(commonByEdits(a, a.map((w) => w + 5000), work), null);
+  const given = work.used;
+  assert.ok(given <= 800_000, `${given}`);
+  // A pair that is read costs what was walked, and one there is no room for is not begun.
+  assert.equal(commonByEdits(a, a.map((w, i) => (i === 10 || i === 3990 ? 9999 : w)), work)?.sameWords, 3998);
+  assert.ok(work.used - given < 25_000, `${work.used - given}`);
+  assert.equal(work.hit, false);
+  assert.equal(commonByEdits(a, a, budget(100_000)), null);
 });
 
-test('a run of long paragraphs with nothing but common words in them stops at the steps of a run', () => {
-  const long = (seed: number): string => Array.from({ length: 1900 }, (_, i) => ((i * seed) % 7 < 3 ? 'a' : 'b')).join(' ');
-  const dels = Array.from({ length: 40 }, (_, i) => `d${i} ${long(i + 2)} e${i}`);
-  const adds = Array.from({ length: 40 }, (_, i) => `f${i} ${long(i + 50)} g${i}`);
-  // About a tenth of a second. Every pair walked to its own limit is over a second, and finds a partner for all forty.
-  const { length } = pairChangedLines(dels, adds);
-  assert.ok(length < 10, `${length} pairs`);
+test('the runs of one diff share one allowance: what is past it is left whole, and what is before it is marked as ever', () => {
+  const small: [string[], string[]] = [['The cat sat on the mat.'], ['The dog sat on the mat.']];
+  const heavy = (seed: number): string[] => Array.from({ length: 40 }, (_, j) => Array.from({ length: 200 }, (_, i) => `${(i * seed + j) % 7}`).join(' '));
+  const work = wordWork();
+  assert.equal(pairChangedLines(...small, work).length, 1);
+  const alone = pairChangedLines(heavy(2).slice(0, 5), heavy(3).slice(0, 5));
+  assert.ok(alone.length > 0);
+  assert.deepEqual(pairChangedLines(heavy(2).slice(0, 5), heavy(3).slice(0, 5), work), alone);
+  assert.equal(work.hit, false);
+  // A run cut short keeps the pairs it was sure of: each added line of those was held against every line left.
+  for (let k = 0; k < 20 && !work.hit; k++) pairChangedLines(heavy(3 + k), heavy(4 + k), work);
+  assert.equal(work.hit, true);
+  assert.ok(work.used <= work.limit);
+  assert.deepEqual(pairChangedLines(...small, work), []);
+  assert.equal(pairChangedLines(...small).length, 1);
+});
+
+test('a line the work ran out on is not paired with the best of the lines it was held against', () => {
+  const words = (first: string): string => `${first} ${Array.from({ length: 30 }, (_, i) => `w${i}`).join(' ')}`;
+  const near = `${words('x').replace('w3 ', 'q ').replace('w9 ', 'q ')}`;
+  const dels = [near, words('x')];
+  const adds = [words('y')];
+  assert.equal(pairChangedLines(dels, adds)[0]?.del, 1);
+  const spent = wordWork();
+  pairChangedLines(dels, adds, spent);
+  // Room for the first comparison and not the second.
+  assert.deepEqual(pairChangedLines(dels, adds, budget(spent.used - 100)), []);
 });
 
 test('a run of very long changed lines is left whole, in time bounded by the token cap', () => {

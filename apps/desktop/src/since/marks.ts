@@ -72,7 +72,7 @@ export function followSinceMarks(pane: SincePane, since: SinceTracker): () => vo
       if (found.length === 0) {
         // Taken out before text the page does not show, or at the file's end: it stood after the last part drawn before that.
         const before = place.kind === 'removed' ? drawnBefore(article, place.start) : null;
-        if (before === null || before.getClientRects().length === 0) continue; // scale: at most PLACES_MAX places, reads only
+        if (before === null) continue;
         bars.push({ top: footOf(before) + 2 * RULE_PX, height: 0, kind: 'removed', at });
         continue;
       }

@@ -120,8 +120,9 @@ export function elementsAt(root: HTMLElement, range: Range, bytes: Uint8Array): 
 
 /**
  * The last part drawn before `byte`, for a place the page draws nothing at (`elementsAt` finds none): text it does not show
- * (a link's definition, a comment) or the file's end. Null when nothing is drawn before it, and while more of the page is
- * still to come and none of it past the place is in: the last part so far need not be the last before it.
+ * (a link's definition, a comment) or the file's end. Null when nothing is drawn before it, when that part is not on the screen's page (front matter, a
+ * folded section), and while more of the page is still to come and none of it past the place is in: the last part so far
+ * need not be the last before it.
  */
 export function drawnBefore(root: HTMLElement, byte: number): HTMLElement | null {
   let past = pendingBlocks(root) === null && !stillArriving(root);
@@ -136,7 +137,7 @@ export function drawnBefore(root: HTMLElement, byte: number): HTMLElement | null
     // scale: the first child past it with bytes of its own is the next one or the one after
     for (let i = at + 1; i < kids.length && !past; i++) past = startOf(kids[i]!) !== null;
     const last = kids[at] as HTMLElement;
-    if (rangeAttr(last)) return past ? last : null;
+    if (rangeAttr(last)) return past && last.getClientRects().length > 0 ? last : null; // scale: one read, the walk ends here
     // A box round the part that has the bytes (a table's, a code block's), or round every part of the page.
     holder = last;
   }

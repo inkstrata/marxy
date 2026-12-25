@@ -73,13 +73,22 @@ test('text taken out before something the page draws nothing for is marked under
     }
   }));
 
-test('with nothing drawn before it, the walk says the page does not show the place', () =>
-  withPlan('Taken out.\n\n<!-- a note -->\n\nThe end.\n', async (page) => {
-    await rewrite(page, '<!-- a note -->\n\nThe end.\n');
-    await chipSays(page, 'Changed · 1 place');
-    await page.keyboard.press('w');
-    await page.waitForFunction(() => document.body.textContent.includes('This change is in text the page does not show'));
-    assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-since-mark').length), 0);
+test('with nothing on the page before it, the walk says the page does not show the place', () =>
+  withPlan('# Plan\n', async (page) => {
+    const FRONT = '---\ntitle: Plan\nowner: ada\n---\n\n';
+    for (const [before, after] of [['', '<!-- a note -->\n\nThe end.\n'], [FRONT, '<!-- a note -->\n\nThe end.\n'], [FRONT, '<!-- a note -->\n']]) {
+      await rewrite(page, `${before}Taken out.\n\n${after}`);
+      await page.waitForSelector('[data-marxy-head="0"] [data-marxy-chip="changed"]:not([hidden])');
+      await page.evaluate((p) => window.__marxyHandle.panes().since.seen(p), PLAN);
+      await page.waitForFunction(() => document.querySelector('[data-marxy-head="0"] [data-marxy-chip="changed"]:not([hidden])') === null);
+      await page.waitForFunction(() => !document.body.textContent.includes('text the page does not show'));
+      await rewrite(page, before + after);
+      await chipSays(page, 'Changed · 1 place');
+      await page.keyboard.press('w');
+      await page.waitForFunction(() => document.body.textContent.includes('This change is in text the page does not show'));
+      assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-since-mark').length), 0);
+      await page.keyboard.press('Escape');
+    }
   }));
 
 test('on a long page still being drawn, a rule waits for the part it stands under, and is there when that is', () => {
