@@ -84,7 +84,7 @@ export function createFinish(c: OpenCtx) {
       // thread: the watch starts once it is in, and reads what changed meanwhile as it does for any open.
       const rest = view.coming(Number.POSITIVE_INFINITY);
       const store = s.current;
-      if (store && rest) void rest.then(() => (s.current === store && !s.closed ? startWatch(store, file) : undefined)).catch((e: unknown) => console.warn(`marxy: ${file} is not watched: ${String(e)}`));
+      if (store && rest) void rest.then(() => (s.current === store && !s.closed ? startWatch(store, store.snapshot().path) : undefined)).catch((e: unknown) => console.warn(`marxy: ${file} is not watched: ${String(e)}`));
       else if (store) await startWatch(store, file);
     }
     await c.save.refreshTitle();

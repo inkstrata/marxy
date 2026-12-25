@@ -283,6 +283,11 @@ interface PaneRecord {
   shownPath: string | null;
   /** The store version the page was last set from (`afterRender`); null before the first. */
   shownVersion: number | null;
+  /**
+   * What was asked in this pane while the parse, or the part it leads to, is still coming: clicks and moves of the cursor,
+   * made in order once it is here.
+   */
+  later: ((stands: boolean) => void)[];
   /** Takes this article's listeners off. */
   unlisten(): void;
   /** The selection as this article's view tells it (`forArticle`), made once. */
@@ -318,6 +323,23 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const coming = (byte?: number): Promise<void> | null => active.target.coming?.(byte) ?? null;
   /** The parse, once the page has it: null while it is coming, and nothing here makes it on this thread meanwhile. */
   const treeNow = (): Document | null => (coming() === null ? opts.store()?.snapshot().ast ?? null : null);
+
+  /**
+   * `act` once `here` has come, behind what already waits in this pane; resolves when it was made. What still waits when
+   * the reader has gone to the other pane, or to another file, is let go: it was asked of a page they have left.
+   */
+  const inTurn = (act: () => unknown, here: Promise<void> | null): Promise<void> =>
+    new Promise((resolve) => {
+      const record = active;
+      const store = opts.store();
+      record.later.push((stands) => void Promise.resolve(stands ? act() : undefined).then(() => resolve(), () => resolve()));
+      if (record.later.length > 1) return;
+      void (here ?? Promise.resolve()).then(() => {
+        const acts = record.later;
+        record.later = [];
+        for (const each of acts) each(active === record && opts.store() === store);
+      });
+    });
 
   /** The parse the page on screen is drawn from: its part's, while the whole is coming. */
   const treeHere = (): Document | null => (coming() === null ? null : active.target.part?.()) ?? opts.store()?.snapshot().ast ?? null;
@@ -761,10 +783,11 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     // The parse of a page shown from its first part is still being made elsewhere: a click waits for it, as asking for it
     // here would make it on this thread. A link needs none of it.
     const here = how.link === 'follow' ? coming() : null;
-    if (here !== null) {
+    if (here !== null || (how.link === 'follow' && record.later.length > 0)) {
       const link = article.contains(raw) ? raw.closest('a[href]') : null;
       if (link instanceof HTMLAnchorElement) return followLink(link, ev);
-      return here.then(() => (active === record && opts.store()?.snapshot() === snap && raw.isConnected ? selectAt(raw, how, ev) : undefined));
+      const { bytes } = snap.buffer;
+      return inTurn(() => (opts.store()?.snapshot().buffer.bytes === bytes && raw.isConnected ? selectAt(raw, how, ev) : undefined), here);
     }
     const { nodeMap } = snap;
     if (raw === article || !article.contains(raw)) {
@@ -977,6 +1000,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       nav: { history: [], index: -1, pendingBack: null },
       shownPath: null,
       shownVersion: null,
+      later: [],
       unlisten: () => {},
     };
     record.unlisten = listen(record);
@@ -1112,33 +1136,24 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return true;
   };
 
-  /** Moves asked for while the parse, or the part one of them leads to, is still coming: made in order once it is here. */
-  let later: CursorMove[] = [];
-  const moveLater = (move: CursorMove, here: Promise<void>): boolean => {
-    later.push(move);
-    if (later.length > 1) return true;
-    const store = opts.store();
-    void here.then(() => {
-      const moves = later;
-      later = [];
-      if (opts.store() === store) for (const each of moves) cursorMove(each);
-    });
+  const moveLater = (move: CursorMove, here: Promise<void> | null): boolean => {
+    void inTurn(() => cursorMove(move), here);
     return true;
   };
 
   /** The cursor is on a node of the part's parse: found again in the whole one before it moves there. */
-  let onPart = false;
+  let onPart: PaneRecord | null = null;
   /** The selections made so, which an operation may still hold when the whole parse is in. */
   const madeOnPart = new WeakSet<Selection>();
   const settlePart = (): void => {
-    if (onPart) reresolve();
-    onPart = false;
+    if (onPart === active) reresolve();
+    onPart = null;
   };
 
   const cursorMove = (move: CursorMove): boolean => {
     if (!controller.cursorReady()) return false;
     const here = coming();
-    if (later.length > 0) return moveLater(move, Promise.resolve());
+    if (active.later.length > 0) return moveLater(move, null);
     if (here === null) {
       settlePart();
       const doc = opts.store()?.snapshot().ast;
@@ -1149,13 +1164,13 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const part = move === 'last' ? null : active.target.part?.() ?? null;
     if (part === null || !moveIn(part, move, (block) => block.type !== 'heading' || sectionRange(part, block).end < part.src.end)) return moveLater(move, here);
     madeOnPart.add(state.selection);
-    if (!onPart) {
-      onPart = true;
+    if (onPart !== active) {
+      const record = active;
+      onPart = record;
       const store = opts.store();
       void here.then(() => {
-        const same = opts.store() === store && coming() === null;
+        const same = active === record && opts.store() === store && coming() === null;
         if (same) settlePart();
-        onPart = false;
         // What acts on the part under the cursor asks the whole parse, and was not shown until now.
         if (same) changed();
       });

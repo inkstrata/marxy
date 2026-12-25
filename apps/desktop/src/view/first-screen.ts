@@ -40,7 +40,9 @@ export interface PreparedPart {
 export interface JoinHost {
   readonly article: HTMLElement;
   readonly mount: ProgressiveMount;
-  /** False once the page is no longer this one: another store, another mount, other bytes. */
+  /** False once the page is no longer this one: another store, another mount. */
+  shown(): boolean;
+  /** `shown`, and of the bytes the join began with. A new name for them (Save As, a rename) is the same page. */
   current(): boolean;
   policy(): Policy;
   /** The passes a parsed page gets before any of it is mounted, over the blocks of `ast`. */
@@ -164,8 +166,11 @@ export function joinRest(part: FirstPart, prepared: PreparedPart, store: Documen
       })
       .finally(() => {
         stop();
-        // Whatever stopped the join, no more is coming to this mount: what waits for the whole page is let go.
-        if (host.mount.arriving()) host.mount.cancel();
+        if (!host.mount.arriving()) return;
+        // Whatever stopped the join, no more is coming to this mount: what waits for the whole page is let go. A page still
+        // on screen is never left cut: it is set whole.
+        host.mount.cancel();
+        if (host.shown()) host.setWhole();
       });
   }
 

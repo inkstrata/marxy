@@ -2930,7 +2930,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /** What the join of a first part (`first-screen.ts`) asks of this view, for the page `current` mounts from `next`. */
   function joinHost(next: DocumentStore, current: ProgressiveMount): JoinHost {
-    const { path: file, buffer } = next.snapshot();
+    const { buffer } = next.snapshot();
+    // Asked each time: Save As gives the same page another name.
+    const file = (): string => next.snapshot().path;
+    const onScreen = (): boolean => store === next && mount === current;
     const whole = (render: RenderRecord | null, html: () => string): void => {
       const { ast, nodeMap } = next.snapshot();
       shown = openDocumentOf(ast, nodeMap, shown?.blocks ?? [], render, html);
@@ -2938,10 +2941,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return {
       article: doc,
       mount: current,
-      current: () => store === next && mount === current && next.snapshot().buffer.bytes === buffer.bytes && next.snapshot().path === file,
-      policy: () => trust.policyFor(file),
-      prepare: (parsed, ast) => prepareParsed(parsed, file, { path: file, ast, bytes: buffer.bytes }),
-      parsed: () => whole(null, () => sanitisedPage(next.snapshot().ast, trust.policyFor(file)).html),
+      shown: onScreen,
+      current: () => onScreen() && next.snapshot().buffer.bytes === buffer.bytes,
+      policy: () => trust.policyFor(file()),
+      prepare: (parsed, ast) => prepareParsed(parsed, file(), { path: file(), ast, bytes: buffer.bytes }),
+      parsed: () => whole(null, () => sanitisedPage(next.snapshot().ast, trust.policyFor(file())).html),
       replace(change) {
         const swap = (): void => {
           const added = change();
@@ -2953,18 +2957,18 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         else view.holdPlace(swap);
       },
       grew() {
-        if (!landsLater || coming(awaited(file).byteOffset)) return;
+        if (!landsLater || coming(awaited(file()).byteOffset)) return;
         landsLater = false;
-        mountThrough(awaited(file).byteOffset);
+        mountThrough(awaited(file()).byteOffset);
         holdAnchor();
       },
       joined({ html, removed, blockedImages }) {
-        whole(renderRecord(next.snapshot().ast, removed, trust.grantsFor(file).html), () => html);
+        whole(renderRecord(next.snapshot().ast, removed, trust.grantsFor(file()).html), () => html);
         afterRender();
-        trust.showNotices(removed, blockedImages, { path: file, buffer, pane: paneOf(doc) });
+        trust.showNotices(removed, blockedImages, { path: file(), buffer: next.snapshot().buffer, pane: paneOf(doc) });
         view.textChanged();
       },
-      setWhole: () => rerenderFromBuffer(landsLater ? awaited(file) : placeNow(file, viewMode)),
+      setWhole: () => rerenderFromBuffer(landsLater ? awaited(file()) : placeNow(file(), viewMode)),
     };
   }
 

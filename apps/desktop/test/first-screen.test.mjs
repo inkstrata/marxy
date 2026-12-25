@@ -301,6 +301,56 @@ test('another file, Source, or a change on disk in the middle: the page is that 
   });
 });
 
+test('Save As before the rest is in: the page goes on to its end under the new name', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    const saved = await page.evaluate(() => {
+      const h = window.__marxyHandle;
+      h.shell.queueSaveDialog('/r/copy.md');
+      return h.panes().panes[0].content.save({ as: true });
+    });
+    assert.equal(saved, 'saved');
+    await letRest(page);
+    await app.contentComplete();
+    assert.match(await text(page, '#doc'), /The note itself/);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#doc li').length > 6000 && document.querySelector('[data-marxy-working]') === null), true);
+    await run(page, 'copy-as.markdown');
+    const copied = await until(page, () => {
+      const write = window.__marxyHandle.shell.calls.find((c) => c.method === 'clipboardWriteItem');
+      return write ? new TextDecoder().decode(write.args[0].find((r) => /plain/.test(r.type)).bytes) : null;
+    });
+    assert.ok(copied.trimEnd().endsWith('[^n]: The note itself.'), 'a copy of it is the whole file');
+  });
+});
+
+test('a key that waits in one pane holds up none in the other; a key after a click waits behind it', async () => {
+  await withApp({ files: { ...FILES, '/r/side.md': '# Side\n\nOne.\n\nTwo.\n\nThree.\n' }, open: ['/r/home.md', '/r/side.md'] }, async (page) => {
+    await holdRest(page);
+    await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().panes[0]));
+    await page.evaluate(() => window.__marxyHandle.panes().panes[0].content.open('/r/big.md'));
+    await until(page, () => window.__held.length > 0 && document.querySelector('#doc h1')?.textContent === 'Big');
+    await page.keyboard.press('Shift+G');
+    await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().panes[1]));
+    const beside = () => page.evaluate(() => window.__marxyHandle.panes().panes[1].article.querySelector('.marxy-selected')?.textContent ?? null);
+    await page.keyboard.press('j');
+    await until(page, () => window.__marxyHandle.panes().panes[1].article.querySelector('.marxy-selected') !== null);
+    const first = await beside();
+    await page.keyboard.press('k');
+    await until(page, (was) => window.__marxyHandle.panes().panes[1].article.querySelector('.marxy-selected')?.textContent !== was, first);
+    const now = await beside();
+    await letRest(page);
+    await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.contentComplete());
+    assert.equal(await beside(), now, 'the key left behind moves nothing in the pane the reader went to');
+  });
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+    await openHeld(page);
+    await page.evaluate(() => [...document.querySelectorAll('#doc p')].find((p) => p.textContent.startsWith('Paragraph 1 ')).click());
+    await page.keyboard.press('j');
+    await letRest(page);
+    await until(page, () => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith('Paragraph 2 '));
+  });
+});
+
 test('a small file is drawn as it was: no worker is asked for a part of it', async () => {
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
     await holdRest(page);
