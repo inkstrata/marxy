@@ -5,8 +5,8 @@ import { htmlFromRange } from '../selection/copy-html.ts';
 import { textFromRange } from '../selection/copy-text.ts';
 import { isLightVariant } from '../source/page-scheme.ts';
 import { PAPER, type ExportColourSet } from './build.ts';
-import { linesViewIn } from '../view/reading-lines.ts';
-import { rowsViewIn } from '../view/reading-rows.ts';
+import { linesViewIn, type LinesView } from '../view/reading-lines.ts';
+import { rowsViewIn, type RowsView } from '../view/reading-rows.ts';
 import { fitToSheet, paperRules, sheetWidth } from './on-paper.ts';
 
 export type Folds = 'shown' | 'open';
@@ -190,9 +190,18 @@ export function lookColours(article: HTMLElement): ExportColourSet {
   };
 }
 
-/** Resolves when every row or line of the page is known and in the order asked for, so a print can take them all. */
-export async function rowsStill(article: HTMLElement): Promise<void> {
-  await (rowsViewIn(article) ?? linesViewIn(article))?.still();
+/**
+ * Resolves when the page `view` shows is wholly in it and every row or line of it is known and in the order asked for, so
+ * a print can take them all. A file written again meanwhile has its page set anew, and that one's rows are waited for.
+ */
+export async function pageStill(view: { contentComplete(): Promise<void>; readonly host: { readonly article: HTMLElement } }): Promise<void> {
+  const rowsNow = (): RowsView | LinesView | null => rowsViewIn(view.host.article) ?? linesViewIn(view.host.article);
+  let waited: RowsView | LinesView | null;
+  do {
+    await view.contentComplete();
+    waited = rowsNow();
+    await waited?.still();
+  } while (rowsNow() !== waited);
 }
 
 export interface PrintChoices {
@@ -224,7 +233,7 @@ let printing: (() => void) | null = null;
  * its ground under all of the sheet: without it (background graphics off, or bare margins) its pale text is on white, or a
  * dark block has a white frame. Where the engine cannot paint it, a dark look is printed in the paper colours.
  */
-export function printPane(pane: { readonly host: HTMLElement; readonly article: HTMLElement }, c: PrintChoices): void {
+export function printPane(pane: { readonly host: HTMLElement; readonly article: HTMLElement; readonly scroller: HTMLElement }, c: PrintChoices): void {
   // Where the system never said that the last print was over, this one would wear its rules too, and be stripped by its timer.
   printing?.();
   const root = document.documentElement;
@@ -267,6 +276,17 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   } catch {
     sheet = null;
   }
+  // Laid out for paper, the page may be shorter than the reader's place in it, and WebKit then takes the window to the top:
+  // it goes back as soon as the page is the window's again, before anything is drawn for where it was taken.
+  const { scroller } = pane;
+  const top = scroller.scrollTop;
+  const paper = matchMedia('print');
+  const goBack = (): void => {
+    if (paper.matches) return;
+    paper.removeEventListener('change', goBack);
+    if (scroller.scrollTop !== top) scroller.scrollTop = top;
+  };
+  paper.addEventListener('change', goBack);
   let fallback: ReturnType<typeof setTimeout> | undefined;
   const done = (): void => {
     if (printing !== done) return;
@@ -274,6 +294,8 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
     clearTimeout(fallback);
     fitted.unmark();
     letGo?.();
+    // Said to be over while the page is still laid out for paper: it goes back when it no longer is.
+    if (!paper.matches) paper.removeEventListener('change', goBack);
     delete root.dataset.marxyPrint;
     pane.host.removeAttribute('data-marxy-print-pane');
     if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);

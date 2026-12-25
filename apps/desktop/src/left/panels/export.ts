@@ -19,7 +19,7 @@ import type { Command } from '../../commands/registry.ts';
 import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
 import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
-import { lookColours, partHtml, partText, paintsWholeSheet, printPane, rowsStill, withIdPrefix, type Folds } from '../../export/page.ts';
+import { lookColours, partHtml, partText, paintsWholeSheet, pageStill, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
 import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
 import { addressesOf, pointedFiles } from '../../export/pointed.ts';
 import { fileHtml } from '../../render/export-file.ts';
@@ -54,6 +54,8 @@ export interface ExportState {
   last: { readonly name: string; readonly bytes: Uint8Array; readonly text: string | null; readonly path: string | null; readonly entries: readonly string[] } | null;
   /** An export is running: its button says so and pressing it again does nothing until it is done. */
   busy?: 'save' | 'peek' | 'copy';
+  /** Set while a print waits for a long page: stops the wait. */
+  stop?: () => void;
   wired?: boolean;
   selKey?: string;
 }
@@ -401,6 +403,27 @@ async function run(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   }
 }
 
+/** How long the page may take to be ready before the reader is offered a way to stop waiting. */
+const STOP_AFTER_MS = 300;
+
+/** Waits for `ready`, with a Stop beside the button once it takes long; false when the reader pressed it. */
+async function readyOrStopped(ctx: Ctx, ready: Promise<void>): Promise<boolean> {
+  const { st } = ctx;
+  let offer: ReturnType<typeof setTimeout> | undefined;
+  const stopped = new Promise<boolean>((resolve) => {
+    offer = setTimeout(() => {
+      st.stop = () => resolve(false);
+      ctx.redraw();
+    }, STOP_AFTER_MS);
+  });
+  try {
+    return await Promise.race([ready.then(() => true), stopped]);
+  } finally {
+    clearTimeout(offer);
+    st.stop = undefined;
+  }
+}
+
 async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   const J = job(ctx);
   const { handle, st } = ctx;
@@ -408,15 +431,17 @@ async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   if (J.as === 'pdf') {
     const pane = ctx.pane();
     if (!pane) return;
-    await handle.contentComplete();
     // The rows of a long file are read to its last first; another file may have come to the pane by then.
-    await rowsStill(pane.view.host.article);
+    if (!(await readyOrStopped(ctx, pageStill(pane.view)))) {
+      notify({ kind: 'info', text: 'Stopped · nothing was printed', fades: true });
+      return;
+    }
     if (pane.path() !== J.path) {
       notify({ kind: 'refused', text: `${basename(J.path ?? '')} is not printed · another page took its place before it was ready` });
       return;
     }
     notify({ kind: 'info', text: 'The page is with the system’s print · choose Save as PDF there · nothing is sent anywhere', fades: true });
-    printPane({ host: pane.host, article: pane.view.host.article }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range: J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null });
+    printPane({ host: pane.host, article: pane.view.host.article, scroller: pane.view.host.scroller }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range: J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null });
     return;
   }
   let out: Built | string | null;
@@ -493,7 +518,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
 
   const form = J.forms.find((f) => f.id === J.as);
   const textual = J.as ? isTextual(J.as, J.kind) : false;
-  const primary = st.busy === 'save' ? (J.as === 'zip' ? 'Building…' : 'Saving…') : J.as === 'zip' ? `Build ${J.name}` : (form?.act ?? `Save ${J.name}…`);
+  const primary = st.busy === 'save' ? (J.as === 'zip' ? 'Building…' : J.as === 'pdf' ? 'Reading the page…' : 'Saving…') : J.as === 'zip' ? `Build ${J.name}` : (form?.act ?? `Save ${J.name}…`);
   const go = (): void => void run(ctx, 'save');
   const peek = (): void => void run(ctx, 'peek');
   const copy = (): void => void run(ctx, 'copy');
@@ -558,7 +583,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
     body.append(
       seg('folds', [['shown', 'as shown'], ['open', 'open']], 'Folded sections'),
       row({ k: 's:notes', nm: 'Your notes in the margin', post: tog(st.notes, flipNotes, 'Your notes in the margin'), run: flipNotes, tick: flipNotes, go: st.notes ? 'leave them out' : 'put them in' }),
-      btns({ label: primary, pri: true, disabled: !!st.busy, run: go }),
+      btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, st.stop ? { label: 'Stop', run: st.stop } : null),
     );
   } else if (J.as) body.append(btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, textual ? { label: 'Copy instead', run: copy } : null));
   if (J.as === 'pdf' && st.look === 'worn' && !paintsWholeSheet()) body.append(hint('This system’s print cannot put a dark ground under the whole sheet, so a dark look prints as Plain.'));

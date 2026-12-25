@@ -4,7 +4,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
-import { allOn, onSheet, openExport, over, print } from './support/print.mjs';
+import { allOn, lookOnSheet, onSheet, openExport, over, print } from './support/print.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 const range = (n, f) => [...Array(n)].map((_, i) => f(i + 1));
@@ -131,6 +131,45 @@ test('a print pressed while the rows are still being read or sorted waits for th
     assert.equal(await page.evaluate(() => window.__prints), 2);
     await print(page);
     assert.deepEqual((await paper(page)).rows, range(ROWS, (r) => r));
+  });
+});
+
+test('a file written again while a print waits for its rows is printed whole, as it is now; a wait can be stopped', async () => {
+  const again = sheet(150_000).replaceAll('Kyoto', 'Quito');
+  await withFrame({ files: { [CSV]: sheet(ROWS) }, open: [CSV] }, async (page) => {
+    await opened(page);
+    await openExport(page);
+    await page.evaluate(async ([path, text]) => {
+      const { rowsViewIn } = await import('/src/view/reading-rows.ts');
+      const { shell } = window.__marxyHandle;
+      // The page as it is while its rows are read: they are not all known before the file is written again.
+      const view = rowsViewIn(document.querySelector('.marxy-article'));
+      const { destroy } = view;
+      view.still = () => new Promise((gone) => (view.destroy = () => (destroy(), gone())));
+      document.querySelector('.marxy-drawer .marxy-l-btns .marxy-l-pri').click();
+      await shell.writeFileAtomic(path, new TextEncoder().encode(text));
+      shell.emit([{ kind: 'modified', path }]);
+    }, [CSV, again]);
+    await page.waitForFunction(() => window.__prints === 1);
+    await lookOnSheet(page);
+    const seen = await paper(page);
+    assert.deepEqual(seen.rows, range(10_000, (r) => r));
+    assert.deepEqual(seen.more, ['The first 10,000 rows of 150,000; the file open in Read has them all.']);
+    assert.match(await page.textContent('[data-marxy-paper-whole] tr:nth-child(2)'), /Quito/);
+    await over(page);
+    // The rows never come: the reader stops the wait, nothing is printed, and Export is free.
+    await page.evaluate(async () => {
+      const { rowsViewIn } = await import('/src/view/reading-rows.ts');
+      const view = rowsViewIn(document.querySelector('.marxy-article'));
+      const { still } = view;
+      view.still = () => ((view.still = still), new Promise(() => {}));
+    });
+    await page.click('.marxy-drawer .marxy-l-btns .marxy-l-pri');
+    await page.click('.marxy-drawer .marxy-l-btns button:text-is("Stop")');
+    await page.waitForFunction(() => /nothing was printed/.test(document.body.textContent));
+    assert.equal(await page.evaluate(() => window.__prints), 1);
+    await print(page);
+    assert.equal((await paper(page)).rows.length, 10_000);
   });
 });
 

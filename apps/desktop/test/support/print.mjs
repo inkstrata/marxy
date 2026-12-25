@@ -19,12 +19,12 @@ export const print = async (page) => {
   const before = await page.evaluate(() => window.__prints ?? 0);
   await page.click('.marxy-drawer .marxy-l-btns .marxy-l-pri');
   await page.waitForFunction((n) => (window.__prints ?? 0) > n, before);
-  await sheetIn(page);
+  await lookOnSheet(page);
 };
 export const over = (page) => page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 
 /** Puts `__onSheet(read)` in the page: its print rules on, its screen rules off, and it a sheet wide, while `read` runs. */
-const sheetIn = (page) =>
+export const lookOnSheet = (page) =>
   page.evaluate((sheet) => {
     window.__onSheet = (read) => {
       const turned = [];

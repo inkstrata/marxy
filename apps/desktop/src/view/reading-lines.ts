@@ -25,7 +25,7 @@ import { scanHeadings, type ScannedHeadings } from '@marxy/core/src/reading/head
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { firstOf } from '@marxy/core';
 import type { ViewerFind } from '../viewers/types.ts';
-import { markupFor, standForPaper } from './paper-rows.ts';
+import { markupFor, onPaper, standForPaper } from './paper-rows.ts';
 
 /** A slice of finding or ranking holds the main thread about this long. */
 const SLICE_MS = 8;
@@ -256,7 +256,7 @@ export function mountLines(o: LinesOptions): LinesView {
 
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || held || !body.isConnected) return;
+    if (destroyed || held || !body.isConnected || onPaper(body)) return;
     if (!heights) {
       if (!measure()) return;
       force = true;

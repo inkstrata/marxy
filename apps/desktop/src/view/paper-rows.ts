@@ -9,6 +9,12 @@ export const ON_SCREEN = 'data-marxy-paper-part';
 export const FOR_PAPER = 'data-marxy-paper-whole';
 
 /**
+ * Whether the system is laying the page out for paper now, with others standing for the rows drawn in `stand`: the window's
+ * rows are out of the layout, and where it says they are and how wide is not the reader's place.
+ */
+export const onPaper = (stand: Element): boolean => stand.hasAttribute(ON_SCREEN) && matchMedia('print').matches;
+
+/**
  * The most rows or lines drawn for paper: 320 sheets of a narrow table. Chromium's print of a table grows faster than the
  * table, and its page crashed at 20,000 rows of four columns.
  */

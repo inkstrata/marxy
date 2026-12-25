@@ -37,7 +37,7 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
-import { markupFor, standForPaper } from './paper-rows.ts';
+import { markupFor, onPaper, standForPaper } from './paper-rows.ts';
 
 /** A slice of reading, sorting or finding holds the main thread about this long. */
 const SLICE_MS = 8;
@@ -245,7 +245,7 @@ export function mountRows(o: RowsOptions): RowsView {
 
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || !table.isConnected) return;
+    if (destroyed || !table.isConnected || onPaper(tbody)) return;
     if (!windowed()) {
       if (force) {
         put(0, viewCount(), 0, 0);
@@ -298,6 +298,7 @@ export function mountRows(o: RowsOptions): RowsView {
   let seen = '';
   let resizeFrame = 0;
   const resize = new ResizeObserver(() => {
+    if (onPaper(tbody)) return;
     const sc = o.scroller();
     const now = `${root.clientWidth}x${sc.clientHeight}`;
     if (now === seen) return;
