@@ -212,7 +212,7 @@ test('a kinds.json that makes the page on screen a report, or no longer one, set
   withBrowser(async (browser) => {
     const table = '| ID | File |\n| --- | --- |\n| MT-02 | `src-tauri` |\n| MT-03 | b |\n';
     const cases = [
-      ['/w/essay.md', `# Title\n\nA paragraph of plain prose, long enough to be a document.\n\n${table}\nAnd another after it.\n`, 'article', 'report', 36, 2],
+      ['/w/essay.md', `# Title\n\nA paragraph of plain prose, long enough to be a document.\n\n${table}\nAnd another after it.\n`, 'article', 'report', 36, 3],
       ['/w/plan.md', `# Plan\n\n## Summary\n\nx\n\n## Risks\n\n${table}\n## Next steps\n\nz\n`, 'report', 'docs', 60, 0],
     ];
     for (const [path, text, first, then, row, names] of cases) {

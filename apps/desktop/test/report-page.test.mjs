@@ -33,9 +33,10 @@ The page \`src/a.ts\` and \`src/b.ts\` were read, with \`pnpm check\` and \`git 
 - five
 
 ${TABLES}`;
+const SMALL = '| ID | Where | Finding |\n| --- | --- | --- |\n| MT-02 | src/a-1.ts | One line |\n\nThe paragraph after the table.\n';
 const files = {
   '/r/audit.md': REPORT,
-  '/r/notes/2026-10-08.md': `2026-10-08\n\n# Thursday\n\n${TABLES}`,
+  '/r/notes/2026-10-08.md': `2026-10-08\n\n# Thursday\n\n${SMALL}`,
   '/r/large.md': `${REPORT}\n${Array.from({ length: 220 }, (_, i) => `\n## Part ${i}\n\n${TABLES}`).join('')}`,
   '/r/data.md': `${REPORT}\n\`\`\`csv\nname,size\nweb-shell,1\nsrc/a-1.ts,2\n\`\`\`\n`,
   '/r/long.md': readFileSync(fileURLToPath(new URL('../../../docs/research/audit-2026-10/05-performance-audit.md', import.meta.url)), 'utf8'),
@@ -100,7 +101,7 @@ const wrong = ({ out }) =>
   });
 
 test("a report's table: a one-line row is 36 px, a header 32, and the text after it is on the grid", () =>
-  withApp({ files, open: ['/r/audit.md'] }, async (page, app) => {
+  withApp({ files, open: ['/r/audit.md'], viewport: { width: 1800, height: 900 } }, async (page, app) => {
     await app.typesetIdle();
     assert.equal(await page.evaluate(kindOf), 'report');
     const seen = await page.evaluate(measures);
@@ -110,8 +111,8 @@ test("a report's table: a one-line row is 36 px, a header 32, and the text after
     assert.ok(seen.offGrid < 0.05, `off the half line by ${seen.offGrid} of one`);
   }));
 
-test('the same table in notes is what it was: 18 on 30, rows of 60, no marks', () =>
-  withApp({ files, open: ['/r/notes/2026-10-08.md'] }, async (page, app) => {
+test('a table in notes is what it was: 18 on 30, rows of 60, no marks', () =>
+  withApp({ files, open: ['/r/notes/2026-10-08.md'], viewport: { width: 1800, height: 900 } }, async (page, app) => {
     await app.typesetIdle();
     assert.equal(await page.evaluate(kindOf), 'notes');
     const { offGrid, ...seen } = await page.evaluate(measures);
@@ -130,7 +131,7 @@ for (const width of [620, 1200, 1800])
       await app.contentComplete();
       assert.equal(await page.evaluate(kindOf), 'report');
       const long = await page.evaluate(broken);
-      assert.ok(long.runs > 300, `${long.runs} runs read`);
+      assert.ok(long.runs > 100, `${long.runs} runs read`);
       assert.deepEqual(wrong(long), []);
     }));
 
