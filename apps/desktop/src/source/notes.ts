@@ -10,7 +10,7 @@ import { Abandoned, parseMarkdownChunked } from '@marxy/core';
 import { pathMentions, pathMentionsIn } from '@marxy/core/src/transforms/extract.ts';
 import { lineStartsOf } from '@marxy/core/src/util/text.ts';
 import { protectedSpans } from '@marxy/core/src/transforms/prose.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { isUntitled, readAsPath } from '../document/untitled.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { yieldToMain } from '../scheduler/index.ts';
 import { inferHomeFromConfig } from '../theme/user-theme.ts';
@@ -25,12 +25,12 @@ export const NOTES_MAX_CHARS = 4 * 1024 * 1024;
 
 /** Whether fences and heading levels are looked for: Markdown, and a scratch document (Markdown until it is named). */
 export function notesForMarkdown(path: string): boolean {
-  return isUntitled(path) || fileTypeOf(path)?.kind === 'markdown';
+  return fileTypeOf(readAsPath(path))?.kind === 'markdown';
 }
 
 /** Whether the text is parsed as Markdown for its notes: the registry's parser says so, and a scratch document is Markdown. */
 export function notesParseMarkdown(path: string): boolean {
-  return isUntitled(path) || parserOf(path) === 'markdown';
+  return parserOf(readAsPath(path)) === 'markdown';
 }
 
 export type PathChecker = (path: string) => Promise<Mentioned>;

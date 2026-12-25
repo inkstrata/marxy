@@ -4,7 +4,7 @@ import type { Shell, ShellError } from '@marxy/shell-api';
 import { appHandle } from './commands/app-handle.ts';
 import type { DocumentStore } from './document/store.ts';
 import { entryRefusal, isArchiveEntry } from './document/entries.ts';
-import { documentName, isUntitled } from './document/untitled.ts';
+import { documentName, isUntitled, versionOf } from './document/untitled.ts';
 import { ensureNoticesRegion, focusedPane, noticeLine, notify, placeNotice, removeNotice, SOURCE_HELD_APART } from './notices/index.ts';
 import { isAppPage } from './document/page-address.ts';
 
@@ -99,7 +99,8 @@ export async function save(
   let path = snap.path;
   if (scratch || opts?.as) {
     const folder = scratch ? deps.saveIn?.() : undefined;
-    const picked = await deps.shell.saveDialog({ defaultPath: scratch ? (folder ? `${folder.replace(/\/+$/, '')}/Untitled.md` : 'Untitled.md') : basename(path) });
+    const offered = versionOf(snap.path) ?? 'Untitled.md';
+    const picked = await deps.shell.saveDialog({ defaultPath: scratch ? (folder ? `${folder.replace(/\/+$/, '')}/${offered}` : offered) : basename(path) });
     if (!picked) return 'cancelled';
     path = picked;
   }
