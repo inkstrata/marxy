@@ -3,13 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as board from './lib/dashboard.mjs';
-import { mergePR, upsertDashboardIssue } from './lib/github.mjs';
+import { upsertDashboardIssue } from './lib/github.mjs';
 import { decide, fromGetUsage, lastReset, pacificDate } from './lib/governor.mjs';
 import { ROOT, readJsonl, appendJsonl, publish, attribution, stateDir } from './lib/state.mjs';
 
 const out = (o) => console.log(JSON.stringify(o, null, 2));
 const flag = (args, name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
-const first = (e) => String(e.stderr || e.message).split('\n')[0];
 const newestUsage = () => readJsonl('usage', { limit: 20 }).filter((r) => r.usage).pop() || null;
 
 async function decideNow(usage, job, now = new Date()) {
@@ -68,18 +67,10 @@ async function status(args = []) {
 async function merge(args) {
   const dry = args.includes('--dry-run');
   const only = flag(args, '--pr'); // one pull request now, as after the owner's override
-  // One merge per tick: the next pull request is judged again against the new main half an hour later.
-  let merged = false;
-  for (const pr of await board.evaluatedPRs()) {
-    if (only && String(pr.number) !== String(only)) continue;
-    const row = { at: new Date().toISOString(), number: pr.number, merge: pr.merge && !merged, reasons: pr.merge && merged ? ['one merge per tick'] : pr.reasons, dryRun: dry, override: pr.override };
-    const held = row.merge && board.treeHold(pr);
-    if (held) Object.assign(row, { merge: false, reasons: [held] });
-    if (row.merge && !dry) {
-      try { mergePR(pr); merged = true; } catch (e) { Object.assign(row, { merge: false, reasons: [`merge failed: ${first(e)}`] }); }
-    } else if (row.merge) merged = true;
-    if (!dry) appendJsonl('merge', row);
-    console.log(`#${row.number} ${row.merge ? (dry ? 'would merge' : 'merged') : 'held'}${row.override ? ' (owner override)' : ''}${row.reasons.length ? `: ${row.reasons.join('; ')}` : ''}`);
+  const prs = (await board.evaluatedPRs()).filter((pr) => !only || String(pr.number) === String(only));
+  for (const { number, merge, reasons, override } of board.gatePass(prs, { dry })) {
+    if (!dry) appendJsonl('merge', { at: new Date().toISOString(), number, merge, reasons, dryRun: dry, override });
+    console.log(`#${number} ${merge ? (dry ? 'would merge' : 'merged') : 'held'}${override ? ' (owner override)' : ''}${reasons.length ? `: ${reasons.join('; ')}` : ''}`);
   }
 }
 
@@ -95,8 +86,8 @@ async function tick() {
   for (const [name, step] of [['merge', merge], ['dashboard', dashboard]]) {
     try { await step([]); } catch (e) {
       failed++;
-      console.error(`tick ${name}: ${first(e)}`);
-      appendJsonl('logs/tick-errors', { at: new Date().toISOString(), step: name, error: first(e) });
+      console.error(`tick ${name}: ${board.firstLine(e)}`);
+      appendJsonl('logs/tick-errors', { at: new Date().toISOString(), step: name, error: board.firstLine(e) });
     }
   }
   if (failed === 2) process.exitCode = 1;
@@ -120,4 +111,4 @@ if (!commands[cmd]) {
   console.error(`usage: auto.mjs <${Object.keys(commands).join('|')}> [options]`);
   process.exit(2);
 }
-try { await commands[cmd](rest); } catch (e) { console.error(`${cmd}: ${first(e)}`); process.exit(1); }
+try { await commands[cmd](rest); } catch (e) { console.error(`${cmd}: ${board.firstLine(e)}`); process.exit(1); }

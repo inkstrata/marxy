@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { render, tableRows, age, lastRuns, withTreeHolds } from './dashboard.mjs';
+import { render, tableRows, age, lastRuns, gatePass } from './dashboard.mjs';
 import { needsBuilder } from './next.mjs';
 
 const now = '2026-11-28T18:00:00Z';
@@ -107,13 +107,30 @@ test('Waiting for you leads with the open plan pull request', () => {
   assert.match(out, /## Waiting for you\n- Decisions to tick in the plan: #60/);
 });
 
-test('the merged tree is asked about what the rules let through, as far as the next to merge', () => {
-  const pr = (number, merge, reasons = []) => ({ number, merge, reasons, headRefName: `agent/p${number}` });
-  const prs = [pr(1, false, ['draft']), pr(2, true), pr(3, true), pr(4, true)];
-  const asked = [];
-  const out = withTreeHolds(prs, (p) => { asked.push(p.number); return p.number === 2 ? 'red once merged with main: check-lines: 12 lines, over 10' : null; });
-  assert.deepEqual(asked, [2, 3], 'not the draft, and nothing behind the one that merges next');
-  assert.deepEqual(out.map((p) => p.merge), [false, false, true, true]);
-  assert.deepEqual([out[0].reasons, out[1].reasons], [['draft'], ['red once merged with main: check-lines: 12 lines, over 10']]);
-  assert.equal(needsBuilder(out[1]), true, 'a run is told to repair it');
+const judged = (number, merge, reasons = []) => ({ number, merge, reasons, headRefName: `agent/p${number}` });
+const RED = 'red once merged with main: check-lines: 12 lines, over 10';
+const pass = (prs, { red = [], refused = [], dry = false } = {}) => {
+  const [asked, sent] = [[], []];
+  const rows = [...gatePass(prs, { dry, hold: (p) => { asked.push(p.number); return red.includes(p.number) ? RED : null; },
+    send: (p) => { if (refused.includes(p.number)) throw new Error('409 head moved\nmore'); sent.push(p.number); } })];
+  return { asked, sent, rows: rows.map((r) => [r.number, r.merge, ...r.reasons]), last: rows };
+};
+const FOUR = [judged(1, false, ['draft']), judged(2, true), judged(3, true), judged(4, true)];
+
+test('a pull request whose merged tree is red is not merged, and the next one is', () => {
+  const r = pass(FOUR, { red: [2] });
+  assert.deepEqual(r.asked, [2, 3], 'not the draft, and nothing behind the one that merged');
+  assert.deepEqual(r.sent, [3]);
+  assert.deepEqual(r.rows, [[1, false, 'draft'], [2, false, RED], [3, true], [4, false, 'one merge per tick']]);
+  assert.equal(needsBuilder(r.last[1]), true, 'a run is told to repair it');
+});
+
+test('a merge that GitHub refuses lets the next one in, whose merged tree is asked about too', () => {
+  const r = pass(FOUR, { refused: [2], red: [3] });
+  assert.deepEqual([r.asked, r.sent], [[2, 3, 4], [4]]);
+  assert.deepEqual(r.rows[1], [2, false, 'merge failed: 409 head moved']);
+});
+
+test('a dry pass says the same and merges nothing', () => {
+  assert.deepEqual(pass(FOUR, { red: [2], dry: true }), { ...pass(FOUR, { red: [2] }), sent: [] });
 });

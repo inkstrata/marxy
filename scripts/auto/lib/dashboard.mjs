@@ -137,7 +137,8 @@ export function render(d) {
   ].join('\n');
 }
 
-const quiet = (f, fallback) => { try { return f(); } catch (e) { console.error(`dashboard: ${String(e.message).split('\n')[0]}`); return fallback; } };
+export const firstLine = (e) => String(e.stderr || e.message).split('\n')[0];
+const quiet = (f, fallback) => { try { return f(); } catch (e) { console.error(`dashboard: ${firstLine(e)}`); return fallback; } };
 
 // Open PRs with the gate's verdict; shared by merge, status and the dashboard.
 export async function evaluatedPRs({ root = state.ROOT, now = new Date() } = {}) {
@@ -172,18 +173,24 @@ export function treeHold(pr) {
     const base = gh.gh(['api', `repos/${gh.REPO}/commits/main`, '--jq', '.sha']).trim();
     execFileSync('git', ['-C', state.ROOT, 'fetch', '-q', 'origin', base, pr.headRefOid], { stdio: ['ignore', 'ignore', 'pipe'] });
     return mergedTreeHold({ repo: state.ROOT, base, head: pr.headRefOid });
-  } catch (e) { return `merged tree not checked: ${String(e.stderr || e.message).split('\n')[0]}`; }
+  } catch (e) { return `merged tree not checked: ${firstLine(e)}`; }
 }
 
-/** The verdicts as they stand now, with the merged tree asked about those that pass, as far as the next to merge. */
-export function withTreeHolds(prs, hold = treeHold) {
-  // The first that passes merges next and moves `main`, so what stands behind it is judged again then.
-  let next = false;
-  return prs.map((p) => {
-    const held = p.merge && !next && hold(p);
-    next ||= p.merge && !held;
-    return held ? { ...p, merge: false, reasons: [held] } : p;
-  });
+/**
+ * One pass of the gate over the judged pull requests: at most one merge, and none that the merged tree holds. A merge moves
+ * `main`, so what stands behind it waits to be judged again. With `dry` it only says what would happen.
+ */
+export function* gatePass(prs, { dry, hold = treeHold, send = gh.mergePR }) {
+  let merged = false;
+  for (const pr of prs) {
+    const held = pr.merge && (merged ? 'one merge per tick' : hold(pr));
+    const row = held ? { ...pr, merge: false, reasons: [held] } : { ...pr };
+    if (row.merge && !dry) {
+      try { send(pr); } catch (e) { Object.assign(row, { merge: false, reasons: [`merge failed: ${firstLine(e)}`] }); }
+    }
+    merged ||= row.merge;
+    yield row;
+  }
 }
 
 export function newestWeek(root = state.ROOT) {
@@ -196,7 +203,7 @@ export function newestWeek(root = state.ROOT) {
 
 export async function collect({ root = state.ROOT, now = new Date() } = {}) {
   let prs = [], offline = false;
-  try { prs = withTreeHolds(await evaluatedPRs({ root, now })); } catch (e) { offline = true; console.error(`dashboard: ${e.message.split('\n')[0]}`); }
+  try { prs = [...gatePass(await evaluatedPRs({ root, now }), { dry: true })]; } catch (e) { offline = true; console.error(`dashboard: ${firstLine(e)}`); }
   const weekFile = newestWeek(root);
   const read = (file, fallback) => quiet(() => fs.readFileSync(path.join(root, file), 'utf8'), fallback);
   // The nightly, device and clean runs publish their newest result per OS as <kind>/<os>.json.
