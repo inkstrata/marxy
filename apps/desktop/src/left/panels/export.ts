@@ -441,7 +441,7 @@ async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
       return;
     }
     notify({ kind: 'info', text: 'The page is with the system’s print · choose Save as PDF there · nothing is sent anywhere', fades: true });
-    printPane({ host: pane.host, article: pane.view.host.article, scroller: pane.view.host.scroller }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range: J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null });
+    printPane({ host: pane.host, article: pane.view.host.article }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range: J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null });
     return;
   }
   let out: Built | string | null;

@@ -25,7 +25,7 @@ import { scanHeadings, type ScannedHeadings } from '@marxy/core/src/reading/head
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { firstOf } from '@marxy/core';
 import type { ViewerFind } from '../viewers/types.ts';
-import { markupFor, onPaper, standForPaper } from './paper-rows.ts';
+import { markupFor, standForPaper } from './paper-rows.ts';
 import type { NearNames } from '../names/marks.ts';
 import { tellNames } from '../names/written.ts';
 
@@ -76,9 +76,9 @@ export interface LinesView {
   still(): Promise<void>;
   /**
    * The view's lines drawn for paper in place of the ones near the screen, until the function returned
-   * is called (`back`: `onPaper`); null when no line is kept.
+   * is called; null when no line is kept.
    */
-  toPaper(back: () => void): (() => void) | null;
+  toPaper(): (() => void) | null;
   /** Find over every line the view keeps. */
   readonly find: ViewerFind;
   destroy(): void;
@@ -130,6 +130,8 @@ export interface LinesOptions {
   readonly body: HTMLElement;
   /** The element the page scrolls in now (it changes when panes are split). */
   readonly scroller: () => HTMLElement;
+  /** Whether the page is laid out for paper: the window's rows are then not drawn or measured (paper-place.ts). */
+  readonly onPaper: () => boolean;
   /** After rows were drawn again: the page's block list is made again from them. */
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
@@ -264,7 +266,7 @@ export function mountLines(o: LinesOptions): LinesView {
 
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || held || !body.isConnected || onPaper(body)) return;
+    if (destroyed || held || !body.isConnected || o.onPaper()) return;
     if (!heights) {
       if (!measure()) return;
       force = true;
@@ -311,7 +313,7 @@ export function mountLines(o: LinesOptions): LinesView {
   let resizeFrame = 0;
   function rewidth(): void {
     resizeFrame = 0;
-    if (onPaper(body)) return;
+    if (o.onPaper()) return;
     const width = body.clientWidth;
     if (width === seenWidth || width === 0) return;
     const first = seenWidth < 0;
@@ -331,7 +333,7 @@ export function mountLines(o: LinesOptions): LinesView {
     sc.scrollTop = rowsTop(sc) + ny;
   }
   const resize = new ResizeObserver(() => {
-    if (!onPaper(body) && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
+    if (!o.onPaper() && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
   });
   resize.observe(body);
   // A taller or shorter window needs only the window of rows drawn for it.
@@ -586,13 +588,13 @@ export function mountLines(o: LinesOptions): LinesView {
     draw(true, scrollForLine(heights, viewOfByte(byte), vh, rowPx, readingLine(vh)));
   }
 
-  function toPaper(back: () => void): (() => void) | null {
+  function toPaper(): (() => void) | null {
     const all = viewCount();
     if (all === 0) return null;
     const { html, drawn: shown } = markupFor(all, (k) => lineHtml(lines, lineAtView(k)));
     const made = document.createElement('template');
     made.innerHTML = html;
-    return standForPaper(body, made.content, body, shown < all ? firstOf(shown, 'line', all) : '', back);
+    return standForPaper(body, made.content, body, shown < all ? firstOf(shown, 'line', all) : '');
   }
 
   const view: LinesView = {

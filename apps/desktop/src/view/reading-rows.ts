@@ -37,7 +37,7 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
-import { markupFor, onPaper, standForPaper } from './paper-rows.ts';
+import { markupFor, standForPaper } from './paper-rows.ts';
 import type { NearNames } from '../names/marks.ts';
 import { tellNames } from '../names/written.ts';
 
@@ -89,9 +89,9 @@ export interface RowsView {
   still(): Promise<void>;
   /**
    * The view's rows drawn for paper in place of the ones near the screen, until the function returned
-   * is called (`back`: `onPaper`); null when the page has every row.
+   * is called; null when the page has every row.
    */
-  toPaper(back: () => void): (() => void) | null;
+  toPaper(): (() => void) | null;
   destroy(): void;
 }
 
@@ -112,6 +112,8 @@ export interface RowsOptions {
   readonly table: HTMLTableElement;
   /** The element the page scrolls in now (it changes when panes are split). */
   readonly scroller: () => HTMLElement;
+  /** Whether the page is laid out for paper: the window's rows are then not drawn or measured (paper-place.ts). */
+  readonly onPaper: () => boolean;
   /** After rows were drawn again: the page's block list is made again from them. */
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
@@ -251,7 +253,7 @@ export function mountRows(o: RowsOptions): RowsView {
 
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || !table.isConnected || onPaper(tbody)) return;
+    if (destroyed || !table.isConnected || o.onPaper()) return;
     if (!windowed()) {
       const refocus = force ? names?.focus() : undefined;
       if (force) put(0, viewCount(), 0, 0);
@@ -329,7 +331,7 @@ export function mountRows(o: RowsOptions): RowsView {
   let seen = '';
   let resizeFrame = 0;
   const resize = new ResizeObserver(() => {
-    if (onPaper(tbody)) return;
+    if (o.onPaper()) return;
     const sc = o.scroller();
     const now = `${root.clientWidth}x${sc.clientHeight}`;
     if (now === seen) return;
@@ -692,13 +694,13 @@ export function mountRows(o: RowsOptions): RowsView {
     draw(true, yFor(r, vh));
   }
 
-  function toPaper(back: () => void): (() => void) | null {
+  function toPaper(): (() => void) | null {
     if (!windowed()) return null;
     const all = viewCount();
     const { html, drawn: shown } = markupFor(all, (k) => rowHtml(rows, order ? order[k]! : k));
     const made = document.createElement('template');
     made.innerHTML = html;
-    return standForPaper(tbody, made.content, root.querySelector('.marxy-reading-scroll') ?? table, shown < all ? firstOf(shown, 'row', all) : '', back);
+    return standForPaper(tbody, made.content, root.querySelector('.marxy-reading-scroll') ?? table, shown < all ? firstOf(shown, 'row', all) : '');
   }
 
   const view: RowsView = {
