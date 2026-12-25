@@ -1605,8 +1605,8 @@ fn main() {
             _app.set_menu(build_app_menu(_app.handle())?)?;
             Ok(())
         })
-        // Every command goes through here, so none can be added that another page could call.
         .channel_interceptor(events::send_as_script)
+        // Every command goes through here, so none can be added that another page could call.
         .invoke_handler(own_address::answer_only_the_app(tauri::generate_handler![
             events::listen_event,
             events::unlisten_event,

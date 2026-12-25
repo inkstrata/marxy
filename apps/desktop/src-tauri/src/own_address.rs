@@ -12,9 +12,9 @@
 //!   WebKit a frame is not given the key Tauri asks every message for.
 //!
 //! The one command answered before this is asked is Tauri's own `plugin:__TAURI_CHANNEL__|fetch`, which hands whoever
-//! asks a message left waiting because it was long. No event is left there (`events::send_as_script`); a long answer to a
-//! posted message still is, for as long as the page takes to fetch it. Nothing else is left to Tauri: the capability grants
-//! no plugin command.
+//! asks a message left waiting because it was long. None is left there: an event is sent as a script
+//! (`events::send_as_script`), and so is the answer to a posted message. Nothing else is left to Tauri: the capability
+//! grants no plugin command.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicU32, Ordering};

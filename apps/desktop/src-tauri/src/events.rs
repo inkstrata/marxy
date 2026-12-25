@@ -56,11 +56,16 @@ pub fn send_as_script<R: Runtime>(
         return false;
     };
     // A webview that is closing hears nothing, as with Tauri's own sending.
-    let _ = webview.eval(format!(
-        "window.__TAURI_INTERNALS__.runCallback({}, {{ message: {json}, index: {index} }})",
-        callback.0
-    ));
+    let _ = webview.eval(script(callback, index, json));
     true
+}
+
+/// What Tauri's `Channel` on the page takes: the message, and its number, by which it puts them in order.
+fn script(callback: CallbackFn, index: usize, json: &str) -> String {
+    let callback = callback.0;
+    format!(
+        "window.__TAURI_INTERNALS__.runCallback({callback}, {{ message: {json}, index: {index} }})"
+    )
 }
 
 fn listen_in(
@@ -107,8 +112,8 @@ fn tell_in(listeners: &Mutex<Vec<Listener>>, event: &str, payload: impl Serializ
 #[cfg(test)]
 mod tests {
     use super::{
-        listen_in, send_as_script, tell_in, unlisten_in, Listener, CLOSE_REQUESTED, FS_WATCH,
-        OPEN_FILES,
+        listen_in, script, send_as_script, tell_in, unlisten_in, Listener, CLOSE_REQUESTED,
+        FS_WATCH, OPEN_FILES,
     };
     use std::sync::{Arc, Mutex};
     use tauri::ipc::{CallbackFn, Channel, InvokeBody, InvokeResponseBody, JavaScriptChannelId};
@@ -200,6 +205,15 @@ mod tests {
         assert_eq!(
             taken_by_another_page(mock_builder().channel_interceptor(send_as_script)),
             None
+        );
+    }
+
+    /// Every event goes this way, and a mock webview runs no script: a slip in it would lose them all unseen.
+    #[test]
+    fn an_event_is_sent_as_the_page_takes_it() {
+        assert_eq!(
+            script(CallbackFn(7), 2, r#"["/r/a.md"]"#),
+            r#"window.__TAURI_INTERNALS__.runCallback(7, { message: ["/r/a.md"], index: 2 })"#
         );
     }
 

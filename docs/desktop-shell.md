@@ -173,8 +173,8 @@ the frame that asks. Anyone else is refused, and the refusal goes to stderr with
 the window's own messages, and on WebKit no frame is given the key every message needs, so there the window's
 address decides. One command of Tauri's is answered before the check: `plugin:__TAURI_CHANNEL__|fetch`, which hands
 whoever asks a message Tauri left waiting because it was long (8 KB). No event of Marxy's is left there: each is sent
-as a script whatever its length (`events::send_as_script`). A long answer to a posted message still waits there until
-the page fetches it.
+as a script whatever its length (`events::send_as_script`), and Tauri answers a command in the request itself or,
+for a posted message, with a script.
 
 All commands are registered in `generate_handler!` in `src/main.rs` and called only from
 `apps/desktop/src/shell/tauri.ts` (the pasteboard ones from `shell/clipboard.ts`). Byte payloads
