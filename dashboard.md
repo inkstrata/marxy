@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 10:04 PT. Week of 2026-12-11.
+Updated Dec 25, 10:31 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1196 fix(keys): Mod and + enlarge the text, and t alone is no step of the tabs
+- #1194 fix(selection): a middle click on a page's link follows it, and its links give a link's menu
 - #1199 fix(export): a print has every column on the sheet, and lines at the paper's width
 - #1181 ci(window): check Marxy's own window on Linux and macOS
 - #1192 fix(mail): letters, addresses and headerless text of a message read as they were sent
@@ -199,13 +201,13 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: ok, verify ok, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- windows: ok, verify ok, 5h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 20h ago
+- last usage reading: 21h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
