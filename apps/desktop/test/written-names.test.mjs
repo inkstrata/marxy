@@ -57,10 +57,19 @@ test('the names that lead somewhere are marked, the rest is text, and nothing on
     assert.equal(await page.evaluate((s) => document.querySelector('#doc').querySelectorAll('pre [data-marxy-name], a [data-marxy-name]').length, NAMES), 0, 'a block of code and a link are left alone');
     assert.equal(await name(page, 'src/app.ts:212').getAttribute('title'), 'src/app.ts · line 212');
     await app.typesetIdle();
-    const boxes = () => page.evaluate(() => [...document.querySelectorAll('#doc *')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].join(); }).join(' '));
+    const faces = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.localName !== 'code').map((e) => [e, e.parentElement].map((x) => { const c = getComputedStyle(x); return [c.fontFamily, c.fontSize, c.lineHeight, c.color].join(); })), NAMES);
+    assert.equal(faces.length, 5, 'the names in plain words');
+    for (const [own, around] of faces) assert.equal(own, around, 'a name in plain words is set as the words around it');
+    // The page's own elements, with the marks and then with every trace of them taken out.
+    const boxes = () => page.evaluate((sel) => [...document.querySelectorAll('#doc *')].filter((e) => e.localName === 'code' || !e.matches(sel)).map((e) => { const b = e.getBoundingClientRect(); return [e.localName, ...[b.x, b.y, b.width, b.height].map((n) => n.toFixed(1))].join(); }), NAMES);
     const now = await boxes();
-    await page.evaluate((s) => { for (const e of document.querySelectorAll(s)) for (const a of ['data-marxy-name', 'role', 'tabindex', 'title']) e.removeAttribute(a); }, NAMES);
-    assert.equal(await boxes(), now, 'the page stands as it does without its marks');
+    await page.evaluate((sel) => {
+      for (const e of document.querySelectorAll(sel)) {
+        if (e.localName !== 'code') { const p = e.parentElement; e.replaceWith(...e.childNodes); p.normalize(); }
+        else for (const a of ['data-marxy-name', 'role', 'tabindex', 'title']) e.removeAttribute(a);
+      }
+    }, NAMES);
+    assert.deepEqual(await boxes(), now, 'the page stands as it does without its marks');
   }));
 
 test('a click opens it beside at its line, and the page keeps its place and the keyboard', () =>
