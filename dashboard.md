@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 23:00 PT. Week of 2026-12-11.
+Updated Dec 24, 23:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1149 docs(todo): three small ends the last reviews left
+- #1145 feat(report): a finding's id hangs in the margin, and no id or date is cut in two
 - #1139 feat(shell): a shell says what it can do, and the app reads Marxy's own folder from that
 - #1146 feat(drafts): what is kept of unsaved changes is seen, counted and thrown away, and off throws it away
 - #1144 feat(names): a name written in a page can be followed
@@ -152,25 +154,27 @@ none
 - #1052 feat(explorer): go to a folder by typing its path, add it as a place, jumps as steps of Back
 - #1048 feat(explorer): the table view
 - #1050 feat(kits): a kit's panel in the Side
-**2026-12-17**
-- #1049 feat(explorer): Metadata follows the explorer's cursor
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
-- PR #1112 plan(week): 2026-12-25: plan has no intake
-- PR #1067 docs(work): design the verbs that change files: labelled hold
-- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
+- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: labelled hold; CODEOWNERS on main could not be read
+- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: CODEOWNERS on main could not be read
+- PR #1112 plan(week): 2026-12-25: plan has no intake; CODEOWNERS on main could not be read
+- PR #1089 feat(core): name what Marxy cannot read from a hand-checked...: CODEOWNERS on main could not be read
+- PR #1067 docs(work): design the verbs that change files: labelled hold; CODEOWNERS on main could not be read
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head; CODEOWNERS on main could not be read
+- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
+- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
 
 ## Health
-- main CI: pending, 20m ago
-- windows: ok, verify ok, 17h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: pending, 0m ago
+- windows: ok, verify ok, 18h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 9h ago
+- last usage reading: 10h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
