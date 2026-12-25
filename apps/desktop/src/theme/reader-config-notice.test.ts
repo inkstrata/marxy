@@ -45,3 +45,15 @@ test('a readable config.toml says nothing', async () => {
   await readReaderConfig(shellFor(async () => enc.encode('size = 22\n')));
   assert.deepEqual(takeConfigNotices(), []);
 });
+
+test('each value a key does not take is told once, with the one in force; a name inside a list is Settings\' to list', async () => {
+  await readReaderConfig(shellFor(async () => enc.encode('size = 12\nmeasure = 20\ntheme = 5\nchrome_size = 40\ntypeset = "no"\nrail = ["places", "gone"]\n')));
+  assert.deepEqual(takeConfigNotices(), [
+    'theme was invalid; using ink',
+    'size 12 is outside 15–50 px; using 15',
+    'chrome_size 40 is outside 11–26 px; using 26',
+    'measure 20 is outside 45–80 characters; using 45',
+    'typeset was invalid; using true',
+  ]);
+  assert.deepEqual(takeConfigNotices(), []);
+});

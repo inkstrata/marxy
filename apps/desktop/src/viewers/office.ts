@@ -33,7 +33,7 @@ import { nextViewerId, viewerChanged } from './signal.ts';
 import { tablesReadingCard } from './table-cards.ts';
 import type { PaneViewer, PartUnit, ViewerExport, ViewerFind, ViewMode } from './types.ts';
 import { appendAll } from '@marxy/core/src/util/spread.ts';
-import { NO_READING } from '@marxy/core';
+import { fileTypeFor, NO_READING } from '@marxy/core';
 
 /** A picture larger than this shows its alt text: the page is for reading, not for a scan's full resolution. */
 export const PICTURE_MAX = 8 * 1024 * 1024;
@@ -51,7 +51,7 @@ export interface OfficeSetup {
 
 /** The file at `path` read as a document, or why it cannot be. Its parts come through the shell's zip reader. */
 export async function openOfficeFor(shell: AppShell, path: string, size?: number): Promise<OfficeSetup | { readonly kicker: string; readonly line: string }> {
-  const format = officeFormatOf(path);
+  const format = fileTypeFor(path).id === 'rtf' ? 'rtf' : officeFormatOf(path);
   if (!format) return { kicker: NO_READING, line: 'Its name is not a .docx, .pptx, .odt, .odp, .rtf, .doc or .ppt.' };
   if (isLegacy(format)) {
     const cannot = (line: string): { kicker: string; line: string } => ({ kicker: `A ${FORMAT_WORDS[format]} the app cannot read`, line });

@@ -581,6 +581,8 @@ export function parseAddresses(value: string): MailAddress[] {
   let comment = '';
   let quoted = false;
   let angle = false;
+  /** Whether what is gathered holds an `@`, so that a colon after it ends no group's name. */
+  let hasAt = false;
   /** Whether what is gathered ends in white space, or is empty: a comment stands for one space, not one more. */
   let spaced = true;
   const flush = (): void => {
@@ -588,6 +590,7 @@ export function parseAddresses(value: string): MailAddress[] {
     const said = decodeWords(comment.trim().replace(/\\(.)/g, '$1')).trim();
     cur = '';
     comment = '';
+    hasAt = false;
     spaced = true;
     if (s === '') return;
     // A group (`Team: a@x, b@y;`) is its addresses; its name goes.
@@ -614,12 +617,13 @@ export function parseAddresses(value: string): MailAddress[] {
       flush();
       continue;
     }
-    if (ch === ':' && !quoted && !angle && !/@/.test(cur)) {
+    if (ch === ':' && !quoted && !angle && !hasAt) {
       cur = '';
       comment = '';
       spaced = true;
       continue;
     }
+    if (ch === '@') hasAt = true;
     cur += ch;
   }
   flush();
@@ -692,7 +696,9 @@ export function parseMessage(bytes: Uint8Array, reading: MailReading = {}): Mail
   const capped: string[] = [];
   const w: Walk = { bytes, reading, capped, parts: budget(MAIL_LIMITS.parts) };
   w.parts.take();
-  const root = readPart(w, 0, bytes.length, '1', 0, null);
+  // A file's own byte-order mark stands before its first line and is no part of it.
+  const start = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+  const root = readPart(w, start, bytes.length, '1', 0, null);
   const parts = [...walk(root)];
   const { html, text, related } = bodies(root);
   const inline = new Map<string, MailPart>();

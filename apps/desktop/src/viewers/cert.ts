@@ -6,14 +6,14 @@ import type { CardAbout } from './card.ts';
 import type { ViewedFile } from './file.ts';
 
 /**
- * What the certificate file says, for the card; why the card cannot show it; or `plain` when its bytes are neither PEM
- * nor DER, which is the plain file card. `text` is the store's bytes when the file is text (a PEM).
+ * What the certificate file says, for the card; why the card cannot show it; or `say` when its bytes are neither PEM
+ * nor DER, which is the plain file card with that sentence. `text` is the store's bytes when the file is text (a PEM).
  */
 export async function openCertFor(
   shell: AppShell,
   file: ViewedFile,
   text?: () => Uint8Array,
-): Promise<{ readonly about: CardAbout } | { readonly why: { readonly kicker: string; readonly line: string } } | { readonly plain: true }> {
+): Promise<{ readonly about: CardAbout } | { readonly why: { readonly kicker: string; readonly line: string } } | { readonly say: string }> {
   let bytes: Uint8Array;
   try {
     bytes = text ? text() : await shell.readRange(file.path, 0, Math.min(file.size, CERT_READ_MAX));
@@ -21,7 +21,7 @@ export async function openCertFor(
     bytes = file.head;
   }
   const read = readCertificates(bytes.length > CERT_READ_MAX ? bytes.subarray(0, CERT_READ_MAX) : bytes, text ? bytes.length : file.size);
-  if (!read.ok) return read.notCert ? { plain: true } : { why: { kicker: 'A certificate the app cannot read', line: read.reason } };
+  if (!read.ok) return read.notCert ? { say: 'Its bytes are not a certificate.' } : { why: { kicker: 'A certificate the app cannot read', line: read.reason } };
   const kicker = certKicker(read.file);
   return {
     about: {

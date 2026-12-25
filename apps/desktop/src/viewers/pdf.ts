@@ -756,7 +756,8 @@ export function createPdfViewer(o: PdfOptions): PaneViewer {
       const title = str(i.Title);
       const author = str(i.Author);
       const made = madeByWords(str(i.Creator), str(i.Producer));
-      const when = pdfDateWords(str(i.CreationDate));
+      const date = str(i.CreationDate);
+      const when = pdfDateWords(date) ?? (date && quiet(`${date} · not a date`));
       const forms = i.IsAcroFormPresent === true || i.IsXFAPresent === true;
       body.append(
         factRow('title', title ?? quiet('not set in the file')),
