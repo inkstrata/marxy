@@ -18,9 +18,10 @@ import { partRange } from '../../commands/cursor.ts';
 import type { Command } from '../../commands/registry.ts';
 import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
-import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
+import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
 import { lookColours, partHtml, partText, paintsWholeSheet, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
 import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
+import { addressesOf, pointedFiles } from '../../export/pointed.ts';
 import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
@@ -255,36 +256,29 @@ function commonRoot(paths: readonly string[]): string | null {
   return common.length > 0 ? common.slice(0, -1).join('/') : null;
 }
 
-/** The files the ticked Markdown files point to that exist and are not ticked themselves. */
-async function pointedFrom(handle: AppHandle, files: readonly BundleFile[], paths: readonly string[], root: string | null): Promise<ZipEntry[]> {
-  const known = new Set(handle.index.entries().map((e) => e.path));
+/** The files here that the ticked Markdown files point to and are not ticked themselves, and the files whose links could not be read. */
+async function pointedFrom(handle: AppHandle, paths: readonly string[], root: string | null, gone: () => boolean): Promise<{ readonly entries: ZipEntry[]; readonly unread: string[] }> {
   const have = new Set(paths);
-  const out = new Map<string, ZipEntry>();
-  for (const [i, f] of files.entries()) {
-    const path = paths[i]!;
+  const entries: ZipEntry[] = [];
+  const unread: string[] = [];
+  for (const path of paths) {
+    if (gone()) break;
     if (!isMarkdownPath(path)) continue;
-    const dir = path.slice(0, path.lastIndexOf('/'));
-    for (const rel of pointedPaths(await textAt(handle, path).catch(() => ''))) {
-      const target = normalise(rel.startsWith('/') ? rel : `${dir}/${rel}`);
-      if (have.has(target) || out.has(target) || !known.has(target)) continue;
+    const addresses = await addressesOf(path, storeOf(handle, path), () => textAt(handle, path), { gone });
+    if (addresses === null) {
+      unread.push(basename(path));
+      continue;
+    }
+    for (const file of await pointedFiles(handle.names, path, addresses, have)) {
+      have.add(file);
       try {
-        out.set(target, { path: relativeTo(root, target), bytes: await diskOf(handle, target) });
+        entries.push({ path: relativeTo(root, file), bytes: await diskOf(handle, file) });
       } catch {
-        // A file the index named and the disk no longer has is left out, as one never pointed to.
+        // A file that cannot be read is left out, as one never pointed to.
       }
     }
   }
-  return [...out.values()];
-}
-
-function normalise(path: string): string {
-  const parts: string[] = [];
-  for (const p of path.split('/')) {
-    if (p === '..') parts.pop();
-    else if (p !== '.' && (p !== '' || parts.length === 0)) parts.push(p);
-  }
-  // A UNC path keeps its two slashes: `//server/share`, not `/server/share`.
-  return path.startsWith('//') ? `/${parts.join('/')}` : parts.join('/');
+  return { entries, unread };
 }
 
 /** The page of one file: its pane's article when it is open and shown, else its bytes read as Markdown or as lines. */
@@ -316,6 +310,8 @@ interface Built {
   readonly bytes: Uint8Array;
   readonly text: string | null;
   readonly entries: readonly string[];
+  /** What the reader asked for and is not in it, said once it is written. */
+  readonly missing?: string;
 }
 
 async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | null> {
@@ -329,14 +325,19 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   if (J.as === 'zip') {
     const files = await bundleFiles(handle, J.ticked);
     const root = commonRoot(J.ticked);
-    const pointed = await pointedFrom(handle, files, J.ticked, root);
+    const gone = (): boolean => peek && handle.frame().left.shown() !== 'export';
+    const pointed = peek || st.opt.pointed || st.opt.manifest ? await pointedFrom(handle, J.ticked, root, gone) : { entries: [], unread: [] };
+    // The reader has left the panel: nobody waits for the manifest, and it does not open over what they do now.
+    if (gone()) return null;
     const pages: ZipEntry[] = [];
     if (st.opt.pages) for (const p of J.ticked) pages.push({ path: `pages/${stemOf(basename(p))}.html`, bytes: enc.encode(htmlDocument({ title: basename(p), html: await pageHtmlOf(handle, p, { ...st, folds: 'open', notes: false }), colours: article ? lookColours(article) : PAPER })) });
-    const ents = bundleEntries(files, st.opt, { pointed, pages });
-    const man = await manifestOf(J.name, ents, leftOut(files, st.opt, pointed.length), st.opt.manifest, peek);
+    const ents = bundleEntries(files, st.opt, { pointed: pointed.entries, pages });
+    const man = await manifestOf(J.name, ents, leftOut(files, st.opt, pointed.entries.length, pointed.unread), st.opt.manifest, peek);
     if (peek) return man;
     const all = st.opt.manifest ? [...ents, { path: MANIFEST, bytes: enc.encode(man) }] : ents;
-    return { name: J.name, bytes: zipStore(all), text: man, entries: all.map((e) => e.path) };
+    const [one, ...more] = st.opt.pointed ? pointed.unread : [];
+    const missing = one === undefined ? undefined : `the links of ${more.length ? `${more.length + 1} files` : one} could not be read, so files ${more.length ? 'they point' : 'it points'} to may be missing`;
+    return { name: J.name, bytes: zipStore(all), text: man, entries: all.map((e) => e.path), missing };
   }
   const store = J.store;
   const snap = store?.snapshot();
@@ -433,7 +434,7 @@ async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
     await writeCopy(buildAppContext(handle), { text: out.text }, `Copied ${stemOf(out.name)}: ${kb(out.bytes.length)} of text · nothing is sent anywhere`);
     return;
   }
-  const path = await saveExport(handle, out.name, out.bytes, J.what === 'ticked' ? (J.ticked[0] ?? null) : J.path);
+  const path = await saveExport(handle, out.name, out.bytes, J.what === 'ticked' ? (J.ticked[0] ?? null) : J.path, out.missing);
   if (path) st.last = { ...out, path };
 }
 
@@ -531,7 +532,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
       box('patches', 'Unsaved changes, as patches', { n: dirty }),
       box('pointed', 'The files they point to', {}),
       box('pages', 'A web page of each', { as: 'in the look worn' }),
-      btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, { label: 'Peek the manifest', run: peek }),
+      btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, { label: st.busy === 'peek' ? 'Making the manifest…' : 'Peek the manifest', run: peek }),
     );
   } else if (J.as === 'html' || J.as === 'pdf' || J.as === 'html1') {
     const seg = (key: 'look' | 'paper' | 'folds', items: readonly (readonly [string, string])[], label: string): HTMLElement => {
