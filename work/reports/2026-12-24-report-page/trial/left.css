@@ -1,0 +1,1 @@
+[data-marxy-kind="report"] table { max-width: calc(100% + var(--marxy-room) + var(--shift, 0px)); margin-inline-start: calc(-1 * var(--shift, 0px)); }
