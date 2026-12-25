@@ -881,7 +881,7 @@ test('Search: Tab onto a match in a file with unsaved changes goes to where the 
     await chooseInLine(page, mod, 'breakwater', A, 'Tab');
     await page.waitForFunction((k) => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow === k, `lost:${A}`);
     await idle(page);
-    assert.deepEqual(await matches(), ['a.mdline 205 on the disk: lost in the unsaved changes']);
+    assert.deepEqual(await matches(), ['a.md line 205 on the disk: lost in the unsaved changes']);
     assert.equal(await cur(page), `lost:${A}`);
     assert.ok(await page.evaluate(() => document.activeElement.closest('.marxy-drawer') !== null), 'the keys are in Search');
   });
