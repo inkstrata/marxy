@@ -2,7 +2,7 @@
 // text and changed by command, and the Source line-number choice. Applied here: `variant`, `size`, `chrome_size`,
 // `line_numbers`, `show_whitespace`, `column_guide`, `contrast` and `reduce_transparency`, and `measure`.
 // Written here: those and `theme`, and, for the Settings page, every key it changes (`READER_KEYS`).
-import { applyVariant, parseConfig, removeTopLevelKey, resolveVariantPreference, setTopLevelKey } from '@marxy/theme';
+import { SIZE_MAX, SIZE_MIN, applyVariant, parseConfig, removeTopLevelKey, resolveVariantPreference, setTopLevelKey } from '@marxy/theme';
 import type { Config } from '@marxy/theme';
 import type { AppShell } from '../app.ts';
 import type { OwnFolderShell } from '../app-types.ts';
@@ -18,8 +18,8 @@ export const DEFAULT_SIZE = 20;
 export const MEASURE_PROPERTY = '--marxy-measure-chars';
 /** What a configured measure also sets: a kind's own `--marxy-measure-chars` (theme.css) cannot override it, because the kind scope prefers this one (base.css). */
 export const MEASURE_USER_PROPERTY = '--marxy-measure-user';
-export const MIN_SIZE = 15;
-export const MAX_SIZE = 50;
+export const MIN_SIZE = SIZE_MIN;
+export const MAX_SIZE = SIZE_MAX;
 
 const DEFAULTS: Pick<Config, 'variant' | 'size'> = { variant: 'dark', size: DEFAULT_SIZE }
 
@@ -36,7 +36,7 @@ export function takeConfigRead(): { readonly path: string; readonly bytes: Uint8
   return read;
 }
 
-/** What the config read has to tell the reader (a refused `chrome_size`, `size`, `variant` or `measure`, a file that cannot be read), held until a document is on the page, since opening one clears notices. */
+/** What the config read has to tell the reader (a value a key does not take, a file that cannot be read), held until a document is on the page, since opening one clears notices. */
 let pendingNotices: string[] = [];
 
 /** Takes the config notices; the second caller gets none. */
@@ -86,7 +86,8 @@ export async function readReaderConfig(
     const bytes = await shell.readFile(path);
     lastRead = { path, bytes };
     const parsed = parseConfig(bytes);
-    pendingNotices = parsed.warnings.filter((w) => /^(chrome_size|variant|size|measure) /.test(w));
+    // Each key whose value is not taken. A name inside a list or a table (`rail`, `proposals`) is left out alone, and Settings lists it.
+    pendingNotices = parsed.warnings.filter((w) => isReaderKey(/^(\w+) /.exec(w)?.[1] ?? ''));
     if (parsed.parseError !== undefined) pendingNotices.push(notReadable(`is not valid TOML (${firstLine(parsed.parseError)})`));
     return parsed.config;
   } catch (e) {
@@ -231,15 +232,15 @@ export function reapplyReaderConfig(root: HTMLElement): void {
 }
 
 /**
- * Applies variant and size to `root`. `auto` follows the system until the next call; the returned
- * function stops that following.
+ * Applies variant and size to `root`. A call that names one of the two leaves the other as it was, so `auto` goes on
+ * following the system through a change of size, until a variant is chosen; the returned function stops that following.
  */
 export function applyReaderConfig(root: HTMLElement, cfg: ReaderConfig): () => void {
   applied = { ...applied, ...cfg };
   stopAuto?.();
   stopAuto = null;
-  const variant = cfg.variant ?? DEFAULTS.variant;
-  const size = cfg.size ?? DEFAULTS.size;
+  const variant = applied.variant ?? DEFAULTS.variant;
+  const size = applied.size ?? DEFAULTS.size;
   // Only a key the reader wrote speaks for the gutter; absent, the per-path default stands.
   if (cfg.lineNumbers !== undefined) setLineNumbersChoice(cfg.lineNumbers);
   // The same for the two Source aids: absent, whitespace is off and the guide follows the kind of file.
