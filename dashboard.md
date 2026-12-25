@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 05:01 PT. Week of 2026-12-11.
+Updated Dec 25, 05:31 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1176 fix(explorer): what changes in a folder of a FAT or exFAT disk shows by itself
+- #1175 fix(settings): follow a hand edit to config.toml on Windows
+- #1174 fix(diff): a change in a file of one long line, or in shuffled lines, no longer holds the window
 - #1182 docs(work): rows that have landed leave the tracker, and today's new ones come in
 - #1173 fix(selection): a link whose words are code, bold or a picture has the link's menu
 - #1178 refactor(facts): a frame rate is worked out without a closure, as the next clippy asks
@@ -187,13 +190,13 @@ none
 
 ## Health
 - main CI: pending, 0m ago
-- windows: ok, verify ok, 23h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- windows: ok, verify ok, 24h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 15h ago
+- last usage reading: 16h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
