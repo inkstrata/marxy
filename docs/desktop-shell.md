@@ -187,7 +187,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
 | `file_origin` | where the system recorded a file as coming from, read only: Windows' Mark of the Web (the `Zone.Identifier` stream: `ZoneId`, `HostUrl`, `ReferrerUrl`) and macOS' `kMDItemWhereFroms` with the quarantine flag; at most 4 KB read, each address capped and stripped of control characters, nothing written to the file or its streams, nothing opened or fetched; null elsewhere and when nothing was recorded. The Metadata panel shows it as text in its From row, a signal and never proof | `commands/origin.rs` |
-| `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count; a file kept online flagged); the first bytes of a file directly in it, up to 2 MB | `commands/browse.rs`, `scope.rs` |
+| `mark_browsed`, `browse_dir`, `read_rest` | the explorer: record a folder the reader went into; its listing, links and hidden names kept and flagged (at most 100,000 entries, with the count; a file kept online flagged); the first bytes of a file directly in it, up to 2 MB. `browse_dir` given the `stamp` of an earlier listing answers null while no name in the folder was made, renamed or removed since | `commands/browse.rs`, `scope.rs` |
 | `computer` | this computer for the explorer's first column: the home folder, then each volume with label, kind (local, removable, network, disc) and size and free bytes; Windows by drive letter, macOS `/` and `/Volumes`, Linux `/` and the mounts under `/media`, `/run/media` and `/mnt`; it reads the system's list of volumes, not what is inside them (each volume's size is asked on a thread of its own with a 2 second deadline, and a volume that misses it is listed with size 0; on Windows the calls fail quietly rather than raise a "no disk" dialog), and puts nothing in scope | `commands/computer.rs` |
 | `image_size`, `image_facts` | image dimensions from the header; size, orientation, colour, EXIF, GPS | `commands/fs.rs`, `facts/` |
 | `allow_asset_scope` | adds a folder to the opened set (below) | `commands/fs.rs` |
@@ -314,6 +314,12 @@ safe enough, measured by the threat the scope is there for:
 - **Nothing is kept.** The browsed folders live in memory; after a restart the page marks again the folders its restored
   tabs show, never from history.
 - **Nothing leaves the machine**, and a browsed folder on a network volume is never watched (a watch polls it).
+- **The columns look again; they do not watch.** On Windows a watch holds its folder open, and while a folder is open no
+  program can rename a folder above it (`EPERM`; the folder itself can be). So the page asks again on a slow beat, in front
+  only (`explorer/again.ts`), with the folder's `stamp`: its own time of change, given only once the folder has been still
+  for 2 s, since two changes in one tick of the disk's clock leave the same time. While the stamp holds, the folder is open for
+  one look at its facts, not for a listing. A listing says `network` for a folder on a network volume, which is not asked again
+  by the page.
 - **A compromised page** could browse any folder. It can already open any file, so this adds nothing of a new kind.
 
 `browse_dir` lists what `read_dir` leaves out on purpose (that listing serves places, search and the index): links and

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BrowseEntry, ComputerVolume } from '@marxy/shell-api';
 import {
-  chainOf, completed, completionOf, jumpTo, parentOf, readTyped, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, nearestListed, pickedEntry, readsHead, opensColumn, plainPath, rootOf,
+  chainOf, completed, completionOf, jumpTo, parentOf, readTyped, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, looksItself, nearestListed, pickedEntry, placeIn, readsHead, opensColumn, plainPath, rootOf, sameListing,
 } from './model.ts';
 
 const GB = 1_000_000_000;
@@ -228,4 +228,32 @@ test('a cursor whose row left the list goes to the next row below, else above', 
   assert.equal(nearestListed(rows, [a!, d!], '/x/b')?.key, '/x/d');
   assert.equal(nearestListed(rows, [a!], '/x/c')?.key, '/x/a');
   assert.equal(nearestListed(rows, [], '/x/b'), undefined);
+});
+
+test('a folder listed again reads the same only when every name says the same of itself', () => {
+  const link = { to: '/y', leads: 'folder' } as const;
+  const was = { entries: [entry('/x/a'), entry('/x/b', { link })], total: 2, stamp: '1' };
+  assert.equal(sameListing(was, { ...was, entries: [entry('/x/a'), entry('/x/b', { link: { ...link } })], stamp: '2' }), true, 'the stamp is not part of it');
+  assert.equal(sameListing(was, { ...was, total: 3 }), false);
+  assert.equal(sameListing(was, { ...was, entries: [was.entries[0]!, entry('/x/c', { link })] }), false);
+  for (const o of [{ size: 11 }, { mtimeMs: 1 }, { isDir: true }, { hidden: true }, { leftOut: 'dot' }, { noAccess: true }, { onlineOnly: true }, { link }] as Partial<BrowseEntry>[]) {
+    assert.equal(sameListing(was, { ...was, entries: [entry('/x/a', o), was.entries[1]!] }), false, JSON.stringify(o));
+  }
+});
+
+test('a row is found again by name, and where one is gone the next still listed stands in its place', () => {
+  const rows = listingRows({ entries: ['a', 'b', 'c', 'd'].map((n) => entry(`/x/${n}`)), total: 4 }, true);
+  const [a, b, , d] = rows;
+  const made = listingRows({ entries: [entry('/x/0')], total: 1 }, true)[0]!;
+  assert.equal(placeIn(rows, [made, a!, b!, d!], 1), 2, 'b, one further down');
+  assert.equal(placeIn(rows, [made, a!, b!, d!], 2), 3, 'c is gone: d');
+  assert.equal(placeIn(rows, [a!], 2), 1, 'nothing below is left: the end');
+  assert.equal(placeIn([], [a!, b!], 0), 2);
+});
+
+test('the page looks again by itself at a disk of this computer, never at a network volume or a disc', () => {
+  const vols: ComputerVolume[] = [volume('C:/', 'C'), { ...volume('F:/', 'Card'), kind: 'removable' }, { ...volume('Z:/', 'Share'), kind: 'network' }, { ...volume('E:/', 'Disc'), kind: 'disc' }];
+  const listing = { entries: [], total: 0 };
+  assert.deepEqual(['C:/a', 'F:/', 'Z:/', 'Z:/a/b', 'E:/a'].map((d) => looksItself(d, listing, vols)), [true, true, false, false, false]);
+  assert.equal(looksItself('C:/a', { ...listing, network: true }, vols), false, 'a folder of a local disk that the shell says is on the network');
 });

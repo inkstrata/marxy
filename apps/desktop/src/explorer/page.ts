@@ -382,7 +382,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (!inPlace(c.dir!, kit.places())) return 'rest';
     // The shell serves a picture only from a folder it was told of: tell it before any is asked for. A folder outside the
     // places is never told of: its pictures are read on rest, a file at a time.
-    return kit.files.allowPictures(c.dir!).then(() => 'served', () => null);
+    return kit.files.allowPictures(c.dir!).then(() => 'served' as const, () => null);
   }
 
   async function load(c: Col): Promise<void> {
@@ -437,6 +437,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         const known = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER) ? undefined : c.listing?.stamp;
         const signal = c.abort.signal;
         try {
+          // A folder that could not be listed, or is gone, may not be marked browsed (or is another folder now).
+          if (how === 'now' && !c.listing) await kit.files.mark(c.dir);
           const listing = known === undefined ? await kit.files.list(c.dir, signal) : await kit.files.again(c.dir, known, signal);
           if (listing) {
             const same = c.state === 'ready' && c.listing !== null && sameListing(c.listing, listing);
