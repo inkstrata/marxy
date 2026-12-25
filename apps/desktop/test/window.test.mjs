@@ -90,6 +90,32 @@ test('a pressed tab shows in the focused pane; g t and g T step the row, as Ctrl
   });
 });
 
+test('t alone leaves the tab where it is; Ctrl with + makes the text larger, as with =; the Line lists each step of the tabs once and reads a range either way round', async () => {
+  await withFrame({ files: FILES, open: ['/w/plans/plan.md'] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.open('/w/plans/notes.md'));
+    await shown(page, 0, '/w/plans/notes.md');
+    await blur(page);
+    await page.keyboard.press('t');
+    // The next key is heard after it: were t a step of the tabs, plan.md would be in front.
+    const mod = await page.evaluate(() => (/Mac/.test(navigator.platform) ? 'Meta' : 'Control'));
+    const size = () => page.evaluate(() => Number.parseFloat(getComputedStyle(document.querySelector('[data-marxy-pane="0"] .marxy-article p')).fontSize));
+    for (const chord of [`${mod}+=`, `${mod}+Shift+Equal`, `${mod}+NumpadAdd`]) {
+      const was = await size();
+      await page.keyboard.press(chord);
+      await page.waitForFunction((was) => Number.parseFloat(getComputedStyle(document.querySelector('[data-marxy-pane="0"] .marxy-article p')).fontSize) > was, was);
+    }
+    assert.deepEqual(await pathsShown(page), ['/w/plans/notes.md']);
+    const rows = () => page.$$eval('#marxy-palette .marxy-palette-row', (els) => els.map((e) => e.textContent));
+    await page.keyboard.press(`${mod}+k`);
+    await page.waitForSelector('#marxy-palette[open]');
+    await page.keyboard.type('>next tab');
+    await page.waitForFunction(() => [...document.querySelectorAll('#marxy-palette .marxy-palette-row')].some((r) => r.textContent.startsWith('Next tab')));
+    assert.equal((await rows()).filter((r) => r.startsWith('Next tab')).length, 1);
+    await page.fill('#marxy-palette .marxy-palette-query', ':3-1');
+    await page.waitForFunction(() => /^Go to line 1 and select to 3/.test(document.querySelector('#marxy-palette .marxy-palette-row')?.textContent ?? ''));
+  });
+});
+
 test('each pane keeps its own back and forward', async () => {
   await withFrame({ files: FILES, open: ['/w/plans/plan.md'] }, async (page) => {
     await page.evaluate(() => window.__marxyHandle.open('/w/plans/notes.md'));

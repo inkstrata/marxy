@@ -31,7 +31,14 @@ mod watch;
 mod watch_notify;
 #[path = "watch/tree.rs"]
 mod watch_tree;
+#[cfg(all(feature = "window-check", target_os = "macos"))]
+mod window_check;
 mod window_state;
+
+#[cfg(all(feature = "window-check", not(debug_assertions)))]
+compile_error!(
+    "`window-check` lets a program drive the window: build it with --debug, never for a release"
+);
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -1627,6 +1634,8 @@ fn main() {
             }
             #[cfg(target_os = "macos")]
             _app.set_menu(build_app_menu(_app.handle())?)?;
+            #[cfg(all(feature = "window-check", target_os = "macos"))]
+            window_check::listen(_app.handle().clone());
             Ok(())
         })
         .channel_interceptor(events::send_as_script)

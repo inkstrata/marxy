@@ -5,6 +5,14 @@ edition = "2021"
 license = "MIT"
 description = "A markdown reader. Free, open, quiet, and set like a book."
 
+# `window-check`: a program may drive the window through standard input (src/window_check.rs), for check:tauri on macOS. A
+# release with it does not compile, and nothing but apps/desktop/scripts/window-mac.mjs asks for it.
+[features]
+window-check = [
+    "objc2-app-kit/NSApplication", "objc2-app-kit/NSEvent", "objc2-app-kit/NSGraphicsContext", "objc2-app-kit/NSResponder",
+    "objc2-app-kit/NSWindow", "objc2-foundation/NSDate", "objc2-foundation/NSGeometry", "objc2-foundation/NSProcessInfo",
+]
+
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }
 
