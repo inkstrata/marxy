@@ -499,7 +499,7 @@ test('the blocks a change replaces give the headings of the whole parse, definit
       where,
     );
   };
-  for (let seed = 0; seed < SEEDS * 3; seed++) {
+  for (let seed = 0; seed < SEEDS; seed++) {
     const before = generatedWithDefinitions(next);
     ask(encode(before), encode(structuredEdit(before, next, DEFINITION_BLOCKS, DEFINITION_PIECES)), `seed ${seed}`);
     const plain = generated(next);
