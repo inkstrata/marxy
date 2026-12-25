@@ -279,6 +279,40 @@ test('The files they point to: a page made to be slow to read never holds the wi
   });
 });
 
+test('The files they point to: leaving the panel ends the reading of a slow page and nothing opens; a bundle without its manifest says what it may lack', async () => {
+  const SLOW = '/r/plans/slow.md';
+  await withFrame({ files: { ...FILES, [SLOW]: `[the plan](release-plan.md)\n\n${']('.repeat(100_000)}\n` }, open: [VEND] }, async (page) => {
+    await page.evaluate(() => {
+      window.__going = 0;
+      window.Worker = class extends Worker {
+        constructor(...of) { super(...of); this.on = true; window.__going++; }
+        terminate() { if (this.on) window.__going--; this.on = false; super.terminate(); }
+      };
+    });
+    await tick(page, SLOW);
+    await show(page, 'export');
+    await click(page, 'w:ticked');
+    await click(page, 'a:zip');
+    await button(page, 'Peek the manifest');
+    await page.waitForFunction(() => window.__going === 1);
+    assert.equal(await button(page, 'Making the manifest'), 'Making the manifest…', 'the button says that it is being made');
+    const left = Date.now();
+    await show(page, 'outline');
+    await page.waitForFunction(() => window.__going === 0);
+    assert.ok(Date.now() - left < 4000, `the reading went on for ${Date.now() - left} ms`);
+    await show(page, 'export');
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-btns button')].some((b) => b.textContent === 'Peek the manifest'));
+    assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes.length), 1, 'no manifest opened');
+    await click(page, 'b:pointed');
+    await click(page, 'b:manifest');
+    await queueSave(page, '/out/slow.zip');
+    await button(page, 'Build ');
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent.startsWith('Exported slow.zip')), undefined, { timeout: 60_000 });
+    assert.deepEqual((await notices(page)).filter((t) => t.startsWith('Exported')), ['Exported slow.zip to /out · the links of slow.md could not be read, so files it points to may be missing · nothing is sent anywhere']);
+    assert.deepEqual(unzip(await bytesAt(page, '/out/slow.zip')).map((e) => e.name), ['plans/slow.md']);
+  });
+});
+
 test('with a staged change the bundle holds the file as on disk, and the patch applies to it', async () => {
   await withFrame({ files: FILES, open: [PG] }, async (page) => {
     await stage(page, PG, { kind: 'insertAfterLine', line: 8, text: 'A line added and not saved.' });

@@ -13,6 +13,8 @@ export interface Names {
   readonly shell: LookShell;
   /** The files here: the index's, and every file open in a pane. */
   here(): FilesHere;
+  /** The index's alone: what Marxy lists, whatever is open. */
+  listed(): FilesHere;
   /** The top of `doc`'s repository, or its folder: as known now, and once it has been asked. */
   root(doc: string): string;
   rootSoon(doc: string): Promise<string>;

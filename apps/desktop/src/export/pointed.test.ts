@@ -11,7 +11,7 @@ const FILES = [DOC, '/r/notes/plan.md', '/r/notes/my notes.md', '/r/notes/docs/p
 rememberImageRoot(DOC, '/r');
 
 /** The files in the index, and on a disk that may hold others or lead elsewhere. */
-function names(disk: readonly string[] = FILES, links: Readonly<Record<string, string>> = {}): Names {
+function names(disk: readonly string[] = FILES, links: Readonly<Record<string, string>> = {}, open: readonly string[] = [DOC]): Names {
   const entries = FILES.map((path) => ({ path })) as never;
   return createNames({
     shell: {
@@ -24,7 +24,7 @@ function names(disk: readonly string[] = FILES, links: Readonly<Record<string, s
       readHead: async () => new Uint8Array(1),
     },
     index: { entries: () => entries, roots: () => ['/r', '/p'], rootFor: async () => '/r' },
-    open: () => [DOC],
+    open: () => open,
   });
 }
 
@@ -50,7 +50,7 @@ const CASES: readonly (readonly [says: string, text: string, files: readonly str
   ['paths only written, beside the page alone', 'See `src/main.rs:12`, docs/plan.md and `docs/x.md`.\n\n```sh\ncat docs/plan.md\n```', ['/r/notes/src/main.rs', '/r/notes/docs/plan.md']],
 ];
 
-test('a page points to the files a click on it would open, however the link is written', async () => {
+test('a page points to the files here that a click on it would open, however the link is written', async () => {
   for (const [says, text, files] of CASES) assert.deepEqual([...(await pointed(text))].sort(), [...files].sort(), says);
 });
 
@@ -71,13 +71,24 @@ test('an address with a scheme, on a drive or on another machine gives nothing',
 test('the disk is asked as a click asks it, and what is in the bundle already is left', async () => {
   assert.deepEqual(await pointed('[a](plan.md) ![b](img/a.png) `src/main.rs`', names([DOC])), [], 'gone since the index was made');
   assert.deepEqual(await pointed('[a](plan.md) ![b](img/a.png) `src/main.rs`', names(FILES, { '/r/notes/plan.md': '/p/other.md', '/r/notes/img/a.png': '/p/other.md', '/r/notes/src/main.rs': '/p/other.md' })), [], 'out of the repository by links on the disk');
-  // The index may not know a file yet: what is where the link points is what a click opens, not the one file that is called so.
-  assert.deepEqual(await pointed('[a](only.md)', names([...FILES, '/r/notes/only.md'])), ['/r/notes/only.md']);
   assert.deepEqual(await pointed('[a](plan.md) [b](docs/plan.md)', names(), [DOC, '/r/notes/plan.md']), ['/r/notes/docs/plan.md']);
 });
 
+test('only what Marxy lists, in the page’s own repository, whatever is open: a page cannot name a key into a bundle', async () => {
+  const key = '/home/x/.ssh/k.pem';
+  const env = '/r/notes/secret.txt';
+  const disk = [...FILES, key, env, '/r/notes/only.md'];
+  const every = '[a](secret.txt) `secret.txt` ./secret.txt [b](../../home/x/.ssh/k.pem)\n\n```\ncat ../../home/x/.ssh/k.pem ../../p/other.md\n```\n\n`../../p/other.md` and [c](plan.md)';
+  for (const open of [[DOC], [DOC, key, env], [key, env, DOC]]) assert.deepEqual(await pointed(every, names(disk, {}, open)), ['/r/notes/plan.md'], open.join(' '));
+  // Git ignores the one beside the page and lists one of that name elsewhere: a click opens the first, so neither goes in.
+  assert.deepEqual(await pointed('[a](only.md)', names(disk)), []);
+  // Within the repository a path may climb.
+  assert.deepEqual(await pointed('`../docs/x.md`'), ['/r/docs/x.md']);
+});
+
 test('a page made to be slow is given up on, and one that cannot be read is said to be', async () => {
-  assert.equal(await addressesOf(DOC, null, async () => `[a](plan.md)\n\n${'[b](x\n\n'.repeat(4000)}`, () => -1), null);
+  assert.equal(await addressesOf(DOC, null, async () => `[a](plan.md)\n\n${'[b](x\n\n'.repeat(4000)}`, { limitMs: () => -1 }), null);
+  assert.equal(await addressesOf(DOC, null, async () => `[a](plan.md)\n\n${'[b](x\n\n'.repeat(4000)}`, { gone: () => true }), null, 'nobody waits for it');
   assert.equal(await addressesOf(DOC, null, () => Promise.reject(new Error('gone'))), null);
 });
 
