@@ -8,11 +8,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import type { Document } from '../contracts/ast.ts';
+import type { Document, Node } from '../contracts/ast.ts';
 import { lineStartAt } from '../sourcemap/line-starts.ts';
 import { definitionIndex, holdsDefinitions } from './from-mdast.ts';
 import { parseMarkdown } from './parse.ts';
-import { lastReparse, reparseMarkdown } from './reparse.ts';
+import { changedBlocks, lastReparse, reparseMarkdown } from './reparse.ts';
 
 /** Seeds of the structured property: 25 chained edits over one generated document each. */
 const SEEDS = Number(process.env.REPARSE_SEEDS ?? 100);
@@ -464,4 +464,56 @@ test('a reparse equals the whole parse for structured random documents with defi
   }
   if (process.env.REPARSE_SEEDS !== undefined) console.log(`structured with definitions: ${SEEDS} seeds, ${counts.region + counts.whole} edits, region ${counts.region}, whole ${counts.whole}, failures 0`);
   assert.ok(counts.region > counts.whole, `region ${counts.region}, whole ${counts.whole}`);
+});
+
+/** Every heading, by where it starts and its level. */
+function headingsIn(blocks: readonly Node[], by = 0): string[] {
+  const out: string[] = [];
+  const visit = (node: Node): void => {
+    if (node.type === 'heading') out.push(`${node.src.start + by}:${node.level}`);
+    for (const child of node.children ?? []) visit(child);
+  };
+  for (const block of blocks) visit(block);
+  return out;
+}
+
+test('the blocks a change replaces give the headings of the whole parse, definitions typed or not', () => {
+  const next = random(97);
+  let told = 0;
+  let asked = 0;
+  const ask = (before: Uint8Array, after: Uint8Array, where: string): void => {
+    let start = 0;
+    while (start < Math.min(before.length, after.length) && before[start] === after[start]) start++;
+    let tail = 0;
+    while (tail < Math.min(before.length, after.length) - start && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+    const previous = parseMarkdown(before, { file: 'a.md' });
+    const change = { start, end: before.length - tail, text: after.subarray(start, after.length - tail) };
+    const got = changedBlocks(previous, before, change, { file: 'a.md' }, 4096);
+    asked++;
+    if (got === null) return;
+    told++;
+    const { kept, until, blocks, delta } = got;
+    assert.deepEqual(
+      [...headingsIn(previous.children.slice(0, kept)), ...headingsIn(blocks), ...headingsIn(previous.children.slice(until), delta)],
+      headingsIn(parseMarkdown(after, { file: 'a.md' }).children),
+      where,
+    );
+  };
+  for (let seed = 0; seed < SEEDS; seed++) {
+    const before = generatedWithDefinitions(next);
+    ask(encode(before), encode(structuredEdit(before, next, DEFINITION_BLOCKS, DEFINITION_PIECES)), `seed ${seed}`);
+    const plain = generated(next);
+    ask(encode(plain), encode(structuredEdit(plain, next)), `plain ${seed}`);
+  }
+  for (const name of files) for (let n = 0; n < 6; n++) ask(read(name), edit(read(name), next, FRAGMENTS), `${name} ${n}`);
+  assert.ok(told / asked > 0.9, `${told} of ${asked} told`);
+});
+
+test('a fence opened high in a long file is not told, and costs no parse of the rest', () => {
+  const before = encode(Array.from({ length: 4000 }, (_, n) => (n % 20 === 0 ? `## Part ${n}` : `Paragraph ${n} of the page.`)).join('\n\n'));
+  const previous = parseMarkdown(before, { file: 'a.md' });
+  const at = previous.children[4]!.src.start;
+  assert.equal(changedBlocks(previous, before, { start: at, end: at, text: encode('```\n') }, { file: 'a.md' }, 32_768), null);
+  const near = changedBlocks(previous, before, { start: at, end: at, text: encode('## New\n\n') }, { file: 'a.md' }, 32_768)!;
+  assert.ok(near.until - near.kept < 8, `${near.until - near.kept} blocks`);
 });

@@ -257,12 +257,17 @@ test('of headings that repeat, Copy section takes the one its menu names, with r
   });
 });
 
-test('a heading typed away in Source: its menu says so, and copies nothing', async () => {
+test('a heading typed away in Source under its open menu: the menu says so, and copies nothing; then the address has it no more', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page, { mod }) => {
     await inSource(page, mod);
-    await page.keyboard.press(`${mod}+a`);
-    await page.keyboard.type('No headings now.');
+    await page.keyboard.press(`${mod}+End`);
+    await page.keyboard.type('More.');
     await rightClickCrumb(page, 'Notes');
+    await page.evaluate(async () => {
+      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: 'No headings now.' }, userEvent: 'input.type' });
+    });
+    await crumbOf(page, 'Notes').waitFor({ state: 'detached' });
     await runRow(page, 'Copy section');
     const said = page.locator('[data-marxy-pane="0"] .marxy-notice', { hasText: 'gone or can’t be told apart' });
     await said.waitFor();
