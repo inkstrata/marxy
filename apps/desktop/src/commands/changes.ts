@@ -13,6 +13,7 @@ import { documentName } from '../document/untitled.ts';
 import { notify } from '../notices/index.ts';
 import { beginNote } from '../notes/margin.ts';
 import { linesOf } from '../notes/anchor.ts';
+import { dialogOver } from '../keys/owner.ts';
 import { blockAt, isBlock, type Selection } from '../selection/selection.ts';
 import { isSectionHeading, lineSpan } from '../selection/cursor.ts';
 import { pieceOf, pieceRef } from '../tray/markdown.ts';
@@ -117,8 +118,8 @@ async function outline(ctx: AppContext, heading: Heading, action: 'move-up' | 'm
  * head, or under a dialog leaves them to what is focused there. The page-key rule of selection/bind.ts keysOnPage.
  */
 function moveFromHere(): boolean {
-  if ((document.getElementById('marxy-palette') as HTMLDialogElement | null)?.open) return true;
-  if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not(dialog)') !== null) return false;
+  const over = dialogOver();
+  if (over !== null) return over === 'line';
   const el = document.activeElement;
   if (el === null || el === document.body || el === document.documentElement) return true;
   if (el.closest('input, textarea, select, [contenteditable], .cm-editor, [role="menu"], [role="tablist"], [data-marxy-head]')) return false;

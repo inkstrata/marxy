@@ -57,6 +57,25 @@ test('F11 enters full screen with the chrome out of sight; opening the Line work
   });
 });
 
+test('Esc leaves full screen after a sheet was used and closed: the sheet stays in the page and no longer has the keyboard', async () => {
+  await withFrame({ files: FILES, open: [DOC] }, async (page, { mod }) => {
+    await blur(page);
+    await page.keyboard.press('F11');
+    await inFullScreen(page, true);
+    await page.keyboard.press(`${mod}+Slash`);
+    await page.waitForSelector('#marxy-palette[open] .marxy-palette-row');
+    await page.locator('#marxy-palette .marxy-palette-query').fill('>Transform: Sort lines');
+    await page.locator('#marxy-palette .marxy-palette-title').filter({ hasText: /^Transform: Sort lines$/ }).click();
+    await page.waitForSelector('#marxy-transform[open]');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.getElementById('marxy-transform')?.open === false);
+    assert.equal((await state(page)).window, true, 'Esc closed the sheet and stayed full screen');
+    await blur(page);
+    await page.keyboard.press('Escape');
+    await inFullScreen(page, false);
+  });
+});
+
 test('the pointer at the top wakes the head and it goes again; the left edge peeks the rail', async () => {
   await withFrame({ files: FILES, open: [DOC] }, async (page) => {
     await blur(page);
