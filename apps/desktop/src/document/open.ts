@@ -459,7 +459,13 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // document: the guard finds the pane by its view.
     const leave = (): Promise<void> => {
       if (file === currentPath() || !c.save.hasUnsavedChanges()) return run();
-      if (!group) return confirmLeaveDocument(view, run) ? Promise.resolve() : run();
+      if (!group) {
+        const request = s.requests;
+        // Asked past while the answer's save ran: the newer open has the page, and maybe typing of its own. A scratch document is
+        // never given up.
+        const go = (): Promise<void> => (opts?.scratch || s.requests === request ? run() : Promise.resolve());
+        return confirmLeaveDocument(view, go) ? Promise.resolve() : run();
+      }
       // One of a run: the next would put its own question in this one's place, so it waits for the answer.
       return new Promise<void>((done, failed) => {
         const stop = (): void => {

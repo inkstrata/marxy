@@ -456,7 +456,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     if (facts) col.append(el('p', 'marxy-media-line', mediaLine(facts)));
     const box = el('div', 'marxy-media-noplay');
     box.append(el('p', 'marxy-media-kicker', 'Facts only'), el('h2', 'marxy-media-title', withheld ? 'This file did not reach the player' : cannotPlayTitle(facts, ext)));
-    const reason = failure && plainReason(failure, '');
+    const reason = failure && plainReason(failure, path);
     const said = facts ? cannotPlayWords(facts) : `${noFactsWords(ext, o.unread)}${failure ? '' : ' This system has no decoder for it.'}`;
     box.append(el('p', 'marxy-media-said', withheld ? `Marxy could not hand it over: ${reason}.` : failure ? `${said} The player said: ${reason}.` : said));
     const acts = el('div', 'marxy-media-acts');

@@ -241,6 +241,30 @@ test('a save that does not come back: the open asks after a short wait, and so d
   assert.deepEqual(pane.shown, [FRONT, '/r/c.md'], 'the late write opens nothing');
 });
 
+test('"Save and open" whose write lands late: a file opened since keeps the page, and what is typed in it', async (t) => {
+  let land = (): void => undefined;
+  const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
+  void pane.path.open('/r/b.md');
+  await pane.asked();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  pane.answer('Save and open');
+  await turns();
+  void pane.path.open('/r/c.md');
+  await turns();
+  t.mock.timers.tick(2000);
+  t.mock.timers.reset();
+  await pane.asked();
+  pane.answer('Open without saving');
+  await until(() => pane.path.currentPath() === '/r/c.md', 'c.md never opened');
+  await pane.type('kept ');
+  land();
+  await until(() => pane.written.length === 1, 'the save never landed');
+  // Long enough for a whole open.
+  for (let i = 0; i < 20; i++) await turns();
+  assert.deepEqual(pane.shown, [FRONT, '/r/c.md']);
+  assert.equal(pane.path.hasUnsavedChanges(), true);
+});
+
 test('of files clicked while a save is writing the last one opens, and the file in front clicked last stays', async () => {
   for (const last of ['/r/c.md', FRONT]) {
     const { pane, saved, land } = await writing();
