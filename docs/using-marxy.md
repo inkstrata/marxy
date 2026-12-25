@@ -533,7 +533,9 @@ and the main dials.
 
 - **Try.** Rest on a look, or move to it with the arrows: the page shows it, the window keeps its own, and nothing is
   written. The page's head says what it shows. *Try it on*, under the looks, puts another open document on the page, or
-  opens the specimen (every kind of text) and Fit (an eye test on your own words).
+  opens the specimen (every kind of text) and Fit (an eye test on your own words, for the look that document wears). Each
+  is a page with a tab and Back, and the dials change it as you watch. Fit changes nothing until you keep its result; kept
+  or left, it goes back to the page you opened it from.
 - **Wear.** `l` or a click puts the look on the window, and on every page no rule gives another.
 - **Tune.** The dials change the look the page wears, live: the head of the dials says whose it is. *Why* lists each
   reason the page looks as it does, with its rule's switch. The seven sections (Tone, Colours, Type, Page, Code, Adapts,
