@@ -5,7 +5,7 @@
 // What the two versions share is walked over as bytes. Where they part, a few lines of each are compared, and more only
 // until both are in step again: the work goes with the edits, not with the file. Then the words of the lines that differ,
 // the same way, so a file that is all one line is no special case.
-import { diffLines } from '@marxy/core';
+import { diffLines, latin1Text } from '@marxy/core';
 import { reloadSplice } from '../depths/depth-maths.ts';
 
 export interface Range {
@@ -26,9 +26,6 @@ interface Edit {
 const WINDOW = 64;
 /** The two are in step again at a run of equal lines with this many that stand once in each: a heading alone can be anywhere. */
 const FIRM = 2;
-
-/** One character a byte, so a line's length is its length in bytes whatever the file's encoding. */
-const BYTES = new TextDecoder('windows-1252');
 
 const LF = 10;
 const CR = 13;
@@ -110,7 +107,7 @@ function inStep(before: Uint8Array, a: readonly number[], after: Uint8Array, b: 
   const until = Date.now() + ms;
   const known = new Map<string, number>();
   const number = (bytes: Uint8Array, starts: readonly number[]): { ids: number[]; times: number[] } => {
-    const text = BYTES.decode(bytes.subarray(starts[0]!, starts[starts.length - 1]!));
+    const text = latin1Text(bytes, starts[0]!, starts[starts.length - 1]!);
     const times: number[] = [];
     const ids: number[] = [];
     for (let k = 1; k < starts.length; k++) {
