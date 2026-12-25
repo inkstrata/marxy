@@ -281,6 +281,13 @@ attaches it (`startTypeset`) to the rendered article.
   column of words when at least 64 px of it shows, else ends at the last whole column; a column of figures (set to the end, or
   numbers, dates and sizes) is never cut through, and the side with more fades. A diagram keeps its drawn width and scrolls in its own box,
   its caption staying in view.
+- **A report's tables** (`packages/theme/src/base.css`, `render/findings.ts` in the app) are looked up, not read
+  through, so they are set at 0.8 of the body on 0.74 of its line (16 on 22 at 20 on 30): a one-line row is 36 px, not
+  60, and a header 32, its words smaller, quieter and at the bottom of the row. A cell's line stops at 32 em. In a cell an id
+  (`MT-02`), a date, a range, a name with a digit, a dot or an underscore, and a name in code never break, and a path breaks
+  only after a slash; a piece over 32 characters is left to the engine. The rows are off the half line and the table's
+  whole height is on it. The marks go in as blocks go on the page, so a long report costs what its screen does. Each rule
+  weighs what the rule for every table does, so a theme's own `td` rule still wins.
 - **Scheduling** (`src/scheduler.ts`): paragraphs in view first. Then, as the page scrolls, what comes
   on screen is set before it paints, and as much of the margin around it (two screens) as 16 ms holds at
   what a paragraph has cost so far; the rest of the margin stays in the idle queue, where it is nearest, and

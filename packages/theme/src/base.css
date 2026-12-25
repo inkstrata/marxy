@@ -1014,12 +1014,13 @@ table[data-marxy-more-cols]::after {
    own setting. An id, a date or a name in code is one piece and a path breaks after a slash (render/findings.ts). */
 table:where([data-marxy-kind="report"] .marxy-article *):where(:not(.marxy-reading-table, .marxy-tree-table)) {
   --marxy-edge-fade: 1.4em;
+  --marxy-cell-pad: round(calc(var(--lb) * 0.23), 1px);
   font-size: round(calc(var(--marxy-size-body) * 0.8), 1px);
   line-height: round(calc(var(--lb) * 0.74), 1px);
 }
 :is(th, td):where([data-marxy-kind="report"] .marxy-article table:not(.marxy-reading-table, .marxy-tree-table) *) {
   max-width: 32em;
-  padding-block: round(calc(var(--lb) * 0.23), 1px);
+  padding-block: var(--marxy-cell-pad);
   padding-inline-end: 1.4em;
 }
 th:where([data-marxy-kind="report"] .marxy-article table:not(.marxy-reading-table, .marxy-tree-table) *) {

@@ -79,6 +79,10 @@ the column never goes past the middle, so a narrow pane, or each of two side by 
 centres it; changing it moves the column and sets no line again. Pages of a fixed size (a PDF, a picture,
 a font, a video) stay centred, and Source fills its pane.
 
+**A report's tables** are set tighter than any other page's, so more rows are on the screen, and in their cells an id, a
+date or a name in code is never cut in two: a path goes on to the next line after a slash. *Read this file as…* in the
+palette gives the page another kind's setting.
+
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
 left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.

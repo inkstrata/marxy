@@ -47,7 +47,10 @@ function markNames(node: Text): void {
     if (m.index > from) out.append(data.slice(from, m.index));
     const name = doc.createElement('span');
     name.className = NAME_CLASS;
-    pieces.forEach((piece, i) => name.append(...(i > 0 ? [doc.createElement('wbr'), piece] : [piece])));
+    pieces.forEach((piece, i) => {
+      if (i > 0) name.append(doc.createElement('wbr'));
+      name.append(piece);
+    });
     out.append(name);
     from = m.index + m[0].length;
   }
@@ -79,7 +82,8 @@ export function unmarkFindings(root: ParentNode): void {
     // scale: one name, at most NAME_CHARS long
     for (const wbr of name.querySelectorAll('wbr')) wbr.remove();
     if (name.parentElement) cells.add(name.parentElement);
-    name.replaceWith(...name.childNodes);
+    while (name.firstChild) name.before(name.firstChild);
+    name.remove();
   }
   for (const cell of cells) cell.normalize();
 }
