@@ -41,7 +41,7 @@ import { flushingOnExit } from './startup/exit-flush.ts';
 import { sayingWrites } from './files/written.ts';
 import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
-import type { AppHandle, AppShell } from './app-types.ts';
+import type { AppHandle, AppShell, RunningShell } from './app-types.ts';
 import { kitContextOf, type KitContext } from './kits/context.ts';
 import { createNames } from './names/here.ts';
 export type { AppAction, AppHandle, AppShell, OpenDocument, OpenDocumentState } from './app-types.ts';
@@ -75,7 +75,7 @@ export async function startApp(
   const argv = opts?.argv ? [...opts.argv] : [];
   // The mounted palette's session, once main.ts has said where it is.
   let paletteSession: (() => PaletteSession) | null = null;
-  const shell: AppShell = {
+  const shell: RunningShell = {
     ...injected,
     configPaths: pathsOnce(injected),
     ...sayingWrites(injected),
@@ -159,7 +159,7 @@ export async function startApp(
     scroller: view.host.scroller,
     store: () => openPath.store(),
     // AppShell narrows the real shell; clipboardWrite (and openExternal, where there is one) is on it.
-    shell: shell as SelectionShell,
+    shell: shell as RunningShell & SelectionShell,
     open: (path, o) => openPath.open(path, o),
     currentPath: openPath.currentPath,
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),

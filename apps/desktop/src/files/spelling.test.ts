@@ -85,7 +85,7 @@ test('a path that is not there, or a shell that will not say, is opened as it wa
   const { spelling, moves } = setUp([], ['C:/r/A.md']);
   assert.equal(await spelling.opened('C:/r/a.md'), 'C:/r/a.md');
   assert.deepEqual(moves, []);
-  const silent = createSpelling({ shell: { realPath: async () => assert.fail('never asked') }, known: () => [], move: async () => undefined });
+  const silent = createSpelling({ shell: { markOpened: async () => null, realPath: async () => assert.fail('never asked') }, known: () => [], move: async () => undefined });
   assert.equal(await silent.opened('C:/r/a.md'), 'C:/r/a.md');
 });
 

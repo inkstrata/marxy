@@ -65,8 +65,6 @@ export type AppShell = Pick<
   | 'confirmClose'
   | 'searchContent'
 > & {
-  /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
-  onWritten?(cb: (path: string) => void): () => void;
   args(): Promise<string[]>;
   mark(name: string, t: number, data?: string): Promise<void>;
   quit(code?: number): Promise<void>;
@@ -158,6 +156,12 @@ export type AppShell = Pick<
   officeFromOle?(bytes: Uint8Array): Promise<LegacyOffice>;
 };
 
+/** The shell as the running app gives it: what no shell offers of itself, and `startApp` adds to whichever it was given. */
+export type RunningShell = AppShell & {
+  /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
+  onWritten(cb: (path: string) => void): () => void;
+};
+
 /** What a command printed and how it ended: `status` is null when a signal ended it. */
 export interface CommandRun {
   readonly status: number | null;
@@ -208,7 +212,7 @@ export type AppHandle = {
   keymap(): Keymap;
   /** The right-click's owner (menu/context.ts): a surface gives its menu with `provideMenu`, and takes it back on destroy. */
   contextMenus(): ContextMenus;
-  readonly shell: AppShell;
+  readonly shell: RunningShell;
   readonly ready: Promise<void>;
   /**
    * Opens `path` in the focused pane (`panes().openIn('focused', …)`), after any open already under way
