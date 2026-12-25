@@ -282,9 +282,13 @@ export function mountRows(o: RowsOptions): RowsView {
     return !whole();
   }
 
-  /** The rows whose names are asked about: those drawn, or of a table drawn whole those within a screen of the window, found by halving. */
+  /**
+   * The rows whose names are asked about: the head's, and those drawn, or of a table drawn whole those within a screen of
+   * the window, found by halving.
+   */
   function nearRows(): readonly Element[] {
-    if (windowed()) return [...tbody.rows];
+    const head = [...(table.tHead?.rows ?? [])];
+    if (windowed()) return [...head, ...tbody.rows];
     const all = tbody.rows;
     const vh = window.innerHeight;
     let lo = 0;
@@ -293,7 +297,7 @@ export function mountRows(o: RowsOptions): RowsView {
       if (all[mid]!.getBoundingClientRect().bottom < -vh) lo = mid + 1; // scale: a dozen reads, no write between them
       else hi = mid;
     }
-    const near: Element[] = [];
+    const near: Element[] = head;
     for (let i = lo; i < all.length && all[i]!.getBoundingClientRect().top <= 2 * vh; i++) near.push(all[i]!); // scale: three screens of rows, reads only
     return near;
   }
