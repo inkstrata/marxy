@@ -250,6 +250,42 @@ test('an inserted block that moves a repeated line does not drag the file into t
   assert.equal(applyUnified(a, u.text), b);
 });
 
+test('a paragraph moved is taken out and put in, and the ones it passed are as they were', () => {
+  const parts = Array.from({ length: 20 }, (_, i) => `Paragraph ${i}.\n\n`);
+  const moved = [...parts];
+  moved.splice(2, 0, ...moved.splice(15, 1));
+  for (const [a, b] of [[parts, moved], [moved, parts]] as const) {
+    const u = unifiedDiff(a.join(''), b.join(''));
+    assert.deepEqual([u?.added, u?.removed], [2, 2]);
+    assert.equal(applyUnified(a.join(''), u!.text), b.join(''));
+  }
+});
+
+test('one line that stands once and is moved over many alike does not drag them along', () => {
+  const alike = 'same\n'.repeat(9);
+  const u = unifiedDiff(`one\n${alike}`, `${alike}one\n`);
+  assert.deepEqual([u?.added, u?.removed], [1, 1]);
+});
+
+test('scattered changes and moves cost what they are: no line that was left alone is in the diff', () => {
+  const r = rng(77);
+  for (let round = 0; round < 200; round++) {
+    const a = Array.from({ length: 120 }, (_, i) => (i % 2 ? '' : `Line ${i}.`));
+    const b = [...a];
+    let edits = 0;
+    for (let i = 4 + Math.floor(r() * 6); i < 116; i += 4 + Math.floor(r() * 12)) {
+      b[i] = `Changed ${i}.`;
+      edits += 2;
+    }
+    b.push(b.shift() as string);
+    const ops = diffLines(a.join('\n'), b.join('\n')) as DiffOp[];
+    assert.equal(applyOps(a.join('\n'), b.join('\n'), ops), b.join('\n'));
+    const cost = ops.reduce((n, o) => n + (o.kind === 'equal' ? 0 : o.aEnd - o.aStart + (o.bEnd - o.bStart)), 0);
+    // The last line of each has no ending of its own, so the move costs four lines at the most.
+    assert.ok(cost <= edits + 4, `round ${round}: ${cost} lines for ${edits + 4}`);
+  }
+});
+
 test('a 10,000-line file with scattered edits diffs; over maxLines returns null (time printed, not asserted)', () => {
   const r = rng(99);
   const lines = Array.from({ length: 10_000 }, (_, i) => (i % 7 === 0 ? '}' : `statement ${i} ${Math.floor(r() * 1e6)};`));

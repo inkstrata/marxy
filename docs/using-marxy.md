@@ -535,9 +535,14 @@ once you have seen what is new.
   round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
   The cursor is on the part, so its verbs work there.
 - **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- What you type is no news to you: it moves the marks with the text, and a change you type over loses its mark. With
+  very many edits of your own in a large file there may be no time to find the changes among them: the word is then
+  "Changed", and `w` says there are too many places to mark.
 - Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
-  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
-  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+  afresh, but for changes you left unsaved in another tab: saved from there, what another program changed is still
+  marked and your own words are not. Nothing is written, and what is held to compare with is in memory only and goes
+  with the tab: no file over 8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says
+  why it cannot show where.
 - A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
 - A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
   ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
@@ -579,7 +584,7 @@ from `config.toml` run on the selection or file through the shell and show their
 The Export panel (or "Export…") writes this file, the selection, the files ticked in Places or the tray
 (and every note, or the notes of the file's place, as one Markdown file: each file under its path, each note under its line with the line quoted)
 as a web page (sanitised, no scripts, with the look or plain, notes as asides), a PDF through the
-system's print dialog, the file as written, plain text, JSON Lines for tables, one combined page or
+system's print dialog (Plain is dark ink on white, code and its colours too, whatever look the page wears), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
 notes, unsaved changes as patches, the files they link and a page of each). A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.

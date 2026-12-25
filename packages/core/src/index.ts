@@ -45,6 +45,7 @@ export { derivesTranscript, SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf 
 export { collapsePath, isInsideImageRoot } from './render/images.ts';
 export { lineFragment } from './render/heading-ids.ts';
 export { opensWithScheme } from './sanitize/urls.ts';
+export { latin1Text } from './buffer/latin1.ts';
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
 export { plural, utf8Length } from './util/count.ts';
 export type { DiffOp, DiffLinesOptions } from './diff/lines.ts';

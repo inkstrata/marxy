@@ -4,9 +4,11 @@
 // lines, so a CRLF -> LF conversion or a missing final newline is a change, and every op carries the
 // exact UTF-8 byte range it covers on both sides (the unit the AST's provenance uses).
 //
-// Algorithm: trim the common prefix and suffix; anchor on the common line that occurs least often
-// in the region (histogram) and recurse either side; when every common line occurs more than 64
-// times, run a Myers shortest-edit search on the region instead. One work budget covers the whole
+// Algorithm: trim the common prefix and suffix; anchor on the lines that stand once on both sides, the most of them that
+// are in the same order on both (patience), and do the same in each gap between them, so one line moved is that line's
+// edit and never its neighbours'. Those anchors are left for a Myers shortest edit where that is surely smaller. A gap
+// with no such line gets a Myers search of a length its size allows; past that, the common line that occurs least often is
+// the anchor (histogram), or, when every one occurs more than 64 times, Myers has the budget. One work budget covers the whole
 // call: a region that would exceed it is reported as a coarse delete-then-insert, so no input can
 // make the call run long, and so does the clock (`maxMs`): past it every region left is reported the same
 // coarse way. Texts over `maxChars` are not split at all (null). The result is always a valid edit script; `exact` says whether it is
@@ -47,6 +49,10 @@ export const DEFAULT_MAX_CHARS = 20_000_000;
 export const DEFAULT_MAX_MS = 2_000;
 /** A common line occurring more often than this in a region is no anchor; Myers takes over. */
 const HISTOGRAM_LIMIT = 64;
+/** Work a first Myers search may take in a region: so many units, and so many more for each of its lines, never over a quarter of what is left. */
+const MYERS_BASE = 4096;
+const MYERS_SHARE = 8;
+const TWICE = -1;
 
 export type LineSplit = 'any' | 'lf';
 
@@ -169,6 +175,27 @@ function region(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): void 
       continue;
     }
 
+    const anchors = onceOnBoth(a, b, ra0, ra1, rb0, rb1);
+    const tries = Math.min(MYERS_BASE + MYERS_SHARE * (ra1 - ra0 + (rb1 - rb0)), (ctx.budget - ctx.work) / 4);
+    if (anchors.length > 0) {
+      const gaps: number[] = [];
+      /** No fewer lines than this are taken out and put in when the anchors hold. */
+      let least = 0;
+      let i = ra0;
+      let j = rb0;
+      for (const [ai, bj] of [...anchors, [ra1, rb1] as const]) {
+        least += Math.abs(ai - i - (bj - j));
+        if (ai > i && bj > j) gaps.push(i, ai, j, bj);
+        i = ai + 1;
+        j = bj + 1;
+      }
+      if (least > 0 && myers(ctx, ra0, ra1, rb0, rb1, least - 1, tries)) continue;
+      for (const [ai, bj] of anchors) ctx.matches.push([ai, bj, 1]);
+      for (const at of gaps) stack.push(at);
+      continue;
+    }
+    if (myers(ctx, ra0, ra1, rb0, rb1, Infinity, tries)) continue;
+
     // Histogram: occurrences of each line in the A region.
     const positions = new Map<number, number[]>();
     for (let i = ra0; i < ra1; i++) {
@@ -189,7 +216,7 @@ function region(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): void 
     }
     if (bestJ < 0) continue; // nothing in common: the region is a replace
     if (bestCount > HISTOGRAM_LIMIT) {
-      if (!myers(ctx, ra0, ra1, rb0, rb1)) ctx.exact = false;
+      if (!myers(ctx, ra0, ra1, rb0, rb1, Infinity, Infinity)) ctx.exact = false;
       continue;
     }
     // Among the anchor line's occurrences in A, take the one whose match extends furthest.
@@ -217,12 +244,48 @@ function region(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): void 
   }
 }
 
-/** Myers O(ND) on a region whose ends already differ. False (no matches added) if the budget ran out. */
-function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): boolean {
+/** The lines that stand once in each region, the longest run of them in the same order on both sides, as [line of A, line of B]. */
+function onceOnBoth(a: Int32Array, b: Int32Array, a0: number, a1: number, b0: number, b1: number): (readonly [number, number])[] {
+  /** Where a line stands in A, `TWICE` once it is seen again there. */
+  const inA = new Map<number, number>();
+  for (let i = a0; i < a1; i++) inA.set(a[i]!, inA.has(a[i]!) ? TWICE : i);
+  const inB = new Map<number, number>();
+  for (let j = b0; j < b1; j++) if ((inA.get(b[j]!) ?? TWICE) !== TWICE) inB.set(b[j]!, inB.has(b[j]!) ? TWICE : j);
+  // Patience: the least last line of B a run of each length can end on, and the pair each pair follows.
+  const pairs: { readonly i: number; readonly j: number }[] = [];
+  const ends: number[] = [];
+  for (const [line, j] of inB) {
+    if (j !== TWICE) pairs.push({ i: inA.get(line)!, j });
+  }
+  pairs.sort((p, q) => p.i - q.i);
+  const after = new Int32Array(pairs.length);
+  for (let k = 0; k < pairs.length; k++) {
+    let low = 0;
+    let high = ends.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (pairs[ends[mid]!]!.j < pairs[k]!.j) low = mid + 1;
+      else high = mid;
+    }
+    after[k] = low > 0 ? ends[low - 1]! : -1;
+    ends[low] = k;
+  }
+  const out: (readonly [number, number])[] = [];
+  for (let k = ends.length > 0 ? ends[ends.length - 1]! : -1; k >= 0; k = after[k]!) out.push([pairs[k]!.i, pairs[k]!.j]);
+  return out.reverse();
+}
+
+/**
+ * Myers O(ND) on a region whose ends already differ, for an edit of at most `most` lines found within `tries` units of
+ * work. False (no matches added) when there is none, or the budget ran out.
+ */
+function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number, most: number, tries: number): boolean {
   const { a, b } = ctx;
   const n = a1 - a0;
   const m = b1 - b0;
-  const max = n + m;
+  // An edit is never longer than its tries, each of its steps being one at least.
+  const max = Math.min(n + m, most, tries);
+  const until = Math.min(ctx.budget, ctx.work + tries);
   const v = new Int32Array(2 * max + 3);
   const off = max + 1;
   const trace: Int32Array[] = [];
@@ -230,7 +293,7 @@ function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): boolea
   let found = -1;
   for (let d = 0; d <= max && found < 0; d++) {
     ctx.work += d + 1;
-    if (ctx.work > ctx.budget || ctx.now() > ctx.deadline) return false;
+    if (ctx.work > until || ctx.now() > ctx.deadline) return false;
     for (let k = -d; k <= d; k += 2) {
       let x: number;
       if (k === -d || (k !== d && (v[off + k - 1] as number) < (v[off + k + 1] as number))) x = v[off + k + 1] as number;
@@ -248,7 +311,7 @@ function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): boolea
     const slice = new Int32Array(2 * d + 1);
     for (let k = -d; k <= d; k += 2) slice[k + d] = v[off + k] as number;
     trace.push(slice);
-    if (ctx.work > ctx.budget) return false;
+    if (ctx.work > until) return false;
   }
   if (found < 0) return false;
   let x = n;
