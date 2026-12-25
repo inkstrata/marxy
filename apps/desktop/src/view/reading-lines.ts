@@ -130,8 +130,8 @@ export interface LinesOptions {
   readonly body: HTMLElement;
   /** The element the page scrolls in now (it changes when panes are split). */
   readonly scroller: () => HTMLElement;
-  /** Whether the page is laid out for paper: the window's rows are then not drawn or measured (paper-place.ts). */
-  readonly onPaper: () => boolean;
+  /** Whether the page is laid out for paper, where the window's rows are not drawn or measured: `work` is done after (paper-place.ts). */
+  readonly onPaper: (work: () => void) => boolean;
   /** After rows were drawn again: the page's block list is made again from them. */
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
@@ -265,9 +265,12 @@ export function mountLines(o: LinesOptions): LinesView {
     bottom.style.height = `${Math.max(0, heights.total() * rowPx - parseFloat(top.style.height || '0') - drawnPx)}px`;
   }
 
+  const drawAgain = (): void => draw();
+  const drawAllAgain = (): void => draw(true);
+
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || held || !body.isConnected || o.onPaper()) return;
+    if (destroyed || held || !body.isConnected || o.onPaper(force ? drawAllAgain : drawAgain)) return;
     if (!heights) {
       if (!measure()) return;
       force = true;
@@ -314,7 +317,7 @@ export function mountLines(o: LinesOptions): LinesView {
   let resizeFrame = 0;
   function rewidth(): void {
     resizeFrame = 0;
-    if (o.onPaper()) return;
+    if (o.onPaper(rewidth)) return;
     const width = body.clientWidth;
     if (width === seenWidth || width === 0) return;
     const first = seenWidth < 0;
@@ -334,7 +337,7 @@ export function mountLines(o: LinesOptions): LinesView {
     sc.scrollTop = rowsTop(sc) + ny;
   }
   const resize = new ResizeObserver(() => {
-    if (!o.onPaper() && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
+    if (!o.onPaper(rewidth) && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
   });
   resize.observe(body);
   // A taller or shorter window needs only the window of rows drawn for it.

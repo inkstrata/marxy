@@ -212,6 +212,9 @@ test('a page of prose is where the reader had it after a print, one written agai
     await print(page);
     await page.emulateMedia({ media: 'print' });
     await windowNow(page);
+    // Where WebKit takes the window for paper, in any engine.
+    await page.evaluate(() => (document.scrollingElement.scrollTop = 0));
+    await windowNow(page);
     await page.evaluate(async ([path, text]) => {
       const { shell } = window.__marxyHandle;
       await shell.writeFileAtomic(path, new TextEncoder().encode(text));
@@ -269,5 +272,48 @@ test('a big log prints its lines, those a level keeps, and says how many there a
     const kept = await paper(page);
     assert.deepEqual(kept.rows, range(LINES / 500, (i) => i * 500));
     assert.deepEqual(kept.more, []);
+  });
+});
+
+test('a log that grows while it is on paper is where the reader had it, or at its new end if they were at the end', async () => {
+  const LOG = '/r/grows.log';
+  let text = `${range(60_000, (i) => `2026-12-21 10:00:00 INFO request ${i} ${'was answered '.repeat(6)}`).join('\n')}\n`;
+  await withFrame({ files: { [LOG]: text }, open: [LOG] }, async (page) => {
+    await page.waitForSelector('.marxy-article .marxy-lines-row');
+    await openExport(page);
+    const grows = async (share) => {
+      await page.evaluate((n) => (document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight * n), share);
+      await windowNow(page);
+      const look = () => page.evaluate(() => {
+        const sc = document.scrollingElement;
+        const row = [...document.querySelectorAll('.marxy-article .marxy-lines-row')].find((r) => r.getBoundingClientRect().bottom > 0);
+        return { first: Number(row.querySelector('.marxy-lines-no').textContent), toEnd: Math.round(sc.scrollHeight - sc.clientHeight - sc.scrollTop) };
+      });
+      const before = await look();
+      await print(page);
+      await page.emulateMedia({ media: 'print' });
+      // Where WebKit takes the window for paper, in any engine.
+      await page.evaluate(() => (document.scrollingElement.scrollTop = 0));
+      await windowNow(page);
+      text += `${range(100, (i) => `2026-12-21 10:00:01 INFO later ${i}`).join('\n')}\n`;
+      await page.evaluate(async ([path, text]) => {
+        const { shell } = window.__marxyHandle;
+        await shell.writeFileAtomic(path, new TextEncoder().encode(text));
+        shell.emit([{ kind: 'modified', path }]);
+        while (window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes.length !== text.length) await new Promise((r) => setTimeout(r, 50));
+      }, [LOG, text]);
+      await elapsed(page, 250);
+      await page.emulateMedia({ media: 'screen' });
+      await over(page);
+      await windowNow(page);
+      await elapsed(page, 400);
+      return [before, await look()];
+    };
+    const [was, now] = await grows(0.5);
+    assert.ok(was.first > 10_000, `line ${was.first}`);
+    assert.equal(now.first, was.first);
+    const [end, after] = await grows(1);
+    assert.ok(end.toEnd <= 2 && after.toEnd <= 2, JSON.stringify([end, after]));
+    assert.ok(after.first > end.first, 'the end is the new one');
   });
 });

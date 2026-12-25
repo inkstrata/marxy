@@ -112,8 +112,8 @@ export interface RowsOptions {
   readonly table: HTMLTableElement;
   /** The element the page scrolls in now (it changes when panes are split). */
   readonly scroller: () => HTMLElement;
-  /** Whether the page is laid out for paper: the window's rows are then not drawn or measured (paper-place.ts). */
-  readonly onPaper: () => boolean;
+  /** Whether the page is laid out for paper, where the window's rows are not drawn or measured: `work` is done after (paper-place.ts). */
+  readonly onPaper: (work: () => void) => boolean;
   /** After rows were drawn again: the page's block list is made again from them. */
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
@@ -251,9 +251,12 @@ export function mountRows(o: RowsOptions): RowsView {
     return { first, last, topPx, bottomPx: Math.max(0, height - topPx - (last - first) * rowPx) };
   }
 
+  const drawAgain = (): void => draw();
+  const drawAllAgain = (): void => draw(true);
+
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || !table.isConnected || o.onPaper()) return;
+    if (destroyed || !table.isConnected || o.onPaper(force ? drawAllAgain : drawAgain)) return;
     if (!windowed()) {
       const refocus = force ? names?.focus() : undefined;
       if (force) put(0, viewCount(), 0, 0);
@@ -330,8 +333,9 @@ export function mountRows(o: RowsOptions): RowsView {
   // notifications" error (how often depends on how slowly the machine paints).
   let seen = '';
   let resizeFrame = 0;
-  const resize = new ResizeObserver(() => {
-    if (o.onPaper()) return;
+  const resize = new ResizeObserver(resized);
+  function resized(): void {
+    if (o.onPaper(resized)) return;
     const sc = o.scroller();
     const now = `${root.clientWidth}x${sc.clientHeight}`;
     if (now === seen) return;
@@ -342,7 +346,7 @@ export function mountRows(o: RowsOptions): RowsView {
       rowPx = 0;
       draw(true);
     });
-  });
+  }
   resize.observe(root);
   window.addEventListener('resize', onResize);
   function onResize(): void {

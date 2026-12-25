@@ -473,6 +473,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
     if (landsLater && path === openPathNow()) return awaited(path);
+    // On paper the scroller shows no place of the reader's: theirs is the last one asked for, or seen in the window.
+    if (paper.up()) return afterPaper?.path === path ? afterPaper : placeSeen(path);
     const offset = contentOffset();
     const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
     // At the top the place is the file's start, whatever the list says: it is not built for that.
@@ -494,7 +496,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let setOnPaper = false;
   const paper = createPaperPlace({
     scroller: () => scroller,
-    back(missed) {
+    back() {
       const place = afterPaper;
       afterPaper = null;
       if (setOnPaper) {
@@ -503,8 +505,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         void relayoutKeepingReader('resize', place);
         return;
       }
-      if (place) putBack(place);
-      if (missed) scheduleSnap(doc);
+      if (place) {
+        mountThrough(place.byteOffset);
+        putBack(place);
+      } else if (end.held()) scroller.scrollTop = scroller.scrollHeight;
     },
     signal,
   });
@@ -871,7 +875,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         table,
         names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
-        onPaper: () => paper.up(),
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
@@ -906,7 +910,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         level,
         names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
-        onPaper: () => paper.up(),
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
@@ -1557,7 +1561,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return doc.hidden;
   }
   /** Whether a grid pass waits: the page is behind Source, or on paper, whose layout is not the window's. */
-  const passWaits = (): boolean => pageHidden() || paper.putsOff();
+  const passWaits = (): boolean => pageHidden() || paper.later(passAfterPaper);
+  const passAfterPaper = (): void => scheduleSnap(doc);
 
   function snap(article: HTMLElement, from?: HTMLElement): void {
     cancelScheduledSnap();
@@ -1943,7 +1948,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     });
     /** The burst's end: put the place back, or relayout and hold it until the page is set again. */
     async function afterBurst(): Promise<void> {
-      if (paper.up()) await paper.over();
+      if (paper.up()) await new Promise<void>((resolve) => paper.later(resolve));
       // A pane scrolled during the burst, its scroll event not come yet (it waits for a frame, and this runs first):
       // released now, as that event would, so the relayout does not put back the place read before it.
       if (scroller !== document.documentElement && scroller.scrollTop !== seen.scrollTop) releaseAnchor();
@@ -3141,7 +3146,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     expectReloadAt(p) {
       reloadAt = p;
     },
-    atEnd: () => viewMode === 'rendered' && !doc.hidden && (end.held() || ((mount === null || mount.isComplete()) && end.distance() <= 2)),
+    atEnd: () => viewMode === 'rendered' && !doc.hidden && (end.held() || ((mount === null || mount.isComplete()) && (paper.up() ? seen.scrollHeight - seen.clientHeight - seen.scrollTop : end.distance()) <= 2)),
     followEnd() {
       if (viewMode !== 'rendered' || doc.hidden) return;
       releaseAnchor();

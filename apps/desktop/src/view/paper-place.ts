@@ -6,20 +6,21 @@
 
 export interface PaperPlaceDeps {
   scroller(): HTMLElement;
-  /** The page is the window's again, at the reader's offset. `missed`: a pass was put off. */
-  back(missed: boolean): void;
+  /** The page is the window's again, at the reader's offset, and what was put off is done. */
+  back(): void;
   readonly signal: AbortSignal;
 }
 
 export interface PaperPlace {
   /** Whether the page is laid out for paper now. The first to ask once it no longer is finds the window back in its place. */
   up(): boolean;
-  /** `up`, for a pass that sets the page: put off, it is made up for afterwards. */
-  putsOff(): boolean;
+  /**
+   * `up`, for what sets or draws the page: true on paper, and `work` is done once the page is the window's. Asked for again
+   * meanwhile, the same function is done once.
+   */
+  later(work: () => void): boolean;
   /** The reader's offset is `top` now. */
   at(top: number): void;
-  /** Resolves when the page is the window's. */
-  over(): Promise<void>;
 }
 
 export function createPaperPlace(deps: PaperPlaceDeps): PaperPlace {
@@ -27,8 +28,7 @@ export function createPaperPlace(deps: PaperPlaceDeps): PaperPlace {
   const media = matchMedia('print');
   let top = deps.scroller().scrollTop;
   let away = false;
-  let missed = false;
-  let waiting: (() => void)[] = [];
+  let owed = new Set<() => void>();
 
   const up = (): boolean => {
     if (media.matches) return (away = true);
@@ -36,12 +36,10 @@ export function createPaperPlace(deps: PaperPlaceDeps): PaperPlace {
     away = false;
     const sc = deps.scroller();
     if (sc.scrollTop !== top) sc.scrollTop = top;
-    const again = missed;
-    missed = false;
-    deps.back(again);
-    const over = waiting;
-    waiting = [];
-    for (const go of over) go();
+    const due = owed;
+    owed = new Set();
+    for (const work of due) work();
+    deps.back();
     return false;
   };
   // A print that begins and ends within one task is told of only here: what moved meanwhile was not the reader's doing.
@@ -64,8 +62,11 @@ export function createPaperPlace(deps: PaperPlaceDeps): PaperPlace {
 
   return {
     up,
-    putsOff: () => up() && (missed = true),
+    later(work) {
+      if (!up()) return false;
+      owed.add(work);
+      return true;
+    },
     at: (to) => (top = to),
-    over: () => (up() ? new Promise((resolve) => waiting.push(resolve)) : Promise.resolve()),
   };
 }
