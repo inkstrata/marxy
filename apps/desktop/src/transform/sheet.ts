@@ -30,6 +30,8 @@ export interface SheetTarget {
   /** The input exactly as the document holds it (a byte-order mark kept): what a transform is run on. */
   readonly text: string;
   readonly scope: 'selection' | 'document' | 'clipboard';
+  /** What the document the text is from is called; a result opened as a new document says so, and one from a file of secrets is known by it. */
+  readonly from?: string;
   /** The line ending a CRLF or CR document uses throughout, so results are written in it; null otherwise. */
   readonly eol: Eol | null;
   /** Whether the file is Markdown: `outsideCode` transforms set fenced code and front matter aside by Markdown's rules. */
@@ -567,7 +569,7 @@ async function openAsDocument(l: Live): Promise<void> {
   const text = withoutBom(readableIn(l.target, l.result));
   // Closed first: opening a document may ask the reader something, and that must not sit under this sheet.
   closeTransformSheet({ restoreFocus: false });
-  await openScratch(text);
+  await openScratch(text, l.target.from === undefined ? undefined : { label: `Made from ${l.target.from}` });
 }
 
 function onKeyDown(l: Live, event: KeyboardEvent): void {
