@@ -1,6 +1,7 @@
 // The reader's place in each document (positions.json) and the palette's history (history.json), kept
 // across launches (lifted from app.ts). One per app instance.
 import type { ReadingPosition } from '@marxy/core/src/contracts/position.ts';
+import { findPlace } from '@marxy/core';
 import { LayoutPersistence, type LayoutEnvelope } from '@marxy/core/src/layout/index.ts';
 import type { AppShell } from '../app.ts';
 import type { OwnFolderShell } from '../app-types.ts';
@@ -18,6 +19,7 @@ import type { PaletteSession } from '../palette/session.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { PositionPersistence, type PositionPersistenceIo } from './index.ts';
 import { SHARE_STAMP } from './position.ts';
+import { markAt } from './place-mark.ts';
 import { lands, remap, type PathMove } from '../files/moved.ts';
 
 export interface ReadingPersistence {
@@ -30,7 +32,9 @@ export interface ReadingPersistence {
   follow(view: RenderedView, opts?: { writes?(): boolean }): () => void;
   /**
    * The place kept for `path` when its bytes are `length` long, or null. For text in another encoding the place kept is
-   * the file's byte and its length the file's: it is given back as a place in `text`, the page's bytes.
+   * the file's byte and its length the file's: it is given back as a place in `text`, the page's bytes. In a file changed
+   * since the place was noted it is found again in `text` by what stood there (`place-mark.ts`), and is the byte it was
+   * only when it cannot be.
    */
   storedFor(path: string, length: number, text?: Uint8Array): (ReadingPosition & { readonly share?: true }) | null;
   /**
@@ -100,6 +104,8 @@ export function createReadingPersistence(
     readonly writes: () => boolean;
     unsubscribe: () => void;
     frame: number;
+    /** The mark of the place noted last, and the byte and the text it is of. */
+    marked: { readonly bytes: Uint8Array | undefined; readonly at: number; readonly mark: string | undefined } | null;
   }
   const followed = new Set<Followed>();
   /** History records opens in order even though each waits on its root (palette/history.ts). */
@@ -117,8 +123,18 @@ export function createReadingPersistence(
   /** A page of the app's own in Read (an HTML file, a message) scrolls inside itself and notes its own place: the view's is the top. */
   const pageKeepsOwn = (view: RenderedView): boolean => view.mode === 'rendered' && view.viewer()?.owns('rendered') === true;
 
-  /** The arguments `PositionPersistence.note` takes for a place: a share of the scroll range is stamped, as such. */
-  const noted = (p: ReadingPosition): [ReadingPosition, string?] => ('share' in p && p.share === true ? [p, SHARE_STAMP] : [p]);
+  /**
+   * Keeps `p`, a place in the page `f` shows. A share of the scroll range is stamped, as such; any other but the file's top
+   * is kept with the mark it is found by, made once for as long as the reader stays at the same byte of the same text.
+   */
+  function note(f: Followed, path: string, p: ReadingPosition): void {
+    const at = inFile(f.view, path, p);
+    if ('share' in p && p.share === true) return positions?.note(path, at, SHARE_STAMP);
+    if (p.byteOffset === 0 && p.fraction === 0) return positions?.note(path, at);
+    const bytes = f.view.store()?.snapshot().buffer.bytes; // unfolded: a place is a byte of the store's document
+    if (!f.marked || f.marked.bytes !== bytes || f.marked.at !== p.byteOffset) f.marked = { bytes, at: p.byteOffset, mark: markAt(f.view, p.byteOffset) };
+    positions?.note(path, at, undefined, f.marked.mark);
+  }
 
   async function flushReading(only?: RenderedView): Promise<void> {
     if (closed || !positions) return;
@@ -126,7 +142,7 @@ export function createReadingPersistence(
       if (only && f.view !== only) continue;
       const path = pathOf(f.view);
       if (!path || !f.view.document() || !f.writes() || pageKeepsOwn(f.view)) continue;
-      positions.note(path, ...noted(inFile(f.view, path, f.view.position())));
+      note(f, path, f.view.position());
     }
     await positions.flush();
   }
@@ -157,9 +173,9 @@ export function createReadingPersistence(
         if (closed || !positions || !path || !f.view.document() || !f.writes()) return;
         // In Source the place is the line on the reading line, whichever scroller moved it there.
         const source = f.view.sourcePosition();
-        if (source) return positions.note(path, inFile(f.view, path, source));
+        if (source) return note(f, path, source);
         if (f.view.mode !== 'rendered' || pageKeepsOwn(f.view)) return;
-        positions.note(path, ...noted(inFile(f.view, path, f.view.blockPosition(path, 'rendered'))));
+        note(f, path, f.view.blockPosition(path, 'rendered'));
       });
     };
     const offScroller = f.view.onScroll(sample);
@@ -256,7 +272,7 @@ export function createReadingPersistence(
       return loading;
     },
     follow(next, opts) {
-      const f: Followed = { view: next, writes: opts?.writes ?? (() => true), unsubscribe: () => {}, frame: 0 };
+      const f: Followed = { view: next, writes: opts?.writes ?? (() => true), unsubscribe: () => {}, frame: 0, marked: null };
       followed.add(f);
       if (listening) subscribe(f);
       return () => {
@@ -268,6 +284,12 @@ export function createReadingPersistence(
     storedFor: (path, length, text) => {
       if (isUntitled(path)) return null;
       const onDisk = fileBytesOf(path);
+      const marked = text ? (positions?.markedPlace(path) ?? null) : null;
+      if (text && marked) {
+        const was = onDisk === null ? marked.place : { ...marked.place, byteOffset: bufferOffset(path, text, marked.place.byteOffset) };
+        const found = findPlace(text, was, marked.mark);
+        if (found) return { ...was, ...found };
+      }
       const kept = positions?.positionForOpen(path, onDisk ?? length) ?? null;
       const stored = kept ?? shareFor(path, onDisk ?? length);
       return stored && onDisk !== null && text ? { ...stored, byteOffset: bufferOffset(path, text, stored.byteOffset) } : stored;

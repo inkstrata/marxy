@@ -51,11 +51,16 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `window.json` | window position, size and maximised state | Rust `window_state.rs` | before the window shows |
 | `decoded/<hash>.png` | decoded images (RAW previews, TIFF, EXR, HDR, QOI, JPEG XL, TGA), trimmed to 512 MB | Rust `file_scheme.rs` | when such an image is shown |
 
-`positions.json` keeps, for each path, a byte offset, a fraction, the mode and the time. The stored shape has not changed, and
-files written before still read. A page with no byte ranges to name (a text file shown as written, an HTML file, a mail message)
-keeps byte 0 and, as the fraction, how far down its scroll range the reader was; an HTML file and a message mark it with the
-stamp `scroll`, as a book marks its place with a stamp of its page, so a place kept for a text document of the same name is
-not taken for it.
+`positions.json` keeps, for each path, a byte offset, a fraction, the mode and the time, and, for a place in the text of a file
+other than its very top, a `mark`: at most 100 characters by which the place is found again in a file that changed while no page
+showed it (`packages/core/src/position/found-again.ts`). A mark is numbers only, in base 36: its version, the length of the text,
+how far into its line the place was, a 32-bit hash of that line and of the lines before and after it, how far below its heading
+it was, and a hash of that heading's line and of the one over it. No text of the file is in it, though someone who already has a
+line could tell from its hash that it stood there. An entry without a mark, as an earlier Marxy wrote it, goes by its byte; an
+earlier Marxy reads the entries as it always did and leaves the marks out when it writes. A page with no byte ranges to name (a
+text file shown as written, an HTML file, a mail message) keeps byte 0 and, as the fraction, how far down its scroll range the
+reader was; an HTML file and a message mark it with the stamp `scroll`, as a book marks its place with a stamp of its page, so a
+place kept for a text document of the same name is not taken for it.
 
 ## When a file is renamed or moved
 

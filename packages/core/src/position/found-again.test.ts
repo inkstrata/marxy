@@ -1,0 +1,139 @@
+// A place found again in a file changed while it was away: by its own line, by its neighbours, by its heading.
+
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { findPlace, PLACE_MARK_MAX, placeMark } from './found-again.ts';
+
+const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
+const byteOf = (text: string, needle: string): number => {
+  const at = text.indexOf(needle);
+  assert.ok(at >= 0, `"${needle}" is in the text`);
+  return bytesOf(text.slice(0, at)).length;
+};
+/** The headings `at` is under, the nearest first, from the lines alone. */
+const headingsOver = (text: string, at: number): number[] => {
+  const over: number[] = [];
+  let depth = 7;
+  const lines = [...text.matchAll(/^(#+) .*$/gm)].map((m) => ({ at: byteOf2(text, m.index), level: m[1]!.length }));
+  for (const h of lines.reverse()) if (h.at <= at && h.level < depth) (over.push(h.at), (depth = h.level));
+  return over;
+};
+const byteOf2 = (text: string, index: number): number => bytesOf(text.slice(0, index)).length;
+
+/** The text the place found in `after` stands at, for a reader left at `needle` in `before`. */
+function back(before: string, needle: string, after: string): { text: string; fraction: number } | null {
+  const at = byteOf(before, needle);
+  const mark = placeMark(bytesOf(before), at, headingsOver(before, at));
+  assert.ok(mark !== undefined && mark.length <= PLACE_MARK_MAX, `a mark within its length: ${mark}`);
+  const found = findPlace(bytesOf(after), { byteOffset: at, fraction: 0.25 }, mark);
+  return found && { text: new TextDecoder().decode(bytesOf(after).subarray(found.byteOffset)).split('\n')[0]!, fraction: found.fraction };
+}
+
+const para = (n: number): string => `Paragraph ${n} says what the paragraph before it did not, é and all, and goes on for a while.`;
+const doc = Array.from({ length: 200 }, (_, n) => (n % 20 === 0 ? `## Part ${n / 20}` : para(n))).join('\n\n') + '\n';
+const tall = 'Something new was written here by another program. '.repeat(30) + '\n\n';
+const insert = (text: string, before: string, what = tall): string => text.replace(before, what + before);
+
+test('the same bytes, and bytes changed below, above or on both sides, give the same block at the same fraction', () => {
+  const kept = { text: para(131), fraction: 0.25 };
+  assert.deepEqual(back(doc, para(131), doc), kept);
+  assert.deepEqual(back(doc, para(131), insert(doc, para(150))), kept, 'below');
+  assert.deepEqual(back(doc, para(131), insert(doc, para(5))), kept, 'above');
+  assert.deepEqual(back(doc, para(131), insert(insert(doc, para(5)), para(150))), kept, 'both');
+  assert.deepEqual(back(doc, para(131), insert(doc, para(131))), kept, 'just above it');
+  assert.deepEqual(back(doc, para(131), insert(doc, para(132))), kept, 'just below it');
+  assert.deepEqual(back(doc, para(131), doc.replace(para(3) + '\n\n', '')), kept, 'taken out above');
+  assert.deepEqual(back(doc, para(131), insert(doc, para(130)).replace(para(132), 'New.')), kept, 'by its own line alone');
+});
+
+test('a file cut shorter than the byte still has the block', () => {
+  const from = byteOf2(doc, doc.indexOf('## Part 6'));
+  const short = new TextDecoder().decode(bytesOf(doc).subarray(from));
+  assert.ok(bytesOf(short).length < byteOf(doc, para(131)));
+  assert.deepEqual(back(doc, para(131), short), { text: para(131), fraction: 0.25 });
+});
+
+test('a block edited where it stands is the one between its neighbours', () => {
+  const edited = `${para(131)} And more was said.`;
+  assert.deepEqual(back(doc, para(131), doc.replace(para(131), edited)), { text: edited, fraction: 0.25 });
+  assert.deepEqual(back(doc, para(131), insert(doc.replace(para(131), edited), para(5))), { text: edited, fraction: 0.25 }, 'with more above');
+  const first = doc.replace(para(121), `Now ${para(121)}`);
+  assert.deepEqual(back(doc, para(121), insert(first, para(5))), { text: `Now ${para(121)}`, fraction: 0.25 }, 'under a short heading');
+});
+
+test('a block that is gone gives the start of its heading, wherever that went; with that gone too, nothing', () => {
+  const gone = doc.replace(para(131) + '\n\n', '');
+  assert.deepEqual(back(doc, para(131), gone), { text: '## Part 6', fraction: 0 });
+  assert.deepEqual(back(doc, para(131), insert(gone, para(5))), { text: '## Part 6', fraction: 0 });
+  assert.equal(back(doc, para(131), gone.replace('## Part 6\n\n', '')), null);
+});
+
+test('of two headings of one name, the one under its own parent', () => {
+  const release = (v: string): string => `## ${v}\n\n### Added\n\nThe ${v} additions, told in a sentence of their own.\n\n### Fixed\n\nThe ${v} repairs, told in a sentence of their own.\n\nThe last word on ${v}, in a sentence of its own.\n\n`;
+  const log = `# Changes\n\n${['1.4', '1.3', '1.2', '1.1'].map(release).join('')}`;
+  const next = log.replace('## 1.4', release('1.5') + '## 1.4').replace('The 1.2 repairs, told in a sentence of their own.\n\n', '');
+  const at = byteOf(log, 'The 1.2 repairs');
+  const found = findPlace(bytesOf(next), { byteOffset: at, fraction: 0.5 }, placeMark(bytesOf(log), at, headingsOver(log, at))!);
+  const section = next.indexOf('### Fixed', next.indexOf('## 1.2'));
+  assert.deepEqual(found, { byteOffset: byteOf2(next, section), fraction: 0 });
+});
+
+test('like parts: a day put above, or below, does not take the place to another day', () => {
+  const day = (d: string): string => `## ${d}\n\n- [ ] mail\n- [ ] review\n- [ ] notes\n\n`;
+  const days = ['Friday', 'Thursday', 'Wednesday'].map(day).join('');
+  const at = byteOf2(days, days.indexOf('- [ ] review', days.indexOf('## Thursday')));
+  const mark = placeMark(bytesOf(days), at, headingsOver(days, at))!;
+  const inDay = (text: string): string => {
+    const found = findPlace(bytesOf(text), { byteOffset: at, fraction: 0 }, mark)!;
+    assert.ok(text.slice(found.byteOffset).startsWith('- [ ] review'), 'the same line');
+    return [...text.slice(0, found.byteOffset).matchAll(/## (\w+)/g)].at(-1)![1]!;
+  };
+  // As long as the day above it, so the byte alone names the same words of another day.
+  assert.equal(inDay(day('Saturday') + days), 'Thursday');
+  assert.equal(inDay(day('Thursday').replace('Thursday', 'Holiday!') + days), 'Thursday');
+  assert.equal(inDay(days + day('Tuesday')), 'Thursday');
+});
+
+test('line endings, indents and trailing blanks changed all over leave the place', () => {
+  const crlf = doc.replaceAll('\n', '\r\n');
+  assert.deepEqual(back(doc, para(131), crlf), { text: `${para(131)}\r`, fraction: 0.25 });
+  assert.deepEqual(back(crlf, para(131), doc), { text: para(131), fraction: 0.25 });
+  assert.deepEqual(back(doc, para(131), doc.replaceAll(/^P/gm, '  P').replaceAll('\n\n', '  \n\n')), { text: `${para(131)}  `, fraction: 0.25 });
+});
+
+test('a place inside its line, on a blank line and on the last line comes back there', () => {
+  const list = `# List\n\n${Array.from({ length: 30 }, (_, n) => `> - item ${n} of the list, quoted`).join('\n')}\n\nThe end, with no line after it.`;
+  assert.equal(back(list, '- item 12 ', insert(list, '> - item 3 '))!.text, '- item 12 of the list, quoted');
+  const at = byteOf(list, '\nThe end');
+  const longer = list.replace('# List', '# A longer list');
+  assert.equal(findPlace(bytesOf(longer), { byteOffset: at, fraction: 0 }, placeMark(bytesOf(list), at)!)!.byteOffset, byteOf(longer, '\nThe end'));
+  assert.equal(back(list, 'The end', insert(list, '# List'))!.text, 'The end, with no line after it.');
+});
+
+test('a short line alone is not taken for the place', () => {
+  const code = 'one {\n  a();\n}\n\ntwo {\n  b();\n}\n';
+  const at = byteOf(code, '}\n\ntwo');
+  assert.equal(findPlace(bytesOf('three {\n  c();\n}\nfour();\n'), { byteOffset: at, fraction: 0 }, placeMark(bytesOf(code), at)!), null);
+});
+
+test('what is no mark finds nothing, and one long line has none', () => {
+  const place = { byteOffset: 4, fraction: 0 };
+  for (const no of ['', '1', '2.1.1.1.1.1.1', '1.x!.1', '1.1.1.1.1.1.1.1.1.1.1', `1.${'z'.repeat(PLACE_MARK_MAX)}`, '1..1.1.1.1.1']) assert.equal(findPlace(bytesOf(doc), place, no), null, no);
+  assert.equal(placeMark(bytesOf('x'.repeat(200_000)), 150_000), undefined);
+  assert.equal(placeMark(new Uint8Array(0), 0), undefined);
+});
+
+test('a mark holds no text of the file', () => {
+  assert.match(placeMark(bytesOf(doc), byteOf(doc, para(131)), [0])!, /^1(\.-?[0-9a-z]{1,8}){7}$/);
+});
+
+test('a 5 MB file is read a part at a time: a block that went further than the reach is not looked for', () => {
+  const big = Array.from({ length: 50_000 }, (_, n) => para(n)).join('\n\n');
+  const bytes = bytesOf(big);
+  assert.ok(bytes.length > 4_500_000);
+  const at = byteOf(big, para(25_000));
+  const mark = placeMark(bytes, at)!;
+  const moved = (to: number): Uint8Array => bytesOf(big.replace(`${para(25_000)}\n\n`, '').replace(para(to), `${para(25_000)}\n\n${para(to)}`));
+  assert.notEqual(findPlace(moved(30_000), { byteOffset: at, fraction: 0 }, mark), null, 'half a megabyte on');
+  assert.equal(findPlace(moved(49_000), { byteOffset: at, fraction: 0 }, mark), null, 'two megabytes on');
+});

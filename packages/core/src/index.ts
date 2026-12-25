@@ -3,6 +3,7 @@ export * from './contracts/operation.ts';
 export * from './contracts/index-entry.ts';
 export * from './contracts/position.ts';
 export { readingLine } from './position/blocks.ts';
+export { findPlace, placeMark } from './position/found-again.ts';
 export { firstPastFrom, recordIndexAtByte, recordIndexAtY, recordWindow, settleUnits } from './position/geometry.ts';
 export type { GeometryBox, SettleResult } from './position/geometry.ts';
 export { buildBlockTextIndex } from './position/block-text.ts';

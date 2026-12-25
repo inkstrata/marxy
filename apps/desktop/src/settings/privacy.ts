@@ -89,7 +89,7 @@ export interface FileKind {
 export const STORED_FILES: readonly FileKind[] = [
   { id: 'config', name: 'config.toml', folder: 'config', holds: 'Your settings. The one file this page writes, one line at a time.', matches: (n) => n === 'config.toml' },
   { id: 'collection', name: 'collection.toml', folder: 'config', holds: 'The folders Marxy searches besides the one you are in, and your saved queries.', matches: (n) => n === 'collection.toml' },
-  { id: 'positions', name: 'positions.json', folder: 'data', holds: 'Where you stopped reading each file, by path. Up to 5,000 paths.', matches: (n) => n === 'positions.json' },
+  { id: 'positions', name: 'positions.json', folder: 'data', holds: 'Where you stopped reading each file, by path, with numbers made of the lines there and none of their text. Up to 5,000 paths.', matches: (n) => n === 'positions.json' },
   { id: 'history', name: 'history.json', folder: 'data', holds: 'Files you opened, what you pinned and the folders you used recently, by path. Up to 500 opens.', matches: (n) => n === 'history.json' },
   { id: 'trust', name: 'trust.json', folder: 'data', holds: 'What you allowed for a file: its HTML, and the hosts of its images. Up to 2,000 paths.', matches: (n) => n === 'trust.json' },
   { id: 'workspace', name: 'workspace.json', folder: 'data', holds: 'Which panels are docked and which sidebar sections are folded.', matches: (n) => n === 'workspace.json' },
