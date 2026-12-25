@@ -71,6 +71,7 @@ export type { EntryReading } from './viewer/archive-reading.ts';
 export { sizeWords, sizeTitle } from './viewer/size.ts';
 export { noFactsWords } from './viewer/media.ts';
 export { UNCUT_SLICE_BYTES } from './reading/lines.ts';
+export { firstOf } from './reading/rows.ts';
 export { renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices, type RenderResult } from './render/pipeline.ts';
 export type { Policy } from './sanitize/policy.ts';
 export { ANSI_ESC_CLASS } from './log/ansi.ts';

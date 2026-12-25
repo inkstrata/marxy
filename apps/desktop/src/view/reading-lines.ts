@@ -23,7 +23,9 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { scanHeadings, type ScannedHeadings } from '@marxy/core/src/reading/heading-scan.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
+import { firstOf } from '@marxy/core';
 import type { ViewerFind } from '../viewers/types.ts';
+import { markupFor, standForPaper } from './paper-rows.ts';
 import type { NearNames } from '../names/marks.ts';
 import { tellLineNames } from '../names/written.ts';
 
@@ -70,6 +72,13 @@ export interface LinesView {
   level(): number;
   /** Stops a change of level still reading the ranks: the level stays what it was. */
   cancel(): void;
+  /** Resolves when no change of level is under way: the lines are the ones the reader asked for. */
+  still(): Promise<void>;
+  /**
+   * The view's lines drawn for paper in place of the ones near the screen, until the function returned
+   * is called; null when no line is kept.
+   */
+  toPaper(): (() => void) | null;
   /** Find over every line the view keeps. */
   readonly find: ViewerFind;
   destroy(): void;
@@ -121,6 +130,8 @@ export interface LinesOptions {
   readonly body: HTMLElement;
   /** The element the page scrolls in now (it changes when panes are split). */
   readonly scroller: () => HTMLElement;
+  /** Whether the page is laid out for paper, where the window's rows are not drawn or measured: `work` is done after (paper-place.ts). */
+  readonly onPaper: (work: () => void) => boolean;
   /** After rows were drawn again: the page's block list is made again from them. */
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
@@ -254,9 +265,12 @@ export function mountLines(o: LinesOptions): LinesView {
     bottom.style.height = `${Math.max(0, heights.total() * rowPx - parseFloat(top.style.height || '0') - drawnPx)}px`;
   }
 
+  const drawAgain = (): void => draw();
+  const drawAllAgain = (): void => draw(true);
+
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || held || !body.isConnected) return;
+    if (destroyed || held || !body.isConnected || o.onPaper(force ? drawAllAgain : drawAgain)) return;
     if (!heights) {
       if (!measure()) return;
       force = true;
@@ -303,6 +317,7 @@ export function mountLines(o: LinesOptions): LinesView {
   let resizeFrame = 0;
   function rewidth(): void {
     resizeFrame = 0;
+    if (o.onPaper(rewidth)) return;
     const width = body.clientWidth;
     if (width === seenWidth || width === 0) return;
     const first = seenWidth < 0;
@@ -322,7 +337,7 @@ export function mountLines(o: LinesOptions): LinesView {
     sc.scrollTop = rowsTop(sc) + ny;
   }
   const resize = new ResizeObserver(() => {
-    if (resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
+    if (!o.onPaper(rewidth) && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
   });
   resize.observe(body);
   // A taller or shorter window needs only the window of rows drawn for it.
@@ -336,7 +351,14 @@ export function mountLines(o: LinesOptions): LinesView {
   /** Says to find that its matches went with the order they were found in (`ViewerFind.stale`). */
   const staleHeard = new Set<() => void>();
 
-  async function setLevel(
+  let levelling: Promise<unknown> = Promise.resolve();
+  const setLevel: LinesView['setLevel'] = (next, progress, keep) => {
+    const pass = changeLevel(next, progress, keep);
+    levelling = Promise.allSettled([levelling, pass]);
+    return pass;
+  };
+
+  async function changeLevel(
     next: number,
     progress?: (fraction: number) => void,
     keep = false,
@@ -570,6 +592,15 @@ export function mountLines(o: LinesOptions): LinesView {
     draw(true, scrollForLine(heights, viewOfByte(byte), vh, rowPx, readingLine(vh)));
   }
 
+  function toPaper(): (() => void) | null {
+    const all = viewCount();
+    if (all === 0) return null;
+    const { html, drawn: shown } = markupFor(all, (k) => lineHtml(lines, lineAtView(k)));
+    const made = document.createElement('template');
+    made.innerHTML = html;
+    return standForPaper(body, made.content, body, shown < all ? firstOf(shown, 'line', all) : '');
+  }
+
   const view: LinesView = {
     lines,
     windowed: () => true,
@@ -578,6 +609,10 @@ export function mountLines(o: LinesOptions): LinesView {
     setLevel,
     level: () => min,
     cancel: () => void generation++,
+    still: async () => {
+      for (let pass: unknown; pass !== levelling; ) await (pass = levelling);
+    },
+    toPaper,
     find,
     destroy() {
       if (!destroyed) {
