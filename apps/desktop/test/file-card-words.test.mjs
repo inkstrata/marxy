@@ -37,6 +37,11 @@ const open = async (page, path) => {
   await page.evaluate((p) => window.__marxyHandle.open(p), path);
   await page.waitForFunction((n) => document.querySelector('.marxy-fcard-name, .marxy-drawer .marxy-l-subject')?.textContent === n, path.slice(path.lastIndexOf('/') + 1));
 };
+/** As `open`, for a file that must end as a card: the panel beside it may name the file before the card is drawn. */
+const openCard = async (page, path) => {
+  await page.evaluate((p) => window.__marxyHandle.open(p), path);
+  await page.waitForFunction((n) => document.querySelector('.marxy-fcard-name')?.textContent === n, path.slice(path.lastIndexOf('/') + 1));
+};
 const verdict = (page) => page.textContent('.marxy-fcard-verdict');
 const shut = (page) => page.$eval('.marxy-fcard-disclose', (d) => !d.open);
 
@@ -78,15 +83,15 @@ test('a known signature names the kind and the source, whatever the name', async
 
 test('a file the app cannot read is still named: what its name says it is, never an unknown kind from its name', async () => {
   await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
-    await open(page, '/r/lab/letter.rtf');
+    await openCard(page, '/r/lab/letter.rtf');
     assert.equal(await verdict(page), 'RTF document · from its name');
     assert.match(await page.textContent('.marxy-fcard-say'), /^Its bytes do not start with/);
     assert.doesNotMatch(await page.textContent('.marxy-fcard-why'), /It is not text/, 'it is text');
     assert.equal((await panelHero(page)).small, 'Shown as its bytes. Its name says it is RTF.');
-    await open(page, '/r/lab/site.crt');
+    await openCard(page, '/r/lab/site.crt');
     assert.equal(await verdict(page), 'Certificate · from its name');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'A certificate the app cannot read');
-    await open(page, '/r/lab/site.der');
+    await openCard(page, '/r/lab/site.der');
     assert.equal(await verdict(page), 'Certificate · from its name');
     assert.equal(await page.textContent('.marxy-fcard-say'), 'Its bytes are not a certificate.');
   });
