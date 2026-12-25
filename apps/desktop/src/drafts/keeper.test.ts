@@ -24,10 +24,15 @@ class View implements KeeperView {
   sourceHeldApart = (): boolean => this.apart;
 }
 
-function harness(files: Record<string, string> = {}, opts: { pause?: number; burst?: number } = {}) {
+function harness(files: Record<string, string> = {}, opts: { pause?: number; burst?: number; slow?: () => number } = {}) {
+  /** Every call of the shell takes a while, as a disk does: what overlaps in the app overlaps here. */
+  const wait = async (): Promise<void> => {
+    if (opts.slow) await new Promise((r) => setTimeout(r, opts.slow!()));
+  };
   const disk = new Map(Object.entries(files).map(([p, t]) => [p, enc(t)] as const));
   const state = { fail: null as null | ((path: string) => Error | null), writes: [] as string[], onWrite: null as null | ((path: string) => void | Promise<void>) };
   const write = async (path: string, bytes: Uint8Array): Promise<void> => {
+    await wait();
     const e = state.fail?.(path);
     if (e) throw e;
     state.writes.push(path);
@@ -36,9 +41,11 @@ function harness(files: Record<string, string> = {}, opts: { pause?: number; bur
   };
   const shell = {
     async readDir() {
+      await wait();
       return [...disk].filter(([p]) => p.startsWith('/data/')).map(([path, b]) => ({ path, size: b.length, isDir: false }));
     },
     async peekFile(path: string) {
+      await wait();
       const b = disk.get(path);
       if (!b) throw refused('not-found');
       return b.slice();
@@ -69,7 +76,7 @@ function harness(files: Record<string, string> = {}, opts: { pause?: number; bur
       panes: { panes: list, onSplit: (cb) => (split = () => void cb(undefined as never)) },
       ready: Promise.resolve(),
       say: (text) => told.push(text),
-      pauses: { pause: opts.pause ?? 5, burst: opts.burst ?? 25 },
+      pauses: { pause: opts.pause ?? 5, burst: opts.burst ?? 25, ...(opts.slow && { rest: 0 }) },
     });
   const keeper = start();
   const open = (path: string, view = 0, at?: DocumentStore): DocumentStore => {
@@ -224,6 +231,117 @@ test('a save refused before anything was kept: the changes are kept all the same
     assert.notEqual((await store.save()).result, 'saved');
     await until(`kept after ${code}`, async () => (await h.drafts()).length === 1);
     assert.equal(await h.kept('one'), 'ONE');
+    h.keeper.stop();
+  }
+});
+
+test('a slow disk: a quick save leaves no draft behind it, from a change or from Source folded in', async () => {
+  for (const wayOf of ['change', 'fold', 'as the pause ends']) {
+    const h = harness({ [PLAN]: 'one' }, { slow: () => 5 });
+    const store = h.open(PLAN);
+    if (wayOf === 'fold') {
+      h.type([{ start: 3, end: 3, text: enc('!') }]);
+      await store.commitSource('one!');
+      h.views[0]!.text = null;
+    } else await put(store, 3, 3, '!');
+    if (wayOf === 'as the pause ends') await new Promise((r) => setTimeout(r, 6));
+    assert.equal((await store.save()).result, 'saved');
+    await h.keeper.flush();
+    assert.deepEqual(await h.drafts(), [], wayOf);
+    h.keeper.stop();
+  }
+});
+
+test('a slow disk: what is written while the file is saved carries the stamp too', async () => {
+  const h = harness({ [PLAN]: 'one' }, { slow: () => 5 });
+  const store = h.open(PLAN);
+  await put(store, 0, 3, 'ONE');
+  await h.keeper.flush();
+  await put(store, 3, 3, '!');
+  let during: Draft[] = [];
+  h.state.onWrite = async (path) => {
+    if (path !== PLAN) return;
+    await new Promise((r) => setTimeout(r, 60));
+    during = await h.drafts();
+  };
+  await store.save();
+  assert.deepEqual(during.map((d) => d.saving), [{ size: 4, sha256: await sha256(enc('ONE!')) }]);
+});
+
+test('thrown away as the window closes: a write or an emptying refused meanwhile does not bring it back', async () => {
+  for (const calls of ['write', 'empty']) {
+    const h = harness({ [PLAN]: 'one' }, { slow: () => 3 });
+    const store = h.open(PLAN);
+    await put(store, 0, 3, 'ONE');
+    if (calls === 'empty') await h.keeper.flush();
+    else await until('begun', async () => (await new Promise((r) => setTimeout(r, 6)), true));
+    let refusals = 1;
+    h.state.fail = (path) => (path.startsWith('/data/') && refusals-- > 0 ? refused('io') : null);
+    h.keeper.discarded([store], true);
+    await h.keeper.flush();
+    await h.keeper.flush();
+    assert.deepEqual(await h.drafts(), [], calls);
+    h.keeper.stop();
+  }
+});
+
+test('anything at any time over a slow disk: what is unsaved is kept, what is not is not, and no stamp is on typing the save did not write', async () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    let a = seed * 7919;
+    const r = (n: number): number => (a = (Math.imul(a, 1103515245) + 12345) >>> 0, (a >>> 8) % n);
+    const h = harness({ [PLAN]: 'one two three' }, { pause: 4, burst: 12, slow: () => r(5) });
+    const store = h.open(PLAN);
+    const view = h.views[0]!;
+    const log: string[] = [];
+    let saving: Promise<unknown> = Promise.resolve();
+    // Whenever the reader's file has just been written, a draft that says it is that file holds nothing more than that file.
+    h.state.onWrite = async (path) => {
+      if (path !== PLAN) return;
+      for (const d of await h.drafts()) {
+        if (d.saving === null || d.over.size !== base.length || d.over.sha256 !== (await sha256(base))) continue;
+        assert.equal(await sha256(over(d.places, base)), d.saving.sha256, `seed ${seed}: ${log.join(', ')}`);
+      }
+    };
+    let base = store.snapshot().disk!;
+    for (let i = 0; i < 14; i++) {
+      const size = store.snapshot().buffer.bytes.length;
+      const what = r(8);
+      log.push(String(what));
+      if (what <= 1) await put(store, r(size + 1), size, 'abc'.slice(r(3)));
+      else if (what === 2) {
+        const at = r(size + 1);
+        h.type([{ start: at, end: at, text: enc('typed') }]);
+      } else if (what === 3 && view.text) {
+        const text = dec(over(view.text.splices.map((s) => ({ from: s.start, to: s.end, text: s.text })), view.text.over.bytes));
+        view.text = null;
+        await store.commitSource(text);
+      } else if (what === 4 || what === 5) {
+        h.state.fail = r(3) === 0 ? (path) => (path === PLAN ? refused('io') : null) : null;
+        if (view.text) {
+          const text = dec(over(view.text.splices.map((s) => ({ from: s.start, to: s.end, text: s.text })), view.text.over.bytes));
+          view.text = null;
+          await store.commitSource(text);
+        }
+        base = store.snapshot().disk!;
+        saving = store.save();
+        if (r(2) === 0) await saving;
+      } else if (what === 6 && !view.text) await store.undo();
+      else await new Promise((done) => setTimeout(done, r(14)));
+      // What is typed is over the buffer it was typed on; a change that is not a fold takes it over here, as leaving Source would.
+      if (view.text && view.text.over.bytes !== store.snapshot().buffer.bytes) {
+        view.text = null;
+        h.keeper.typed(view);
+      }
+    }
+    await saving;
+    h.state.fail = null;
+    await h.keeper.flush();
+    await new Promise((done) => setTimeout(done, 30));
+    await h.keeper.flush();
+    const snap = store.snapshot();
+    const now = dec(view.text ? over(view.text.splices.map((s) => ({ from: s.start, to: s.end, text: s.text })), snap.buffer.bytes) : snap.buffer.bytes);
+    const all = (await h.drafts()).map((d) => dec(over(d.places, snap.disk!)));
+    assert.deepEqual(all, now === dec(snap.disk!) ? [] : [now], `seed ${seed}: ${log.join(', ')}`);
     h.keeper.stop();
   }
 });

@@ -59,7 +59,7 @@ export interface KeeperDeps {
   readonly say?: (text: string) => void;
   /** The window, for its blur and the page being hidden; none in a test without one. */
   readonly window?: Window;
-  readonly pauses?: { readonly pause: number; readonly burst: number };
+  readonly pauses?: { readonly pause: number; readonly burst: number; readonly rest?: number };
 }
 
 /** Why a document's changes are not kept. */
@@ -110,12 +110,17 @@ interface Doc {
   rest: number;
   timer: ReturnType<typeof setTimeout> | undefined;
   discarded: boolean;
+  /** Its changes went with the window, "without saving": nothing of it is written any more, whatever is still under way. */
+  thrown: boolean;
+  /** The bytes last handed to a save, which may be under way, have failed or be done. */
+  saving: Uint8Array | null;
   /** Whether anything was unsaved when its last view let go; null while one shows it, or since a change. */
   leftUnsaved: boolean | null;
   /** The places of a draft being put back, until the store has them. */
   adopting: Patch | null;
-  /** One step at a time for each document, in order. */
+  /** One step at a time for each document, in order; `steps` of them are not done. */
   chain: Promise<void>;
+  steps: number;
 }
 
 /** A document as it is at one moment: what every draft of it should hold. */
@@ -127,11 +132,13 @@ interface Look {
   readonly drafts: readonly { readonly view: KeeperView | null; readonly places: Patch }[];
   /** Text in a view that could not be placed: nothing is emptied on the strength of this look. */
   readonly unsure: boolean;
+  /** The bytes a save was handed, when the document's draft gives exactly those: it holds nothing that save does not write. */
+  readonly saving: Uint8Array | null;
 }
 
 export function createKeeper(deps: KeeperDeps): Keeper {
   const { shell, panes } = deps;
-  const pauses = deps.pauses ?? { pause: PAUSE_MS, burst: BURST_MS };
+  const pauses: NonNullable<KeeperDeps['pauses']> = deps.pauses ?? { pause: PAUSE_MS, burst: BURST_MS };
   const say = deps.say ?? ((text: string) => void notify({ kind: 'error', text }));
   const run = crypto.randomUUID().slice(0, 8);
   const shelf = createShelf(shell, async () => (await shell.configPaths()).data);
@@ -189,7 +196,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
         drafts.push({ view, places: fold === null ? NOTHING : [{ from: fold.range.start, to: fold.range.end, text: fold.replacement }] });
       } else unsure = true;
     }
-    return { path: snap.path, disk, main: doc.main, drafts: drafts.map((d) => (givesDisk(d.places, disk) ? { ...d, places: NOTHING } : d)), unsure };
+    return { path: snap.path, disk, main: doc.main, drafts: drafts.map((d) => (givesDisk(d.places, disk) ? { ...d, places: NOTHING } : d)), unsure, saving: !taken && !unsure && doc.saving === snap.buffer.bytes ? doc.saving : null };
   }
 
   const unsaved = (look: Look): boolean => look.unsure || look.drafts.some((d) => d.places.length > 0);
@@ -217,6 +224,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
 
   /** Not kept: due again at once for whatever writes next, the next change, the window left or closed. */
   function failed(doc: Doc, path: string, why: string): void {
+    if (doc.thrown) return;
     if (!doc.changed) doc.first = doc.last = performance.now();
     doc.changed = true;
     if (saidFailure) return;
@@ -224,7 +232,9 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     say(`Marxy could not keep your unsaved changes to ${documentName(path)} · ${why} · they are still here, and Save works as before`);
   }
 
-  async function write(doc: Doc, kept: Kept, look: Look, places: Patch, saving: Uint8Array | null): Promise<void> {
+  async function write(doc: Doc, kept: Kept, look: Look, places: Patch): Promise<void> {
+    // A stamped draft is emptied unasked when the file turns out to be those bytes: only the one that gives them may carry it.
+    const saving = kept === look.main ? look.saving : null;
     if (typedBytes(places) > DRAFT_BYTES) {
       if (!saidLarge.has(doc.store)) {
         saidLarge.add(doc.store);
@@ -252,7 +262,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       failed(doc, look.path, plainReason(error, look.path));
     }
     const took = performance.now() - began;
-    doc.rest = performance.now() + took * REST;
+    doc.rest = performance.now() + took * (pauses.rest ?? REST);
   }
 
   async function empty(doc: Doc, kept: Kept): Promise<void> {
@@ -263,21 +273,29 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     else kept.slot = null;
   }
 
+  const emptyAll = async (doc: Doc): Promise<void> => {
+    for (const kept of [doc.main, ...doc.apart.values()]) await empty(doc, kept);
+  };
+
+  /** Whether the shelf holds anything of the document, or may once what is under way is done. */
+  const holds = (doc: Doc): boolean => doc.main.slot !== null || doc.apart.size > 0 || doc.changed || doc.steps > 0;
+
   /** Makes the shelf hold what `look` saw. */
   async function settle(doc: Doc, look: Look): Promise<void> {
     await deps.ready;
+    if (doc.thrown) return emptyAll(doc);
     let why: NotKept | null;
     try {
       why = await notKept(look.path);
     } catch (error) {
-      return failed(look.path, plainReason(error, look.path));
+      return failed(doc, look.path, plainReason(error, look.path));
     }
     const views = viewsOf(doc.store);
     for (const { view, places } of look.drafts) {
       let kept = view === null ? look.main : doc.apart.get(view);
       if (places.length > 0 && why === null) {
         if (!kept) doc.apart.set(view!, (kept = { slot: null }));
-        await write(doc, kept, look, places, null);
+        await write(doc, kept, look, places);
       } else if (kept && ((places.length === 0 && !look.unsure) || why === 'off')) await empty(doc, kept);
     }
     if (look.unsure) return;
@@ -292,7 +310,11 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   // ---- when ---------------------------------------------------------------------------------------------------------
 
   const step = (doc: Doc, job: () => Promise<void>): Promise<void> => {
-    doc.chain = doc.chain.then(job).catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`));
+    doc.steps++;
+    doc.chain = doc.chain
+      .then(job)
+      .catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`))
+      .finally(() => doc.steps--);
     return doc.chain;
   };
 
@@ -374,11 +396,11 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     doc.places = placesAfter(doc, before, snap, change);
     if (snap.disk !== null) placesAt.set(snap.buffer.bytes, { disk: snap.disk, places: doc.places });
     // Folding in what was typed before the answer is not a change since it.
-    if (change.kind !== 'commitSource' && change.kind !== 'save') doc.discarded = false;
+    if (change.kind !== 'commitSource' && change.kind !== 'save') doc.discarded = doc.thrown = false;
     doc.leftUnsaved = null;
     // Nothing unsaved any more, the file under it another, or its name: said at once. A change waits for the pause.
     const atOnce = !snap.dirty || change.kind === 'save' || change.kind === 'reload' || change.kind === 'rename' || change.kind === 'commitSource';
-    if (atOnce && !snap.dirty && doc.main.slot === null && doc.apart.size === 0 && !doc.changed) return;
+    if (atOnce && !snap.dirty && !holds(doc)) return;
     touch(doc, atOnce);
   }
 
@@ -417,9 +439,12 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       rest: 0,
       timer: undefined,
       discarded: false,
+      thrown: false,
+      saving: null,
       leftUnsaved: null,
       adopting: null,
       chain: Promise.resolve(),
+      steps: 0,
     };
     docs.set(store, doc);
     placesAt.set(snap.buffer.bytes, { disk, places: doc.places });
@@ -456,7 +481,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   deps.window?.document.addEventListener('visibilitychange', () => deps.window?.document.hidden && all(), { signal: life.signal });
   // The setting may have been turned off: what is kept of the open documents goes, without waiting for a change to one.
   offs.push(onWritten(() => {
-    for (const doc of docs.values()) if (doc.main.slot !== null || doc.apart.size > 0 || unsaved(lookAt(doc))) touch(doc, true);
+    for (const doc of docs.values()) if (holds(doc) || unsaved(lookAt(doc))) touch(doc, true);
   }));
 
   /** Resolves with `job`, or after `ms`: a hung folder holds nothing up. */
@@ -472,7 +497,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     typed(view) {
       const doc = docOf(view);
       if (!doc) return;
-      doc.discarded = false;
+      doc.discarded = doc.thrown = false;
       doc.leftUnsaved = null;
       touch(doc);
     },
@@ -492,22 +517,20 @@ export function createKeeper(deps: KeeperDeps): Keeper {
         });
       }
       // When another pane still shows it, what is left is looked at again without this view.
-      if (doc.main.slot !== null || doc.apart.size > 0 || doc.changed) touch(doc, true);
+      if (holds(doc)) touch(doc, true);
     },
     async beforeSave(bytes) {
       if (stopped || !isReady) return;
       const stamps = [...docs.values()]
         .filter((doc) => doc.snap.buffer.bytes === bytes)
         .map((doc) => {
+          doc.saving = bytes;
           const look = lookAt(doc);
           const { places } = look.drafts[0]!;
-          // Only a draft that holds what the save writes and nothing newer may say so: a draft with that stamp is emptied unasked
-          // when the file turns out to be those bytes, and typing the save does not write would go with it.
-          const exact = !look.unsure && places === doc.places;
           return step(doc, async () => {
             // Nothing on the shelf: nothing the next start could take for unsaved. What is due stays due, for the save may yet be
-            // refused; one that lands leaves nothing to keep, and the next look finds that.
-            if (look.main.slot !== null && places.length > 0) await write(doc, look.main, look, places, exact ? bytes : null);
+            // refused; what is written while it is under way carries the stamp as well, and one that lands leaves nothing to keep.
+            if (!doc.thrown && look.main.slot !== null && places.length > 0) await write(doc, look.main, look, places);
           });
         });
       if (stamps.length > 0) await within(Promise.all(stamps), STAMP_MS);
@@ -518,12 +541,11 @@ export function createKeeper(deps: KeeperDeps): Keeper {
         if (!doc) continue;
         doc.discarded = true;
         if (!windowCloses) continue;
+        doc.thrown = true;
         doc.changed = false;
         clearTimeout(doc.timer);
         doc.timer = undefined;
-        void step(doc, async () => {
-          for (const kept of [doc.main, ...doc.apart.values()]) await empty(doc, kept);
-        });
+        void step(doc, () => emptyAll(doc));
       }
     },
     async putBack(store, slot, draft) {
