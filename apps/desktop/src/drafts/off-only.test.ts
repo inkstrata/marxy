@@ -696,6 +696,21 @@ run('undone and closed, and another copy of Marxy threw it away meanwhile: nothi
   assert.deepEqual(await rows(app), []);
 }, OFF);
 
+run('what was typed, asked for twice while its page is refused, is asked about once', ['a.md'], async (app) => {
+  await undone(app);
+  await app.close();
+  // Another program has written it since, so what was typed can only be shown.
+  app.disk.set('/w/a.md', enc('another text\n'));
+  app.doors.page = false;
+  const row = await app.row('a.md');
+  row.answer!.run();
+  row.answer!.run();
+  await app.said('cannot go back into it');
+  app.press('cannot go back into it', 'Dismiss');
+  await app.idle();
+  assert.ok(!app.texts().some((t) => t.includes('cannot go back into it')), JSON.stringify(app.texts()));
+}, OFF);
+
 run('with keeping on, a document that closed with changes nobody was asked about is listed too, and goes with the setting', [], async (app) => {
   app.disk.set('/w/a.md', enc('# a.md\n'));
   app.show('/w/a.md');

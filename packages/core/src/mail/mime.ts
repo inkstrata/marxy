@@ -581,6 +581,8 @@ export function parseAddresses(value: string): MailAddress[] {
   let comment = '';
   let quoted = false;
   let angle = false;
+  /** Whether what is gathered holds an `@`, so that a colon after it ends no group's name. */
+  let hasAt = false;
   /** Whether what is gathered ends in white space, or is empty: a comment stands for one space, not one more. */
   let spaced = true;
   const flush = (): void => {
@@ -588,6 +590,7 @@ export function parseAddresses(value: string): MailAddress[] {
     const said = decodeWords(comment.trim().replace(/\\(.)/g, '$1')).trim();
     cur = '';
     comment = '';
+    hasAt = false;
     spaced = true;
     if (s === '') return;
     // A group (`Team: a@x, b@y;`) is its addresses; its name goes.
@@ -614,12 +617,13 @@ export function parseAddresses(value: string): MailAddress[] {
       flush();
       continue;
     }
-    if (ch === ':' && !quoted && !angle && !/@/.test(cur)) {
+    if (ch === ':' && !quoted && !angle && !hasAt) {
       cur = '';
       comment = '';
       spaced = true;
       continue;
     }
+    if (ch === '@') hasAt = true;
     cur += ch;
   }
   flush();
