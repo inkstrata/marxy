@@ -77,7 +77,8 @@ One `draft-NN` holds one document's unsaved changes (two, when two panes hold di
 shows, of a file a replace changed that no pane shows, and of a new document that was never saved. It holds the changes, not the
 file, but in two cases: a new document has no file, so its whole text is kept once it has changes; and when another program
 writes or removes the file under the changes, or it cannot be read any more, the bytes they were made on may be nowhere else, so
-the whole text as the reader has it is kept from then on (the changes alone, when that is past 16 MB or there is no room). It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
+the whole text as the reader has it is kept from then on. The changes alone stay kept when that is past 16 MB or there is no
+room, and for a file a replace changed that no pane has shown since: such a file is not watched, so nothing says it changed. It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
 "Throw them away", and, for the documents that are open, by `keep_unsaved = false`; by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
 draft of a newer format or a damaged one is never written over. A save first writes into it the SHA-256 of what it is about
 to put in the file, so that a crash between the two is not asked about; a draft with typing newer than that save carries

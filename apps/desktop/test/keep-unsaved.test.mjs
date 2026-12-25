@@ -144,7 +144,7 @@ test('the file changed since: it is never written over; what was typed opens as 
   const theirs = '# Plan of theirs\n';
   let next;
   await withApp({ files: { ...disk, [PLAN]: theirs }, open: [PLAN] }, async (page, app) => {
-    await asked(page, 'plan.md changed after Marxy closed, so your unsaved changes cannot go back into it');
+    await asked(page, 'plan.md has changed on disk, so your unsaved changes cannot go back into it');
     assert.equal(await page.locator('.marxy-notice-action', { hasText: 'Put them back' }).count(), 0);
     await press(page, 'Open what you typed');
     await until(page, () => window.__marxyHandle.panes().panes.some((p) => new TextDecoder().decode(p.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()).includes('What you typed in plan.md')));
@@ -155,12 +155,12 @@ test('the file changed since: it is never written over; what was typed opens as 
     assert.equal(draftsIn(next).length, 1, 'the page is only a view');
   });
   await withApp({ files: next, open: [PLAN] }, async (page, app) => {
-    await asked(page, 'plan.md changed after Marxy closed');
+    await asked(page, 'plan.md has changed on disk');
     await press(page, 'Throw it away');
     await asked(page, 'Thrown away');
     await kept(page, 0);
     await press(page, 'Undo');
-    await asked(page, 'plan.md changed after Marxy closed');
+    await asked(page, 'plan.md has changed on disk');
     await kept(page, 1, ' of mine');
     assert.equal(await app.fileText(PLAN), theirs);
   });
@@ -399,6 +399,21 @@ test('a replace over three files, killed: said as three, then asked about one af
     await asked(page, 'Your changes are back in b.md');
     await asked(page, '2 documents were saved');
     assert.equal(await buffer(page), '# new /w/b.md\n');
+    // The pane in front holds unsaved changes now: the others go back without asking to save or drop those.
+    await press(page, 'Show them');
+    for (let left = 2; left > 0; left--) {
+      await asked(page, 'Marxy closed before your changes to');
+      const name = (await textsOf(page, QUESTION)).join('\n').match(/your changes to ([ac]\.md)/)[1];
+      await press(page, 'Put them back');
+      await asked(page, `Your changes are back in ${name} · it has a tab`);
+      await until(page, ([s, was]) => ![...document.querySelectorAll(s)].some((e) => e.textContent.includes(`your changes to ${was}`)), [QUESTION, name]);
+    }
+    const back = await page.evaluate(async () => {
+      const { heldStores } = await import('/src/left/held.ts');
+      return heldStores().map((s) => new TextDecoder().decode(s.snapshot().buffer.bytes)).sort();
+    });
+    assert.deepEqual(back, ['# new /w/a.md\n', '# new /w/c.md\n']);
+    assert.equal(await buffer(page), '# new /w/b.md\n');
   });
 });
 
@@ -419,7 +434,7 @@ test('another program writes the file under unsaved changes, then a kill: the wh
   });
   assert.equal(disk[PLAN].toString(), theirs);
   await withApp({ files: disk, open: [PLAN] }, async (page, app) => {
-    await asked(page, 'Another program changed plan.md, so your unsaved changes cannot go back into it · the whole text as you had it is kept, ');
+    await asked(page, 'plan.md has changed on disk, so your unsaved changes cannot go back into it · the whole text as you had it is kept, ');
     await press(page, 'Open it');
     await asked(page, 'Your version is open as a new document');
     const texts = await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => new TextDecoder().decode(p.content.store().snapshot().buffer.bytes)));

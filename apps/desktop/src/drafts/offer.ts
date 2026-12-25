@@ -37,6 +37,11 @@ export interface OfferDeps {
   storeAt(path: string): DocumentStore | null;
   /** Opens `path` in the pane in front; `landed` runs when it is on screen, which may be after a question of its own, or never. */
   openFile(path: string, landed: () => void): Promise<unknown>;
+  /**
+   * The store of `path`, held with no pane as a replace holds one, when opening it would ask about unsaved changes in the
+   * pane in front; null when it can be opened, or cannot be held. `settle` lets it go if nothing went into it.
+   */
+  stage(path: string): Promise<{ readonly store: DocumentStore; settle(): void } | null>;
   /** Opens `text` as a page of its own, beside the document when there is room; false when it was refused. */
   openPage(text: string, label: string): Promise<boolean>;
   /** Opens a new, empty document beside the one in front when there is room; `landed` gets its store when it is on screen, or never. */
@@ -102,7 +107,7 @@ export function question(draft: Draft, name: string, now: Exclude<FileNow, 'save
   const facts = `${plural(draft.places.length, 'place')}, ${last}`;
   if (now === 'same') return `Marxy closed before your changes to ${name} were saved · ${facts}`;
   const text = whole === null ? facts : `the whole text as you had it is kept, ${lengthOf(whole)}, ${last}`;
-  if (now === 'changed') return whole === null ? `${name} changed after Marxy closed, so your unsaved changes cannot go back into it · ${text}` : `Another program changed ${name}, so your unsaved changes cannot go back into it · ${text}`;
+  if (now === 'changed') return `${name} has changed on disk, so your unsaved changes cannot go back into it · ${text}`;
   return `${WHY[now](name)}, and Marxy closed before your changes to it were saved · ${text}`;
 }
 
@@ -247,6 +252,26 @@ export function offerDrafts(deps: OfferDeps): Offer {
     soon();
   }
 
+  /**
+   * The changes go back without opening the file, when the pane in front has unsaved changes of its own: opening it there would
+   * ask the reader to save or drop those, which may be the ones just put back. False when the file is to be opened after all.
+   */
+  async function goBackUnseen(w: Waiting): Promise<boolean> {
+    if (w.read.result !== 'ok' || w.path === null) return false;
+    const { draft } = w.read;
+    const staged = await deps.stage(w.path);
+    if (!staged) return false;
+    const done = await keeper.putBack(staged.store, w.slot, draft);
+    if (done !== 'done') {
+      staged.settle();
+      return false;
+    }
+    forget(w);
+    takeDown(w);
+    notify({ kind: 'done', text: `Your changes are back in ${nameOf(draft)} · it has a tab, and they are not saved yet` }, { pane: panes.focused.host });
+    return true;
+  }
+
   /** The changes go back into the file's store, now that a pane shows it. */
   async function goBack(w: Waiting): Promise<void> {
     if (w.read.result !== 'ok') return;
@@ -346,10 +371,12 @@ export function offerDrafts(deps: OfferDeps): Offer {
                     void inTurn(() => goBack(w));
                   };
                   // Not on screen yet: refused, or waiting for an answer about what is open there. The question stands again.
-                  void deps.openFile(w.path!, land).finally(() => {
-                    if (!landed) w.goingBack = false;
-                    soon();
-                  });
+                  void inTurn(() => goBackUnseen(w))
+                    .then((back) => (back ? undefined : deps.openFile(w.path!, land)))
+                    .finally(() => {
+                      if (!landed) w.goingBack = false;
+                      soon();
+                    });
                 },
               },
               throwIt('Throw them away'),

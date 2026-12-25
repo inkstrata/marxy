@@ -15,7 +15,7 @@ import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
 import { createKeeper, type Keeper, type ScratchNames } from '../drafts/keeper.ts';
 import { offerDrafts } from '../drafts/offer.ts';
-import { heldStores, onHeld } from '../left/held.ts';
+import { heldStores, onHeld, settle, storeToStage } from '../left/held.ts';
 import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
@@ -360,6 +360,12 @@ export function createPanes(deps: PanesDeps): AppPanes {
       panes,
       storeAt: (path) => stores.held(path),
       openFile: (path, landed) => panes.openIn('focused', path, { onLanded: landed }),
+      stage: async (path) => {
+        const front = panes.focused.content.store();
+        if (!front || stores.held(path) || !(front.snapshot().dirty || panes.focused.view.sourceHasUnfoldedEdits())) return null;
+        const store = await storeToStage({ panes: () => app, shell }, path);
+        return typeof store === 'string' ? null : { store, settle: () => settle(store) };
+      },
       openPage: async (text, label) => (await app.openScratch(new TextEncoder().encode(text), { label, beside: panes.canSplit?.() ?? true })) !== null,
       openNew: async (names, landed) => {
         let path = '';

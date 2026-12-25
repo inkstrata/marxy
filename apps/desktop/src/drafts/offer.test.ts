@@ -19,9 +19,9 @@ test('a new document is told by how it begins and how long it is', () => {
 });
 
 test('changes that cannot go back say so, and that the whole text is kept when it is', () => {
-  assert.equal(question(draft(), 'plan.md', 'changed'), `plan.md changed after Marxy closed, so your unsaved changes cannot go back into it · 1 place, ${WHEN}`);
+  assert.equal(question(draft(), 'plan.md', 'changed'), `plan.md has changed on disk, so your unsaved changes cannot go back into it · 1 place, ${WHEN}`);
   const whole = draft({ places: [place(0, 9, 'one two three')] });
-  assert.equal(question(whole, 'plan.md', 'changed'), `Another program changed plan.md, so your unsaved changes cannot go back into it · the whole text as you had it is kept, 3 words, ${WHEN}`);
+  assert.equal(question(whole, 'plan.md', 'changed'), `plan.md has changed on disk, so your unsaved changes cannot go back into it · the whole text as you had it is kept, 3 words, ${WHEN}`);
   assert.match(question(whole, 'plan.md', 'gone'), /^plan\.md is no longer where it was, .* · the whole text as you had it is kept, 3 words, /);
   assert.equal(question(whole, 'plan.md', 'same'), `Marxy closed before your changes to plan.md were saved · 1 place, ${WHEN}`);
 });

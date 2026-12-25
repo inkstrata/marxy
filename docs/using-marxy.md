@@ -430,7 +430,8 @@ what you typed" shows each place on a page to copy from instead. Dismissing the 
 start; "Thrown away" has an Undo. Changes are kept a second after the last key, and at least every five seconds while
 typing goes on. A new document that was never saved is offered with its first words, and "Open it" opens it as a new
 document again, not saved yet. So is a file another program changed while you had unsaved changes to it: your whole
-version opens as a new document, and the file is left as it is. Several documents no pane shows, such as the files a
+version opens as a new document, and the file is left as it is. Of a file a replace changed that you have not opened
+since, only the changes are kept, and "Open what you typed" shows them. Several documents no pane shows, such as the files a
 replace changed, are said in one question; "Show them" asks about each in turn. A file renamed while its question waits is
 asked about under its new name. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name.
 A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
