@@ -53,11 +53,46 @@ Text.
 `;
 const LIST = '# One\n\nText.\n\n- MT-01 [SHOULD] one\n- MT-02 two\n';
 const PARTS = '### REL-04 [SHOULD] Words\n\n- **MT-01 [SHOULD] Bold.** Plain.\n- `MT-02`: two\n- [MT-03 [x]](#x) three\n\nText.\n\n- [ ] MT-08 [x] a task\n';
+// Ids with nothing after them: in a tight list, before a nested list, and in a loose list.
+const BARE = `# One
+
+Text.
+
+- F63
+- F64
+- F65
+
+After the tight list.
+
+- MT-01
+  - a thing under it
+  - another
+- MT-02:
+  - a thing under that
+- MT-03 words of its own
+
+After the nested ones.
+
+- Q-07
+
+- Q-08
+
+- Q-09
+
+After the loose list.
+`;
 const files = {
   '/r/audit.md': REPORT,
   '/r/notes/2026-10-08.md': `2026-10-08\n\n${REPORT}`,
   '/r/README.md': `# Parts\n\n${PARTS}`,
 };
+
+const showAs = (page, id) =>
+  page.evaluate(async (id) => {
+    const { commands } = await import('/src/commands/index.ts');
+    const { buildAppContext } = await import('/src/selection/bind.ts');
+    await commands().find((c) => c.id === id).run(buildAppContext(window.__marxyHandle));
+  }, id);
 
 const kind = () => document.querySelector('section.marxy-pane').getAttribute('data-marxy-kind');
 
@@ -136,6 +171,38 @@ for (const width of [620, 1200, 1800])
       assert.ok(sideways <= 0, `nothing runs past the pane: ${sideways}`);
       const clipped = await page.evaluate(() => Math.min(...[...document.querySelectorAll('.marxy-hung .marxy-id')].map((e) => e.getBoundingClientRect().left)) - document.getElementById('marxy-main').getBoundingClientRect().left);
       assert.ok(clipped >= 0, `no id is cut at the pane's edge: ${clipped}`);
+    }));
+
+for (const width of [620, 1200])
+  test(`at ${width} px an id with nothing after it has a line of its own`, () =>
+    withApp({ files: { '/r/reports/bare.md': BARE }, open: ['/r/reports/bare.md'], viewport: { width, height: 1200 } }, async (page, app) => {
+      await showAs(page, 'kind.show-as.report');
+      await page.waitForFunction(() => document.querySelectorAll('#doc .marxy-finding').length === 9);
+      await app.typesetIdle();
+      const seen = await page.evaluate(() => {
+        const doc = document.getElementById('doc');
+        const line = parseFloat(getComputedStyle(doc).lineHeight);
+        const range = document.createRange();
+        const boxOf = (node) => {
+          range.selectNodeContents(node);
+          const { left, top, bottom, width } = range.getBoundingClientRect();
+          return { text: node.textContent.trim(), left, middle: (top + bottom) / 2, width };
+        };
+        const ids = [...doc.querySelectorAll('.marxy-id:not(.marxy-separator *)')].map(boxOf);
+        const words = [];
+        const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.data.trim() !== '' && !n.parentElement.closest('.marxy-hung')) words.push(boxOf(n));
+        return { line, ids, words };
+      });
+      const { line, ids, words } = seen;
+      assert.deepEqual(ids.map((id) => id.text), ['F63', 'F64', 'F65', 'MT-01', 'MT-02', 'MT-03', 'Q-07', 'Q-08', 'Q-09']);
+      ids.forEach((id, i) => {
+        assert.ok(id.width > 10, `${id.text} is drawn`);
+        if (i > 0) assert.ok(id.middle - ids[i - 1].middle > line * 0.9, `${id.text} is a line or more under ${ids[i - 1].text}: ${id.middle - ids[i - 1].middle}`);
+        const beside = words.filter((word) => Math.abs(word.middle - id.middle) < line * 0.6).map((word) => word.text).join(' ');
+        assert.equal(beside, id.text === 'MT-03' ? 'words of its own' : '', `what stands on the line of ${id.text}`);
+      });
+      for (const list of [ids.slice(0, 3), ids.slice(3, 6), ids.slice(6)]) for (const id of list) assert.ok(Math.abs(id.left - list[0].left) <= 0.5, `${id.text} is in the column of ${list[0].text}`);
     }));
 
 test('an item with no id keeps its bullet, and numbered lists and other kinds are left alone', () =>
@@ -220,19 +287,13 @@ test('find shows an id, the cursor walks the findings, and a copy of one is its 
 test('a reload that adds a finding marks it, and Show as takes the marks out and puts them back', () =>
   withApp({ files: { '/r/reports/a.md': LIST }, open: ['/r/reports/a.md'], guard: true }, async (page) => {
     const ids = () => page.evaluate(() => [...document.querySelectorAll('#doc .marxy-id')].map((e) => e.textContent));
-    const showAs = (id) =>
-      page.evaluate(async (id) => {
-        const { commands } = await import('/src/commands/index.ts');
-        const { buildAppContext } = await import('/src/selection/bind.ts');
-        await commands().find((c) => c.id === id).run(buildAppContext(window.__marxyHandle));
-      }, id);
-    await showAs('kind.show-as.report');
+    await showAs(page, 'kind.show-as.report');
     await page.waitForFunction(() => document.querySelectorAll('#doc .marxy-id').length === 2);
     await page.evaluate((text) => window.__outside('/r/reports/a.md', text), `${LIST}- MT-03 three\n`);
     await page.waitForFunction(() => document.querySelectorAll('#doc .marxy-id').length === 3);
     assert.deepEqual(await ids(), ['MT-01', 'MT-02', 'MT-03']);
-    await showAs('kind.show-as.article');
+    await showAs(page, 'kind.show-as.article');
     await page.waitForFunction(() => document.querySelectorAll('#doc .marxy-id').length === 0);
-    await showAs('kind.show-as.report');
+    await showAs(page, 'kind.show-as.report');
     await page.waitForFunction(() => document.querySelectorAll('#doc .marxy-id').length === 3);
   }));

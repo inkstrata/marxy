@@ -33,6 +33,13 @@ test('a block is read to 64 characters, however long it is', () => {
   assert.equal(leadOf(' '.repeat(70) + 'MT-02 x'), null);
 });
 
+test('an id is alone when no word of its block stands after it', () => {
+  for (const text of ['F63', '  F63\n', 'F63 ', 'F63: ', 'MT-01 \u2014\n  ']) assert.equal(leadOf(text)?.alone, true, text);
+  // A colon with no space after it is in the line, as are a tag and a word.
+  for (const text of ['F63:', 'F63 [SHOULD]', 'F63 x', 'F63: x', 'F63 \u00b7 x']) assert.equal(leadOf(text)?.alone, false, text);
+  assert.equal(leadOf(`F63${' '.repeat(80)}x`)?.alone, false, 'what follows was not read');
+});
+
 test('a list has findings when half its items open with an id and two share letters or one has a tag', () => {
   const list = (...items: string[]) => listHasFindings(items.map(leadOf));
   assert.ok(list('MT-01 a', 'MT-02 b'));
