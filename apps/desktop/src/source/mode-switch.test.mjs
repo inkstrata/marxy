@@ -59,12 +59,12 @@ test('the Source place is the line on the reading line, from where the window ha
   const text = buffer.bom ? buffer.text.slice(1) : buffer.text;
   const lines = text.split('\n');
   // Scrolled 1000 px: 320 px down the window is 1320 px into the document, line 66 at 20 px a line.
-  const place = sourceReadingPosition(buffer, fakeView(text, 20, -1000, stateFor(buffer)), 320);
-  const line66 = lines.slice(0, 66).reduce((n, l) => n + new TextEncoder().encode(l).length + 1, 0);
-  assert.equal(place.byteOffset, line66);
+  const place = sourceReadingPosition(fakeView(text, 20, -1000, stateFor(buffer)), 320);
+  const line66 = lines.slice(0, 66).reduce((n, l) => n + l.length + 1, 0);
+  assert.equal(place.pos, line66);
   assert.equal(place.fraction, 0);
   // Ten pixels further: the same line, half way down it.
-  assert.deepEqual(sourceReadingPosition(buffer, fakeView(text, 20, -1010, stateFor(buffer)), 320), { byteOffset: line66, fraction: 0.5 });
+  assert.deepEqual(sourceReadingPosition(fakeView(text, 20, -1010, stateFor(buffer)), 320), { pos: line66, fraction: 0.5 });
 });
 
 test('renderedByteToCmPos matches doc length for ASCII fixture', () => {
