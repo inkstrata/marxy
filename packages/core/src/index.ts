@@ -41,7 +41,7 @@ export { isDeniedName } from './index-model/deny.ts';
 export { collapsePath, isInsideImageRoot } from './render/images.ts';
 export { lineFragment } from './render/heading-ids.ts';
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
-export { utf8Length } from './util/count.ts';
+export { plural, utf8Length } from './util/count.ts';
 export type { DiffOp, DiffLinesOptions } from './diff/lines.ts';
 export { unifiedDiff } from './diff/unified.ts';
 export type { UnifiedDiff, UnifiedOptions } from './diff/unified.ts';

@@ -256,7 +256,7 @@ export async function stageTransform(ctx: AppContext, id: string): Promise<void>
     return;
   }
   const outcome = await target.apply(result, name);
-  if (outcome === 'applied') ctx.showNotice(`${name}: staged. Undo puts it back; nothing is written until you save.`, { kind: 'done' });
+  if (outcome === 'applied') ctx.showNotice(`${name}: staged. Undo puts it back; the file is not changed until you save.`, { kind: 'done' });
   else if (outcome === 'stale') ctx.showNotice('The document changed while that ran. Nothing was staged; try again.', { kind: 'refused' });
 }
 
