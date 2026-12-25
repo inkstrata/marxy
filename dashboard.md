@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 20:00 PT. Week of 2026-12-11.
+Updated Dec 24, 20:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1124 feat(drafts): what you typed and did not save is offered back after a crash
+- #1137 feat(report): tables set to be looked up, and names in their cells stay whole
+- #1140 fix: the small ends the day's reviews left
 - #1138 fix(left): a held key runs a row's verb once
 - #1136 feat(look): the specimen and Fit as pages of the app's own
 - #1131 feat(names): a written name leads to the same place from the Line, the Links panel and every page
@@ -147,27 +150,23 @@ none
 - #1044 feat(explorer): Show in columns from any file, and Places says when the columns are open
 - #1045 docs(work): design a menu on every right-click
 - #1042 feat(settings): the Rail row and a kit's switch lead to Kits
-- #1038 feat(viewers): the file card's actions at its top, and bytes by choice named for what they are
-- #1040 docs(research): Marxy on iOS and Android
-- #1037 feat(kits): Kits arranges the rail, in the drawer beside it
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1140 fix: the small ends the day's reviews left: waits for the owner: CODEOWNERS paths scripts/auto/lib/github.mjs, scripts/auto/lib/githu...
 - PR #1139 feat(shell): a shell says what it can do, and the app reads...: waits for the owner: CODEOWNERS paths scripts/check.mjs
 - PR #1112 plan(week): 2026-12-25: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 4m ago
-- windows: ok, verify ok, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: in_progress, 11m ago
+- windows: ok, verify ok, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 6h ago
+- last usage reading: 7h ago
 - automation this week: 44% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
