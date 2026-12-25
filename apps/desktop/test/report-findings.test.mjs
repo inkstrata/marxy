@@ -106,6 +106,8 @@ Text.
 - MT-02 two
 - ${RUN_ON[6]}
 - MT-05[^1] noted
+- MT-06$x$ a formula
+- MT-07 $y$ another
 
 ### REL-05.1: the third part
 
@@ -261,7 +263,7 @@ for (const width of [620, 1200])
       }, RUN_ON);
       assert.deepEqual(seen.read, RUN_ON);
       assert.deepEqual(seen.bullets, RUN_ON.map(() => 'disc'));
-      assert.deepEqual(seen.ids, ['MT-01', 'MT-02']);
+      assert.deepEqual(seen.ids, ['MT-01', 'MT-02', 'MT-07']);
       const told = findingsOf(parseMarkdown(new TextEncoder().encode(RUNS_ON), { file: '/r/reports/on.md' })).map((f) => f.id);
       assert.deepEqual(seen.ids, told, "core's list of findings says the same");
     }));

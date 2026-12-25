@@ -78,9 +78,9 @@ const ID_CHARS = '--marxy-id-chars';
 /** A list with an id longer than this has its ids at the head of their lines: in the margin they would stand far out. */
 const HANG_CHARS = 12;
 /** What stands in a line and is no text of it: a box, a formula, a note's number. */
-const IN_LINE = 'img, input, svg, video, sup, .marxy-math-inline';
+const IN_LINE = 'img, input, svg, video, sup, .marxy-math, .marxy-math-inline';
 /** What ends the text a block opens with: one of those, a line's end, or a block inside it. */
-const ENDS = `${IN_LINE}, br, ul, ol, dl, pre, table, blockquote, div, details, hr, h1, h2, h3, h4, h5, h6, .marxy-math`;
+const ENDS = `${IN_LINE}, br, ul, ol, dl, pre, table, blockquote, div, details, hr, h1, h2, h3, h4, h5, h6`;
 
 interface Opening {
   readonly nodes: readonly Text[];
