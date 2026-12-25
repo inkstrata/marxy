@@ -558,7 +558,7 @@ test('past the first two hundred dead links, the badge says that more are to be 
   });
 });
 
-test('a look for a page’s links ends when the panel is left, and a filter typed while it runs asks for none again', async () => {
+test('a look for a page’s links ends when the panel is left or the drawer shut, and a filter typed while it runs asks for none again', async () => {
   const many = '/s/docs/many.md';
   const text = `# Many\n\n${Array.from({ length: 150 }, (_, i) => `[l${i}](gone-${i}.md)`).join('\n')}\n`;
   await withFrame({ files: { ...SITE_FILES, [many]: text }, open: [SITE] }, async (page) => {
@@ -569,7 +569,7 @@ test('a look for a page’s links ends when the panel is left, and a filter type
       const real = shell.realPath.bind(shell);
       window.__asked = [];
       window.__held = [];
-      window.__let = () => { const now = window.__held; window.__held = []; now.forEach((r) => r()); };
+      window.__let = () => window.__held.splice(0).forEach((r) => r());
       shell.realPath = async (p) => {
         if (/gone-/.test(p)) {
           window.__asked.push(p);
@@ -585,12 +585,24 @@ test('a look for a page’s links ends when the panel is left, and a filter type
     await page.fill('.marxy-drawer .marxy-l-body[data-marxy-left="links"] ~ * input, .marxy-drawer input[placeholder="Filter links"]', 'gone');
     await page.evaluate(() => window.__let());
     await turn(16);
+    const quiet = async (n, why) => {
+      await page.evaluate(() => window.__let());
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      assert.equal(await page.evaluate(() => window.__asked.length), n, why);
+    };
     await showPanel(page, 'outline');
-    await page.evaluate(() => window.__let());
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    assert.equal(await page.evaluate(() => window.__asked.length), 16, 'nothing more is asked for once the panel is left');
-    await page.evaluate(() => { window.__let = null; const { shell } = window.__marxyHandle; const held = shell.realPath; shell.realPath = (p) => { const q = held(p); window.__held.splice(0).forEach((r) => r()); return q; }; });
+    await quiet(16, 'nothing more is asked for once the panel is left');
     await showPanel(page, 'links');
+    await turn(24);
+    // Shut to the rail, which hides the drawer and draws nothing.
+    await page.evaluate(() => window.__marxyHandle.frame().left.cycle());
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.marxy-drawer .marxy-l-body')).visibility === 'hidden');
+    await quiet(24, 'nor once the drawer is shut');
+    // Hidden altogether, then open again: the look goes on.
+    await page.evaluate(() => { const { left } = window.__marxyHandle.frame(); left.cycle(); left.cycle(); });
+    await turn(32);
+    // And the disk answers at once from here on.
+    await page.evaluate(() => { window.__held.push = (r) => r(); window.__let(); });
     await page.waitForFunction(() => /Lead nowhere · 150/.test(document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left="links"]').textContent));
     assert.equal(await page.evaluate(() => window.__asked.length), 150, 'each address once');
   });

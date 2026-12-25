@@ -38,7 +38,9 @@ export interface LinksState {
   /** The group that is open because it was first, so that another coming before it later does not shut it. */
   led?: { readonly path: string; readonly to: string };
   /** What the last draw would have looked for, until it is taken up, and whether a look is under way. */
-  wants?: { readonly path: string; readonly asks: readonly Asked[]; readonly body: HTMLElement } | undefined;
+  wants?: { readonly path: string; readonly asks: readonly Asked[] } | undefined;
+  /** What the panel was last drawn in. */
+  body?: HTMLElement;
   looking?: boolean;
   /** The file whose repository has been asked for: what a link may lead to depends on where that begins. */
   rooted?: string;
@@ -131,16 +133,16 @@ function firstAsks(xs: readonly PlacedLink[], room: number, into: Map<string, As
 const askKey = (a: Asked): string => `${a.by}:${a.written}`;
 
 /** Whether the panel is still the one shown in `body`, which every panel is drawn in: not when another is, or the drawer is shut. */
-const shownIn = (body: HTMLElement): boolean => body.dataset.marxyLeft === 'links' && body.offsetParent !== null;
+const shownIn = (body: HTMLElement): boolean => body.dataset.marxyLeft === 'links' && getComputedStyle(body).visibility !== 'hidden';
 
 /** Looks for what the last draw wants, one look at a time, and draws again when that changed what is known. It ends when the panel is left. */
-async function lookFor(ctx: Ctx): Promise<void> {
+async function lookFor(ctx: Ctx, body: HTMLElement): Promise<void> {
   const { st, handle } = ctx;
   if (st.looking) return;
   st.looking = true;
   try {
     while (st.wants) {
-      const { path, body } = st.wants;
+      const { path } = st.wants;
       // A look before this one may have heard of some since they were wanted.
       const asks = notLooked(handle.names, path, st.wants.asks);
       st.wants = undefined;
@@ -174,7 +176,7 @@ async function copyDead(ctx: Ctx, pane: PaneView, path: string): Promise<void> {
   }
   const ds = placed('dead').map((x) => `${path}:${x.line}  ${x.w}`);
   copyText(handle, ds.join('\n'), `Copied ${nf(ds.length)} ${ds.length === 1 ? 'link' : 'links'}`);
-  if (asks.size > 0) ctx.redraw();
+  if (asks.size > 0 && ctx.st.body && shownIn(ctx.st.body)) redrawInPlace(ctx, ctx.st.body);
 }
 
 /** A redraw the reader did not ask for: what they are looking at stays where it is, and so does a peek. */
@@ -250,6 +252,7 @@ const panel: PanelDef<LinksState> = {
   render(ctx, body, top) {
     const { handle, st } = ctx;
     st.peek = null;
+    st.body = body;
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
     if (!pane || path === null) {
@@ -322,9 +325,9 @@ const panel: PanelDef<LinksState> = {
     const asks = notLooked(handle.names, path, [...asked.values()]);
     if (asks.length > 0 || st.rooted !== path) {
       st.rooted = path;
-      st.wants = { path, asks, body };
+      st.wants = { path, asks };
       // After this draw: the first look may be over before it is.
-      setTimeout(() => void lookFor(ctx), 0);
+      setTimeout(() => void lookFor(ctx, body), 0);
     }
     const isAsked = (x: PlacedLink): boolean => x.ask !== undefined && asked.has(askKey(x.ask));
     const lookMore = (k: string, text: string): HTMLElement => hit('', text, { k, what: text, go: 'look for them', run: () => {
