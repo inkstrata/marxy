@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 06:30 PT. Week of 2026-12-11.
+Updated Dec 25, 07:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1177 fix(export): a bundle takes the files a click on the page's links would open, however they are written
+- #1180 fix(since): mark text taken out of a quote or before a note where it stood, and a long diff further
 - #1184 docs(guide): which links a right-click selects whole, and where a line cited in an archive is reached
 - #1183 fix(drafts): documents the reader closed are not counted among those Marxy closed on
 - #1176 fix(explorer): what changes in a folder of a FAT or exFAT disk shows by itself
@@ -190,8 +192,8 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 25m ago
-- windows: ok, verify ok, 33m ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: pending, 0m ago
+- windows: ok, verify ok, 1h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
