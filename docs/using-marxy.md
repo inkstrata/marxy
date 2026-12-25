@@ -195,8 +195,9 @@ icon for what it is and opens its second line with its kind and size.
 (`index/`, `collection/`). Only Markdown files are read for the index (title and headings from their
 first 256 KB); `.gitignore` and `.ignore` are honoured and folders such as `node_modules`, `target` and
 `.git` are skipped. The index is kept in `index-<hash>.json` in the data folder and patched from a tree
-watch. `#` searches file contents through the shell without indexing them: smart case, files up to 256 MB read
-in chunks, binaries and credential files (`.env`, `.npmrc`, keys and the like; see file-kinds) skipped. The notice under the field says when a search stopped early (after
+watch. A file in two of these folders, one inside the other, is listed and counted once: Places shows it under the
+inner one, and it stays when either folder is closed and the other still holds it. `#` searches file contents
+through the shell without indexing them: smart case, files up to 256 MB read in chunks, binaries and credential files (`.env`, `.npmrc`, keys and the like; see file-kinds) skipped. The notice under the field says when a search stopped early (after
 1 GB read, 15 seconds or 100,000 files) and how many files were skipped as binary, too large or unreadable. The
 Search panel reads whole files and still leaves out those over 4 MB, saying how many.
 
