@@ -23,7 +23,10 @@ export const print = async (page) => {
 };
 export const over = (page) => page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 
-/** Puts `__onSheet(read)` in the page: its print rules on, its screen rules off, and it a sheet wide, while `read` runs. */
+/**
+ * Puts `__onSheet(read)` in the page: its print rules on, its screen rules off, and it a sheet wide, while `read` runs. The
+ * window itself is laid out so, which no print does, and WebKit loses its place by it: look at the window before the sheet.
+ */
 export const lookOnSheet = (page) =>
   page.evaluate((sheet) => {
     window.__onSheet = (read) => {
@@ -41,8 +44,6 @@ export const lookOnSheet = (page) =>
       for (const s of [...document.styleSheets, ...document.adoptedStyleSheets]) turn(s.cssRules);
       const main = document.querySelector('#marxy-main');
       const had = main.getAttribute('style');
-      // The window laid out as a sheet is shorter than its place: WebKit takes it to the top, and it goes back after.
-      const top = document.scrollingElement.scrollTop;
       main.style.cssText = `position: absolute; left: 0; top: 0; width: ${sheet}px;`;
       try {
         return read();
@@ -50,7 +51,6 @@ export const lookOnSheet = (page) =>
         if (had === null) main.removeAttribute('style');
         else main.setAttribute('style', had);
         for (const [rule, media] of turned) rule.media.mediaText = media;
-        document.scrollingElement.scrollTop = top;
       }
     };
   }, SHEET);

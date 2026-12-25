@@ -486,7 +486,12 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * where it has none: a reading, a derived view).
    */
   const putBack = (p: HeldPosition, offset?: number): void => restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p, offset);
+  /** Whether the system lays the page out for paper now. */
+  const paper = matchMedia('print');
   const onScrollerScroll = (): void => {
+    // On paper the page is shorter, and the engine may take the window to its end: no place the reader went to, and the
+    // print puts back the one they had (export/page.ts).
+    if (paper.matches) return;
     // A scroll nobody here made (every restore notes its own, and the event finds nothing moved) is the
     // reader's or a script's, and releases whatever this view is holding the place with, as the reader's
     // input does: a hold put back after it would undo it (a scroll made just

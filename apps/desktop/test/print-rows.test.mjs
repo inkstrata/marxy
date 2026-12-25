@@ -59,6 +59,7 @@ test('a long sheet prints every row, as wide as its widest needs, and the window
     await page.emulateMedia({ media: 'print' });
     await windowNow(page);
     await page.emulateMedia({ media: 'screen' });
+    // A print done or cancelled ends alike.
     await over(page);
     assert.deepEqual(await windowNow(page), before, 'the reader is where they were');
     await print(page);
@@ -69,9 +70,6 @@ test('a long sheet prints every row, as wide as its widest needs, and the window
     const texts = await onSheet(page);
     allOn(texts, 'A4');
     assert.ok(texts.texts.some((t) => t.text === FAR), 'the widest word is on the paper');
-    // A print done or cancelled ends alike.
-    await over(page);
-    assert.deepEqual(await windowNow(page), before);
   });
 });
 
@@ -182,14 +180,21 @@ test('a big log prints its lines, those a level keeps, and says how many there a
   await withFrame({ files: { [LOG]: text }, open: [LOG] }, async (page) => {
     await page.waitForSelector('.marxy-article .marxy-lines-row');
     await openExport(page);
+    await page.evaluate(() => (document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight * 0.8));
     const before = await windowNow(page);
+    assert.ok(before.top > 100_000, `${before.top} px down the page`);
+    await print(page);
+    await page.emulateMedia({ media: 'print' });
+    await windowNow(page);
+    await page.emulateMedia({ media: 'screen' });
+    await over(page);
+    assert.deepEqual(await windowNow(page), before, 'the reader is where they were');
     await print(page);
     const whole = await paper(page);
     assert.ok(whole.rows.length > 5000, `${whole.rows.length} lines`);
     assert.deepEqual(whole.rows, range(whole.rows.length, (i) => i));
     assert.deepEqual(whole.more, [`The first ${whole.rows.length.toLocaleString('en-GB')} lines of 60,000; the file open in Read has them all.`]);
     await over(page);
-    assert.deepEqual(await windowNow(page), before);
     await page.evaluate(async () => {
       const { setLogLevel } = await import('/src/commands/log.ts');
       const { levelOf } = await import('/src/kinds/log-filter.ts');
