@@ -70,12 +70,19 @@ async function merge(args) {
   const dry = args.includes('--dry-run');
   const only = flag(args, '--pr'); // one pull request now, as after the owner's override
   const { evaluatedPRs } = await import('./lib/dashboard.mjs');
-  const { mergePR } = await import('./lib/github.mjs');
+  const { mergePR, gh, REPO } = await import('./lib/github.mjs');
+  const { mergedTreeHold } = await import('./lib/merged-tree.mjs');
   // One merge per tick: the next pull request is judged again against the new main half an hour later.
   let merged = false;
   for (const pr of await evaluatedPRs()) {
     if (only && String(pr.number) !== String(only)) continue;
     const row = { at: new Date().toISOString(), number: pr.number, merge: pr.merge && !merged, reasons: pr.merge && merged ? ['one merge per tick'] : pr.reasons, dryRun: dry, override: pr.override };
+    if (row.merge) {
+      // GitHub's word for where `main` is, not this clone's: an old `main` would pass a tree that nobody will get.
+      let held;
+      try { held = mergedTreeHold({ base: gh(['api', `repos/${REPO}/commits/main`, '--jq', '.sha']).trim(), head: pr.headRefOid }); } catch (e) { held = `merged tree not checked: ${first(e)}`; }
+      if (held) Object.assign(row, { merge: false, reasons: [held] });
+    }
     if (row.merge && !dry) {
       try { mergePR(pr); merged = true; } catch (e) { Object.assign(row, { merge: false, reasons: [`merge failed: ${first(e)}`] }); }
     } else if (row.merge) merged = true;

@@ -22,8 +22,8 @@ Pacific time. [`schedule.json`](schedule.json) holds the same list as data.
 
 **One machine carries most of it.** The desktop app's tasks run only while the app is open and the PC awake, and `tick`
 only while the PC is on. When it is off, nothing is built, reviewed or merged, and the dashboard stops where it was. The
-gate itself needs only Node and `gh` logged in as the contributor, so `node scripts/auto/auto.mjs merge` works from any
-clone, a cloud session included.
+gate itself needs only Node, `gh` logged in as the contributor, and a clone that is installed and freshly fetched, so
+`node scripts/auto/auto.mjs merge` works from any such clone, a cloud session included.
 
 **In the cloud.** A build run can also be a Claude Code cloud task, which needs no machine of the owner's: job `cloud`,
 two pieces a run, no budget meters. Nothing schedules one yet.
@@ -44,6 +44,13 @@ No agent merges on its own judgement. `auto.mjs tick` merges one pull request at
 - the newest finished `ci` of a push to `main` did not fail, unless the pull request is labelled `fix-main`;
 - it touches no path in `.github/CODEOWNERS` and has no `hold` label;
 - if it is a plan: the week has turned, and an intake comment is newer than everything the owner said.
+
+When all of that holds, and before it merges, the gate makes the tree the merge would make (`git merge-tree`, in a
+temporary folder that it removes) and runs over it the checks of `pnpm check` that read files alone, listed in
+`lib/merged-tree.mjs`: two pull requests that are green alone can be red together. It takes about 13 seconds. A text
+conflict or a red check holds the pull request with the check's own words. So does not being able to tell: a commit this
+clone does not have yet (`git fetch origin`), `typescript` not installed, or 120 seconds gone. An owner's override does
+not stand in for it.
 
 Only comments by `inkstrata` count. A marker counts only as the last line of a comment, or of a pull request's body,
 above nothing but the footer a cloud session adds. A time that cannot be read holds. The rules are
@@ -136,6 +143,7 @@ Grow the product, not this.
 | `schedule.json` | every job, when and where it runs, as data |
 | `lib/governor.mjs` | the budget: may agent work start now, and until when |
 | `lib/merge-policy.mjs` | the gate's rules and the marker parser |
+| `lib/merged-tree.mjs` | the last check before a merge: the merged tree, and the checks that read files alone |
 | `lib/next.mjs` | what a run does next, and the facts that decide it |
 | `lib/github.mjs` | GitHub, over its REST API |
 | `lib/dashboard.mjs` | collects the state and draws the dashboard issue |
