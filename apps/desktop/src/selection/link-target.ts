@@ -4,16 +4,12 @@
 // encoded), a drive, a scheme or a NUL. A share would be reached the moment its name is looked up, and Windows offers the
 // reader's credentials to it, so such a name is refused before anything is read.
 import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
-import { fileTypeOf, isMarkdownPath } from '@marxy/core/src/kind/registry.ts';
 import { collapsePath, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { pathsForDocument } from '../render/images.ts';
-import { defaultModeForPath, isNamedTextFamily } from '../source/default-mode.ts';
-
-/** A link opens inside Marxy when it leads to a Markdown page or to plain text (`.txt`), as the registry names them. */
-const opensInside = (path: string): boolean => isMarkdownPath(path) || fileTypeOf(path)?.id === 'text';
 
 export const LINK_ELSEWHERE = 'That link names another machine, a drive or a scheme · nothing was opened.';
+export const LINK_DEVICE = 'That link names a device of Windows, not a file · nothing was opened.';
 export const LINK_MALFORMED = 'That link is not a well-formed address · nothing was opened.';
 
 /** Why `pathPart`, decoded, may not be followed: another machine, a drive, a scheme or a NUL; null when it may. */
@@ -29,12 +25,16 @@ function elsewhere(pathPart: string): string | null {
   return null;
 }
 
+/** A name Windows keeps for a device in every folder (`NUL`, `con.txt`, `COM1 .log`): opening one reaches the port or the console. */
+const DEVICE = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)/i;
+
 /** A drive letter is one drive whatever its case: `c:/r` and `C:/r` name one folder. */
 const sameDrive = (p: string): string => p.replace(/^([a-z]):/, (_, d: string) => `${d.toUpperCase()}:`);
 
 /**
  * Where a relative link from the document at `path` leads, as a path on disk (decoded), or the notice that says why it
- * does not open.
+ * does not open. The target may be any file or folder: what is there, and whether a link on the disk takes it elsewhere,
+ * is `lookAt`'s to say (names/there.ts).
  * `imageRoot` is the app's answer for `path` (`AppHandle.imageRoot`): the repository root when the
  * document is in one, else its folder.
  */
@@ -42,8 +42,6 @@ export function localLinkTarget(
   path: string,
   href: string,
   imageRoot: string,
-  /** A link followed beside: a file that opens in Source is a target too; whether it is text is for the caller. */
-  opts?: { readonly allowSource?: boolean },
 ): { readonly target: string; readonly fragment: string | undefined } | { readonly refused: string } {
   // A scratch document has no folder for a relative link to be relative to: refused, nothing read.
   if (isUntitled(path)) return { refused: 'That link points outside this folder and was not opened.' };
@@ -82,8 +80,6 @@ export function localLinkTarget(
     const where = normalizePath(imageRoot) === normalizePath(documentDir) ? 'folder' : 'repository';
     return { refused: `That link points outside this ${where} and was not opened.` };
   }
-  if (!opensInside(target) && !(opts?.allowSource && (defaultModeForPath(target) === 'source' || isNamedTextFamily(target)))) {
-    return { refused: 'Only markdown documents open inside Marxy.' };
-  }
+  if ((drive || share) && target.split('/').some((name) => DEVICE.test(name))) return { refused: LINK_DEVICE };
   return { target, fragment };
 }
