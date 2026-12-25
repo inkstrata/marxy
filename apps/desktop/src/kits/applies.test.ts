@@ -20,6 +20,7 @@ test('with nothing open, the kits about a file refuse and the others act', () =>
   const refused = rows.filter((k) => reasonOf(k, NOTHING) !== null).map((k) => k.id);
   assert.deepEqual(refused, ['metadata', 'outline', 'links', 'transforms', 'export', 'versions'].sort((a, b) => rows.findIndex((k) => k.id === a) - rows.findIndex((k) => k.id === b)));
   assert.equal(reasonOf(by('export'), { ...NOTHING, held: true }), null, 'Export acts on what is ticked or in the tray with nothing open');
+  assert.equal(reasonOf(by('versions'), { ...NOTHING, left: true }), null, 'Versions lists what an earlier start did not save with nothing open');
   assert.equal(lineFor(by('outline'), NOTHING), 'Nothing is open. Outline acts on a file with headings, columns, keys or pages.');
 });
 

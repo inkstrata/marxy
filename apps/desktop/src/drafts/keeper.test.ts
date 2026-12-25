@@ -596,6 +596,43 @@ test('keep_unsaved = false keeps nothing, and empties what was kept of an open d
   assert.deepEqual(await h.drafts(), []);
 });
 
+test('why a document is not kept: off, a name that may hold secrets, a [deny] rule, too large; null for one that is kept or clean', async () => {
+  const h = harness({ [PLAN]: 'one', '/r/.env': 'A=1', '/r/private/a.md': 'one' });
+  h.disk.set('/config/collection.toml', enc('[deny]\nglobs = ["**/private/**"]\n'));
+  const why = async (path: string, text = '-'): Promise<unknown> => {
+    const store = h.open(path);
+    assert.equal(await h.keeper.whyNot(store), null, 'nothing unsaved');
+    await put(store, 0, 0, text);
+    return h.keeper.whyNot(store);
+  };
+  assert.equal(await why('/r/.env'), 'secret');
+  assert.equal(await why('/r/private/a.md'), 'denied');
+  assert.equal(await why(PLAN), null);
+  assert.equal(await why(PLAN, 'x'.repeat(16 * 1024 * 1024 + 1)), 'large');
+  assert.equal(await h.keeper.isOff(), false);
+  h.disk.set('/config/config.toml', enc('keep_unsaved = false\n'));
+  assert.equal(await why(PLAN), 'off');
+  assert.equal(await h.keeper.isOff(), true);
+});
+
+test('no room for a document is a reason too, said to who asks as it comes and as it goes', async () => {
+  const h = harness({ [PLAN]: 'one' });
+  for (let n = 1; n <= 99; n++) h.disk.set(`/data/draft-${String(n).padStart(2, '0')}`, enc('taken'));
+  const store = h.open(PLAN);
+  const heard: unknown[] = [];
+  h.keeper.onRoom(() => heard.push('room'));
+  await put(store, 0, 0, '-');
+  await h.keeper.flush();
+  assert.equal(await h.keeper.whyNot(store), 'full');
+  assert.equal(heard.length, 1);
+  h.disk.set('/data/draft-07', enc(''));
+  await put(store, 0, 0, '-');
+  await h.keeper.flush();
+  assert.equal(await h.keeper.whyNot(store), null);
+  assert.equal(heard.length, 2);
+  h.disk.clear();
+});
+
 test('a folder that refuses is said once, the last whole draft stays, and a later write clears it', async () => {
   const h = harness({ [PLAN]: 'one' });
   const store = h.open(PLAN);

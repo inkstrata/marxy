@@ -77,12 +77,18 @@ export interface ScratchNames {
 }
 
 /** Why a document's changes are not kept. */
-export type NotKept = 'off' | 'secret' | 'denied';
+export type NotKept = 'off' | 'secret' | 'denied' | 'large' | 'full';
 
 export interface Keeper {
   readonly shelf: Shelf;
   /** This start's mark in the drafts it writes. */
   readonly run: string;
+  /** Why the changes `store` has now are not kept; null when they are, or when it has none. */
+  whyNot(store: DocumentStore): Promise<NotKept | null>;
+  /** `cb` when a document's changes find no room on the shelf, or room again. */
+  onRoom(cb: () => void): () => void;
+  /** The reader has turned keeping off. */
+  isOff(): Promise<boolean>;
   /** Something was typed in `view`. Called on every key: it looks at the clock and nothing else. */
   typed(view: KeeperView): void;
   /** `view` is about to let go of its document, and still holds what was typed in it. */
@@ -130,6 +136,8 @@ interface Doc {
   discarded: boolean;
   /** Its changes went with the window, "without saving": nothing of it is written any more, whatever is still under way. */
   thrown: boolean;
+  /** The last write found no room: 99 documents, or 64 MB. */
+  full: boolean;
   /** The bytes last handed to a save, which may be under way, have failed or be done. */
   saving: Uint8Array | null;
   /** Whether anything was unsaved when its last view let go; null while one shows it, or since a change. */
@@ -173,6 +181,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   const placesAt = new WeakMap<Uint8Array, { readonly disk: Uint8Array; readonly places: Patch }>();
   const digests = new WeakMap<Uint8Array, Promise<Digest>>();
   const life = new AbortController();
+  const roomHeard = new Set<() => void>();
   let stopped = false;
   let isReady = false;
   void Promise.resolve(deps.ready).then(() => (isReady = true), () => undefined);
@@ -246,9 +255,9 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     });
 
   /** Why the changes `look` saw are not kept, from the files as they are now: an edit to either counts at the next write. */
-  async function notKept({ path, scratch }: Look): Promise<NotKept | null> {
+  async function notKept({ path, scratch }: Look): Promise<'off' | 'secret' | 'denied' | null> {
     const { config, denyGlobs } = await readKeepSettings(shell);
-    if (config !== null && !config.keepUnsaved) return 'off';
+    if (config?.keepUnsaved === false) return 'off';
     // The list that keeps them out of search: a password typed there is not written in a second place. A document made from
     // such a file (an earlier copy, a comparison) is called after it.
     if (scratch !== null) return (scratch.label ?? '').split(/[\s,]+/).some((word) => fileTypeFor(word).secret) ? 'secret' : null; // scale: a title
@@ -257,6 +266,9 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     const root = deps.rootFor ? await deps.rootFor(path).catch(() => null) : null;
     return deniedByReader(path, { denyGlobs, root }) === null ? null : 'denied';
   }
+
+  /** What a draft of `places` holds as text is past what is kept: all of a document with no file, else what was typed. */
+  const tooLarge = ({ scratch, disk }: Look, places: Patch): boolean => (scratch ? lengthOver(places, disk) : typedBytes(places)) > DRAFT_BYTES;
 
   // ---- the drafts' files --------------------------------------------------------------------------------------------
 
@@ -276,7 +288,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     const saving = kept === look.main ? look.saving : null;
     const { disk, name, scratch } = look;
     const length = lengthOver(places, disk);
-    if ((scratch ? length : typedBytes(places)) > DRAFT_BYTES) {
+    if (tooLarge(look, places)) {
       if (!saidLarge.has(doc.store)) {
         saidLarge.add(doc.store);
         say(`Your unsaved changes to ${name} are more than 16 MB, too much to keep in case of a crash · they are still here, and Save works as before`);
@@ -295,6 +307,10 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       const whole = look.adrift && length > 0 && length <= DRAFT_BYTES;
       let put = await shelf.put(kept.slot, await encoded(whole));
       if (whole && put.result === 'full') put = await shelf.put(kept.slot, await encoded(false));
+      if (doc.full !== (put.result === 'full')) {
+        doc.full = !doc.full;
+        for (const cb of [...roomHeard]) cb();
+      }
       if (put.result === 'kept') {
         kept.slot = put.slot;
         failing.delete(doc);
@@ -490,6 +506,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       timer: undefined,
       discarded: false,
       thrown: false,
+      full: false,
       saving: null,
       leftUnsaved: null,
       adrift: false,
@@ -569,6 +586,18 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   return {
     shelf,
     run,
+    async whyNot(store) {
+      if (stopped || isGlanceStore(store)) return null;
+      const doc = track(store);
+      const look = lookAt(doc);
+      if (!unsaved(look)) return null;
+      return (await notKept(look)) ?? (look.drafts.some(({ places }) => tooLarge(look, places)) ? 'large' : doc.full ? 'full' : null);
+    },
+    onRoom(cb) {
+      roomHeard.add(cb);
+      return () => roomHeard.delete(cb);
+    },
+    isOff: async () => (await readKeepSettings(shell)).config?.keepUnsaved === false,
     typed(view) {
       const doc = docOf(view);
       if (!doc) return;

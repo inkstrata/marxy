@@ -315,6 +315,7 @@ body[data-marxy-frame="folded"][data-marxy-peek="left"]:not(:has(.marxy-drawer[d
 .marxy-settings-table-summary { color: var(--marxy-color-text-faint); font-size: calc(11.5 * var(--marxy-c)); }
 .marxy-settings-warning { margin: 0 4px 10px; color: var(--marxy-color-text); font-weight: 600; }
 :is(.marxy-settings-stored, .marxy-settings-leaves) { display: grid; gap: 8px; padding: 4px; }
+.marxy-settings-clear-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .marxy-settings-stored-head { display: flex; justify-content: space-between; gap: 8px; }
 .marxy-settings-stored-name { font: calc(11.5 * var(--marxy-c)) var(--marxy-font-mono); color: var(--marxy-color-text-strong); }
 :is(.marxy-settings-stored-size, .marxy-settings-stored-holds, .marxy-settings-stored-path, .marxy-settings-lede, .marxy-settings-nothing-else, .marxy-settings-leave-facts) { margin: 2px 0 0; color: var(--marxy-color-text-faint); font-size: calc(11.5 * var(--marxy-c)); line-height: 1.45; overflow-wrap: anywhere; }

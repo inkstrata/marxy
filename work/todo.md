@@ -78,7 +78,6 @@ several, then by severity, then in the order they stand here.
 
 | # | What | Why | Size | Branch |
 | --- | --- | --- | --- | --- |
-| F119 | What is typed outlives the app, third slice: what is kept is seen, and thrown away, in Settings | `reports/2026-12-24-drafts/README.md`, "The build", slice 3 | S | |
 
 ### What a page points at can be followed
 
