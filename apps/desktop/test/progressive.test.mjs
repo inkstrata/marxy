@@ -337,6 +337,38 @@ test('idle chunks are cut by the elements they bring, read no layout, and leave 
   }
 });
 
+test('an idle chunk counts what its blocks get as they go in: the elements put in them, and the time that takes', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await boot(page, { '/docs/small.md': b64(SMALL) }, ['/docs/small.md']);
+    const mounted = (each) => page.evaluate(async (each) => {
+      const { mountProgressively, CHUNK_NODES } = await import('/src/render/progressive.ts');
+      const host = document.createElement('article');
+      document.body.appendChild(host);
+      const chunks = [];
+      const mount = mountProgressively(host, '<p>A block.</p>'.repeat(9_000), {
+        entering: (blocks) => {
+          for (const p of blocks.querySelectorAll('p')) for (let i = 0; i < each.elements; i++) p.append(document.createElement('span'));
+          for (const t0 = performance.now(); performance.now() - t0 < each.ms;);
+        },
+        onChunk: (added) => chunks.push(added.reduce((n, el) => n + 1 + el.getElementsByTagName('*').length, 0)),
+      });
+      // Enough of them to judge: the rest of the page is let go.
+      while (chunks.length < 4 && !mount.isComplete()) await new Promise((r) => setTimeout(r, 5));
+      mount.cancel();
+      host.remove();
+      return { most: Math.max(...chunks), limit: CHUNK_NODES };
+    }, each);
+    const spans = await mounted({ elements: 9, ms: 0 });
+    assert.ok(spans.most <= spans.limit + 10, `a chunk put ${spans.most} elements on the page, the budget ${spans.limit}`);
+    const slow = await mounted({ elements: 0, ms: 1 });
+    assert.ok(slow.most <= 10, `a chunk took ${slow.most} blocks of 1 ms each in a budget of 8 ms`);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('a dense Markdown file under a megabyte opened alone is parsed in the worker and mounted in slices: first text with the first screens, then the whole page', async () => {
   // Bytes say little of what a page costs: 400 KB of short blocks is a quarter of a million elements, and made whole in
   // one task it held the window for seconds before first text. Such a file is parsed, rendered and put in the page in
