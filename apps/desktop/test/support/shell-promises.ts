@@ -340,6 +340,18 @@ export const PROMISES: readonly Promised[] = [
     },
   },
   {
+    name: 'a file opened is answered with its name as the disk spells it, and one the disk tells apart by its case is its own file',
+    async run({ shell, folder, elsewhere }) {
+      const [path, other] = [`${folder}/Notes.md`, `${folder}/NOTES.md`];
+      await elsewhere.write(path, bytes('one'));
+      same(await shell.markOpened(path), path, 'by its own name');
+      const oneName = (await elsewhere.read(other)) !== null;
+      if (!oneName) await elsewhere.write(other, bytes('two'));
+      same(await shell.markOpened(other), oneName ? path : other, 'by the name in capitals');
+      same(await shell.markOpened(folder, 'root'), null, 'a folder');
+    },
+  },
+  {
     name: 'a file that is no picture, no archive and from nowhere says so with null',
     async run({ shell, folder, elsewhere }) {
       await elsewhere.write(`${folder}/a.md`, bytes('# plain words\n'));

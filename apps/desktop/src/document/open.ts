@@ -4,7 +4,7 @@
 // `createOpenPath` returns, never module state, so a second app instance in one page starts clean.
 // Every edit, save and fold of the open document goes through its store here.
 import type { WatchEvent } from '@marxy/shell-api';
-import { Abandoned, type Buffer, type DetectResult } from '@marxy/core';
+import { Abandoned, otherSpellings, type Buffer, type DetectResult } from '@marxy/core';
 import type { AppShell, OpenDocumentState } from '../app.ts';
 import { confirmLeaveDocument } from '../close.ts';
 import type { PieceSource } from '../frontispiece/pieces.ts';
@@ -337,7 +337,19 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     askTyped(() => void serially(() => openReplacing(file, at, scratch, again, true).then(() => undefined)), () => undefined);
   }
 
-  function open(file: string, opts?: OpenOptions): Promise<void> {
+  /** `openNamed`, once a name that may be the open document under another spelling has been put to the disk. */
+  async function open(file: string, opts?: OpenOptions): Promise<void> {
+    const shown = currentPath();
+    if (!deps.spelling || shown === null || otherSpellings(shown, [file]).length === 0) return openNamed(file, opts);
+    // Taken for another document, it would ask to leave the typing in the very file it opens.
+    const request = s.requests;
+    const named = await deps.spelling.opened(file);
+    // Another was asked for meanwhile: this one is the older, and nothing was recorded for it yet.
+    if (s.closed || s.requests !== request) return;
+    return openNamed(named, opts);
+  }
+
+  function openNamed(file: string, opts?: OpenOptions): Promise<void> {
     const group = opts?.run;
     // Compared and counted in one step, with nothing awaited between: whatever else is asked for comes before it, and stops
     // the run, or after it, and is the newer open.

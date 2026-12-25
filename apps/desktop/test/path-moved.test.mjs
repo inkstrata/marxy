@@ -504,7 +504,7 @@ test('a tab left a moment ago follows its file to another folder of the project,
       const { shell } = window.__marxyHandle;
       for (const [from, to] of pairs) {
         shell.remove(from);
-        await shell.writeFileAtomic(to, new Uint8Array(bytes));
+        shell.plant(to, new Uint8Array(bytes));
       }
       shell.emit(pairs.map(([path]) => ({ kind: 'removed', path })));
       await window.__marxyHandle.panes().renames.hear(pairs.map(([path, to]) => ({ kind: 'renamed', path, to })));
@@ -586,6 +586,26 @@ test('a file opened under another spelling of its path is the one file, and what
   }
 });
 
+test('the open file asked for again under another spelling stays as it is, with what was typed in it and nothing asked', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    const real = 'C:/r/Notes.md';
+    await bootApp(page, { [real]: b64(Buffer.from('# Bee\n')) }, [real], { mountPalette: true });
+    const seen = await page.evaluate(async (real) => {
+      const handle = window.__marxyHandle;
+      const store = handle.panes().focused.content.store();
+      await store.apply({ range: { file: real, start: 2, end: 5 }, replacement: 'Wasp', label: 'typed' });
+      await handle.open('c:/r/notes.md');
+      const now = handle.panes().focused.content.store();
+      return { path: handle.currentPath(), same: now === store, text: now.snapshot().buffer.text, dirty: now.snapshot().dirty, asked: document.body.textContent.includes('Open without saving') };
+    }, real);
+    assert.deepEqual(seen, { path: real, same: true, text: '# Wasp\n', dirty: true, asked: false });
+  } finally {
+    await browser.close();
+  }
+});
+
 test('where case tells files apart, two files whose names differ only in case keep a tab, a line in Recent and a pin each', async () => {
   const browser = await openBrowser();
   try {
@@ -649,7 +669,7 @@ test('a folder of the project renamed by another program takes the pin, the line
     await page.evaluate(async ({ a, b, bytes }) => {
       const { shell, palette, panes } = window.__marxyHandle;
       palette.togglePin(a);
-      await shell.writeFileAtomic(b, new Uint8Array(bytes));
+      shell.plant(b, new Uint8Array(bytes));
       shell.remove(a);
       await panes().renames.hear([{ kind: 'renamed', path: a, to: b }]);
     }, { a, b, bytes: [...bytes] });
