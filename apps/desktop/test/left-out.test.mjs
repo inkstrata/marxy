@@ -229,6 +229,90 @@ test('The files they point to: a link to a line of the file beside the page puts
   });
 });
 
+test('The files they point to: found however the link is written, named before anything is built, and only what a click opens', async () => {
+  const INDEX = '/r/plans/index.md';
+  const text = '# Plans\n\n[Space](my%20notes.md), [brackets](<two words.md>), [title](titled.md "The plan"), [reference][r] and [top](/docs/top.md).\n\n![Picture](shot.png) and <a href="html.md">HTML</a>, `[code](code.md)`, [a choice](same.md), [the web](https://example.invalid/web.md) and [out](../../out.md).\n\n[r]: referred.md "Referred"\n';
+  const more = Object.fromEntries(['/r/plans/my notes.md', '/r/plans/two words.md', '/r/plans/titled.md', '/r/plans/referred.md', '/r/docs/top.md', '/r/plans/shot.png', '/r/plans/html.md', '/r/plans/code.md', '/r/a/same.md', '/r/b/same.md', '/out.md'].map((p) => [p, `# ${p}\n`]));
+  const LED = ['plans/my notes.md', 'plans/two words.md', 'plans/titled.md', 'plans/referred.md', 'docs/top.md', 'plans/html.md', 'plans/shot.png'];
+  // Open, the page has a parse of its own; closed, it is read and parsed for this.
+  for (const open of [INDEX, VEND]) {
+    await withFrame({ files: { ...FILES, ...more, '/r/.git/HEAD': 'ref: refs/heads/main\n', [INDEX]: text }, open: [open] }, async (page) => {
+      await tick(page, INDEX);
+      await show(page, 'export');
+      await click(page, 'w:ticked');
+      await click(page, 'a:zip');
+      await button(page, 'Peek the manifest');
+      const peek = await page.waitForFunction(() => window.__marxyHandle.panes().panes.map((p) => new TextDecoder().decode(p.content.store()?.snapshot().buffer.bytes ?? new Uint8Array())).find((t) => /^# plans\.zip/.test(t)));
+      assert.match(await peek.jsonValue(), /7 files these point to are not included\./, `the count, before anything is built, with ${open} open`);
+      await click(page, 'b:pointed');
+      await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="b:pointed"] .marxy-l-ck.marxy-l-on'));
+      await queueSave(page, '/out/led.zip');
+      await button(page, 'Build ');
+      await written(page, '/out/led.zip');
+      const z = unzip(await bytesAt(page, '/out/led.zip'));
+      assert.deepEqual(z.map((e) => e.name), ['plans/index.md', ...LED, 'manifest.md'], `with ${open} open`);
+      const man = new TextDecoder().decode(Uint8Array.from(z.at(-1).data));
+      for (const path of LED) assert.ok(man.includes(`| ${path} |`), `the manifest names ${path}`);
+    });
+  }
+});
+
+test('The files they point to: a page made to be slow to read never holds the window, and the manifest says its links are not known', async () => {
+  const SLOW = '/r/plans/slow.md';
+  await withFrame({ files: { ...FILES, [SLOW]: `[the plan](release-plan.md)\n\n${']('.repeat(100_000)}\n` }, open: [VEND] }, async (page) => {
+    await tick(page, SLOW);
+    await show(page, 'export');
+    await click(page, 'w:ticked');
+    await click(page, 'a:zip');
+    await page.evaluate(() => {
+      window.__held = 0;
+      let last = performance.now();
+      setInterval(() => { const now = performance.now(); window.__held = Math.max(window.__held, now - last); last = now; }, 10);
+    });
+    await button(page, 'Peek the manifest');
+    const peek = await page.waitForFunction(() => window.__marxyHandle.panes().panes.map((p) => new TextDecoder().decode(p.content.store()?.snapshot().buffer.bytes ?? new Uint8Array())).find((t) => /^# plans\.zip/.test(t)), undefined, { timeout: 60_000 });
+    assert.match(await peek.jsonValue(), /The links of slow\.md could not be read, so the files it points to are not known here/);
+    const held = await page.evaluate(() => window.__held);
+    console.log(`the window was held ${Math.round(held)} ms at most`);
+    // The parse of this page takes minutes: held at all by it, the window would be held for all the time it is given.
+    assert.ok(held < 3000, `held ${held} ms`);
+  });
+});
+
+test('The files they point to: leaving the panel ends the reading of a slow page and nothing opens; a bundle without its manifest says what it may lack', async () => {
+  const SLOW = '/r/plans/slow.md';
+  await withFrame({ files: { ...FILES, [SLOW]: `[the plan](release-plan.md)\n\n${']('.repeat(100_000)}\n` }, open: [VEND] }, async (page) => {
+    await page.evaluate(() => {
+      window.__going = 0;
+      window.Worker = class extends Worker {
+        constructor(...of) { super(...of); this.on = true; window.__going++; }
+        terminate() { if (this.on) window.__going--; this.on = false; super.terminate(); }
+      };
+    });
+    await tick(page, SLOW);
+    await show(page, 'export');
+    await click(page, 'w:ticked');
+    await click(page, 'a:zip');
+    await button(page, 'Peek the manifest');
+    await page.waitForFunction(() => window.__going === 1);
+    assert.equal(await button(page, 'Making the manifest'), 'Making the manifest…', 'the button says that it is being made');
+    const left = Date.now();
+    await show(page, 'outline');
+    await page.waitForFunction(() => window.__going === 0);
+    assert.ok(Date.now() - left < 4000, `the reading went on for ${Date.now() - left} ms`);
+    await show(page, 'export');
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-btns button')].some((b) => b.textContent === 'Peek the manifest'));
+    assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes.length), 1, 'no manifest opened');
+    await click(page, 'b:pointed');
+    await click(page, 'b:manifest');
+    await queueSave(page, '/out/slow.zip');
+    await button(page, 'Build ');
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent.startsWith('Exported slow.zip')), undefined, { timeout: 60_000 });
+    assert.deepEqual((await notices(page)).filter((t) => t.startsWith('Exported')), ['Exported slow.zip to /out · the links of slow.md could not be read, so files it points to may be missing · nothing is sent anywhere']);
+    assert.deepEqual(unzip(await bytesAt(page, '/out/slow.zip')).map((e) => e.name), ['plans/slow.md']);
+  });
+});
+
 test('with a staged change the bundle holds the file as on disk, and the patch applies to it', async () => {
   await withFrame({ files: FILES, open: [PG] }, async (page) => {
     await stage(page, PG, { kind: 'insertAfterLine', line: 8, text: 'A line added and not saved.' });
