@@ -5,9 +5,7 @@
 //
 // A draft that holds a whole text (a document with no file, or a file that changed under the reader) opens as a new document
 // and is that document's from then on.
-import { plural, sizeWords } from '@marxy/core';
-import { dirname } from '@marxy/core/src/index-model/paths.ts';
-import { countWords } from '@marxy/core/src/index-model/words.ts';
+import { countWords, dirname, plural, sizeWords } from '@marxy/core';
 import { dayWords } from '../commands/compare.ts';
 import { pageText, textOfClosedBytes, type EncodingShell } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';

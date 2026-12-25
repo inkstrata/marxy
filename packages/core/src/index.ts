@@ -35,6 +35,7 @@ export { FILE_TYPES, UNKNOWN_FILE_TYPE, BINARY_FILE_TYPE, PAGE_VIEWERS, fileType
 export type { ContentSignals, FileType, FileTypeRow, FileKind, FileMode, FileParser, FileReading, FileViewer, FileMatch } from './kind/registry.ts';
 
 export { basename, comparablePath, dirname, normalizePath, pathRoot, posixJoin } from './index-model/paths.ts';
+export { countWords } from './index-model/words.ts';
 export { isDeniedName } from './index-model/deny.ts';
 export { collapsePath, isInsideImageRoot } from './render/images.ts';
 export { lineFragment } from './render/heading-ids.ts';
