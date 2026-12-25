@@ -18,7 +18,7 @@ import { inPlace, type KitContext } from '../kits/context.ts';
 import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { sessionRows, type SessionRows } from '../left/session-rows.ts';
-import { spokenText } from '../frame/model/metadata-marks.ts';
+import { markedNode, spokenText } from '../frame/model/metadata-marks.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
@@ -244,6 +244,22 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (why) c.body.append(el('p', 'marxy-ex-why', why));
   }
 
+  /** A row's words for a screen reader, as a list's option or a table's row. */
+  function describe(c: Col, node: HTMLElement, nests: boolean): void {
+    describeRow(node, nests);
+    if (c.tabular) node.setAttribute('role', 'row');
+  }
+
+  /** The title each row was drawn with, undefined for one that goes by its file's name. */
+  const drawnAs = new WeakMap<HTMLElement, string | undefined>();
+
+  /** What a row is called: a session by its own title with its file's name after it, faint, and any other by its name. */
+  function named(c: Col, r: Row): { nm: Node | string; small?: string; title?: string } {
+    const title = r.kind === 'file' ? kit.names.titleOf(r.path) : undefined;
+    if (title !== undefined) return { nm: markedNode(title), small: r.name, title: `${spokenText(title)}\n${r.name}` };
+    return c.tabular ? { nm: r.name, title: r.name } : { nm: r.name };
+  }
+
   function rowEl(c: Col, r: Row): HTMLElement {
     const post = el('span', 'marxy-ex-post');
     if (r.entry?.link) {
@@ -258,10 +274,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       post.append(chev);
     }
     const pre = c.pictures && r.entry && isImage(r.entry) && !r.entry.onlineOnly ? c.pictures.box(r.entry) : iconOf(r);
-    const title = r.kind === 'file' ? kit.names.titleOf(r.path) : undefined;
-    const node = drawRow({ nm: title ?? r.name, pre, post, cls: r.dim ? 'dim' : '', ...(title !== undefined ? { small: r.name, title: `${spokenText(title)}\n${r.name}` } : c.tabular ? { title: r.name } : {}) });
+    const node = drawRow({ ...named(c, r), pre, post, cls: r.dim ? 'dim' : '' });
     node.classList.add('marxy-l-prow', 'marxy-ex-row');
-    node.dataset.marxyExName = title ?? r.name;
+    drawnAs.set(node, kit.names.titleOf(r.path));
     const { entry } = r;
     if (c.sessions && entry && !entry.isDir && !entry.onlineOnly) c.sessions.watch(node, r.path, () => kit.names.ask(r.path, entry));
     if (c.tabular) {
@@ -284,18 +299,19 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     return node;
   }
 
-  /** A session's title was learned: each row drawn that now goes by another name is drawn again in its place. */
+  /** A session's title was learned: each row drawn that now goes by another name says it. */
   function rename(c: Col): void {
     for (const node of c.body.querySelectorAll<HTMLElement>('.marxy-ex-row[data-marxy-ex-row]')) {
       if (!derivesTranscript(node.dataset.marxyExRow)) continue;
-      const i = c.win?.indexOf(node.dataset.marxyExRow!) ?? -1;
-      const r = c.rows[i];
-      if (!r || (kit.names.titleOf(r.path) ?? r.name) === node.dataset.marxyExName) continue;
-      const fresh = rowEl(c, r);
+      const r = c.rows[c.win?.indexOf(node.dataset.marxyExRow!) ?? -1];
+      if (!r || kit.names.titleOf(r.path) === drawnAs.get(node)) continue;
       // The name alone changes: the row keeps its place in the list, its cursor and what is said of it.
-      node.querySelector('.marxy-l-nm')?.replaceWith(fresh.querySelector('.marxy-l-nm')!);
+      const fresh = drawRow(named(c, r));
+      // scale: one for each session among the rows drawn, and each query walks only that row
+      node.querySelector('.marxy-l-nm')?.replaceChildren(...fresh.querySelector('.marxy-l-nm')!.childNodes);
       node.title = fresh.title;
-      node.dataset.marxyExName = fresh.dataset.marxyExName;
+      describe(c, node, false);
+      drawnAs.set(node, kit.names.titleOf(r.path));
     }
   }
 
@@ -367,10 +383,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         keys: rows.map((r) => r.key),
         depths: rows.map(() => 0),
         make: (i) => rowEl(c, rows[i]!),
-        describe: (node, nests) => {
-          describeRow(node, nests);
-          if (c.tabular) node.setAttribute('role', 'row');
-        },
+        describe: (node, nests) => describe(c, node, nests),
       });
       if (c.cursor !== null) c.win.mark('marxy-l-cur', c.cursor, true);
     }
@@ -438,7 +451,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, sessions: null, pictured: null, tabular: false, thead: null };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -473,6 +486,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       gone.abort.abort();
       gone.win?.stop();
       gone.pictures?.dispose();
+      gone.sessions?.stop();
       gone.el.remove();
     }
     if (firstIn && !cols.includes(firstIn)) firstIn = null;
