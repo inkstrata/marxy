@@ -209,9 +209,25 @@ test('a player that fails on the source turns the page to the facts-only card, w
   await withFrame({ files: FILES, open: ['/r/media/cut.mp4'] }, async (page) => {
     await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
     assert.equal(await page.textContent('.marxy-media-title'), 'This system cannot play this MP4 file');
-    assert.match(await page.textContent('.marxy-media-said'), /^Its container is not one the app reads, and this system has no decoder for it\. The player said: .+\.$/);
+    assert.match(await page.textContent('.marxy-media-said'), /^Its bytes hold no MP4 header the app can read\. The player said: .*[^.]\.$/);
     await page.waitForFunction(() => document.querySelector('[data-marxy-head="0"] .marxy-guess')?.textContent === 'Facts only · cannot play here');
-    assert.match(await cardText(page, 'contents'), /Its container is not one the app reads/);
+    assert.match(await cardText(page, 'contents'), /Its bytes hold no MP4 header the app can read\.$/);
+  });
+});
+
+test('a recording whose facts could not be read says so and why, and nothing of its container', async () => {
+  await withFrame({ files: { ...FILES, '/r/media/old.avi': new Uint8Array(64) }, open: ['/r/README.md'] }, async (page) => {
+    // As the shell refuses a file that may not be read: the message starts with the path and ends with the OS's number.
+    await page.evaluate(() => {
+      window.__marxyHandle.shell.mediaFacts = (path) => Promise.reject(Object.assign(new Error(`${path}: Permission denied (os error 13)`), { code: 'io' }));
+    });
+    await page.evaluate((p) => window.__marxyHandle.open(p), '/r/media/cut.mp4');
+    await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
+    assert.match(await page.textContent('.marxy-media-said'), /^Its facts could not be read: Permission denied\. /);
+    assert.match(await cardText(page, 'contents'), /^Its facts could not be read: Permission denied\./);
+    await page.evaluate((p) => window.__marxyHandle.open(p), '/r/media/old.avi');
+    await page.waitForSelector('.marxy-fcard-say');
+    assert.equal(await page.textContent('.marxy-fcard-say'), 'Its facts could not be read: Permission denied.');
   });
 });
 

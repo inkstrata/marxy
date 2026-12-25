@@ -60,17 +60,27 @@ const CONTAINER_NAMES: Readonly<Record<string, string>> = { wav: 'WAV', aiff: 'A
 /** The container as the head and the line name it: "WAV", "MP4", "QuickTime". */
 export const containerName = (container: string, ext = ''): string => CONTAINER_NAMES[container] ?? (ext ? ext.toUpperCase() : 'media');
 
-/** "5.0 s", "2 min 5 s", "1 h 2 min". */
+/** Past a year, what a header gives as a length is damage, not a recording. */
+const SECONDS_MAX = 365 * 24 * 3600;
+
+/** Whether `s` is a length a recording can have. */
+const isLength = (s: number | null): s is number => s !== null && s >= 0 && s <= SECONDS_MAX;
+
+/** "5.0 s", "2 min 5 s", "1 h 2 min": rounded first and split after, so no part reads 60. */
 export function durationWords(s: number | null): string {
-  if (s === null || !Number.isFinite(s)) return 'length not written';
-  if (s < 60) return `${s.toFixed(1)} s`;
-  if (s < 3600) {
-    const m = Math.floor(s / 60);
-    return `${m} min ${Math.round(s - m * 60)} s`;
-  }
-  const h = Math.floor(s / 3600);
-  return `${h} h ${Math.round((s - h * 3600) / 60)} min`;
+  if (s === null) return 'length not written';
+  if (!isLength(s)) return 'length not known';
+  const tenths = Math.round(s * 10);
+  if (tenths < 600) return `${(tenths / 10).toFixed(1)} s`;
+  const seconds = Math.round(s);
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  const minutes = Math.round(s / 60);
+  return `${n2(Math.floor(minutes / 60))} h ${minutes % 60} min`;
 }
+
+/** The length as the page says it: "about 3 min 20 s" where it is worked out from a bit rate, not read or counted. */
+const lengthWords = (f: Pick<MediaFacts, 'duration' | 'durationFrom'>): string =>
+  `${isLength(f.duration) && f.durationFrom === 'bitrate' ? 'about ' : ''}${durationWords(f.duration)}`;
 
 /** "mono", "stereo", "6 channels". */
 export const channelWords = (n: number | null): string | null => (n === null || n === 0 ? null : n === 1 ? 'mono' : n === 2 ? 'stereo' : `${n} channels`);
@@ -91,7 +101,7 @@ export function mediaLine(f: MediaFacts): string {
     parts.push(`${v.codecName}${size}${fps}`);
   }
   if (a) parts.push([a.codecName, a.bits ? `${a.bits}-bit` : null, channelWords(a.channels), a.sampleRate ? `${n2(a.sampleRate)} Hz` : null].filter(Boolean).join(', '));
-  parts.push(durationWords(f.duration));
+  parts.push(lengthWords(f));
   return parts.join(' · ');
 }
 
@@ -129,6 +139,18 @@ export function mimeOfExtension(ext: string): string {
   return types[ext] ?? '';
 }
 
+/** The container each extension means, of those the shell reads. */
+const CONTAINER_OF: Readonly<Record<string, string>> = {
+  wav: 'wav', aiff: 'aiff', aif: 'aiff', mp3: 'mp3', ogg: 'ogg', oga: 'ogg', ogv: 'ogg', opus: 'ogg', flac: 'flac', m4a: 'mp4', mp4: 'mp4', m4v: 'mp4', mov: 'mov', mkv: 'matroska', mka: 'matroska', webm: 'webm',
+};
+
+/** Why a file has no facts: the read failed, its bytes are not what its name says, or its container has no reader. */
+export function noFactsWords(ext: string, unread?: string): string {
+  if (unread) return `Its facts could not be read: ${unread}.`;
+  const container = CONTAINER_OF[ext.toLowerCase()];
+  return container ? `Its bytes hold no ${containerName(container)} header the app can read.` : 'Its container is not one the app reads.';
+}
+
 const CONTAINER_WORDS: Readonly<Record<string, string>> = {
   wav: 'RIFF WAVE',
   aiff: 'AIFF, read from its COMM chunk',
@@ -155,7 +177,8 @@ export function mediaRows(f: MediaFacts, size: number, plays: boolean): [string,
   const rows: [string, string][] = [];
   const container = f.container === 'mp4' ? `ISO base media (MP4)${f.fragmented ? ', fragmented' : ''}` : (CONTAINER_WORDS[f.container] ?? f.container);
   rows.push(['container', f.brand && f.container !== 'webm' && f.container !== 'matroska' ? `${container} · brand ${f.brand}` : container]);
-  rows.push(['length', f.duration !== null ? `${durationWords(f.duration)}, ${FROM_WORDS[f.durationFrom ?? ''] ?? 'from the header'}` : 'not written in the file']);
+  const from = FROM_WORDS[f.durationFrom ?? ''] ?? 'from the header';
+  rows.push(['length', f.duration === null ? 'not written in the file' : isLength(f.duration) ? `${lengthWords(f)}, ${from}` : `not known: the file gives ${n2(f.duration)} seconds`]);
   for (const t of f.tracks) {
     if (t.kind === 'video') {
       const name = t.compressor && t.compressor !== t.codecName ? `${t.codecName} (“${t.compressor}”)` : t.codecName;
@@ -172,7 +195,8 @@ export function mediaRows(f: MediaFacts, size: number, plays: boolean): [string,
       rows.push(['text', t.codecName]);
     }
   }
-  if (f.duration && f.duration > 0) rows.push(['data rate', `${n2(Math.round((size * 8) / f.duration / 1000))} kbit/s over the whole file`]);
+  // Not from an estimated length: that would give back the bit rate it was worked out from.
+  if (f.duration && isLength(f.duration) && f.durationFrom !== 'bitrate') rows.push(['data rate', `${n2(Math.round((size * 8) / f.duration / 1000))} kbit/s over the whole file`]);
   if (f.boxes.length > 0) rows.push(['boxes', `${f.boxes.join(' ')}${f.indexFirst ? ' · the index first, so it starts at once' : f.indexFirst === false ? ' · the index last, so a player reads to the end first' : ''}`]);
   rows.push(['plays', plays ? 'in the webview' : 'not here: no decoder for it']);
   return rows;
@@ -211,7 +235,7 @@ export function cannotPlayWords(f: MediaFacts): string {
   const bits: string[] = [];
   if (v) bits.push(`${v.codecName}${v.width && v.height ? ` at ${v.width} × ${v.height}` : ''}${v.frameRate ? `, ${v.frameRateAverage ? `about ${Math.round(v.frameRate)}` : rate(v.frameRate)} frames a second` : ''}`);
   if (a) bits.push(`${v ? 'with ' : ''}${a.codecName} sound`);
-  const said = `${bits.join(', ')}${bits.length ? ', ' : ''}${durationWords(f.duration)}${f.duration !== null ? ' long' : ''}`;
+  const said = `${bits.join(', ')}${bits.length ? ', ' : ''}${lengthWords(f)}${isLength(f.duration) ? ' long' : ''}`;
   const from =
     f.container === 'wav'
       ? "the file's own chunks"

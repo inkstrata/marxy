@@ -555,15 +555,15 @@ const AMBIGUOUS: ReadonlySet<string> = new Set(['c', 'objective-c', 'perl', 'typ
 
 /**
  * What `path` is, its name corrected by its content. The name is the first guess. A binary head is binary, under
- * the binary row its name or its magic names. Text: a modeline wins (the author said so); then a heuristic's word for
+ * the binary row its name or its magic names, and RTF is RTF under any. Text: a modeline wins (the author said so); then a heuristic's word for
  * an ambiguous or missing extension; then a shebang, where the name says nothing, says binary or says only text; and
  * text under a binary name is text no row names. `null` is that unknown text.
  */
 export function contentTypeFor(path: string, signals: ContentSignals): FileTypeRow | null {
   const named = nameTypeOf(path) ?? null;
   if (signals.class === 'binary') {
+    if (named?.id === 'rtf' || signals.format === 'rtf') return RTF_BYTES_ROW;
     if (named?.kind === 'binary') return named;
-    if (named?.id === 'rtf') return RTF_BYTES_ROW;
     if (named?.id === 'certificate') return CERT_BYTES_ROW;
     const format = signals.format === 'mpeg-ts' ? 'm2ts' : signals.format;
     const byFormat = format === undefined ? undefined : BY_EXT.get(format);

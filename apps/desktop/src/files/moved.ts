@@ -5,7 +5,7 @@
 // path has registered how it carries it. A holder is registered by the module that holds the state, so this file
 // imports none of them and a holder imports nothing from here but the shape and the helpers. `scripts/check-path-holders.mjs`
 // lists every module that keeps something by path, with the holder that carries it or why none does.
-import { dirname, isWindowsPath, normalizePath, sameFilePath } from '@marxy/core/src/index-model/paths.ts';
+import { isWindowsPath, normalizePath, sameFilePath } from '@marxy/core/src/index-model/paths.ts';
 
 /** A file or folder now at `to` that was at `from`. A folder moves every path under it. */
 export interface PathMove {
@@ -134,9 +134,6 @@ export function remapList(list: readonly string[], move: PathMove): readonly str
 
 /** How long a move said is taken for the same one when it is said again: watches that hear one rename say so within a moment. */
 const SAID_FOR_MS = 5000;
-
-/** Whether two paths are in one folder: a rename that a watch of that folder alone can hear whole. */
-export const sameFolder = (a: string, b: string): boolean => sameFilePath(dirname(normalizePath(a)), dirname(normalizePath(b)));
 
 export function createMoved(now: () => number = () => performance.now()): Moved {
   const holders = new Map<symbol, { readonly name: string; readonly holder: MovedHolder; readonly known?: () => Iterable<string> }>();

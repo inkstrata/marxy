@@ -78,6 +78,14 @@ export function fileOnDiskNotice(target?: NoticeTarget): void {
   }
 }
 
+/**
+ * The file was moved while a save of Marxy's wrote it, so the save made its name again and the page did not follow: `to` is the
+ * file that moved, with the text from before the save. Nothing else would say there are two.
+ */
+export function movedWhileSavedNotice(name: string, to: string, target?: NoticeTarget): void {
+  notify({ kind: 'info', text: said(`${name} was moved to ${to} while it was being saved`, `the page stays on ${name}, which has the text you saved`, 'The moved file has the text from before.') }, target);
+}
+
 /** The quiet mark a tab carries while its file is not on disk. */
 export function goneMark(): HTMLElement {
   const mark = document.createElement('span');
