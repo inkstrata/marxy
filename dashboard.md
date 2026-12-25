@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 16:01 PT. Week of 2026-12-11.
+Updated Dec 24, 16:44 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1127 fix(theme): a theme's own rules for lists and code win over the base sheet again
 - #1119 feat(kinds): a page in the shape of a report opens as one
 - #1111 docs(work): the rows 0.3 needs, and what waits until after it
 - #1116 docs(work): the design of drafts: typed text outlives the app
@@ -156,19 +157,20 @@ none
 - PR #1118 fix(shell): answer a command only for the app's own page: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
 - PR #1117 test(shell): one suite of promises that every shell keeps,...: waits for the owner: CODEOWNERS paths scripts/verify.mjs
 - PR #1115 fix(files): a renamed file takes its notes, its reading cho...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1114 fix(desktop): whatever hands over the document reads the ty...: labelled hold
 - PR #1112 plan(week): 2026-12-25: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 20m ago
-- windows: ok, verify ok, 10h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: in_progress, 25m ago
+- windows: ok, verify ok, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup windows: 4d ago
+- last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 44% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
