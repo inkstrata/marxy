@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Dec 25, 00:31 PT. Week of 2026-12-11.
+Updated Dec 25, 01:04 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
+- night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
 - day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
 - now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
@@ -24,11 +24,11 @@ none
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
-- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
+- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): not started
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
-- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
+- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1154 fix(places): Open all waits for the answer over unsaved changes, then opens every ticked file
+- #1152 fix(selection): a link alone on its line has the link's menu
+- #1153 fix(drafts): kept text goes only when a change of the settings turns keeping off
 - #1151 docs(todo): the rows being built name their branches
 **2026-12-24**
 - #1149 docs(todo): three small ends the last reviews left
@@ -153,20 +156,12 @@ none
 - #1053 perf(explorer): sort the table from the kept folder order
 - #1035 feat(history): renames, submodules, grafts, shallow, stale reads
 - #1041 test(browser): sixth slice of timer waits off 40 files
-- #1052 feat(explorer): go to a folder by typing its path, add it as a place, jumps as steps of Back
 
 ## Waiting for you
-- Decisions to tick in the plan: #1112
-- PR #1155 feat(gate): the tree a merge would make is checked before i...: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/auto.mjs, scri...
-- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
-- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
-- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
-- PR #1112 plan(week): 2026-12-25: plan has no intake
-- PR #1067 docs(work): design the verbs that change files: labelled hold
-- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
+none
 
 ## Health
-- main CI: pending, 29m ago
+- main CI: pending, 0m ago
 - windows: ok, verify ok, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
