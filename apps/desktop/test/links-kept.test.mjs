@@ -107,7 +107,7 @@ test('a middle click on a link does what Mod+click does: a file opens in the oth
     assert.deepEqual(await browsed(page), ['https://example.org/x']);
     await (await at(page, '../../etc/x.md')).click({ button: 'middle' });
     await page.waitForSelector('.marxy-notice .marxy-notice-text');
-    assert.match((await notices(page)).join('\n'), /nothing was opened/);
+    assert.match((await notices(page)).join('\n'), /points outside this folder and was not opened/);
     await (await at(page, '#marxy-fn-1')).click({ button: 'middle' });
     await stayed('the web, a link out of the folder and a footnote');
     assert.deepEqual(await pathsShown(page), [DOC]);
