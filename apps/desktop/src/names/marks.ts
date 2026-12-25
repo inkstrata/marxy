@@ -4,16 +4,16 @@
 // is. The mark is attributes on an element that is there already (written.ts), so nothing on the page moves. What was asked
 // goes stale with the index, so a changed index has the names near the screen asked again.
 //
-// Which names are near is asked of the browser for a page that is all there (`mark`). A page whose rows are drawn again as
-// it scrolls (a big table, a big text) says itself which are near (`near`), and they take the answers already had as they
-// are drawn.
+// Which names are near is asked of the browser for a page that is all there (`mark`). A page that knows it itself says so
+// (`near`): one whose rows are drawn again as it scrolls (a big table, a big text), or a session, too long to watch each
+// of its parts. Rows drawn again take the answers already had, as they are drawn.
 import { basename, fileTypeOf } from '@marxy/core';
 import { runSliced } from '../scheduler/index.ts';
 import { whenIdle } from '../startup/idle-work.ts';
-import { fromOf, type Names } from './follow.ts';
-import { leadsTo, readName, whereOf, type FilesHere, type Lead, type WrittenName } from './leads-to.ts';
+import { fromSoon, type Names } from './follow.ts';
+import { leadsTo, readName, whereOf, type FilesHere, type From, type Lead, type WrittenName } from './leads-to.ts';
 import type { LateNames } from './late.ts';
-import { NAME } from './written.ts';
+import { NAME, nameIn } from './written.ts';
 
 /** A name that is known to lead somewhere. */
 export const LEADS = `[${NAME}="one"], [${NAME}="several"]`;
@@ -24,7 +24,7 @@ export const LEADS = `[${NAME}="one"], [${NAME}="several"]`;
  */
 export function canAsk(el: Element): boolean {
   if (el.matches(LEADS)) return true;
-  const path = readName(el.textContent ?? '')?.path ?? '';
+  const path = readName(nameIn(el))?.path ?? '';
   return el.hasAttribute(NAME) && (/[\\/]/.test(path) || fileTypeOf(path) !== undefined);
 }
 
@@ -39,6 +39,11 @@ const QUIET_MS = 400;
 
 /** The answers a page keeps for names drawn again, at most: a log scrolled from end to end has a new name on every line. */
 const KEPT = 4096;
+
+/** On a part of a page: the folder its writer was working in, which its names are read from (`fromOf`). A session says it. */
+export const CWD = 'data-marxy-cwd';
+
+export const cwdOf = (el: Element): string | null => el.closest(`[${CWD}]`)?.getAttribute(CWD) ?? null;
 
 /** The names of a page that knows itself which of its parts are near the screen. */
 export interface NearNames {
@@ -73,13 +78,15 @@ interface Page {
   /** The names near the screen, asked again: the files here changed. */
   readonly again: () => void;
   readonly off: () => void;
-  /** What was answered, by the name, of the table `of`. */
+  /** What was answered, by the folder and the name, of the table `of`. */
   readonly answers: Map<string, Mark>;
   of: FilesHere | null;
   running: boolean;
 }
 
 const pageOf = (page: Pick<Page, 'file' | 'namesOf' | 'again' | 'off'>): Page => ({ ...page, near: new Set(), answers: new Map(), of: null, running: false });
+
+const keyOf = (cwd: string | null, text: string): string => (cwd === null ? text : `${cwd}\0${text}`);
 
 /** Where a name leads, as its tooltip says it; null for one that is not marked. */
 export function markOf(name: WrittenName, leads: readonly Lead[], doc: string, root: string | null): { readonly how: 'one' | 'several'; readonly says: string } | null {
@@ -107,11 +114,19 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
     const stale = (): boolean => pages.get(article) !== page || !article.isConnected;
     await new Promise((resolve) => setTimeout(resolve, GATHER_MS));
     await whenIdle(() => undefined);
+    const froms = new Map<string | null, From>();
+    /** Where the names of the parts near now are read from: each folder's top is asked for once. */
+    const learn = async (): Promise<void> => {
+      for (const unit of page.near) {
+        const cwd = cwdOf(unit);
+        if (!froms.has(cwd)) froms.set(cwd, await fromSoon(names, page.file, cwd));
+      }
+    };
     if (stale()) return;
-    await names.rootSoon(page.file);
+    await learn();
     if (stale()) return;
-    const from = fromOf(names, page.file);
-    const queue: HTMLElement[] = [];
+    const queue: { readonly el: HTMLElement; readonly cwd: string | null }[] = [];
+    let unknown = false;
     await runSliced(
       (slice) => {
         // The files may have changed between two slices: an answer is of one table or of the other.
@@ -123,23 +138,29 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
           if (queue.length === 0) {
             const unit = page.near.values().next().value;
             if (unit === undefined) break;
+            const cwd = cwdOf(unit);
+            // A part from another folder came near meanwhile: the next turn asks where that is.
+            unknown = !froms.has(cwd);
+            if (unknown) break;
             page.near.delete(unit);
             // One that left the page since is asked about when it is drawn again.
-            if (unit.isConnected) for (const el of page.namesOf(unit)) queue.push(el); // scale: the names of one paragraph, item or row
+            if (unit.isConnected) for (const el of page.namesOf(unit)) queue.push({ el, cwd }); // scale: the names of one paragraph, item or row
             continue;
           }
-          const el = queue.pop()!;
-          const text = el.textContent ?? '';
-          let mark = page.answers.get(text);
+          const { el, cwd } = queue.pop()!;
+          const text = nameIn(el);
+          const key = keyOf(cwd, text);
+          let mark = page.answers.get(key);
           if (mark === undefined) {
             const name = readName(text);
+            const from = froms.get(cwd)!;
             mark = name === null ? null : markOf(name, leadsTo(name.path, from, now), page.file, from.root);
-            page.answers.set(text, mark);
+            page.answers.set(key, mark);
           }
           found.push([el, mark]);
         }
         for (const [el, mark] of found) put(el, mark);
-        return page.near.size > 0 || queue.length > 0 ? 'more' : 'done';
+        return (page.near.size > 0 && !unknown) || queue.length > 0 ? 'more' : 'done';
       },
       { lane: 'background', stale },
     );
@@ -211,7 +232,8 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
       let seen = new WeakSet<Element>();
       const page = pageOf({
         file,
-        namesOf: (unit) => unit.querySelectorAll<HTMLElement>(`[${NAME}]`),
+        // A part may be a name itself: a long prompt is given by the names of it that are near.
+        namesOf: (unit) => (unit.hasAttribute(NAME) ? [unit as HTMLElement] : unit.querySelectorAll<HTMLElement>(`[${NAME}]`)),
         again() {
           seen = new WeakSet();
           page.answers.clear();
@@ -224,9 +246,10 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
         for (const unit of near()) {
           if (seen.has(unit)) continue;
           seen.add(unit);
+          const cwd = cwdOf(unit);
           let ask = false;
           for (const el of page.namesOf(unit)) {
-            const mark = page.answers.get(el.textContent ?? '');
+            const mark = page.answers.get(keyOf(cwd, nameIn(el)));
             if (mark === undefined) ask = true;
             else put(el, mark);
           }

@@ -42,6 +42,8 @@ import { closeVerbMenu, openVerbMenu, type MenuAnchor, type VerbMenuRow } from '
 import { isMac } from '../platform.ts';
 import type { Keymap } from '../keys/keymap.ts';
 import type { ContextMenu, ContextMenus } from '../menu/context.ts';
+import { canAsk, CWD, LEADS, type NearNames } from '../names/marks.ts';
+import { NAME, tellNames } from '../names/written.ts';
 import { keyLabel } from '../palette/commands.ts';
 import { plural } from '../frame/dom.ts';
 import { yieldToMain } from '../scheduler/index.ts';
@@ -57,7 +59,8 @@ const FIRST_ROWS = 24;
 const SLICE_BYTES = 256 * 1024;
 /** A slice of deriving and drawing holds the main thread about this long. */
 const SLICE_MS = 8;
-
+/** What a scroll brings near the screen is looked at this often: the names in it are asked about then. */
+const LOOK_MS = 120;
 
 /** Gives the loop back through the scheduler, the one owner of the yield. */
 const yieldNow = (): Promise<void> => yieldToMain();
@@ -100,6 +103,8 @@ export interface TranscriptMountOptions {
   readonly carry?: { readonly only: Only; readonly toolsCollapsed: boolean };
   /** Rows were added: the view's block list and held place follow. */
   readonly onGrow: () => void;
+  /** Has the names under `root` marked, as `near` says which of its parts are near the screen (names/marks.ts). */
+  readonly names?: (root: HTMLElement, near: () => readonly HTMLElement[]) => NearNames | undefined;
   /** Leaves Read for Source with bytes `[start, end)` selected. */
   readonly jumpToSource: (start: number, end: number) => Promise<void>;
   /** Leaves Read for Source at the place the reader is. */
@@ -230,6 +235,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
     template.innerHTML = html;
     applyInvisibleMarkers(template.content);
     applyLinkDestinations(template.content);
+    tellNames(template.content);
     const made = [...template.content.children] as HTMLElement[];
     for (let k = 0; k < made.length; k++) {
       const el = made[k]!;
@@ -407,6 +413,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
         unit.type === 'tool' ? toolBodyHtml(unit, bytes) : unit.type === 'thinking' ? thinkingBodyHtml(unit, { path }) : unit.type === 'attached' ? attachedBodyHtml(unit, bytes) : unreadableBodyHtml(unit, bytes);
       applyInvisibleMarkers(template.content);
       applyLinkDestinations(template.content);
+      tellNames(template.content);
       body.replaceChildren(template.content);
     }
     body.hidden = !on;
@@ -608,7 +615,10 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
   });
 
   // The view's own menu, never the page's, whose verbs act on a page this view is not; a right-click on no turn opens nothing.
+  // A name in a turn has the menu every name on a page has.
   const offMenu = opts.contextMenus?.().provideMenu(root, ({ target: node, point }) => {
+    const name = node.closest(point === null ? LEADS : `[${NAME}]`);
+    if (name !== null && canAsk(name)) return undefined;
     if (point === null) {
       const { at, ...target } = keyTargetOf(node);
       return menuFor(target, at);
@@ -635,7 +645,7 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       else if (turn) void copyTurn(turn);
       else handled = false;
     } else if (event.key === 'Escape' && selected !== null && !event.altKey && !isMod(event)) selectTurn(null);
-    else if (event.key === 'Enter' && !target.fold && turn) {
+    else if (event.key === 'Enter' && !target.fold && turn && !(event.target as Element).matches(LEADS)) {
       const { at, ...on } = keyTargetOf(event.target);
       openMenu(on, at);
     } else handled = false;
@@ -657,8 +667,57 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
         for (const child of el.children) if (child instanceof HTMLElement && child.dataset.marxyS !== undefined) push(child);
       } else push(el);
     }
+    placed = out;
+    lookSoon();
     return out;
   }
+
+  // ---- the names in the turns ---------------------------------------------------------------------------------------
+
+  /** Every part of the page where it was last seen, top to bottom. */
+  let placed: readonly Block[] = [];
+  let looking: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * The parts within a screen of the window, each with the folder its line was written in. The rest are never walked: they
+   * are found by halving, and so are the paragraphs of a reply many screens long.
+   */
+  function near(): HTMLElement[] {
+    const at = article.getBoundingClientRect();
+    if (at.height === 0) return [];
+    const screen = window.innerHeight;
+    const out: HTMLElement[] = [];
+    const from = firstFrom(placed.length, (i) => placed[i]!.top + placed[i]!.height + at.top >= -screen);
+    for (let i = from; i < placed.length && placed[i]!.top + at.top <= 2 * screen; i++) {
+      const { el, start, height } = placed[i]!;
+      const cwd = deriver.cwdAt(start);
+      if (cwd !== undefined && el.getAttribute(CWD) !== cwd) el.setAttribute(CWD, cwd);
+      const fold = el.querySelector<HTMLElement>(':scope > .marxy-tool-body'); // scale: one part's own child
+      if (fold !== null) {
+        // A fold says no name until it is opened, and its text is there from then on.
+        if (fold.childElementCount > 0) out.push(fold);
+      } else if (height > 3 * screen && el.childElementCount > 1) {
+        const { children } = el;
+        const box = (k: number): DOMRect => children[k]!.getBoundingClientRect();
+        for (let k = firstFrom(children.length, (c) => box(c).bottom >= -screen); k < children.length && box(k).top <= 2 * screen; k++) out.push(children[k] as HTMLElement); // scale: the paragraphs near the screen, reads only
+      } else out.push(el);
+    }
+    return out;
+  }
+
+  const names = opts.names?.(root, near);
+
+  function lookSoon(): void {
+    if (closed || !names || looking !== null) return;
+    looking = setTimeout(() => {
+      looking = null;
+      names.look();
+    }, LOOK_MS);
+  }
+  const onScroll = (event: Event): void => {
+    if (event.target instanceof Node && event.target.contains(root)) lookSoon();
+  };
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
 
   const view: TranscriptView = {
     root,
@@ -740,12 +799,27 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       closeVerbMenu();
       offMenu?.();
       document.removeEventListener('copy', onCopy, true);
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      if (looking !== null) clearTimeout(looking);
+      names?.stop();
       views.delete(article);
       root.remove();
     },
   };
   views.set(article, view);
   return view;
+}
+
+/** The first of `n` that `is` true of, when it is true of every one after it. */
+function firstFrom(n: number, is: (i: number) => boolean): number {
+  let lo = 0;
+  let hi = n;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (is(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
 }
 
 /** The key that shows Source, as the header line names it (`keymap` says which); empty without one. */
