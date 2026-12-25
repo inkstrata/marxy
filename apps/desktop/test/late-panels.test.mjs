@@ -357,6 +357,45 @@ test('Tab into a panel still loading, then Escape: the page has the keys; what i
   assert.equal((await now(page)).keys, 'page');
 }));
 
+const inPanel = (page, id) => page.waitForFunction((i) => document.querySelector(`.marxy-drawer .marxy-l-body[data-marxy-left="${i}"]`), id);
+for (const [what, slow, ask] of [
+  ['a panel', '/src/left/panels/transforms.ts', () => window.__marxyHandle.frame().left.show('transforms')],
+  ['Settings', '/src/frame/branches/settings.ts', () => window.__marxyHandle.frame().left.openExtra('settings')],
+]) {
+  /** `what` asked for, and another panel shown by its name on the rail while it loads; then it arrives. */
+  const reached = (id, use) => late(null, async (page) => {
+    let go;
+    const gate = new Promise((resolve) => (go = resolve));
+    await page.route((url) => url.pathname.endsWith(slow), async (route) => {
+      await gate;
+      await route.continue();
+    });
+    const [asked] = await Promise.all([page.waitForRequest((r) => r.url().includes(slow)), page.evaluate(ask)]);
+    await page.click(`.marxy-rail button[data-marxy-left="${id}"]`);
+    await inPanel(page, id);
+    await use(page, async () => {
+      go();
+      await (await asked.response()).finished();
+      await done(page);
+    });
+  });
+
+  test(`${what} still loading, and Outline shown by its name on the rail: the keys stay on the row pressed there`, () => reached('outline', async (page, answer) => {
+    await page.click('.marxy-drawer .marxy-l-body .marxy-l-prow >> nth=0');
+    assert.equal((await now(page)).keys, 'panel');
+    await answer();
+    assert.equal((await now(page)).keys, 'panel');
+  }));
+
+  test(`${what} still loading, and Search shown by its name on the rail: what is typed goes on into its field`, () => reached('search', async (page, answer) => {
+    await page.click('.marxy-drawer input[data-marxy-left-field="search-q"]');
+    await page.keyboard.type('para');
+    await answer();
+    await page.keyboard.type('graph');
+    assert.equal(await page.inputValue('.marxy-drawer input[data-marxy-left-field="search-q"]'), 'paragraph');
+  }));
+}
+
 test('a panel whose code cannot be loaded gives the keys back to the page', () => late(null, async (page) => {
   await page.route(/\/src\/left\/panels\/links\.ts/, (route) => route.abort());
   await page.focus('.marxy-pane[data-marxy-pane="0"]');

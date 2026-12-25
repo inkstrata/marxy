@@ -23,14 +23,18 @@ export interface SectionClaims {
   keys(): Claim;
   /** The same, and `pageClaim` too: for what is done to the page in front. */
   page(): Claim;
+  /** Keys lent to the section while what was asked for loads: the reader has not used it since, nor asked it for anything else. */
+  lent(): Claim;
   /** The reader asked for something else: every claim taken so far falls. */
   end(): void;
 }
 
 export function sectionClaims(handle: Pick<AppHandle, 'panes'>, drawer: HTMLElement, signal: AbortSignal): SectionClaims {
   let turn = 0;
+  let uses = 0;
   const end = (): void => {
     turn++;
+    uses++;
   };
   /** A menu opened on a row has the keys for the section, and gives them back. */
   const inside = (): boolean => drawer.contains(document.activeElement) || keyOwner() === 'menu';
@@ -38,11 +42,13 @@ export function sectionClaims(handle: Pick<AppHandle, 'panes'>, drawer: HTMLElem
     const to = e.relatedTarget;
     // Said at once: the Line may be closed again, and the keys back here, before any later look.
     if (to instanceof Element) {
-      if (!drawer.contains(to) && to.closest('[role="menu"]') === null) end();
+      if (!drawer.contains(to) && to.closest('[role="menu"]') === null) turn++;
       return;
     }
     // To nothing: a press on the page, or a draw making the focused control again, which has the keys back in the same task.
-    setTimeout(() => !inside() && end(), 0);
+    setTimeout(() => {
+      if (!inside()) turn++;
+    }, 0);
   }, { signal });
   // Captured, so a claim that the press itself takes is the newer.
   drawer.addEventListener('input', end, { capture: true, signal });
@@ -59,6 +65,10 @@ export function sectionClaims(handle: Pick<AppHandle, 'panes'>, drawer: HTMLElem
       const here = keys();
       const page = pageClaim(handle);
       return () => here() && page();
+    },
+    lent() {
+      const asked = ++uses;
+      return () => uses === asked;
     },
     end,
   };

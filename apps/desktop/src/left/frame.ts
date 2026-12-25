@@ -338,22 +338,22 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   function focusKeys(): void {
     keysEl().focus({ preventScroll: true });
   }
-  let lent = 0;
   /**
    * The keys to the section as the reader asks for them, before what they asked for is loaded: pressed meanwhile, a key is
    * not the page's, and Escape gives them back. `take`, once it is loaded, says whether the keys are still its to place.
    * They are not when it could not be loaded, or the reader has asked for something else: then keys that sit in the section
-   * still, or were put back in it as the Line closed, go to the page. Asked again meanwhile, the newer one places them.
+   * still, or were put back in it as the Line closed, go to the page. In a panel shown since, and once the reader has used
+   * what the section shows, they are the reader's and stay. Asked again meanwhile, the newer one places them.
    */
   function askKeys(): { readonly stands: Claim; take(loaded: boolean): boolean } {
-    const mine = ++lent;
+    const lent = claims.lent();
     focusKeys();
     const stands = claims.page();
     return {
       stands,
       take(loaded) {
         if (loaded && stands()) return true;
-        if (!gone && mine === lent && drawer.contains(document.activeElement)) handle.panes().focus(handle.panes().focused);
+        if (!gone && lent() && drawer.contains(document.activeElement)) handle.panes().focus(handle.panes().focused);
         return false;
       },
     };
