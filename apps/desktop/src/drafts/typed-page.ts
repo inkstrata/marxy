@@ -3,12 +3,11 @@
 // page is only a view: the draft stays until the reader throws it away.
 import { plural } from '@marxy/core';
 import { fenceFor } from '../commands/compare.ts';
+import { pageText } from '../document/encoding.ts';
 import type { Draft, KeptPlace } from './record.ts';
 
-const decoder = new TextDecoder();
-
 /** Bytes as the page shows them: one kind of line end, so that a fence is a fence. */
-const shown = (bytes: Uint8Array): string => decoder.decode(bytes).replace(/\r\n?/g, '\n');
+const shown = (bytes: Uint8Array): string => pageText(bytes).replace(/\r\n?/g, '\n');
 
 function fenced(text: string): string {
   const fence = fenceFor(text);

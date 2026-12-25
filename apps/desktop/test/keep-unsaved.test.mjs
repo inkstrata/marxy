@@ -3,7 +3,7 @@
 // save may change it.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
-import { closeKit, skip, until, withApp } from './support/kit.mjs';
+import { closeKit, frames, skip, until, WAIT_MS, withApp } from './support/kit.mjs';
 import { digestOf, encodeDraft, keptPlaces } from '../src/drafts/record.ts';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
@@ -27,10 +27,22 @@ const diskOf = async (page, paths = [PLAN]) => {
   return Object.fromEntries(Object.entries(files).map(([path, bytes]) => [path, Buffer.from(bytes, 'base64')]));
 };
 const draftsIn = (disk) => Object.entries(disk).filter(([path, bytes]) => /\/draft-\d\d$/.test(path) && bytes.length > 0).map(([path]) => path);
+/**
+ * Asks the page again, a frame later, until `fn(arg)` resolves true. `until` cannot: it awaits an async predicate once and takes
+ * its false for an answer.
+ */
+const eventually = async (page, what, fn, arg) => {
+  const by = performance.now() + WAIT_MS;
+  while (!(await page.evaluate(fn, arg))) {
+    if (performance.now() > by) assert.fail(`never: ${what}`);
+    await frames(page, 2);
+  }
+};
 /** Waits until as many drafts hold something as `n`, and (`holding`) one of them holds this text. */
 const kept = (page, n, holding = '') =>
-  until(
+  eventually(
     page,
+    `${n} drafts${holding && `, one with "${holding}"`}`,
     async ({ n, holding }) => {
       const { shell } = window.__marxyHandle;
       const texts = [];
@@ -80,7 +92,7 @@ test('typed in Source, killed, put back: the text is there, unsaved, one undo ta
     await page.evaluate(() => window.__marxyHandle.panes().focused.content.store().redo());
     await kept(page, 1, ' of mine');
     await page.keyboard.press(`${app.mod}+KeyS`);
-    await until(page, async (p) => new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)).startsWith('# Plan of mine'), PLAN);
+    await eventually(page, 'the save', async (p) => new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)).startsWith('# Plan of mine'), PLAN);
     await kept(page, 0);
   });
 });
@@ -225,7 +237,7 @@ test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left a
     await asked(page, 'are damaged and could not be read');
     await press(page, 'Throw it away');
     await asked(page, 'gone.md is no longer where it was, and Marxy closed before your changes to it were saved');
-    await until(page, async () => (await window.__marxyHandle.shell.peekFile('/data/draft-01')).length === 0);
+    await eventually(page, 'the damaged draft emptied', async () => (await window.__marxyHandle.shell.peekFile('/data/draft-01')).length === 0);
     assert.equal(await app.fileText('/data/draft-02'), newer.toString());
     assert.equal(await app.fileText(PLAN), TEXT);
   });

@@ -4,6 +4,7 @@
 // The line ends with `"sum"`, the SHA-256 of every byte of the draft but the sum itself: the line before it and the bytes
 // below. So a draft with any byte changed or cut off is `damaged` and never read as another draft. A newer version of the
 // format keeps that rule, which is how one is told from a damaged one.
+import { pageText } from '../document/encoding.ts';
 import { fits, type Patch, type Place } from './patch.ts';
 
 export const DRAFT_VERSION = 1;
@@ -45,7 +46,6 @@ export const LEAD_BYTES = 200;
 export const WAS_BYTES = 4096;
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 const NEWLINE = 0x0a;
 /** `"sum":"` and 64 hex digits, `"}`: the end of every first line. */
 const SUM_HEAD = ',"sum":"';
@@ -121,10 +121,10 @@ function pathIn(line: string): string | null {
 
 export async function decodeDraft(bytes: Uint8Array): Promise<ReadDraft> {
   const end = bytes.indexOf(NEWLINE);
-  const line = decoder.decode(end < 0 ? bytes.subarray(0, 64 * 1024) : bytes.subarray(0, end));
+  const line = pageText(end < 0 ? bytes.subarray(0, 64 * 1024) : bytes.subarray(0, end));
   const damaged = (why: string): ReadDraft => ({ result: 'damaged', why, path: pathIn(line) });
   if (end < SUM_LENGTH) return damaged('it has no first line');
-  const tail = /^,"sum":"([0-9a-f]{64})"\}$/.exec(decoder.decode(bytes.subarray(end - SUM_LENGTH, end)));
+  const tail = /^,"sum":"([0-9a-f]{64})"\}$/.exec(pageText(bytes.subarray(end - SUM_LENGTH, end)));
   if (!tail) return damaged('it has no sum');
   const body = bytes.subarray(end + 1);
   if ((await sha256(joined([bytes.subarray(0, end - SUM_LENGTH), body]))) !== tail[1]) return damaged('its sum is another');

@@ -47,6 +47,8 @@ interface Waiting {
   readonly path: string | null;
   /** The reader asked for it back, and its file is being opened. */
   goingBack: boolean;
+  /** Said when it could not go back over the reader's own changes; the next press says it again in its place. */
+  refusal?: HTMLElement;
 }
 
 /** How a draft's file is now: as the draft was made on it, or why it cannot go back; `saved`: it holds the draft's changes. */
@@ -79,6 +81,8 @@ export function offerDrafts(deps: OfferDeps): () => void {
   const waiting: Waiting[] = [];
   /** The question that stands in each pane. */
   const standing = new Map<HTMLElement, { readonly about: Waiting; readonly line: HTMLElement; readonly elsewhere: boolean }>();
+  /** The documents of a newer Marxy's drafts: said once, when a document stands (an open clears its pane's notices), and left alone. */
+  const newer: (string | null)[] = [];
   let stopped = false;
   let looking: Promise<void> | null = null;
   let again = false;
@@ -152,6 +156,7 @@ export function offerDrafts(deps: OfferDeps): () => void {
     const done = await keeper.putBack(shown.store, w.slot, draft);
     w.goingBack = false;
     const pane = shown.pane.host;
+    if (w.refusal) removeNotice(w.refusal);
     if (done === 'done') {
       drop(w);
       takeDown(w);
@@ -172,6 +177,7 @@ export function offerDrafts(deps: OfferDeps): () => void {
           },
         ],
       });
+      w.refusal = line;
       placeNotice(ensureNoticesRegion(pane), line);
     } else takeDown(w);
     soon();
@@ -236,13 +242,21 @@ export function offerDrafts(deps: OfferDeps): () => void {
       },
     });
     standing.set(host, { about: w, line, elsewhere });
+    // A question takes the focus, but nobody pressed anything to get this one: a reader who is already typing keeps it.
+    const at = document.activeElement;
     placeNotice(ensureNoticesRegion(host), line);
+    if (at instanceof HTMLElement && (at.isContentEditable || at.matches('input, textarea'))) at.focus({ preventScroll: true });
   }
 
   /** One question in each pane that has one to ask: about its own file, or, in the pane in front, about one no pane shows. */
   async function look(): Promise<void> {
     // An open clears a pane's notices: a question that went so is asked again, where its file is now.
     for (const [host, up] of [...standing]) if (!up.line.isConnected) standing.delete(host);
+    if (panes.focused.content.store() !== null) {
+      for (const name of newer.splice(0)) {
+        notify({ kind: 'info', text: `A newer Marxy kept unsaved changes${name === null ? '' : ` to ${name}`} that this one cannot read · they are left as they are` }, { pane: panes.focused.host });
+      }
+    }
     for (const pane of [...panes.panes]) {
       while (!stopped && !standing.has(pane.host)) {
         const asked = new Set([...standing.values()].map((up) => up.about));
@@ -274,7 +288,7 @@ export function offerDrafts(deps: OfferDeps): () => void {
       again = true;
       return;
     }
-    if (waiting.length === 0) return;
+    if (waiting.length === 0 && newer.length === 0) return;
     looking = new Promise<void>((resolve) => setTimeout(resolve, 0))
       .then(look)
       .catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`))
@@ -294,7 +308,7 @@ export function offerDrafts(deps: OfferDeps): () => void {
       const read = await decodeDraft(slot.bytes);
       if (stopped) return;
       if (read.result === 'newer') {
-        notify({ kind: 'info', text: `A newer Marxy kept unsaved changes${read.path === null ? '' : ` to ${documentName(read.path)}`} that this one cannot read · they are left as they are` });
+        newer.push(read.path === null ? null : documentName(read.path));
         continue;
       }
       // Written since this start began.

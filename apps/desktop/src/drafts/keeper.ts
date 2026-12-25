@@ -538,6 +538,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       const places: Place[] = draft.places.map(({ from, to, text }) => ({ from, to, text }));
       const one = wholeCharacters(asOne(places, disk) ?? { from: 0, to: 0, text: new Uint8Array(0) }, disk);
       doc.adopting = places;
+      // folded: `clean`, just above: no pane holds text the store does not have, or nothing is put back.
       try {
         const applied = await storeUnder(store).apply({ range: { file: snap.path, start: one.from, end: one.to }, replacement: one.text, label: 'Put back unsaved changes', baseVersion: snap.version });
         if (!applied) return 'changed';

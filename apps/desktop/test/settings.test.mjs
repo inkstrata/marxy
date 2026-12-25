@@ -318,7 +318,7 @@ test('Privacy is computed: each file Marxy keeps with its path and size, what ca
       size: li.querySelector('.marxy-settings-stored-size').textContent,
       path: li.querySelector('.marxy-settings-stored-path').textContent,
     })));
-    assert.deepEqual(stored.map((s) => s.id), ['config', 'collection', 'positions', 'history', 'trust', 'workspace', 'layout', 'kinds', 'readings', 'index', 'versions']);
+    assert.deepEqual(stored.map((s) => s.id), ['config', 'collection', 'positions', 'history', 'trust', 'workspace', 'layout', 'kinds', 'readings', 'index', 'versions', 'drafts']);
     const by = Object.fromEntries(stored.map((s) => [s.id, s]));
     assert.match(by.config.size, /\d+ B$/);
     assert.match(by.positions.size, /^\d+(\.\d)? (B|KB)$/, 'a size as the folder reports it');
