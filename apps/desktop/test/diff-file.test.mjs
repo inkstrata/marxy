@@ -325,17 +325,18 @@ for (const shape of ['many files', 'one hunk']) test(`a diff of ${process.env.MA
     }
   }));
 
-test('the changed words of one diff are looked for in bounded work: a change below a run of long rewritten lines stands whole', () =>
+test('the changed words of one diff are looked for in bounded work, the short runs first: a change below long rewritten lines is marked, the longest run stands whole', () =>
   withPage(async (page) => {
     // Forty lines of two hundred words against one with none of them, five times: more than one diff is given.
     const line = (from, step) => Array.from({ length: 200 }, (_, i) => String.fromCharCode(from + ((i * step) % 13))).join(' ');
     const heavy = [...Array.from({ length: 40 }, (_, j) => `-${line(97, j + 1)}`), `+${line(110, 1)}`, ' kept'];
     const small = (a, b) => [`-The ${a} sat on the mat.`, `+The ${b} sat on the mat.`, ' kept'];
-    const fence = ['@@ -1 +1 @@', ...small('cat', 'dog'), ...Array.from({ length: 5 }, () => heavy).flat(), ...small('fox', 'hen')];
+    // Larger still, though each of its lines has only a word changed.
+    const longest = [...Array.from({ length: 4 }, (_, j) => `-was ${line(97, j + 1)}`.repeat(4)), ...Array.from({ length: 24 }, (_, j) => `+now ${line(97, j + 1)}`.repeat(4)), ' kept'];
+    const fence = ['@@ -1 +1 @@', ...longest, ...small('cat', 'dog'), ...Array.from({ length: 5 }, () => heavy).flat(), ...small('fox', 'hen')];
     await bootTwoPanes(page, { files: { '/r/long.md': `# Long\n\n\`\`\`diff\n${fence.join('\n')}\n\`\`\`\n` }, open: ['/r/long.md'] });
     await ready(page);
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.marxy-diff-del-word, .marxy-diff-add-word')].map((e) => e.textContent)), ['cat', 'dog']);
-    assert.ok(await page.evaluate(() => document.querySelector('#doc pre.language-diff').textContent.includes('The hen sat on the mat.')));
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.marxy-diff-del-word, .marxy-diff-add-word')].map((e) => e.textContent)), ['cat', 'dog', 'fox', 'hen']);
   }));
 
 test('a hunk is read by its counts: removed `---` and `-- sql`, added `++x`, a signature untinted, across a piece boundary', () =>

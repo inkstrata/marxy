@@ -1,8 +1,6 @@
 // What the Export panel offers and builds, as data: the forms each "what" can take, the names
 // things are saved under, the bundle's entries and its manifest. Pure: bytes and text in, entries and words out.
 import { lineStarts } from '../line/refs.ts';
-import { onWindows, readName } from '../names/leads-to.ts';
-import { hasScheme } from '../names/link-target.ts';
 import { sha256Hex, uniquePaths, type ZipEntry } from './zip.ts';
 import { recordsOf } from '@marxy/core/src/operations/copy-table.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
@@ -227,14 +225,15 @@ export function bundleEntries(files: readonly BundleFile[], o: BundleOptions, ex
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** What a bundle leaves out, as sentences: unsaved changes, files pointed to, notes. */
-export function leftOut(files: readonly BundleFile[], o: BundleOptions, pointed: number): string[] {
+/** What a bundle leaves out, as sentences: unsaved changes, files pointed to, notes. `unread` are the files whose links could not be found. */
+export function leftOut(files: readonly BundleFile[], o: BundleOptions, pointed: number, unread: readonly string[] = []): string[] {
   const out: string[] = [];
   const dirty = files.filter((f) => f.dirty).length;
   const notes = o.notes ? 0 : files.reduce((n, f) => n + f.noteCount, 0);
   const these = files.length === 2 ? 'these two' : 'these';
   if (dirty) out.push(`${plural(dirty, 'file', 'files')} ${dirty === 1 ? 'has' : 'have'} unsaved changes; the bundle holds ${dirty === 1 ? 'it as it is' : 'them as they are'} on disk.${o.patches ? ' The changes are in patches/, as patches.' : ''}`);
   if (!o.pointed && pointed) out.push(`${plural(pointed, 'file', 'files')} ${these} point to ${pointed === 1 ? 'is' : 'are'} not included.`);
+  for (const name of unread) out.push(`The links of ${name} could not be read, so the files it points to are not known here and not included.`);
   if (notes) out.push(`${plural(notes, 'note', 'notes')} on them ${notes === 1 ? 'is' : 'are'} not included.`);
   return out;
 }
@@ -256,21 +255,6 @@ export async function manifestOf(name: string, entries: readonly ZipEntry[], wor
     (out.length ? out.join('\n\n') : 'Nothing.') +
     '\n'
   );
-}
-
-/**
- * Relative paths a Markdown text points to (links and bare `dir/file.ext` paths), not resolved. A link to a line
- * (`plan.md:68`) points to the file: the line is no part of its name.
- */
-export function pointedPaths(text: string): string[] {
-  const out = new Set<string>();
-  for (const m of text.matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)) {
-    const href = m[1]!;
-    const name = hasScheme(href) || onWindows(href) ? null : readName(href);
-    if (name) out.add(name.path);
-  }
-  for (const m of text.matchAll(/(?:^|[\s`'"(])((?:[\w.-]+\/)+[\w.-]+\.[A-Za-z0-9]{1,8})(?::\d+(?:-\d+)?)?/gm)) out.add(m[1]!);
-  return [...out];
 }
 
 /** Each copy's name in "export all": its file's path, then the time it was kept, then the file's extension. */
