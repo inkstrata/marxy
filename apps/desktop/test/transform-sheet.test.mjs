@@ -367,6 +367,8 @@ test('a derive result can be copied or opened as a new document; opening writes 
     assert.equal(await page.evaluate(() => document.getElementById('marxy-transform').open), false);
     const text = await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().panes.find((p) => p.path() === 'untitled').content.store().snapshot().buffer.bytes));
     assert.equal(text, sheet.after);
+    const label = await page.evaluate(() => window.__marxyHandle.panes().panes.find((p) => p.path() === 'untitled').content.scratchLabel());
+    assert.equal(label, `Made from ${A.split('/').at(-1)}`, 'it is called after the file, which is how one of secrets is known');
     assert.equal(await s.writes(), 0);
     assert.equal(await s.disk(), '# T\n\nSee [one](https://example.com/one) and [two](https://example.com/two).\n');
   });

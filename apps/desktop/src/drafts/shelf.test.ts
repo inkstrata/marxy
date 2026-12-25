@@ -76,6 +76,18 @@ test('the number of a draft that waits from an earlier start is never taken', as
   assert.deepEqual(read.drafts.map((d) => d.number), [1, 2]);
 });
 
+test('written again only where it is: a draft another copy has changed is left, and no other number is taken for it', async () => {
+  const { files, shelf } = folder();
+  const s = shelf();
+  const a = await kept(s.put(null, enc.encode('a1')));
+  const again = await s.rewrite(a, enc.encode('a2'));
+  assert.equal(again.result, 'kept');
+  assert.equal(text(files, '01'), 'a2');
+  assert.equal((await s.rewrite(a, enc.encode('a3'))).result, 'changed');
+  assert.equal(text(files, '01'), 'a2');
+  assert.equal(files.size, 1);
+});
+
 test('a write that fails or is refused at any step leaves the last whole draft', async () => {
   const { files, state, shelf } = folder();
   const s = shelf();

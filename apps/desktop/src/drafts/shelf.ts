@@ -35,6 +35,8 @@ export type PutResult =
 export interface Shelf {
   /** `bytes` in `slot`, or at a number of its own when it has none or another program changed what `slot` held. */
   put(slot: Slot | null, bytes: Uint8Array): Promise<PutResult>;
+  /** `bytes` in place of the draft in `slot`, and nowhere else: `changed`, and nothing is written, when the file no longer holds it. */
+  rewrite(slot: Slot, bytes: Uint8Array): Promise<PutResult | { readonly result: 'changed' }>;
   /** The draft in `slot` is done with. A file that no longer holds it is left alone. */
   empty(slot: Slot): Promise<{ readonly result: 'emptied' | 'changed' } | { readonly result: 'failed'; readonly error: unknown }>;
   /** Every draft that holds something, read now; one that cannot be read is said by its error. */
@@ -110,27 +112,32 @@ export function createShelf(shell: ShelfShell, dataDir: () => Promise<string>): 
     return { result: 'full' };
   }
 
+  async function over(slot: Slot, bytes: Uint8Array): Promise<PutResult | { readonly result: 'changed' }> {
+    const known = (sizes ??= await list());
+    if (!roomFor(known, bytes.length, slot.bytes.length)) return { result: 'full' };
+    try {
+      await shell.writeFileAtomic(await pathOf(slot.number), bytes, slot.bytes);
+    } catch (error) {
+      if (code(error) !== 'changed') return { result: 'failed', error };
+      // What is there now is another's (or was thrown away by another copy): left as it is.
+      known.set(slot.number, 1);
+      return { result: 'changed' };
+    }
+    known.set(slot.number, bytes.length);
+    return { result: 'kept', slot: { number: slot.number, bytes } };
+  }
+
   return {
     put: (slot, bytes) =>
       queued(async () => {
         try {
-          if (slot === null) return await claim(bytes);
-          const known = (sizes ??= await list());
-          if (!roomFor(known, bytes.length, slot.bytes.length)) return { result: 'full' };
-          try {
-            await shell.writeFileAtomic(await pathOf(slot.number), bytes, slot.bytes);
-          } catch (error) {
-            if (code(error) !== 'changed') return { result: 'failed', error };
-            // What is there now is another's (or was thrown away by another copy): left as it is.
-            known.set(slot.number, 1);
-            return await claim(bytes);
-          }
-          known.set(slot.number, bytes.length);
-          return { result: 'kept', slot: { number: slot.number, bytes } };
+          const put = slot === null ? null : await over(slot, bytes);
+          return put === null || put.result === 'changed' ? await claim(bytes) : put;
         } catch (error) {
           return { result: 'failed', error };
         }
       }),
+    rewrite: (slot, bytes) => queued(() => over(slot, bytes).catch((error: unknown) => ({ result: 'failed' as const, error }))),
     empty: (slot) =>
       queued(async () => {
         try {
