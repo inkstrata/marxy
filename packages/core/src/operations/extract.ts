@@ -3,7 +3,7 @@
 import type { Document, Heading, Inline, Link, ListItem, Node, Source } from '../contracts/ast.ts';
 import type { Operation, OperationInput, OperationResult } from '../contracts/operation.ts';
 import { DEFAULT_POLICY } from '../sanitize/policy.ts';
-import { sanitizeUrl } from '../sanitize/urls.ts';
+import { sanitizeHref } from '../sanitize/urls.ts';
 import { sectionRange } from '../sourcemap/section.ts';
 import { hasDeceptiveCharacters } from './copy-command.ts';
 import { inlinePlainText } from './inline-text.ts';
@@ -118,7 +118,7 @@ interface Found { readonly text: string; readonly url: string; readonly key: str
  * (a trailing slash added) is only the dedup key.
  */
 function safeTarget(link: Link): { url: string; key: string } | null {
-  const decision = sanitizeUrl(link.url, 'link', DEFAULT_POLICY);
+  const decision = sanitizeHref(link.url, DEFAULT_POLICY);
   if (!decision.allowed) return null;
   return { url: /[\t\n\r]/.test(link.url) ? decision.value : link.url, key: decision.value };
 }
