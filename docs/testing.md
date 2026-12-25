@@ -13,6 +13,7 @@ pictures of one, is in [working.md](working.md).
 | Desktop tests | `apps/desktop/src/**/*.test.*` (Node) and `apps/desktop/test/*.test.mjs` (most boot the app in WebKit) | one file at a time, below |
 | Script tests | `scripts/*.test.mjs`, `scripts/lib/*.test.mjs` | `node --test scripts/lib/*.test.mjs scripts/*.test.mjs` |
 | Rust tests | `apps/desktop/src-tauri/src/**` | `cargo test` in `apps/desktop/src-tauri` |
+| What every shell promises | `apps/desktop/test/support/shell-promises.ts` | over the memory shell `node --test --experimental-strip-types src/shell/memory-promises.test.ts` in `apps/desktop`; over the app's own, with real files, `cargo test shell_suite` in `apps/desktop/src-tauri` |
 | Repository checks | `scripts/check.mjs` | `pnpm check` |
 | All of the above for a tree, in tiers | `scripts/verify.mjs` | `pnpm verify` |
 | Goldens | `packages/core/goldens/` | `pnpm gate:golden` |
@@ -44,7 +45,7 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 | Tier | Runs |
 | --- | --- |
 | `quick` (default) | `pnpm install --offline`, typecheck, lint, `pnpm check`, `gate:golden`, `gate:fidelity`, `gate:licences`, and the unit suites of the packages that changed (the core suite also when a desktop file that a core test names changed: a guard over desktop sources, a shared fixture) |
-| `changed` | `quick`, plus the browser test files that cover the changed folders, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed |
+| `changed` | `quick`, plus the browser test files that cover the changed folders, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed, `cargo test` when `apps/desktop/src/shell`, `packages/shell-api` or the promises themselves did |
 | `full` | every unit suite, `lint:rust`, `cargo test`, every browser test file, `gate:aesthetics --mechanical`, `test:mutations`, `pnpm --filter @marxy/desktop build`, and on Windows `check:tauri` |
 
 A change under `apps/desktop/src-tauri/` or `packages/shell-api/` also runs the desktop unit suite, because `apps/desktop/scripts/shell-boundary.test.mjs` reads the Rust command list (`main.rs`, `build.rs`, the capability file) and the shell-api types.

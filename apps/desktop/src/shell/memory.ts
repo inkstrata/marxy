@@ -1,7 +1,7 @@
 // In-memory Shell for the app harness: a recorded filesystem keyed by POSIX path.
 import { imageSizeFromBytes, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
-import { basename, isWindowsPath, normalizePath, extensionOf } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { searchContent, searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
@@ -148,12 +148,19 @@ export type MemoryShell = Pick<
    * must not appear as a `readFile` on first launch (the app-harness call record is fixed).
    */
   hasFile(path: string): boolean;
+  /** The bytes at `path` as another program finds them (harness): no scope, no link followed, unrecorded; null for none. */
+  bytesAt(path: string): Uint8Array | null;
+  /** The names directly in `dir` as another program finds them (harness): files, folders and links, unrecorded. */
+  namesIn(dir: string): string[];
   /**
-   * The file's bytes without arming anything, as Tauri's `peekFile` (the stale-write guard's blind read; this shell
-   * keeps no read record, and checks only a write's own `expected`). Recorded as `readFile`: the app reads through `peekFile` where a shell has one and through
-   * `readFile` where it does not, and the app-harness call record (a live reload's read, an index read) is fixed.
+   * The file's bytes without arming the stale-write guard, as Tauri's `peekFile`. Recorded as `readFile`: the app-harness
+   * call record (a live reload's read, an index read) is fixed.
    */
   peekFile(path: string): Promise<Uint8Array>;
+  /** As the desktop shell's: `bytes` are what the app now holds for `path`, and what a save there is held to. Unrecorded. */
+  recordRead(path: string, bytes: Uint8Array): void;
+  /** As the desktop shell's: the call it returns lets go of what was recorded, unless `path` was recorded again since. */
+  forgetRead(path: string): () => void;
   /** Whether anything (a file, or a folder: a path some file lies under) is at `path`. Unrecorded, as `hasFile` is. */
   exists(path: string): Promise<boolean>;
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
@@ -273,10 +280,50 @@ function asEntry(summary: TablesSummary): TablesSummary {
 
 const b64bytes = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
+/** A path as the app gives one: absolute. An archive's entry held in memory (`archive-entry:4/notes`) names nothing on disk. */
+function onDiskOnly(path: string): void {
+  if (/^([A-Za-z]:[\\/]|\/)/.test(path)) return;
+  throw refusal('invalid', `${path}: not a path on disk (every path the app reads is absolute)`, path);
+}
+
+/** Whether `path` (normalised) lies in Marxy's own folders: the data folder, and in the config folder's its `looks/` and `themes/`. */
+const inOwnFolder = (path: string): boolean => ['/data', '/looks', '/themes'].some((dir) => path === dir || path.startsWith(`${dir}/`));
+
 type Need = 'read' | 'list' | 'folder' | 'write' | 'create' | 'rest';
 
+/**
+ * What one watch hears, as the desktop's watches do (src-tauri/src/watch): a folder's own files, or with `recursive` every
+ * file below it but those in the folders of tools and in the ones it was told to leave out. A rename that crosses the
+ * watch's edge is a file made or a file gone, since the watch knows nothing of the other side.
+ */
+function watchScope(root: string, recursive: boolean, ignore: readonly string[], linked: readonly string[] = []) {
+  const prefix = root === '/' ? '/' : `${root}/`;
+  let left = ignore.map(normalizePath);
+  const holds = (path: string): boolean => {
+    const at = normalizePath(path);
+    if (!at.startsWith(prefix)) return linked.includes(dirname(at));
+    const folders = at.slice(prefix.length).split('/').slice(0, -1);
+    if (!recursive) return folders.length === 0;
+    return !folders.some(isDeniedName) && !left.some((dir) => at.startsWith(`${dir}/`));
+  };
+  return {
+    holds,
+    ignored: (): readonly string[] => left,
+    ignore(next: readonly string[]): void {
+      left = next.map(normalizePath);
+    },
+    of: (events: readonly WatchEvent[]): WatchEvent[] =>
+      events.flatMap((event): WatchEvent[] => {
+        if (event.to === undefined) return holds(event.path) ? [event] : [];
+        const [from, to] = [holds(event.path), holds(event.to)];
+        if (from && to) return [event];
+        return from ? [{ kind: 'removed', path: event.path }] : to ? [{ kind: 'created', path: event.to }] : [];
+      }),
+  };
+}
+
 /** A refusal the desktop shell gives for `path`, with its code. */
-function refusal(code: 'invalid' | 'permission' | 'online-only', message: string, path: string): Error & { code: typeof code; path: string } {
+function refusal(code: 'invalid' | 'permission' | 'online-only' | 'refused' | 'changed' | 'io', message: string, path: string): Error & { code: typeof code; path: string } {
   return Object.assign(new Error(message), { code, path });
 }
 
@@ -300,7 +347,7 @@ function createScope(fold: (path: string) => string, assetScopes: ReadonlySet<st
   const browsed = new Set<string>();
   const key = (path: string): string => fold(normalizePath(path).replace(/(.)\/$/, '$1'));
   const under = (path: string, dir: string): boolean => dir === '/' || path === dir || path.startsWith(`${dir}/`);
-  const own = (p: string): boolean => under(p, '/data') || under(p, '/looks') || under(p, '/themes') || (p.lastIndexOf('/') === 0 && p !== '/' && !isFolder(p));
+  const own = (p: string): boolean => inOwnFolder(p) || (p.lastIndexOf('/') === 0 && p !== '/' && !isFolder(p));
   // A folder scoped for a document is one the reader chose too, as `allow_asset_scope`'s folders are in Rust.
   const chosen = (): string[] => [...places, ...[...assetScopes].map(key)];
   const inside = (p: string): boolean => files.has(p) || chosen().some((d) => under(p, d)) || own(p);
@@ -376,10 +423,19 @@ export function createMemoryShell(
   } = {},
 ): MemoryShell {
   const store = new Map<string, Uint8Array>();
-  for (const [path, bytes] of Object.entries(files)) store.set(path, bytes.slice());
+  /** Every folder a file has lain in: one emptied since is still there to write in, and one never made is not. */
+  const folders = new Set<string>(['/', '/data', '/config']);
+  const madeFolder = (path: string): void => {
+    for (let dir = path; !folders.has(dir); dir = dirname(dir)) folders.add(dir);
+  };
+  const put = (path: string, bytes: Uint8Array): void => {
+    store.set(path, bytes);
+    madeFolder(dirname(path));
+  };
+  for (const [path, bytes] of Object.entries(files)) put(path, bytes.slice());
   const sparse = new Map<string, SparseFile>(Object.entries(options.sparse ?? {}));
   // Listed like any file (an empty placeholder in the store), its size and bytes from `sparse`.
-  for (const path of sparse.keys()) store.set(path, new Uint8Array());
+  for (const path of sparse.keys()) put(path, new Uint8Array());
   const sizeOf = (path: string, bytes: Uint8Array | undefined): number => sparse.get(path)?.size ?? bytes?.byteLength ?? 0;
   const rangeOf = (path: string, offset: number, length: number): Uint8Array => {
     const big = sparse.get(path);
@@ -407,7 +463,9 @@ export function createMemoryShell(
     const entry = await archiveCall(path, () => readArchiveEntryBytes(bytes, basename(path), inArchive.index, inArchive.name, boundedInflate, PAGE_ARCHIVE_LIMITS));
     return { bytes: entry, key: `${path}!/${inArchive.name}` };
   };
-  const listeners: Array<(events: readonly WatchEvent[]) => void> = [];
+  const watches = new Set<(events: readonly WatchEvent[]) => void>();
+  /** What `readFile` last gave for a file, or was last saved or adopted there: what a save that does not say what it expects is held to. */
+  const lastRead = new Map<string, { readonly bytes: Uint8Array }>();
   const closeListeners: Array<() => void> = [];
   const links = new Map<string, string>();
   /** Symbolic links at file names: the name is taken whether or not the target exists. */
@@ -434,12 +492,51 @@ export function createMemoryShell(
   /** The file at `path` as this shell spells it: its own name, else, where case is no difference (a drive, or `caseInsensitive`), the one kept. */
   const storedAs = (path: string): string | null => {
     const at = normalizePath(path);
-    const own = fileLinks.get(at) ?? at;
+    const own = followed(at);
     if (store.has(own)) return own;
     const want = fold(at);
     if (want === at && !options.caseInsensitive && !isWindowsPath(at)) return null;
     for (const key of store.keys()) if (fold(key) === want) return key;
     return null;
+  };
+  /** Where the file at `path` is: a link's target, as a read or a save of it reaches. */
+  const followed = (path: string): string => {
+    let at = path;
+    for (let hops = 0; hops < 40 && fileLinks.has(at); hops++) at = fileLinks.get(at)!;
+    return at;
+  };
+  /** `path` with its folder links followed, segment by segment as the OS does: a link is replaced by its target before a later `..` pops it. */
+  const throughLinks = (path: string): string => {
+    let out: string[] = [];
+    let todo = path.split('/').filter((s) => s !== '' && s !== '.');
+    for (let hops = 0; todo.length > 0; ) {
+      // scale: the segments of one path, shifted off a short list
+      const seg = todo.shift()!;
+      if (seg === '..') { out.pop(); continue; }
+      out.push(seg);
+      const target = links.get(`/${out.join('/')}`);
+      if (target !== undefined && ++hops < 40) {
+        out = [];
+        todo = [...target.split('/').filter((s) => s !== '' && s !== '.'), ...todo];
+      }
+    }
+    return `/${out.join('/')}`;
+  };
+  /** The stored bytes of the document at `path`, refused as the desktop refuses a folder and a file that is not there. */
+  const documentAt = (path: string): Uint8Array => {
+    onDiskOnly(path);
+    guard(path, 'read');
+    const at = followed(path);
+    if (at !== path) guard(at, 'read');
+    const bytes = store.get(at);
+    if (bytes) return bytes;
+    if (occupant(at) === 'folder') throw refusal('refused', `${path}: not a regular file (a folder, pipe or device cannot be opened)`, path);
+    throw notFound(path);
+  };
+  /** A write's folder must be there; one missing in Marxy's own folders is made, by the write that needs it. */
+  const intoFolder = (path: string): void => {
+    const dir = dirname(normalizePath(path));
+    if (!folders.has(dir) && !/^[A-Za-z]:$/.test(dir) && !inOwnFolder(dir)) throw notFound(path);
   };
   let queuedSave: string | null | undefined;
   let writeReject: { code: 'permission' | 'io'; path?: string } | null = null;
@@ -519,21 +616,24 @@ export function createMemoryShell(
     },
     async readFile(path) {
       record('readFile', [path]);
-      guard(path, 'read');
-      if (sparse.has(path)) {
+      const bytes = documentAt(path);
+      if (sparse.has(followed(path))) {
         const err = new Error(`${path}: too large to open (over 256 MB)`) as Error & { code: 'refused'; path: string };
         err.code = 'refused';
         err.path = path;
         throw err;
       }
-      const bytes = store.get(path);
-      if (!bytes) throw notFound(path);
+      lastRead.set(fileKey(path), { bytes });
       return bytes.slice();
     },
     async readHead(path, maxBytes) {
       record('readHead', [path, maxBytes]);
+      onDiskOnly(path);
       guard(path, 'read');
-      if (!store.has(path)) throw notFound(path);
+      if (!store.has(path)) {
+        if (occupant(path) !== null) throw refusal('invalid', `${path}: not a regular file`, path);
+        throw notFound(path);
+      }
       return rangeOf(path, 0, Math.min(maxBytes, HEAD_CAP_BYTES));
     },
     async readRange(path, offset, length) {
@@ -684,6 +784,7 @@ export function createMemoryShell(
     },
     async realPath(path) {
       record('realPath', [path]);
+      onDiskOnly(path);
       if (/^[A-Za-z]:[\\/]/.test(path)) {
         // A drive path is named as Windows names it (its stored case, no trailing dot or space), a root as `C:`.
         const at = storedAs(path) ?? (await canonicalFolder(path));
@@ -691,27 +792,16 @@ export function createMemoryShell(
         return at;
       }
       guard(path, 'list');
-      // Segment by segment, as the OS does: a link is replaced by its target before a later `..` pops it.
-      let out: string[] = [];
-      let todo = path.split('/').filter((s) => s !== '' && s !== '.');
-      for (let hops = 0; todo.length > 0; ) {
-        // scale: the segments of one path, shifted off a short list
-        const seg = todo.shift()!;
-        if (seg === '..') { out.pop(); continue; }
-        out.push(seg);
-        const target = links.get(`/${out.join('/')}`);
-        if (target !== undefined && ++hops < 40) {
-          out = [];
-          todo = [...target.split('/').filter((s) => s !== '' && s !== '.'), ...todo];
-        }
-      }
-      return `/${out.join('/')}`;
+      const at = followed(throughLinks(path));
+      if (!links.has(at) && !folders.has(at) && !(await shell.exists(at))) throw notFound(path);
+      return at;
     },
     link(from, to) {
       links.set(from.replace(/\/$/, ''), to);
     },
     async stat(path) {
       record('stat', [path]);
+      onDiskOnly(path);
       guard(path, 'list');
       const name = path.slice(path.lastIndexOf('/') + 1);
       const bytes = store.get(path);
@@ -724,8 +814,12 @@ export function createMemoryShell(
     },
     async readDir(dir) {
       record('readDir', [dir]);
+      onDiskOnly(dir);
       guard(dir, 'folder');
-      const root = normalizePath(dir).replace(/\/$/, '');
+      // A folder reached through a link is listed as the folder it leads to, its children named there.
+      const named = normalizePath(dir);
+      const root = (named.startsWith('/') ? throughLinks(named) : named).replace(/\/$/, '');
+      if (root !== '' && !folders.has(root)) throw notFound(dir);
       const prefix = `${root}/`;
       const children = new Map<string, FileStat>();
       for (const path of store.keys()) {
@@ -750,10 +844,11 @@ export function createMemoryShell(
           mtimeMs: MEMORY_MTIME_MS,
         });
       }
-      return [...children.values()].sort((a, b) => a.path.localeCompare(b.path));
+      return [...children.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     },
     async writeFileAtomic(path, bytes, expected) {
       record('writeFileAtomic', [path, bytes]);
+      onDiskOnly(path);
       guard(path, 'write');
       // The next write a test means is the reader's or Marxy's other state; Marxy's version copies (`versions-<sha1>`) are
       // written on their own schedule after first text and must not take the refusal meant for a save.
@@ -765,19 +860,25 @@ export function createMemoryShell(
         err.path = path;
         throw err;
       }
-      // The Rust write's precondition (`write_atomic_unless_changed`); this shell keeps no record of its own reads.
-      const there = store.get(path);
-      if (expected && there && !sameBytes(there, expected)) {
-        const err = new Error(`${path}: changed on disk since it was opened; refusing to overwrite`) as Error & { code: 'changed'; path: string };
-        err.code = 'changed';
-        err.path = path;
-        throw err;
+      const at = followed(path);
+      if (at !== path) {
+        guard(at, 'write');
+        if (!store.has(at)) throw refusal('io', `${path}: is a symlink that does not resolve`, path);
       }
-      store.set(path, bytes.slice());
-      keptOnline.delete(onlineKey(path));
+      intoFolder(at);
+      if (occupant(at) === 'folder') throw refusal('permission', `${path}: is not a regular file; marxy saves documents only`, path);
+      // The Rust write's precondition (`write_atomic_unless_changed`): the bytes the caller names, else what was last read here.
+      const there = store.get(at);
+      const held = expected ?? lastRead.get(fileKey(path))?.bytes;
+      if (held && there && !sameBytes(there, held)) throw refusal('changed', `${path}: changed on disk since it was opened; refusing to overwrite`, path);
+      const saved = bytes.slice();
+      put(at, saved);
+      lastRead.set(fileKey(path), { bytes: saved });
+      keptOnline.delete(onlineKey(at));
     },
     async writeFileNew(path, bytes) {
       record('writeFileNew', [path, bytes]);
+      onDiskOnly(path);
       guard(path, 'create');
       beforeNew?.(path);
       if (writeReject && (writeReject.path === undefined || writeReject.path === path)) {
@@ -795,14 +896,15 @@ export function createMemoryShell(
         err.path = path;
         throw err;
       }
-      store.set(path, bytes.slice());
+      intoFolder(path);
+      put(path, bytes.slice());
       keptOnline.delete(onlineKey(path));
     },
     rejectNextWrite(code, path) {
       writeReject = { code, path };
     },
     plant(path, bytes) {
-      store.set(path, bytes.slice());
+      put(path, bytes.slice());
       keptOnline.delete(onlineKey(path));
     },
     symlink(path, target) {
@@ -841,20 +943,35 @@ export function createMemoryShell(
     },
     async watch(root, onEvents, opts) {
       record('watch', opts === undefined ? [root] : [root, opts]);
-      guard(root, opts?.recursive === true ? 'read' : 'folder');
-      listeners.push(onEvents);
+      onDiskOnly(root);
+      const recursive = opts?.recursive === true;
+      guard(root, recursive ? 'read' : 'folder');
+      const top = normalizePath(await shell.realPath(root));
+      if (!folders.has(top) && !(await shell.exists(top))) throw notFound(root);
+      // A folder's own watch also hears where the documents linked in it are.
+      const linked = recursive ? [] : [...fileLinks].filter(([from]) => dirname(from) === top).map(([from]) => dirname(followed(from)));
+      const seen = watchScope(top, recursive, opts?.ignore ?? [], linked);
+      const hear = (events: readonly WatchEvent[]): void => {
+        const mine = seen.of(events);
+        if (mine.length > 0) onEvents(mine);
+      };
+      watches.add(hear);
       return {
-        async setIgnore(folders) {
-          record('watchIgnore', [root, folders]);
+        async setIgnore(ignore) {
+          record('watchIgnore', [root, ignore]);
+          if (!recursive || !watches.has(hear)) return;
+          const before = watchScope(top, recursive, seen.ignored());
+          seen.ignore(ignore);
+          const back = [...store.keys()].filter((path) => seen.holds(path) && !before.holds(path)).map((path) => ({ kind: 'created' as const, path }));
+          if (back.length > 0) onEvents(back);
         },
         close() {
-          const i = listeners.indexOf(onEvents);
-          if (i >= 0) listeners.splice(i, 1);
+          watches.delete(hear);
         },
       };
     },
     emit(events) {
-      for (const listener of listeners) listener(events);
+      for (const hear of [...watches]) hear(events);
     },
     remove(path) {
       record('remove', [path]);
@@ -869,7 +986,11 @@ export function createMemoryShell(
       const path = queuedSave ?? null;
       queuedSave = undefined;
       // The name the reader chose is theirs to write, as the desktop's `save_dialog` records it.
-      if (path !== null) scope?.open(path, 'file');
+      if (path !== null) {
+        scope?.open(path, 'file');
+        // The system's dialog names a file in a folder that is there.
+        madeFolder(dirname(path));
+      }
       return path;
     },
     async clipboardWrite(data) {
@@ -955,12 +1076,27 @@ export function createMemoryShell(
     hasFile(path) {
       return store.has(path);
     },
+    bytesAt(path) {
+      return store.get(path)?.slice() ?? null;
+    },
+    namesIn(dir) {
+      const prefix = `${normalizePath(dir).replace(/\/$/, '')}/`;
+      const held = [...store.keys(), ...folders, ...links.keys(), ...fileLinks.keys()];
+      return [...new Set(held.filter((path) => path.startsWith(prefix) && path !== prefix).map((path) => path.slice(prefix.length).split('/')[0]!))];
+    },
     async peekFile(path) {
       record('readFile', [path]);
-      guard(path, 'read');
-      const bytes = store.get(path);
-      if (!bytes) throw notFound(path);
-      return bytes.slice();
+      return documentAt(path).slice();
+    },
+    recordRead(path, bytes) {
+      lastRead.set(fileKey(path), { bytes: bytes.slice() });
+    },
+    forgetRead(path) {
+      const key = fileKey(path);
+      const record = lastRead.get(key);
+      return () => {
+        if (lastRead.get(key) === record) lastRead.delete(key);
+      };
     },
     async exists(path) {
       if (store.has(path)) return true;

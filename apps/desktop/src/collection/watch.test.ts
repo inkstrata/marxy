@@ -222,7 +222,7 @@ test('a move out of a nested root named like a file, into a folder the outer roo
   await index.ensureRoot('/a/notes.d', { watch: true });
   await index.settled();
   shell.remove('/a/notes.d/x.md');
-  await shell.writeFileAtomic('/a/private/y.md', enc('# Secret title\n'));
+  shell.plant('/a/private/y.md', enc('# Secret title\n'));
   const mark = shell.calls.length;
   index.applyEvents([{ kind: 'renamed', path: '/a/notes.d/x.md', to: '/a/private/y.md' }]);
   await index.settled();

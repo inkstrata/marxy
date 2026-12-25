@@ -123,6 +123,9 @@ test('sameFilePath folds . and .. segments and doubled separators in a Windows p
 test('fileKey is one key for every spelling of a file, and differs between files', () => {
   assert.equal(fileKey('C:\\Notes\\Plan.md'), fileKey('c:/notes/./PLAN.md'));
   assert.equal(fileKey('\\\\?\\UNC\\srv\\Share\\a.md'), fileKey('\\\\SRV\\share\\A.md'));
+  // A verbatim path that was normalised first, as a watch's events and a listing are.
+  assert.equal(fileKey(normalizePath('\\\\?\\C:\\Notes\\Plan.md')), fileKey('C:\\Notes\\Plan.md'));
+  assert.equal(fileKey(normalizePath('\\\\?\\UNC\\srv\\Share\\a.md')), fileKey('\\\\srv\\share\\a.md'));
   assert.notEqual(fileKey('C:\\Notes\\Plan.md'), fileKey('C:\\Notes\\Plan.md.bak'));
   assert.equal(fileKey('/r/Plan.md'), '/r/Plan.md');
   assert.equal(fileKey('untitled'), 'untitled');

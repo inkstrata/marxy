@@ -410,6 +410,34 @@ pub fn check(set: &RwLock<OpenedSet>, raw: &str, need: Need) -> Result<PathBuf, 
     }
 }
 
+/// Makes the folder a write at `raw` goes into when it is missing and lies in one of Marxy's own (the reader's looks are
+/// kept in a folder of the config folder that nothing made). Any other missing folder is left missing, and the write's own
+/// check refuses it. Judged by spelling before the disk is asked, then by where the nearest folder that is there really is,
+/// so a link out of Marxy's folder makes nothing on its far side.
+pub fn make_own_folder(set: &RwLock<OpenedSet>, raw: &str) -> Result<(), ShellError> {
+    let Some(folder) = Path::new(raw).parent() else {
+        return Ok(());
+    };
+    let own = |path: &Path| {
+        spelling(path).is_some_and(|key| {
+            held(set, |s| {
+                s.app.iter().any(|f| {
+                    f.spellings.iter().any(|dir| key.starts_with(dir))
+                        || spelling(&f.canonical).is_some_and(|dir| key.starts_with(dir))
+                })
+            })
+        })
+    };
+    if !own(folder) || folder.is_dir() {
+        return Ok(());
+    }
+    let there = folder.ancestors().find_map(|a| canonical(a).ok());
+    if !there.is_some_and(|dir| own(&plain(&dir))) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(folder).map_err(|e| ShellError::io(raw, format!("{raw}: {e}")))
+}
+
 /// `check` against the session's set.
 pub fn admit(raw: &str, need: Need) -> Result<PathBuf, ShellError> {
     check(opened(), raw, need)
