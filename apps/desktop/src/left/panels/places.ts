@@ -160,10 +160,17 @@ function addItems(ctx: PanelContext<PlacesState>): MenuItem[] {
   const front = ctx.pane()?.path() ?? null;
   return [
     { title: 'Open a file…', chord: handle.keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') },
-    { title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') },
+    ...(placeCanBeAdded(handle) ? [{ title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') }] : []),
     ...(proposalOn('sets') ? [{ title: 'Save the open tabs as a set', run: () => saveSet(handle, frame) }] : []),
     ...(front && !isTransient(front) ? [{ title: 'Pin the open file here', run: () => togglePin(ctx, front) }] : []),
   ];
+}
+
+/** Whether a folder can be added, or there is a reason to say why not; with no collection.toml to add it to, neither. */
+function placeCanBeAdded(handle: AppHandle): boolean {
+  const command = commandById(handle, 'collection.add-place');
+  const c = buildAppContext(handle);
+  return command !== undefined && (command.when(c) || (command.unavailable?.(c) ?? null) !== null);
 }
 
 /** Runs a command, or says why it cannot run here (no folder picker in this window, say). */
@@ -325,8 +332,8 @@ const panel: PanelDef<PlacesState> = {
         ...app,
         open: (p, o) => {
           if (!o?.run) return open(ctx, p);
-          // One of many: a tab of its own. Said once the open goes ahead: a refused one must not take the place of what the
-          // reader's own open said.
+          // One of many: each gets a kept tab, not the one Glance tabs would reuse. Said once the open goes ahead: a refused
+          // one must not take the place of what the reader's own open said.
           const { host } = handle.panes().focused;
           return app.open(p, { ...o, onCommitted: () => intend(host, p, 'new') });
         },

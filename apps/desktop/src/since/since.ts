@@ -176,6 +176,7 @@ export function createSince(deps: SinceDeps): SinceTracker {
     r.waiting?.();
     r.waiting = null;
     r.stale = false;
+    // unfolded: the places are on the page as it is drawn; a fold comes as a change, and moves them
     const snap = r.store?.snapshot();
     if (!r.base || !r.held || !snap) return;
     const was = r.walk && r.places ? r.places[r.walk.at] : null;
@@ -322,6 +323,7 @@ export function createSince(deps: SinceDeps): SinceTracker {
       touched.push(r.path);
     }
     for (const [store, grows] of now) {
+      // unfolded: where following starts; what is typed comes as a change once it is folded in
       const snap = store.snapshot();
       const { path, disk } = snap;
       if (disk === null || isUntitled(path) || isArchiveEntry(path)) continue;

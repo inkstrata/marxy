@@ -48,7 +48,7 @@ What each guards is in [docs/testing.md](../docs/testing.md#repository-checks-pn
 | `check-tokens.mjs` | `packages/theme/src/tokens.css` against `tokens.contract.json` |
 | `check-csp.mjs` | the release CSP and every runtime stylesheet |
 | `check-commonplace.mjs` | the bundled reading pieces under `apps/desktop/src/commonplace/` |
-| `check-whole-store.mjs` | every call to `.undo()`, `.redo()` or `.apply({` in the app (matched by the method, whatever the receiver is called, on one line or split over two; comments and tests excluded) says where Source typed in every pane is folded first (`foldWholeStore`); fails on one that does not; counts, per file, the reads of a snapshot that skip `asTyped` (typed Source folded, then the snapshot) and fails a file over `allowlists/whole-store-readers.json` |
+| `check-whole-store.mjs` | every call to `.undo()`, `.redo()` or `.apply({` in the app (matched by the method, whatever the receiver is called, on one line or split over two; comments and tests excluded) says where Source typed in every pane is folded first (`foldWholeStore`); fails on one that does not; counts, per file, the reads of a snapshot that skip `asTyped` (typed Source folded, then the snapshot) and fails a file over `allowlists/whole-store-readers.json`; a read with `// unfolded: <why>` at its place is not counted, and a note with no reason or no read fails |
 | `check-path-holders.mjs` | what the app keeps under a file's path (state files named in the code, a module's own maps and sets filled under a path) against `allowlists/path-holders.json`: each is carried by a holder registered with `apps/desktop/src/files/moved.ts`, or the list says why it stays |
 | `check-listeners.mjs` | window and document listeners in the app added with no signal and no remove, per folder, `keydown` listeners that read `.key` and never call `mayAct(`, per file, and key handlers that read `Enter` or `Escape` and never call `composing(` (or test `isComposing` alone), per file, against `allowlists/listeners.json`; fails only when a count grows |
 | `check-coupling.mjs` | how tied together the app is, per folder and file, against `allowlists/coupling.json`: calls to the global `appHandle()`, imports from inside core instead of from the package, pairs of folders that import each other, files over 1,500 lines; fails only when a count grows; `--write` records lower counts (a raise needs `--allow-raise`) |
@@ -66,7 +66,7 @@ What each guards is in [docs/testing.md](../docs/testing.md#repository-checks-pn
 | `gate-fidelity.mjs` | `pnpm gate:fidelity` | saves are byte-exact over the corpus |
 | `gate-no-network.mjs` | `pnpm gate:no-network` | rendering the corpus and the hostile vectors reaches nothing off the machine |
 | `gate-bundle.mjs` | `pnpm gate:bundle` | what the shipped bundle may and may not hold, and its size |
-| `gate-aesthetics.mjs` | `pnpm gate:aesthetics` | the rendered page over the corpus: grid, measure, contrast, rag; `--mechanical` runs in the `full` tier; known failures are listed by class with a count |
+| `gate-aesthetics.mjs` | `pnpm gate:aesthetics` | the rendered page over the corpus: grid, measure, contrast, rag; `--mechanical` runs in the `full` tier, and in `changed` when the corpus's recorded kinds changed; known failures are listed by class with a count |
 | `gate-highlight-bundle.mjs` | run by core's highlight tests | no grammar off `allowlists/shiki-languages.json` is imported or bundled; in the build, each grammar is defined by one chunk and no page's import graph reaches one (the highlight worker alone loads them) |
 | `gate-code-block-layout.mjs` | run by core's highlight tests | code blocks wrap with a hanging indent and never scroll sideways |
 
@@ -130,4 +130,4 @@ in [docs/testing.md](../docs/testing.md#measurement-tools).
 | `allowlists/coupling.json` | the counts `check-coupling.mjs` holds the app to |
 | `allowlists/shell-can.json` | the counts `check-shell-can.mjs` holds the app to |
 | `allowlists/scale.json` | the per-file count of unbounded big-file shapes that `check-scale.mjs` holds the app and the packages to |
-| `allowlists/whole-store-readers.json` | the per-file count of snapshot reads that skip `asTyped`, which `check-whole-store.mjs` holds the app to |
+| `allowlists/whole-store-readers.json` | the per-file count of snapshot reads that skip `asTyped` and do not say why, which `check-whole-store.mjs` holds the app to |

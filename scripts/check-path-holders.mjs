@@ -1,6 +1,6 @@
 // What Marxy keeps under a file's path follows the file when it is renamed (apps/desktop/src/files/moved.ts), or
 // `allowlists/path-holders.json` says why it need not. Two shapes of "keeps by path" are found: a state file named in the
-// code (`'notes.json'`), and a map or set of a module's own that is filled under a path. Each has a line in the list: the
+// code (`'notes.json'`, or a numbered one with no ending, `draft-01`), and a map or set of a module's own that is filled under a path. Each has a line in the list: the
 // name of the registered holder that carries it, or a reason. A new one without a line fails, and so does a line whose
 // holder is no longer registered or whose module no longer keeps anything.
 // Not seen: a map inside a function or a class, one filled under a key made elsewhere, a record in place of a map, and a new
@@ -15,10 +15,12 @@ const APP = 'apps/desktop/src/';
 /** The shells keep files, not facts about them, and the harness is a test's. */
 const SKIPPED = [`${APP}shell/`, `${APP}harness/`];
 
-/** The state files a source names: `kinds.json`, or `versions-*.json` for a name made with a value in it. */
+/** The state files a source names: `kinds.json`, `versions-*.json` for a name made with a value in it, `draft-*` for a numbered one. */
 export function stateFilesIn(text) {
-  const names = [...stripComments(text).replace(/^import .*$/gm, '').matchAll(/(?<=['"`/])([a-z][\w-]*(?:\$\{[^}]*\})?)\.json(?=['"`])/g)].map((m) => `${m[1].replace(/\$\{[^}]*\}/, '*')}.json`);
-  return [...new Set(names)];
+  const code = stripComments(text);
+  const numbered = [...code.matchAll(/`([a-z][\w-]*-)\$\{[^}`]*\.padStart\([^}`]*\}`/g)].map((m) => `${m[1]}*`);
+  const names = [...code.replace(/^import .*$/gm, '').matchAll(/(?<=['"`/])([a-z][\w-]*(?:\$\{[^}]*\})?)\.json(?=['"`])/g)].map((m) => `${m[1].replace(/\$\{[^}]*\}/, '*')}.json`);
+  return [...new Set([...names, ...numbered])];
 }
 
 /** The module's own maps and sets filled under a path, by name. */

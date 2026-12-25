@@ -92,6 +92,7 @@ export async function storeToStage(handle: AppHandle, path: string): Promise<Doc
           recordRead: shell.recordRead ? (p, b) => shell.recordRead?.(p, b) : undefined,
           peekFile: shell.peekFile ? (p) => shell.peekFile!(p) : undefined,
           beforeOverwrite: (p, b) => keepBeforeOverwrite(p, b),
+          beforeSave: async (b) => handle.panes().drafts?.beforeSave(b),
           writeFileNew: (p, b) => shell.writeFileNew(p, b),
         },
         shell,

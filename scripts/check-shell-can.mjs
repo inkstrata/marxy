@@ -3,6 +3,7 @@
 // runs, and a feature that forgets to look fails at the press. This counts what still goes the old way:
 //
 //   looks     per folder, a member of the shell in a condition, or called or read only if it is there (`shell.openInSystem?.(path, how)`).
+//             A shell is known by what the app calls one, or by being given another name (`const s = handle.shell`).
 //   optional  members the app's own shell type (`AppShell`) declares optional.
 //
 // Both may shrink and never grow. The members are read from `Shell` and `AppShell`, so a new call is held from its first day.
@@ -63,6 +64,8 @@ function asked(node) {
 export function looksIn(text, name, members) {
   const file = parse(text, name);
   const taken = new Set(); // names a file takes out of a shell: `const { configPaths } = shell`
+  const shells = new Set(); // other names it gives one: `const s = handle.shell`
+  const ofShell = (node) => node !== undefined && (NAMED_SHELL.test(node.getText()) || (ts.isIdentifier(node) && shells.has(node.text)));
   const out = [];
   const note = (member, node) => out.push({ member, line: file.getLineAndCharacterOfPosition(node.getStart()).line + 1 });
   const visit = (node) => {
@@ -70,6 +73,8 @@ export function looksIn(text, name, members) {
       const from = node.propertyName ?? node.name;
       if (ts.isIdentifier(from) && ts.isIdentifier(node.name) && members.has(from.text) && ofShell(node.parent.parent.initializer)) taken.add(node.name.text);
     }
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && /shell[!?]?$/i.test(node.initializer.getText())) shells.add(node.name.text);
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === K.InKeyword && ts.isStringLiteral(node.left) && members.has(node.left.text) && ofShell(node.right)) note(node.left.text, node);
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isPropertyAccessExpression(node.initializer)
       && members.has(node.initializer.name.text) && ofShell(node.initializer.expression)) taken.add(node.name.text);
     if (ts.isPropertyAccessExpression(node) && members.has(node.name.text) && ofShell(node.expression) && asked(node)) note(node.name.text, node);
@@ -80,8 +85,8 @@ export function looksIn(text, name, members) {
   return out;
 }
 
-/** Whether an expression names a shell, by what the app calls one. */
-const ofShell = (node) => node !== undefined && /(?:shell|host|io|deps|from|injected)[!?]?$/i.test(node.getText());
+/** What the app calls a shell. */
+const NAMED_SHELL = /(?:shell|host|io|deps|from|injected)[!?]?$/i;
 
 const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
 

@@ -26,6 +26,8 @@ test('each way of asking whether a call is there is a look', () => {
     'void shell.watch?.(root);',
     'const f = shell.watch?.bind(shell);',
     'void shell.watch!(root);',
+    'const s = handle.shell; if (!s.watch) return;',
+    `if ('watch' in shell) go();`,
   ]) assert.deepEqual(looks(text), ['watch'], text);
 });
 

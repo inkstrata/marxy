@@ -277,7 +277,7 @@ test('the file commands in the Line act on the file in front, and hand-over says
   assert.deepEqual(calls, ['closed', `copy ${PLAN} Copied the path`, 'closed', `hand ${PLAN} reveal`, 'closed', `hand ${PLAN} open`]);
   assert.equal(fileCommands(() => stand({ front: null }).env)[0]!.when(c), false, 'nothing in front: nothing to copy');
   const said: string[] = [];
-  await handOver({}, PLAN, 'open', (t, k) => said.push(`${k}: ${t}`));
+  await handOver({ markOpened: async () => undefined }, PLAN, 'open', (t, k) => said.push(`${k}: ${t}`));
   assert.deepEqual(said, ['info: This build cannot hand a file to another program: the desktop app can.']);
   const asked: string[] = [];
   const shell = { openInSystem: async (p: string, how: string) => void asked.push(`${how} ${p}`), markOpened: async (p: string) => void asked.push(`mark ${p}`) };

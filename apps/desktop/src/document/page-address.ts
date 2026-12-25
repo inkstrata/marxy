@@ -45,6 +45,30 @@ export const SIDE_STAND_IN = `${PREFIX}side`;
 /** The address of the reply page of `path`'s notes. */
 export const replyPageOf = (path: string): string => `${PREFIX}reply:${path}`;
 
+/** The specimen's address: every kind of text in the window's look (`look/kit/specimen.ts`). */
+export const SPECIMEN_PAGE = `${PREFIX}specimen`;
+
+/** The document Fit tests a look for: the kind it was read as picks its look as much as its path does. */
+export interface FitSubject {
+  readonly path: string;
+  readonly kind: string | null;
+}
+
+/** Marks the kind in Fit's address, after the document's path; always written, so a name that holds the mark is read whole. */
+const KIND = '#kind=';
+
+/** The address of Fit for `doc`, or for the window's look when there is no document (`look/kit/fit.ts`). */
+export const fitPageOf = (doc: FitSubject | null): string => (doc ? `${PREFIX}fit:${doc.path}${KIND}${doc.kind ?? ''}` : `${PREFIX}fit`);
+
+/** The document Fit's page at `path` is for; null for any other page or file, and for Fit with no document. */
+export function fitSubjectOf(path: string | null): FitSubject | null {
+  if (path === null || !isAppPage(path) || appPageName(path) !== 'fit') return null;
+  const subject = appPageSubject(path);
+  if (!subject) return null;
+  const at = subject.lastIndexOf(KIND);
+  return at < 0 ? { path: subject, kind: null } : { path: subject.slice(0, at), kind: subject.slice(at + KIND.length) || null };
+}
+
 /** The page's name: `hue-test` for `marxy:hue-test`, `reply` for `marxy:reply:/a.md`. */
 export const appPageName = (path: string): string => path.slice(PREFIX.length).split(':', 1)[0]!;
 
@@ -56,7 +80,7 @@ export const appPageSubject = (path: string): string | null => {
 };
 
 /** What each page is called in a tab, the window's title and the crumb; a page is made by viewers/app-pages.ts. */
-const LABELS: Readonly<Record<string, string>> = { 'hue-test': 'The hue test', tray: 'Tray', side: 'The Side' };
+const LABELS: Readonly<Record<string, string>> = { 'hue-test': 'The hue test', tray: 'Tray', side: 'The Side', specimen: 'The specimen', fit: 'Fit' };
 
 /** The page's name as a tab says it, or null where no page has this address. */
 export function appPageLabel(path: string): string | null {
@@ -76,5 +100,7 @@ export function appPageLabel(path: string): string | null {
     const file = appPageSubject(path);
     return file ? `Reply to ${file.slice(Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1)}` : null;
   }
+  const fit = fitSubjectOf(path);
+  if (fit) return `Fit for ${fit.path.slice(Math.max(fit.path.lastIndexOf('/'), fit.path.lastIndexOf('\\')) + 1)}`;
   return LABELS[name] ?? null;
 }

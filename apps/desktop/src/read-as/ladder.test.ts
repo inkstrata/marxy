@@ -24,10 +24,11 @@ const pane = (path: string, viewer: unknown, chose = false): FakePane => {
 };
 
 /** A handle over `panes` (the first focused); `onRun` is what a kind's Show as does. */
-function handle(panes: FakePane[], onRun: (id: string) => void = () => {}): string[] {
+function handle(panes: FakePane[], onRun: (id: string) => void = () => {}, ownFolder = true): string[] {
   const ran: string[] = [];
   const ids = ['kind.show-as.detected', 'kind.show-as.code', 'kind.show-as.notes'];
   setAppHandle({
+    shell: { can: { ownFolder } },
     panes: () => ({ focused: panes[0], panes }),
     currentPath: () => panes[0]!.path(),
     open: async () => {},
@@ -45,6 +46,11 @@ function handle(panes: FakePane[], onRun: (id: string) => void = () => {}): stri
 
 const ctx = {} as AppContext;
 const image = { kind: 'image', binary: false, headSay: () => null };
+
+test('with no folder of Marxy\'s own to keep the choice in, a file is read as found or as its bytes, and no kind is offered', () => {
+  handle([pane('/r/a.ts', null)], undefined, false);
+  assert.deepEqual(readingsFor('/r/a.ts').map((w) => w.id), ['', 'bytes']);
+});
 
 test('a text file read by a page of the app\'s own (an SVG) offers no kind, which would be kept and never shown', () => {
   handle([pane('/r/a.svg', image)]);

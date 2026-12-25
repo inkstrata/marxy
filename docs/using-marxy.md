@@ -79,6 +79,10 @@ the column never goes past the middle, so a narrow pane, or each of two side by 
 centres it; changing it moves the column and sets no line again. Pages of a fixed size (a PDF, a picture,
 a font, a video) stay centred, and Source fills its pane.
 
+**A report's tables** are set tighter than any other page's, so more rows are on the screen, and in their cells an id, a
+date or a name in code is never cut in two: a path goes on to the next line after a slash. *Read this file as…* in the
+palette gives the page another kind's setting.
+
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
 left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.
@@ -388,7 +392,8 @@ the limit it goes in as the text it is.
 
 ## Editing and saving
 
-Nothing is written until Save. Every change is one step in the document's history (100 steps; `u` /
+Nothing of yours is changed until Save. What you have typed and not saved is kept in Marxy's own folder until
+then, so that a crash does not take it (below). Every change is one step in the document's history (100 steps; `u` /
 `U` or Mod+Z / Mod+Shift+Z) and a splice over exact bytes (`document/store.ts`).
 
 Changes come from:
@@ -416,6 +421,17 @@ beside itself as `name (fork).ext`, in the file's encoding, without touching any
 showing the file says so. "Keep my version as a copy" writes the edits to `name (mine).ext`, in the file's encoding (when that
 encoding cannot hold them, nothing is written and the notice says to copy the text out of Source), and takes
 the disk's version; "Take the version on disk" discards the edits.
+
+**If Marxy closes before a save** (a crash, a power cut), the next start asks, once the page is up: "Marxy closed
+before your changes to **plan.md** were saved · 3 places, last typed today, 14.32", with "Put them back" and "Throw
+them away". Put back, they are unsaved changes again, one undo step, and the file on disk is still as it was. They go
+back only over the very bytes they were typed on: when the file has changed since, is gone or cannot be read, "Open
+what you typed" shows each place on a page to copy from instead. Dismissing the question leaves them for the next
+start; "Thrown away" has an Undo. Changes are kept a second after the last key, and at least every five seconds while
+typing goes on. Not kept yet: new documents that were never saved, and files a replace across files changed that no pane
+shows. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name. A file with more than
+16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
+(`drafts/`).
 
 **Closing with unsaved work** asks in the pane that shows it, as a notice with "Save and close" and
 "Close without saving" (never a modal dialog); quitting walks every unsaved document in turn.
@@ -533,7 +549,9 @@ and the main dials.
 
 - **Try.** Rest on a look, or move to it with the arrows: the page shows it, the window keeps its own, and nothing is
   written. The page's head says what it shows. *Try it on*, under the looks, puts another open document on the page, or
-  opens the specimen (every kind of text) and Fit (an eye test on your own words).
+  opens the specimen (every kind of text) and Fit (an eye test on your own words, for the look that document wears). Each
+  is a page with a tab and Back, and the dials change it as you watch. Fit changes nothing until you keep its result; kept
+  or left, it goes back to the page you opened it from.
 - **Wear.** `l` or a click puts the look on the window, and on every page no rule gives another.
 - **Tune.** The dials change the look the page wears, live: the head of the dials says whose it is. *Why* lists each
   reason the page looks as it does, with its rule's switch. The seven sections (Tone, Colours, Type, Page, Code, Adapts,
@@ -580,6 +598,7 @@ once. A changed row has a dot that resets it.
 | Accessibility | Contrast | `contrast` | System, More, Normal (System) |
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |
+| Privacy | Keep unsaved changes (not yet: new documents never saved, and files a replace changed that no pane shows) | `keep_unsaved` | on / off (on) |
 | Privacy | Earlier copies kept of each file | `version_copies` | 5, 20, 100 (20) |
 | Proposals | one switch per optional way of working; a kit's proposal (Notes) is switched in Kits, and a search for it finds the way there | `proposals` | inline table of the switches that differ from their defaults |
 | Advanced | Your commands | `command` | `[[command]]` tables: `name`, `run = [program, args…]`, `prints` |
@@ -656,7 +675,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   here*, then *Open with the system*, *Copy path*, *Copy link* and *Reveal*. An archive's entry has only what needs
   no disk: its open, *Copy path in the archive* and *Its metadata*. A file kept online keeps *Open*, which says it
   fetches, and only the rows that read nothing. Ticked rows in Places have one menu for all of them, headed `3
-  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened; with unsaved changes in the file in front only the first ticked file asks and opens), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
+  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened, and moving to the other pane stops it too; with unsaved changes in the file in front only the first ticked file asks and opens), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
   *Copy the file's path*, *Reveal the file in its folder* and *Open the file with the system* for the file in front.
 - Every menu has the same shape: a head that names what it acts on (a long path is
   cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then

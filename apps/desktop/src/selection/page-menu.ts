@@ -57,7 +57,9 @@ function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMe
     else if (to.kind === 'choose') notify({ kind: 'refused', text: `${to.name} could now be any of ${to.among.length} files · nothing was opened · Go lists them.` });
     else if (to.kind === 'open') await (to.path === target ? row : rowsFor(to.path, to.folder).find((r) => r.title === row.title))?.run?.();
   };
-  return rowsFor(target, folder).map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r) }));
+  // Unpin and the rows on held text ask nothing of what is at the link's end: they stand when the file has since gone.
+  const own = new Set(['file.save', 'file.read-changes', 'file.discard', ...(fileEnvOf(handle).isPinned(target) ? ['file.pin'] : [])]);
+  return rowsFor(target, folder).map((r) => (r.group === 'copy' || r.run === undefined || own.has(r.key ?? '') ? r : { ...r, run: looked(r) }));
 }
 
 /**

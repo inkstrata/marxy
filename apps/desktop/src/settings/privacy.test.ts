@@ -65,13 +65,15 @@ test('nothing else leaves: the Rust shell depends on no network crate but the on
 
 test('every file Marxy keeps has a row with what it holds, and the families match their own names only', () => {
   const ids = STORED_FILES.map((f) => f.id);
-  assert.deepEqual(ids, ['config', 'collection', 'positions', 'history', 'trust', 'workspace', 'layout', 'kinds', 'readings', 'index', 'versions']);
+  assert.deepEqual(ids, ['config', 'collection', 'positions', 'history', 'trust', 'workspace', 'layout', 'kinds', 'readings', 'index', 'versions', 'drafts']);
   const versions = STORED_FILES.find((f) => f.id === 'versions')!;
   const sha = 'a'.repeat(40);
   assert.ok(versions.matches(`versions-${sha}.json`) && versions.matches(`versions-${sha}-01`) && versions.matches(`versions-${sha}-20`));
   assert.ok(!versions.matches('versions.json') && !versions.matches(`versions-${sha}.json.bad-1`));
   const index = STORED_FILES.find((f) => f.id === 'index')!;
   assert.ok(index.matches(`index-${sha}.json`) && !index.matches('index.json'));
+  const drafts = STORED_FILES.find((f) => f.id === 'drafts')!;
+  assert.ok(drafts.matches('draft-01') && drafts.matches('draft-99') && !drafts.matches('draft-00') && !drafts.matches('draft-1') && !drafts.matches('draft-001'));
   for (const f of STORED_FILES) assert.ok(f.holds.length > 20, f.id);
 });
 

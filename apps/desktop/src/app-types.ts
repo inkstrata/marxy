@@ -66,8 +66,8 @@ export type AppShell = Pick<
   args(): Promise<string[]>;
   mark(name: string, t: number, data?: string): Promise<void>;
   quit(code?: number): Promise<void>;
-  /** Tauri shell only: read without arming the stale-write guard. */
-  peekFile?(path: string): Promise<Uint8Array>;
+  /** Read without arming the stale-write guard. */
+  peekFile(path: string): Promise<Uint8Array>;
   recordRead?(path: string, bytes: Uint8Array): void;
   forgetRead?(path: string): () => void;
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
@@ -78,7 +78,7 @@ export type AppShell = Pick<
    * file never adds it. Call it before reading what the reader opened. A path that is not there is still recorded, so
    * its read says `not-found`; a folder that cannot be a root rejects `outside`.
    */
-  markOpened?(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void>;
+  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void>;
   /** The index let go of a folder `markOpened` recorded as a root: the shell stops answering for it. */
   forgetRoot?(path: string): Promise<void>;
   assetUrl(path: string): string;

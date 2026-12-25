@@ -443,7 +443,11 @@ export interface ShellCan {
    * time; what lies beside it is not there to be asked for.
    */
   readonly files: 'disk' | 'granted';
-  /** Marxy has a config folder and a data folder of its own (`configPaths`): settings, places, notes, what was read last. */
+  /**
+   * Marxy has a config folder and a data folder of its own (`configPaths`): settings, places, notes, what was read last. The
+   * app settles which of its files it keeps by this as it starts, so a no that comes later stops the reads and the writes still to come,
+   * not what was read already.
+   */
   readonly ownFolder: boolean;
   /** It hears of a change another program makes in a folder (`watch`). */
   readonly watch: boolean;

@@ -27,7 +27,8 @@ test('a link in a page leads to any file or folder under it, whatever its kind',
 test('tab width: a Markdown page keeps the default and reads no .editorconfig; any other file looks for one', async () => {
   for (const [path, reads] of [['/r/q/report.qmd', false], ['/r/m/a.md', false], ['/r/t/main.ts', true], ['/r/n/NOTICE', true]] as const) {
     const asked: string[] = [];
-    const shell = { readFile: async (p: string): Promise<Uint8Array> => { asked.push(p); throw new Error('none'); } };
+    const read = async (p: string): Promise<Uint8Array> => { asked.push(p); throw new Error('none'); };
+    const shell = { readFile: read, readHead: read, readDir: async () => [], markOpened: async () => undefined };
     // A folder each: the walk is kept per folder. The editor's own module needs a window; what matters here happened
     // before it is reached.
     await updateTabWidthResolver(path, shell).catch(() => undefined);
@@ -55,7 +56,7 @@ test('no Markdown extension list is left in the app: the minimap, Export and Loo
   const lists = files(src).filter((f) => /md\|markdown|markdown\|mdown|mdown\|mkd/.test(readFileSync(new URL(f, src), 'utf8')));
   // Pointing here keeps its wider list of text worth searching, beside the question (`linksFrom`).
   assert.deepEqual(lists, ['left/doc-links.ts']);
-  for (const f of ['proposals/minimap.ts', 'left/panels/export.ts', 'look/kit/kit.ts', 'source/structure.ts', 'source/tab-width.ts']) {
+  for (const f of ['proposals/minimap.ts', 'left/panels/export.ts', 'look/kit/fit.ts', 'source/structure.ts', 'source/tab-width.ts']) {
     assert.match(readFileSync(new URL(f, src), 'utf8'), /isMarkdownPath\(/, f);
   }
 });

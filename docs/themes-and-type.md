@@ -203,7 +203,7 @@ closed. Its code is `apps/desktop/src/look/kit/`; it is handed the kit context a
 | Session | `look/session.ts` | the state while Look is open: the looks as found (Before, Revert), the dials' live changes and their commit 250 ms after the first move of each burst, the first change, which turns the looks on from the theme's own look and says so, and the look the dials change by the page's rules; it draws nothing |
 | Painter | `look/paint.ts`, `look/apply.ts` | the store's look on the window and each pane; over it, none of it written: a preview on one pane, the live change, a view of the window by day or night |
 | Stand-in | `look/stand.ts` | a heavy page (`scaleClass`) is not painted for a preview or a dial being moved: the blocks on screen are copied into a page of their own over the pane, painted with the look, and the page is painted once when the dial rests or the look is worn |
-| Look, open | `kit.ts`, `context.ts` | the one session and page behind both panels, and what they are given (`LookCtx`) |
+| Look, open | `kit.ts`, `context.ts` | the one session and page behind both panels, and what they are given (`LookCtx`); Fit joins it for a moment to keep its result, with Look open or closed |
 | The looks | `looks.ts`, `shelf.ts` | every look as a row drawn in itself, the reader's own first, then dark, then light; the pointer at rest for 120 ms or the arrows preview, `l` or a click wears; then *Try it on* |
 | The dials | `dials.ts` | whose look, Day or Night, Before, Revert, Why and what is measured, and the sections as rows, each saying in a line where it stands |
 | On the page | `measure-edge.ts`, `seeing.ts` | the measure's edge with its grip; the line in the pane's head while the page shows something it does not wear |
@@ -214,8 +214,8 @@ closed. Its code is `apps/desktop/src/look/kit/`; it is handed the kit context a
 | Code | `code.ts` | how much colour in code, one palette or one per language, per-role contrast (the page's own language first), the reader's own colours for a language |
 | Adapts | `adapts.ts` | rule switches, a builder for the reader's own rules, how night is decided |
 | File | `file.ts` | the look as its `.look.toml`, live, with Copy |
-| Specimen | `sheet.ts`, `specimen.ts`, `specimens.ts` | prose, code, data, a table, a log, a patch, a conversation and eight languages in the look, a sheet over the window |
-| Fit | `sheet.ts`, `fit.ts` | two settings of the reader's own passage side by side; the reader picks the easier one until a look of their own results |
+| Specimen | `specimen.ts`, `specimens.ts`, `leaves.ts` | a page of the app's own, `marxy:specimen`: prose, code, data, a table, a log, a patch, a conversation and eight languages, each a leaf painted as its pane is (`LookPainter.sample`), so the dials, a preview and a view reach it |
+| Fit | `fit.ts`, `leaves.ts` | a page of the app's own, `marxy:fit:<path>#kind=<kind>` (`marxy:fit` with no document): two settings of a passage side by side, the document's own when it is Markdown with paragraphs, else the essay; the reader picks the easier one until a look of their own results. The pane wears the look its document wears (`paneInput` in `look/painted.ts`), a candidate is laid over that look (`LookPainter.trial`), and a dial moved meanwhile moves the look under the test. Kept or left, the pane goes back a step |
 
 A picture and a PDF keep their own page: there the dials change the window's look and say so.
 
@@ -281,6 +281,13 @@ attaches it (`startTypeset`) to the rendered article.
   column of words when at least 64 px of it shows, else ends at the last whole column; a column of figures (set to the end, or
   numbers, dates and sizes) is never cut through, and the side with more fades. A diagram keeps its drawn width and scrolls in its own box,
   its caption staying in view.
+- **A report's tables** (`packages/theme/src/base.css`, `render/findings.ts` in the app) are looked up, not read
+  through, so they are set at 0.8 of the body on 0.74 of its line (16 on 22 at 20 on 30): a one-line row is 36 px, not
+  60, and a header 32, its words smaller, quieter and at the bottom of the row. A cell's line stops at 32 em. In a cell an id
+  (`MT-02`), a date, a range, a name with a digit, a dot or an underscore, and a name in code never break, and a path breaks
+  only after a slash; a piece over 32 characters is left to the engine. The rows are off the half line and the table's
+  whole height is on it. The marks go in as blocks go on the page, so a long report costs what its screen does. Each rule
+  weighs what the rule for every table does, so a theme's own `td` rule still wins.
 - **Scheduling** (`src/scheduler.ts`): paragraphs in view first. Then, as the page scrolls, what comes
   on screen is set before it paints, and as much of the margin around it (two screens) as 16 ms holds at
   what a paragraph has cost so far; the rest of the margin stays in the idle queue, where it is nearest, and

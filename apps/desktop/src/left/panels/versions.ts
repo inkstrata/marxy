@@ -207,7 +207,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const recorder = versionRecorder();
 
   // ---- Now
-  body.append(sec('Now', `not written until ${commandChordText(handle.keymap(), 'document.save')}`, true));
+  body.append(sec('Now', `not in the file until ${commandChordText(handle.keymap(), 'document.save')}`, true));
   const snap = store?.snapshot() ?? null;
   const unsaved = store !== null && hasUnsaved(handle, store);
   const c = unsaved ? changesSummary(path) : null;

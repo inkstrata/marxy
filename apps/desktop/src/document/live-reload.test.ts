@@ -32,6 +32,8 @@ function fakeShell(disk: Map<string, Uint8Array>): FakeShell {
       if (!bytes) throw new Error(`not found: ${path}`);
       return bytes;
     },
+    peekFile: (path) => shell.readFile(path),
+    async markOpened() {},
     async mark(name) {
       marks.push(name);
     },

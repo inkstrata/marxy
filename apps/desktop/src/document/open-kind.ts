@@ -113,6 +113,7 @@ export function createKind(c: OpenCtx) {
       if (next.kind === first.kind) return;
       s.detected = next;
       setPaneKind(doc.closest('section.marxy-pane'), next.kind);
+      void view.kindChanged();
     });
   }
 

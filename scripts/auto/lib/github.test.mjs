@@ -97,10 +97,15 @@ test('a merge state GitHub has not worked out is asked for again, and holds if i
 });
 
 test('main is judged by its own pushes that finished, not by a fork, a run still going or one that was superseded', () => {
-  const finished = 'actions/workflows/ci.yml/runs?branch=main&event=push&per_page=5&status=completed';
+  const finished = 'actions/workflows/ci.yml/runs?branch=main&event=push&per_page=50&status=completed';
   const runs = [{ conclusion: 'cancelled', status: 'completed' }, { conclusion: 'failure', status: 'completed' }, { conclusion: 'success', status: 'completed' }];
   assert.equal(mainCi({ completed: true }, github({ [finished]: { workflow_runs: runs } }).run).conclusion, 'failure');
   assert.equal(mainCi({ completed: true }, github({ [finished]: { workflow_runs: [] } }).run), null);
+  // Five quick merges cancel five runs, and the sixth here too: the seventh is the newest that says anything.
+  const behindSix = (conclusion) => [...Array(6).fill({ conclusion: 'cancelled', status: 'completed' }), { conclusion, status: 'completed' }];
+  for (const conclusion of ['success', 'failure']) {
+    assert.equal(mainCi({ completed: true }, github({ [finished]: { workflow_runs: behindSix(conclusion) } }).run).conclusion, conclusion);
+  }
   const newest = 'actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1';
   assert.equal(mainCi({}, github({ [newest]: { workflow_runs: [{ conclusion: null, status: 'in_progress' }] } }).run).status, 'in_progress');
 });

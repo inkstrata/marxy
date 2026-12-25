@@ -14,6 +14,7 @@
 import type { AppContext, Command } from '../commands/registry.ts';
 import { keyLabel } from '../palette/commands.ts';
 import { composing, mayAct } from '../keys/event.ts';
+import { layerOver } from '../keys/owner.ts';
 import { COPY_CHORD, keymapOf, type Keymap } from '../keys/keymap.ts';
 import { BAR_VERBS, VERB_ROWS, copyDefault, menuVerbs, verbKindIn } from './verbs.ts';
 import { isMac } from '../platform.ts';
@@ -413,16 +414,6 @@ function runRow(row: VerbMenuRow, waiting: readonly VerbMenuRow[]): void {
   }
 }
 
-/**
- * Where the menu is put: in the window, or inside the dialog that is up. A modal dialog is in the top layer and makes the
- * rest of the window inert, so a menu beside it would be drawn under it and could not be pressed; the look at hand, which
- * is not modal, closes at a press outside it.
- */
-function layerFor(): HTMLElement {
-  // The one with the focus is on top where two are open.
-  return document.activeElement?.closest<HTMLElement>('dialog[open]') ?? document.querySelector<HTMLElement>('dialog[open]') ?? document.body;
-}
-
 /** Place `el` below and right of the anchor, flipped above or left when it would leave the viewport. */
 function place(el: HTMLElement, at: MenuAnchor): void {
   const margin = 4;
@@ -607,7 +598,9 @@ function show(at: MenuAnchor, ctx: AppContext, opts: VerbMenuOptions, back: Pare
     window.removeEventListener('blur', onBlur);
   };
 
-  layerFor().appendChild(el);
+  // Inside the dialog that is up, if one is: beside a modal one the menu would be drawn under it and could not be pressed,
+  // and the look at hand, which is not modal, closes at a press outside it.
+  (layerOver() ?? document.body).appendChild(el);
   place(el, at);
   current = { el, items, rows, returnFocus, at, ctx, opts, back, active: 0, teardown };
   focusRow(current, Math.max(0, rows.findIndex((row) => !row.note)));
