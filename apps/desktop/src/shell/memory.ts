@@ -1,7 +1,7 @@
 // In-memory Shell for the app harness: a recorded filesystem keyed by POSIX path.
 import { imageSizeFromBytes, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
-import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath, spelledAsAsked } from '@marxy/core/src/index-model/paths.ts';
 import { searchContent, searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
@@ -18,7 +18,6 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
-import { spelledAsAsked } from './watch-filter.ts';
 import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;

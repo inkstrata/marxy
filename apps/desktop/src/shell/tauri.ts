@@ -7,7 +7,7 @@
  * view's business; `pnpm gate:fidelity` fails if this directory starts converting.
  */
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { fileKey, normalizePath, spelledAsAsked } from '@marxy/core/src/index-model/paths.ts';
 import { isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
@@ -18,7 +18,7 @@ import { volumeRoot } from './computer-paths.ts';
 import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import { clipboard } from './clipboard.ts';
 import { listen } from './events.ts';
-import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch, spelledAsAsked } from './watch-filter.ts';
+import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import type { CommandRun } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';

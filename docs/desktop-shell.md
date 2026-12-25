@@ -417,7 +417,7 @@ request (`decode_text`).
 
 - One OS watch per canonical root, shared and reference-counted. Its events name a file where it really is (through every
   link, a share by its verbatim name), so `watch_root` also answers with that folder, and the page's `watch` names each file
-  from the folder as it was asked for (`spelledAsAsked`, `src/shell/watch-filter.ts`): a config folder that `~/.config`
+  from the folder as it was asked for (core's `spelledAsAsked`): a config folder that `~/.config`
   reaches through a link, or that is on a share, is heard under the path its reader compares. A file outside the folder (a
   document linked in it) keeps the name of where it is.
 - A folder watch rescans the folder on each signal and every 2 s, diffing a snapshot of its regular

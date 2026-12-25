@@ -1,7 +1,6 @@
 // The webview half of the tree watch: every shell watch emits on the one `fs-watch` channel,
 // tagged with its table key, and each `Shell.watch` keeps only its own key's events.
 
-import { comparablePath, normalizePath } from '@marxy/core';
 import type { WatchEvent } from '@marxy/shell-api';
 
 /** How many payloads of each kind `createEarlyBuffer` keeps. */
@@ -38,21 +37,6 @@ export function createEarlyBuffer(limit: number = EARLY_LIMIT): { add(payload: u
       refusals = 0;
       return out;
     },
-  };
-}
-
-/**
- * What names a watched file as the one who asked for the watch names it: `asked` is the folder as they gave it, `folder` as the
- * shell resolved it and as its events name it (through every link, a share by its verbatim name, in the disk's own case).
- * One that is not in the folder, where a document linked in it is, keeps the shell's name, with `/` between its parts.
- */
-export function spelledAsAsked(asked: string, folder: string): (path: string) => string {
-  const inside = (dir: string): string => (dir.endsWith('/') ? dir : `${dir}/`);
-  const theirs = inside(normalizePath(asked));
-  const real = inside(comparablePath(folder));
-  return (path) => {
-    const at = comparablePath(path);
-    return at.startsWith(real) ? theirs + at.slice(real.length) : normalizePath(path);
   };
 }
 

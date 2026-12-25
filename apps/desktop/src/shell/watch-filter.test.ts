@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch, spelledAsAsked } from './watch-filter.ts';
+import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 
 const TREE = '/notes\u0000tree';
 const FOLDER = '/notes';
@@ -96,21 +96,4 @@ test('only the shell\'s "not watching" is a benign unwatch error', () => {
   assert.equal(isNotWatching(new Error('failed to lock the watch table')), false);
   assert.equal(isNotWatching(undefined), false);
   assert.equal(isNotWatching({ code: 'io', message: 'not watching' }), false, 'a bare string or an Error, as Tauri rejects');
-});
-
-test('a watched file is named from the folder as it was asked for: a link, a share, the drive\'s own case, a root', () => {
-  const linked = spelledAsAsked('/home/ada/.config/marxy', '/home/ada/dotfiles/marxy');
-  assert.equal(linked('/home/ada/dotfiles/marxy/config.toml'), '/home/ada/.config/marxy/config.toml');
-  assert.equal(linked('/home/ada/dotfiles/marxy-old/config.toml'), '/home/ada/dotfiles/marxy-old/config.toml', 'a folder beside it');
-  assert.equal(linked('/srv/shared/config.toml'), '/srv/shared/config.toml', 'where a document linked in it is');
-
-  const share = spelledAsAsked('//files/ada/marxy', '\\\\?\\UNC\\files\\ada\\marxy');
-  assert.equal(share('\\\\?\\UNC\\files\\ada\\marxy\\config.toml'), '//files/ada/marxy/config.toml');
-
-  const drive = spelledAsAsked('C:\\Users\\ada\\marxy', 'C:\\Users\\Ada\\Marxy');
-  assert.equal(drive('C:\\Users\\Ada\\Marxy\\config.toml'), 'C:/Users/ada/marxy/config.toml');
-  assert.equal(drive('D:\\linked\\a.md'), 'D:/linked/a.md');
-
-  assert.equal(spelledAsAsked('/', '/')('/config'), '/config');
-  assert.equal(spelledAsAsked('C:/', 'C:\\')('C:\\a.md'), 'C:/a.md');
 });
