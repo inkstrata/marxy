@@ -16,6 +16,7 @@ const table = (rows) => [`| ${rows[0].join(' | ')} |`, `|${rows[0].map(() => '--
 const SENTENCE = 'The reader opens the file and looks at the words on the page, which were set for the width of the window and not for the sheet of paper that they are about to be printed on.';
 const WIDE = '/r/wide.md';
 const CSV = '/r/wide.csv';
+const NOTED = '/r/noted.csv';
 const PLAIN = '/r/plain.md';
 const FILES = {
   [WIDE]: [
@@ -34,6 +35,7 @@ const FILES = {
   ].join('\n\n'),
   '/r/wide.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="200"><rect width="1600" height="200" fill="#cde"/></svg>',
   [CSV]: [range(14, (i) => `Column${i}`), ...range(3, (r) => range(14, (i) => `cell-${r}-${i}-words`))].map((r) => r.join(',')).join('\n'),
+  [NOTED]: `id,note,end\n1,"${SENTENCE}",the last column\n2,short,z\n`,
   [PLAIN]: ['# Plain', ...range(4, (i) => `Paragraph ${i}. ${SENTENCE} ${SENTENCE}`), '## Next', 'Short.'].join('\n\n'),
 };
 
@@ -152,6 +154,18 @@ test('every column of a wide sheet is on the paper', async () => {
     allOn(seen, 'A4');
     const cells = cellsOf(seen);
     for (const want of [...range(14, (i) => `Column${i}`), ...range(14, (i) => `cell-3-${i}-words`)]) assert.ok(cells.has(want), `${want} is on the paper`);
+  });
+});
+
+test('a sheet whose sentences fit the paper once they are wrapped has them whole, and the columns after them', async () => {
+  await withFrame({ files: FILES, open: [NOTED] }, async (page) => {
+    await page.waitForSelector('.marxy-article .marxy-reading-table td');
+    await openExport(page);
+    await print(page);
+    const seen = await onSheet(page);
+    allOn(seen, 'A4');
+    const cells = cellsOf(seen);
+    for (const want of [SENTENCE, 'the last column', 'z']) assert.ok(cells.has(want), `${want} is on the paper`);
   });
 });
 

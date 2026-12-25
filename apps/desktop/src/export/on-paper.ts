@@ -110,6 +110,8 @@ interface Wide {
   readonly el: HTMLElement;
   /** What the sheet has for it, in px. */
   readonly room: number;
+  /** It is wider than its room as it stands in the window. */
+  readonly over: boolean;
   /** The least width of each of a table's columns with its words whole; none for a formula. */
   columns: number[];
   /** Its least width, with its words whole or, when `breaks`, not. */
@@ -180,7 +182,7 @@ function wideBoxes(article: HTMLElement, width: number, skip: (el: Element) => b
     const now = Math.max(el.offsetWidth, el.scrollWidth);
     const room = Math.max(1, whole - indentOf(el, article, known));
     if ((now !== 0 && now <= room) || skip(el) || el.parentElement!.closest('table')) continue;
-    wide.push({ el, room, columns: el.matches('table') ? (columnsNow(el) ?? []) : [], need: 0, breaks: false });
+    wide.push({ el, room, over: now > room, columns: el.matches('table') ? (columnsNow(el) ?? []) : [], need: 0, breaks: false });
   }
   return wide;
 }
@@ -233,9 +235,11 @@ export function fitToSheet(article: HTMLElement, scope: string, width: number, s
     marked.push(el);
     rules.add(`${scope} [${name}="${value}"] { ${style} }`);
   };
-  for (const { el, room, need, breaks, columns } of wide) {
+  for (const { el, room, over, need, breaks, columns } of wide) {
     const size = Math.floor(1000 * Math.min(breaks ? BROKEN : 1, room / (need + 1)));
-    if (size >= 1000) continue;
+    // One wider than its room now that fits with its cells wrapped is marked at its full size: until it is marked, the
+    // cells of a data file's table stay on one line.
+    if (size >= 1000 && !over) continue;
     mark(el, MARK, `${breaks ? 'b' : 'f'}${size}`, `zoom: ${size / 1000};`);
     // scale: the cells of one row (the columns)
     if (breaks) columns.forEach((w, i) => mark(widestRow(el)!.cells[i]!, COLUMN, String(w), `min-width: ${w}px;`));
