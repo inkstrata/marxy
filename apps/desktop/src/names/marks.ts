@@ -166,6 +166,8 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
     mark(article, file, late) {
       close(article);
       if (typeof IntersectionObserver === 'undefined') return;
+      // What is still to be told is watched as the names in it would be, and told when it comes near.
+      const untold = new Set(late?.owed());
       // A page that says itself what is near has its names asked about already.
       for (const root of pages.keys()) if (article.contains(root)) return;
       const units = new Map<Element, HTMLElement[]>();
@@ -175,8 +177,6 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
         if (held) held.push(el);
         else units.set(unit, [el]);
       }
-      // What is still to be told is watched as the names in it would be, and told when it comes near.
-      const untold = new Set(late?.owed());
       if (units.size + untold.size === 0) return;
       const observer = new IntersectionObserver(
         (entries) => {
@@ -208,8 +208,7 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
       let seen = new WeakSet<Element>();
       const page = pageOf({
         file,
-        // A part may be a name itself: a long prompt is given by the names of it that are near.
-        namesOf: (unit) => (unit.hasAttribute(NAME) ? [unit as HTMLElement] : unit.querySelectorAll<HTMLElement>(`[${NAME}]`)),
+        namesOf: (unit) => unit.querySelectorAll<HTMLElement>(`[${NAME}]`),
         again() {
           seen = new WeakSet();
           page.answers.clear();
