@@ -29,9 +29,15 @@ What happens on open (`document/open.ts`):
    as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
-   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its reading place, its line in Recent
-   and its pin, the kind chosen for it, the trust given it and its earlier copies (a rename onto a name that has earlier copies of
-   its own leaves the file's copies under the old name, and says so in the console); if it was removed, the page stays with a notice. A log that
+   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
+   in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
+   notes, the trust given it and its earlier copies (a rename onto a name that has earlier copies of its own leaves the file's
+   copies under the old name, and says so in the console). A file renamed over another keeps the margin notes of both. A file
+   whose tab is behind another follows the same way when Marxy hears of the rename: in the folder of a page it still holds (the
+   pages shown and the last three tabs left), and anywhere in the project of the open document or in a watched folder. A tab
+   renamed elsewhere, moved out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is
+   at its path, and one gone at launch is left out of the row. Marxy never takes another file for it, however alike. If it was
+   removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file
@@ -301,7 +307,7 @@ Outline is drawn whole and follows the page the same way.
 | Panel | Shows | Verbs and controls |
 | --- | --- | --- |
 | Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open it in columns, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
-| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified, and where the system recorded it as coming from, as text and only as a signal: Windows' Mark of the Web, macOS' where-from and quarantine flag); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
+| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified, and where the system recorded it as coming from, as text and only as a signal: Windows' Mark of the Web, macOS' where-from and quarantine flag); odd characters; front matter, an agent's session's models, times and tokens, or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
 | Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
 | Search | find and replace with match case, regular expression and whole word, in this file, its folder or every place; a regular expression searches off the main thread for at most 1.5 seconds, and one that backtracks too long (`(a+)+$`) is stopped with "This pattern is too slow to search: simplify it", with no matches and no Replace offered; results grouped by file, a hundred files drawn at a time (a last row draws the next hundred; the count and Stage cover them all); a log or JSON Lines file starts unticked, and its row says Replace leaves it alone until ticked | `r` replace on this line, `o` go, `y` collect; "Stage N places in M files" stages every replacement as an unsaved change, one undo step per file; save a search |
@@ -332,7 +338,7 @@ the limit it goes in as the text it is.
   ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
   page's own head. *Show in columns* (Mod+Shift+O, or the Columns button in Places' head) opens it from
   anywhere: at the open file's folder with the cursor on the file, or at This computer from a page that is
-  no file. There is one column tab at a time: shown again from another file, it moves there. The Columns
+  no file. A hidden file or folder on the way turns hidden names on, so the cursor has its row. Turning them off moves a cursor on a hidden name to the nearest listed row. There is one column tab at a time: shown again from another file, it moves there. The Columns
   button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
@@ -461,10 +467,30 @@ follows a file through renames, and opening an older commit shows the file under
 repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
 it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
+## What changed
+
+When another program rewrites the file you are reading, the page takes the new text and stays at your line, and the
+head says so in a word: "Changed · 3 places", or "Rewritten" when almost nothing is left of the file. The word goes
+once you have seen what is new.
+
+- **`w`**, or a press on the word, marks the changes where they stand, a bar beside each part that is new or changed and
+  a short rule where something was taken out, and goes to the first one from where you are. Again goes to the next,
+  round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
+  The cursor is on the part, so its verbs work there.
+- **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
+  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
+  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+- A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
+- A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
+  ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
+- In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
+  opens both sides at once.
+
 ## Compare
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
-marked: what changed on disk at the last reload, the unsaved changes, the file in the other pane, or an
+marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
 earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace

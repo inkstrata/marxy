@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { installChangesWatch } from '../changes/state.ts';
+import { createMoved } from '../files/moved.ts';
 import type { Note } from './anchor.ts';
 
 const FILE = '/data/notes.json';
@@ -9,7 +10,7 @@ const note = (l0: number, key: string, text = 'n'): Note => ({ l0, l1: l0 + 1, k
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-type Change = { kind: string; renamedFrom?: string };
+type Change = { kind: string; renamedFrom?: string; from?: string };
 
 /** A fake document in a pane: its text can be changed and its path moved, as a store's transitions do. */
 function fakeDoc(path: string, text: string) {
@@ -45,11 +46,12 @@ async function setup(opts: { read: () => Promise<Uint8Array>; configPaths?: () =
     configPaths: opts.configPaths ?? (async () => ({ data: '/data' })),
   };
   const panes = (opts.docs ?? []).map((d) => ({ path: () => d.store.snapshot().path, content: { store: () => d.store } }));
-  const handle = { shell, panes: () => ({ panes, onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
+  const moved = createMoved();
+  const handle = { shell, panes: () => ({ panes, moved, onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
   const offWatch = installChangesWatch(handle);
   const offNotes = mod.installNotesStore(handle);
   await mod.notesLoaded();
-  return { mod, writes, off: () => (offNotes(), offWatch()) };
+  return { mod, moved, writes, shell, off: () => (offNotes(), offWatch()) };
 }
 
 const ioError = (): Promise<never> => Promise.reject(Object.assign(new Error('denied'), { code: 'io' }));
@@ -134,7 +136,7 @@ test('a notes.json that is not notes is kept as .bad-<ms>, and notes written aft
     writeFileAtomic: async (p: string, bytes: Uint8Array) => void files.set(p, dec.decode(bytes)),
     configPaths: async () => ({ data: '/data' }),
   };
-  const handle = { shell, panes: () => ({ panes: [], onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
+  const handle = { shell, panes: () => ({ panes: [], moved: createMoved(), onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
   const offWatch = installChangesWatch(handle);
   const off = mod.installNotesStore(handle);
   await mod.notesLoaded();
@@ -159,7 +161,7 @@ test('a notes.json that is not notes and cannot be copied is not written over', 
     },
     configPaths: async () => ({ data: '/data' }),
   };
-  const handle = { shell, panes: () => ({ panes: [], onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
+  const handle = { shell, panes: () => ({ panes: [], moved: createMoved(), onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
   const offWatch = installChangesWatch(handle);
   const off = mod.installNotesStore(handle);
   await mod.notesLoaded();
@@ -169,4 +171,108 @@ test('a notes.json that is not notes and cannot be copied is not written over', 
   assert.ok(writes.every((p) => p.includes('.bad-')), 'only the copy was tried');
   off();
   offWatch();
+});
+
+const written = (writes: string[]): Record<string, Note[]> => JSON.parse(writes.at(-1)!).files;
+
+test('a renamed file takes its notes, said twice or not, and back again; those of the file it replaced are kept with them', async () => {
+  const mine = [note(1, 'b', 'mine')];
+  const { mod, moved, writes, off } = await setup({ read: async () => fileOf({ '/r/a.md': mine, '/r/b.md': [note(0, 'x', "another file's")], '/r/c.md': [note(0, 'c')] }) });
+  const told: string[] = [];
+  mod.onNotes((path) => told.push(path));
+  assert.deepEqual(await moved.move('/r/a.md', '/r/b.md'), []);
+  assert.deepEqual(told.sort(), ['/r/a.md', '/r/b.md']);
+  await moved.move('/r/a.md', '/r/b.md');
+  await moved.move('/r/a.md', '/r/b.md', { again: true });
+  assert.deepEqual(mod.notesFor('/r/a.md'), []);
+  const theirs = note(0, 'x', "another file's");
+  assert.deepEqual(mod.notesFor('/r/b.md'), [theirs, ...mine]);
+  await mod.flushNotes();
+  assert.deepEqual(written(writes), { '/r/b.md': [theirs, ...mine], '/r/c.md': [note(0, 'c')] });
+  await moved.move('/r/b.md', '/r/a.md');
+  await mod.flushNotes();
+  assert.deepEqual(written(writes), { '/r/a.md': [theirs, ...mine], '/r/c.md': [note(0, 'c')] });
+  off();
+});
+
+test('a note kept under the old name while the page changes over joins the others; none is lost', async () => {
+  const { mod, moved, off } = await setup({ read: async () => fileOf({ '/r/a.md': [note(1, 'b', 'first')] }) });
+  await moved.move('/r/a.md', '/r/b.md');
+  mod.setNotes('/r/a.md', [note(4, 'e', 'late')]);
+  await moved.move('/r/a.md', '/r/b.md', { again: true });
+  assert.deepEqual(mod.notesFor('/r/b.md'), [note(1, 'b', 'first'), note(4, 'e', 'late')]);
+  assert.deepEqual(mod.notesFor('/r/a.md'), []);
+  off();
+});
+
+test('a change of case only on Windows moves the notes to the new spelling', async () => {
+  const { mod, moved, writes, off } = await setup({ read: async () => fileOf({ 'C:/r/Notes.md': [note(0, 'a')] }) });
+  await moved.move('C:/r/Notes.md', 'C:/r/notes.md');
+  await mod.flushNotes();
+  assert.deepEqual(written(writes), { 'C:/r/notes.md': [note(0, 'a')] });
+  off();
+});
+
+test('a file with unsaved typing is renamed: its notes go first, then follow the typing under the new name', async () => {
+  const doc = fakeDoc('/r/a.md', 'a\nb\nc\n');
+  const { mod, moved, off } = await setup({ read: async () => fileOf({ '/r/a.md': [note(1, 'b')] }), docs: [doc] });
+  await moved.move('/r/a.md', '/r/b.md');
+  // Source folds what was typed into the store before the store takes the new name: the noted line itself.
+  doc.set({ text: 'a\nb, edited\nc\n' }, { kind: 'apply' });
+  doc.set({ path: '/r/b.md' }, { kind: 'rename', from: '/r/a.md' });
+  await moved.move('/r/a.md', '/r/b.md', { again: true });
+  assert.deepEqual(mod.notesFor('/r/b.md'), [note(1, 'b, edited')]);
+  off();
+});
+
+test('notes that cannot be written after a move stay on disk under the old name until a write lands', async () => {
+  const { mod, moved, writes, shell, off } = await setup({ read: async () => fileOf({ '/r/a.md': [note(0, 'a')] }) });
+  const write = shell.writeFileAtomic;
+  shell.writeFileAtomic = () => Promise.reject(new Error('disk full'));
+  await moved.move('/r/a.md', '/r/b.md');
+  await mod.flushNotes();
+  assert.deepEqual(writes, []);
+  shell.writeFileAtomic = write;
+  await mod.flushNotes();
+  assert.deepEqual(written(writes), { '/r/b.md': [note(0, 'a')] });
+  off();
+});
+
+test('a move heard while notes.json cannot be read is carried when it can', async () => {
+  let read: () => Promise<Uint8Array> = ioError;
+  const { mod, moved, writes, off } = await setup({ read: () => read() });
+  await moved.move('/r/a.md', '/r/b.md');
+  read = async () => fileOf({ '/r/a.md': [note(0, 'a')] });
+  await mod.flushNotes();
+  assert.deepEqual(written(writes), { '/r/b.md': [note(0, 'a')] });
+  off();
+});
+
+test('a file with no notes renamed over one that has them leaves them there, and they find their lines in its text', async () => {
+  const doc = fakeDoc('/r/draft.md', 'new top\na\nb\n');
+  const { mod, moved, writes, off } = await setup({ read: async () => fileOf({ '/r/report.md': [note(1, 'b', 'keep me')] }), docs: [doc] });
+  await moved.move('/r/draft.md', '/r/report.md');
+  doc.set({ path: '/r/report.md' }, { kind: 'rename', from: '/r/draft.md' });
+  await moved.move('/r/draft.md', '/r/report.md', { again: true });
+  await mod.flushNotes();
+  assert.deepEqual(written(writes), { '/r/report.md': [note(2, 'b', 'keep me')] });
+  off();
+});
+
+test('two noted files that meet: each note stays on its own line of the text that came', async () => {
+  const doc = fakeDoc('/r/draft.md', 'new top\na\nb\n');
+  const { mod, moved, off } = await setup({ read: async () => fileOf({ '/r/draft.md': [note(0, 'new top', 'mine')], '/r/report.md': [note(1, 'b', 'theirs')] }), docs: [doc] });
+  await moved.move('/r/draft.md', '/r/report.md');
+  doc.set({ path: '/r/report.md' }, { kind: 'rename', from: '/r/draft.md' });
+  assert.deepEqual(mod.notesFor('/r/report.md'), [note(2, 'b', 'theirs'), note(0, 'new top', 'mine')]);
+  off();
+});
+
+test('a Save As over a noted file keeps the notes of both', async () => {
+  const doc = fakeDoc('/r/a.md', 'a\nb\n');
+  const { mod, off } = await setup({ read: async () => fileOf({ '/r/a.md': [note(0, 'a', 'mine')], '/r/b.md': [note(0, 'b', 'theirs')] }), docs: [doc] });
+  doc.set({ path: '/r/b.md' }, { kind: 'rename', from: '/r/a.md' });
+  assert.deepEqual(mod.notesFor('/r/b.md'), [note(1, 'b', 'theirs'), note(0, 'a', 'mine')]);
+  assert.deepEqual(mod.notesFor('/r/a.md'), []);
+  off();
 });

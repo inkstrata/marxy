@@ -334,6 +334,39 @@ export function jumpTo(rows: readonly Row[], name: string): Row | undefined {
   return prefix;
 }
 
+/**
+ * The entry a picked file's name means: the one so named, else the only one that is that name in another case (Windows
+ * opens `readme.md` for `README.md`). Two such are no guess. Hidden entries count.
+ */
+export function pickedEntry(entries: readonly BrowseEntry[], name: string): BrowseEntry | undefined {
+  const lower = name.toLowerCase();
+  let other: BrowseEntry | undefined;
+  let others = 0;
+  for (const e of entries) {
+    const own = basename(e.path);
+    if (own === name) return e;
+    if (own.toLowerCase() !== lower) continue;
+    other = e;
+    others++;
+  }
+  return others === 1 ? other : undefined;
+}
+
+/** Where a cursor whose row `key` left the list goes: the next row of `before` below it that is still listed, else the next above. */
+export function nearestListed(before: readonly Row[], listed: readonly Row[], key: string): Row | undefined {
+  const still = new Map(listed.map((r) => [r.key, r]));
+  const at = before.findIndex((r) => r.key === key);
+  for (let i = at + 1; i < before.length; i++) {
+    const r = still.get(before[i]!.key);
+    if (r) return r;
+  }
+  for (let i = at - 1; i >= 0; i--) {
+    const r = still.get(before[i]!.key);
+    if (r) return r;
+  }
+  return undefined;
+}
+
 /** The folder that holds `path` (as `plainPath` spells it); null for a root, which nothing holds. */
 export function parentOf(path: string): string | null {
   const at = plainPath(path);

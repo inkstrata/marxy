@@ -20,6 +20,9 @@ came to be and bind nobody.
   start. It is never put over bytes it was not typed on, and nothing about it writes to the reader's file. (24 Dec 2026)
 - An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no
   other time. Marxy keeps no record of what was read.
+- When another program rewrites an open file, the page says so in a word and nothing moves; `w` marks the changes
+  where they stand. They are measured from what the reader last saw, however many rewrites ago, held in memory and
+  gone with the tab. A log or a transcript that grows says nothing. (24 Dec 2026)
 - Marxy may delete, treated with rigor. (17 Dec 2026) To the system's trash, said as it happens and undoable;
   which verbs belong here at all is in [direction.md](direction.md#a-reader-not-a-file-manager).
 

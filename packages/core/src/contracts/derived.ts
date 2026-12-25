@@ -101,7 +101,8 @@ export const DERIVED_TABLE_INVARIANTS = [
 // A JSONL session read as the conversation it records. Every node carries `src`, the hull of what it came from, and
 // `from`, the exact byte ranges it was derived from. A line is `[start, end)` with its `\n` when it has
 // one. No node has a field for a session id, a model, a cost, a token count or a per-event time: the tree is for reading
-// the open file, never metadata about it, and nothing in it feeds the index.
+// the open file, never metadata about it, and nothing in it feeds the index. What a session says about itself is kept
+// beside the tree (`derive/session-facts.ts`), for Metadata to show.
 
 /** How a transcript leaf's value comes from its bytes: `JSON.parse(utf8(bytes[src.start, src.end)))`, exactly. */
 export type TranscriptDecoding = 'json-string';
@@ -110,7 +111,7 @@ export type TranscriptDecoding = 'json-string';
 export type TurnSpeaker = 'you' | 'agent';
 
 /** What a leaf is to the node that holds it. */
-export type DerivedTextRole = 'text' | 'thinking' | 'tool-name' | 'tool-input' | 'tool-output';
+export type DerivedTextRole = 'text' | 'thinking' | 'tool-name' | 'tool-input' | 'tool-output' | 'attached-name' | 'attached-text' | 'attached-prompt';
 
 /**
  * A leaf holding decoded text: one JSON string token, quotes included, whose decoding is `value`.
@@ -173,13 +174,27 @@ export interface DerivedThinking {
   readonly children: readonly DerivedText[];
 }
 
+/**
+ * What a session keeps as an attachment, folded at rest: a file or a folder given with a prompt, or a prompt typed while
+ * the agent's calls were still out, which its turn holds so that their results still find them.
+ */
+export interface DerivedAttached {
+  readonly type: 'attached';
+  readonly src: Source;
+  readonly from: readonly Source[];
+  /** A file's name leaf, then the text it held when the session kept that; or the prompt's texts. */
+  readonly children: readonly DerivedText[];
+  /** What it held that is not text (an image's data): counted on its line, never set. */
+  readonly unshown: readonly UnshownValue[];
+}
+
 /** A speaker's consecutive messages; `from` is each line it groups, in order. */
 export interface DerivedTurn {
   readonly type: 'turn';
   readonly speaker: TurnSpeaker;
   readonly src: Source;
   readonly from: readonly Source[];
-  readonly children: readonly (DerivedText | DerivedTool | DerivedThinking)[];
+  readonly children: readonly (DerivedText | DerivedTool | DerivedThinking | DerivedAttached)[];
   /** Blocks of its lines that are not text, thinking or a tool (an image): counted at its end, each a Jump to source. */
   readonly unshown: readonly UnshownValue[];
 }
@@ -228,6 +243,7 @@ export type TranscriptNode =
   | DerivedTurn
   | DerivedTool
   | DerivedThinking
+  | DerivedAttached
   | DerivedText
   | TranscriptUnreadable
   | TranscriptPending;

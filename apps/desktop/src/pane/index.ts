@@ -15,7 +15,9 @@ import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
 import { createKeeper, type Keeper } from '../drafts/keeper.ts';
 import { offerDrafts } from '../drafts/offer.ts';
-import { createMoved, type Moved } from '../files/moved.ts';
+import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
+import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
+import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { RenderedSelection } from '../selection/view.ts';
@@ -62,6 +64,8 @@ function hostFor(parts: PaneParts, slot: Slot): ViewHost {
 export type AppPanes = PaneSet<AppPane> & {
   /** What follows a path when a file or folder is renamed or moved (`files/moved.ts`): the watcher and the file verbs say so once, each holder registers its own. */
   readonly moved: Moved;
+  /** Renames every watch of the window hears, for the tabs no pane or store holds (`files/heard.ts`). */
+  readonly renames: RenamesHeard;
   debugCounts(): { typesetters: number; resizeObservers: number };
   /**
    * Shows `bytes` as a scratch document: in the other pane when two are open (D's rule), else the
@@ -80,6 +84,8 @@ export type AppPanes = PaneSet<AppPane> & {
   readonly stores: StoreRegistry;
   /** Keeps the changes that are not saved, for the start after a crash (drafts/keeper.ts); null where Marxy has no folder of its own. */
   readonly drafts: Keeper | null;
+  /** What other programs changed in each open file since the reader last saw it (`since/since.ts`). */
+  readonly since: SinceTracker;
 };
 
 /** Stores kept open for tabs the reader left: three, and none over 16 MB, so a long session holds a bounded few. */
@@ -91,8 +97,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const moved = createMoved();
   /** Stores whose folder could not be watched: nothing would tell a warm one its file changed. */
   const unwatched = new WeakSet<DocumentStore>();
+  let savedHere: SinceTracker['saved'] | null = null;
   const stores = createStoreRegistry({
     onClosed: (path) => shell.forgetRead?.(path),
+    onSaved: (path, was, now) => savedHere?.(path, was, now),
     warm: {
       limit: WARM_STORES,
       keeps(store) {
@@ -102,7 +110,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
     },
   });
   // A store kept for a file read under another encoding would show the old reading.
-  const offEncoding = onEncodingChoice((path) => void stores.drop(path));
+  const offEncoding = onEncodingChoice((path) => {
+    stores.drop(path);
+    since.forget(path);
+  });
   /** Scratch paths for this window: never one twice, so two scratch documents never share a history. */
   const untitled = createUntitledNamer();
   /** Every view made and not yet destroyed: a pane that went without its view going shows up here. */
@@ -112,6 +123,24 @@ export function createPanes(deps: PanesDeps): AppPanes {
   let set: PaneSet<AppPane> | null = null;
   /** Set once the panes it follows exist. */
   let drafts: Keeper | null = null;
+
+  const renames = createRenamesHeard({
+    shell,
+    // Kept warm for its tab, or held with a watch: that follows it within its folder, the one it watches; a file moved to another
+    // is only gone to it, and a project's watch says where. One a replace opened, which no page has shown, has no watch.
+    held: (path, to) => {
+      const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path);
+      return (store !== undefined && watches.of(store) !== null && sameFolder(path, to)) || (set?.panes ?? []).some((pane) => pane.path() === path);
+    },
+    async move(from, to) {
+      const staged = stores.held(from);
+      await moved.move(from, to);
+      // Kept warm under the old name: its tab opens the new one afresh.
+      stores.drop(from);
+      // Its change not yet saved goes to the new name with it.
+      if (staged && staged.snapshot().path !== to) await staged.rename(to);
+    },
+  });
 
   /** The panes that show `store`, left to right: the views its one watch reloads. */
   const showing = (store: DocumentStore): AppPane[] =>
@@ -149,6 +178,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
         await focused?.content.refreshTitle();
       },
       unseen: () => stores.markUnseen(store),
+      heard: (events) => void renames.hear(events),
+      dropKept: () => stores.warm().includes(store) && stores.drop(store.snapshot().path),
       watching(ok) {
         if (ok) return void unwatched.delete(store);
         unwatched.add(store);
@@ -188,6 +219,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     openPath = createOpenPath({
       ...deps.open,
       pathMoved: (from, to, again) => moved.move(from, to, { again }),
+      heard: (events) => void renames.hear(events),
       shell,
       view,
       stores,
@@ -241,10 +273,20 @@ export function createPanes(deps: PanesDeps): AppPanes {
       window,
     });
   }
+  // What another program changes in an open file, against what the reader last had in front of them.
+  const since = createSince({
+    shown: () => panes.panes.flatMap((pane) => {
+      const store = pane.content.store();
+      return store ? [{ store, grows: growsByNature(store.snapshot().path, pane.kind()) }] : [];
+    }),
+    onAnyDocumentChange: (cb) => followAnyDocument(panes, cb),
+  });
+  savedHere = since.saved;
   // Its earlier copies are filed under the new name when a file is renamed (the key is made from the path).
   const offMoved = [
     moved.register('reading place', (move) => deps.open.persistence.moved(move)),
     moved.register('kind chosen', kindsMoved(shell, deps.open.index)),
+    moved.register('what changed since it was last seen', (move) => since.moved(move)),
     moved.register('trust', (move) => deps.view.trust.moved(move)),
     versions && moved.register('earlier copies', (move) => versions.moved(move)),
   ];
@@ -266,8 +308,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
   });
   const app: AppPanes = Object.assign(panes, {
     moved,
+    renames,
     destroy() {
       offEncoding();
+      since.destroy();
       stores.clearWarm();
       looks.stop();
       for (const off of offMoved) off?.();
@@ -286,6 +330,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     },
     stores,
     drafts,
+    since,
     foldStore,
     onAnyDocumentChange: (cb: () => void) => followAnyDocument(panes, cb),
     debugCounts() {

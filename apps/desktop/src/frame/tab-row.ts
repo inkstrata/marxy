@@ -167,6 +167,12 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     render();
   });
 
+  // Before a pane that shows the file is on its new name (it lands on the tab there), and all there is for a tab no pane shows.
+  const offMoved = panes().moved.register('tabs', (move) => {
+    if (model.moved(move)) render();
+  });
+  const offRenames = panes().renames.tabs(() => model.tabs.map((t) => t.path));
+
   const row: TabRow = {
     el,
     model,
@@ -300,6 +306,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     render,
     destroy() {
       offHeld();
+      offMoved();
+      offRenames();
       offMenu();
       offPanes();
       offProposals();
@@ -695,7 +703,9 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     model.focus(panes().focused.slot);
     const list = model.tabs;
     // A closed tab's warm store goes with it: its encoding, read record and watch are forgotten as the store closes.
-    panes().stores.retain(list.map((t) => t.path));
+    const files = list.map((t) => t.path);
+    panes().stores.retain(files);
+    panes().since.retain(files);
     const state = JSON.stringify([
       list.map((t) => [t.id, t.path, t.glance, t.pair, t === model.current, panes().panes.some((p) => p.path() === t.path), dirtyPath(t.path)]),
       panes().panes.map((p) => [p.host.hasAttribute(GONE), isTransient(p.path() ?? '') ? p.content.scratchLabel() : '']),

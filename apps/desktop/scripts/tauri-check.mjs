@@ -498,7 +498,7 @@ try {
   check('image_facts reads a rotated JPEG\'s size, orientation, EXIF and location', facts?.format === 'jpeg' && facts.width === 8 && facts.height === 4 && facts.orientation === 6 && facts.show === 'webview' && facts.exif?.camera === 'Marxy Test Camera' && facts.exif?.exposure === '1/250 s' && facts.colorProfile === 'sRGB built-in' && Math.abs((facts.location?.lat ?? 0) - 51.5006) < 0.001, JSON.stringify(facts));
   copyFileSync(join(images, 'rotated.jpg'), join(outside, 'rotated.jpg'));
   const outsideFacts = await ev((path) => window.__TAURI_INTERNALS__.invoke('image_facts', { path }).then(() => 'read', (e) => e?.code ?? String(e)), join(outside, 'rotated.jpg'));
-  check('image_facts refuses a file outside what the reader opened', outsideFacts === 'permission', outsideFacts);
+  check('image_facts refuses a file outside what the reader opened', outsideFacts === 'outside', outsideFacts);
 
   // A real MP4 past 2 GB, sparse, its frames after a 2.2 GB gap: the video element reads it by Range and seeks to a frame
   // without the file being read whole. The frames are encoded here in the page, VP9 by WebCodecs.
@@ -905,7 +905,7 @@ try {
   check('a `..` entry reads into memory and is never a path on disk', escaped === 'climbed out\n' && climbed.length === 0, `${JSON.stringify(escaped)}; on disk: ${climbed.join(', ') || 'none'}`);
   copyFileSync(join(dir, 'bundle.zip'), join(outside, 'bundle.zip'));
   const outsideList = await ev((path) => window.__TAURI_INTERNALS__.invoke('list_archive', { path }).then(() => 'listed', (e) => e?.code ?? String(e)), join(outside, 'bundle.zip'));
-  check('list_archive refuses an archive outside what the reader opened', outsideList === 'permission', outsideList);
+  check('list_archive refuses an archive outside what the reader opened', outsideList === 'outside', outsideList);
   // An image held in memory (an archive's entry, a message's attachment, a database's BLOB) is drawn from a blob: URL.
   const blobImage = await ev(() => new Promise((resolve) => {
     const c = document.createElement('canvas');
