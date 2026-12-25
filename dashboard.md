@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 02:01 PT. Week of 2026-12-11.
+Updated Dec 25, 02:32 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1160 fix(theme): a page printed plain is dark ink on white, code and its colours too
+- #1159 fix(since): keep another program's change marked and new however much is typed around it
 - #1161 fix(left): a held Shift+J leaves the last row of a list ticked
 - #1155 feat(gate): the tree a merge would make is checked before it is made
 - #1162 docs(todo): what the reviews of 25 December found, and the next rows being built
@@ -159,10 +161,10 @@ none
 - #1054 feat(explorer): one column and a glance sheet in a narrow window
 - #1053 perf(explorer): sort the table from the kept folder order
 - #1035 feat(history): renames, submodules, grafts, shallow, stale reads
-- #1041 test(browser): sixth slice of timer waits off 40 files
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
+- PR #1169 fix(links): a link to a line of the file beside the page op...: waits for the owner: CODEOWNERS paths packages/core/src/sanitize/index.ts, packages/core/...
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
 - PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
@@ -171,14 +173,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 0m ago
-- windows: ok, verify ok, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: pending, 16m ago
+- windows: ok, verify ok, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 12h ago
+- last usage reading: 13h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
