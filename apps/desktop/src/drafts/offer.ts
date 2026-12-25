@@ -6,6 +6,7 @@
 // A draft that holds a whole text (a document with no file, or a file that changed under the reader) opens as a new document
 // and is that document's from then on.
 import { countWords, dirname, plural, sizeWords } from '@marxy/core';
+import { parseConfig } from '@marxy/theme/src/config.ts';
 import { dayWords } from '../commands/compare.ts';
 import { pageText, textOfClosedBytes, type EncodingShell } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
@@ -13,7 +14,7 @@ import { documentName } from '../document/untitled.ts';
 import { remap, type PathMove } from '../files/moved.ts';
 import { ensureNoticesRegion, noticeLine, notify, placeNotice, removeNotice, type NoticeAction } from '../notices/index.ts';
 import { plainReason } from '../theme/reader-config.ts';
-import { onWritten } from '../theme/written.ts';
+import { onWritten, type Write } from '../theme/written.ts';
 import { hourMinute } from '../versions/restore.ts';
 import type { Keeper, ScratchNames } from './keeper.ts';
 import { givesDisk } from './patch.ts';
@@ -32,6 +33,7 @@ export interface OfferDeps {
   readonly shell: EncodingShell & {
     peekFile(path: string): Promise<Uint8Array>;
     markOpened(path: string): Promise<unknown>;
+    configPaths(): Promise<{ readonly config: string }>;
   };
   readonly panes: { readonly panes: readonly OfferPane[]; readonly focused: OfferPane };
   /** The store a view holds for `path`, whatever its spelling; null when none does. */
@@ -150,6 +152,15 @@ export function factsOf(draft: Draft, now: Exclude<FileNow, 'saved'>): string {
   return draft.over === null || now === 'same' ? much : `${much} · ${{ changed: 'the file has changed', gone: 'the file is not there', unread: 'the file cannot be read' }[now]}`;
 }
 
+/** Whether a write of the settings turned keeping off: on before it, off after it. Off already, by hand or not, is not a turning off, nor is an Undo. */
+export function turnedOff({ before, after, undone }: Pick<Write, 'before' | 'after' | 'undone'>): boolean {
+  if (undone) return false;
+  if (parseConfig(after).config.keepUnsaved) return false;
+  const was = parseConfig(before);
+  // What could not be read may have said it was off.
+  return was.parseError === undefined && was.config.keepUnsaved;
+}
+
 export interface Offer {
   /** A file or folder has another name: the drafts that wait for an answer go with it. */
   moved(move: PathMove): Promise<void>;
@@ -184,10 +195,8 @@ export function offerDrafts(deps: OfferDeps): Offer {
     return run;
   };
   let started = false;
-  /** Whether keeping was off when last looked: what earlier starts kept goes when the reader turns it off, not at every write of the settings. */
-  let wasOff = false;
-  /** The notice that keeping was turned off, with the only way back to what went: it stands until it is answered. */
-  let wayBack: HTMLElement | null = null;
+  /** The notice that keeping was turned off, with the only way back to what went (`gone`): it stands until it is answered. */
+  let wayBack: { readonly line: HTMLElement; readonly gone: readonly Waiting[] } | null = null;
   const watching = new Set<() => void>();
   const tell = (): void => {
     for (const cb of [...watching]) cb();
@@ -222,7 +231,10 @@ export function offerDrafts(deps: OfferDeps): Offer {
 
   // ---- the answers --------------------------------------------------------------------------------------------------
 
-  /** The keeper's from here on, or gone. */
+  /**
+   * The keeper's from here on, or gone. Or another running copy's: the shelf said `changed`, so that one wrote it again or
+   * answered it. What is there now is not what was asked about here, was not thrown away, and an Undo brings nothing of it back.
+   */
   const forget = (w: Waiting): void => {
     drop(w);
     shelved.delete(w);
@@ -235,21 +247,28 @@ export function offerDrafts(deps: OfferDeps): Offer {
       soon();
       return void notify({ kind: 'error', text: `Not thrown away · ${plainReason(done.error, '')}` }, { pane });
     }
-    sayThrown([w], 'Thrown away', pane);
+    if (done.result === 'changed') {
+      forget(w);
+      soon();
+      return void notify({ kind: 'refused', text: 'Left as it is · another copy of Marxy has changed it since' }, { pane });
+    }
+    sayThrown([w], () => 'Thrown away', pane);
   }
 
-  /** `gone` are off the shelf: said, with the way back while the notice stands; `stays`: until it is answered, not for a moment. */
-  function sayThrown(gone: readonly Waiting[], text: string, pane: HTMLElement, stays = false): void {
+  /** `went` are off the shelf: said, with the way back while the notice stands; `stays`: until it is answered, not for a moment. */
+  function sayThrown(went: readonly Waiting[], says: (gone: readonly Waiting[]) => string, pane: HTMLElement, stays = false): void {
+    // One such notice stands at a time, so it takes over the way back of the one before it.
+    const gone = stays && wayBack !== null ? [...wayBack.gone, ...went] : went;
     for (const w of gone) {
       drop(w);
       w.thrown = true;
     }
     const answered = (): void => {
-      if (wayBack === line) wayBack = null;
+      if (wayBack?.line === line) wayBack = null;
     };
     const line = noticeLine({
       kind: stays ? 'info' : 'done',
-      text,
+      text: says(gone),
       onDismiss: answered,
       actions: [
         {
@@ -258,12 +277,14 @@ export function offerDrafts(deps: OfferDeps): Offer {
             answered();
             removeNotice(line);
             void inTurn(async () => {
-              for (const [i, w] of gone.entries()) {
+              // One that went back into its document while it was being thrown away is that document's.
+              const back = gone.filter((w) => shelved.has(w));
+              for (const [i, w] of back.entries()) {
                 const put = await keeper.shelf.put(null, w.slot.bytes);
                 if (put.result !== 'kept') {
-                  notify({ kind: 'error', text: `${gone.length === 1 ? 'It' : 'Not all of it'} could${gone.length === 1 ? ' not' : ''} be kept again${put.result === 'failed' ? ` · ${plainReason(put.error, '')}` : ' · there is no room'}` }, { pane });
-                  // Those not brought back keep their way back.
-                  sayThrown(gone.slice(i), text, pane, stays);
+                  notify({ kind: 'error', text: `${back.length === 1 ? 'It' : 'Not all of it'} could${back.length === 1 ? ' not' : ''} be kept again${put.result === 'failed' ? ` · ${plainReason(put.error, '')}` : ' · there is no room'}` }, { pane });
+                  // Those not brought back keep their way back, and only they are named.
+                  sayThrown(back.slice(i), says, pane, stays);
                   break;
                 }
                 Object.assign(w, { slot: put.slot, thrown: false });
@@ -277,8 +298,8 @@ export function offerDrafts(deps: OfferDeps): Offer {
       ],
     });
     if (stays) {
-      if (wayBack !== null) removeNotice(wayBack);
-      wayBack = line;
+      if (wayBack !== null) removeNotice(wayBack.line);
+      wayBack = { line, gone };
     }
     placeNotice(ensureNoticesRegion(pane), line);
     tell();
@@ -288,7 +309,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
   /** An open clears a pane's notices: the way back is put up again. */
   const keepWayBack = (): void =>
     void setTimeout(() => {
-      if (!stopped && wayBack !== null && !wayBack.isConnected) placeNotice(ensureNoticesRegion(panes.focused.host), wayBack);
+      if (!stopped && wayBack !== null && !wayBack.line.isConnected) placeNotice(ensureNoticesRegion(panes.focused.host), wayBack.line);
     }, 0);
 
   /** Those that can be thrown away. One a newer Marxy wrote is left to it, and one that is going back is its document's. */
@@ -298,28 +319,36 @@ export function offerDrafts(deps: OfferDeps): Offer {
     const gone: Waiting[] = [];
     const errors: unknown[] = [];
     for (const w of about) {
+      // Asked back while the ones before it went: it is its document's.
+      if (stopped || w.goingBack) continue;
       const done = await keeper.shelf.empty(w.slot);
-      if (done.result === 'failed') errors.push(done.error);
-      else {
-        gone.push(w);
-        takeDown(w);
+      if (done.result === 'failed') {
+        errors.push(done.error);
+        continue;
       }
+      if (done.result === 'changed') forget(w);
+      else gone.push(w);
+      takeDown(w);
     }
     return { gone, errors };
   }
 
-  /** Off means off: when the reader turns it off, what earlier starts kept goes too, and is said to have gone. */
-  async function goWhenOff(): Promise<void> {
-    const before = wasOff;
-    wasOff = await keeper.isOff();
-    const about = throwable();
-    if (stopped || about.length === 0 || before || !wasOff) return;
-    const { gone, errors } = await emptied(about);
+  /** Said of what happened and not of how the setting is, which may be on again, by hand too, while this stands. */
+  const saysOff = (gone: readonly Waiting[]): string => {
+    const names = namesOf(gone.flatMap((w) => (w.read.result === 'ok' ? [w.read.draft] : [])));
+    return `Keeping unsaved changes was turned off · what was kept${names.length === 0 ? '' : ` of ${listed(names)}`} is thrown away`;
+  };
+
+  /** Off means off: when a write of the settings turned it off, what earlier starts kept goes too, and is said to have gone. */
+  async function goWhenOff(write: Write): Promise<void> {
+    if (!turnedOff(write) || write.path !== (await shell.configPaths()).config) return;
+    // On again by now: nothing goes.
+    if (!(await keeper.isOff()) || stopped) return;
+    const { gone, errors } = await emptied(throwable());
     const { host } = panes.focused;
     if (errors.length > 0) notify({ kind: 'error', text: `Unsaved changes kept from before could not all be thrown away · ${plainReason(errors[0], '')}` }, { pane: host });
-    if (gone.length === 0) return;
-    const names = namesOf(gone.flatMap((w) => (w.read.result === 'ok' ? [w.read.draft] : [])));
-    sayThrown(gone, `Unsaved changes are not kept any more · what was kept${names.length === 0 ? '' : ` of ${listed(names)}`} is thrown away`, host, true);
+    if (gone.length > 0) sayThrown(gone, saysOff, host, true);
+    soon();
   }
 
   /** The whole text as a new document, unsaved from its first moment; the draft is its own from then on. */
@@ -613,8 +642,6 @@ export function offerDrafts(deps: OfferDeps): Offer {
     // Those with something to answer first; what is only said comes last.
     const time = (w: Waiting): string => (w.read.result === 'ok' ? w.read.draft.time : w.read.result === 'damaged' ? '1' : '');
     waiting.sort((a, b) => time(b).localeCompare(time(a)));
-    // Turned off by hand since: the reader is not at that setting now, so what was kept is asked about and not taken.
-    wasOff = await keeper.isOff().catch(() => false);
     tell();
     soon();
   }
@@ -683,7 +710,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
     keepWayBack();
     soon();
   });
-  const offWritten = onWritten(() => void inTurn(goWhenOff).catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`)));
+  const offWritten = onWritten((write) => void inTurn(() => goWhenOff(write)).catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`)));
   void inTurn(start)
     .catch((e: unknown) => console.warn(`marxy: unsaved changes could not be looked for: ${String(e)}`))
     .finally(() => (started = true));
@@ -732,7 +759,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       stopped = true;
       off();
       offWritten();
-      if (wayBack !== null) removeNotice(wayBack);
+      if (wayBack !== null) removeNotice(wayBack.line);
       wayBack = null;
       watching.clear();
       for (const up of standing.values()) removeNotice(up.line);
