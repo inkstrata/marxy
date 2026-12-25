@@ -51,7 +51,7 @@ export { plural, utf8Length } from './util/count.ts';
 export type { DiffOp, DiffLinesOptions } from './diff/lines.ts';
 export { unifiedDiff } from './diff/unified.ts';
 export type { UnifiedDiff, UnifiedOptions } from './diff/unified.ts';
-export { fileKey, isUnderRoot, otherSpellings, respelled, sameFilePath } from './index-model/paths.ts';
+export { fileKey, isUnderRoot, otherSpellings, respelled, sameFilePath, spelledAsAsked } from './index-model/paths.ts';
 export { changedPlaces } from './diff/places.ts';
 export type { ChangedPlace, ChangedPlaces } from './diff/places.ts';
 export { addressesIn, addressesInPlain } from './transforms/addresses.ts';
