@@ -184,6 +184,12 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
 
 ### Tabs
 
+- An agent's session (JSON Lines) goes by the title it gives itself, in its tab, the Line, Places and the columns, with its
+  file's name beside it, faint, or in the tab's tip; the name you gave a session wins over one the agent wrote, and the
+  newest wins over an older one. One that gives itself no title goes by its file's name. The title is read from the last 64
+  KB of the file when a row that names it is on screen, never at launch, and kept with the folder's index; two tabs with one
+  title each show the start of their file's name. Outside your places the columns show file names, and a session kept
+  online is never fetched for its title.
 - Click shows a tab in the focused pane; Ctrl+click shows it beside; a double-click keeps a glance tab.
 - Middle-click, the close button, Alt+W or Delete closes it. A pane left with nothing closes; the last
   tab cannot be closed.

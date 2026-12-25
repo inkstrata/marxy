@@ -952,6 +952,8 @@ function documentRow(
     row.dataset.rowKey = key;
     row.setAttribute('role', 'option');
   }
+  // An agent's session goes by its own title once its row has been drawn; its file's name stays in the path under it.
+  appHandle()?.index.askTitle(hit.entry.path);
   const age = decor.age(hit);
   // The kind icon leads every document row: the kind the index recorded (a reader's rule included), and
   // only for an entry that records none, the path alone (no bytes are read).
@@ -1648,7 +1650,16 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   };
 
   // Every rebuild of what the palette searches repaints it: a new walk, a folder added or dropped.
-  feed.subscribe(() => repaint());
+  // The row chosen stays chosen wherever the change puts it, so Enter opens the one the reader sees.
+  feed.subscribe(() => {
+    const keys = () => [...list.querySelectorAll<HTMLElement>('.marxy-palette-row')].map((row) => row.dataset.rowKey);
+    const chosen = open ? keys()[selected] : undefined;
+    repaint();
+    const at = chosen === undefined ? -1 : keys().indexOf(chosen);
+    if (at < 0 || at === selected) return;
+    selected = at;
+    paintModel();
+  });
 
   // Ends the palette's listeners on the window and on its own elements, which outlive it in the page.
   const life = new AbortController();
