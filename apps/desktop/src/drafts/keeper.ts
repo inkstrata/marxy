@@ -7,8 +7,11 @@
 // holds typed that the store has not been given. A draft is emptied when nothing is unsaved any more (a save, an undo back
 // to what is on disk) or when the reader said "without saving". A store that closes in any other way leaves its draft where
 // it is, for the next start to ask about.
+//
+// A draft is the changes over the file's bytes. It is the whole text in two cases: a document with no file, and a file that is
+// no longer the one the changes were made on (another program wrote it, or it is gone), whose old bytes are nowhere else.
 import { createBuffer, fileTypeFor, foldText } from '@marxy/core';
-import { isArchiveEntry, storeUnder } from '../document/entries.ts';
+import { storeUnder } from '../document/entries.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
@@ -17,8 +20,8 @@ import { plainReason } from '../theme/reader-config.ts';
 import { onWritten } from '../theme/written.ts';
 import { readKeepSettings } from '../versions/recorder.ts';
 import { deniedByReader } from '../versions/store.ts';
-import { asOne, between, givesDisk, lengthOver, NOTHING, over, thenAll, typedBytes, wholeCharacters, type Patch, type Place, type Splice, type TypedText } from './patch.ts';
-import { digestOf, encodeDraft, isDigestOf, keptPlaces, type Digest, type Draft } from './record.ts';
+import { asOne, between, givesDisk, lengthOver, NOTHING, over, thenAll, typedBytes, wholeCharacters, type Patch, type Splice, type TypedText } from './patch.ts';
+import { digestOf, encodeDraft, isDigestOf, keptPlaces, wholeOf, type Digest, type Draft } from './record.ts';
 import { createShelf, type Shelf, type ShelfShell, type Slot } from './shelf.ts';
 
 /** After the last change; and while changes keep coming. */
@@ -30,6 +33,8 @@ const REST = 20;
 export const DRAFT_BYTES = 16 * 1024 * 1024;
 /** How long a save waits for its stamp. Without it the worst is a question at the next start that need not be asked. */
 const STAMP_MS = 1000;
+
+const NO_BYTES = new Uint8Array(0);
 
 /** What the keeper reads of a pane's view. */
 export interface KeeperView {
@@ -54,6 +59,10 @@ export interface KeeperDeps {
   readonly panes: { readonly panes: readonly KeeperPane[]; onSplit(cb: (main: HTMLElement) => () => void): void };
   /** The folder the index walks for a path, for the reader's deny globs. */
   readonly rootFor?: (path: string) => Promise<string>;
+  /** The documents with changes that no pane shows (a replace across files leaves them so), and word of a change to which they are. */
+  readonly held?: { stores(): readonly DocumentStore[]; onChange(cb: () => void): () => void };
+  /** What the document with no file at `path` was called, and the folder its Save as opens in. */
+  readonly scratch?: (path: string) => ScratchNames | undefined;
   /** Resolves once the launch's first text is up; nothing is read or written before it. */
   readonly ready: Promise<unknown>;
   readonly say?: (text: string) => void;
@@ -62,8 +71,13 @@ export interface KeeperDeps {
   readonly pauses?: { readonly pause: number; readonly burst: number; readonly rest?: number };
 }
 
+export interface ScratchNames {
+  readonly label?: string;
+  readonly saveIn?: string;
+}
+
 /** Why a document's changes are not kept. */
-export type NotKept = 'off' | 'scratch' | 'secret' | 'denied';
+export type NotKept = 'off' | 'secret' | 'denied';
 
 export interface Keeper {
   readonly shelf: Shelf;
@@ -73,6 +87,8 @@ export interface Keeper {
   typed(view: KeeperView): void;
   /** `view` is about to let go of its document, and still holds what was typed in it. */
   leaving(view: KeeperView): void;
+  /** The file of `store` is not the one it was read from any more, and its changes stay: what is kept of them is the whole text from here on. */
+  adrift(store: DocumentStore): void;
   /** `StoreIo.beforeSave`: `bytes` are about to be written to the file of the store that holds them. */
   beforeSave(bytes: Uint8Array): Promise<void>;
   /** The reader answered "without saving". The drafts go when the store closes, or now when the window is `closing`. */
@@ -82,6 +98,8 @@ export interface Keeper {
    * `changed`: the document has changes already, and nothing was done. `moved`: its bytes are not the ones the draft was made on.
    */
   putBack(store: DocumentStore, slot: Slot, draft: Draft): Promise<'done' | 'changed' | 'moved'>;
+  /** The whole text of a draft from an earlier start goes into `store`, a new document that is still empty, and the draft is that document's. */
+  adopt(store: DocumentStore, slot: Slot, text: Uint8Array): Promise<boolean>;
   /** Writes what is waiting to be written; resolves when nothing is left to do. */
   flush(): Promise<void>;
   /** Stops following. What is on the shelf stays there. */
@@ -116,6 +134,8 @@ interface Doc {
   saving: Uint8Array | null;
   /** Whether anything was unsaved when its last view let go; null while one shows it, or since a change. */
   leftUnsaved: boolean | null;
+  /** The bytes its changes are over are not the file's any more. */
+  adrift: boolean;
   /** The places of a draft being put back, until the store has them. */
   adopting: Patch | null;
   /** One step at a time for each document, in order; `steps` of them are not done. */
@@ -126,6 +146,10 @@ interface Doc {
 /** A document as it is at one moment: what every draft of it should hold. */
 interface Look {
   readonly path: string;
+  /** What it is called to the reader. */
+  readonly name: string;
+  readonly scratch: ScratchNames | null;
+  readonly adrift: boolean;
   readonly disk: Uint8Array;
   /** The document's draft as it was then: a draft put back meanwhile is another, and not written over from an older look. */
   readonly main: Kept;
@@ -152,8 +176,8 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   let stopped = false;
   let isReady = false;
   void Promise.resolve(deps.ready).then(() => (isReady = true), () => undefined);
-  /** A write failed and was said, and none has worked since. */
-  let saidFailure = false;
+  /** Documents whose last write failed. The first is said; the others are quiet until each of them is kept, or has nothing to keep. */
+  const failing = new Set<Doc>();
   /** Documents whose changes are too large to keep, said once for each. */
   const saidLarge = new WeakSet<DocumentStore>();
 
@@ -170,7 +194,10 @@ export function createKeeper(deps: KeeperDeps): Keeper {
 
   function lookAt(doc: Doc): Look {
     const { snap } = doc;
-    const disk = snap.disk ?? new Uint8Array(0);
+    const disk = snap.disk ?? NO_BYTES;
+    const scratch = isUntitled(snap.path) ? (deps.scratch?.(snap.path) ?? {}) : null;
+    /** Nothing to give back: the file's own bytes, or a document with no file and no text. */
+    const empty = (places: Patch): boolean => givesDisk(places, disk) || (scratch !== null && lengthOver(places, disk) === 0);
     const drafts: { view: KeeperView | null; places: Patch }[] = [{ view: null, places: doc.places }];
     let unsure = false;
     let taken = false;
@@ -196,7 +223,17 @@ export function createKeeper(deps: KeeperDeps): Keeper {
         drafts.push({ view, places: fold === null ? NOTHING : [{ from: fold.range.start, to: fold.range.end, text: fold.replacement }] });
       } else unsure = true;
     }
-    return { path: snap.path, disk, main: doc.main, drafts: drafts.map((d) => (givesDisk(d.places, disk) ? { ...d, places: NOTHING } : d)), unsure, saving: !taken && !unsure && doc.saving === snap.buffer.bytes ? doc.saving : null };
+    return {
+      path: snap.path,
+      name: scratch?.label ?? documentName(snap.path),
+      scratch,
+      adrift: doc.adrift,
+      disk,
+      main: doc.main,
+      drafts: drafts.map((d) => (empty(d.places) ? { ...d, places: NOTHING } : d)),
+      unsure,
+      saving: !taken && !unsure && doc.saving === snap.buffer.bytes ? doc.saving : null,
+    };
   }
 
   const unsaved = (look: Look): boolean => look.unsure || look.drafts.some((d) => d.places.length > 0);
@@ -208,12 +245,13 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       return typed !== null && typed.splices.length > 0 && typed.over.bytes !== doc.snap.buffer.bytes && !view.sourceHeldApart();
     });
 
-  /** Why the changes to `path` are not kept, from the files as they are now: an edit to either counts at the next write. */
-  async function notKept(path: string): Promise<NotKept | null> {
+  /** Why the changes `look` saw are not kept, from the files as they are now: an edit to either counts at the next write. */
+  async function notKept({ path, scratch }: Look): Promise<NotKept | null> {
     const { config, denyGlobs } = await readKeepSettings(shell);
     if (config !== null && !config.keepUnsaved) return 'off';
-    if (isUntitled(path) || isArchiveEntry(path)) return 'scratch';
-    // The list that keeps them out of search: a password typed there is not written in a second place.
+    // The list that keeps them out of search: a password typed there is not written in a second place. A document made from
+    // such a file (an earlier copy, a comparison) is called after it.
+    if (scratch !== null) return (scratch.label ?? '').split(/[\s,]+/).some((word) => fileTypeFor(word).secret) ? 'secret' : null; // scale: a title
     if (fileTypeFor(path).secret) return 'secret';
     if (denyGlobs.length === 0) return null;
     const root = deps.rootFor ? await deps.rootFor(path).catch(() => null) : null;
@@ -223,43 +261,47 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   // ---- the drafts' files --------------------------------------------------------------------------------------------
 
   /** Not kept: due again at once for whatever writes next, the next change, the window left or closed. */
-  function failed(doc: Doc, path: string, why: string): void {
+  function failed(doc: Doc, name: string, why: string): void {
     if (doc.thrown) return;
     if (!doc.changed) doc.first = doc.last = performance.now();
     doc.changed = true;
-    if (saidFailure) return;
-    saidFailure = true;
-    say(`Marxy could not keep your unsaved changes to ${documentName(path)} · ${why} · they are still here, and Save works as before`);
+    const said = failing.size > 0;
+    failing.add(doc);
+    if (said) return;
+    say(`Marxy could not keep your unsaved changes to ${name} · ${why} · they are still here, and Save works as before`);
   }
 
   async function write(doc: Doc, kept: Kept, look: Look, places: Patch): Promise<void> {
     // A stamped draft is emptied unasked when the file turns out to be those bytes: only the one that gives them may carry it.
     const saving = kept === look.main ? look.saving : null;
-    if (typedBytes(places) > DRAFT_BYTES) {
+    const { disk, name, scratch } = look;
+    const length = lengthOver(places, disk);
+    if ((scratch ? length : typedBytes(places)) > DRAFT_BYTES) {
       if (!saidLarge.has(doc.store)) {
         saidLarge.add(doc.store);
-        say(`Your unsaved changes to ${documentName(look.path)} are more than 16 MB, too much to keep in case of a crash · they are still here, and Save works as before`);
+        say(`Your unsaved changes to ${name} are more than 16 MB, too much to keep in case of a crash · they are still here, and Save works as before`);
       }
       return;
     }
     const began = performance.now();
+    const time = new Date().toISOString();
+    const encoded = async (whole: boolean): Promise<Uint8Array> => {
+      if (scratch) return encodeDraft({ path: look.path, time, run, over: null, places: keptPlaces([{ from: 0, to: 0, text: over(places, disk) }], NO_BYTES), saving: null, ...scratch });
+      const shown = whole ? [{ from: 0, to: disk.length, text: over(places, disk) }] : places;
+      return encodeDraft({ path: look.path, time, run, over: await digest(disk), places: keptPlaces(shown, disk), saving: saving === null ? null : await digest(saving) });
+    };
     try {
-      const bytes = await encodeDraft({
-        path: look.path,
-        time: new Date().toISOString(),
-        run,
-        over: await digest(look.disk),
-        places: keptPlaces(places, look.disk),
-        saving: saving === null ? null : await digest(saving),
-      });
-      const put = await shelf.put(kept.slot, bytes);
+      // Whole when the file's old bytes are nowhere else, if there is room for that; what was typed is kept either way.
+      const whole = look.adrift && length > 0 && length <= DRAFT_BYTES;
+      let put = await shelf.put(kept.slot, await encoded(whole));
+      if (whole && put.result === 'full') put = await shelf.put(kept.slot, await encoded(false));
       if (put.result === 'kept') {
         kept.slot = put.slot;
-        saidFailure = false;
-      } else if (put.result === 'full') failed(doc, look.path, 'there is no room for more: 99 documents, or 64 MB');
-      else failed(doc, look.path, plainReason(put.error, look.path));
+        failing.delete(doc);
+      } else if (put.result === 'full') failed(doc, name, 'there is no room for more: 99 documents, or 64 MB');
+      else failed(doc, name, plainReason(put.error, look.path));
     } catch (error) {
-      failed(doc, look.path, plainReason(error, look.path));
+      failed(doc, name, plainReason(error, look.path));
     }
     const took = performance.now() - began;
     doc.rest = performance.now() + took * (pauses.rest ?? REST);
@@ -283,13 +325,17 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   /** Makes the shelf hold what `look` saw. */
   async function settle(doc: Doc, look: Look): Promise<void> {
     await deps.ready;
-    if (doc.thrown) return emptyAll(doc);
+    if (doc.thrown) {
+      failing.delete(doc);
+      return emptyAll(doc);
+    }
     let why: NotKept | null;
     try {
-      why = await notKept(look.path);
+      why = await notKept(look);
     } catch (error) {
-      return failed(doc, look.path, plainReason(error, look.path));
+      return failed(doc, look.name, plainReason(error, look.path));
     }
+    if (why !== null || !unsaved(look)) failing.delete(doc);
     const views = viewsOf(doc.store);
     for (const { view, places } of look.drafts) {
       let kept = view === null ? look.main : doc.apart.get(view);
@@ -380,7 +426,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
 
   function placesAfter(doc: Doc, before: DocumentSnapshot, snap: DocumentSnapshot, change: Transition): Patch {
     if (!snap.dirty) return NOTHING;
-    const disk = snap.disk ?? new Uint8Array(0);
+    const disk = snap.disk ?? NO_BYTES;
     if (doc.adopting !== null && change.kind === 'apply' && sameBytes(over(doc.adopting, disk), snap.buffer.bytes)) return doc.adopting;
     if (snap.disk !== before.disk) return between(disk, snap.buffer.bytes);
     const places = thenAll(doc.places, disk, splicesOf(doc, before, snap, change));
@@ -398,6 +444,8 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     // Folding in what was typed before the answer is not a change since it.
     if (change.kind !== 'commitSource' && change.kind !== 'save') doc.discarded = doc.thrown = false;
     doc.leftUnsaved = null;
+    // The file is what the store holds as `disk` again.
+    if (change.kind === 'save' || change.kind === 'reload') doc.adrift = false;
     // Nothing unsaved any more, the file under it another, or its name: said at once. A change waits for the pause.
     const atOnce = !snap.dirty || change.kind === 'save' || change.kind === 'reload' || change.kind === 'rename' || change.kind === 'commitSource';
     if (atOnce && !snap.dirty && !holds(doc)) return;
@@ -416,6 +464,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       if (!left || doc.discarded) for (const kept of all) await empty(doc, kept);
       // Closed with changes nobody was asked about: the draft stays, as whole as it can be.
       else if (wrote && doc.snap.dirty) await settle(doc, look);
+      failing.delete(doc);
     });
     closing.add(last);
     void last.finally(() => closing.delete(last));
@@ -425,7 +474,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     const had = docs.get(store);
     if (had) return had;
     const snap = store.snapshot();
-    const disk = snap.disk ?? new Uint8Array(0);
+    const disk = snap.disk ?? NO_BYTES;
     const doc: Doc = {
       store,
       snap,
@@ -442,6 +491,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       thrown: false,
       saving: null,
       leftUnsaved: null,
+      adrift: false,
       adopting: null,
       chain: Promise.resolve(),
       steps: 0,
@@ -473,6 +523,13 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     return second && !stopped ? followPane(second) : () => {};
   });
 
+  // Tracked where they are: a replace leaves its changes in stores no pane has shown yet.
+  const seeHeld = (): void => {
+    if (!stopped) for (const store of deps.held?.stores() ?? []) track(store);
+  };
+  if (deps.held) offs.push(deps.held.onChange(seeHeld));
+  seeHeld();
+
   /** Everything that waits, written now: the reader is leaving the window, and may not come back to it. */
   const all = (): void => {
     for (const doc of docs.values()) if (doc.changed && !followsSoon(doc)) void now(doc);
@@ -490,6 +547,23 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     await Promise.race([job, new Promise((resolve) => (timer = setTimeout(resolve, ms)))]);
     clearTimeout(timer);
   };
+
+  /** `text` goes in for `[start, end)` as one step of the store's, and the draft in `slot` is its document's from here on. */
+  async function takeIn(doc: Doc, slot: Slot, start: number, end: number, text: Uint8Array): Promise<boolean> {
+    const { store } = doc;
+    const { path, version } = store.snapshot();
+    // folded: asked by who calls: no pane holds text the store does not have, or nothing is put back.
+    const applied = await storeUnder(store).apply({ range: { file: path, start, end }, replacement: text, label: 'Put back unsaved changes', baseVersion: version });
+    if (!applied) return false;
+    // Written over by the document's next change, and emptied when it is saved.
+    const had = doc.main;
+    doc.main = { slot };
+    void step(doc, () => empty(doc, had));
+    touch(doc, true);
+    return true;
+  }
+
+  const clean = (store: DocumentStore): boolean => !store.snapshot().dirty && !viewsOf(store).some((v) => v.sourceHasUnfoldedEdits());
 
   return {
     shelf,
@@ -519,10 +593,16 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       // When another pane still shows it, what is left is looked at again without this view.
       if (holds(doc)) touch(doc, true);
     },
+    adrift(store) {
+      const doc = docs.get(store);
+      if (!doc || stopped || doc.adrift) return;
+      doc.adrift = true;
+      if (unsaved(lookAt(doc))) touch(doc, true);
+    },
     async beforeSave(bytes) {
       if (stopped || !isReady) return;
       const stamps = [...docs.values()]
-        .filter((doc) => doc.snap.buffer.bytes === bytes)
+        .filter((doc) => doc.snap.buffer.bytes === bytes && !isUntitled(doc.snap.path))
         .map((doc) => {
           doc.saving = bytes;
           const look = lookAt(doc);
@@ -550,29 +630,21 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     },
     async putBack(store, slot, draft) {
       const doc = track(store);
-      const snap = store.snapshot();
-      const clean = (): boolean => !store.snapshot().dirty && !viewsOf(store).some((v) => v.sourceHasUnfoldedEdits());
-      if (!clean()) return 'changed';
-      const disk = snap.disk;
-      if (disk === null || !(await isDigestOf(draft.over, disk))) return 'moved';
-      if (!clean()) return 'changed';
-      const places: Place[] = draft.places.map(({ from, to, text }) => ({ from, to, text }));
-      const one = wholeCharacters(asOne(places, disk) ?? { from: 0, to: 0, text: new Uint8Array(0) }, disk);
+      if (!clean(store)) return 'changed';
+      const { disk } = store.snapshot();
+      if (disk === null || draft.over === null || !(await isDigestOf(draft.over, disk))) return 'moved';
+      if (!clean(store)) return 'changed';
+      const whole = wholeOf(draft);
+      const places: Patch = whole === null ? draft.places.map(({ from, to, text }) => ({ from, to, text })) : between(disk, whole);
+      const one = wholeCharacters(asOne(places, disk) ?? { from: 0, to: 0, text: NO_BYTES }, disk);
       doc.adopting = places;
-      // folded: `clean`, just above: no pane holds text the store does not have, or nothing is put back.
       try {
-        const applied = await storeUnder(store).apply({ range: { file: snap.path, start: one.from, end: one.to }, replacement: one.text, label: 'Put back unsaved changes', baseVersion: snap.version });
-        if (!applied) return 'changed';
+        return (await takeIn(doc, slot, one.from, one.to, one.text)) ? 'done' : 'changed';
       } finally {
         doc.adopting = null;
       }
-      // The draft is this document's from here on: written over by its next change, and emptied when it is saved.
-      const had = doc.main;
-      doc.main = { slot };
-      void step(doc, () => empty(doc, had));
-      touch(doc, true);
-      return 'done';
     },
+    adopt: async (store, slot, text) => clean(store) && store.snapshot().buffer.bytes.length === 0 && takeIn(track(store), slot, 0, 0, text),
     async flush() {
       if (stopped || !isReady) return;
       for (const doc of docs.values()) if (doc.changed) void now(doc);

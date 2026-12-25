@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openDocumentStore, type DocumentStore, type StoreIo } from '../document/store.ts';
-import { createKeeper, type Keeper, type KeeperView } from './keeper.ts';
+import { createKeeper, type Keeper, type KeeperView, type ScratchNames } from './keeper.ts';
 import { over, type Splice, type TypedText } from './patch.ts';
-import { decodeDraft, sha256, type Draft } from './record.ts';
+import { decodeDraft, sha256, wholeOf, type Draft } from './record.ts';
 import type { Slot } from './shelf.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -70,17 +70,39 @@ function harness(files: Record<string, string> = {}, opts: { pause?: number; bur
   const panes = views.map((view, i) => ({ view, content: { onDocumentChange: (cb: () => void) => (heard[i]!.push(cb), () => {}) } }));
   const list = [panes[0]!];
   let split: () => void = () => {};
+  /** Stores with changes that no pane shows, as a replace across files leaves them. */
+  const heldOnes: DocumentStore[] = [];
+  const heldHeard = new Set<() => void>();
+  const names = new Map<string, ScratchNames>();
   const start = (): Keeper =>
     createKeeper({
       shell,
       panes: { panes: list, onSplit: (cb) => (split = () => void cb(undefined as never)) },
       ready: Promise.resolve(),
+      held: { stores: () => heldOnes.filter((s) => s.snapshot().dirty), onChange: (cb) => (heldHeard.add(cb), () => heldHeard.delete(cb)) },
+      scratch: (path) => names.get(path),
       say: (text) => told.push(text),
       pauses: { pause: opts.pause ?? 5, burst: opts.burst ?? 25, ...(opts.slow && { rest: 0 }) },
     });
   const keeper = start();
+  const io: StoreIo = { writeFileAtomic: shell.writeFileAtomic, beforeSave: (bytes) => keeper.beforeSave(bytes) };
+  const hold = (path: string): DocumentStore => {
+    const store = openDocumentStore(io, path, disk.get(path)!);
+    heldOnes.push(store);
+    store.subscribe(() => heldHeard.forEach((cb) => cb()));
+    return store;
+  };
+  /** A document with no file, born with `text`. */
+  const scratch = (text = '', named: ScratchNames = {}, path = 'untitled'): DocumentStore => {
+    names.set(path, named);
+    return open(path, 0, openDocumentStore(io, path, enc(text)));
+  };
+  /** Another program writes the file, and the watch tells its store. */
+  const outside = async (store: DocumentStore, text: string): Promise<void> => {
+    disk.set(store.snapshot().path, enc(text));
+    if ((await store.reload(enc(text), { holds: () => views.some((v) => v.store() === store && v.sourceHasUnfoldedEdits()) })) === 'kept') keeper.adrift(store);
+  };
   const open = (path: string, view = 0, at?: DocumentStore): DocumentStore => {
-    const io: StoreIo = { writeFileAtomic: shell.writeFileAtomic, beforeSave: (bytes) => keeper.beforeSave(bytes) };
     const store = at ?? openDocumentStore(io, path, disk.get(path)!);
     if (view === 1 && list.length === 1) {
       list.push(panes[1]!);
@@ -109,10 +131,10 @@ function harness(files: Record<string, string> = {}, opts: { pause?: number; bur
   const kept = async (base: string): Promise<string> => {
     const all = await drafts();
     assert.equal(all.length, 1);
-    assert.equal(all[0]!.over.sha256, await sha256(enc(base)));
+    assert.equal(all[0]!.over?.sha256, await sha256(enc(base)));
     return dec(over(all[0]!.places, enc(base)));
   };
-  return { disk, state, shell, told, views, keeper, open, type, drafts, kept, start };
+  return { disk, state, shell, told, views, keeper, open, hold, scratch, outside, type, drafts, kept, start };
 }
 
 const until = async (what: string, test: () => boolean | Promise<boolean>): Promise<void> => {
@@ -287,29 +309,29 @@ test('thrown away as the window closes: a write or an emptying refused meanwhile
 
 test('anything at any time over a slow disk: what is unsaved is kept, what is not is not, and no stamp is on typing the save did not write', async () => {
   // Side by side: each is mostly waiting for its slow disk.
-  const walk = async (seed: number): Promise<void> => {
+  const walk = async (seed: number, kind: 'file' | 'scratch' | 'held'): Promise<void> => {
     let a = seed * 7919;
     const r = (n: number): number => (a = (Math.imul(a, 1103515245) + 12345) >>> 0, (a >>> 8) % n);
     const h = harness({ [PLAN]: 'one two three' }, { pause: 4, burst: 12, slow: () => r(5) });
-    const store = h.open(PLAN);
+    const store = kind === 'file' ? h.open(PLAN) : kind === 'held' ? h.hold(PLAN) : h.scratch(r(2) === 0 ? '' : 'one two three');
     const view = h.views[0]!;
-    const log: string[] = [];
+    const log: string[] = [kind];
     let saving: Promise<unknown> = Promise.resolve();
     // Whenever the reader's file has just been written, a draft that says it is that file holds nothing more than that file.
     h.state.onWrite = async (path) => {
       if (path !== PLAN) return;
       for (const d of await h.drafts()) {
-        if (d.saving === null || d.over.size !== base.length || d.over.sha256 !== (await sha256(base))) continue;
+        if (d.saving === null || d.over === null || d.over.size !== base.length || d.over.sha256 !== (await sha256(base))) continue;
         assert.equal(await sha256(over(d.places, base)), d.saving.sha256, `seed ${seed}: ${log.join(', ')}`);
       }
     };
     let base = store.snapshot().disk!;
     for (let i = 0; i < 14; i++) {
       const size = store.snapshot().buffer.bytes.length;
-      const what = r(8);
+      const what = r(9);
       log.push(String(what));
       if (what <= 1) await put(store, r(size + 1), size, 'abc'.slice(r(3)));
-      else if (what === 2) {
+      else if (what === 2 && view.shown) {
         const at = r(size + 1);
         h.type([{ start: at, end: at, text: enc('typed') }]);
       } else if (what === 3 && view.text) {
@@ -324,9 +346,11 @@ test('anything at any time over a slow disk: what is unsaved is kept, what is no
           await store.commitSource(text);
         }
         base = store.snapshot().disk!;
-        saving = store.save();
+        // A document with no file has only a Save as.
+        saving = store.save(kind === 'scratch' && store.snapshot().path === 'untitled' ? { to: '/w/new.md' } : undefined);
         if (r(2) === 0) await saving;
       } else if (what === 6 && !view.text) await store.undo();
+      else if (what === 8 && store.snapshot().path === PLAN) await h.outside(store, `theirs ${r(3)}`);
       else await new Promise((done) => setTimeout(done, r(14)));
       // What is typed is over the buffer it was typed on; a change that is not a fold takes it over here, as leaving Source would.
       if (view.text && view.text.over.bytes !== store.snapshot().buffer.bytes) {
@@ -341,11 +365,15 @@ test('anything at any time over a slow disk: what is unsaved is kept, what is no
     await h.keeper.flush();
     const snap = store.snapshot();
     const now = dec(view.text ? over(view.text.splices.map((s) => ({ from: s.start, to: s.end, text: s.text })), snap.buffer.bytes) : snap.buffer.bytes);
-    const all = (await h.drafts()).map((d) => dec(over(d.places, snap.disk!)));
-    assert.deepEqual(all, now === dec(snap.disk!) ? [] : [now], `seed ${seed}: ${log.join(', ')}`);
+    const drafts = await h.drafts();
+    const all = drafts.map((d) => dec(d.over === null ? wholeOf(d)! : over(d.places, snap.disk!)));
+    const nothing = now === dec(snap.disk!) || (snap.path === 'untitled' && now === '');
+    assert.deepEqual(all, nothing ? [] : [now], `seed ${seed}: ${log.join(', ')}`);
+    // The bytes the changes were made on are nowhere else any more: the draft has to say it all by itself.
+    if (store.conflict() !== null && all.length > 0 && now !== '') assert.equal(dec(wholeOf(drafts[0]!)!), now, `seed ${seed}: ${log.join(', ')}`);
     h.keeper.stop();
   };
-  await Promise.all(Array.from({ length: 60 }, (_, i) => walk(i + 1)));
+  await Promise.all(Array.from({ length: 180 }, (_, i) => walk(i + 1, (['file', 'scratch', 'held'] as const)[i % 3]!)));
 });
 
 test('a draft that could not be written is tried again as the window closes', async () => {
@@ -420,11 +448,124 @@ test('text typed in two panes over different versions of one file is two drafts,
   assert.equal(await h.kept('one two'), 'ONE two');
 });
 
-test('a name that may hold secrets, a deny rule, a scratch document: nothing is written', async () => {
+test('a name that may hold secrets, a deny rule: nothing is written', async () => {
   const h = harness({ '/w/.env': 'A=1', '/w/private/p.md': 'one', '/config/collection.toml': '[deny]\nglobs = ["**/private/**"]\n' });
   for (const path of ['/w/.env', '/w/private/p.md']) await put(h.open(path), 0, 1, 'zz');
+  // An earlier copy of such a file, opened as a document of its own and typed in, is called after it.
+  await put(h.scratch('A=0', { label: '.env, the copy of 14:32' }), 0, 1, 'zz');
   await h.keeper.flush();
   assert.deepEqual(h.state.writes, []);
+});
+
+test('a document with no file is kept whole once it has changes, with its name and folder; saved to a file, it is let go', async () => {
+  const h = harness();
+  const store = h.scratch('pasted\n', { label: 'A note', saveIn: '/w/notes' });
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), [], 'only read');
+  await put(store, 7, 7, 'and mine\n');
+  await h.keeper.flush();
+  const [draft] = await h.drafts();
+  assert.deepEqual([draft!.over, draft!.label, draft!.saveIn, dec(wholeOf(draft!)!)], [null, 'A note', '/w/notes', 'pasted\nand mine\n']);
+  // Typed in Source, not folded in.
+  h.type([{ start: 0, end: 0, text: enc('# T\n') }]);
+  await h.keeper.flush();
+  assert.equal(dec(wholeOf((await h.drafts())[0]!)!), '# T\npasted\nand mine\n');
+  h.views[0]!.text = null;
+  h.keeper.typed(h.views[0]!);
+  assert.equal((await store.save({ to: '/w/notes/a.md' })).result, 'saved');
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+});
+
+test('a document with no file and nothing left in it is not kept', async () => {
+  const h = harness();
+  const store = h.scratch('pasted');
+  await put(store, 0, 3, '');
+  await h.keeper.flush();
+  assert.equal((await h.drafts()).length, 1);
+  await put(store, 0, 3, '');
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+});
+
+test('changes a replace left in files no pane shows are kept, each in its own draft, and go with the save', async () => {
+  const paths = ['/w/a.md', '/w/b.md', '/w/c.md'];
+  const h = harness(Object.fromEntries(paths.map((p) => [p, `old ${p}`])));
+  const stores = paths.map((p) => h.hold(p));
+  for (const store of stores) await put(store, 0, 3, 'new');
+  await h.keeper.flush();
+  assert.deepEqual((await h.drafts()).map((d) => d.path).sort(), paths);
+  await stores[1]!.save();
+  await stores[2]!.undo();
+  await h.keeper.flush();
+  assert.deepEqual((await h.drafts()).map((d) => d.path), ['/w/a.md']);
+  h.keeper.discarded([stores[0]!], true);
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+});
+
+test('the file changes under the changes: the draft becomes the whole text, and still goes back if the old bytes return', async () => {
+  const h = harness({ [PLAN]: 'one two' });
+  const store = h.open(PLAN);
+  await put(store, 0, 3, 'ONE');
+  await h.keeper.flush();
+  assert.equal(wholeOf((await h.drafts())[0]!), null);
+  await h.outside(store, 'theirs');
+  await h.keeper.flush();
+  const [draft] = await h.drafts();
+  assert.equal(dec(wholeOf(draft!)!), 'ONE two');
+  await put(store, 7, 7, ' three');
+  await h.keeper.flush();
+  assert.equal(dec(wholeOf((await h.drafts())[0]!)!), 'ONE two three');
+  h.keeper.stop();
+  h.views[0]!.shown = null;
+  const next = h.start();
+  const [slot] = (await next.shelf.read()).drafts as [Slot];
+  const last = ((await decodeDraft(slot.bytes)) as { draft: Draft }).draft;
+  const io: StoreIo = { writeFileAtomic: h.shell.writeFileAtomic };
+  assert.equal(await next.putBack(openDocumentStore(io, PLAN, enc('theirs')), slot, last), 'moved');
+  const back = openDocumentStore(io, PLAN, enc('one two'));
+  assert.equal(await next.putBack(back, slot, last), 'done');
+  assert.equal(dec(back.snapshot().buffer.bytes), 'ONE two three');
+  await next.flush();
+  assert.equal((await h.drafts()).length, 1);
+  next.stop();
+});
+
+test('a whole text there is no room for is kept as its changes', async () => {
+  const h = harness({ [PLAN]: 'one two', '/data/draft-01': 'x' });
+  // Another draft of nearly all the room there is.
+  h.disk.set('/data/draft-01', new Uint8Array(64 * 1024 * 1024 - 2000).fill(120));
+  const long = 'y'.repeat(4000);
+  h.disk.set(PLAN, enc(long));
+  const store = h.open(PLAN);
+  await put(store, 0, 1, 'Z');
+  await h.outside(store, 'theirs');
+  await h.keeper.flush();
+  const slot = (await decodeDraft(h.disk.get('/data/draft-02')!)) as { draft: Draft };
+  assert.equal(dec(over(slot.draft.places, enc(long))), `Z${long.slice(1)}`);
+  assert.deepEqual(h.told, []);
+});
+
+test('adopted by a new, empty document: one step, unsaved from its first moment, and the draft goes on as its own', async () => {
+  const h = harness();
+  await put(h.scratch('', { label: 'A note' }), 0, 0, '\uFEFF# T\r\nbody\r\n');
+  await h.keeper.flush();
+  h.keeper.stop();
+  const next = h.start();
+  const [slot] = (await next.shelf.read()).drafts as [Slot];
+  const { draft } = (await decodeDraft(slot.bytes)) as { draft: Draft };
+  const io: StoreIo = { writeFileAtomic: h.shell.writeFileAtomic };
+  const store = openDocumentStore(io, 'untitled:2', enc(''));
+  h.views[0]!.shown = store;
+  assert.equal(await next.adopt(store, slot, wholeOf(draft)!), true);
+  assert.equal(store.snapshot().dirty, true);
+  assert.deepEqual(store.snapshot().buffer.bytes, enc('\uFEFF# T\r\nbody\r\n'));
+  await next.flush();
+  const [again] = await h.drafts();
+  assert.deepEqual([again!.path, again!.run], ['untitled:2', next.run]);
+  assert.equal(await next.adopt(store, slot, enc('twice')), false);
+  next.stop();
 });
 
 test('keep_unsaved = false keeps nothing, and empties what was kept of an open document', async () => {

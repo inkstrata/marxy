@@ -238,7 +238,7 @@ test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left a
   const damaged = await draftOf();
   damaged[damaged.length - 1] ^= 1;
   // A newer format keeps the sum (drafts/record.ts), which is how it is told from a damaged one.
-  const whole = (await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":2');
+  const whole = (await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":3');
   const [, head, body] = /^(.*),"sum":"[0-9a-f]{64}"\}\n([^]*)$/.exec(whole);
   const newer = Buffer.from(`${head},"sum":"${await sha256(Buffer.from(head + body, 'latin1'))}"}\n${body}`, 'latin1');
   assert.equal((await decodeDraft(new Uint8Array(newer))).result, 'newer');
@@ -289,18 +289,143 @@ test('another program renames the file while it has unsaved edits: the draft fol
   });
 });
 
-test('another program renames the file while its draft waits for an answer: what was typed is still offered, as a page', async () => {
-  await withApp({ files: { [PLAN]: TEXT, '/data/draft-01': await draftOf() }, open: [PLAN] }, async (page, app) => {
+test('another program renames the file while its draft waits for an answer: the draft follows it, and the question that stood is put again', async () => {
+  const NEW = '/w/plans.md';
+  let next;
+  await withApp({ files: { [PLAN]: TEXT, '/data/draft-01': await draftOf() }, open: [PLAN] }, async (page) => {
     await asked(page, 'Marxy closed before your changes to plan.md were saved');
-    await renamedTo(page, '/w/plans.md');
-    // The question may stand from before the rename: its answer finds the file gone, and asks again.
-    const back = page.locator('.marxy-notice-action', { hasText: 'Put them back' });
-    if (await back.count()) await back.first().click({ timeout: 2000 }).catch(() => undefined);
-    await asked(page, 'plan.md is no longer where it was');
-    await press(page, 'Open what you typed');
-    await until(page, () => window.__marxyHandle.panes().panes.some((p) => new TextDecoder().decode(p.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()).includes('What you typed in plan.md')));
+    await renamedTo(page, NEW);
+    await asked(page, 'Marxy closed before your changes to plans.md were saved');
+    assert.equal((await textsOf(page, QUESTION)).some((t) => t.includes('plan.md')), false, 'the old question is gone');
+    await kept(page, 1, '"path":"/w/plans.md"');
+    next = await diskOf(page, [PLAN, NEW]);
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plans.md');
+    assert.equal(await buffer(page), TEXT.replace('# Plan', '# Plan of mine'));
     await kept(page, 1);
-    assert.equal(await app.fileText('/w/plans.md'), TEXT);
+  });
+  // Dismissed instead, the next start finds it under the new name.
+  await withApp({ files: next, open: [NEW] }, async (page, app) => {
+    await asked(page, 'your changes to plans.md');
+    assert.equal(await app.fileText(NEW), TEXT);
+  });
+});
+
+test('the folder is renamed after the question was dismissed: the draft goes with it, and thrown away and undone it says the name of now', async () => {
+  const move = (page, from, to) => page.evaluate(([from, to]) => window.__marxyHandle.panes().moved.move(from, to, { folder: true }), [from, to]);
+  await withApp({ files: { '/w/a.md': '# A\n', '/data/draft-01': await draftOf({ path: '/w/old/plan.md' }), '/w/old/plan.md': TEXT }, open: ['/w/a.md'] }, async (page) => {
+    await asked(page, 'your changes to plan.md');
+    await page.locator('.marxy-notice-dismiss').first().click();
+    assert.deepEqual(await move(page, '/w/old', '/w/new'), []);
+    await kept(page, 1, '"path":"/w/new/plan.md"');
+  });
+  await withApp({ files: { '/w/a.md': '# A\n', '/data/draft-01': await draftOf({ path: '/w/old/plan.md' }), '/w/old/plan.md': TEXT }, open: ['/w/a.md'] }, async (page) => {
+    await asked(page, 'your changes to plan.md');
+    await press(page, 'Throw them away');
+    await kept(page, 0);
+    await move(page, '/w/old', '/w/new');
+    await press(page, 'Undo');
+    await kept(page, 1, '"path":"/w/new/plan.md"');
+  });
+});
+
+const newDocument = async (page, app, text) => {
+  await page.evaluate(() => window.__marxyHandle.openScratch('', { saveIn: '/w/notes' }));
+  await until(page, () => window.__marxyHandle.panes().focused.path()?.startsWith('untitled'));
+  await typeInSource(page, app, text);
+};
+
+test('a new document, killed: opened again it is unsaved, closing asks about it, and a second kill loses nothing', async () => {
+  const words = 'Groceries for the long weekend away';
+  let disk = await crash({}, async (page, app) => {
+    await newDocument(page, app, words);
+    await kept(page, 1, words);
+  });
+  for (const more of [' and bread', '']) {
+    let after;
+    await withApp({ files: disk, open: [PLAN] }, async (page, app) => {
+      await asked(page, `Marxy closed before a new document was saved · “Groceries for the long…”, ${more ? 6 : 8} words, last typed today`);
+      await press(page, 'Open it');
+      await asked(page, 'It is back as a new document · it is not saved yet');
+      const store = () => window.__marxyHandle.panes().panes.map((p) => p.content.store()).find((s) => s.snapshot().path.startsWith('untitled'));
+      assert.equal(await page.evaluate(`(${store})().snapshot().dirty`), true);
+      if (more) {
+        await page.evaluate(`(${store})().apply({ range: { file: 'untitled', start: ${words.length}, end: ${words.length} }, replacement: ${JSON.stringify(more)}, label: 'edit' })`);
+        await kept(page, 1, words + more);
+      } else {
+        // The window is asked to close: nothing of it goes unasked.
+        await page.evaluate(() => window.__marxyHandle.shell.emitCloseRequested());
+        await asked(page, 'changes that are not saved');
+        await kept(page, 1, words);
+      }
+      assert.equal(await app.fileText(PLAN), TEXT);
+      after = await diskOf(page);
+    });
+    disk = after;
+  }
+});
+
+test('a replace over three files, killed: said as three, then asked about one after another', async () => {
+  const paths = ['/w/a.md', '/w/b.md', '/w/c.md'];
+  const files = { [PLAN]: TEXT, ...Object.fromEntries(paths.map((p) => [p, `# old ${p}\n`])) };
+  const disk = await crash({ files }, async (page) => {
+    await page.evaluate(async (paths) => {
+      const { storeToStage } = await import('/src/left/held.ts');
+      for (const path of paths) {
+        const store = await storeToStage(window.__marxyHandle, path);
+        await store.apply({ range: { file: path, start: 2, end: 5 }, replacement: 'new', label: 'Replace' });
+      }
+    }, paths);
+    await kept(page, 3);
+  });
+  for (const path of paths) assert.equal(disk[path].toString(), files[path]);
+  await withApp({ files: disk, open: [PLAN] }, async (page) => {
+    await until(page, (s) => /Marxy closed before 3 documents were saved: [abc]\.md, [abc]\.md and [abc]\.md/.test([...document.querySelectorAll(s)].map((e) => e.textContent).join('\n')), QUESTION);
+    assert.equal((await textsOf(page, QUESTION)).filter((t) => t.startsWith('Marxy closed')).length, 1);
+    await press(page, 'Show them');
+    for (let left = 2; left >= 0; left--) {
+      await asked(page, 'Marxy closed before your changes to');
+      await press(page, 'Throw them away');
+      await kept(page, left);
+    }
+    await until(page, (s) => ![...document.querySelectorAll(s)].some((e) => e.textContent.startsWith('Marxy closed')), QUESTION);
+  });
+  await withApp({ files: disk, open: [PLAN] }, async (page) => {
+    await asked(page, '3 documents were saved');
+    // One of them opened by hand is asked about where it is; the other two are still said together.
+    await page.evaluate(() => window.__marxyHandle.open('/w/b.md'));
+    await asked(page, 'your changes to b.md');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in b.md');
+    await asked(page, '2 documents were saved');
+    assert.equal(await buffer(page), '# new /w/b.md\n');
+  });
+});
+
+test('another program writes the file under unsaved changes, then a kill: the whole version is offered, and the file is left alone', async () => {
+  const theirs = '# Theirs\n';
+  const disk = await crash({}, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 1, ' of mine');
+    await page.evaluate(
+      async ([p, text]) => {
+        const { shell } = window.__marxyHandle;
+        await shell.writeFileAtomic(p, new TextEncoder().encode(text));
+        shell.emit([{ kind: 'modified', path: p }]);
+      },
+      [PLAN, theirs],
+    );
+    await kept(page, 1, 'Second line.');
+  });
+  assert.equal(disk[PLAN].toString(), theirs);
+  await withApp({ files: disk, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'Another program changed plan.md, so your unsaved changes cannot go back into it · the whole text as you had it is kept, ');
+    await press(page, 'Open it');
+    await asked(page, 'Your version is open as a new document');
+    const texts = await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => new TextDecoder().decode(p.content.store().snapshot().buffer.bytes)));
+    assert.ok(texts.includes(TEXT.replace('# Plan', '# Plan of mine')), texts.join('\n---\n'));
+    assert.equal(await app.fileText(PLAN), theirs);
+    await kept(page, 1, 'Your version of plan.md');
   });
 });
 
