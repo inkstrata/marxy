@@ -191,7 +191,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `mark_from_webview`, `startup_marks` | print a startup mark; whether this is a harness launch | `main.rs` |
 | `listen_event`, `unlisten_event` | send the page one of the shell's events (below) from now on, through a channel it gives; stop | `events.rs` |
 | `take_pending_opens` | files queued before the page listened | `main.rs` |
-| `config_paths` | the config file and data folder (created if missing) | `commands/app.rs` |
+| `config_paths` | the config file and data folder (created if missing); the page's `configPaths` gives both with `/` between the names | `commands/app.rs` |
 | `save_dialog`, `open_dialog` | native pickers | `main.rs` |
 | `clipboard_write` | plain text, or HTML with a text alternative | `main.rs` |
 | `pasteboard_types`, `pasteboard_read`, `pasteboard_write` | typed pasteboard items (macOS and Windows) | `pasteboard/` |
@@ -415,7 +415,11 @@ request (`decode_text`).
 
 ### Watching (`src/watch/`)
 
-- One OS watch per canonical root, shared and reference-counted.
+- One OS watch per canonical root, shared and reference-counted. Its events name a file where it really is (through every
+  link, a share by its verbatim name), so `watch_root` also answers with that folder, and the page's `watch` names each file
+  from the folder as it was asked for (core's `spelledAsAsked`): a config folder that `~/.config`
+  reaches through a link, or that is on a share, is heard under the path its reader compares. A file outside the folder (a
+  document linked in it) keeps the name of where it is.
 - A folder watch rescans the folder on each signal and every 2 s, diffing a snapshot of its regular
   files. After a scan the watch rests three times as long as the scan took (at most 5 s) and folds what signals in the rest into one scan (in a folder that scans slowly, a save by another program can show up to about 5 s plus one scan late), so a busy writer in a folder of 50,000 files does not hold a core; a small folder rests for milliseconds. A scan lists each folder once; on Windows that one listing also gives each file's id, size and write time, and only a reparse point (a link, a junction, a cloud placeholder) is asked of the file itself. A tree watch gathers events for 50 ms, re-examines only the reported paths, rescans when the
   OS reports lost events, reconciles quietly every 60 s, and stops with a refusal past 200,000 files.

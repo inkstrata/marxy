@@ -947,7 +947,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       let watching: { close(): void } | null = null;
       let closed = false;
       void shell.watch(dirname(file), (events) => {
-        // One file spelled two ways: on Windows the shell gives the config path with `\`, and the watch with `/` and the disk's own case.
+        // By file, not by letter: one file can be spelled with `\` or `/`, and in more than one case.
         if (events.some((e) => sameFilePath(e.path, file) || (e.to !== undefined && sameFilePath(e.to, file)))) void reloadFromDisk();
       }).then((h) => {
         if (closed) h.close();
