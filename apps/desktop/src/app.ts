@@ -43,6 +43,7 @@ import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
 import { kitContextOf, type KitContext } from './kits/context.ts';
 import { createNames } from './names/here.ts';
+import { createNameMarks } from './names/marks.ts';
 export type { AppAction, AppHandle, AppShell, OpenDocument, OpenDocumentState } from './app-types.ts';
 
 /**
@@ -124,6 +125,7 @@ export async function startApp(
       rootFor: (path) => index.rootFor(path),
       keymap,
       contextMenus: () => contextMenus,
+      markNames: (article, file) => nameMarks.mark(article, file),
     },
     open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => kitRef },
     selection: () => selection,
@@ -152,6 +154,7 @@ export async function startApp(
   // The repository root once the index has said, else the document's folder.
   const imageRootFor = (path: string): string => pathsForDocument(path).imageRoot;
   const names = createNames({ shell, index, open: () => panes.panes.map((p) => p.path()) });
+  const nameMarks = createNameMarks({ names, onFiles: (cb) => index.subscribe(() => cb()) });
   const renderedSelection = createRenderedSelection({
     article: first.article,
     scroller: view.host.scroller,
@@ -228,6 +231,7 @@ export async function startApp(
     restartTheme: () => config.startUserTheme(),
     destroy() {
       life.abort();
+      nameMarks.destroy();
       offPageMenu();
       offOpenFiles?.();
       offCloseGuard();

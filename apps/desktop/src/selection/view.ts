@@ -25,7 +25,10 @@ import { appHandle } from '../commands/app-handle.ts';
 import { notify } from '../notices/index.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import { readLink, type Names } from '../names/follow.ts';
-import { goToLink, type Opening } from '../names/go.ts';
+import { goToLink, goToName, type Opening } from '../names/go.ts';
+import { hasScheme } from '../names/link-target.ts';
+import { LEADS } from '../names/marks.ts';
+import { NAME } from '../names/written.ts';
 import type { NodeMap } from '../render/post.ts';
 import {
   blockAt,
@@ -177,9 +180,10 @@ export interface RenderedSelection {
   onChange(cb: () => void): () => void;
   /**
    * Select what a click on `target` selects, without following a link when `link` is `'select'` (the verb
-   * menu's right-click). Synchronous for `'select'`.
+   * menu's right-click). Synchronous for `'select'`. `'go'` is the reader asking outright (Enter on it, the menu's Go): a
+   * name in the text that is not marked is followed too, and says that it leads nowhere.
    */
-  selectAt(target: Element, opts: { readonly link: 'select' | 'follow' }): Promise<void>;
+  selectAt(target: Element, opts: { readonly link: 'select' | 'follow' | 'go' }): Promise<void>;
   /**
    * Select the innermost block whose `[data-marxy-s, data-marxy-e)` holds `byte` (a content-search hit).
    * The caller has already mounted the page through `byte` (the open's `landOn`). Nothing is
@@ -457,13 +461,15 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     historyMoved();
   };
 
+  const panesNow = () => appHandle()?.panes();
+
   /**
    * A link followed beside: `target` opens in the pane that is not `origin`, made when there is only
    * one and two columns fit; the origin pane keeps its document, its place and its focus. The neighbour's
    * history starts with the target. Unsaved edits in the neighbour go through the pane set's guard.
    */
   const openBesideOf = async (origin: PaneRecord, target: string, fragment: string | undefined): Promise<void> => {
-    const panes = appHandle()?.panes();
+    const panes = panesNow();
     const from = panes?.panes.find((pane) => pane.article === origin.target.article);
     if (!panes || !from) return;
     const refusal = splitRefusal(panes);
@@ -502,7 +508,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       return;
     }
 
-    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href)) {
+    if (hasScheme(href)) {
       ev?.preventDefault();
       notify({ kind: 'refused', text: 'That link uses a scheme Marxy does not open · nothing was opened · Copy the link to use it elsewhere.' });
       return;
@@ -522,6 +528,19 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     // A look at what is there, not a load: the stale-write guard stays where it was, so a link to a file already open lets
     // no later save overwrite another program's change.
     await goToLink(opts.names, path, href, { at: anchor, open: (to) => openLink(record, to, beside) });
+  };
+
+  /**
+   * A name written in the text, followed: what it leads to opens beside the page, at its line, so the page that names it
+   * stays in sight; in this pane, with Back to it, where two columns do not fit.
+   */
+  const followName = async (el: Element): Promise<void> => {
+    const record = active;
+    const path = record.target.currentPath() ?? record.target.store()?.snapshot().buffer.path;
+    const panes = panesNow();
+    if (!path) return;
+    const beside = panes !== undefined && splitRefusal(panes) === null;
+    await goToName(opts.names, path, el.textContent ?? '', { at: el, open: (to) => openLink(record, to, beside && to.open !== record.target.currentPath()) });
   };
 
   /** What a followed link came to, opened from `record`'s page: here, with Back to it, or beside. */
@@ -698,7 +717,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   /** Big Markdown read as lines and not yet parsed: nothing here may ask for its tree. */
   const unparsedLines = (article: Element): boolean => linesViewIn(article)?.lines.markdown === true && opts.store()?.parsed() !== true;
 
-  const selectAt = (raw: Element, how: { readonly link: 'select' | 'follow' }, ev?: MouseEvent): Promise<void> => {
+  const selectAt = (raw: Element, how: { readonly link: 'select' | 'follow' | 'go' }, ev?: MouseEvent): Promise<void> => {
     const snap = opts.store()?.snapshot();
     if (!snap) return Promise.resolve();
     const record = active;
@@ -721,7 +740,9 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     }
 
     const link = raw.closest('a[href]');
-    if (link instanceof HTMLAnchorElement && how.link === 'follow') return followLink(link, ev);
+    if (link instanceof HTMLAnchorElement && how.link !== 'select') return followLink(link, ev);
+    const name = how.link === 'select' ? null : raw.closest(how.link === 'go' ? `[${NAME}]` : LEADS);
+    if (name !== null) return followName(name);
 
     // Inside a fenced part read as data, the part is what a click selects: its rows name bytes of the fence, not nodes.
     const carrier = raw.closest('.marxy-part[data-marxy-s]') ?? raw.closest('[data-marxy-s]');

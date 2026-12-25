@@ -13,7 +13,10 @@ import { linkKind, selectedLinkUrl } from './link-address.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
 import { fileTypeOf } from '@marxy/core';
-import { followLinkFrom, linkHere, readLink } from '../names/follow.ts';
+import { followLinkFrom, followNameFrom, fromOf, linkHere, readLink, type Answer } from '../names/follow.ts';
+import { leadsTo, readName } from '../names/leads-to.ts';
+import { canAsk, LEADS } from '../names/marks.ts';
+import { NAME, WRITTEN } from '../names/written.ts';
 import { notify } from '../notices/index.ts';
 
 function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
@@ -28,9 +31,25 @@ function rangeHasPoint(range: Range | undefined, x: number, y: number): boolean 
 }
 
 /**
- * A link to a file: the file menu's rows for where it leads (files/menu.ts), after the link's own and without the ones
- * it already has (Go is the link's, Copy address its link). None for any other selection, a link Marxy would refuse, or
- * one that could be several files: Go gives the list.
+ * The file menu's rows (files/menu.ts) for the file a link or a name leads to, without those already in `taken`. What a
+ * row hands over is looked at first, as Go looks: a symlink takes no verb out of the repository either, and a file the
+ * index had not heard of is the one the row acts on.
+ */
+function fileRows(handle: AppHandle, target: string, folder: boolean, taken: readonly string[], look: () => Promise<Answer>): VerbMenuRow[] {
+  const rowsFor = (path: string, isFolder: boolean): VerbMenuRow[] => fileMenu({ path, folder: isFolder }, 'link', fileEnvOf(handle)).rows.filter((r) => !taken.includes(r.title));
+  const looked = (row: VerbMenuRow) => async (): Promise<void> => {
+    const to = await look();
+    if (to.kind === 'none') notify({ kind: 'refused', text: to.say });
+    else if (to.kind === 'choose') notify({ kind: 'refused', text: `${to.name} could now be any of ${to.among.length} files · nothing was opened · Go lists them.` });
+    else if (to.kind === 'open') await (to.path === target ? row : rowsFor(to.path, to.folder).find((r) => r.title === row.title))?.run?.();
+  };
+  return rowsFor(target, folder).map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r) }));
+}
+
+/**
+ * A link to a file: that file's rows, after the link's own and without the ones it already has (Go is the link's, Copy
+ * address its link). None for any other selection, a link Marxy would refuse, or one that could be several files: Go
+ * gives the list.
  */
 function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMenuRow[]): VerbMenuRow[] {
   const url = selectedLinkUrl(ctx.selection);
@@ -43,21 +62,30 @@ function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMe
   const lead = found.leads[0];
   const target = lead?.path ?? link.target;
   if (target === from) return [];
-  const titles = new Set(taken.map((r) => r.title));
   // A folder is told by the slash after it, or by the files the index holds under it: nothing asks the disk for a menu. A
   // name that says neither (`../dist`, which no index lists) has no rows of its own; Go looks, and opens what it is.
   const folder = lead?.folder ?? /\/(?:[?#]|$)/.test(url);
   if (!folder && lead === undefined && fileTypeOf(target) === undefined) return [];
-  const rowsFor = (path: string, isFolder: boolean): VerbMenuRow[] => fileMenu({ path, folder: isFolder }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
-  // What a row hands over is looked at first, as Go looks: a symlink takes no verb out of the repository either, and a file
-  // the index had not heard of is the one the row acts on.
-  const looked = (row: VerbMenuRow) => async (): Promise<void> => {
-    const to = await followLinkFrom(names, from, url);
-    if (to.kind === 'none') notify({ kind: 'refused', text: to.say });
-    else if (to.kind === 'choose') notify({ kind: 'refused', text: `${to.name} could now be any of ${to.among.length} files · nothing was opened · Go lists them.` });
-    else if (to.kind === 'open') await (to.path === target ? row : rowsFor(to.path, to.folder).find((r) => r.title === row.title))?.run?.();
-  };
-  return rowsFor(target, folder).map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r) }));
+  return fileRows(handle, target, folder, taken.map((r) => r.title), () => followLinkFrom(names, from, url));
+}
+
+/**
+ * The rows of a name written in the text, `el`: Go, and with one file to go to, that file's. A name in plain words is no
+ * part that can be selected, so `ctx` is its paragraph: its verbs are left out for a name that leads somewhere.
+ */
+function nameMenuOf(handle: AppHandle, ctx: AppContext, el: Element, at: MenuAnchor): ContextMenu {
+  const written = el.textContent ?? '';
+  const from = handle.currentPath();
+  const { names } = handle;
+  const name = readName(written);
+  const leads = el.matches(LEADS) && name !== null ? leadsTo(name.path, fromOf(names, from), names.here()) : [];
+  const own = verbMenuRows(ctx, commands(), true, handle.keymap()).filter((r) => r.command?.id !== 'link.go');
+  const all = own.filter((r) => isAllActionsRow(r));
+  const verbs = leads.length > 0 && el.classList.contains(WRITTEN) ? [] : own.filter((r) => !isAllActionsRow(r));
+  const go: VerbMenuRow = { command: null, title: 'Go', key: 'name.go', group: 'do', run: () => handle.selection.selectAt(el, { link: 'go' }) };
+  const lead = leads.length === 1 ? leads[0]! : null;
+  const file = lead === null || from === null || lead.path === from ? [] : fileRows(handle, lead.path, lead.folder, ['Go', ...verbs.map((r) => r.title)], () => followNameFrom(names, from, written));
+  return { label: name?.path ?? written, rows: [go, ...verbs, ...file, ...all], at, context: ctx, allActions: () => openPalette('>') };
 }
 
 /**
@@ -73,10 +101,23 @@ function menuOf(handle: AppHandle, ctx: AppContext, at: MenuAnchor): ContextMenu
   return rows.length === 0 ? undefined : { label: verbMenuLabel(ctx), rows, at, context: ctx, allActions: () => openPalette('>') };
 }
 
+/** The name written in the text at `target` that a menu can be asked for. */
+function nameAt(target: Element): Element | null {
+  const el = target.closest(`[${NAME}]`);
+  return el !== null && canAsk(el) ? el : null;
+}
+
 /** The page's menu for `handle`'s selection: given at the window's root, so the keyboard reaches it from anywhere. */
 export function pageMenu(handle: AppHandle): MenuProvider {
   return ({ target, point }) => {
     if (point === null) {
+      // A name that has the focus is what the key asks about, whatever is selected.
+      const name = target.matches(LEADS) ? target : null;
+      if (name !== null) {
+        void handle.selection.selectAt(name, { link: 'select' });
+        const box = name.getBoundingClientRect();
+        return nameMenuOf(handle, buildAppContext(handle), name, { x: box.left, y: box.bottom, top: box.top });
+      }
       const ctx = buildAppContext(handle);
       if (ctx.selection.kind === 'none') return undefined;
       const anchor = menuAnchorFor(ctx);
@@ -104,6 +145,8 @@ export function pageMenu(handle: AppHandle): MenuProvider {
     } else {
       window.getSelection()?.removeAllRanges();
       void handle.selection.selectAt(target, { link: 'select' });
+      const name = nameAt(target);
+      if (name !== null) return nameMenuOf(handle, buildAppContext(handle), name, point);
     }
     return menuOf(handle, buildAppContext(handle), point);
   };

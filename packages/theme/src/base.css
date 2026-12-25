@@ -1060,6 +1060,17 @@ a {
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
 }
 a:hover { text-decoration-color: currentColor; }
+/* A name in the text that leads to a file here (a path, `plan.md:68`): the text keeps its own colour and takes a row of dots
+   under it, quieter than a link, so a paragraph of paths still reads as prose. Nothing here may change a line's width or
+   height: the page is set before the names are asked about. */
+:is([data-marxy-name="one"], [data-marxy-name="several"]) {
+  text-decoration: underline dotted 1px var(--marxy-color-text-faint);
+  text-underline-offset: 0.3em;
+  text-decoration-skip-ink: none;
+  cursor: pointer;
+}
+:is([data-marxy-name="one"], [data-marxy-name="several"]):is(:hover, :focus-visible) { text-decoration-style: solid; text-decoration-color: currentColor; }
+@media print { [data-marxy-name] { text-decoration: none; } }
 abbr[title] { text-decoration: underline dotted 1px; text-underline-offset: 0.18em; }
 
 /* Images: never wider than the measure, their box reserved before decode, centred when

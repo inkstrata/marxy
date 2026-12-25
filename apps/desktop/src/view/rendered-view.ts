@@ -32,6 +32,7 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
+import { tellNames } from '../names/written.ts';
 import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
@@ -140,6 +141,8 @@ export interface RenderedViewDeps {
   keymap?(): Keymap;
   /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
   contextMenus?(): ContextMenus;
+  /** The names written in the page that lead somewhere are marked as they come near the screen (names/marks.ts). */
+  markNames?(article: HTMLElement, file: string): void;
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -1503,6 +1506,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       rootFor: (path) => deps.rootFor(path),
       imageCtx: { shell, scopedRoots: deps.assetRoots },
       bytes: () => bufferNow()?.bytes ?? null,
+      markNames: deps.markNames,
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
         else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) void snapWhole(mount, doc);
@@ -2784,6 +2788,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   function prepareParsed(parsed: HTMLElement, file: string, page: PartsPage | null): void {
     if (page) readParts(parsed, page);
+    tellNames(parsed);
     guardLongRuns(parsed);
     stripNonLocalImages(parsed, file);
     markBlockDirections(parsed);

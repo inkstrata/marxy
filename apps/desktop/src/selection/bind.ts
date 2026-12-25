@@ -21,6 +21,7 @@ import { bindFocus, focusRules } from '../pane/focus.ts';
 import { installPaneKeys, isAltGraphText, isMacOptionText, pageModalOpen } from '../pane/keys.ts';
 import type { AppHandle } from '../app.ts';
 import { isMac } from '../platform.ts';
+import { LEADS } from '../names/marks.ts';
 
 export type PaletteCloser = () => void;
 
@@ -171,6 +172,13 @@ function installEnterOpener(signal: AbortSignal): void {
     if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (inEditable(event) || document.querySelector('dialog[open]') !== null || pageModalOpen()) return;
     if (activatesOnEnter(event.target)) return;
+    // A name in the text that leads somewhere takes the focus as a link does, and Enter follows it.
+    const name = event.target instanceof Element ? event.target.closest(LEADS) : null;
+    if (name !== null) {
+      event.preventDefault();
+      if (!event.repeat) void keysFor?.selection.selectAt(name, { link: 'go' });
+      return;
+    }
     const ctx = buildAppContext(keysFor);
     if (ctx.selection.kind === 'none') return;
     const anchor = menuAnchorFor(ctx);
