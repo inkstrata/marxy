@@ -10,58 +10,47 @@ import { applyAllHighlights } from './highlight.ts';
 import { applyInvisibleMarkers } from './invisibles-dom.ts';
 import { neutralise, setAs } from './palette-preview.ts';
 
-/** The event a followed link raises on its element, bubbling: `detail.name` is the entry it names. */
+/** The event a followed link raises on its element, bubbling: `detail` is the `EmbedLink` it names. */
 export const EMBED_LINK = 'marxy:arch-link';
 
-/** `href` of a link in entry `name`, as the archive's entry it names; null when it leaves the archive or names the web. */
-export function linkTarget(name: string, href: string): string | null {
-  if (href === '' || /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('/') || href.startsWith('#') || href.startsWith('\\')) return null;
-  let target: string;
-  try {
-    target = decodeURIComponent(href.replace(/[?#].*$/, ''));
-  } catch {
-    return null;
-  }
-  const out = name.split('/').slice(0, -1);
-  for (const seg of target.split('/')) {
-    if (seg === '' || seg === '.') continue;
-    if (seg === '..') {
-      if (out.length === 0) return null;
-      out.pop();
-    } else out.push(seg);
-  }
-  return out.length > 0 ? out.join('/') : null;
+/** Another entry of the archive, and the line of it a link cites. */
+export interface EmbedLink {
+  readonly name: string;
+  readonly line?: number;
 }
 
+/** Where a link of an entry leads: its address read from the entry's name, null when it leads to no entry. */
+export type LeadsTo = (name: string, href: string) => EmbedLink | null;
+
 /** Draws Markdown into `article` with its images inert before they reach the page, and its links into the archive wired. */
-function drawMarkdown(article: HTMLElement, name: string, html: string): void {
+function drawMarkdown(article: HTMLElement, name: string, html: string, leadsTo: LeadsTo): void {
   const template = article.ownerDocument.createElement('template');
   // Parsed where nothing loads: an `<img>` parsed into the live document starts its fetch at once.
   template.innerHTML = html;
-  const targets = new Map<Element, string>();
+  const targets = new Map<Element, EmbedLink>();
   for (const a of template.content.querySelectorAll('a')) {
-    const to = linkTarget(name, a.getAttribute('href') ?? '');
+    const to = leadsTo(name, a.getAttribute('href') ?? '');
     if (to) targets.set(a, to);
   }
   neutralise(template.content);
   for (const [a, to] of targets) {
     a.classList.add('marxy-arch-link');
     a.setAttribute('role', 'link');
-    a.setAttribute('data-marxy-arch-to', to);
-    a.setAttribute('title', to);
+    a.setAttribute('data-marxy-arch-to', to.name);
+    a.setAttribute('title', to.line === undefined ? to.name : `${to.name}:${to.line}`);
   }
   article.replaceChildren(template.content);
   article.addEventListener('click', (e) => {
     const a = e.target instanceof Element ? e.target.closest('.marxy-arch-link') : null;
-    const to = a?.getAttribute('data-marxy-arch-to');
+    const to = a ? targets.get(a) : undefined;
     if (!a || !to) return;
     e.preventDefault();
-    a.dispatchEvent(new CustomEvent(EMBED_LINK, { bubbles: true, detail: { name: to } }));
+    a.dispatchEvent(new CustomEvent(EMBED_LINK, { bubbles: true, detail: to }));
   });
 }
 
 /** Draws entry `name`'s `bytes` into `article` as the pane reads a file of kind `kind`; resolves once its code is coloured. */
-export async function fillEmbedPage(article: HTMLElement, name: string, bytes: Uint8Array, kind: string): Promise<{ readonly code: boolean }> {
+export async function fillEmbedPage(article: HTMLElement, name: string, bytes: Uint8Array, kind: string, leadsTo: LeadsTo): Promise<{ readonly code: boolean }> {
   // A broken data file big enough to be the Lines page has no body here to mount into: it is set as code.
   const found = readingOf(name, bytes, kind);
   const reading = found?.id === 'lines' ? null : found;
@@ -70,7 +59,7 @@ export async function fillEmbedPage(article: HTMLElement, name: string, bytes: U
   else {
     const how = setAs(name, kind as Parameters<typeof setAs>[1]);
     if (how.as === 'markdown') {
-      drawMarkdown(article, name, renderSafeHtml(bytes, { file: name }).html);
+      drawMarkdown(article, name, renderSafeHtml(bytes, { file: name }).html, leadsTo);
       if (kind === 'report') markFindings(article);
     } else {
       code = true;

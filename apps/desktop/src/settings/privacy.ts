@@ -123,7 +123,7 @@ export const STORED_FILES: readonly FileKind[] = [
     id: 'drafts',
     name: 'draft-01 to draft-99',
     folder: 'data',
-    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes, close without saving or throw them away, and all of them when you turn off Keep unsaved changes here. Never sent anywhere.',
+    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes, close without saving or throw them away, and all of them when you turn off Keep unsaved changes here. With keep_unsaved = false set by hand, nothing is written, and what you put back from an earlier start is not emptied by an undo. Never sent anywhere.',
     matches: (n) => /^draft-(?!00)\d\d$/.test(n),
     // The files are used again and never deleted: one with nothing in it keeps nothing.
     family: { item: (_, size) => size > 0, say: (n) => (n === 0 ? 'nothing kept now' : `${n} ${n === 1 ? 'file holds' : 'files hold'} something`) },

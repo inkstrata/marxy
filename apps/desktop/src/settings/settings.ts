@@ -653,21 +653,21 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     return box;
   }
 
-  /** *Throw away unsaved changes*: what an earlier start kept. That of the documents open now goes with a save, or with the setting. */
+  /** *Throw away unsaved changes*: what no open document holds. That of the documents open now goes with a save, or with the setting. */
   function throwDrafts(f: StoredFile): HTMLElement {
     const offer = handle.panes().left();
     const { listed, drafts, bytes } = offer?.waits() ?? { listed: 0, drafts: 0, bytes: 0 };
     if (confirmThrow && drafts > 0) {
-      const ask = `Throw away the unsaved changes an earlier start kept, ${plural(drafts, 'draft', 'drafts')}, ${bytesText(bytes)} in all? This is permanent. Your files are not touched, and what you have typed in the documents open now stays.`;
+      const ask = `Throw away the unsaved changes that wait for an answer, ${plural(drafts, 'draft', 'drafts')}, ${bytesText(bytes)} in all? This is permanent. Your files are not touched, and what you have typed in the documents open now stays.`;
       return asking('drafts-', ask, 'Throw away unsaved changes', () => (confirmThrow = false), throwAll);
     }
     const box = el('div', 'marxy-settings-clear');
-    if (drafts > 0) box.append(el('p', 'marxy-settings-stored-holds', `${plural(drafts, 'draft waits', 'drafts wait')} from an earlier start. Versions lists ${drafts === 1 ? 'it' : 'them'}.`));
+    if (drafts > 0) box.append(el('p', 'marxy-settings-stored-holds', `${plural(drafts, 'draft waits', 'drafts wait')} for an answer. Versions lists ${drafts === 1 ? 'it' : 'them'}.`));
     const button = marxyButton('Throw away unsaved changes…');
     button.type = 'button';
     button.dataset.marxyClear = 'drafts-ask';
     button.disabled = drafts === 0;
-    if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : listed > 0 ? 'What waits was kept by a newer Marxy, and is left for it' : 'What is kept is of the documents open now: it goes when you save them, or turn off Keep unsaved changes';
+    if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : listed > 0 ? 'What waits was kept by a newer Marxy, and is left for it' : 'What is kept is of the documents open now: close them first, or turn off Keep unsaved changes';
     button.addEventListener('click', () => {
       confirmThrow = true;
       render();
