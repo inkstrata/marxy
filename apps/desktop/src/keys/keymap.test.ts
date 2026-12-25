@@ -75,6 +75,7 @@ test('the rail is the table\'s own, as it was when the chords of today were writ
   assert.deepEqual(railGroups().map((item) => item.kit.id), today.rail);
 });
 
+
 test('the golden table: every chord of today runs the command it ran, by the keymap and by the dispatchers', () => {
   // Each command has the chords it had, in the same order, shown the same; only the Line's own commands, the menu's and those
   // of what changed are new.
@@ -222,7 +223,9 @@ test('on each platform no chord is shown for a command when another command carr
       if (!meant) assert.deepEqual(carriers, [], `${cmd.id} shows ${spec} on ${mac ? 'a Mac' : 'Windows and Linux'}, which ${carriers.join(', ')} also carry`);
     }
   }
-  // The two the Line listed wrongly off a Mac: no Ctrl+Tab row and no Ctrl+Shift+C or Ctrl+Shift+T.
+  // What the Line listed wrongly off a Mac: a Control chord. The tabs' have page keys beside them, shown there instead.
   const off = keymapOf(registered, false);
-  for (const id of ['tab.next', 'tab.previous', 'source.toggle-comment', 'source.toggle-task']) assert.equal(off.shown(id), undefined, id);
+  for (const id of ['source.toggle-comment', 'source.toggle-task']) assert.equal(off.shown(id), undefined, id);
+  assert.deepEqual([off.shown('tab.next'), off.shown('tab.previous')], ['g t', 'g Shift+T']);
+  assert.deepEqual([keymapOf(registered, true).shown('tab.next'), keymapOf(registered, true).shown('tab.previous')], ['Ctrl+Tab', 'Ctrl+Shift+Tab']);
 });

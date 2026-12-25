@@ -124,11 +124,11 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Shift+G | Go to folder (on the column page): the head's path becomes a field; Enter goes there (a name jumps in the cursor's column, a path opens the columns there), Tab completes, Esc gives the crumbs back; `/` in a column does the same |
 | Mod+Shift+O | Show in columns: the open file's folder with the cursor on the file (This computer from a page that is no file); a column tab already open moves there |
 | Mod+Alt+T / Mod+Alt+C / Mod+, | Look (again closes it) / Clip / Settings |
-| `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS, the only place they are shown) | next / previous tab |
+| `g t` / `g T` (on macOS also Ctrl+Tab / Ctrl+Shift+Tab, which the Line shows there) | next / previous tab |
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
 | Alt+W | close the tab |
 | Mod+Shift+T | reopen the last tab closed |
-| Mod+= / Mod+- / Mod+0 | text larger / smaller / default |
+| Mod+= or Mod++ (the number pad's too) / Mod+- / Mod+0 | text larger / smaller / default |
 | Mod+Alt+N | focus the newest notice |
 
 ## Looks
