@@ -81,6 +81,36 @@ After the nested ones.
 
 After the loose list.
 `;
+// Items whose text runs straight on from an id: each is the line its author wrote, in a list with findings and in one with none.
+const RUN_ON = ['REL-04.1 the first part', 'REL-04.2 the second part', 'F63–F70: the rows left', 'F71–F85: the rows done', 'R10, R11: decide', 'R12, R13: ask', 'MT-03/MT-04 both fail'];
+const RUNS_ON = `# One
+
+Text.
+
+- ${RUN_ON[0]}
+- ${RUN_ON[1]}
+
+Text.
+
+- ${RUN_ON[2]}
+- ${RUN_ON[3]}
+
+Text.
+
+- ${RUN_ON[4]}
+- ${RUN_ON[5]}
+
+Text.
+
+- MT-01 one
+- MT-02 two
+- ${RUN_ON[6]}
+- MT-05[^1] noted
+
+### REL-05.1: the third part
+
+[^1]: A note.
+`;
 const files = {
   '/r/audit.md': REPORT,
   '/r/notes/2026-10-08.md': `2026-10-08\n\n${REPORT}`,
@@ -203,6 +233,37 @@ for (const width of [620, 1200])
         assert.equal(beside, id.text === 'MT-03' ? 'words of its own' : '', `what stands on the line of ${id.text}`);
       });
       for (const list of [ids.slice(0, 3), ids.slice(3, 6), ids.slice(6)]) for (const id of list) assert.ok(Math.abs(id.left - list[0].left) <= 0.5, `${id.text} is in the column of ${list[0].text}`);
+    }));
+
+for (const width of [620, 1200])
+  test(`at ${width} px a line whose text runs straight on from an id reads as it was written`, () =>
+    withApp({ files: { '/r/reports/on.md': RUNS_ON }, open: ['/r/reports/on.md'], viewport: { width, height: 1200 } }, async (page, app) => {
+      await showAs(page, 'kind.show-as.report');
+      await page.waitForFunction(() => document.querySelectorAll('#doc .marxy-finding').length > 0);
+      await app.typesetIdle();
+      const seen = await page.evaluate((lines) => {
+        const items = [...document.querySelectorAll('#doc li')];
+        const range = document.createRange();
+        // What is drawn from the text's edge on, left to right.
+        const read = (item) => {
+          const edge = item.getBoundingClientRect().left;
+          const drawn = [];
+          const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            range.selectNodeContents(n);
+            const box = range.getBoundingClientRect();
+            if (box.width > 0 && box.left >= edge - 1) drawn.push([box.left, n.data]);
+          }
+          return drawn.sort((a, b) => a[0] - b[0]).map(([, text]) => text).join('').trim();
+        };
+        const own = lines.map((line) => items.find((item) => item.textContent.trim() === line));
+        return { read: own.map((item) => item && read(item)), bullets: own.map((item) => item && getComputedStyle(item).listStyleType), ids: [...document.querySelectorAll('#doc .marxy-id')].map((e) => e.textContent) };
+      }, RUN_ON);
+      assert.deepEqual(seen.read, RUN_ON);
+      assert.deepEqual(seen.bullets, RUN_ON.map(() => 'disc'));
+      assert.deepEqual(seen.ids, ['MT-01', 'MT-02']);
+      const told = findingsOf(parseMarkdown(new TextEncoder().encode(RUNS_ON), { file: '/r/reports/on.md' })).map((f) => f.id);
+      assert.deepEqual(seen.ids, told, "core's list of findings says the same");
     }));
 
 test('an item with no id keeps its bullet, and numbered lists and other kinds are left alone', () =>
