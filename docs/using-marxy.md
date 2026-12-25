@@ -350,7 +350,9 @@ Outline is drawn whole and follows the page the same way.
 | Versions | what was not saved last time; what is unsaved now; earlier copies of the file, with time, size and why each was made; backup settings | for what was not saved last time: `o` put back or open, `x` throw away; `o` read the patch, `s` save, `x` discard; for a copy: `~` compare, Enter restore (staged), `m` keep for good, `o` open, `d` delete; export all copies as a zip |
 
 Look (Mod+Alt+T) opens around the page ([Looks](#looks)). Settings (Mod+,)
-opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection or the file.
+opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection or the file. Its section
+rows copy the section they name as it is at the press; where the file changed so much that it might be another of that
+name, they say so and copy nothing.
 
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
 item holding its plain text, and its HTML when the form has one: Copy as Rich text writes the selection's
@@ -541,7 +543,8 @@ once you have seen what is new.
   with the tab: no file over 8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says
   why it cannot show where.
 - A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
-- A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
+- What was taken out just before text the page does not draw (a comment, link definitions), or at the end of the file, has
+  its rule under the last part before it. A change in such text itself has no bar, and `w` says so. With more than 600 places the
   ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
 - In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
   opens both sides at once.

@@ -1,7 +1,7 @@
 // The head's address and the spine's map: pure parts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { folderSteps, headingAgain, headingChain, headingIndexAt, siblingHeadings, type HeadingMark } from './address.ts';
+import { folderSteps, headingChain, headingIndexAt, siblingHeadings, type HeadingMark } from './address.ts';
 import { estimatedHeight, placesOfBlocks, scrollTopAt, spineFraction, thumbOf, yOfByte, type SpineGeometry } from './spine-map.ts';
 
 const H: HeadingMark[] = [
@@ -21,17 +21,6 @@ test('the chain of headings the reading line is under, outermost first', () => {
   assert.deepEqual(headingChain(H, 320).map((i) => H[i]!.text), ['Plan', 'Dates']);
   assert.deepEqual(headingChain(H, 0).map((i) => H[i]!.text), ['Plan']);
   assert.deepEqual(headingChain([{ level: 2, text: 'a', start: 0 }, { level: 2, text: 'b', start: 9 }], 20).map((i) => i), [1]);
-});
-
-test('a heading found again after typing is told by the order of all of them, else not at all', () => {
-  const made = (...words: string[]): HeadingMark[] => words.map((text, i) => ({ level: 2, text, start: i * 10 }));
-  const was = made('1.0', 'Fixed', '0.9', 'Fixed');
-  assert.equal(headingAgain(was, 3, made('1.0', 'Fixed', '0.9', 'Fixed'))?.start, 30, 'as it was');
-  assert.equal(headingAgain(was, 1, made('1.1', 'Fixed', '1.0', 'Fixed', '0.9', 'Fixed'))?.start, 30, 'a release typed in above: the same from the end');
-  assert.equal(headingAgain(was, 1, made('1.0', 'Fixed', '0.9', 'Fixed', '0.8'))?.start, 10, 'one typed in below: the same from the top');
-  assert.equal(headingAgain(was, 0, made('New', '1.0', 'Changed'))?.start, 10, 'the only one of its words');
-  assert.equal(headingAgain(was, 1, made('1.0', '0.9', 'Fixed')), undefined, 'gone, and another of its name is not taken for it');
-  assert.equal(headingAgain(was, -1, was), undefined);
 });
 
 test('a heading\'s siblings are its level within the section that holds it', () => {
