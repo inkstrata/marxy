@@ -24,7 +24,7 @@ import { hourMinute, stageCopy } from '../versions/restore.ts';
 import { versionRecorder } from '../versions/recorder.ts';
 import { hasUnsaved } from '../unsaved.ts';
 import { appHandle } from './app-handle.ts';
-import { foldWholeStore } from './edits.ts';
+import { asTyped, foldWholeStore } from './edits.ts';
 import type { AppContext, Command } from './registry.ts';
 
 export const NO_DIFFERENCE = 'No difference';
@@ -167,7 +167,7 @@ async function bytesOf(path: string): Promise<Side> {
   if (!handle) throw new Error('the app is not ready');
   // A glance holds a cut copy under the file's own path: the file is read from disk then.
   const open = wholeStoreFor(handle.panes().panes, path);
-  return sideOf(handle.shell, path, open ? open.snapshot() : null);
+  return sideOf(handle.shell, path, open ? await asTyped(open) : null);
 }
 
 /**
