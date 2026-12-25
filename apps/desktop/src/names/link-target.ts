@@ -3,7 +3,7 @@
 // file under the document's folder or repository; never another machine (`//host/share`, `\\host\share`, however it is
 // encoded), a drive, a scheme or a NUL. A share would be reached the moment its name is looked up, and Windows offers the
 // reader's credentials to it, so such a name is refused before anything is read.
-import { collapsePath, isInsideImageRoot, normalizePath } from '@marxy/core';
+import { collapsePath, isInsideImageRoot, normalizePath, opensWithScheme } from '@marxy/core';
 import { isUntitled } from '../document/untitled.ts';
 import { pathsForDocument } from '../render/images.ts';
 
@@ -11,11 +11,8 @@ export const LINK_ELSEWHERE = 'That link names another machine, a drive or a sch
 export const LINK_DEVICE = 'That link names a device of Windows, not a file · nothing was opened.';
 export const LINK_MALFORMED = 'That link is not a well-formed address · nothing was opened.';
 
-/** A bare file name with only a line after it (`plan.md:68`): it has a scheme's shape and is none. */
-const NAME_AND_LINE = /^[^:/\\]*\.[a-z0-9]{1,12}:\d{1,9}(?::\d{1,9})?(?:-\d{1,9})?$/i;
-
-/** Whether a link's address opens with a scheme (`mailto:`, `javascript:`): not a drive (`C:/a.md`), and not a file's name with a line. */
-export const hasScheme = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[a-z]:[\\/]/i.test(href) && !NAME_AND_LINE.test(href);
+/** Whether a link's address opens with a scheme (`mailto:`, `javascript:`), as core tells one: not a drive (`C:/a.md`), and not a file's name with a line. */
+export const hasScheme = (href: string): boolean => opensWithScheme(href) && !/^[a-z]:[\\/]/i.test(href);
 
 /** Why `pathPart`, decoded, may not be followed: another machine, a drive, a scheme or a NUL; null when it may. */
 function elsewhere(pathPart: string): string | null {

@@ -605,6 +605,59 @@ test('keep_unsaved = false set by hand: the next start still asks about what was
   });
 });
 
+test('put back with keep_unsaved = false and killed before the save: asked about again; what was typed after is not kept, and a save ends it', async () => {
+  const config = 'keep_unsaved = false\n';
+  const files = { [PLAN]: TEXT, '/data/draft-01': await draftOver(PLAN, TEXT, OURS) };
+  const disk = await crash({ files, config, paths: [PLAN] }, async (page, app) => {
+    await asked(page, 'your changes to plan.md');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plan.md');
+    await typeInSource(page, app, ' SINCE');
+    await showVersions(page);
+    await until(page, () => document.querySelector('.marxy-drawer .marxy-l-body').textContent.includes('What went back stays kept until you save it.'));
+    // The keeper's own flush, which writes at once whatever is due.
+    await page.evaluate(() => window.__marxyHandle.panes().drafts.flush());
+  });
+  assert.deepEqual(disk['/data/draft-01'], Buffer.from(files['/data/draft-01']));
+  assert.equal(draftsIn(disk).length, 1);
+  await withApp({ files: disk, open: [PLAN], config }, async (page, app) => {
+    await asked(page, 'your changes to plan.md');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plan.md');
+    assert.equal(await buffer(page), TEXT.replace('Plan', 'Our plan'));
+    await page.keyboard.press(`${app.mod}+KeyS`);
+    await kept(page, 0);
+    assert.equal((await diskOf(page))[PLAN].toString(), TEXT.replace('Plan', 'Our plan'));
+  });
+});
+
+test('put back with keep_unsaved = false, undone and closed: Versions lists it, Settings can throw it away, and turned on and off there it goes and is named', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver(PLAN, TEXT, OURS) };
+  const button = '[data-marxy-clear="drafts-ask"]';
+  await withApp({ files, open: [PLAN], config: 'keep_unsaved = false\n' }, async (page, app) => {
+    await asked(page, 'your changes to plan.md');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plan.md');
+    await page.keyboard.press(`${app.mod}+KeyZ`);
+    await until(page, () => !window.__marxyHandle.openDocument().dirty);
+    assert.equal(await buffer(page), TEXT);
+    await page.evaluate(() => window.__marxyHandle.panes().openIn('focused', '/w/b.md'));
+    await page.click('.marxy-tabbar .marxy-tab[data-marxy-tab-path="/w/plan.md"] .marxy-tab-close');
+    await showVersions(page);
+    await rowsAre(page, 1);
+    assert.match((await leftRows(page))[0], /plan\.md.*1 place/);
+    await openPrivacy(page);
+    await until(page, (s) => document.querySelector(s)?.disabled === false, button);
+    const turn = (on) => page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').setChecked(on);
+    await turn(true);
+    await eventually(page, 'on', async () => !new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/config')).includes('keep_unsaved = false'));
+    await turn(false);
+    await asked(page, 'Keeping unsaved changes was turned off · what was kept of plan.md is thrown away');
+    await kept(page, 0);
+    await until(page, (s) => document.querySelector(s)?.disabled === true, button);
+  });
+});
+
 test('keep_unsaved = false set by hand while Marxy runs: what waits is still asked about when another setting is written, and no word says it went', async () => {
   const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]) };
   await withApp({ files, open: [PLAN] }, async (page) => {

@@ -24,6 +24,9 @@ test('changes that cannot go back say so, and that the whole text is kept when i
   assert.equal(question(whole, 'plan.md', 'changed'), `plan.md has changed on disk, so your unsaved changes cannot go back into it · the whole text as you had it is kept, 3 words, ${WHEN}`);
   assert.match(question(whole, 'plan.md', 'gone'), /^plan\.md is no longer where it was, .* · the whole text as you had it is kept, 3 words, /);
   assert.equal(question(whole, 'plan.md', 'same'), `Marxy closed before your changes to plan.md were saved · 1 place, ${WHEN}`);
+  // The reader closed the document, and Marxy stayed open.
+  assert.equal(question(whole, 'plan.md', 'same', true), `Your changes to plan.md were not saved · 1 place, ${WHEN}`);
+  assert.match(question(whole, 'plan.md', 'gone', true), /^plan\.md is no longer where it was, and your changes to it were not saved · /);
 });
 
 test('several are counted by document and named, new ones last', () => {
