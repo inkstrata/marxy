@@ -91,6 +91,8 @@ came to be and bind nobody.
 - 0.2.0 is a pre-release for Windows, macOS and Linux, unsigned. (19 Dec 2026)
 - A tag publishes a release, on a commit whose `ci` is green. A failed build leaves a draft and publishes
   nothing.
+- `ci` runs nothing on a Mac for now: GitHub often had no machine, and each job it dropped held every merge. The
+  owner decides when the job comes back; until then it is run by hand before a tag. (24 Dec 2026)
 
 ## How it is built
 
