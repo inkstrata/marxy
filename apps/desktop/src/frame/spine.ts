@@ -6,8 +6,7 @@
 // `spineMarks(pane).set(kind, ranges)`.
 import { appHandle } from '../commands/app-handle.ts';
 import { activeFind } from '../find/view.ts';
-import type { HeadingMark } from './address.ts';
-import { headingsOf } from './crumbs.ts';
+import { headingsOf, type HeadingMark } from './address.ts';
 import { placesOfBlocks, scrollTopAt, spineFraction, thumbOf, type SpineGeometry } from './spine-map.ts';
 import type { FramePane } from './types.ts';
 

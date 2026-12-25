@@ -4,25 +4,17 @@
 // that cannot run is left out.
 import { sectionRange, type Document, type Heading, type Node } from '@marxy/core';
 import type { AppHandle } from '../app-types.ts';
-import type { Command } from '../commands/registry.ts';
 import { writeCopy } from '../commands/copy-write.ts';
+import { asTyped } from '../commands/edits.ts';
 import { pageText } from '../document/encoding.ts';
 import { depthsOf, toggleFold } from '../depths/dress.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { buildAppContext } from '../selection/bind.ts';
-import type { MenuGroup, VerbMenuRow } from '../selection/verb-menu.ts';
+import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import { fileHead } from '../files/menu.ts';
-import type { HeadingMark } from './address.ts';
+import { headingAgain, headingGone, headingsOf, type HeadingMark } from './address.ts';
+import { commandRow } from './command-row.ts';
 import type { FramePane } from './types.ts';
-
-const commandOf = (handle: AppHandle, id: string): Command | undefined => (handle.commands() as readonly Command[]).find((c) => c.id === id);
-
-/** A registry command's row, in the menu's words, with its chord from the keymap; none where it is not registered. */
-function commandRow(handle: AppHandle, id: string, title: string, group: MenuGroup): VerbMenuRow[] {
-  const command = commandOf(handle, id);
-  const chord = handle.keymap().shown(id);
-  return command ? [{ command, title, group, ...(chord === undefined ? {} : { chord }) }] : [];
-}
 
 /** The pane in front first: a chip's or a heading's verb acts on its own pane's document. */
 function focus(handle: AppHandle, pane: FramePane): void {
@@ -57,12 +49,25 @@ function headingFrom(ast: Document, start: number): Heading | null {
 
 /**
  * The menu of a heading, on the spine or in the address: go to it, copy its section as written, fold it on the page (or
- * open it again).
+ * open it again). Source may hold typing the parse has not, now or by the press: going and copying fold it in first and
+ * find the heading again.
  */
 export function headingMenu(handle: AppHandle, pane: FramePane, heading: HeadingMark): ContextMenu | null {
   const path = pane.path();
-  const snap = pane.content.store()?.snapshot();
-  if (path === null || !snap) return null;
+  const store = pane.content.store();
+  const ast = pane.view.document()?.ast;
+  if (path === null || !store || !ast) return null;
+  const drawn = headingsOf(ast);
+  const place = drawn.findIndex((h) => h.start === heading.start);
+  /** The heading in the document as the reader has it at the press; none, said, when it cannot be told for sure. */
+  const again = async (undone: string): Promise<{ readonly node: Heading; readonly ast: Document; readonly bytes: Uint8Array } | null> => {
+    const now = await asTyped(store);
+    const mark = headingAgain(drawn, place, headingsOf(now.ast));
+    const node = mark ? headingFrom(now.ast, mark.start) : null;
+    if (node) return { node, ast: now.ast, bytes: now.buffer.bytes };
+    buildAppContext(handle).showNotice(`${headingGone(heading.text)} · ${undone}`, { kind: 'info', fades: true });
+    return null;
+  };
   const rows: VerbMenuRow[] = [
     {
       command: null,
@@ -71,24 +76,27 @@ export function headingMenu(handle: AppHandle, pane: FramePane, heading: Heading
       group: 'do',
       run: async () => {
         focus(handle, pane);
-        await handle.open(path, { at: heading.start });
+        const now = await again('the page stays where it is');
+        if (now) await handle.open(path, { at: now.node.src.start });
       },
     },
   ];
-  // The section is where this parse puts it, and its bytes are this parse's own.
-  const node = headingFrom(snap.ast, heading.start);
+  const node = headingFrom(ast, heading.start);
   if (node) {
-    const { start, end } = sectionRange(snap.ast, node);
-    const bytes = snap.buffer.bytes;
     rows.push({
       command: null,
       title: 'Copy section',
       key: 'heading.copy',
       group: 'copy',
-      run: () => void writeCopy(buildAppContext(handle), { text: pageText(bytes.subarray(start, end)) }, `Copied “${heading.text}” as written`),
+      run: async () => {
+        const now = await again('nothing was copied · the file is unchanged');
+        if (!now) return;
+        const { start, end } = sectionRange(now.ast, now.node);
+        await writeCopy(buildAppContext(handle), { text: pageText(now.bytes.subarray(start, end)) }, `Copied “${heading.text}” as written`);
+      },
     });
     // Folding works on a heading at the top of the page, as Outline's fold does.
-    if (snap.ast.children.includes(node) && pane.view.mode === 'rendered') {
+    if (ast.children.includes(node) && pane.view.mode === 'rendered') {
       const folded = depthsOf(pane.article).folds.some((f) => f.start === node.src.start);
       rows.push({
         command: null,

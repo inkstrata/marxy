@@ -3,10 +3,10 @@
 // exists, with its title cut to the menu's words and its chord from the app's keymap; a row whose command cannot run now
 // is left out by the menu, never drawn grey. The right-click's owner (menu/context.ts) opens it where no surface answers.
 import type { AppHandle } from '../app-types.ts';
-import type { Command } from '../commands/registry.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { openPalette } from '../selection/bind.ts';
 import { ALL_ACTIONS_TITLE, type MenuGroup, type VerbMenuRow } from '../selection/verb-menu.ts';
+import { commandRow } from './command-row.ts';
 
 /** The window's rows: each command, the menu's words for it, and its group. */
 const WINDOW_ROWS: readonly (readonly [id: string, title: string, group: MenuGroup])[] = [
@@ -26,16 +26,8 @@ const ALL_ACTIONS_ID = 'line.commands';
 
 /** The window's rows for `handle`, All actions… last. */
 export function windowRows(handle: AppHandle): VerbMenuRow[] {
-  const keymap = handle.keymap();
-  const byId = new Map((handle.commands() as readonly Command[]).map((c) => [c.id, c] as const));
-  const rows: VerbMenuRow[] = [];
-  for (const [id, title, group] of WINDOW_ROWS) {
-    const command = byId.get(id);
-    if (!command) continue;
-    const chord = keymap.shown(id);
-    rows.push({ command, title, group, ...(chord === undefined ? {} : { chord }) });
-  }
-  const all = keymap.shown(ALL_ACTIONS_ID);
+  const rows = WINDOW_ROWS.flatMap(([id, title, group]) => commandRow(handle, id, title, group));
+  const all = handle.keymap().shown(ALL_ACTIONS_ID);
   rows.push({ command: null, title: ALL_ACTIONS_TITLE, ...(all === undefined ? {} : { chord: all }) });
   return rows;
 }

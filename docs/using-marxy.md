@@ -588,7 +588,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   heading to the next of its level or higher) and *Fold it* or *Unfold it*; the rest of the spine, the file's menu. The
   verb bar opens the part's menu, as Enter does. A notice opens its own buttons, *Copy its text* and *Dismiss* (Esc). The divider between two
   panes opens *Panes*: *Even them*, *Widen this*, *Narrow this* (each only when it would move), *Close the other
-  pane* (with a kit's panel in the Side, *Give back the Side*). The foot of a viewer lists its items (the one under the pointer first), then the window's menu.
+  pane* (with a kit's panel in the Side, *Give back the Side*). The foot of a viewer lists its items, four at most, from the one under the pointer on, then the window's menu.
 - A sheet or a dialog (a transform, Replace, Export of a page of the app's own, the look at hand, the Line) opens its
   own buttons and *Close* (Esc), drawn over it. A row of the Line opens what Enter does to it and its second (*Open beside*, *Show only
   what matches*), in the foot's words; a file's row opens the file's menu, and the Line closes once a row has run.

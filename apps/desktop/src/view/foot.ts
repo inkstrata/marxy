@@ -375,7 +375,7 @@ export function createFoot(mount: HTMLElement, menus?: ContextMenus | null): Foo
       command: null,
       title: item.text,
       key: `foot.item.${from + i}`,
-      group: 'view',
+      group: 'parts',
       ...(item.id === current ? { detail: 'shown' } : item.count ? { detail: item.count } : {}),
       run: () => shown.pick(item.id),
     }));

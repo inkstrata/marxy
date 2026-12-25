@@ -28,13 +28,13 @@ export const MENU_ROW_LIMIT = 12;
 export const ALL_ACTIONS_TITLE = 'All actions…';
 
 /**
- * Where a row sits, in the one order every menu keeps: what a click or Enter does, then the thing's own verbs; the same
+ * Where a row sits, in the one order every menu keeps: the parts of what was clicked, to show one (a foot's tables); what a click or Enter does, then the thing's own verbs; the same
  * thing opened somewhere else; what can be taken out; where else it is; what writes (to the document, a setting, the
  * disk); the surface's own arrangement. "All actions…" always comes last, alone.
  */
-export type MenuGroup = 'do' | 'elsewhere' | 'copy' | 'find' | 'change' | 'view';
+export type MenuGroup = 'parts' | 'do' | 'elsewhere' | 'copy' | 'find' | 'change' | 'view';
 
-export const MENU_GROUPS: readonly MenuGroup[] = ['do', 'elsewhere', 'copy', 'find', 'change', 'view'];
+export const MENU_GROUPS: readonly MenuGroup[] = ['parts', 'do', 'elsewhere', 'copy', 'find', 'change', 'view'];
 
 /** The back mark that leads a second menu's head. */
 export const BACK_MARK = '‹';
@@ -59,6 +59,8 @@ export interface VerbMenuOptions {
   readonly rows?: readonly VerbMenuRow[];
   /** What the menu is for, as a screen reader announces it, when `rows` are given ("Copy as"). */
   readonly label?: string;
+  /** Called when a row of this menu, or of a second menu a row of it opened, has run and no menu is up (the Line closes). */
+  readonly ran?: () => void;
   /** List the verb bar's verbs after the operations: the page's menu, from Enter or a right-click. */
   readonly withBarVerbs?: boolean;
   /** Where the page's rows read their chords (`AppHandle.keymap()`); by default the keymap of `registered`. */
@@ -79,7 +81,7 @@ export interface VerbMenuRow {
   readonly detail?: string;
   /** `data-row-key` for a row with no command. */
   readonly key?: string;
-  /** Its group; a row without one is in the first, `do`. */
+  /** Its group; a row without one is in `do`. */
   readonly group?: MenuGroup;
   /** It may move behind "All actions…" when the menu has more than `MENU_ROW_LIMIT` rows; never a `do` row. */
   readonly wait?: boolean;
@@ -372,6 +374,11 @@ function goBack(): void {
   show(parent.at, parent.ctx, parent.opts, parent.back, parent.returnFocus);
 }
 
+/** What follows a row that ran: the menu's own `ran`, else that of the menu it was opened from. */
+function ranOf(menu: Pick<Parent, 'opts' | 'back'>): (() => void) | undefined {
+  return menu.opts.ran ?? (menu.back ? ranOf(menu.back) : undefined);
+}
+
 function runRow(row: VerbMenuRow, waiting: readonly VerbMenuRow[]): void {
   const menu = current;
   if (row.note || !menu) return;
@@ -397,6 +404,7 @@ function runRow(row: VerbMenuRow, waiting: readonly VerbMenuRow[]): void {
   rowAnchor = lastAnchor;
   try {
     void Promise.resolve(row.run ? row.run() : row.command?.run(ctx)).finally(settle);
+    if (current === null) ranOf(parent)?.();
   } catch (err) {
     settle();
     throw err;

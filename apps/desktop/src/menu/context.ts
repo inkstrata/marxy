@@ -28,6 +28,8 @@ export interface ContextMenu {
   readonly context?: AppContext;
   /** What the "All actions…" row (a row with no command and no `run`) opens: the Line. Without it, that row lists only the rows that wait. */
   readonly allActions?: () => void;
+  /** Called when a row of it, or of a second menu it opened, has run and no menu is up. */
+  readonly ran?: () => void;
 }
 
 /**
@@ -92,6 +94,7 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
     return openVerbMenu(menu.at ?? at, menu.context ?? deps.context(), {
       registered: [],
       ...(menu.allActions ? { allActions: menu.allActions } : {}),
+      ...(menu.ran ? { ran: menu.ran } : {}),
       rows: menu.rows,
       label: menu.label,
     });

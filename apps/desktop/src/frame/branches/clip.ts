@@ -8,6 +8,7 @@ import { asTyped } from '../../commands/edits.ts';
 import type { DocumentSnapshot } from '../../document/store.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { buildAppContext } from '../../selection/bind.ts';
+import { headingAgain, headingGone } from '../address.ts';
 import { chordText, commandChordText } from '../branch-info.ts';
 import { el, plural, section } from '../dom.ts';
 import type { BranchContext } from '../../left/host-branch.ts';
@@ -43,27 +44,10 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     return heading ? { heading, text: textOf(snap, heading) } : null;
   };
 
-  /**
-   * The section a row names, in the document as it is at the press: the page may have scrolled and Source been typed in
-   * since the draw. Headings repeat (a changelog's), so it is told by the order of all of them: the same place from the
-   * top where every heading down to it is as it was, else from the end where every heading from it on is, else the only
-   * one of its level and words, then and now. Otherwise none: another of its name must not be copied for it.
-   */
+  /** The section a row names, in the document as it is at the press: scrolled or typed in since the draw. */
   const sectionNamed = (was: DocumentSnapshot, named: HeadingRow, now: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
     const before = headingsOf(was);
-    const after = headingsOf(now);
-    const same = (a: HeadingRow, b: HeadingRow | undefined): boolean => a.level === b?.level && a.text === b.text;
-    const at = before.findIndex((r) => r.start === named.start);
-    const fromEnd = after.length - (before.length - at);
-    const only = (rows: readonly HeadingRow[]): HeadingRow | undefined => {
-      const alike = rows.filter((r) => same(r, named));
-      return alike.length === 1 ? alike[0] : undefined;
-    };
-    const heading = before.slice(0, at + 1).every((r, i) => same(r, after[i]))
-      ? after[at]
-      : fromEnd >= 0 && before.slice(at).every((r, i) => same(r, after[fromEnd + i]))
-        ? after[fromEnd]
-        : only(before) && only(after);
+    const heading = headingAgain(before, before.findIndex((r) => r.start === named.start), headingsOf(now));
     return heading ? { heading, text: textOf(now, heading) } : null;
   };
 
@@ -103,7 +87,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
           const now = sectionNamed(drawn, here.heading, snap);
           const app = buildAppContext(handle);
           if (!now) {
-            app.showNotice(`§ ${here.heading.text} is gone or can’t be told apart · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
+            app.showNotice(`${headingGone(here.heading.text)} · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
             // The rows named what cannot be found: drawn again, they name what is there.
             return draw();
           }

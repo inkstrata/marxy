@@ -28,8 +28,7 @@ import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FileEnv } from '../files/menu.ts';
 import { composing, mayAct } from '../keys/event.ts';
 import type { ContextMenu } from '../menu/context.ts';
-import type { Command } from '../commands/registry.ts';
-import type { MenuGroup, VerbMenuRow } from '../selection/verb-menu.ts';
+import { commandRow } from './command-row.ts';
 import { cutName, fairShare, folderHints, graphemesOf, isTransient, type Cut } from './tabs.ts';
 import type { Frame, FramePane, TabRow } from './types.ts';
 import { WINDOW_TAB_CAP, WindowTabs, type WindowTab } from './window-tabs.ts';
@@ -648,19 +647,13 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
 
   /** The row's own menu, from its end, its `+`, its buttons: a new or another file, every tab, this one split. */
   function tabsMenu(): ContextMenu {
-    const keymap = handle.keymap();
-    const command = (id: string, title: string, group: MenuGroup): VerbMenuRow[] => {
-      const c = (handle.commands() as readonly Command[]).find((x) => x.id === id);
-      const chord = keymap.shown(id);
-      return c ? [{ command: c, title, group, ...(chord === undefined ? {} : { chord }) }] : [];
-    };
     return {
       label: 'Tabs',
       rows: [
-        ...command('document.new', 'New', 'do'),
-        ...command('document.open', 'Open…', 'do'),
-        ...command('tab.reopen', 'Reopen the closed tab', 'do'),
-        ...command('view.split-same', 'Split this document', 'elsewhere'),
+        ...commandRow(handle, 'document.new', 'New', 'do'),
+        ...commandRow(handle, 'document.open', 'Open…', 'do'),
+        ...commandRow(handle, 'tab.reopen', 'Reopen the closed tab', 'do'),
+        ...commandRow(handle, 'view.split-same', 'Split this document', 'elsewhere'),
         ...(model.tabs.length > 0 ? [{ command: null, title: 'All tabs…', key: 'tabs.all', group: 'view' as const, run: allTabsMenu }] : []),
       ],
     };

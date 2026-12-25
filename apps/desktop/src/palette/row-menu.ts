@@ -3,7 +3,7 @@
 // shown modal, and the menu is drawn inside it (selection/verb-menu.ts). A row that cannot run gives no rows, so the
 // Line's own menu (its Close) opens instead.
 import type { ContextMenu } from '../menu/context.ts';
-import { verbMenuIsOpen, type VerbMenuRow } from '../selection/verb-menu.ts';
+import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import { footHints, type ScopeId } from '../line/scopes.ts';
 
 /** How a row is chosen: the same as Enter, Mod+Enter (beside) and Alt+Enter. */
@@ -17,7 +17,7 @@ export interface PaletteRowAsk {
   /** The row's own words: the menu's head. */
   readonly title: string;
   readonly scope: ScopeId;
-  /** A file the row names (a document, a match in one); its menu is the file menu when there is one. */
+  /** The file the row is (never a heading or a match in one, whose menu keeps the place); its menu is the file menu. */
   readonly path?: string;
   /** Whether choosing it beside means anything (a document or a match opens there); a command does not. */
   readonly besides: boolean;
@@ -32,14 +32,14 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const rowWords = (words: string): string => (words === 'beside' ? 'Open beside' : capital(words));
 
 /**
- * The row's menu. `fileMenu` builds the file menu of a path; its rows close the Line once they have run, unless one
- * opened a second menu in place (which the Line still holds).
+ * The row's menu. `fileMenu` builds the file menu of a path; the Line closes once a row of it, or of a second menu one
+ * opened, has run.
  */
 export function paletteRowMenu(ask: PaletteRowAsk, fileMenu: ((path: string) => ContextMenu | null) | null, dismiss: () => void): ContextMenu | undefined {
   if (ask.why !== undefined) return undefined;
   if (ask.path !== undefined && fileMenu) {
     const menu = fileMenu(ask.path);
-    if (menu) return { ...menu, rows: menu.rows.map((row) => closingAfter(row, dismiss)) };
+    if (menu) return { ...menu, ran: dismiss };
   }
   const [first, ...rest] = footHints(ask.scope);
   if (!first) return undefined;
@@ -50,20 +50,4 @@ export function paletteRowMenu(ask: PaletteRowAsk, fileMenu: ((path: string) => 
     rows.push({ command: null, title: rowWords(words), chord: spec, group: how.beside ? 'elsewhere' : 'do', run: () => ask.choose(how) });
   }
   return { label: ask.title, rows };
-}
-
-function closingAfter(row: VerbMenuRow, dismiss: () => void): VerbMenuRow {
-  const after = <T>(out: T): T => {
-    if (!verbMenuIsOpen()) dismiss();
-    return out;
-  };
-  if (row.run) {
-    const run = row.run;
-    return { ...row, run: () => after(run()) };
-  }
-  if (row.command) {
-    const command = row.command;
-    return { ...row, command: { ...command, run: (ctx) => after(command.run(ctx)) } };
-  }
-  return row;
 }

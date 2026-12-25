@@ -1,12 +1,11 @@
 // The pane head's address: the place the file is in, its folders, the file, then the chain of
 // headings the reading line is under, which follows the page as it scrolls. Pressing a step opens what sits beside it:
 // a folder's entries, the file's neighbours in its folder, a heading's sibling headings. Choosing one goes there.
-import { outlineFrom, type Document } from '@marxy/core';
 import { besideIn, folderOrder } from '@marxy/core/src/index-model/folder-order.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
 import { documentName } from '../document/untitled.ts';
-import { folderSteps, headingChain, siblingHeadings, type FolderStep, type HeadingMark } from './address.ts';
+import { folderSteps, headingChain, headingsOf, siblingHeadings, type FolderStep, type HeadingMark } from './address.ts';
 import { filesPageOf } from '../document/page-address.ts';
 import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { setMarked } from './model/metadata-marks.ts';
@@ -28,21 +27,6 @@ function folderUnread(dir: string, e: unknown): string {
 
 /** The most entries a folder's menu lists; the folder's columns list the rest. */
 const MENU_MAX = 200;
-
-const headingCache = new WeakMap<Document, HeadingMark[]>();
-
-/** The document's headings by where they start, read once per parse. */
-export function headingsOf(ast: Document | null | undefined): readonly HeadingMark[] {
-  if (!ast) return [];
-  let marks = headingCache.get(ast);
-  if (!marks) {
-    marks = outlineFrom(ast)
-      .map((e) => ({ level: e.level, text: e.text, start: e.src.start }))
-      .sort((a, b) => a.start - b.start);
-    headingCache.set(ast, marks);
-  }
-  return marks;
-}
 
 export interface Crumbs {
   readonly el: HTMLElement;

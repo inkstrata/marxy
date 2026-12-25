@@ -1703,24 +1703,31 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     if (kept === true) return;
     dismiss();
   };
-  /** Chooses row `index` of the list as it is now. */
-  const choose = (index: number, how: { beside: boolean; alt: boolean }) => {
-    if (model.phase === 'operations') return runCommandRow(model.operationCommands[index]);
-    if (model.phase === 'content') return void activateContentHit(model.contentHits?.[index], target === 'split' || how.beside);
+  /** What choosing row `index` does, of the list as it is now: held, it is still that row's after a repaint. */
+  const chosen = (index: number): ((how: RowHow) => void) => {
+    if (model.phase === 'operations') {
+      const cmd = model.operationCommands[index];
+      return () => runCommandRow(cmd);
+    }
+    if (model.phase === 'content') {
+      const hit = model.contentHits?.[index];
+      return (how) => void activateContentHit(hit, target === 'split' || how.beside);
+    }
     const item = itemAt(index);
     if (item === undefined) {
       // A scope with nothing to choose acts on the query itself (find opens in-page find), then closes.
-      if (model.enter) {
-        const enter = model.enter;
+      const enter = model.enter;
+      return (how) => {
+        if (!enter) return;
         dismiss();
         enter(how);
-      }
-      return;
+      };
     }
-    if (item.type === 'cmd') return runCommandRow(item.cmd);
-    if (item.type === 'line') return runLineRow(item.row, how);
-    void activateHit(item.hit, target === 'split' || how.beside);
+    if (item.type === 'cmd') return () => runCommandRow(item.cmd);
+    if (item.type === 'line') return (how) => runLineRow(item.row, how);
+    return (how) => void activateHit(item.hit, target === 'split' || how.beside);
   };
+  const choose = (index: number, how: RowHow) => chosen(index)(how);
 
   /**
    * Tab: what the Line found, kept in the left panel that owns its scope: a workspace search becomes
@@ -1763,21 +1770,19 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     choose(index, { beside: target === 'split' || (isMac() ? mouse.metaKey : mouse.ctrlKey) === true, alt: mouse.altKey === true });
   }, { signal: life.signal });
 
-  // A row's menu: what Enter and its second do, or the file menu of the file it names.
+  // A row's menu: what Enter and its second do, or the file menu of the file it is. The list may repaint under the menu (a
+  // file appears in the folder), so the menu holds the row's own item, never its place.
   const offRowMenu = deps.contextMenus?.()?.provideMenu(list, ({ target }) => {
     const row = target.closest('.marxy-palette-row');
     const index = row ? Array.prototype.indexOf.call(list.querySelectorAll('.marxy-palette-row'), row) : -1;
     if (!row || index < 0) return undefined;
     const title = row.querySelector('.marxy-palette-title')?.textContent ?? row.textContent ?? '';
     const scope = model.scope ?? scopeOf(input.value.trimStart()).scope.id;
-    const pick = (how: RowHow) => choose(index, how);
-    if (model.phase === 'content') {
-      const hit = model.contentHits?.[index];
-      return hit === undefined ? undefined : paletteRowMenu({ title, scope: 'grep', path: hit.path, besides: true, choose: pick }, null, dismiss);
-    }
+    const pick = chosen(index);
+    if (model.phase === 'content') return paletteRowMenu({ title, scope: 'grep', besides: true, choose: pick }, null, dismiss);
     const item = model.phase === 'operations' ? undefined : itemAt(index);
     const ask = item?.type === 'hit'
-      ? { title, scope, path: item.hit.entry.path, besides: true, choose: pick }
+      ? { title, scope, ...(item.hit.heading === undefined ? { path: item.hit.entry.path } : {}), besides: true, choose: pick }
       : item?.type === 'line'
         ? { title, scope, besides: scope !== 'cmd', ...(item.row.why !== undefined ? { why: item.row.why } : {}), choose: pick }
         : { title, scope: 'cmd' as const, besides: false, choose: pick };
