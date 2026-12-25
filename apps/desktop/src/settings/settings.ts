@@ -27,7 +27,7 @@ import { movedCount } from '../kits/arrange.ts';
 import { kitOn } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
-import { composing } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
 import { looksOn, onLookChange, turnLooksOff } from '../look/store.ts';
 import { setByLook, valueWords, type SetByLook } from './by-look.ts';
 
@@ -245,7 +245,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       press.abort();
       // The click comes right after the pointer is up, and with it what the control does.
       setTimeout(() => {
-        if (pressed !== press) return;
+        if (pressed !== null && pressed !== press) return;
         pressed = null;
         // A slider let go where it was taken up gives nothing to the file: its row may be drawn again.
         if (inHand instanceof HTMLInputElement && inHand.type === 'range' && inHand.value === inHand.defaultValue) {
@@ -620,7 +620,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       // Enter gives what was typed to the file whatever is there; leaving the field does not, over an edit made there meanwhile.
       let entered = false;
       input.addEventListener('keydown', (event) => {
-        entered = !composing(event) && event.key === 'Enter';
+        entered = !composing(event) && event.key === 'Enter' && mayAct(event);
       });
       input.addEventListener('change', () => {
         const asked = entered || !editedUnderHand;
@@ -959,6 +959,8 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       if (event.target instanceof HTMLInputElement && (event.target.type === 'text' || event.target.type === 'range')) take(event.target);
     });
     paneEl.addEventListener('pointerdown', press);
+    // The press is over: what the click does is drawn as it does it.
+    paneEl.addEventListener('click', () => (pressed = null), { capture: true });
     // Given to the file, by the control's own listener: the redraw after the write is of every row. It comes before the field is left.
     paneEl.addEventListener('change', () => (inHand = null), { capture: true });
     paneEl.addEventListener('focusout', letGo);

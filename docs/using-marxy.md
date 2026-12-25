@@ -654,9 +654,13 @@ alone while you try it or drag a dial, and is set whole when you wear it or the 
 Settings are `config.toml` in the config folder ([data-on-disk.md](data-on-disk.md)). The Settings
 page (`apps/desktop/src/settings/settings.ts`) draws one row per key from `SETTINGS` in
 `packages/theme/src/settings-schema.ts`, writes one line per change over the bytes it last read, and
-refuses to write if the file changed on disk or is not valid TOML. A hand edit to the file shows at
-once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
-names it. A changed row has a dot that resets it.
+refuses to write if the file changed on disk or is not valid TOML. A hand edit to the file is taken at
+once, with Settings open or closed: the page follows, and the text-size keys go on from the size it says. A file that
+is not valid TOML, or is gone for a moment as an editor saves it, changes nothing: the settings as they were last read
+stand, and a notice says why if it stays so. A field you are typing in, or a slider you are dragging, keeps what you gave
+it, and a notice names it. Enter writes what you typed; leaving the field, or closing Settings, writes it only where the
+file's word on that setting has not changed meanwhile, and otherwise says what was not written. A changed row has a dot
+that resets it.
 
 Theme, Variant, Text size and Measure are the look's while a look paints the page ([Looks](#looks)). Settings then shows
 what the look has on those rows, with *Open Look* in place of a control and *Use the theme* on Theme, which gives the page

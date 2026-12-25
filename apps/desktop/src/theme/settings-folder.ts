@@ -1,9 +1,8 @@
 // The settings folder while Marxy runs: the one watch over config.toml, look.toml and the reader's own looks, for the two
 // that read them (theme/config-file.ts, look/store.ts). It says that a file may have changed and no more: who reads it knows
 // what it last read or wrote there, so Marxy's own write is told from another program's by what the file holds.
-import { dirname, sameFilePath } from '@marxy/core';
+import { dirname, posixJoin, sameFilePath } from '@marxy/core';
 import { LOOKS_DIR, LOOK_STATE_FILE } from '@marxy/theme';
-import { joinPath } from '@marxy/core/src/index-model/paths.ts';
 import type { AppShell, OwnFolderShell, RunningShell } from '../app-types.ts';
 
 /** A save is several events, and some are of a file half written: it is read this long after the last of them. */
@@ -29,13 +28,13 @@ export function createSettingsFolder(shell: FolderShell): SettingsFolder {
   let stopped = false;
   let starting: Promise<void> | null = null;
 
-  const looksDir = (): string => joinPath(dirname(config), LOOKS_DIR);
+  const looksDir = (): string => posixJoin(dirname(config), LOOKS_DIR);
 
   /** Which of the settings `path` is. By file, not by letter: one file can be spelled with `\` or `/`, and in more than one case. */
   function fileAt(path: string): SettingsFile | null {
     if (config === '') return null;
     if (sameFilePath(path, config)) return 'config';
-    if (sameFilePath(path, joinPath(dirname(config), LOOK_STATE_FILE))) return 'looks';
+    if (sameFilePath(path, posixJoin(dirname(config), LOOK_STATE_FILE))) return 'looks';
     return path.endsWith('.look.toml') && sameFilePath(dirname(path), looksDir()) ? 'looks' : null;
   }
 

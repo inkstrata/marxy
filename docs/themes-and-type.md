@@ -191,8 +191,11 @@ Reading (`loadLooks`) clamps every number to its dial's range (size 12 to 40, le
 measure 30 to 110, weight 200 to 800, ink 7 to 21 and so on), accepts colours only as `#rgb`,
 `#rrggbb`, `rgba(…)` or `@role`, and accepts only safe values for shadows and extra tokens. A file that
 does not parse makes the state fall back to defaults with a notice, and `look.toml` is not written
-over for the rest of the session. A file edited by hand while Marxy runs (it no longer holds what Marxy last
-read or wrote) is not written over either: a notice says so, and a restart reads it. Writes are atomic, debounced 400 ms and flushed on quit. Removing an
+over until it reads. A file edited by hand while Marxy runs is read again (`lookFilesChanged`, told by the one watch of the
+settings folder, `theme/settings-folder.ts`; a write looks first too): what the edit says is kept over a change made in
+Look and not yet written, value by value (`layOver`), and Before and Revert go back to it. One that does not parse, or is
+empty, is looked at once more after 400 ms; then the looks as they were last read stand, a notice says so once, and it is
+not written over until it reads. Writes are atomic, debounced 400 ms and flushed on quit. Removing an
 own look writes `removed = true` into its file.
 
 ## The Look kit
@@ -203,7 +206,7 @@ closed. Its code is `apps/desktop/src/look/kit/`; it is handed the kit context a
 
 | Part | File | Does |
 | --- | --- | --- |
-| Session | `look/session.ts` | the state while Look is open: the looks as found (Before, Revert), the dials' live changes and their commit 250 ms after the first move of each burst, the first change, which turns the looks on from the theme's own look and says so, and the look the dials change by the page's rules; it draws nothing |
+| Session | `look/session.ts` | the state while Look is open: the looks as found (Before, Revert), the dials' live changes and their commit 250 ms after the first move of each burst, the first change, which turns the looks on from the theme's own look at the text size and measure `config.toml` sets, and says so, and the look the dials change by the page's rules; it draws nothing |
 | Painter | `look/paint.ts`, `look/apply.ts` | the store's look on the window and each pane; over it, none of it written: a preview on one pane, the live change, a view of the window by day or night |
 | Stand-in | `look/stand.ts` | a heavy page (`scaleClass`) is not painted for a preview or a dial being moved: the blocks on screen are copied into a page of their own over the pane, painted with the look, and the page is painted once when the dial rests or the look is worn |
 | Look, open | `kit.ts`, `context.ts` | the one session and page behind both panels, and what they are given (`LookCtx`); Fit joins it for a moment to keep its result, with Look open or closed |

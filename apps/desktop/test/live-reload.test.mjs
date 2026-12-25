@@ -904,7 +904,7 @@ test('Save as closes the old folder\'s watch and watches the new one', async () 
       const result = await h.save({ as: true });
       return {
         result,
-        watched: h.shell.calls.filter((c) => c.method === 'watch').map((c) => c.args[0]),
+        watched: h.shell.calls.filter((c) => c.method === 'watch' && !['/', '/looks'].includes(c.args[0])).map((c) => c.args[0]),
         closes: [...window.__watchCloses],
       };
     });
@@ -947,13 +947,13 @@ test('one watch per open and the previous handle is kept while its store is warm
     const files = { '/r/A.md': b64(A), '/s/C.md': b64(C) };
     await boot(page, files, ['/r/A.md']);
     const watchesAfterA = await page.evaluate(() =>
-      window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch').length,
+      window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch' && !['/', '/looks'].includes(c.args[0])).length,
     );
     assert.equal(watchesAfterA, 1);
     await page.evaluate(() => window.__marxyHandle.open('/s/C.md'));
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/s/C.md');
     const { watchCount, closes } = await page.evaluate(() => ({
-      watchCount: window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch').length,
+      watchCount: window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch' && !['/', '/looks'].includes(c.args[0])).length,
       closes: window.__watchCloses.length,
     }));
     assert.equal(watchCount, 2);

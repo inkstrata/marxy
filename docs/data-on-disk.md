@@ -24,9 +24,9 @@ never touch a reader's own Marxy.
 
 | File | Contents | Written by |
 | --- | --- | --- |
-| `config.toml` | settings (see [using-marxy.md](using-marxy.md#settings)): theme, variant, sizes, typesetting, Source options, contrast, versions, unsaved changes (`keep_unsaved`), proposals, the rail's order (`rail`), `[syntax]` colours, `[[kind]]` rules, `[[command]]` entries, `external_editor`. Applied before first paint. | `settings/settings.ts` and the commands that change one key (`commands/appearance.ts`, `commands/size-and-variant.ts`, `commands/kind.ts`, `commands/source-view.ts`, `left/panels/versions.ts`, `frame/branches/look-by-language.ts`). A write changes one line over the bytes last read, and is refused if the file changed on disk or is not valid TOML. |
+| `config.toml` | settings (see [using-marxy.md](using-marxy.md#settings)): theme, variant, sizes, typesetting, Source options, contrast, versions, unsaved changes (`keep_unsaved`), proposals, the rail's order (`rail`), `[syntax]` colours, `[[kind]]` rules, `[[command]]` entries, `external_editor`. Applied before first paint. | `settings/settings.ts` and the commands that change one key (`commands/appearance.ts`, `commands/size-and-variant.ts`, `commands/kind.ts`, `commands/source-view.ts`, `left/panels/versions.ts`, `frame/branches/look-by-language.ts`). A write changes one line over the bytes last read, and is refused if the file changed on disk or is not valid TOML. An edit made by hand is read while Marxy runs (`theme/config-file.ts`). |
 | `collection.toml` | places (`[[root]]`) and saved searches | `collection/load.ts`, `commands/collection.ts`, the Places and Search panels |
-| `look.toml` | whether looks are on, the look in use, scheme mode, lean-back, rule switches, per-look tweaks, the reader's own rules | `look/store.ts` |
+| `look.toml` | whether looks are on, the look in use, scheme mode, lean-back, rule switches, per-look tweaks, the reader's own rules | `look/store.ts`, which also reads an edit made by hand while Marxy runs |
 | `looks/<id>.look.toml` | one look of the reader's own | `look/store.ts` |
 | `<theme folder>/` | a theme of the reader's own, if `config.toml` names one | the reader |
 
