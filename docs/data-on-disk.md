@@ -94,7 +94,9 @@ writes or removes the file under the changes, or it cannot be read any more, the
 the whole text as the reader has it is kept from then on. The changes alone stay kept when that is past 16 MB or there is no
 room, and for a file a replace changed that no pane has shown since: such a file is not watched, so nothing says it changed. It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
 "Throw them away" (in the question, the Versions panel or Settings › Privacy), and by `keep_unsaved = false`: those
-of the open documents, and, when it is turned off in Settings, those of an earlier start (set by hand, they are still asked about); by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
+of the open documents, and, when a change in Settings turns it off, those of an earlier start. Set by hand, or back again by the Undo of a
+reset, it leaves those to be asked about, whatever other setting is written after; and one that another running copy of Marxy has
+written since is that copy's. By nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
 draft of a newer format or a damaged one is never written over. A save first writes into it the SHA-256 of what it is about
 to put in the file, so that a crash between the two is not asked about; a draft with typing newer than that save carries
 no such stamp. An open document renamed, by Marxy or by another program, carries its draft along. One still waiting for an answer, dismissed or not, is written again

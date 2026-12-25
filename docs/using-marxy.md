@@ -467,7 +467,8 @@ replace changed, are said in one question; "Show them" asks about each in turn. 
 asked about under its new name. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name.
 A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
 and throws away what was kept. Turned off in Settings, that of an earlier start goes too: a notice says of what, and stands with
-an Undo until you dismiss it. Set by hand, the next start still asks about what is there (`drafts/`).
+an Undo until you dismiss it, whether or not you turn it on again meanwhile. Set by hand, what an earlier start kept is still
+asked about, whichever other setting you change after (`drafts/`).
 
 **What was not saved last time** is listed at the top of the Versions panel until you answer, with no document open
 too, and after its question was dismissed: `o` puts it back (or opens it, where it cannot go back) and `x` throws
@@ -717,7 +718,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   here*, then *Open with the system*, *Copy path*, *Copy link* and *Reveal*. An archive's entry has only what needs
   no disk: its open, *Copy path in the archive* and *Its metadata*. A file kept online keeps *Open*, which says it
   fetches, and only the rows that read nothing. Ticked rows in Places have one menu for all of them, headed `3
-  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened, and moving to the other pane stops it too; with unsaved changes in the file in front only the first ticked file asks and opens), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
+  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened, and moving to the other pane stops it too; with unsaved changes in the file in front it asks once, before the first, and waits: *Save and open* or *Open without saving* opens them all, *Dismiss* opens none), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
   *Copy the file's path*, *Reveal the file in its folder* and *Open the file with the system* for the file in front.
 - Every menu has the same shape: a head that names what it acts on (a long path is
   cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then
