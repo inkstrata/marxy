@@ -46,7 +46,7 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `notes.json` | margin notes by path | `notes/store.ts` | first use |
 | `index-<sha1 of root>.json` | titles, headings and paths of a folder, for the Line | `index/service.ts` | when a folder is indexed; removed by the shell when its folder is gone |
 | `versions-<key>.json`, `versions-<key>-NN` | a file's earlier copies and their manifest (20 per file by default, 30 days, 200 MB in all) | `versions/store.ts`, `versions/recorder.ts` | the Versions panel |
-| `draft-01` to `draft-99` | what is typed into a file and not saved: the file's path, the size and SHA-256 of the bytes it was typed on, and each changed place with what it replaced (at most 4 KB of it) and the 200 bytes before it; an empty file is one that is free. 16 MB a draft, 64 MB in all | `drafts/keeper.ts`, `drafts/shelf.ts` | launch, after first text, to offer them back |
+| `draft-01` to `draft-99` | what is typed into a file and not saved: the file's path, the size and SHA-256 of the bytes it was typed on, and each changed place with what it replaced (at most 4 KB of it) and the 200 bytes before it; the whole text of a new document that has no file, with its name and the folder its Save as opens in, and of a file that changed on disk under the changes. An empty file is one that is free. 16 MB a draft, 64 MB in all | `drafts/keeper.ts`, `drafts/shelf.ts` | launch, after first text, to offer them back |
 | `<file>.bad-<ms>` | a state file that did not parse, set aside: the copy is made first, and only when it is made is a fresh file written (if it cannot be made, the file is left as it is and not written this session) | `notes/store.ts`, `palette/history.ts`, `position/persistence.ts`, `reading/part-choices.ts`, through `position/state-file.ts` | never |
 | `window.json` | window position, size and maximised state | Rust `window_state.rs` | before the window shows |
 | `decoded/<hash>.png` | decoded images (RAW previews, TIFF, EXR, HDR, QOI, JPEG XL, TGA), trimmed to 512 MB | Rust `file_scheme.rs` | when such an image is shown |
@@ -73,13 +73,16 @@ watches is where it was renamed (`files/heard.ts`).
 
 ## Unsaved changes
 
-One `draft-NN` holds one document's unsaved changes (two, when two panes hold different text of it), never the whole
-file. It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
+One `draft-NN` holds one document's unsaved changes (two, when two panes hold different text of it): those of a file a pane
+shows, of a file a replace changed that no pane shows, and of a new document that was never saved. It holds the changes, not the
+file, but in two cases: a new document has no file, so its whole text is kept once it has changes; and when another program
+writes or removes the file under the changes, or it cannot be read any more, the bytes they were made on may be nowhere else, so
+the whole text as the reader has it is kept from then on (the changes alone, when that is past 16 MB or there is no room). It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
 "Throw them away", and, for the documents that are open, by `keep_unsaved = false`; by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
 draft of a newer format or a damaged one is never written over. A save first writes into it the SHA-256 of what it is about
 to put in the file, so that a crash between the two is not asked about; a draft with typing newer than that save carries
-no such stamp. An open document renamed, by Marxy or by another program, carries its draft along. A draft still waiting for an answer does not follow a rename yet: the question says the file is no longer where it was, and what was typed opens as a page. Nothing here writes to the reader's file. Scratch
-documents, and files changed by a replace that no pane shows, are not kept yet.
+no such stamp. An open document renamed, by Marxy or by another program, carries its draft along. One still waiting for an answer, dismissed or not, is written again
+under the new name of its file, or of the folder it lies in. Nothing here writes to the reader's file. An archive's entry cannot be edited, so nothing of one is kept.
 
 ## Timing
 

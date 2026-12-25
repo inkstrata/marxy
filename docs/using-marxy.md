@@ -415,9 +415,12 @@ them away". Put back, they are unsaved changes again, one undo step, and the fil
 back only over the very bytes they were typed on: when the file has changed since, is gone or cannot be read, "Open
 what you typed" shows each place on a page to copy from instead. Dismissing the question leaves them for the next
 start; "Thrown away" has an Undo. Changes are kept a second after the last key, and at least every five seconds while
-typing goes on. Not kept yet: new documents that were never saved, and files a replace across files changed that no pane
-shows. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name. A file with more than
-16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
+typing goes on. A new document that was never saved is offered with its first words, and "Open it" opens it as a new
+document again, not saved yet. So is a file another program changed while you had unsaved changes to it: your whole
+version opens as a new document, and the file is left as it is. Several documents no pane shows, such as the files a
+replace changed, are said in one question; "Show them" asks about each in turn. A file renamed while its question waits is
+asked about under its new name. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name.
+A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
 (`drafts/`).
 
 **Closing with unsaved work** asks in the pane that shows it, as a notice with "Save and close" and
@@ -583,7 +586,7 @@ once. A changed row has a dot that resets it.
 | Accessibility | Contrast | `contrast` | System, More, Normal (System) |
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |
-| Privacy | Keep unsaved changes (not yet: new documents never saved, and files a replace changed that no pane shows) | `keep_unsaved` | on / off (on) |
+| Privacy | Keep unsaved changes | `keep_unsaved` | on / off (on) |
 | Privacy | Earlier copies kept of each file | `version_copies` | 5, 20, 100 (20) |
 | Proposals | one switch per optional way of working; a kit's proposal (Notes) is switched in Kits, and a search for it finds the way there | `proposals` | inline table of the switches that differ from their defaults |
 | Advanced | Your commands | `command` | `[[command]]` tables: `name`, `run = [program, args…]`, `prints` |
