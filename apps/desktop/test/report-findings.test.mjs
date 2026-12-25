@@ -56,7 +56,7 @@ const PARTS = '### REL-04 [SHOULD] Words\n\n- **MT-01 [SHOULD] Bold.** Plain.\n-
 const files = {
   '/r/audit.md': REPORT,
   '/r/notes/2026-10-08.md': `2026-10-08\n\n${REPORT}`,
-  '/r/notes/2026-10-09.md': `2026-10-09\n\n# Friday\n\n${PARTS}`,
+  '/r/README.md': `# Parts\n\n${PARTS}`,
 };
 
 const kind = () => document.querySelector('section.marxy-pane').getAttribute('data-marxy-kind');
@@ -151,8 +151,8 @@ test('an item with no id keeps its bullet, and numbered lists and other kinds ar
   }));
 
 test('the marks change no text, marking twice marks once, and taking them out leaves the page as it was', () =>
-  withApp({ files, open: ['/r/notes/2026-10-09.md'], full: false }, async (page) => {
-    // A page of notes, which has none of its own: what it is before is what no mark has touched.
+  withApp({ files, open: ['/r/README.md'], full: false }, async (page) => {
+    // A readme, which has none of its own: what it is before is what no mark has touched.
     const seen = await page.evaluate(async () => {
       const { markFindings, unmarkFindings } = await import('/src/render/findings.ts');
       const root = document.getElementById('doc').cloneNode(true);
