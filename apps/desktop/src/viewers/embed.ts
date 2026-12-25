@@ -16,10 +16,12 @@ import { el } from '../frame/dom.ts';
 import { lookContext } from '../look/painted.ts';
 import { lookState, looksOn } from '../look/store.ts';
 import { readingParts, readingRoot } from '../parts/reading-parts.ts';
+import { entryNamed } from '../names/in-archive.ts';
 import { fillEmbedPage } from '../render/embed-page.ts';
 import type { PaneViewer, PartUnit } from './types.ts';
 
 export { EMBED_LINK } from '../render/embed-page.ts';
+export type { EmbedLink } from '../render/embed-page.ts';
 
 export interface Embed {
   readonly el: HTMLElement;
@@ -144,7 +146,7 @@ export async function createEmbed(o: EmbedOptions): Promise<Embed> {
   page.append(article);
   root.append(page);
   paintLook(page, kind, name);
-  const { code } = await fillEmbedPage(article, name, bytes, kind);
+  const { code } = await fillEmbedPage(article, name, bytes, kind, entryNamed);
   partsOf = () => {
     const root0 = (readingRoot(article) as HTMLElement | null) ?? (code ? article.querySelector<HTMLElement>('pre.marxy-run') : article);
     if (!root0) return [];

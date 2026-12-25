@@ -19,7 +19,7 @@ import type { Command } from '../../commands/registry.ts';
 import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
 import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
-import { lookColours, partHtml, partText, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
+import { lookColours, partHtml, partText, paintsWholeSheet, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
 import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
 import { fileHtml } from '../../render/export-file.ts';
 import { saveExport } from '../../export/write.ts';
@@ -554,6 +554,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
       btns({ label: primary, pri: true, disabled: !!st.busy, run: go }),
     );
   } else if (J.as) body.append(btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, textual ? { label: 'Copy instead', run: copy } : null));
+  if (J.as === 'pdf' && st.look === 'worn' && !paintsWholeSheet()) body.append(hint('This system’s print cannot put a dark ground under the whole sheet, so a dark look prints as Plain.'));
   body.append(hint(J.as === 'pdf' ? 'Goes to the system’s print, where Save as PDF makes the file. Nothing is sent anywhere.' : 'Saved where you choose. Nothing is sent anywhere.'));
 }
 
