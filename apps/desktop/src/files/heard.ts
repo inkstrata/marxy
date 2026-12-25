@@ -16,8 +16,8 @@ export interface HeardDeps {
     stat(path: string): Promise<FileStat | null>;
     markOpened?(path: string): Promise<void>;
   };
-  /** Whether a pane shows `path` or a store holds it: its own watch follows it. */
-  held(path: string): boolean;
+  /** Whether `path`, renamed to `to`, is followed by a watch of its own: a pane shows it, or a store's watch can hear that rename. */
+  held(path: string, to: string): boolean;
   move(from: string, to: string): Promise<unknown>;
 }
 
@@ -38,14 +38,14 @@ export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
   async function follow(from: string, to: string): Promise<void> {
     // Two watches can hear one rename: the first has taken the tab to its new name by the time the second is read.
     const tab = tabOf(from, to);
-    if (tab === undefined || deps.held(tab)) return;
+    if (tab === undefined || deps.held(tab, to)) return;
     // An editor that moves the file aside and writes it afresh has a file at the old name again: that is the reader's. A
     // change of case only finds the same file under both names.
     if (from.toLowerCase() !== to.toLowerCase() && (await deps.shell.stat(from)) !== null) return;
     // It is the file the reader has open, under its new name: theirs to open there.
     await deps.shell.markOpened?.(to).catch(() => undefined);
     // Shown or read while that was asked: its own watch has it from here.
-    if (tabOf(from, to) === undefined || deps.held(tab)) return;
+    if (tabOf(from, to) === undefined || deps.held(tab, to)) return;
     await deps.move(from, to);
   }
 

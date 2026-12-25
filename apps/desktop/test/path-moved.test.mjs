@@ -482,6 +482,43 @@ test('files renamed in one go each keep their note and their choice of Source: t
   }
 });
 
+test('a tab left a moment ago follows its file to another folder of the project, with a change not yet saved', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const [clean, changed, front] = ['/r/clean.md', '/r/changed.md', '/r/front.md'];
+    const bytes = Buffer.from('# Bee\n');
+    await bootApp(page, { [clean]: b64(bytes), [changed]: b64(bytes), [front]: b64(longMd) }, [clean], { mountPalette: true });
+    await page.evaluate((path) => window.__marxyHandle.open(path), changed);
+    await page.waitForFunction((path) => window.__marxyHandle.currentPath() === path, changed);
+    await page.evaluate(async (path) => {
+      const { storeToStage } = await import('/src/left/held.ts');
+      const store = await storeToStage(window.__marxyHandle, path);
+      await store.apply({ range: { file: path, start: 2, end: 5 }, replacement: 'Wasp', label: 'replace' });
+      await window.__marxyHandle.open('/r/front.md');
+    }, changed);
+    await page.waitForFunction((path) => window.__marxyHandle.currentPath() === path, front);
+    const named = (path) => path.replace('/r/', '/r/sub/');
+    // The folder's own watch hears each file go; only the project's hears where to.
+    await page.evaluate(async ({ pairs, bytes }) => {
+      const { shell } = window.__marxyHandle;
+      for (const [from, to] of pairs) {
+        shell.remove(from);
+        await shell.writeFileAtomic(to, new Uint8Array(bytes));
+      }
+      shell.emit(pairs.map(([path]) => ({ kind: 'removed', path })));
+      await window.__marxyHandle.panes().renames.hear(pairs.map(([path, to]) => ({ kind: 'renamed', path, to })));
+    }, { pairs: [clean, changed].map((path) => [path, named(path)]), bytes: [...bytes] });
+    assert.deepEqual((await page.evaluate(tabPaths)).sort(), [front, named(changed), named(clean)].sort());
+    for (const [path, text] of [[named(clean), '# Bee\n'], [named(changed), '# Wasp\n']]) {
+      await page.evaluate((path) => window.__marxyHandle.open(path), path);
+      await page.waitForFunction(({ path, text }) => window.__marxyHandle.currentPath() === path && window.__marxyHandle.panes().focused.content.store()?.snapshot().buffer.text === text, { path, text }, { timeout: 8000 });
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test('a file changed by a replace that no page has shown takes its change to the new name', async () => {
   const browser = await openBrowser();
   try {

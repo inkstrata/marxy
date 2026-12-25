@@ -13,7 +13,7 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
-import { createMoved, type Moved } from '../files/moved.ts';
+import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
@@ -112,14 +112,17 @@ export function createPanes(deps: PanesDeps): AppPanes {
 
   const renames = createRenamesHeard({
     shell,
-    // Kept warm for its tab, or held with a watch: that follows it. One a replace opened, which no page has shown, has none.
-    held: (path) => {
+    // Kept warm for its tab, or held with a watch: that follows it within its folder, the one it watches; a file moved to another
+    // is only gone to it, and a project's watch says where. One a replace opened, which no page has shown, has no watch.
+    held: (path, to) => {
       const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path);
-      return (store !== undefined && watches.of(store) !== null) || (set?.panes ?? []).some((pane) => pane.path() === path);
+      return (store !== undefined && watches.of(store) !== null && sameFolder(path, to)) || (set?.panes ?? []).some((pane) => pane.path() === path);
     },
     async move(from, to) {
       const staged = stores.held(from);
       await moved.move(from, to);
+      // Kept warm under the old name: its tab opens the new one afresh.
+      stores.drop(from);
       // Its change not yet saved goes to the new name with it.
       if (staged && staged.snapshot().path !== to) await staged.rename(to);
     },

@@ -1,7 +1,7 @@
 // What follows a path: the one owner's mapping of a moved path, and the order and the failures of its holders.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { createMoved, lands, moveMap, moveSet, remap, remapList, remapRecord, type PathMove } from './moved.ts';
+import { createMoved, lands, moveMap, moveSet, remap, remapList, remapRecord, sameFolder, type PathMove } from './moved.ts';
 
 const file = (from: string, to: string): PathMove => ({ from, to, folder: false });
 const folder = (from: string, to: string): PathMove => ({ from, to, folder: true });
@@ -129,4 +129,11 @@ test('what a move lands on stays when a holder asks to keep it', () => {
   const map = new Map([['/r/b.md', 'theirs']]);
   assert.deepEqual(moveMap(map, file('/r/a.md', '/r/b.md'), undefined, 'keep'), []);
   assert.deepEqual([...map], [['/r/b.md', 'theirs']]);
+});
+
+test('two paths are in one folder, read as Windows reads it there', () => {
+  assert.equal(sameFolder('/r/a.md', '/r/b.md'), true);
+  assert.equal(sameFolder('/r/a.md', '/r/sub/a.md'), false);
+  assert.equal(sameFolder('/r/a.md', '/R/a.md'), false);
+  assert.equal(sameFolder('C:\\r\\a.md', 'c:/R/b.md'), true);
 });
