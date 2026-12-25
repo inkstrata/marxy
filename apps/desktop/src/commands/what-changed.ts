@@ -2,7 +2,7 @@
 // one change to the next, and puts the marks away after the last. What it is compared with is `since/since.ts`; the
 // marks are `since/marks.ts`; the page of two sides is `compare.since-reload` (compare.ts), one step further on.
 import { elementsAt } from '../since/elements.ts';
-import { marksOn } from '../since/marks.ts';
+import { drawnBefore, marksOn } from '../since/marks.ts';
 import type { SincePlace } from '../since/since.ts';
 import { rangeAttr } from '../depths/dress.ts';
 import { commandKeyText } from '../frame/branch-info.ts';
@@ -58,12 +58,18 @@ async function goTo(place: SincePlace): Promise<boolean> {
   // The part the first bar stands beside: a word changed in a list's item puts the cursor on the item.
   // A note is drawn after the rest of the page, wherever it is written.
   if (!lines && elementsAt(pane.article, range, bytes).length === 0) pane.view.mountThrough(bytes.length);
-  const part = elementsAt(pane.article, range, bytes)[0];
+  // Taken out before text the page does not show: the mark stands under the last part before it, and so does the cursor.
+  const partsOf = (): { readonly parts: readonly HTMLElement[]; readonly under: boolean } => {
+    const parts = elementsAt(pane.article, range, bytes);
+    const before = parts.length === 0 && !lines && place.kind === 'removed' ? drawnBefore(pane.article, byte) : null;
+    return before ? { parts: [before], under: true } : { parts, under: false };
+  };
+  const part = partsOf().parts[0];
   const own = part ? rangeAttr(part) : null;
   if (!own || !(await landAt(own.start, own.end - own.start))) await landAt(byte);
-  const found = elementsAt(pane.article, range, bytes);
-  const first = found[0]?.getBoundingClientRect();
+  const { parts: found, under } = partsOf();
   const last = found[found.length - 1]?.getBoundingClientRect();
+  const first = under && last ? new DOMRect(last.left, last.bottom, last.width, 0) : found[0]?.getBoundingClientRect();
   if (!first || !last) {
     lines?.showByte(byte);
     return lines !== null;

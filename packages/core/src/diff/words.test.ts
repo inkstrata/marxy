@@ -46,6 +46,29 @@ test('one word changed in a paragraph of a thousand is marked on both sides; a p
   assert.deepEqual(pairChangedLines([said(words)], [said(words.map((w) => `${w}x`))]), []);
 });
 
+test('words changed far apart in one long paragraph are each marked, on both sides', () => {
+  const words = Array.from({ length: 1000 }, (_, i) => `word${i % 90}`);
+  const edited = words.flatMap((w, i) => (i === 40 ? ['first'] : i === 500 ? [] : i === 700 ? [w, 'put', 'in'] : i === 960 ? ['last'] : [w]));
+  const [pair, ...rest] = pairChangedLines([words.join(' ')], [edited.join(' ')]);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(changed(pair!.delTokens, pair!.delChanged), ['word40', 'word50', 'word60']);
+  assert.deepEqual(changed(pair!.addTokens, pair!.addChanged), ['first', 'put', 'in', 'last']);
+  // What is not marked reads the same on both sides.
+  const kept = (tokens: readonly string[], marks: readonly boolean[]): string => tokens.filter((t, k) => !marks[k] && t.trim() !== '').join(' ');
+  assert.equal(kept(pair!.delTokens, pair!.delChanged), kept(pair!.addTokens, pair!.addChanged));
+});
+
+test('a run of long paragraphs with nothing but common words in them is compared in bounded time', () => {
+  const long = (seed: number): string => Array.from({ length: 1900 }, (_, i) => ((i * seed) % 7 < 3 ? 'a' : 'b')).join(' ');
+  const dels = Array.from({ length: 40 }, (_, i) => `d${i} ${long(i + 2)} e${i}`);
+  const adds = Array.from({ length: 40 }, (_, i) => `f${i} ${long(i + 50)} g${i}`);
+  const start = cpuNow();
+  pairChangedLines(dels, adds);
+  const spent = cpuNow() - start;
+  // 6.4 million steps for the run at the most, about 30 ms; every pair to its own limit is over a second.
+  assert.ok(spent < 700, `${spent.toFixed(0)} ms`);
+});
+
 test('a run of very long changed lines is left whole, in time bounded by the token cap', () => {
   const long = (w: string): string => `${w} `.repeat(200_000);
   const dels = Array.from({ length: 40 }, (_, i) => long(`old${i}`));

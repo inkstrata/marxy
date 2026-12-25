@@ -29,12 +29,16 @@ export interface WordPair {
 }
 
 /**
- * Past these, a run or a line is left whole: pairing is quadratic, in the lines of a run and in the words two lines do not
- * share at their start and end. A long paragraph with a word changed is mostly shared, so it is read; one rewritten is not.
+ * Past these, a run or a line is left whole. Two short lines are compared in a table of their tokens; of two long ones,
+ * what they do not share at their start and end is walked edit by edit for at most `MAX_STEPS`, the cells of the largest
+ * table, and for `MAX_RUN_STEPS` in a whole run. So a long paragraph with a few words changed anywhere in it is read, and
+ * one rewritten is not.
  */
 const MAX_RUN = 40;
 const MAX_LINE_TOKENS = 4000;
 const MAX_TOKENS = 400;
+const MAX_STEPS = MAX_TOKENS * MAX_TOKENS;
+const MAX_RUN_STEPS = MAX_RUN * MAX_STEPS;
 /** A pair shares at least this share of its words, or it is two different lines. */
 const LIKE = 0.4;
 
@@ -46,20 +50,81 @@ interface Common {
   readonly sameWords: number;
 }
 
+/** The steps a run of lines has left for its long ones. */
+interface Budget {
+  steps: number;
+}
+
 /** `common` of two lines, the words shared at their start and end set aside first when either is long; null when what is left is too much. */
-function commonOfLines(a: readonly string[], b: readonly string[]): Common | null {
+function commonOfLines(a: readonly string[], b: readonly string[], budget: Budget): Common | null {
   if (a.length <= MAX_TOKENS && b.length <= MAX_TOKENS) return common(a, b);
   const most = Math.min(a.length, b.length);
   let head = 0;
   while (head < most && a[head] === b[head]) head++;
   let tail = 0;
   while (tail < most - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
-  if (a.length - head - tail > MAX_TOKENS || b.length - head - tail > MAX_TOKENS) return null;
-  const inner = common(a.slice(head, a.length - tail), b.slice(head, b.length - tail));
+  const midA = a.slice(head, a.length - tail);
+  const midB = b.slice(head, b.length - tail);
+  const inner = midA.length > MAX_TOKENS || midB.length > MAX_TOKENS ? commonByEdits(midA, midB, budget) : common(midA, midB);
+  if (inner === null) return null;
   const ends = (kept: readonly boolean[]): boolean[] => [...new Array<boolean>(head).fill(true), ...kept, ...new Array<boolean>(tail).fill(true)];
   let sameWords = inner.sameWords;
   for (let i = 0; i < a.length; i++) if ((i < head || i >= a.length - tail) && !isSpace(a[i]!)) sameWords++;
   return { keepA: ends(inner.keepA), keepB: ends(inner.keepB), sameWords };
+}
+
+/**
+ * `common` for lines too long for a table: the fewest tokens taken out and put in, found one more at a time (Myers), so
+ * the cost follows what changed and not how far apart it is. Null after `MAX_STEPS` tokens and diagonals looked at, or
+ * when the run has no steps left.
+ */
+function commonByEdits(a: readonly string[], b: readonly string[], budget: Budget): Common | null {
+  const n = a.length;
+  const m = b.length;
+  let left = Math.min(MAX_STEPS, budget.steps);
+  budget.steps -= left;
+  /** For each count of edits, how far into `a` each diagonal (-d, -d + 2, ... d) got. */
+  const reached: Int32Array[] = [];
+  /** Where diagonal `k` of `d` edits starts, from the row before: a token of `b` put in, or one of `a` taken out. */
+  const from = (d: number, k: number): { x: number; putIn: boolean } => {
+    if (d === 0) return { x: 0, putIn: false };
+    const row = reached[d - 1]!;
+    const down = k < d ? row[(k + d) / 2]! : -1;
+    const right = k > -d ? row[(k + d) / 2 - 1]! + 1 : -1;
+    return down >= right ? { x: down, putIn: true } : { x: right, putIn: false };
+  };
+  for (let d = 0; ; d++) {
+    const row = new Int32Array(d + 1);
+    reached.push(row);
+    for (let k = -d; k <= d; k += 2) {
+      if (--left < 0) return null;
+      let { x } = from(d, k);
+      while (x < n && x - k < m && a[x] === b[x - k]) {
+        if (--left < 0) return null;
+        x++;
+      }
+      row[(k + d) / 2] = x;
+      if (x >= n && x - k >= m) {
+        budget.steps += left;
+        return walkBack(d, k);
+      }
+    }
+  }
+
+  function walkBack(edits: number, diagonal: number): Common {
+    const keepA = new Array<boolean>(n).fill(false);
+    const keepB = new Array<boolean>(m).fill(false);
+    let sameWords = 0;
+    for (let d = edits, k = diagonal; d >= 0; d--) {
+      const start = from(d, k);
+      for (let x = reached[d]![(k + d) / 2]! - 1; x >= start.x; x--) {
+        keepA[x] = keepB[x - k] = true;
+        if (!isSpace(a[x]!)) sameWords++;
+      }
+      k += start.putIn ? 1 : -1;
+    }
+    return { keepA, keepB, sameWords };
+  }
 }
 
 function common(a: readonly string[], b: readonly string[]): Common {
@@ -94,6 +159,7 @@ export function pairChangedLines(dels: readonly string[], adds: readonly string[
   const delTokens = dels.map((line) => wordTokens(line, MAX_LINE_TOKENS + 1));
   const addTokens = adds.map((line) => wordTokens(line, MAX_LINE_TOKENS + 1));
   const words = (ts: readonly string[]): number => ts.filter((t) => !isSpace(t)).length;
+  const budget: Budget = { steps: MAX_RUN_STEPS };
   const used = new Set<number>();
   const pairs: WordPair[] = [];
   for (let add = 0; add < addTokens.length; add++) {
@@ -105,7 +171,7 @@ export function pairChangedLines(dels: readonly string[], adds: readonly string[
     for (let del = 0; del < delTokens.length; del++) {
       const dt = delTokens[del]!;
       if (used.has(del) || dt.length > MAX_LINE_TOKENS) continue;
-      const r = commonOfLines(dt, at);
+      const r = commonOfLines(dt, at, budget);
       if (r === null) continue;
       const score = r.sameWords / Math.max(words(dt), words(at), 1);
       if (score > bestScore) [best, bestScore, bestKeep] = [del, score, r];

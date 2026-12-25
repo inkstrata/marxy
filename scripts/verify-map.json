@@ -5,7 +5,7 @@
     "apps/desktop/src": ["unsaved-owner.test.mjs","app-harness.test.mjs","app-page-keys.test.mjs","close-guard.test.mjs","close-joins.test.mjs","data-loss.test.mjs","paint-signal.test.mjs","save-as-onto-open.test.mjs","save-close.test.mjs","save-trust.test.mjs","save.test.mjs","import-cycles.test.mjs","lifetimes.test.mjs","kit.test.mjs"],
     "apps/desktop/src-tauri": [],
     "apps/desktop/src/changes": ["typed-readers.test.mjs","changes.test.mjs","close-joins.test.mjs","own-pages-column.test.mjs"],
-    "apps/desktop/src/since": ["what-changed.test.mjs","compare.test.mjs"],
+    "apps/desktop/src/since": ["since-marks.test.mjs","what-changed.test.mjs","compare.test.mjs"],
     "apps/desktop/src/collection": ["collection.test.mjs","index-service.test.mjs"],
     "apps/desktop/src/commands": ["shell-can.test.mjs","typed-readers.test.mjs","beside.test.mjs","block-edit.test.mjs","copy-as.test.mjs","kind-chip-menu.test.mjs","navigation-keys.test.mjs","pane-close-guard.test.mjs","pane-focus.test.mjs","reading-lines.test.mjs","show-as-shared.test.mjs","terminal.test.mjs","transform-clipboard.test.mjs","typing.test.mjs","import-cycles.test.mjs","kits-applies.test.mjs","what-changed.test.mjs"],
     "apps/desktop/src/commonplace": ["frontispiece.test.mjs"],

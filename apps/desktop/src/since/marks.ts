@@ -6,6 +6,7 @@
 // while the marks are up.
 import type { SinceTracker } from './since.ts';
 import { elementsAt } from './elements.ts';
+import { rangeAttr } from '../depths/dress.ts';
 import type { DocumentStore } from '../document/store.ts';
 
 const LAYER = 'marxy-since-layer';
@@ -26,6 +27,28 @@ export interface SincePane {
 
 /** Whether `pane` shows a page its changes can be marked on: text set by Marxy, in Read. */
 export const marksOn = (pane: SincePane): boolean => pane.view.mode === 'rendered' && pane.view.viewer() === null && !pane.article.hidden && pane.content.store() !== null;
+
+/**
+ * The last part drawn before `byte`, for a place whose own part the page draws nothing for (a link's definition, a
+ * comment). Null when nothing is drawn before it.
+ */
+export function drawnBefore(article: HTMLElement, byte: number): HTMLElement | null {
+  let holder: Element = article;
+  for (;;) {
+    let last: Element | null = null;
+    // scale: back from the end of one level, for the few places with no part of their own
+    for (let kid = holder.lastElementChild; kid && !last; kid = kid.previousElementSibling) {
+      // The notes are drawn after the page, wherever in the file each is written.
+      if (kid.classList.contains('marxy-footnotes')) continue;
+      const start = (kid.matches('[data-marxy-s]') ? kid : kid.querySelector('[data-marxy-s]'))?.getAttribute('data-marxy-s');
+      if (start != null && Number(start) < byte) last = kid;
+    }
+    if (last === null) return holder === article ? null : (holder as HTMLElement);
+    const own = rangeAttr(last);
+    if (own && own.end <= byte) return last as HTMLElement;
+    holder = last;
+  }
+}
 
 /** Draws the marks of the file `pane` shows while they are up; returns the off switch. */
 export function followSinceMarks(pane: SincePane, since: SinceTracker): () => void {
@@ -65,14 +88,17 @@ export function followSinceMarks(pane: SincePane, since: SinceTracker): () => vo
     // Every box is read before any bar is written, so all of them cost one layout.
     const from = Math.max(0, Math.min(now.at - PLACES_MAX / 2, now.places.length - PLACES_MAX));
     for (const [k, place] of now.places.slice(from, from + PLACES_MAX).entries()) {
-      const found = elementsAt(article, place, bytes);
+      let found = elementsAt(article, place, bytes);
+      // What was taken out before text the page does not show stood after the last part drawn before it.
+      const under = found.length === 0 && place.kind === 'removed' ? drawnBefore(article, place.start) : null;
+      if (under) found = [under];
       if (found.length === 0) continue;
       const first = found[0]!.getBoundingClientRect(); // scale: at most PLACES_MAX places, reads only
       const last = found[found.length - 1]!.getBoundingClientRect(); // scale: as the line above
       if (first.height === 0 && last.height === 0) continue;
       const at = from + k === now.at;
       // At the end of the file nothing follows what was taken out: the tick stands under the last part.
-      const top = place.kind === 'removed' && place.start >= bytes.length ? last.bottom : first.top;
+      const top = under || (place.kind === 'removed' && place.start >= bytes.length) ? last.bottom : first.top;
       bars.push(place.kind === 'removed' ? { top, height: 0, kind: 'removed', at } : { top, height: last.bottom - top, kind: place.kind, at });
     }
     const made = document.createDocumentFragment();
