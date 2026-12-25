@@ -27,6 +27,7 @@ export const CHECKS = [
   { name: 'check-coupling', script: 'check-coupling.mjs' },
   { name: 'check-scale', script: 'check-scale.mjs' },
   { name: 'check-whole-store', script: 'check-whole-store.mjs' },
+  { name: 'check-path-holders', script: 'check-path-holders.mjs' },
   { name: 'check-identity', script: 'check-identity.mjs' },
 ];
 

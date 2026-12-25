@@ -90,9 +90,8 @@ test('a document shown through a link is still under its root: the root stays', 
 test('a document shown in another case is still under its root: the root stays', async () => {
   const base = createMemoryShell(repos(), { scoped: true });
   const shell = Object.assign(Object.create(base) as typeof base, {
-    async realPath(path: string) {
-      return path.replace(/^\/REAL(?=\/|$)/i, '/real');
-    },
+    realPath: async (path: string) => path.replace(/^\/REAL(?=\/|$)/i, '/real'),
+    readDir: (path: string) => base.readDir(path.replace(/^\/REAL(?=\/|$)/i, '/real')),
   });
   const index = await leaveRoot(shell, ['/REAL/x.md', '/other/y.md']);
   assert.deepEqual([...index.roots()].sort(), ['/other', '/real']);

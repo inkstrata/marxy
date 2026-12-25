@@ -38,6 +38,7 @@ Run with `pnpm --filter @marxy/desktop <script>` from anywhere in the repository
 | Script | Is |
 | --- | --- |
 | `tauri-check.mjs` | `check:tauri`: launches the release binary with WebView2's debugging port open and checks the real window ([docs/testing.md](../../docs/testing.md#the-real-window)) |
+| `shell-suite-rust.mjs` | the page's half of `cargo test shell_suite`, which starts it: every case of `test/support/shell-promises.ts` over the real commands |
 | `real-window-fixtures.mjs` | the samples `tauri-check.mjs` builds for its save, encoding, Lines and program-card cases: BOM encoders, a minimal PE, a 20 MB log, the process tree's memory |
 | `smoke-cli-open.mjs`, `smoke-verdict.mjs` | the smoke check at the end of `build`, and its pass, skip or fail ruling |
 | `shots.mjs`, `shots/window.mjs` | the picture tool and a scenario to copy ([docs/working.md](../../docs/working.md#verify-and-look)) |

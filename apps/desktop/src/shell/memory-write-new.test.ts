@@ -13,7 +13,7 @@ const TWO = bytes(0xef, 0xbb, 0xbf, 0, 0xff);
 const exists = (err: unknown): boolean => typeof err === 'object' && err !== null && (err as { code?: string }).code === 'exists';
 
 test('a free name is created with exactly the bytes, as a copy', async () => {
-  const shell = createMemoryShell({});
+  const shell = createMemoryShell({ '/r/other.md': ONE });
   const given = TWO.slice();
   await shell.writeFileNew('/r/a (fork).md', given);
   given[0] = 9;
@@ -44,7 +44,7 @@ test('a symlink refuses "exists", is not written through, and its target keeps i
 });
 
 test('a symlink that leads nowhere refuses "exists" and creates nothing at its destination', async () => {
-  const shell = createMemoryShell({});
+  const shell = createMemoryShell({ '/r/other.md': ONE });
   shell.symlink('/r/link.md', '/r/missing.md');
   await assert.rejects(shell.writeFileNew('/r/link.md', TWO), exists);
   assert.equal(shell.hasFile('/r/missing.md'), false);
@@ -64,7 +64,7 @@ test('on a case-insensitive volume a name differing only by case refuses; on a c
 });
 
 test('a creator that appears just before the write wins the name and is not replaced', async () => {
-  const shell = createMemoryShell({});
+  const shell = createMemoryShell({ '/r/other.md': ONE });
   shell.beforeWriteNew((path) => {
     if (path === '/r/a (fork).md') shell.plant(path, ONE);
   });
@@ -73,7 +73,7 @@ test('a creator that appears just before the write wins the name and is not repl
 });
 
 test('two creators racing for one name: exactly one is made, the other is refused, and the file is whole', async () => {
-  const shell = createMemoryShell({});
+  const shell = createMemoryShell({ '/r/other.md': ONE });
   const results = await Promise.allSettled([shell.writeFileNew('/r/a.md', ONE), shell.writeFileNew('/r/a.md', TWO)]);
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
@@ -82,7 +82,7 @@ test('two creators racing for one name: exactly one is made, the other is refuse
 });
 
 test('a refused or failed write leaves nothing: a rejected write creates no file, and the next write is not poisoned', async () => {
-  const shell = createMemoryShell({});
+  const shell = createMemoryShell({ '/r/other.md': ONE });
   shell.rejectNextWrite('io');
   await assert.rejects(shell.writeFileNew('/r/a.md', ONE), (err: { code?: string }) => err.code === 'io');
   assert.equal(shell.hasFile('/r/a.md'), false);
