@@ -12,7 +12,7 @@ import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { bufferOffset, heldEncoding } from '../document/encoding.ts';
+import { ownBytesOf } from '../document/encoding.ts';
 import { accountElement } from '../frame/account.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { el, factRow } from '../frame/dom.ts';
@@ -93,31 +93,12 @@ export async function openOfficeFor(shell: AppShell, path: string, size?: number
   }
 }
 
-/**
- * The bytes an RTF file is read from: the file's own, which the store holds as they are for a UTF-8 file and decodes for
- * one in a legacy encoding (its bytes above 7F are in the RTF's code page, not the store's guess), with the store's byte
- * for each of them.
- */
-export function rtfSourceOf(path: string | null, text: Uint8Array): { readonly bytes: Uint8Array; readonly toBuffer?: (f: number) => number; readonly storeText: boolean } {
-  const held = heldEncoding(path);
-  // A store edited since it was read no longer matches the file's bytes: it is read as it stands.
-  if (!held || !sameBytes(held.text, text)) return { bytes: text, storeText: true };
-  return { bytes: held.raw, toBuffer: (f) => bufferOffset(path, text, f), storeText: false };
-}
-
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-}
-
 /** An RTF file read from `text` (the store's bytes when `path` is given, else the file's), or why it cannot be. */
 export async function openRtfFrom(text: () => Uint8Array | Promise<Uint8Array>, path: string | null = null): Promise<OfficeSetup | { readonly kicker: string; readonly line: string }> {
   try {
     const held = await text();
     // Read from disk (no store), the bytes are the file's own.
-    const src = path === null ? { bytes: held, storeText: false } : rtfSourceOf(path, held);
+    const src = path === null ? { bytes: held, storeText: false, toBuffer: undefined } : ownBytesOf(path, held);
     return { reading: readRtfOffice(src.bytes, { storeText: src.storeText }), read: async () => null, entries: new Map(), toBuffer: src.toBuffer };
   } catch (e) {
     return { kicker: `A ${FORMAT_WORDS.rtf} the app cannot read`, line: e instanceof Error ? e.message : String(e) };
@@ -591,7 +572,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
       refresh() {
         if (!o.text) return;
         try {
-          const src = rtfSourceOf(path, o.text());
+          const src = ownBytesOf(path, o.text());
           reading = readRtfOffice(src.bytes, { storeText: src.storeText });
           toBuffer = src.toBuffer ?? ((f: number) => f);
         } catch {
