@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 25, 09:01 PT. Week of 2026-12-11.
+Updated Dec 25, 09:05 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
-- day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
+- day: day-20261225-0849: 0 opened, 0 repaired, stopped: reviews done, nothing else to start (usage blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-day.md))
 - now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
@@ -196,7 +196,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: in_progress, 3m ago
 - windows: ok, verify ok, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
