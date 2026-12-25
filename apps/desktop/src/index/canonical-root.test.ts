@@ -143,7 +143,7 @@ test('link/sub/.. resolves as the OS does, not lexically', { skip: noLinks }, as
     assert.equal(os, join(base, 'real'));
     assert.equal(await fsShell().realPath(through), os);
     // The memory shell resolves segment by segment the same way.
-    const memory = createMemoryShell({});
+    const memory = createMemoryShell({ '/b/elsewhere/deep/a.md': new Uint8Array(1), '/b/real/x': new Uint8Array(1), '/x': new Uint8Array(1) });
     memory.link('/b/link', '/b/real');
     memory.link('/b/real/sub', '/b/elsewhere/deep');
     assert.equal(await memory.realPath('/b/link/sub/..'), '/b/elsewhere');

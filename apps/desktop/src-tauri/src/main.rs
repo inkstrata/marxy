@@ -19,6 +19,8 @@ mod outlook;
 mod pasteboard;
 mod remote;
 mod scope;
+#[cfg(test)]
+mod shell_suite;
 mod tables;
 #[cfg(target_os = "macos")]
 mod user_path;
@@ -220,6 +222,7 @@ async fn write_file_atomic(request: tauri::ipc::Request<'_>) -> Result<(), Shell
     let bytes = bytes.to_vec();
     let target = path.clone();
     commands::fs::off_main(move || {
+        scope::make_own_folder(scope::opened(), &target)?;
         let at = scope::admit(&target, scope::Need::Write)?;
         let _held = scope::hold_parent(scope::opened(), &at, scope::Need::Write)?;
         atomic_write::write_atomic_unless_changed(&at, &bytes, expected.as_ref())
@@ -240,6 +243,7 @@ async fn write_file_new(request: tauri::ipc::Request<'_>) -> Result<(), ShellErr
     let bytes = bytes.to_vec();
     let target = path.clone();
     commands::fs::off_main(move || {
+        scope::make_own_folder(scope::opened(), &target)?;
         let at = scope::admit(&target, scope::Need::Create)?;
         let _held = scope::hold_parent(scope::opened(), &at, scope::Need::Create)?;
         atomic_write::write_new(&at, &bytes).map_err(|e| write_error(&target, e))
@@ -700,7 +704,11 @@ fn fs_watch_refusal_payload(key: &str, reason: &str) -> serde_json::Value {
     serde_json::json!({ "key": key, "events": [], "refused": reason })
 }
 
-fn emit_fs_watch(app: &tauri::AppHandle, key: &str, events: Vec<watch::WatchEvent>) {
+fn emit_fs_watch<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    key: &str,
+    events: Vec<watch::WatchEvent>,
+) {
     let _ = app.emit("fs-watch", fs_watch_payload(key, &events));
 }
 
@@ -709,8 +717,8 @@ fn emit_fs_watch(app: &tauri::AppHandle, key: &str, events: Vec<watch::WatchEven
 /// `recursive` watch sees the tree. Registering watches, scanning a tree and joining a stopping
 /// thread run on the blocking pool; the table is not locked while a tree is scanned.
 #[tauri::command]
-async fn watch_root(
-    app: tauri::AppHandle,
+async fn watch_root<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     root: String,
     recursive: Option<bool>,
     ignore: Option<Vec<String>>,

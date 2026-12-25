@@ -212,9 +212,9 @@ mod tests {
             "b.zip".to_owned(),
         ] {
             let e = list_in(&set, &refused, &Limits::DEFAULT).unwrap_err();
-            assert_eq!(e.code, "permission", "{refused}");
+            assert_eq!(e.code, "outside", "{refused}");
             let e = read_in(&set, &refused, 0, "a.txt", &Limits::DEFAULT).unwrap_err();
-            assert_eq!(e.code, "permission", "{refused}");
+            assert_eq!(e.code, "outside", "{refused}");
         }
         fs::write(inside.join("notes.txt"), b"plain text, not an archive").unwrap();
         assert!(
@@ -583,7 +583,7 @@ mod tests {
             &Limits::DEFAULT,
         )
         .unwrap_err();
-        assert_eq!(e.code, "permission");
+        assert_eq!(e.code, "outside");
         fs::write(inside.join("notes.txt"), b"plain text, not an archive").unwrap();
         let e = heads_in(
             &set,
