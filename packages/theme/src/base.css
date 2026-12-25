@@ -783,7 +783,7 @@ a code { font-size: calc(var(--marxy-size-code) / var(--marxy-size-body) * 1em);
   font-weight: 800; color: var(--marxy-color-text-strong);
   text-decoration-line: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-color: var(--marxy-color-text-faint);
 }
-.marxy-diff-del-word { text-decoration-line: line-through; color: var(--marxy-color-text-secondary); }
+.marxy-diff-del-word { text-decoration-line: line-through; color: var(--marxy-color-text); }
 /* A patch numbered on both sides, its hunk heads in words, from attributes the highlight pass sets: none of
    it is the line's text, so copy, find and the byte map read the patch as written. The numbers sit in the block's own
    padding, old then new; a hunk head's text is at no size under its words. */
