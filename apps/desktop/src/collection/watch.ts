@@ -4,13 +4,14 @@
 // watched folder shares the outer one's watch: two watches on one tree would report every change twice.
 // The open document's own folder watch (document/live-reload.ts `watchDocument`) is not touched here.
 import { isUnderRoot, normalizePath } from '@marxy/core/src/index-model/paths.ts';
-import type { WatchEvent } from '@marxy/shell-api';
+import type { ShellCan, WatchEvent } from '@marxy/shell-api';
 import type { IndexService } from '../index/service.ts';
 import type { IndexEntry } from '@marxy/core';
 import type { IndexFeed } from '../palette/index-feed.ts';
 
 export interface TreeWatchShell {
-  watch?(
+  readonly can: Pick<ShellCan, 'watch'>;
+  watch(
     root: string,
     onEvents: (events: readonly WatchEvent[]) => void,
     opts?: { readonly recursive?: boolean; readonly onRefused?: (reason: string) => void; readonly ignore?: readonly string[] },
@@ -73,7 +74,7 @@ export function startTreeWatches(deps: {
           if (open.has(tree)) continue;
           // A tree that holds the home folder is never watched recursively: the watch would descend into
           // Library. A declared ~/Documents or a volume is budgeted but watched.
-          if (!shell.watch || (await index.homeSized(tree))) {
+          if (!shell.can.watch || (await index.homeSized(tree))) {
             open.set(tree, null);
             index.setTreeWatch(tree, 'refused');
             continue;

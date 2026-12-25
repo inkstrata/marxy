@@ -100,8 +100,8 @@ export type AppShell = Pick<
   noteRecent?(path: string): Promise<void>;
   /** Tauri shell only: what each file's head says it is, null where it could not be read. Without it, names alone decide. */
   detectFiles?(paths: readonly string[]): Promise<(ContentSignals | null)[]>;
-  /** Tauri shell only: the system's picker; what the reader chose, or none when they cancelled. */
-  openDialog?(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
+  /** The system's picker; what the reader chose, or none when they cancelled. `unsupported` without `can.pick`. */
+  openDialog(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
   /** Returns what takes `cb` off, as its boot ends. */
   onOpenFiles?(cb: (paths: readonly string[]) => void): () => void;
   /** Tauri shell only: a character's Unicode name, said in lower case; null when it has none. */

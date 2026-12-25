@@ -256,7 +256,7 @@ export function kitContextOf(handle: AppHandle): KitContext {
         if ((await handle.shell.stat(path).catch(() => null)) !== null) continue;
         try {
           // The reader asked for this file to be made: only this name is theirs, though its folder (an index root) is read-only.
-          await handle.shell.markOpened?.(path).catch(() => undefined);
+          await handle.shell.markOpened(path).catch(() => undefined);
           await handle.shell.writeFileNew(path, bytes);
           return path;
         } catch (e) {

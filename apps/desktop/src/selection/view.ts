@@ -18,6 +18,7 @@ import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { readingPage } from '../parts/reading-parts.ts';
+import type { Shell } from '@marxy/shell-api';
 import type { AppShell } from '../app.ts';
 import type { OpenOptions } from '../document/open.ts';
 import type { DocumentStore } from '../document/store.ts';
@@ -109,9 +110,7 @@ function paintSelected(article: HTMLElement, selection: Selection, head: Element
 /** A derived view's root (scripts/registry.json): the app's selection never resolves inside one. */
 const DERIVED = '[data-marxy-derived]';
 
-export type SelectionShell = AppShell & {
-  clipboardWrite(data: { readonly text: string; readonly html?: string }): Promise<void>;
-};
+export type SelectionShell = AppShell & Pick<Shell, 'clipboardWrite' | 'clipboardWriteItem'>;
 
 /** What an operation resolves and splices against: the store's snapshot as of `version`, and the page. */
 export interface SelectionRuntime {

@@ -148,6 +148,8 @@ export type MemoryShell = Pick<
   readonly pasteboardNativeWrites: number;
   revealInExternalEditor(path: string, line?: number): Promise<void>;
   openExternal(url: string): Promise<void>;
+  /** Shows nothing: a picker the reader cancelled (harness). */
+  openDialog(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
   /** Hands the file to nobody, and records that it was asked (harness). */
   openInSystem(path: string, how: 'open' | 'reveal'): Promise<void>;
   /** Starts nothing: where the record lets programs run, one that prints what it was given (harness). */
@@ -1152,6 +1154,11 @@ export function createMemoryShell(
       if (meta?.transient === true) item[TRANSIENT] = new Uint8Array();
       pasteboard = [item];
       lastWrite = item;
+    },
+    async openDialog(opts) {
+      record('openDialog', [opts]);
+      needs('pick', 'showing a picker');
+      return [];
     },
     async openInSystem(path, how) {
       record('openInSystem', [path, how]);

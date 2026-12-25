@@ -58,7 +58,7 @@ const NOTHING: ShellCan = {
 const refusals = PROMISES.find((p) => p.name.startsWith('what the record says'))!;
 /** Each call the shell heard, once, but the harness's own: what the case must have asked for the test to say anything. */
 const heard = (shell: MemoryShell): string[] => [...new Set(shell.calls.map((c) => c.method).filter((m) => m !== 'remove'))].sort();
-const ASKED = ['computer', 'configPaths', 'fetchRemoteImage', 'historyLog', 'historyRead', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand', 'watch'];
+const ASKED = ['computer', 'configPaths', 'fetchRemoteImage', 'historyLog', 'historyRead', 'openDialog', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand', 'watch'];
 
 test('a shell that can do nothing refuses every call its record speaks for', async () => {
   const none = host(NOTHING);

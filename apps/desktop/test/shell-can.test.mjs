@@ -37,6 +37,9 @@ const titlesFor = async (page, app, query) => {
 /** What the Library's + menu offers to open or add. */
 const libraryAdds = async (page, app) => {
   await page.keyboard.press(`${app.mod}+Shift+E`);
+  return addsNow(page, app);
+};
+const addsNow = async (page, app) => {
   await page.click('.marxy-drawer .marxy-l-hb[aria-label^="Open a file"]');
   await app.present('[role="menuitem"]');
   const items = await app.textsOf('[role="menuitem"]');
@@ -46,7 +49,7 @@ const libraryAdds = async (page, app) => {
 const calls = (page, method) => page.evaluate((m) => window.__marxyHandle.shell.calls.filter((c) => c.method === m).map((c) => c.args[0] ?? null), method);
 
 test('without a folder of its own the app opens a file, keeps nothing, offers nothing that would need it, and says nothing', () =>
-  withApp({ files, open: [DOC], can: { ownFolder: false } }, async (page, app) => {
+  withApp({ files, open: [DOC], can: { ownFolder: false, pick: true } }, async (page, app) => {
     assert.equal(await page.evaluate(() => document.querySelector('#doc h1').textContent), 'The plan');
     assert.deepEqual(await offered(page), []);
     assert.ok(!(await titlesFor(page, app, '>collection')).some((t) => /collection/i.test(t)), 'the Line does not name them');
@@ -61,10 +64,14 @@ test('without a folder of its own the app opens a file, keeps nothing, offers no
   }));
 
 test('with one, the same commands are offered', () =>
-  withApp({ files, open: [DOC] }, async (page, app) => {
+  withApp({ files, open: [DOC], can: { pick: true } }, async (page, app) => {
     assert.deepEqual(await offered(page), OWN);
     assert.ok((await titlesFor(page, app, '>collection')).includes('Edit collection'));
     assert.deepEqual(await libraryAdds(page, app), ['Open a file…', 'Add a folder…']);
+    await page.evaluate(() => window.__marxyHandle.shell.allow({ pick: false }));
+    assert.deepEqual(await addsNow(page, app), ['Add a folder…'], 'without a picker, only the folder, which says where to add one');
+    await page.keyboard.press(`${app.mod}+o`);
+    assert.deepEqual(await calls(page, 'openDialog'), [], 'nor is one asked for by its key');
   }));
 
 test('the record is read when it is needed: an answer that turns to no takes its commands away at once', () =>

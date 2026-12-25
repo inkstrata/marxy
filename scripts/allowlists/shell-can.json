@@ -2,21 +2,17 @@
   "about": "Places in apps/desktop/src that look whether the shell has a call, per folder, and the optional calls of AppShell: may shrink, never grow (scripts/check-shell-can.mjs).",
   "looks": {
     ".": 2,
-    "collection": 2,
-    "commands": 9,
     "document": 46,
     "frame": 5,
     "index": 9,
-    "kits": 1,
     "left": 10,
     "palette": 1,
     "pane": 1,
     "position": 1,
     "proposals": 1,
-    "settings": 2,
     "theme": 2,
     "versions": 1,
     "viewers": 12
   },
-  "optional": 17
+  "optional": 16
 }

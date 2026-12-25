@@ -50,16 +50,10 @@ export async function writeCopy(ctx: AppContext, rep: CopyRep, label: string): P
   if (rep.html !== undefined && rep.html !== '') reps.push({ type: HTML, bytes: encoder.encode(rep.html) });
   const size = reps[0]!.bytes.byteLength;
   try {
-    if (typeof ctx.shell.clipboardWriteItem === 'function') {
-      try {
-        await ctx.shell.clipboardWriteItem(reps, { transient: false });
-      } catch (err) {
-        if (!unsupported(err)) throw err;
-        await ctx.shell.clipboardWrite(rep.html !== undefined && rep.html !== '' ? { text: rep.text, html: rep.html } : { text: rep.text });
-      }
-    } else {
+    await ctx.shell.clipboardWriteItem(reps, { transient: false }).catch(async (err: unknown) => {
+      if (!unsupported(err)) throw err;
       await ctx.shell.clipboardWrite(rep.html !== undefined && rep.html !== '' ? { text: rep.text, html: rep.html } : { text: rep.text });
-    }
+    });
   } catch (err) {
     ctx.closePalette();
     const why = err instanceof Error ? err.message : String(err);

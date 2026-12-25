@@ -53,6 +53,7 @@ const NO_SHELL: AppContext['shell'] = {
     runPrograms: false, readHistory: false, fetchImages: false, menuBar: false,
   },
   clipboardWrite: async () => {},
+  clipboardWriteItem: async () => {},
   readFile: nowhere,
   configPaths: nowhere,
 };
