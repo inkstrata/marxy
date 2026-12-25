@@ -68,7 +68,21 @@ another file's): its place, kind, trust and reading choices, but never its notes
 under one name are all kept, those of the name found by their line in the text that came. The same move said twice within a few seconds is one move, so nothing the first carried is dropped by the second. `notes.json` and `readings.json` are each written whole in one atomic write: one that is refused leaves
 the old names on disk, and the next write carries them. A Save As takes the notes along through the document store. A file renamed
 while Marxy is closed is a new file to it, and so is one whose tab is behind, no longer held open, when no folder or project Marxy
-watches is where it was renamed (`files/heard.ts`).
+watches is where it was renamed (`files/heard.ts`). A folder renamed inside a project Marxy watches is heard file by file, and each
+file Marxy knows of there, with a tab or not, takes what is kept for it along; the kind and the earlier copies of a file known for
+nothing else stay under the old name.
+
+### One file, one spelling
+
+On Windows and on most Macs `Notes.md` and `notes.md` are one file; on Linux, and in some folders of any system, they are two. The
+disk is asked, never the letters: what the reader opens is spelled as the disk writes it before anything is read or kept for it
+(`files/spelling.ts`), so every file above holds one spelling and compares paths letter for letter.
+
+What an earlier Marxy kept under other spellings of a file is not lost. The next time the file is opened it is put together under
+the disk's spelling: one line in Recent, one pin, every note, the later of two reading places, and the earlier copies of both in the
+order they were kept, within the usual limits. Until then each spelling keeps its own line. On a Mac, where the shell opens to the
+page only the spelling the reader asked for, another spelling joins when it is itself opened. `kinds.json` used to keep every path in small letters; those keys
+are listed in its `folded` field and still stand for the file in any case until a kind is chosen for it again.
 
 ## Timing
 

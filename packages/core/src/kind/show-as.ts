@@ -131,7 +131,7 @@ export function parseKindsFile(bytes: Uint8Array): LoadKindsResult & { readonly 
   }
   return {
     kind: 'ok',
-    envelope: { version: Math.max(version, KINDS_FILE_VERSION), kinds, folded },
+    envelope: { version: Math.max(version, KINDS_FILE_VERSION), kinds, ...(folded.size > 0 ? { folded } : {}) },
     newerVersion: version > KINDS_FILE_VERSION,
     ...(ignored.length > 0 ? { ignored } : {}),
   };

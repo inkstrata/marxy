@@ -38,7 +38,8 @@ export function createSpelling(deps: SpellingDeps): Spelling {
   async function gather(path: string, real: string, asked: string | null): Promise<void> {
     for (const other of new Set([...(asked === null || asked === path ? [] : [asked]), ...otherSpellings(path, deps.known())])) {
       if (other !== asked && (await realOf(other)) !== real) continue;
-      await deps.move(other, path);
+      // What could not follow stays under its old spelling, and the next open tries again: the file opens either way.
+      await deps.move(other, path).catch((e: unknown) => console.warn(`marxy: what is kept under ${other} did not join ${path}: ${String(e)}`));
     }
   }
 

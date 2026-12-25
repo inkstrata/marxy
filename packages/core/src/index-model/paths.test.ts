@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basename, dirname, dotExtensionOf, extensionOf, isUnderRoot, joinPath, normalizePath, pathUnder, relativePath, fileKey, sameFilePath } from './paths.ts';
+import { basename, dirname, dotExtensionOf, extensionOf, isUnderRoot, joinPath, normalizePath, pathUnder, relativePath, fileKey, otherSpellings, respelled, sameFilePath } from './paths.ts';
 
 test('normalizePath strips trailing slashes except the filesystem root', () => {
   assert.equal(normalizePath('/a/b/'), '/a/b');
@@ -155,4 +155,29 @@ test('fileKey keeps a part with a trailing dot or space apart from the one witho
   assert.notEqual(fileKey('C:/x/dot.'), fileKey('C:/x/dot'));
   assert.notEqual(fileKey('C:/x/dot '), fileKey('C:/x/dot'));
   assert.equal(fileKey('C:\\x\\DOT.'), fileKey('c:/x/dot.'));
+});
+
+test('in a Linux folder served to Windows case tells files apart; the server and the share have none', () => {
+  const r = String.raw;
+  assert.equal(sameFilePath(r`\\wsl.localhost\Ubuntu\home\README.md`, r`\\wsl.localhost\Ubuntu\home\readme.md`), false);
+  assert.equal(sameFilePath(r`\\wsl$\Ubuntu\home\README.md`, r`\\wsl$\Ubuntu\home\readme.md`), false);
+  assert.equal(sameFilePath(r`\\WSL.localhost\ubuntu\home\a.md`, r`\\wsl.localhost\Ubuntu\home\a.md`), true);
+});
+
+test('otherSpellings finds what may be the same file, and leaves the path itself and every other name out', () => {
+  const known = ['C:/r/Notes.md', 'c:/r/NOTES.md', 'C:\\r\\notes.md', '//?/C:/r/notes.md', 'C:/r/notes.mdx', 'C:/s/notes.md'];
+  assert.deepEqual(otherSpellings('C:/r/Notes.md', known), ['c:/r/NOTES.md', 'C:\\r\\notes.md', '//?/C:/r/notes.md']);
+  assert.deepEqual(otherSpellings('/n/caf\u00e9.md', ['/n/cafe\u0301.md', '/n/cafe.md']), ['/n/cafe\u0301.md']);
+});
+
+test('respelled takes the disk\'s names from the end, as far as only the spelling differs', () => {
+  assert.deepEqual(respelled('c:/R/notes.MD', 'C:/r/Notes.md'), { path: 'C:/r/Notes.md', whole: true });
+  assert.deepEqual(respelled('/Tmp/a.md', '/private/tmp/A.md'), { path: '/tmp/A.md', whole: false });
+  assert.deepEqual(respelled('C:/link/a.md', 'D:/real/A.md'), { path: 'C:/link/A.md', whole: false });
+  assert.deepEqual(respelled('/r/link.md', '/r/Target.md'), { path: '/r/link.md', whole: false });
+  // A long path keeps the prefix the shell needs to open it.
+  assert.deepEqual(respelled('//?/c:/deep/a.md', 'C:/Deep/A.md'), { path: '//?/C:/Deep/A.md', whole: true });
+  assert.deepEqual(respelled('//srv/share/a.md', '//?/UNC/srv/share/A.md'), { path: '//srv/share/A.md', whole: true });
+  assert.equal(respelled('/r/x/../a.md', '/r/A.md').path, '/r/x/../a.md');
+  assert.equal(respelled('untitled:1', '/r/A.md').path, 'untitled:1');
 });

@@ -103,7 +103,9 @@ export function otherSpellings(path: string, paths: Iterable<string>): string[] 
 export function respelled(asked: string, real: string): { readonly path: string; readonly whole: boolean } {
   const from = normalizePath(asked);
   const same = { path: from, whole: true };
-  if (isWindowsPath(asked) !== isWindowsPath(real) || !(isWindowsPath(asked) || asked.startsWith('/'))) return { path: asked, whole: true };
+  // A share or a long path that was normalised once begins with two slashes.
+  const windows = (path: string): boolean => isWindowsPath(path) || path.startsWith('//');
+  if (windows(asked) !== windows(real) || !(windows(asked) || asked.startsWith('/'))) return { path: asked, whole: true };
   const prefix = /^(\/\/\?\/UNC\/|\/\/\?\/|\/\/|\/)?/.exec(from)![0];
   const named = (path: string): string[] => path.split('/').filter((s) => s !== '' && s !== '.');
   const names = named(from.slice(prefix.length));

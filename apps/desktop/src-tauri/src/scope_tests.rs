@@ -341,8 +341,12 @@ fn on_windows_a_path_is_held_in_any_case_and_by_its_verbatim_spelling() {
     let verbatim = format!(r"\\?\{}", t.s(r"inside\a.md"));
     assert!(read_file_in(&set, &verbatim).is_ok());
     let opened = RwLock::new(OpenedSet::default());
-    open_file(&opened, &t.s(r"outside\secret.md"));
+    let first = open_file(&opened, &t.s(r"outside\secret.md")).unwrap();
     assert!(read_file_in(&opened, &t.s(r"OUTSIDE\SECRET.MD")).is_ok());
+    // Opened by another spelling, the answer is still the disk's own.
+    let again = open_file(&opened, &t.s(r"OUTSIDE\SECRET.MD")).unwrap();
+    assert_eq!(again, first);
+    assert!(again.ends_with(r"outside\secret.md"), "{again:?}");
 }
 
 #[cfg(windows)]

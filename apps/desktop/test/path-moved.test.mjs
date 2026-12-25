@@ -544,3 +544,122 @@ test('a file changed by a replace that no page has shown takes its change to the
     await browser.close();
   }
 });
+
+test('a file opened under another spelling of its path is the one file, and what was kept under each spelling is put together', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const [front, real, lower, upper] = ['C:/r/front.md', 'C:/r/Notes.md', 'c:/r/notes.md', 'C:/R/NOTES.md'];
+    const note = (text, l0) => ({ l0, l1: l0 + 1, key: 'Text.', text });
+    await bootApp(
+      page,
+      {
+        [front]: b64(longMd),
+        [real]: b64(Buffer.from('# Notes\n\nText.\n')),
+        '/data/notes.json': json({ version: 1, files: { [lower]: [note('one', 3)], [real]: [note('two', 1)] } }),
+        '/data/trust.json': json({ version: 1, documents: { [upper]: { html: true, at: 1 } } }),
+      },
+      [front],
+      { mountPalette: true },
+    );
+    await page.evaluate(({ real, lower }) => {
+      const { palette } = window.__marxyHandle;
+      palette.togglePin(real);
+      palette.togglePin(lower);
+    }, { real, lower });
+    for (const asked of [lower, upper, real]) {
+      await page.evaluate((path) => window.__marxyHandle.open(path), asked);
+      await page.waitForFunction((real) => window.__marxyHandle.currentPath() === real, real, { timeout: 8000 });
+    }
+    assert.deepEqual((await page.evaluate(tabPaths)).filter((path) => path !== front), [real], 'one tab');
+    await eventually(page, ({ real, front }) => {
+      const s = window.__marxyHandle.palette.session;
+      return s.pinned.join() === real && s.mru.filter((path) => path !== front).join() === real;
+    }, { real, front }, 'one line in Recent and one pin');
+    await eventually(page, async (real) => {
+      const read = async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)));
+      const [notes, trust] = [await read('/data/notes.json'), await read('/data/trust.json')];
+      return Object.keys(notes.files).join() === real && notes.files[real].map((n) => n.text).join() === 'two,one' && Object.keys(trust.documents).join() === real;
+    }, real, 'both notes, in the order of their lines, and the trust are under the name on disk');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('where case tells files apart, two files whose names differ only in case keep a tab, a line in Recent and a pin each', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+    const [a, b] = ['/r/README.md', '/r/readme.md'];
+    await bootApp(page, { [a]: b64(Buffer.from('# Upper\n')), [b]: b64(Buffer.from('# Lower\n')) }, [a], { mountPalette: true });
+    await page.evaluate(({ a, b }) => {
+      window.__marxyHandle.palette.togglePin(a);
+      window.__marxyHandle.palette.togglePin(b);
+      return window.__marxyHandle.open(b);
+    }, { a, b });
+    await page.waitForFunction((b) => window.__marxyHandle.currentPath() === b, b, { timeout: 8000 });
+    const seen = await page.evaluate(() => {
+      const s = window.__marxyHandle.palette.session;
+      return { mru: [...s.mru].sort(), pinned: [...s.pinned].sort(), tabs: window.__marxyHandle.frame().tabs.model.tabs.map((t) => t.path).sort() };
+    });
+    assert.deepEqual(seen, { mru: [a, b], pinned: [a, b], tabs: [a, b] });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a Windows file renamed only in the case is followed by its page', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    const [a, b] = ['C:/r/notes.md', 'C:/r/Notes.md'];
+    await bootApp(page, { [a]: b64(longMd) }, [a], { mountPalette: true });
+    await page.evaluate((a) => {
+      window.__marxyHandle.palette.togglePin(a);
+      window.__marxyHandle.shell.remove(a);
+    }, a);
+    await renameOnDisk(page, a, b, longMd);
+    await page.waitForFunction((b) => window.__marxyHandle.currentPath() === b, b, { timeout: 8000 });
+    await eventually(page, (b) => {
+      const s = window.__marxyHandle.palette.session;
+      return s.pinned.join() === b && s.mru.join() === b;
+    }, b, 'the pin and Recent have the new name only');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a folder of the project renamed by another program takes the pin, the line in Recent, the note and the trust of a file with no tab', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
+    const [front, a, b] = ['/r/front.md', '/r/old/a.md', '/r/new/a.md'];
+    const bytes = Buffer.from('# Bee\n');
+    await bootApp(
+      page,
+      {
+        [front]: b64(longMd),
+        [a]: b64(bytes),
+        '/data/notes.json': json({ version: 1, files: { [a]: [{ l0: 1, l1: 2, key: '# Bee', text: 'keep me' }] } }),
+        '/data/trust.json': json({ version: 1, documents: { [a]: { html: true, at: 1 } } }),
+      },
+      [front],
+      { mountPalette: true },
+    );
+    await page.evaluate(async ({ a, b, bytes }) => {
+      const { shell, palette, panes } = window.__marxyHandle;
+      palette.togglePin(a);
+      await shell.writeFileAtomic(b, new Uint8Array(bytes));
+      shell.remove(a);
+      await panes().renames.hear([{ kind: 'renamed', path: a, to: b }]);
+    }, { a, b, bytes: [...bytes] });
+    await eventually(page, (b) => window.__marxyHandle.palette.session.pinned.join() === b, b, 'the pin follows');
+    await eventually(page, async (b) => {
+      const read = async (p) => JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile(p)));
+      return Object.keys((await read('/data/notes.json')).files).join() === b && Object.keys((await read('/data/trust.json')).documents).join() === b;
+    }, b, 'the note and the trust follow');
+    assert.deepEqual(await page.evaluate(tabPaths), [front], 'and no tab is opened for it');
+  } finally {
+    await browser.close();
+  }
+});

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { FileStat } from '@marxy/shell-api';
 import { createRenamesHeard } from './heard.ts';
 
-function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: () => Promise<FileStat | null> } = {}) {
+function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: () => Promise<FileStat | null>; known?: string[]; real?: (path: string) => string } = {}) {
   const moves: string[] = [];
   const marked: string[] = [];
   const held = new Set(opts.held);
@@ -13,7 +13,9 @@ function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: 
     shell: {
       stat: opts.stat ?? (async (path) => (disk.has(path) ? { path, size: 1, mtimeMs: 1, isDir: false } : null)),
       markOpened: async (path) => void marked.push(path),
+      realPath: async (path) => (opts.real ?? ((p) => p))(path),
     },
+    known: () => opts.known ?? [],
     held: (path) => held.has(path),
     move: async (from, to) => {
       moves.push(`${from} > ${to}`);
@@ -93,4 +95,22 @@ test('of a checkout\'s thousands of renames only the tabs\' are asked about, and
   await heard.hear([...others, renamed('/r/a.md', '/r/b.md'), renamed('/r/b.md', '/r/c.md')]);
   assert.equal(asked, 2);
   assert.deepEqual(moves, ['/r/a.md > /r/b.md', '/r/b.md > /r/c.md']);
+});
+
+test('a folder renamed in a watched project takes what is kept for each file in it, tab or not, and opens none', async () => {
+  const known = ['/r/old/pinned.md', '/r/old/sub/noted.md', '/r/else.md'];
+  const { heard, moves, marked } = setUp(['/r/old/tab.md'], { known });
+  await heard.hear(['tab.md', 'pinned.md', 'sub/noted.md', 'unknown.md'].map((f) => renamed(`/r/old/${f}`, `/r/new/${f}`)));
+  assert.deepEqual(moves, ['tab.md', 'pinned.md', 'sub/noted.md'].map((f) => `/r/old/${f} > /r/new/${f}`));
+  assert.deepEqual(marked, ['/r/new/tab.md'], 'only a file with a tab is one the reader has open');
+});
+
+test('a change of case finds the file under its old name too: it is followed where that is the same file, and only there', async () => {
+  const both = ['/r/a.md', '/r/A.md'];
+  const same = setUp(['/r/a.md'], { disk: both, real: () => '/r/A.md' });
+  await same.heard.hear([renamed('/r/a.md', '/r/A.md')]);
+  assert.deepEqual(same.moves, ['/r/a.md > /r/A.md']);
+  const two = setUp(['/r/a.md'], { disk: both, real: (path) => path });
+  await two.heard.hear([renamed('/r/a.md', '/r/A.md')]);
+  assert.deepEqual(two.moves, [], 'the old name has a file of its own again');
 });
