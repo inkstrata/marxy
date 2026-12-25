@@ -2,7 +2,7 @@
 // or repository, never another machine, a drive, a scheme or a NUL, however the link spells it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LINK_DEVICE, LINK_ELSEWHERE, LINK_MALFORMED, localLinkTarget } from './link-target.ts';
+import { fromTheTop, LINK_DEVICE, LINK_ELSEWHERE, LINK_MALFORMED, localLinkTarget } from './link-target.ts';
 
 const BS = '\\';
 
@@ -40,6 +40,22 @@ test('a link to a file beside the document, or in a folder beside it, still open
   assert.deepEqual(localLinkTarget('/r/docs/a.md', 'sub%2F..%2Fb.md', '/r'), { target: '/r/docs/b.md', fragment: undefined });
   assert.ok('refused' in localLinkTarget('/r/docs/a.md', '..%2F..%2F..%2Fetc%2Fx.md', '/r'));
   assert.ok('refused' in localLinkTarget('/r/docs/a.md', '../../etc/x.md', '/r'), 'outside the repository');
+});
+
+test('a link in a folder whose name an address would read as something else opens beside, below and above', () => {
+  const names = ['C# notes', '100% done', 'why?', 'a%20b', '%2e%2e', 'q?x#y', 'été ☂', 'tab\there', 'plain'];
+  // What Windows keeps for itself is a name like any other elsewhere.
+  const posix = ['a:b', `back${BS}slash`, 'c|'];
+  const roots = [...[...names, ...posix].flatMap((n) => [`/r/${n}`, `/${n}/r`]), ...names.flatMap((n) => [`C:/r/${n}`, `//server/share/${n}`])];
+  for (const root of roots) {
+    const opens = (href: string, target: string, fragment?: string): void => assert.deepEqual(localLinkTarget(`${root}/docs/a.md`, href, root), { target, fragment }, `${href} from ${root}/docs/a.md`);
+    opens('b.md', `${root}/docs/b.md`);
+    opens('sub/b%23.md#part', `${root}/docs/sub/b#.md`, 'part');
+    opens('../notes.md', `${root}/notes.md`);
+    assert.ok('refused' in localLinkTarget(`${root}/docs/a.md`, '../../notes.md', root), `a climb out of ${root}`);
+    assert.ok('refused' in localLinkTarget(`${root}/docs/a.md`, '//host/share/x.md', root), `another machine from ${root}`);
+    assert.deepEqual(fromTheTop(`${root}/docs/a.md`, '/top.md', root), { target: `${root}/top.md`, fragment: undefined });
+  }
 });
 
 test('on a drive, as the Windows shell hands paths over, a link opens beside, below and above within the root', () => {
