@@ -556,7 +556,14 @@ test('Keep unsaved changes turned off in Settings: what was kept goes, of the op
     await kept(page, 2, ' of mine');
     await openPrivacy(page);
     await page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').uncheck();
-    await asked(page, 'Unsaved changes are not kept any more · what was kept of b.md is thrown away');
+    const gone = 'Keeping unsaved changes was turned off · what was kept of b.md is thrown away';
+    await asked(page, gone);
+    await kept(page, 0);
+    // On again, what is typed is kept again, and the notice that stands says nothing else.
+    await page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').check();
+    await kept(page, 1, ' of mine');
+    assert.deepEqual((await textsOf(page, QUESTION)).filter((t) => t.includes('b.md')), [gone]);
+    await page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').uncheck();
     await kept(page, 0);
     await press(page, 'Undo');
     await kept(page, 1, 'Bee');
@@ -593,6 +600,22 @@ test('keep_unsaved = false set by hand: the next start still asks about what was
     await eventually(page, 'the settings written', async () => new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/config')).includes('versions = false'));
     await frames(page, 10);
     await kept(page, 1);
+    await press(page, 'Throw them away');
+    await kept(page, 0);
+  });
+});
+
+test('keep_unsaved = false set by hand while Marxy runs: what waits is still asked about when another setting is written, and no word says it went', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]) };
+  await withApp({ files, open: [PLAN] }, async (page) => {
+    await asked(page, 'your changes to b.md');
+    await page.evaluate(() => window.__marxyHandle.shell.writeFileAtomic('/config', new TextEncoder().encode('keep_unsaved = false\n')));
+    await openPrivacy(page);
+    await page.locator('[data-marxy-setting="versions"] input[role="switch"]').uncheck();
+    await eventually(page, 'the settings written', async () => new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/config')).includes('versions = false'));
+    await frames(page, 10);
+    await kept(page, 1, 'Bee');
+    assert.deepEqual((await textsOf(page, QUESTION)).filter((t) => t.includes('b.md')).map((t) => t.split(' · ')[0]), ['Marxy closed before your changes to b.md were saved']);
     await press(page, 'Throw them away');
     await kept(page, 0);
   });
