@@ -159,6 +159,10 @@ export function entryShell(shell: AppShell): AppShell {
       const { archive, at } = inArchive(path);
       return shell.tablesBlob(archive, part, rowid, row, column, max, false, at);
     },
-    openInSystem: undefined,
+    // An entry has no place on disk to hand over or show.
+    can: Object.create(shell.can, { openFiles: { value: false, enumerable: true }, reveal: { value: false, enumerable: true } }) as AppShell['can'],
+    async openInSystem(path: string): Promise<void> {
+      throw noPlace(path);
+    },
   });
 }

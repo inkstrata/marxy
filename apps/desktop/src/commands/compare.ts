@@ -8,6 +8,7 @@
 // The local versions add *Clear versions of this file* and *Clear all versions*, and the diff from a stored version to the
 // buffer (`showVersionChanges`), which Versions opens when asked. Each diff is the same scratch document, and none writes
 // anything.
+import type { AppShell } from '../app-types.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { unifiedDiff, type UnifiedDiff } from '@marxy/core';
 import { yieldToMain } from '../scheduler/index.ts';
@@ -148,12 +149,12 @@ export interface Side {
   readonly raw: Uint8Array;
 }
 
-type ReadShell = Parameters<typeof textOfPath>[0];
+type ReadShell = Parameters<typeof textOfPath>[0] & Pick<AppShell, 'peekFile'>;
 
 /** `path` as the diff reads it: a pane's text (unsaved edits included; `open` is its snapshot), else the closed file decoded as the reader would see it. */
 export async function sideOf(shell: ReadShell, path: string, open: DocumentSnapshot | null): Promise<Side> {
   if (open) return { text: open.buffer.bytes, raw: bytesOnDisk(path, open.disk ?? open.buffer.bytes) };
-  const raw = await (shell.peekFile ?? shell.readFile).call(shell, path);
+  const raw = await shell.peekFile(path);
   return { text: await textOfClosedBytes(shell, path, raw), raw };
 }
 
@@ -181,7 +182,7 @@ export async function compareTwoFiles(from: string, to: string, say: Say = sayBy
   let after: Side;
   try {
     // The other file is one the reader chose to read beside this one.
-    await handle.shell.markOpened?.(from).catch(() => undefined);
+    await handle.shell.markOpened(from).catch(() => undefined);
     [before, after] = await Promise.all([bytesOf(from), bytesOf(to)]);
   } catch (e) {
     return say(`Could not read both files · ${e instanceof Error ? e.message : String(e)}`, { kind: 'refused' });

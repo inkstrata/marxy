@@ -1560,6 +1560,7 @@ fn main() {
     }
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
+        .plugin(commands::lockdown::held_from_the_start())
         .plugin(navigation_guard())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
@@ -1581,8 +1582,11 @@ fn main() {
     }
     builder
         .setup(move |_app| {
+            // It starts the reader's login shell, to learn where their programs are. Under Lockdown none is started.
             #[cfg(target_os = "macos")]
-            user_path::warm();
+            if !_app.state::<commands::lockdown::Lockdown>().on() {
+                user_path::warm();
+            }
             if let Some(dir) = &own_data_dir {
                 for window in _app.config().app.windows.clone() {
                     tauri::WebviewWindowBuilder::from_config(_app.handle(), &window)?
@@ -1670,6 +1674,8 @@ fn main() {
             detect::detect_files,
             commands::os::open_with_system,
             commands::recent::note_recent,
+            commands::lockdown::lockdown_state,
+            commands::lockdown::lock_down,
             commands::archive::list_archive,
             commands::archive::read_archive_entry,
             commands::archive::read_archive_heads,

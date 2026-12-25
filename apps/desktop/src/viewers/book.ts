@@ -12,6 +12,7 @@ import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { accountElement } from '../frame/account.ts';
 import type { CardDef } from '../frame/cards/types.ts';
+import { openWebLink } from '../commands/web-link.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
 import { treeParts } from '../parts/moves.ts';
@@ -164,8 +165,7 @@ export function createBookViewer(o: BookOptions): PaneViewer {
       return;
     }
     if (/^(?:https?|mailto):/i.test(href)) {
-      if (shell.openExternal) void shell.openExternal(href);
-      else notify({ kind: 'info', text: `${href} would open in your browser.` }, { pane: pane() });
+      void openWebLink(shell, href, pane());
       return;
     }
     notify({ kind: 'refused', text: `${href || 'That link'} leads nowhere in this book · nothing was opened.` }, { pane: pane() });

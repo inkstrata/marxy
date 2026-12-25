@@ -97,6 +97,7 @@ test('a link with a line lands on it in a file of code', async () => {
 
 test('a program shows its card, and nothing starts, loads or reveals it', async () => {
   await withPlan(async (page) => {
+    await page.evaluate(() => window.__marxyHandle.shell.allow({ openFiles: true, reveal: true }));
     await click(page, 'tools/setup.exe');
     await opened(page, '/r/docs/tools/setup.exe');
     await page.waitForFunction(() => document.querySelector('.marxy-fcard-name')?.textContent === 'setup.exe');
@@ -189,6 +190,7 @@ test('no row of the menu takes a link out of the repository through a symlink', 
   await withPlan(async (page) => {
     await page.evaluate(() => {
       window.__handed = [];
+      window.__marxyHandle.shell.allow({ openFiles: true, reveal: true });
       window.__marxyHandle.shell.openInSystem = async (path, how) => void window.__handed.push([path, how]);
     });
     const rows = await menuOn(page, 'away/key.json');

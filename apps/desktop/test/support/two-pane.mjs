@@ -92,7 +92,7 @@ export async function routeSkeleton(page, base) {
  * `bootApplication`, as the shipped app does, so the palette, the index feed and the collection are up
  * too (the Library lists from them). Resolves what the panes show: `[{ slot, path, article }]`, left to right.
  */
-export async function bootTwoPanes(page, { files, open, guard = false, full = false, sparse = {}, refusable = false, can }) {
+export async function bootTwoPanes(page, { files, open, guard = false, full = false, sparse = {}, refusable = false, can, lockdown }) {
   const base = await harnessBase();
   await routeSkeleton(page, base);
   // Tests find the app's own module URLs on the resource timeline. The dev server serves about 250 modules
@@ -103,7 +103,7 @@ export async function bootTwoPanes(page, { files, open, guard = false, full = fa
   await page.waitForFunction(() => typeof window.marxyApp?.start === 'function', null, { timeout: 120_000 });
   const encoded = Object.fromEntries(Object.entries(files).map(([path, text]) => [path, b64(text)]));
   return page.evaluate(
-    async ({ files, open, guard, full, sparse, refusable, can }) => {
+    async ({ files, open, guard, full, sparse, refusable, can, lockdown }) => {
       const bytes = {};
       for (const [path, encoded] of Object.entries(files)) {
         const raw = atob(encoded);
@@ -113,7 +113,7 @@ export async function bootTwoPanes(page, { files, open, guard = false, full = fa
       }
       const { createMemoryShell } = await import('/src/shell/memory.ts');
       const { startApp } = await import('/src/app.ts');
-      const shell = createMemoryShell(bytes, { can, sparse: Object.fromEntries(Object.entries(sparse).map(([path, size]) => [path, { size, byteAt: (i) => i % 251 }])) });
+      const shell = createMemoryShell(bytes, { can, lockdown, sparse: Object.fromEntries(Object.entries(sparse).map(([path, size]) => [path, { size, byteAt: (i) => i % 251 }])) });
       if (guard) {
         // The stale-write guard of shell/tauri.ts (`lastRead`), over the memory shell: `readFile` and
         // `recordRead` arm it, `peekFile` does not, and a write with no `expected` of its own refuses when disk
@@ -178,6 +178,6 @@ export async function bootTwoPanes(page, { files, open, guard = false, full = fa
       if (open[1] !== undefined) await handle.panes().openIn('other', open[1]);
       return handle.panes().panes.map((pane) => ({ slot: pane.slot, path: pane.path(), article: pane.article.id }));
     },
-    { files: encoded, open, guard, full, sparse, refusable, can },
+    { files: encoded, open, guard, full, sparse, refusable, can, lockdown },
   );
 }

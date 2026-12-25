@@ -224,6 +224,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `history_log`, `history_read` | a file's commits, and its bytes as one commit held them, from the repository it sits in (see History below) | `commands/history.rs`, `history/` |
 | `run_command` | run one of the reader's `[[command]]` entries from `config.toml` | `commands/run.rs` |
 | `fetch_remote_image` | fetch one https image into memory, served as `marxy-remote://` | `remote.rs` |
+| `lockdown_state`, `lock_down` | why Lockdown is on, if it is; turn it on (see Lockdown below) | `commands/lockdown.rs` |
 
 Rust tells the page of `fs-watch` (watch events), `marxy:open-files`, `marxy:close-requested` and, on
 macOS, `marxy:menu` (`events::tell`). The page hears them through `listen_event`, not Tauri's event plugin,
@@ -575,6 +576,39 @@ after resolution; environment proxies are ignored so that check sees the real ho
 same-host redirects by hand, accepts only status 200 and a confirmed `image/*` body of at most 10 MB,
 and keeps images in memory only (256 images or 128 MB). There is no updater and no telemetry.
 
+## Lockdown
+
+`lockdown = true` in `config.toml` keeps Marxy to the file it shows. `src/commands/lockdown.rs` holds whether it is on, and
+each command that reaches beyond the file asks it before it does anything else, so a refusal does not rest on what the page
+asks or believes. The page learns of it in the shell's record (`ShellCan`), where the same answers turn to no: at launch, and
+when the page itself turns it on. There is one window; one made later in the same process asks as it loads. The frame's mark is
+`frame/lockdown-mark.ts`, the setting `settings/lockdown.ts` (a file read again, `lockdown-heed.ts`), and the HTML a document was allowed is `drawHtml`, asked by
+`trust/controller.ts`.
+
+| Refused while it is on | |
+| --- | --- |
+| `open_external` | a link, in the browser or the mail app |
+| `fetch_remote_image` | an image from the network, and each redirect of one already asked for |
+| `open_with_system`, to open | another program. To show a file in its folder still works: nothing of it is opened |
+| `reveal_in_editor` | the external editor, or the system's own |
+| `run_command` | a `[[command]]` program |
+| `history_log`, `history_read` | git. A log being read when Lockdown comes on is stopped |
+| `mark_opened`, `allow_asset_scope`, on Windows | a file on a server (`\\server\share`) from which nothing has been opened: a link can name any server, and looking it up signs in to it as you. A file opened from outside the page (Explorer, a drop, the picker) brings its share with it. `mark_browsed` refuses a server's name always |
+| the login shell asked for its `PATH` at launch, on macOS | no program will be started, so none is looked for |
+
+- **It is read once, before there is a window** (a plugin's setup, which Tauri runs first), and held until the process ends.
+  `lock_down` turns it on at once and writes nothing. No command turns it off: that is the next start's, from `config.toml`.
+- **A setting that cannot be read is on.** That is a `config.toml` that is not TOML or not UTF-8, may not be read, or is a link to
+  nothing, and a `lockdown` that is neither `true` nor `false`. With no `config.toml` at all it is off.
+- **What is left alone:** Marxy's own readers, the files you open and the folders you choose, its own data folder, the
+  clipboard, the system's pickers and, on Windows, the name given to the Recent list. A `[[command]]` already running
+  is left to its 10 s limit, and an image already fetched stays on its page until the tab closes: drawing it sends nothing.
+- **What it is not:** a sandbox. Marxy does not choose to reach out; a flaw in one of its readers that let a file run code
+  would still run it with your rights. On macOS the Services menu is the system's, and hands what you selected to the
+  program you pick there.
+- A command added to the app is refused under Lockdown or listed as left alone (`lockdown_tests.rs`), and a program started
+  or a connection opened anywhere new fails `scripts/shell-boundary.test.mjs`.
+
 ## Files the shell writes
 
 | File | Contents | When |
@@ -594,8 +628,9 @@ The page's own files are listed in [data-on-disk.md](data-on-disk.md).
 - Fixtures: `src-tauri/tests/fixtures/` (archives, images) and the repo's `fixtures/` (corpus, demo,
   detect, sheets, media, content-search cases).
 - `shell_suite.rs` runs the cases of `apps/desktop/test/support/shell-promises.ts` in Node through `shell/tauri.ts` over the
-  real commands and real files, on a window with no webview behind it. Dialogs, the clipboard, the window, the menu,
-  opening in another program and the network are not asked there: only a stand-in answers for them in tests.
+  real commands and real files, on a window with no webview behind it, and then turns Lockdown on and asks for each thing it
+  refuses. Dialogs, the clipboard, the window, the menu, and opening in another program and the network with Lockdown off,
+  are not asked there: only a stand-in answers for them in tests.
 - `MARXY_BLESS=1 cargo test stand_in` rewrites `apps/desktop/src/harness/native-facts.ts`, the font and
   media facts the browser dev loop uses in place of the Rust readers; the test fails while they differ.
 - Ignored tests write `apps/desktop/src/harness/tables-demo.json` (`write_the_demo_tables`) and run

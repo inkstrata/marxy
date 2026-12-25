@@ -351,6 +351,18 @@ export const SETTINGS: readonly SettingRow[] = [
     resettable: true,
   },
   {
+    key: 'lockdown',
+    category: 'privacy',
+    label: 'Lockdown',
+    description: 'Keeps Marxy to the file it shows: no link is opened, nothing is fetched, no other program is started, and no HTML you allowed is used. A link gives its address to copy, and Reveal still shows a file in its folder. On at once; off from the next start.',
+    words: ['lock', 'secure', 'security', 'safe', 'sealed', 'high trust', 'network', 'offline', 'links', 'commands', 'git', 'browser'],
+    control: { kind: 'toggle' },
+    default: false,
+    defaultLabel: 'Off',
+    read: (c) => c.lockdown,
+    resettable: true,
+  },
+  {
     key: 'keep_unsaved',
     category: 'privacy',
     label: 'Keep unsaved changes',

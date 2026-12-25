@@ -111,7 +111,8 @@ const folderOf = (path: string): string => {
   return segs.length > 1 ? segs[segs.length - 2]! : '';
 };
 
-export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
+/** `mark` is Lockdown's (lockdown-mark.ts), which the frame puts at the row's right end: the tabs leave it room. */
+export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLElement): TabRow {
   const model = new WindowTabs();
   const panes = () => handle.panes();
   /** What a tab is called: a session by its own title, any other file by its name. */
@@ -549,7 +550,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     const bar = getComputedStyle(el);
     const gap = parseFloat(bar.columnGap) || 0;
     const outer = (x: HTMLElement): number => (x.hidden ? 0 : x.getBoundingClientRect().width + gap);
-    const fixed = el.clientWidth - parseFloat(bar.paddingLeft) - parseFloat(bar.paddingRight) - outer(plus) - outer(split) - (parseFloat(getComputedStyle(grow).minWidth) || 0) - gap;
+    const fixed = el.clientWidth - parseFloat(bar.paddingLeft) - parseFloat(bar.paddingRight) - outer(plus) - outer(split) - outer(mark) - (parseFloat(getComputedStyle(grow).minWidth) || 0) - gap;
     const doorW = outer(allTabs);
 
     const naturals = nodes.map((_, i) => Math.ceil(around[i]! + whole[i]!));
@@ -629,7 +630,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
       // The frame draws the row again on every layout of the window. A fit undoes its widths and cuts to measure, which
       // made each resize relay out the panes under it (a table's place was lost to the extra resize), so a fit runs only
       // when what it depends on has changed.
-      const key = `${el.clientWidth}\n${getComputedStyle(el).font}\n${document.fonts?.status ?? ''}\n${drawn}`;
+      const key = `${el.clientWidth}\n${getComputedStyle(el).font}\n${document.fonts?.status ?? ''}\n${mark.hidden}\n${drawn}`;
       if (key === fittedFor) return;
       fittedFor = key;
       layout();

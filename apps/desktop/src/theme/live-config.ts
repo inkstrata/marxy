@@ -2,6 +2,7 @@
 // sizes, the measure, and the theme (a bundled one, or a folder started again).
 import { parseConfig } from '@marxy/theme';
 import type { AppHandle } from '../app-types.ts';
+import { heedLockdown } from '../lockdown-heed.ts';
 import { notify } from '../notices/index.ts';
 import { applyAppConfig } from './app-config.ts';
 import { themeMeant } from './bundled-themes.ts';
@@ -33,6 +34,7 @@ export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue
   if (bytes === null) return false;
   const config = parseConfig(bytes).config;
   applyAppConfig(document.documentElement, config);
+  heedLockdown(handle.shell, config);
   if (key === 'theme') {
     const named = themeMeant(config.theme);
     if (named === null) await handle.restartTheme();

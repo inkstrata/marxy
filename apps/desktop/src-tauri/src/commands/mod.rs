@@ -10,6 +10,7 @@ pub mod fs;
 pub mod held;
 pub mod history;
 pub mod image;
+pub mod lockdown;
 pub mod media;
 pub mod origin;
 pub mod os;

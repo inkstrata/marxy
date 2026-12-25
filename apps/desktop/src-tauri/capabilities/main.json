@@ -53,6 +53,8 @@
     "allow-detect-files",
     "allow-open-with-system",
     "allow-note-recent",
+    "allow-lockdown-state",
+    "allow-lock-down",
     "allow-list-archive",
     "allow-read-archive-entry",
     "allow-read-archive-heads",

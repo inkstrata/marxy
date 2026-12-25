@@ -300,7 +300,9 @@ folder of its own, and whether the shell watches, shows a picker, opens links an
 a repository, fetches an image, has a menu bar. A feature reads the record and is absent where the answer is no; a command names what it
 needs (`needs` in `commands/registry.ts`) and is then never offered. The call refuses as well (`unsupported`), which
 `shell-promises.ts` asks of every shell. A shell has one record for its whole life and an answer may turn to no while the app runs, so it
-is read when needed and never copied. The places that still look whether a call is there, from before the record,
+is read when needed and never copied; what is on screen when one turns follows at its next drawing, and a press on what was
+drawn before is refused in words. A web or mail address is followed through `openWebLink` (`commands/web-link.ts`), which offers it
+to copy where none is opened. The places that still look whether a call is there, from before the record,
 are counted by `check-shell-can` and may only shrink.
 
 **Scope.** The path commands answer only for files the reader opened, folders the reader chose and Marxy's own

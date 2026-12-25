@@ -10,7 +10,8 @@ import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
 import { listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes } from '@marxy/core/src/viewer/archive-read.ts';
-import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, ShellCan, ShellNeed, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileOrigin, FileStat, ImageFacts, LockdownState, SheetPage, Shell, ShellCan, ShellNeed, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import { lock, type Held } from '../lockdown.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import { standInEnvelope, standInFontFacts, standInGlyph, standInMail, standInMediaFacts, standInOffice } from '../harness/native-stand-in.ts';
@@ -18,6 +19,7 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
+import type { CommandRun } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;
@@ -38,6 +40,8 @@ const DATA_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAf
 export type MemoryShell = Pick<
   Shell,
   | 'can'
+  | 'lockdown'
+  | 'lockDown'
   | 'readFile'
   | 'readHead'
   | 'readTail'
@@ -147,6 +151,12 @@ export type MemoryShell = Pick<
   readonly pasteboardNativeWrites: number;
   revealInExternalEditor(path: string, line?: number): Promise<void>;
   openExternal(url: string): Promise<void>;
+  /** Shows nothing: a picker the reader cancelled (harness). */
+  openDialog(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
+  /** Hands the file to nobody, and records that it was asked (harness). */
+  openInSystem(path: string, how: 'open' | 'reveal'): Promise<void>;
+  /** Starts nothing: where the record lets programs run, one that prints what it was given (harness). */
+  runCommand(id: string, input: Uint8Array, cwd: string | null): Promise<CommandRun>;
   fetchRemoteImage(url: string): Promise<string>;
   configPaths(): Promise<{ config: string; data: string }>;
   /**
@@ -247,6 +257,8 @@ const BROWSER_CAN: ShellCan = {
   runPrograms: false,
   readHistory: true,
   fetchImages: true,
+  drawHtml: true,
+  runPages: false,
   menuBar: false,
 };
 
@@ -460,6 +472,8 @@ export function createMemoryShell(
      * Marxy's own, or one held to the file it shows. What it cannot, its calls refuse (`unsupported`).
      */
     readonly can?: Partial<ShellCan>;
+    /** Lockdown is on from the start, as config.toml has it on or cannot be read (harness): the shell itself reads no config. */
+    readonly lockdown?: LockdownState['why'];
     /** What History answers (harness), by path: its log, and each commit's bytes or `'not-here'`. A path not named is in no repository. */
     readonly history?: Readonly<Record<string, { readonly log: HistoryLog; readonly versions?: Readonly<Record<string, Uint8Array | 'not-here'>> }>>;
   } = {},
@@ -491,7 +505,9 @@ export function createMemoryShell(
     if (!bytes) throw notFound(path);
     return bytes.slice(offset, offset + length);
   };
-  const can: { -readonly [K in keyof ShellCan]: ShellCan[K] } = { ...BROWSER_CAN, ...options.can };
+  const can: Held<ShellCan> = { ...BROWSER_CAN, ...options.can };
+  const lockdown: Held<LockdownState> = { why: null };
+  if (options.lockdown) lock(can, lockdown, options.lockdown);
   /** Refuses what the record says this shell cannot do. */
   const needs = (need: ShellNeed, what: string): void => {
     if (!can[need]) throw Object.assign(new Error(`${what} is not something this shell can do`), { code: 'unsupported' as const });
@@ -703,6 +719,11 @@ export function createMemoryShell(
   const shell: MemoryShell = {
     calls,
     can,
+    lockdown,
+    async lockDown() {
+      record('lockDown');
+      lock(can, lockdown, 'set');
+    },
     allow(change) {
       Object.assign(can, change);
     },
@@ -1147,6 +1168,21 @@ export function createMemoryShell(
       if (meta?.transient === true) item[TRANSIENT] = new Uint8Array();
       pasteboard = [item];
       lastWrite = item;
+    },
+    async openDialog(opts) {
+      record('openDialog', [opts]);
+      needs('pick', 'showing a picker');
+      return [];
+    },
+    async openInSystem(path, how) {
+      record('openInSystem', [path, how]);
+      if (how === 'open') needs('openFiles', 'opening a file in another program');
+      else needs('reveal', 'showing a file in its folder');
+    },
+    async runCommand(id, input, cwd) {
+      record('runCommand', [id, input.length, cwd]);
+      needs('runPrograms', 'starting a program');
+      return { status: 0, stdout: input.slice(), stderr: '' };
     },
     async revealInExternalEditor(path, line) {
       record('revealInExternalEditor', [path, line]);

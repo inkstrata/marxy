@@ -1,9 +1,13 @@
 // A shell that has no folder for Marxy's own files (a page in a tab, a folder the reader handed over): files open and read as
 // anywhere, nothing is asked of the folder or written, and what would need it is not offered, with nothing said about it.
-// Playwright WebKit over the memory shell, whose record (`shell.can`) says so and whose `configPaths` refuses.
+// Then the answers for what reaches past the file on the page (links, other programs, the reader's own commands, a repository,
+// the network): each is offered where the record says yes, gone from every place that offers it once the answer turns to no
+// while the app runs, and refused if it is pressed where it was drawn before.
+// Playwright WebKit over the memory shell, whose record (`shell.can`) says so and whose calls refuse.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeKit, skip, withApp } from './support/kit.mjs';
+import { cardText, drawerShows, showCardPanel, showPanel, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 after(closeKit);
@@ -33,6 +37,9 @@ const titlesFor = async (page, app, query) => {
 /** What the Library's + menu offers to open or add. */
 const libraryAdds = async (page, app) => {
   await page.keyboard.press(`${app.mod}+Shift+E`);
+  return addsNow(page, app);
+};
+const addsNow = async (page, app) => {
   await page.click('.marxy-drawer .marxy-l-hb[aria-label^="Open a file"]');
   await app.present('[role="menuitem"]');
   const items = await app.textsOf('[role="menuitem"]');
@@ -42,7 +49,7 @@ const libraryAdds = async (page, app) => {
 const calls = (page, method) => page.evaluate((m) => window.__marxyHandle.shell.calls.filter((c) => c.method === m).map((c) => c.args[0] ?? null), method);
 
 test('without a folder of its own the app opens a file, keeps nothing, offers nothing that would need it, and says nothing', () =>
-  withApp({ files, open: [DOC], can: { ownFolder: false } }, async (page, app) => {
+  withApp({ files, open: [DOC], can: { ownFolder: false, pick: true } }, async (page, app) => {
     assert.equal(await page.evaluate(() => document.querySelector('#doc h1').textContent), 'The plan');
     assert.deepEqual(await offered(page), []);
     assert.ok(!(await titlesFor(page, app, '>collection')).some((t) => /collection/i.test(t)), 'the Line does not name them');
@@ -57,14 +64,181 @@ test('without a folder of its own the app opens a file, keeps nothing, offers no
   }));
 
 test('with one, the same commands are offered', () =>
-  withApp({ files, open: [DOC] }, async (page, app) => {
+  withApp({ files, open: [DOC], can: { pick: true } }, async (page, app) => {
     assert.deepEqual(await offered(page), OWN);
     assert.ok((await titlesFor(page, app, '>collection')).includes('Edit collection'));
     assert.deepEqual(await libraryAdds(page, app), ['Open a file…', 'Add a folder…']);
+    await page.evaluate(() => window.__marxyHandle.shell.allow({ pick: false }));
+    assert.deepEqual(await addsNow(page, app), ['Add a folder…'], 'without a picker, only the folder, which says where to add one');
+    await page.keyboard.press(`${app.mod}+o`);
+    assert.deepEqual(await calls(page, 'openDialog'), [], 'nor is one asked for by its key');
   }));
 
 test('the record is read when it is needed: an answer that turns to no takes its commands away at once', () =>
   withApp({ files, open: [DOC] }, async (page) => {
     await page.evaluate(() => window.__marxyHandle.shell.allow({ ownFolder: false }));
     assert.deepEqual(await offered(page), []);
+  }));
+
+// ---- what reaches past the file ------------------------------------------------------------------------------------------
+
+const R = '/r';
+const PAGE = `${R}/plan.md`;
+const BLOB = `${R}/data/blob.bin`;
+const WEB = `${R}/notice.html`;
+const REACH = {
+  [PAGE]: '# The plan\n\nRead [the tables](https://example.org/tides) first.\n\nThen write to [the office](mailto:ada@example.org).\n',
+  [BLOB]: new Uint8Array([0x00, 0x9f, 0x92, 0x96, 0x00, 0x01, 0xfe, 0xff, 0x13, 0x37, 0x00, 0x00]),
+  [WEB]: '<!doctype html><title>Notice</title><h1>Notice</h1><p><a href="https://example.org/tides">Tides</a></p><img src="https://cdn.example.org/a.png" width="300" height="200" alt="">\n',
+};
+const COMMAND = '[[command]]\nname = "Wrap at 72"\nrun = ["fold", "-s", "-w", "72"]\n';
+/** The desktop app's record, where the browser build's says no. */
+const APP = { openFiles: true, reveal: true, runPrograms: true };
+
+const allow = (page, change) => page.evaluate((c) => window.__marxyHandle.shell.allow(c), change);
+const asked = (page, method) => page.evaluate((m) => window.__marxyHandle.shell.calls.filter((c) => c.method === m).map((c) => c.args), method);
+const refusedCall = (page, call, ...args) =>
+  page.evaluate(([call, args]) => window.__marxyHandle.shell[call](...args).then(() => 'done', (e) => e.code), [call, args]);
+const open = async (page, path) => {
+  await page.evaluate((p) => window.__marxyHandle.open(p), path);
+  await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, path);
+};
+const MENU = '.marxy-verb-menu';
+/** The titles of the menu a right-click on `selector` opens; the menu is closed again. */
+const menuOn = async (page, selector) => {
+  await page.locator(selector).first().click({ button: 'right' });
+  await page.waitForSelector(MENU);
+  const titles = await page.$$eval(`${MENU} .marxy-verb-menu-title`, (els) => els.map((e) => e.textContent));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction((m) => !document.querySelector(m), MENU);
+  return titles;
+};
+const can = (page, id) =>
+  page.evaluate(async (id) => {
+    const { buildAppContext } = await import('/src/selection/bind.ts');
+    const handle = window.__marxyHandle;
+    return handle.commands().find((c) => c.id === id).when(buildAppContext(handle));
+  }, id);
+const notice = (page, words) => page.waitForFunction((w) => [...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent.includes(w)), words);
+const buttons = (page) => page.$$eval('.marxy-fcard-acts button', (bs) => bs.map((b) => b.textContent));
+const pasted = (page) => page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').map((c) => new TextDecoder().decode(c.args[0][0].bytes)));
+
+test('links: once none may be opened, the menu has the address to copy and no browser, and a click offers the same', () =>
+  withFrame({ files: REACH, open: [PAGE] }, async (page) => {
+    const link = '.marxy-article a[href^="https:"]';
+    assert.ok((await menuOn(page, link)).includes('Open in the browser'));
+    await allow(page, { openLinks: false });
+    const rows = await menuOn(page, link);
+    assert.ok(!rows.includes('Open in the browser') && rows.includes('Copy address'), String(rows));
+    assert.equal(await can(page, 'link.open-external'), false);
+    for (const [selector, address] of [[link, 'https://example.org/tides'], ['.marxy-article a[href^="mailto:"]', 'mailto:ada@example.org']]) {
+      await page.click(selector);
+      await notice(page, `nothing was opened · the link goes to ${address}`);
+      await page.click('.marxy-notice button:text-is("Copy the address")');
+      await page.waitForFunction((a) => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem' && new TextDecoder().decode(c.args[0][0].bytes) === a), address);
+      await page.waitForFunction(() => ![...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent.includes('nothing was opened')));
+    }
+    assert.deepEqual(await pasted(page), ['https://example.org/tides', 'mailto:ada@example.org']);
+    assert.deepEqual(await asked(page, 'openExternal'), [], 'the shell was not asked');
+    assert.equal(await refusedCall(page, 'openExternal', 'https://example.org/'), 'unsupported');
+  }));
+
+test('links in a web page: the Links panel opens one, and offers its address once none may be opened', () =>
+  withFrame({ files: REACH, open: [WEB] }, async (page) => {
+    await page.waitForSelector('iframe.marxy-sandbox');
+    await showCardPanel(page, 'links');
+    assert.match(await cardText(page, 'links'), /opens in your browser/);
+    await allow(page, { openLinks: false });
+    // Drawn while links opened, pressed when they do not.
+    await page.click('.marxy-drawer .marxy-link-row');
+    await notice(page, 'nothing was opened · the link goes to https://example.org/tides');
+    assert.equal(await page.locator('.marxy-notice button:text-is("Copy the address")').count(), 1);
+    await showCardPanel(page, 'reading');
+    await showCardPanel(page, 'links');
+    assert.match(await cardText(page, 'links'), /copy its address/);
+    assert.deepEqual(await asked(page, 'openExternal'), []);
+  }));
+
+test('other programs: Open goes from the card, the menu and the Line, and Reveal stays until it is refused too', () =>
+  withFrame({ files: REACH, open: [BLOB], can: APP }, async (page) => {
+    await page.waitForSelector('.marxy-fcard');
+    assert.deepEqual(await buttons(page), ['Open', 'Reveal', 'Copy path']);
+    const named = (rows) => rows.flatMap((t) => /^(?:Open with the system|Reveal)/.exec(t) ?? []);
+    assert.deepEqual(named(await menuOn(page, '.marxy-fcard-name')), ['Open with the system', 'Reveal']);
+    await allow(page, { openFiles: false });
+    // The button drawn before is pressed: refused in words, and the shell is not asked.
+    await page.click('.marxy-fcard-acts button:text-is("Open")');
+    await notice(page, 'Marxy does not open files in other programs here · blob.bin was not opened');
+    assert.deepEqual(await asked(page, 'openInSystem'), []);
+    assert.deepEqual(named(await menuOn(page, '.marxy-fcard-name')), ['Reveal']);
+    assert.deepEqual([await can(page, 'file.open-in-system'), await can(page, 'file.reveal')], [false, true]);
+    await open(page, PAGE);
+    await open(page, BLOB);
+    await page.waitForSelector('.marxy-fcard');
+    assert.deepEqual(await buttons(page), ['Reveal', 'Copy path']);
+    await page.click('.marxy-fcard-acts button:text-is("Reveal")');
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'openInSystem'));
+    assert.deepEqual(await asked(page, 'openInSystem'), [[BLOB, 'reveal']]);
+    assert.equal(await refusedCall(page, 'openInSystem', BLOB, 'open'), 'unsupported');
+    await allow(page, { reveal: false });
+    assert.deepEqual(named(await menuOn(page, '.marxy-fcard-name')), []);
+    assert.equal(await refusedCall(page, 'openInSystem', BLOB, 'reveal'), 'unsupported');
+  }));
+
+test('programs: the reader’s own commands and the external editor go together, by name and by key', () =>
+  withFrame({ files: REACH, open: [PAGE], config: COMMAND, can: APP }, async (page, { mod }) => {
+    const mine = '.marxy-drawer [data-marxy-left-row="c:Wrap at 72"]';
+    await showPanel(page, 'transforms');
+    await drawerShows(page, 'transforms');
+    await page.waitForSelector(mine);
+    assert.equal(await can(page, 'document.open-in-editor'), true);
+    await allow(page, { runPrograms: false });
+    assert.equal(await can(page, 'document.open-in-editor'), false);
+    await page.keyboard.press(`${mod}+Alt+E`);
+    // The row drawn before is pressed: refused in words, and nothing is run.
+    await page.click(mine);
+    await notice(page, 'Marxy does not start programs here · Wrap at 72 was not run');
+    await showPanel(page, 'metadata');
+    await showPanel(page, 'transforms');
+    await page.waitForSelector('.marxy-drawer [data-marxy-left-row^="t:"]');
+    assert.equal(await page.locator(mine).count(), 0);
+    assert.ok(!/Your commands/.test(await page.innerText('.marxy-drawer')), 'nor the section');
+    assert.deepEqual([await asked(page, 'runCommand'), await asked(page, 'revealInExternalEditor')], [[], []]);
+    assert.equal(await refusedCall(page, 'revealInExternalEditor', PAGE, 1), 'unsupported');
+  }));
+
+test('history: the Versions panel has no History section once a repository may not be read', () =>
+  withFrame({ files: REACH, open: [PAGE] }, async (page) => {
+    const sections = () => page.$$eval('.marxy-drawer .marxy-l-sec span', (els) => els.map((e) => e.textContent));
+    await showPanel(page, 'versions');
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-sec span')].some((e) => e.textContent === 'History'));
+    await allow(page, { readHistory: false });
+    const before = (await asked(page, 'historyLog')).length;
+    await showPanel(page, 'metadata');
+    await showPanel(page, 'versions');
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left="versions"]'));
+    assert.ok(!(await sections()).includes('History'), String(await sections()));
+    assert.equal((await asked(page, 'historyLog')).length, before, 'git is not asked');
+    assert.equal(await refusedCall(page, 'historyLog', PAGE), 'unsupported');
+  }));
+
+test('images: a page says its images are not loaded and offers nothing once none may be fetched', () =>
+  withFrame({ files: REACH, open: [WEB] }, async (page) => {
+    const bar = '.marxy-mail-remote';
+    await page.waitForSelector(`${bar} .marxy-btn`);
+    await allow(page, { fetchImages: false });
+    // The offer drawn before is pressed: refused in words, and the page is drawn again without it.
+    await page.click(`${bar} .marxy-btn`);
+    await notice(page, 'Marxy does not load images from the network here · nothing was sent');
+    await page.waitForFunction((b) => document.querySelector(b) && !document.querySelector(`${b} button`), bar);
+    assert.equal(await page.textContent(bar), '1 image from the network is not loaded. ');
+    assert.deepEqual(await asked(page, 'fetchRemoteImage'), []);
+    assert.equal(await refusedCall(page, 'fetchRemoteImage', 'https://cdn.example.org/a.png'), 'unsupported');
+  }));
+
+test('Settings lists what can leave the computer, and not what cannot', () =>
+  withFrame({ files: REACH, open: [PAGE], can: { openLinks: false, fetchImages: false } }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.frame().left.toggleExtra('settings'));
+    await page.waitForSelector('[data-marxy-privacy="leaves"]', { state: 'attached' });
+    assert.deepEqual(await page.$$eval('[data-marxy-leave]', (els) => els.map((e) => e.dataset.marxyLeave)), ['clipboard']);
   }));

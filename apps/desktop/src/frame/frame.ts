@@ -9,6 +9,7 @@ import { palette } from '../commands/app-handle.ts';
 import { commandChordText } from './branch-info.ts';
 import { createFullScreen } from './full-screen.ts';
 import { mountHead } from './head.ts';
+import { mountLockdownMark } from './lockdown-mark.ts';
 import { mountTabRow, TABS_H } from './tab-row.ts';
 import { icon } from './icons.ts';
 import { DRAWER_W, HEAD_H, place, type FrameStore, type Placement } from './state.ts';
@@ -110,6 +111,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
     body.style.setProperty('--marxy-frame-right', '0px');
     body.style.setProperty('--marxy-frame-head', `${HEAD_H}px`);
     body.style.setProperty('--marxy-frame-tabs', `${state.folded ? 0 : TABS_H}px`);
+    lockdownMark.place(state.folded ? body : tabRow.el);
     tabRow.render();
     for (const head of heads.values()) head.render();
     leftView.sync();
@@ -151,7 +153,8 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
     void fullScreen.leave().catch((e: unknown) => notify({ kind: 'error', text: `Full screen did not end: ${e instanceof Error ? e.message : String(e)}` }));
   };
   const folded = (): boolean => store.state.folded || fullScreen.on;
-  const tabRow = mountTabRow(handle, () => frame);
+  const lockdownMark = mountLockdownMark(handle, () => layout());
+  const tabRow = mountTabRow(handle, () => frame, lockdownMark.el);
   const frame: Frame = {
     store,
     tabs: tabRow,
@@ -211,6 +214,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
       clearTimeout(dwell);
       clearTimeout(sleep);
       leftView.destroy();
+      lockdownMark.destroy();
       tabRow.destroy();
       for (const head of heads.values()) head.destroy();
       heads.clear();

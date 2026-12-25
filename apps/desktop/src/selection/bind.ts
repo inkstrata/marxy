@@ -50,9 +50,10 @@ const nowhere = (): Promise<never> => Promise.reject(new Error('there is no shel
 const NO_SHELL: AppContext['shell'] = {
   can: {
     files: 'granted', ownFolder: false, watch: false, pick: false, openLinks: false, openFiles: false, reveal: false,
-    runPrograms: false, readHistory: false, fetchImages: false, menuBar: false,
+    runPrograms: false, readHistory: false, fetchImages: false, drawHtml: false, runPages: false, menuBar: false,
   },
   clipboardWrite: async () => {},
+  clipboardWriteItem: async () => {},
   readFile: nowhere,
   configPaths: nowhere,
 };

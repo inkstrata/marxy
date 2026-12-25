@@ -13,6 +13,7 @@
  */
 import type { Shell, ShellNeed, WatchEvent } from '@marxy/shell-api';
 import type { AppShell } from '../../src/app-types.ts';
+import { LOCKDOWN_STOPS } from '../../src/lockdown.ts';
 
 /**
  * The calls the record (`ShellCan`) speaks for and no other case makes: a shell that cannot do one may lack it or refuse it.
@@ -26,6 +27,8 @@ type RecordCalls = Partial<
 export type SuiteShell = Pick<
   Shell,
   | 'can'
+  | 'lockdown'
+  | 'lockDown'
   | 'readFile'
   | 'readHead'
   | 'readTail'
@@ -152,7 +155,7 @@ function zipped(name: string, data: Uint8Array): Uint8Array {
 
 /**
  * What each yes or no of the record speaks for: the calls that are refused where it says no. An answer added to `ShellCan`
- * is given its calls here, or this does not compile; `menuBar` has none of its own.
+ * is given its calls here, or this does not compile; `menuBar`, `drawHtml` and `runPages` have none of their own.
  */
 const SPOKEN_FOR: Readonly<Record<ShellNeed, (shell: SuiteShell, file: string, folder: string) => readonly (Promise<unknown> | undefined)[]>> = {
   ownFolder: (shell) => [shell.configPaths?.()],
@@ -164,26 +167,61 @@ const SPOKEN_FOR: Readonly<Record<ShellNeed, (shell: SuiteShell, file: string, f
   runPrograms: (shell, file) => [shell.runCommand?.('any', new Uint8Array(), null), shell.revealInExternalEditor?.(file, 1)],
   readHistory: (shell, file) => [shell.historyLog?.(file), shell.historyRead?.(file, 'HEAD')],
   fetchImages: (shell) => [shell.fetchRemoteImage?.('https://example.org/a.png')],
+  drawHtml: () => [],
+  runPages: () => [],
   menuBar: () => [],
+};
+
+/** Asks for whatever the record says no to: each is refused, or not there to be called. How many were asked. */
+async function everyNoIsRefused({ shell, folder, elsewhere }: SuiteHost): Promise<number> {
+  const file = `${folder}/a.md`;
+  await elsewhere.write(file, bytes('a'));
+  await shell.markOpened(file, 'file');
+  await shell.markOpened(folder, 'root');
+  const calls: [string, Promise<unknown> | undefined][] = [];
+  for (const need of Object.keys(SPOKEN_FOR) as ShellNeed[]) {
+    if (!shell.can[need]) for (const call of SPOKEN_FOR[need](shell, file, folder)) calls.push([need, call]);
+  }
+  if (shell.can.files === 'granted') calls.push(['files', shell.computer?.()], ['files', shell.markBrowsed(folder)]);
+  const denied = calls.filter((c): c is [string, Promise<unknown>] => c[1] !== undefined);
+  for (const [what, call] of denied) await refused(call, 'unsupported', `\`${what}\` is no`);
+  return denied.length;
+}
+
+/**
+ * What Lockdown does to a shell. It is asked last, or of a shell of its own, since nothing turns it off again. What must be
+ * refused is asked for in earnest: a shell that broke this would open a browser and start a program.
+ */
+export const LOCKDOWN: Promised = {
+  name: 'Lockdown turns every way out of the file to no at once, and each is refused; files are read, saved and shown as before',
+  async run(host) {
+    const { shell, folder, elsewhere } = host;
+    const { can, lockdown } = shell;
+    same(lockdown.why, null, 'why it is on, before');
+    const before = { ...can };
+    await shell.lockDown();
+    yes(shell.can === can && shell.lockdown === lockdown, 'the shell gave another record');
+    same(lockdown.why, 'set', 'why it is on');
+    const wanted = { ...before };
+    for (const need of LOCKDOWN_STOPS) wanted[need] = false;
+    same(can, wanted, 'the record');
+    yes((await everyNoIsRefused(host)) > 0, 'nothing was asked for');
+    same(await shell.readFile(`${folder}/a.md`), bytes('a'), 'the file');
+    await shell.writeFileAtomic(`${folder}/a.md`, bytes('b'));
+    same(await elsewhere.read(`${folder}/a.md`), bytes('b'), 'the file saved');
+    if (can.reveal && shell.openInSystem) {
+      // A file nobody opened, so nothing comes up here: refused for that, and not as something the shell cannot do.
+      same(await ended(shell.openInSystem(`${folder}/not-opened.md`, 'reveal')), 'refused', 'showing a file in its folder');
+    }
+  },
 };
 
 export const PROMISES: readonly Promised[] = [
   // Reading.
   {
     name: 'what the record says the shell cannot do is refused as `unsupported`, or not there to be called',
-    async run({ shell, folder, elsewhere }) {
-      const file = `${folder}/a.md`;
-      await elsewhere.write(file, bytes('a'));
-      await shell.markOpened(file, 'file');
-      await shell.markOpened(folder, 'root');
-      const calls: [string, Promise<unknown> | undefined][] = [];
-      for (const need of Object.keys(SPOKEN_FOR) as ShellNeed[]) {
-        if (!shell.can[need]) for (const call of SPOKEN_FOR[need](shell, file, folder)) calls.push([need, call]);
-      }
-      if (shell.can.files === 'granted') calls.push(['files', shell.computer?.()], ['files', shell.markBrowsed(folder)]);
-      const denied = calls.filter((c): c is [string, Promise<unknown>] => c[1] !== undefined);
-      for (const [what, call] of denied) await refused(call, 'unsupported', `\`${what}\` is no`);
-      if (denied.length === 0) return 'it says yes to everything';
+    async run(host) {
+      if ((await everyNoIsRefused(host)) === 0) return 'it says yes to everything';
     },
   },
   {

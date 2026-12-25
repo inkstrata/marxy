@@ -50,6 +50,8 @@ const COMMANDS: &[&str] = &[
     "detect_files",
     "open_with_system",
     "note_recent",
+    "lockdown_state",
+    "lock_down",
     "list_archive",
     "read_archive_entry",
     "read_archive_heads",
