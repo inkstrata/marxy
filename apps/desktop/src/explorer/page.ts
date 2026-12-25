@@ -337,7 +337,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (c.state === 'reading') say(c, 'Reading…');
     else if (c.state === 'denied') say(c, 'No access', c.note.dataset.why);
     else if (c.state === 'failed') say(c, 'Could not be read', c.note.dataset.why);
-    else if (c.state === 'gone') say(c, 'No longer here', c.note.dataset.why);
+    else if (c.state === 'gone') say(c, 'No longer here');
     else if (c.rows.length === 0) say(c, 'Empty');
     else {
       const rows = c.rows;
@@ -819,7 +819,9 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   async function glanceOn(row: Row): Promise<void> {
     const e = row.entry;
     if (!e || kit.glance.about(row.path) !== null) {
-      glanceOpening = false;
+      // The rest that follows Space finds its own file still opening: the show under way says when that is over, or a key
+      // pressed meanwhile would find no glance to give back.
+      if (kit.glance.isOpen()) glanceOpening = false;
       return;
     }
     const first = !kit.glance.isOpen();
