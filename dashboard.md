@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 02:32 PT. Week of 2026-12-11.
+Updated Dec 25, 03:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1167 test(page-states): "Reading…" ends when the page is made, not when the open answers
+- #1163 fix(clip): Copy section copies the section it names, or says it cannot tell
+- #1166 fix(search): the page stays on the file the reader opened, however late the Search panel finds its hit
 - #1160 fix(theme): a page printed plain is dark ink on white, code and its colours too
 - #1159 fix(since): keep another program's change marked and new however much is typed around it
 - #1161 fix(left): a held Shift+J leaves the last row of a list ticked
@@ -160,7 +163,6 @@ none
 - #1051 refactor(keys): one keymap owns which chord runs which command
 - #1054 feat(explorer): one column and a glance sheet in a narrow window
 - #1053 perf(explorer): sort the table from the kept folder order
-- #1035 feat(history): renames, submodules, grafts, shallow, stale reads
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -173,7 +175,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 16m ago
+- main CI: pending, 8m ago
 - windows: ok, verify ok, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
