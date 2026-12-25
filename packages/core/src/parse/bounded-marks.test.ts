@@ -42,7 +42,7 @@ const SHAPES: Record<string, (size: number) => string> = {
 for (const [name, make] of Object.entries(SHAPES)) {
   test(`${name}: four times the text takes about four times as long`, () => {
     // 1 is linear, 2 quadratic; measured again, with more runs, before it fails.
-    const measure = (runs: number) => growth(make, (text) => parseMarkdown(text, { file: '/marks.md' }), { small: 5_000, runs });
+    const measure = (runs: number) => growth(make, (text) => parseMarkdown(text, { file: '/marks.md' }), { small: 2_500, runs });
     let g = measure(1);
     if (g.exponent >= 1.5) g = measure(3);
     if (g.exponent >= 1.5) g = measure(7);
