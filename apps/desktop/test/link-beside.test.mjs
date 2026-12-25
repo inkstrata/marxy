@@ -174,7 +174,7 @@ test('Back is per pane: a link followed in the right pane is not undone by Mod+[
   });
 });
 
-test('Cmd-click on a source file opens it beside, landing in Read as its code as any open does; one whose bytes are not text opens too, as what its bytes are', async () => {
+test('Cmd-click on a source file opens it beside, landing in Read as its code as any open does; one whose bytes are not text opens too, as Places opens it', async () => {
   await withPage(1470, async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/plan.md', '/r/readme.md'] });
     await cmdClick(page, 0, './src/lib.rs');
@@ -185,7 +185,7 @@ test('Cmd-click on a source file opens it beside, landing in Read as its code as
     assert.equal(await focusedSlot(page), 0);
     await cmdClick(page, 0, './src/garbled.rs');
     await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].path() === '/r/src/garbled.rs');
-    await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].host.querySelector('[data-marxy-viewer]') !== null);
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].host.querySelector('pre code')?.textContent.includes('IHDR'));
     assert.deepEqual(await noticeTexts(page), []);
   });
 });

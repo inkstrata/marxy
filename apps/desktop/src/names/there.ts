@@ -38,7 +38,8 @@ export async function lookAt(shell: LookShell, target: string, root: string): Pr
   if (!found && !folder) return { refused: NOT_THERE };
   if (folder) return { open: filesPageOf(target), folder };
   try {
-    await shell.readHead(target, 1);
+    // By its real path: the shell's look at a head refuses a symlink, which an open follows.
+    await shell.readHead(real, 1);
   } catch {
     return { refused: NOT_READABLE };
   }
