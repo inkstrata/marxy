@@ -5,12 +5,14 @@
 import { PartChoicesFile } from '@marxy/core/src/reading/part-choices.ts';
 import type { AppShell } from '../app.ts';
 import { sayPendingStateProblems, sayStateProblemsInApp } from '../notices/state-files.ts';
-import { onPartChoice, partChoicesNow, restorePartChoices, clearPartChoices } from './parts.ts';
-import { colourChoicesNow, onColourChoice, restoreColourChoices } from './colour-tier.ts';
-import { aloneChoicesNow, onAloneChoice, restoreAloneChoices } from '../viewers/table-choices.ts';
-import { clearEncodingChoices, encodingChoicesNow, onEncodingChoice, restoreEncodingChoices } from '../document/encoding.ts';
-import { bytesChoicesNow, onBytesChoice, restoreBytesChoices } from '../read-as/bytes-choice.ts';
-import { onSourceChoice, restoreSourceChoices, sourceChoicesNow } from '../read-as/source-choice.ts';
+import { movePartChoices, onPartChoice, partChoicesNow, restorePartChoices, clearPartChoices } from './parts.ts';
+import { colourChoicesNow, moveColourChoices, onColourChoice, restoreColourChoices } from './colour-tier.ts';
+import { aloneChoicesNow, moveAloneChoices, onAloneChoice, restoreAloneChoices } from '../viewers/table-choices.ts';
+import { clearEncodingChoices, encodingChoicesNow, moveEncodingChoices, onEncodingChoice, restoreEncodingChoices } from '../document/encoding.ts';
+import { moveArchiveChoices } from '../read-as/archive-choice.ts';
+import { bytesChoicesNow, moveBytesChoices, onBytesChoice, restoreBytesChoices } from '../read-as/bytes-choice.ts';
+import { moveSourceChoices, onSourceChoice, restoreSourceChoices, sourceChoicesNow } from '../read-as/source-choice.ts';
+import { moveMap, type PathMove } from '../files/moved.ts';
 
 type KeeperShell = Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'configPaths'>;
 
@@ -19,6 +21,8 @@ const WRITE_DELAY_MS = 400;
 export interface ReadingsKeeper {
   /** Settles once the file is read, or there is none to read. Never rejects. */
   readonly loaded: Promise<void>;
+  /** A file or folder moved: every choice of how it is read goes with it, once the file is read. */
+  moved(move: PathMove): Promise<void>;
   flush(): Promise<void>;
   destroy(): void;
 }
@@ -152,5 +156,14 @@ export function keepPartChoices(shell: KeeperShell | null): ReadingsKeeper {
   };
   active = keeper;
 
-  return { loaded, flush: write, destroy: keeper.end };
+  async function moved(move: PathMove): Promise<void> {
+    await loaded;
+    // Kept while the app runs and never written.
+    moveArchiveChoices(move);
+    const carried = [movePartChoices, moveColourChoices, moveAloneChoices, moveBytesChoices, moveSourceChoices].map((carry) => carry(move));
+    const encodings = moveEncodingChoices((labels) => moveMap(labels, move).length > 0);
+    if (encodings || carried.includes(true)) schedule();
+  }
+
+  return { loaded, moved, flush: write, destroy: keeper.end };
 }

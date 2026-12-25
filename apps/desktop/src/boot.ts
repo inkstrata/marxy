@@ -10,6 +10,7 @@ import { emptySession } from './palette/session.ts';
 import type { PaletteController } from './palette/view.ts';
 import { mountNativeMenu } from './menu/menu-boot.ts';
 import { shell } from './shell/tauri.ts';
+import type { WatchEvent } from '@marxy/shell-api';
 
 /** `palette` is null when its chunk could not be read or mounted: the reader has been told, and the rest of the app runs. */
 export type BootHandle = AppHandle & { readonly palette: PaletteController | null; readonly collection: CollectionHandle; readonly trees: TreeWatchHandle };
@@ -34,7 +35,8 @@ export async function bootApplication(appShell: AppShell, opts?: { argv?: readon
   const session = () => live?.session ?? emptySession('/');
   const feed = createIndexFeed({ currentRoot: () => session().currentRoot, recentRoots: () => session().recentRoots, readAt: () => session().readAt });
   // Every root the index walks, for the whole session; a watch event patches only its rows.
-  const trees = keepFresh(handle, { feed, setIndexEntries: (entries) => feed.setEntries(entries) });
+  const heard = (events: readonly WatchEvent[]) => void handle.panes().renames.hear(events);
+  const trees = keepFresh({ shell: handle.shell, index: handle.index, heard }, { feed, setIndexEntries: (entries) => feed.setEntries(entries) });
   // startApp resolves after first_text: the declared folders and recent roots join the scope now.
   const collection = startCollection({ ...handle, feed, recentRoots: () => session().recentRoots });
   // Only the real Tauri shell has a native menu to hear from; a test's stub shell does not.

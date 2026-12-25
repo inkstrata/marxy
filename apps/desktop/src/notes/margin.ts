@@ -7,7 +7,8 @@ import type { Pane } from '../pane/index.ts';
 import { lineSpan } from '../selection/cursor.ts';
 import { onColumnPlaced } from '../theme/reader-config.ts';
 import { keepNote, openNote, sameSpot, type Note } from './anchor.ts';
-import { flushNotes, notesFor, onNotes, setNotes } from './store.ts';
+import { remap } from '../files/moved.ts';
+import { flushNotes, notesFor, onNotes, onNotesMoved, setNotes } from './store.ts';
 import { composing } from '../keys/event.ts';
 
 const BOX = 'marxy-mnote';
@@ -21,7 +22,7 @@ const INSET_PX = 24;
 const GAP_PX = 8;
 
 interface Editing {
-  readonly path: string;
+  path: string;
   note: Note;
   /** A note already kept, opened to change it, not a new one. */
   readonly held: boolean;
@@ -261,6 +262,10 @@ export function installMarginNotes(handle: AppHandle): () => void {
     if (editing?.path === path) editing.note = standing(editing);
     for (const p of handle.panes().panes) if (p.content.store()?.snapshot().path === path) schedule(p);
   });
+  // A note being written stays on its file when the file is renamed.
+  const offMoved = onNotesMoved((move) => {
+    if (editing) editing.path = remap(move, editing.path) ?? editing.path;
+  });
   // The column moved within its pane (the Column setting): the room at its right changed, and nothing resized.
   const offColumn = onColumnPlaced(() => {
     for (const p of handle.panes().panes) schedule(p);
@@ -269,6 +274,7 @@ export function installMarginNotes(handle: AppHandle): () => void {
   return () => {
     offPanes();
     offNotes();
+    offMoved();
     offColumn();
     resized.disconnect();
     for (const mo of watched.values()) mo.disconnect();

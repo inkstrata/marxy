@@ -303,3 +303,23 @@ test('the column page moving to the address just before or after the current ste
   assert.equal(t.canForward(0), false);
   assert.equal(t.step(0, -1), 'marxy:files:/n/sub');
 });
+
+test('a renamed file moves its tab, its pair, its steps and its closed tab, wherever it is in the row', () => {
+  const move = { from: '/b.md', to: '/z.md', folder: false };
+  const t = new WindowTabs();
+  t.landed(0, '/b.md');
+  t.landed(1, '/c.md');
+  t.pairShown();
+  t.landed(0, '/a.md');
+  const id = t.byPath('/b.md')!.id;
+  assert.equal(t.moved(move), true);
+  assert.equal(t.byPath('/z.md')?.id, id, 'the same tab, in its place');
+  assert.equal(t.byPath('/b.md'), null);
+  assert.equal(t.byPath('/c.md')?.pair, '/z.md');
+  assert.equal(t.current?.path, '/a.md');
+  assert.equal(t.step(0, -1), '/z.md');
+  assert.equal(t.moved(move), false, 'said again, there is nothing left to move');
+  t.remove(id);
+  assert.equal(t.moved({ from: '/z.md', to: '/y.md', folder: false }), true);
+  assert.equal(t.takeClosed()?.path, '/y.md');
+});
