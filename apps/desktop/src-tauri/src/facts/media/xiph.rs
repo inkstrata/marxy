@@ -198,7 +198,7 @@ fn ogg_track(id: &[u8]) -> Option<(Track, Clock, &'static str)> {
                 height: Some(be(id.get(17..20)?) as u32),
                 frame_rate: {
                     let (n, d) = (be(id.get(22..26)?), be(id.get(26..30)?));
-                    (n > 0 && d > 0).then(|| n as f64 / d as f64)
+                    (n > 0 && d > 0).then_some(n as f64 / d as f64)
                 },
                 ..Track::default()
             },

@@ -824,7 +824,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (name !== null) return followName(name);
 
     // Inside a fenced part read as data, the part is what a click selects: its rows name bytes of the fence, not nodes.
-    const carrier = raw.closest('.marxy-part[data-marxy-s]') ?? raw.closest('[data-marxy-s]');
+    // Inside a link the link is, whole: words set as code, bold or a picture are how it looks, not a part of their own.
+    const carrier = raw.closest('.marxy-part[data-marxy-s]') ?? raw.closest('a[data-marxy-s]') ?? raw.closest('[data-marxy-s]');
     if (!carrier) {
       selectNone();
       return Promise.resolve();

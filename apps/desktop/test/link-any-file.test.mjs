@@ -21,6 +21,11 @@ const files = {
   '/r/docs/notes.md': '# Notes\n',
   // Links with nothing beside them: a list's, and paragraphs of their own.
   '/r/docs/index.md': '# Index\n\n- [notes](notes.md)\n- [data](data.json)\n\n[plan](plan.md)\n\n[tools](tools/run.mjs)\n\nThe end.\n',
+  // Links whose words are code, bold, emphasis with bold in it, or a picture: alone, beside words, and in each kind of part.
+  '/r/docs/words.md': `# Words [\`h\`](notes.md?h) here\n\n[\`notes.md\`](notes.md)\n\n[**a**](a.md)\n\n[![a](a.png)](p.md)\n\nSee [\`one\`](notes.md?1), [**two**](notes.md?2), [_three **four**_](notes.md?3) and [![b](a.png)](notes.md?4) there.\n\n| t |\n| - |\n| [\`c\`](notes.md?c) |\n\n- [\`l\`](notes.md?l)\n\n> [**q**](notes.md?q)\n\n[~~web~~ \`site\`](https://example.org/a)\n\nPlain \`code\`, **bold** and ![pic](a.png) with no link.\n`,
+  '/r/docs/a.md': '# A\n',
+  '/r/docs/p.md': '# P\n',
+  '/r/docs/a.png': fixture('corpus', 'image.png'),
   '/r/docs/data.json': '{ "name": "tide", "metres": 4 }\n',
   '/r/docs/run.mjs': Array.from({ length: 400 }, (_, i) => `const n${i + 1} = ${i + 1};`).join('\n'),
   '/r/docs/tools/run.mjs': 'export const run = () => 42;\n',
@@ -321,4 +326,104 @@ test('a line that is one link is still a paragraph to the cursor, a run, a copy 
     await page.locator('article#doc a[href="plan.md"]').dblclick();
     await opened(page, '/r/docs/plan.md');
   }, INDEX);
+});
+
+const WORDS = ['/r/docs/words.md'];
+const titles = (page) => page.evaluate((m) => [...document.querySelectorAll(`${m} .marxy-verb-menu-title`)].map((t) => t.textContent), MENU);
+/** The rows of the menu a right-click on `selector` opens. */
+async function menuAt(page, selector) {
+  const el = page.locator(`article#doc ${selector}`).first();
+  // Scrolled there first: a menu closes when the page scrolls under it.
+  await el.scrollIntoViewIfNeeded();
+  await el.click({ button: 'right' });
+  await page.waitForSelector(MENU);
+  return titles(page);
+}
+/** What code, bold and a picture offer by themselves. */
+const INNER = ['Edit', 'Copy as…', 'Copy as written', 'Jump to source', 'Collect', 'Write a note'];
+
+test('a link whose words are code, bold or a picture has the link\'s menu, and under it what the words offered', async () => {
+  await withPlan(async (page) => {
+    await page.waitForFunction(() => window.__marxyHandle.index.entries().some((e) => e.path === '/r/docs/tools/run.mjs'));
+    await page.waitForFunction(() => [...document.querySelectorAll('article#doc img')].every((img) => img.naturalWidth > 0));
+    for (const [selector, head, whole] of [
+      ['a[href="notes.md"] code', 'notes.md', '[`notes.md`](notes.md)'],
+      ['a[href="a.md"] strong', 'a.md', '[**a**](a.md)'],
+      ['a[href="p.md"] img', 'p.md', '[![a](a.png)](p.md)'],
+      ['a[href="notes.md?1"] code', 'notes.md', '[`one`](notes.md?1)'],
+      ['a[href="notes.md?2"] strong', 'notes.md', '[**two**](notes.md?2)'],
+      ['a[href="notes.md?3"] strong', 'notes.md', '[_three **four**_](notes.md?3)'],
+      ['a[href="notes.md?4"] img', 'notes.md', '[![b](a.png)](notes.md?4)'],
+      ['h1 a code', 'notes.md', '[`h`](notes.md?h)'],
+      ['td a code', 'notes.md', '[`c`](notes.md?c)'],
+      ['li a code', 'notes.md', '[`l`](notes.md?l)'],
+      ['blockquote a strong', 'notes.md', '[**q**](notes.md?q)'],
+    ]) {
+      const rows = await menuAt(page, selector);
+      assert.equal(rows[0], 'Go', `${selector}: ${rows}`);
+      for (const title of ['Copy address', 'Open beside', ...INNER]) assert.ok(rows.includes(title), `${selector} has ${title}: ${rows}`);
+      assert.equal(await headOf(page), head);
+      const link = await selected(page);
+      assert.deepEqual(link, { type: 'link', text: whole, on: 'a' });
+      await closeMenu(page);
+      assert.deepEqual(await selected(page), link, 'the link is still what is selected');
+      // The menu key and Shift+F10 ask about the same link.
+      for (const key of ['ContextMenu', 'Shift+F10']) {
+        await page.keyboard.press(key);
+        await page.waitForSelector(MENU);
+        const keyed = await titles(page);
+        assert.deepEqual([keyed[0], keyed.includes('Copy address')], ['Go', true], `${key} on ${selector}: ${keyed}`);
+        await closeMenu(page);
+      }
+      assert.equal(await path(page), WORDS[0], 'and nothing was followed');
+    }
+    const web = await menuAt(page, 'a[href^="https"] del');
+    assert.equal(web[0], 'Open in the browser', String(web));
+    assert.ok(web.includes('Copy address'), String(web));
+    await closeMenu(page);
+    // Set again by an edit below and one above, the page still has the link selected, not its words or its paragraph.
+    await menuAt(page, 'a[href="notes.md"] code');
+    await closeMenu(page);
+    await pageSetAgain(page);
+    assert.deepEqual(await selected(page), { type: 'link', text: '[`notes.md`](notes.md)', on: 'a' });
+    // Go, by the pointer and from the keyboard: Enter opens the menu on the selected link, and Enter again runs its first row.
+    await menuAt(page, 'a[href="a.md"] strong');
+    await row(page, 'Go').click();
+    await opened(page, '/r/docs/a.md');
+    await page.evaluate(() => window.__marxyHandle.selection.back());
+    await opened(page, WORDS[0]);
+    await page.waitForSelector('article#doc a[href="p.md"] img');
+    await page.locator('article#doc a[href="p.md"] img').click({ modifiers: ['Alt'] });
+    assert.equal((await selected(page)).type, 'link');
+    // Chromium gives a pressed link the focus, where Enter is the link's own; WebKit does not.
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(MENU);
+    await page.keyboard.press('Enter');
+    await opened(page, '/r/docs/p.md');
+  }, WORDS);
+});
+
+test('code, bold and a picture outside a link keep their own menus, and selected text keeps its own over a link', async () => {
+  await withPlan(async (page) => {
+    await page.waitForFunction(() => [...document.querySelectorAll('article#doc img')].every((img) => img.naturalWidth > 0));
+    for (const [selector, type] of [['p > code', 'code'], ['p > strong', 'strong'], ['p > img', 'image']]) {
+      const rows = await menuAt(page, selector);
+      assert.deepEqual(rows, ['Edit', 'Copy as…', 'Copy as written', 'Copy with source', 'Jump to source', 'Collect', 'Write a note', 'X-ray'], selector);
+      assert.equal((await selected(page)).type, type);
+      await closeMenu(page);
+    }
+    // A drag over the whole line, then a right-click on the link in the middle of it.
+    await page.evaluate(() => {
+      const line = document.querySelector('article#doc a[href="notes.md?1"]').closest('p');
+      line.scrollIntoView({ block: 'center' });
+      getSelection().selectAllChildren(line);
+    });
+    await page.waitForFunction(() => window.__marxyHandle.selection.state().selection.kind === 'text');
+    const rows = await menuAt(page, 'a[href="notes.md?1"] code');
+    assert.equal(await headOf(page), 'Selected text');
+    assert.equal(rows[0], 'Copy', String(rows));
+    assert.ok(!rows.includes('Go') && !rows.includes('Copy address'), String(rows));
+    assert.equal((await selected(page)).type, 'text');
+  }, WORDS);
 });

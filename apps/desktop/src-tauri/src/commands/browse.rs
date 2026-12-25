@@ -353,18 +353,110 @@ fn list_held(
 }
 
 /// How long a folder must have been still before its time of change is a stamp. Two changes inside one tick of the
-/// disk's clock (15 ms on Windows, 2 s on FAT) leave the same time, so a listing between them would never be put right.
+/// disk's clock (15 ms on Windows, 1 s on HFS+) leave the same time, so a listing between them would never be put right.
 const SETTLED: Duration = Duration::from_secs(2);
 
 /// The folder's time of change, which moves when an entry in it is made, renamed or removed (not when a file in it is
-/// written in place); none when it changed within `SETTLED` of `now`, or the system gives no time.
-pub(crate) fn stamp_of(folder: &fs::File, now: SystemTime) -> Option<String> {
+/// written in place); none when it changed within `SETTLED` of `now`, the system gives no time, the folder's file system
+/// does not keep it (`keeps_folder_times`), or nobody can say which file system that is.
+fn stamp_of(folder: &fs::File, now: SystemTime) -> Option<String> {
+    stamp_on(folder, now, file_system)
+}
+
+/// `stamp_of` with the file system's name given.
+pub(crate) fn stamp_on(
+    folder: &fs::File,
+    now: SystemTime,
+    system: fn(&fs::File) -> Option<String>,
+) -> Option<String> {
     let changed = folder.metadata().ok()?.modified().ok()?;
-    if now.duration_since(changed).ok()? < SETTLED {
+    if now.duration_since(changed).ok()? < SETTLED
+        || !system(folder).is_some_and(|name| keeps_folder_times(&name))
+    {
         return None;
     }
     let since = changed.duration_since(UNIX_EPOCH).ok()?;
     Some(since.as_nanos().to_string())
+}
+
+/// Whether a folder's time of change moves with the names in it on the file system the system calls `name`. Not on FAT or
+/// exFAT: Windows never moves it there, macOS not that of an exFAT disk's top folder, Linux not that of a FAT disk's.
+/// `msdos` is what macOS calls FAT.
+pub(crate) fn keeps_folder_times(name: &str) -> bool {
+    !["FAT", "FAT32", "exFAT", "msdos"]
+        .iter()
+        .any(|fat| name.eq_ignore_ascii_case(fat))
+}
+
+/// The system's name for the file system `folder` is on, asked of the open folder: a drive given a second letter and a
+/// volume mounted inside a folder answer for themselves. None when the system does not say, or cannot know.
+#[cfg(windows)]
+pub(crate) fn file_system(folder: &fs::File) -> Option<String> {
+    use std::ffi::c_void;
+    use std::os::windows::io::AsRawHandle;
+    use std::ptr::null_mut;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetVolumeInformationByHandleW(
+            file: *mut c_void,
+            name: *mut u16,
+            name_len: u32,
+            serial: *mut u32,
+            max_component: *mut u32,
+            flags: *mut u32,
+            fs_name: *mut u16,
+            fs_name_len: u32,
+        ) -> i32;
+    }
+    let mut name = [0u16; 32];
+    // SAFETY: `name` is written within the length passed; everything else is null, so not asked for.
+    let ok = unsafe {
+        GetVolumeInformationByHandleW(
+            folder.as_raw_handle(),
+            null_mut(),
+            0,
+            null_mut(),
+            null_mut(),
+            null_mut(),
+            name.as_mut_ptr(),
+            name.len() as u32,
+        )
+    };
+    let end = name.iter().position(|&c| c == 0)?;
+    (ok != 0).then(|| String::from_utf16_lossy(&name[..end]))
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn file_system(folder: &fs::File) -> Option<String> {
+    let st = statfs_of(folder)?;
+    // SAFETY: the kernel NUL-terminates `f_fstypename`.
+    let name = unsafe { std::ffi::CStr::from_ptr(st.f_fstypename.as_ptr()) };
+    Some(name.to_string_lossy().into_owned())
+}
+
+/// Linux answers with a number; only the two that matter here have a name, and the rest are "other". A program that
+/// serves files through FUSE hides what they are on (an exFAT stick among them), so there nobody can say.
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) fn file_system(folder: &fs::File) -> Option<String> {
+    match (statfs_of(folder)?.f_type as u64) & 0xFFFF_FFFF {
+        0x4D44 => Some("msdos".into()),
+        0x2011_BAB0 => Some("exfat".into()),
+        0x6573_5546 => None,
+        _ => Some("other".into()),
+    }
+}
+
+#[cfg(unix)]
+fn statfs_of(folder: &fs::File) -> Option<libc::statfs> {
+    use std::os::unix::io::AsRawFd;
+    // SAFETY: `st` is written by fstatfs only, and `folder` stays open through the call.
+    let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+    (unsafe { libc::fstatfs(folder.as_raw_fd(), &mut st) } == 0).then_some(st)
+}
+
+#[cfg(not(any(windows, unix)))]
+pub(crate) fn file_system(_folder: &fs::File) -> Option<String> {
+    None
 }
 
 /// `browse_dir`'s body when the page has a listing already: none when the folder's time of change is still `known`, so
