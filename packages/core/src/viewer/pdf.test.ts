@@ -99,6 +99,11 @@ test('the Document card reads the file\'s own fields in words', () => {
   assert.equal(pdfDateWords('D:2024'), '2024');
   assert.equal(pdfDateWords('D:20241399'), null, 'a month 13 is not a date');
   assert.equal(pdfDateWords(''), null);
+  assert.equal(pdfDateWords('D:20240229'), '29 Feb 2024');
+  assert.equal(pdfDateWords("D:20251231235959+14'00'"), '31 Dec 2025, 23:59 UTC+14:00');
+  for (const never of ['D:20250299', 'D:20250230', 'D:20250229', 'D:20250400', 'D:20250431', 'D:20251231246099Z', 'D:20251231240000Z', 'D:20251231236000Z', 'D:20251231235960Z', "D:20250302180000+25'00'", "D:20250302180000+01'60'"]) {
+    assert.equal(pdfDateWords(never), null, `${never} is not a date`);
+  }
   assert.equal(paperWords(A5), '148 × 210 mm, A5');
   assert.equal(paperWords(A4), '210 × 297 mm, A4');
   assert.equal(paperWords({ w: 792, h: 612 }), '279 × 216 mm, Letter, landscape');

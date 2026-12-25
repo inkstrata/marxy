@@ -19,6 +19,7 @@ import {
   mediaRows,
   mimeOf,
   mimeOfExtension,
+  noFactsWords,
   peaksOf,
   seekAt,
   videoOf,
@@ -38,6 +39,7 @@ import type { CardDef } from '../frame/cards/types.ts';
 import { fileActions, fileCardElement } from './card.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
+import { plainReason } from '../theme/reader-config.ts';
 import { asItIs, bytesOf } from './exports.ts';
 import type { ViewedFile } from './file.ts';
 import { createHexView, type HexView } from './hex.ts';
@@ -98,12 +100,18 @@ export interface MediaOptions {
   readonly shell: AppShell;
   readonly file: ViewedFile;
   readonly facts: MediaFacts | null;
+  /** Why the facts are missing, when the read failed; a file read and found to hold none says nothing here. */
+  readonly unread?: string;
   readonly place?: ViewerPlace;
 }
 
-/** The container's facts, or null where the shell reads none (AVI, WMV, FLV, or a build without the reader). */
-export async function mediaFactsFor(shell: AppShell, file: ViewedFile): Promise<MediaFacts | null> {
-  return shell.mediaFacts ? shell.mediaFacts(file.path).catch(() => null) : null;
+/**
+ * The container's facts, or null where the shell reads none (AVI, WMV, FLV, or a build without the reader); a read that
+ * failed says why instead (a file that is gone, or that may not be read).
+ */
+export async function mediaFactsFor(shell: AppShell, file: ViewedFile): Promise<Pick<MediaOptions, 'facts' | 'unread'>> {
+  if (!shell.mediaFacts) return { facts: null };
+  return shell.mediaFacts(file.path).then((facts) => ({ facts }), (e: unknown) => ({ facts: null, unread: plainReason(e, file.path) }));
 }
 
 /** Whether a page of the app's own can say anything of the file: facts read, or a type a player may know. */
@@ -417,8 +425,8 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     if (facts) col.append(el('p', 'marxy-media-line', mediaLine(facts)));
     const box = el('div', 'marxy-media-noplay');
     box.append(el('p', 'marxy-media-kicker', 'Facts only'), el('h2', 'marxy-media-title', cannotPlayTitle(facts, ext)));
-    const said = facts ? cannotPlayWords(facts) : 'Its container is not one the app reads, and this system has no decoder for it.';
-    box.append(el('p', 'marxy-media-said', failure ? `${said} The player said: ${failure}.` : said));
+    const said = facts ? cannotPlayWords(facts) : `${noFactsWords(ext, o.unread)}${failure ? '' : ' This system has no decoder for it.'}`;
+    box.append(el('p', 'marxy-media-said', failure ? `${said} The player said: ${plainReason(failure, '')}.` : said));
     const acts = el('div', 'marxy-media-acts');
     const anyway = el('button', 'marxy-btn', 'Try to play it anyway');
     anyway.type = 'button';
@@ -507,7 +515,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     relevant: () => true,
     render(body) {
       if (!facts) {
-        body.append(el('p', 'marxy-card-note', 'Its container is not one the app reads: the player shows what the webview can.'));
+        body.append(el('p', 'marxy-card-note', `${noFactsWords(ext, o.unread)}${failed ? '' : ' The player shows what the webview can.'}`));
         return;
       }
       for (const [k, v] of mediaRows(facts, file.size, !failed)) body.append(factRow(k, v));

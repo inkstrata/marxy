@@ -67,6 +67,9 @@ came to be and bind nobody.
   the Side. What is only being seen (a look tried, Before, day or night) writes nothing. (12 Dec 2026)
 - A look saved from a page a rule gives its look stays on that page: the rule takes the new look, and the window keeps
   what it wears. (12 Dec 2026)
+- While a look paints the page, its size, measure, theme and light or dark are the look's. Every key and command for them
+  changes whichever paints the page, Settings offers no control for what the look has set, and a theme chosen takes the
+  page back. Nothing is written to `config.toml` that the page does not show. (25 Dec 2026)
 - A page of a heavy file is never styled again for something only being shown: its screen stands in for it. (24 Dec 2026)
 - One chord means one thing in one place. Every command's chord can be changed, in the settings file, under
   the command's stable name. (17 Dec 2026)

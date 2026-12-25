@@ -3,7 +3,7 @@
 // Source); "Read as" is the ladder of readings, Bytes last; then the file as stored, what is odd in it, what is written
 // in it (front matter, a patch's header, a viewer's own metadata), what it holds (each count a lens on the page), and the
 // part under the cursor. Worked out when drawn from the file as it is; nothing is kept but the panel's own state.
-import { NO_READING, sizeTitle, sizeWords, type Document, type ListItem, type Node } from '@marxy/core';
+import { NO_READING, rowNoun, sizeTitle, sizeWords, type Document, type ListItem, type Node } from '@marxy/core';
 import type { FileOrigin } from '@marxy/shell-api';
 import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
 import { PART_WORDS, namesPart } from '@marxy/core/src/reading/parts.ts';
@@ -642,7 +642,10 @@ function bytesAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement,
   const magic = b ? magicOf(b) : null;
   if (hidden) body.append(hero('A private key', 'The panel shows none of its bytes. Source shows the file, when you switch to it.'));
   else if (chosen) body.append(hero('Bytes', 'The file as it is stored, because you asked for it. Read as, below, puts the reading back.'));
-  else body.append(hero(NO_READING, `Shown as its bytes. ${magic ? `It begins like ${magic.format}, which this app has no page for.` : 'Nothing in the first bytes or the name says what it is.'}`, true));
+  else {
+    const named = rowNoun(fileTypeFor(path).id);
+    body.append(hero(NO_READING, `Shown as its bytes. ${magic ? `It begins like ${magic.format}, which this app has no page for.` : named ? `Its name says it is ${named}.` : 'Nothing in the first bytes or the name says what it is.'}`, true));
+  }
   body.append(shownTool(ctx, pane, false, false));
   howShown(pane, body);
   // The file card's own cards: its Reading (why, folded), its Facts, and a byte picked in the hex view.

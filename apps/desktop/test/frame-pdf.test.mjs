@@ -97,6 +97,13 @@ test('a PDF opens as its pages, drawn from ranges: the bar, the text layer, the 
     }
     await page.keyboard.press(`${mod}+Digit0`);
     assert.equal(await page.getAttribute('.marxy-pdfbar [data-marxy-zoom="width"]', 'aria-checked'), 'true');
+    // With the keys in a field too, where they size the text of any other page.
+    await page.focus('.marxy-pdfbar-input');
+    const fit = await sizes();
+    await page.keyboard.press(`${mod}+Equal`);
+    assert.ok((await sizes()).zoom > fit.zoom, 'from the page number\'s field');
+    await page.keyboard.press(`${mod}+Digit0`);
+    assert.equal((await sizes()).zoom, fit.zoom);
     assert.ok(first.text);
     assert.equal((await sizes()).text, first.text);
   });
@@ -258,5 +265,17 @@ test('a PDF with no extension opens by its bytes, guessed; a broken one is the c
   await withFrame({ files: FILES, open: ['/r/broken.pdf'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard', { timeout: 30000 });
     assert.match(await page.innerText('.marxy-fcard'), /A PDF the app cannot read/i);
+  });
+});
+
+test('a creation date that is no day of the calendar is given as the file has it, never as a date or as not set', async () => {
+  const dated = Buffer.from(essayBytes);
+  const at = dated.indexOf('D:20250302');
+  assert.ok(at > 0, 'the essay says when it was made');
+  dated.write('D:20250299', at, 'latin1');
+  await withFrame({ files: { '/r/dated.pdf': dated }, open: ['/r/dated.pdf'] }, async (page) => {
+    await page.waitForSelector('.marxy-pdf-page', { timeout: 30000 });
+    // The card has two rows called made, "made by" and the date: the text is read whole.
+    assert.match(await cardText(page, 'frontmatter'), /made\s+D:20250299180000\+00'00' · not a date/);
   });
 });
