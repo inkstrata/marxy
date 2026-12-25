@@ -293,7 +293,8 @@ attaches it (`startTypeset`) to the rendered article.
   in a list and in a heading the id hangs in the margin, in the mono face at 0.75 of the body and in the secondary colour; a tag
   after it is 0.82 of its text, weight 500, secondary; a separator between them is out of sight. The box is a float as wide as
   the list's longest id and half an em, with a negative margin as wide, so it takes no room in the line, and the typesetter
-  leaves its text out (`HUNG` in `src/runs.ts`). A list indents by what the margin cannot hold, less than 4 px left out; a
+  leaves its text out (`HUNG` in `src/runs.ts`). An id with nothing after it on its line is the same box in the line, not a
+  float, so its item has a line of its own. A list indents by what the margin cannot hold, less than 4 px left out; a
   heading's id hangs whole or is run in before its words, separator and all. Findings stand half a line apart, without a
   bullet. A list with an id over 12 characters keeps its ids at the head of their lines. The id stays real text, in its place.
 - **Scheduling** (`src/scheduler.ts`): paragraphs in view first. Then, as the page scrolls, what comes

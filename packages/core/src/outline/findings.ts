@@ -28,6 +28,8 @@ export interface Lead {
   readonly tagStart: number;
   /** Where the lead ends: past the tag, else the separator, else the id. */
   readonly end: number;
+  /** Nothing is written after the id and its separator: the id is all the text there is. */
+  readonly alone: boolean;
 }
 
 /** The id `text` opens with and the tag or separator after it, or null when it opens with none. */
@@ -41,7 +43,7 @@ export function leadOf(text: string): Lead | null {
   const tag = TAG.exec(rest);
   const separatorEnd = idEnd + (tag === null ? (SEPARATOR.exec(rest)?.[0].length ?? 0) : 0);
   const end = tag === null ? separatorEnd : idEnd + tag[0].length;
-  return { id, stem: id.replace(/\d+[a-z]?$/, ''), tag: tag?.[1] ?? '', idStart, idEnd, separatorEnd, tagStart: end - (tag?.[1]?.length ?? 0), end };
+  return { id, stem: id.replace(/\d+[a-z]?$/, ''), tag: tag?.[1] ?? '', idStart, idEnd, separatorEnd, tagStart: end - (tag?.[1]?.length ?? 0), end, alone: tag === null && text.length < LEAD_CHARS && text.slice(end).trim() === '' };
 }
 
 /** Whether `text` is an id and nothing else, as the first cell of a finding's row is. */

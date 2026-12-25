@@ -77,26 +77,35 @@ const PARTS = '.marxy-hung, .marxy-id, .marxy-tag';
 const ID_CHARS = '--marxy-id-chars';
 /** A list with an id longer than this has its ids at the head of their lines: in the margin they would stand far out. */
 const HANG_CHARS = 12;
-/** What ends the text a block opens with: a line's end, a box, a note's number, or a block inside it. */
-const ENDS = 'br, img, input, svg, video, sup, ul, ol, dl, pre, table, blockquote, div, details, hr, h1, h2, h3, h4, h5, h6, .marxy-math, .marxy-math-inline';
+/** What stands in a line and is no text of it: a line's end, a box, a note's number. */
+const IN_LINE = 'br, img, input, svg, video, sup, .marxy-math-inline';
+/** What ends the text a block opens with: one of those, or a block inside it. */
+const ENDS = `${IN_LINE}, ul, ol, dl, pre, table, blockquote, div, details, hr, h1, h2, h3, h4, h5, h6, .marxy-math`;
 
 interface Opening {
   readonly nodes: readonly Text[];
   readonly lead: Lead | null;
+  /** The id is all there is on its line: what follows is a block, or nothing. */
+  readonly alone: boolean;
 }
 
 /** The text `block` opens with, over the inline elements it stands in, no further than the rule reads, and what the rule says. */
 function openingOf(block: Element): Opening {
   const nodes: Text[] = [];
   let text = '';
+  let inLine = false;
   const walker = block.ownerDocument.createTreeWalker(block, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null && text.length < LEAD_CHARS; node = walker.nextNode()) {
     if (node.nodeType === Node.TEXT_NODE) {
       nodes.push(node as Text);
       text += (node as Text).data.slice(0, LEAD_CHARS);
-    } else if ((node as Element).matches(ENDS) || (node.nodeName === 'P' && text.trim() !== '')) break;
+    } else if ((node as Element).matches(ENDS) || (node.nodeName === 'P' && text.trim() !== '')) {
+      inLine = (node as Element).matches(IN_LINE);
+      break;
+    }
   }
-  return { nodes, lead: leadOf(text) };
+  const lead = leadOf(text);
+  return { nodes, lead, alone: lead?.alone === true && !inLine };
 }
 
 /** The text from `from` to `to` of `nodes` as a node of its own, or null when it does not stand in one of them. */
@@ -130,7 +139,7 @@ function wrap(node: Text, ...classes: readonly string[]): HTMLElement {
 }
 
 /** Marks the parts `block` opens with, last first, since each cut leaves the text before it where it was. False: the id stands in no one place. */
-function markLead(block: HTMLElement, { nodes, lead }: Opening, hang: boolean): boolean {
+function markLead(block: HTMLElement, { nodes, lead, alone }: Opening, hang: boolean): boolean {
   if (lead === null) return false;
   const tag = lead.tag === '' ? null : cut(nodes, lead.tagStart, lead.tagStart + lead.tag.length);
   // A bracket that is the words of a link goes somewhere: it is no tag.
@@ -138,8 +147,10 @@ function markLead(block: HTMLElement, { nodes, lead }: Opening, hang: boolean): 
   const separator = hang && lead.separatorEnd > lead.idEnd ? cut(nodes, lead.idEnd, lead.separatorEnd) : null;
   const id = cut(nodes, lead.idStart, lead.idEnd);
   if (id === null) return false;
-  if (separator !== null) wrap(separator, 'marxy-hung marxy-separator', 'marxy-id');
-  if (hang) wrap(id, separator === null ? 'marxy-hung' : 'marxy-hung marxy-joined', 'marxy-id');
+  // A float gives its line no height: an id with nothing after it is in the line, which it then holds open (base.css).
+  const hung = alone ? 'marxy-hung marxy-alone' : 'marxy-hung';
+  if (separator !== null) wrap(separator, `${hung} marxy-separator`, 'marxy-id');
+  if (hang) wrap(id, separator === null ? hung : `${hung} marxy-joined`, 'marxy-id');
   else wrap(id, 'marxy-id');
   block.classList.add(FINDING_CLASS);
   return true;

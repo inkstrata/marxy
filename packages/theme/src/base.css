@@ -536,6 +536,9 @@ li.marxy-finding { margin-block-end: var(--marxy-half); list-style: none; }
   line-height: var(--marxy-id-line);
   white-space: pre;
 }
+/* An id with nothing after it (a bare one, or one with only a list under it): a float alone gives its item no line, and the
+   next id would be drawn over it. In the line, the same box in the same place makes one, and still takes no room in it. */
+.marxy-alone { float: none; display: inline-block; vertical-align: top; }
 .marxy-id, .marxy-tag { color: var(--marxy-color-text-secondary); font-weight: var(--marxy-wght); line-height: 0; }
 .marxy-id {
   --marxy-wght: calc(var(--marxy-weight-body) + var(--marxy-weight-offset));
