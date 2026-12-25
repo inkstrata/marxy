@@ -4,6 +4,7 @@
 // file's entry, so the next launch has it without a read.
 import type { IndexEntry } from '@marxy/core';
 import { SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from '@marxy/core';
+import { pageText, textOfHead } from '../document/encoding.ts';
 import { whenIdle } from '../startup/idle-work.ts';
 
 /** Which version of a file a title was read from. */
@@ -57,7 +58,9 @@ export function createSessionTitles(shell: { readTail?(path: string, maxBytes: n
       const tail = await shell.readTail?.(path, SESSION_TITLE_BYTES);
       if (tail) {
         const whole = tail.length < SESSION_TITLE_BYTES;
-        title = sessionTitleIn(tail, whole) ?? (whole ? '' : title);
+        // The first line read of a longer file began before it.
+        const lines = whole ? tail : tail.subarray(tail.indexOf(0x0a) + 1 || tail.length);
+        title = sessionTitleIn(pageText(textOfHead(path, lines, true))) ?? (whole ? '' : title);
       }
     } catch {
       // Gone, out of reach or kept online: it goes by what it was called.

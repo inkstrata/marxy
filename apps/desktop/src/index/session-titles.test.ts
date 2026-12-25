@@ -168,6 +168,18 @@ test('a session that grew while Marxy was shut goes by its old title until a row
   assert.equal(index.sessionTitle(A), 'Move, done');
 });
 
+test('of a longer file the first line read is passed over, wherever it was cut', async () => {
+  const cut = title('Not whole');
+  const rest = (n: number) => said('é'.repeat(n));
+  // The last 64 KB begin inside the title's line in one file, and inside a character of a prompt in the other.
+  const inTitle = `${said('x')}${cut}${said('y'.repeat(TAIL - said('').length - 20))}`;
+  const inCharacter = `${rest(TAIL)}${title('Zwölf')}`;
+  const { index } = await indexed({ ...repo(), '/r/s/t.jsonl': enc(inTitle), '/r/s/c.jsonl': enc(inCharacter), '/r/s/c2.jsonl': enc(`${inCharacter} `) });
+  for (const name of ['t', 'c', 'c2']) index.askTitle(`/r/s/${name}.jsonl`);
+  await index.settled();
+  assert.deepEqual(['t', 'c', 'c2'].map((name) => index.sessionTitle(`/r/s/${name}.jsonl`)), [undefined, 'Zwölf', 'Zwölf']);
+});
+
 test('a session that cannot be read goes by its name', async () => {
   const { shell, index } = await indexed(repo());
   shell.remove(A);

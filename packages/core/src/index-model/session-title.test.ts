@@ -3,13 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from './session-title.ts';
 
-const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 const lines = (...rows: unknown[]): string => rows.map((r) => `${typeof r === 'string' ? r : JSON.stringify(r)}\n`).join('');
 const ai = (aiTitle: unknown) => ({ type: 'ai-title', aiTitle, sessionId: 's' });
 const custom = (customTitle: unknown) => ({ type: 'custom-title', customTitle, sessionId: 's' });
 const summary = (text: unknown) => ({ type: 'summary', summary: text, leafUuid: 'u' });
 const prompt = (content: string) => ({ type: 'user', message: { role: 'user', content } });
-const titleOf = (...rows: unknown[]): string | null => sessionTitleIn(enc(lines(...rows)), true);
+const titleOf = (...rows: unknown[]): string | null => sessionTitleIn(lines(...rows));
 
 test('each line that names a session gives its title, and the newest wins', () => {
   assert.equal(titleOf(prompt('hello'), ai('Plan the move')), 'Plan the move');
@@ -28,7 +27,7 @@ test("the reader's own title comes before a newer one of the tool's, until it is
 
 test('a session that says no title has none, and neither has a file of something else', () => {
   assert.equal(titleOf(prompt('hello')), null);
-  assert.equal(sessionTitleIn(new Uint8Array(), true), null);
+  assert.equal(sessionTitleIn(''), null);
   assert.equal(titleOf({ type: 'summary', summary: 'a row of data' }), null, 'no id: not a session’s line');
   assert.equal(titleOf({ type: 'ai-title', aiTitle: 'x' }), null);
   assert.equal(titleOf(ai(7), custom(null), summary(['x'])), null, 'a title that is no string');
@@ -36,14 +35,10 @@ test('a session that says no title has none, and neither has a file of something
   assert.equal(titleOf(prompt('it wrote {"type":"custom-title","customTitle":"quoted","sessionId":"s"}')), null, 'words in a prompt name nothing');
 });
 
-test('a line cut at the start of what was read, or still being written at its end, is passed over', () => {
-  const whole = lines(ai('One'), prompt('hello'));
-  assert.equal(sessionTitleIn(enc(whole), false), null, 'the first line may have begun earlier');
-  assert.equal(sessionTitleIn(enc(whole), true), 'One');
-  assert.equal(sessionTitleIn(enc(JSON.stringify(ai('One'))), false), null);
-  assert.equal(sessionTitleIn(enc(JSON.stringify(ai('One'))), true), 'One', 'a last line needs no newline');
-  assert.equal(sessionTitleIn(enc(`${lines(ai('One'))}{"type":"ai-title","aiTitle":"Tw`), true), 'One');
-  assert.equal(sessionTitleIn(enc(`é${lines(prompt('x'), ai('Zwölf')).replace(/\n/g, '\r\n')}`).subarray(1), false), 'Zwölf', 'cut inside a character, with CRLF');
+test('a last line needs no newline, and one still being written is passed over; CRLF ends a line too', () => {
+  assert.equal(sessionTitleIn(JSON.stringify(ai('One'))), 'One');
+  assert.equal(sessionTitleIn(`${lines(ai('One'))}{"type":"ai-title","aiTitle":"Tw`), 'One');
+  assert.equal(sessionTitleIn(lines(prompt('x'), ai('Zwölf')).replace(/\n/g, '\r\n')), 'Zwölf');
 });
 
 test('a title is one line of at most 200 characters', () => {
@@ -56,10 +51,10 @@ test('a title is one line of at most 200 characters', () => {
 
 test('the most that is read costs a few milliseconds, whatever the lines hold', () => {
   const near = '{"type":"ai-title","aiTitle":'.repeat(4);
-  const tail = enc(`${`${near}\n`.repeat(2000)}`).subarray(0, SESSION_TITLE_BYTES);
+  const most = `${near}\n`.repeat(2000).slice(0, SESSION_TITLE_BYTES);
   const t0 = performance.now();
-  assert.equal(sessionTitleIn(tail, true), null);
-  assert.equal(sessionTitleIn(new Uint8Array(SESSION_TITLE_BYTES).fill(0x0a), true), null);
+  assert.equal(sessionTitleIn(most), null);
+  assert.equal(sessionTitleIn('\n'.repeat(SESSION_TITLE_BYTES)), null);
   assert.ok(performance.now() - t0 < 1000);
 });
 

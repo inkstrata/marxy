@@ -20,7 +20,6 @@ interface Said {
   readonly title: string;
 }
 
-const decoder = new TextDecoder('utf-8');
 const NAMES_A_TITLE = /"(?:custom-title|ai-title|summary)"/;
 
 /** `raw` on one line: control characters and runs of space are one space, and what is past `TITLE_MAX` is cut. */
@@ -48,22 +47,17 @@ function saidBy(line: string): Said | null {
 }
 
 /**
- * The title said in `tail`, the last bytes of a session: empty when the reader took theirs back and there is no other, and
- * null when nothing there speaks of one. `whole` is whether `tail` is the
- * whole file: when it is not, its first line began before it and is passed over. A last line still being written is no
- * JSON yet, and is passed over too.
+ * The title said in `lines`, the last whole lines of a session: empty when the reader took theirs back and there is no other,
+ * and null when nothing there speaks of one. A last line still being written is no JSON yet, and is passed over.
  */
-export function sessionTitleIn(tail: Uint8Array, whole: boolean): string | null {
-  const text = decoder.decode(tail);
-  const from = whole ? 0 : text.indexOf('\n') + 1;
-  if (!whole && from === 0) return null;
+export function sessionTitleIn(lines: string): string | null {
   let given: string | null = null;
   let takenBack = false;
-  let end = text.length;
-  // scale: the lines of `tail`, which is at most SESSION_TITLE_BYTES long, from the last to the first
-  while (end > from) {
-    const start = Math.max(from, text.lastIndexOf('\n', end - 1) + 1);
-    const said = saidBy(text.slice(start, end));
+  let end = lines.length;
+  // scale: the lines of at most SESSION_TITLE_BYTES, from the last to the first
+  while (end > 0) {
+    const start = lines.lastIndexOf('\n', end - 1) + 1;
+    const said = saidBy(lines.slice(start, end));
     // The newest line of the reader's own decides, also when it takes the name back.
     if (said?.custom && !takenBack) {
       if (said.title !== '') return said.title;
