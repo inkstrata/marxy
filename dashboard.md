@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 03:01 PT. Week of 2026-12-11.
+Updated Dec 25, 03:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,10 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1156 fix(since): mark text taken out before undrawn text, and words far apart in a paragraph
+- #1168 fix(glance): coming back to a file while it is still opening keeps it in the Side
+- #1172 docs(todo): thirteen rows landed; what the reviews found since, and the next rows being built
+- #1157 fix(export): a link to a line of a file beside the page puts the file in the bundle
 - #1167 test(page-states): "Reading…" ends when the page is made, not when the open answers
 - #1163 fix(clip): Copy section copies the section it names, or says it cannot tell
 - #1166 fix(search): the page stays on the file the reader opened, however late the Search panel finds its hit
@@ -175,14 +179,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 8m ago
-- windows: ok, verify ok, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: pending, 10m ago
+- windows: ok, verify ok, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 13h ago
+- last usage reading: 14h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
