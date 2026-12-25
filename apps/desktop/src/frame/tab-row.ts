@@ -28,6 +28,7 @@ import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FileEnv } from '../files/menu.ts';
 import { composing, mayAct } from '../keys/event.ts';
 import type { ContextMenu } from '../menu/context.ts';
+import { commandRow } from './command-row.ts';
 import { cutName, fairShare, folderHints, graphemesOf, isTransient, type Cut } from './tabs.ts';
 import type { Frame, FramePane, TabRow } from './types.ts';
 import { WINDOW_TAB_CAP, WindowTabs, type WindowTab } from './window-tabs.ts';
@@ -641,14 +642,30 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   }, { passive: false });
   void document.fonts?.ready.then(() => fit());
 
-  allTabs.addEventListener('click', () => {
+  /** Every tab, one row each: from the button, under it; from the Tabs menu, in its place as its second menu. */
+  function allTabsMenu(): void {
     const items: MenuItem[] = model.tabs.map((t) => {
       const where = isTransient(t.path) ? '' : (hints.get(t.path) ?? folderOf(t.path));
       const state = t === model.current ? 'shown' : panes().panes.some((p) => p.path() === t.path) ? 'beside' : '';
       return { title: nameOf(t.path), detail: [where, state].filter((x) => x !== '').join(' · ') || undefined, run: () => row.show(t.id) };
     });
-    openMenu(anchorBelow(allTabs), `${model.tabs.length} tabs`, items);
-  });
+    openMenu(anchorBelow(allTabs.hidden ? plus : allTabs), `${model.tabs.length} tabs`, items);
+  }
+  allTabs.addEventListener('click', allTabsMenu);
+
+  /** The row's own menu, from its end, its `+`, its buttons: a new or another file, every tab, this one split. */
+  function tabsMenu(): ContextMenu {
+    return {
+      label: 'Tabs',
+      rows: [
+        ...commandRow(handle, 'document.new', 'New', 'do'),
+        ...commandRow(handle, 'document.open', 'Open…', 'do'),
+        ...commandRow(handle, 'tab.reopen', 'Reopen the closed tab', 'do'),
+        ...commandRow(handle, 'view.split-same', 'Split this document', 'elsewhere'),
+        ...(model.tabs.length > 0 ? [{ command: null, title: 'All tabs…', key: 'tabs.all', group: 'view' as const, run: allTabsMenu }] : []),
+      ],
+    };
+  }
 
   strip.addEventListener('keydown', (e) => {
     if (composing(e)) return;
@@ -677,11 +694,11 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
       });
     }
   });
-  // A tab's menu; anywhere else on the row the right-click is not the row's.
-  const offMenu = handle.contextMenus().provideMenu(strip, ({ target }) => {
+  // A tab's menu; anywhere else on the row (its end, its `+`, all tabs, split) the row's own, Tabs.
+  const offMenu = handle.contextMenus().provideMenu(el, ({ target }) => {
     const node = target.closest<HTMLElement>('.marxy-tab');
     const tab = node && strip.contains(node) ? model.byId(Number(node.dataset.marxyTab)) : undefined;
-    return node && tab ? tabMenu(tab, node) : undefined;
+    return node && tab ? tabMenu(tab, node) : tabsMenu();
   });
   strip.addEventListener('dblclick', (e) => {
     if (e.target === strip) frame().openFinder();

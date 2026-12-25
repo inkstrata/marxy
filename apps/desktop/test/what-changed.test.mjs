@@ -283,6 +283,21 @@ test('in Source the word puts the caret on the change', () =>
     await chipSays(page, 'Changed · 1 of 1');
   }));
 
+test('in Source with typing above it, the word still puts the caret on the change', () =>
+  withApp({ [PLAN]: plan() }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('source'));
+    await page.waitForSelector('.cm-content');
+    await rewrite(page, PLAN, plan({ 50: 'Fiftieth.' }));
+    await chipSays(page, 'Changed · 1 place');
+    await page.evaluate(async () => {
+      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+      view.dispatch({ changes: { from: 0, insert: 'Typed above.\n\n'.repeat(20) } });
+    });
+    assert.equal(await page.evaluate(() => window.__marxyHandle.hasUnfoldedSource()), true);
+    await page.click(CHIP());
+    await page.waitForFunction(() => document.querySelector('.cm-activeLine')?.textContent === 'Fiftieth.' || getSelection()?.anchorNode?.textContent === 'Fiftieth.');
+  }));
+
 test('a rewrite while the tab was behind is there on the way back, and goes with the tab', () =>
   withApp({ [PLAN]: plan(), '/r/other.md': '# Other\n' }, async (page) => {
     await page.evaluate(() => window.__marxyHandle.open('/r/other.md'));

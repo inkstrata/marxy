@@ -177,7 +177,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch arranges the rail in Kits | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch *Arrange the rail…* (in Kits) and the window's menu | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
@@ -195,7 +195,7 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
 - Click shows a tab in the focused pane; Ctrl+click shows it beside; a double-click keeps a glance tab.
 - Middle-click, the close button, Alt+W or Delete closes it. A pane left with nothing closes; the last
   tab cannot be closed.
-- An unsaved document is marked on its close button; a file gone from disk is marked too. Source text typed and not yet folded into the file counts as unsaved everywhere: the commands that show or discard the changes, Places, Versions and the tab cap, and Export and Transforms take it in first.
+- An unsaved document is marked on its close button; a file gone from disk is marked too. Source text typed and not yet folded into the file counts as unsaved everywhere: the commands that show or discard the changes, Places, Versions and the tab cap, and Export and Transforms take it in first. So do a comparison, the patch of the unsaved changes, a kind's copies, the Clip panel's and the Line's line numbers. *Read as…*, *Read this file as…* and *Always open this folder as…* read the file again from disk, so with unsaved changes they say to save or undo them first.
 - Tabs keep their own width while the row has room. Past that, one width is found and only the tabs
   wider than it are cut to it, down to 124 px at 13 px type; then the row scrolls (the wheel over it
   scrolls it sideways) and fades at an edge with tabs beyond it. A cut name keeps its extension, starts
@@ -605,7 +605,21 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the keys; items are disabled, never hidden, when their command cannot run. Windows and Linux have no
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
-  (right-click or Shift+F10).
+  (right-click or Shift+F10). Nothing in the window is dead to a right-click. A text field, Source and an HTML
+  page's own frame keep the system's menu; anywhere else, a spot whose surface has nothing of its
+  own opens the window's menu, headed *Marxy*: *New*, *Open…*, *Reopen the closed tab*; *Open beside…*, *Split this
+  document*; *The page alone*, *The left section*, *Look*, *Settings*; *All actions…* (the Line on its commands). A
+  row that cannot run is left out (*Open…* in the browser build, *Reopen* with no tab closed).
+- Around the page: the tab row's end and its `+` open *Tabs* (*New*, *Open…*, *Reopen the closed tab*; *Split this
+  document*; *All tabs…*, the list of tabs in the menu's place, ← back). The *Unsaved* chip opens *Save*, *Read
+  changes*, *Discard changes*. A heading, on the spine or in the address, opens *Go to it*, *Copy section* (the
+  heading to the next of its level or higher) and *Fold it* or *Unfold it*; the rest of the spine, the file's menu. The
+  verb bar opens the part's menu, as Enter does. A notice opens its own buttons, *Copy its text* and *Dismiss* (Esc). The divider between two
+  panes opens *Panes*: *Even them*, *Widen this*, *Narrow this* (each only when it would move), *Close the other
+  pane* (with a kit's panel in the Side, *Give back the Side*). The foot of a viewer lists its items, four at most, from the one under the pointer on, then the window's menu.
+- A sheet or a dialog (a transform, Replace, Export of a page of the app's own, the look at hand, the Line) opens its
+  own buttons and *Close* (Esc), drawn over it. A row of the Line opens what Enter does to it and its second (*Open beside*, *Show only
+  what matches*), in the foot's words; a file's row opens the file's menu, and the Line closes once a row has run.
 - In the left section a right-click works on every panel's rows, heads and feet, on Kits', Clip's and Settings' rows
   and on the rail. A panel's row becomes the cursor row, as arrowing to it would (nothing opens), and its verbs open in
   groups: the same menu Enter, the foot's *all* and the menu key open. A panel's head, and its empty body, open the
