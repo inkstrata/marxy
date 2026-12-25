@@ -14,7 +14,6 @@
     "apps/desktop/src/index/service.ts": 2,
     "apps/desktop/src/index/walk.ts": 1,
     "apps/desktop/src/kinds/transcript-view.ts": 1,
-    "apps/desktop/src/kits/context.ts": 1,
     "apps/desktop/src/left/held.ts": 1,
     "apps/desktop/src/left/panels/metadata.ts": 2,
     "apps/desktop/src/left/panels/outline.ts": 1,

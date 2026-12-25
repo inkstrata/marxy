@@ -2,7 +2,7 @@
 // given. A section is a function `mount(host, ctx) => cleanup`: it draws into `host`, reads the look through `ctx`, changes
 // it only through `ctx`, and redraws what moves in `ctx.onPaint`. The page it is about is always the focused pane's own.
 import type { ColumnPlace, Look, LookContext, LookState, LookTweaks, Resolved, Scheme } from '@marxy/theme';
-import type { MenuVerb, OpenTab, RowMenu } from '../../kits/context-look.ts';
+import type { LookPage, MenuVerb, OpenTab, RowMenu } from '../../kits/context-look.ts';
 
 export type SectionId = 'tone' | 'colours' | 'type' | 'page' | 'code' | 'adapts' | 'file';
 
@@ -53,9 +53,10 @@ export interface LookCtx {
   wear(id: string): void;
   /**
    * The look the page wears (or `tweaks` over it) kept as a theme of the reader's own. Where a rule gave the page its look,
-   * the rule takes the new one and the window keeps what it wears; else the window wears it.
+   * the rule takes the new one and the window keeps what it wears; else the window wears it. `said` is what became of it, in
+   * the reader's words: the caller says it, once the page it is said on is the one that stays.
    */
-  save(name: string, tweaks?: LookTweaks): Look;
+  save(name: string, tweaks?: LookTweaks): { readonly look: Look; readonly said: string };
   /** The looks go back to how they were found; a theme saved since stays saved. */
   revert(): void;
   /** Whether there is anything to revert. */
@@ -76,10 +77,10 @@ export interface LookCtx {
   tabs(): readonly OpenTab[];
   showTab(path: string): Promise<void>;
   rowMenu(el: Element, at: (target: Element) => { readonly label: string; readonly verbs: readonly MenuVerb[] } | null): RowMenu;
-  /** The Markdown of the page shown, for Fit's passage; null when it is not Markdown. */
-  prose(): string | null;
-  /** The specimen, or Fit, over the window. */
-  openSheet(which: 'specimen' | 'fit'): void;
+  /** Opens the specimen, or Fit for the document on the page, as a page of its own. */
+  openPage(which: LookPage): void;
+  /** Which of the two the page shows, or null. */
+  ownPage(): LookPage | null;
   /** The section of the dials left open. */
   section(): SectionId | null;
   setSection(id: SectionId | null): void;

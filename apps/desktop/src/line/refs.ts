@@ -1,7 +1,6 @@
-// What the Line reads out of a query: a line or a range (`:40-52`), a written reference
-// (`docs/plan.md:12-18`), a find pattern (`/re/flags`, a capital letter making a plain query exact case), and the lines of
-// a file's bytes. Pure.
-import { isWindowsPath } from '@marxy/core/src/index-model/paths.ts';
+// What the Line reads out of a query: a line or a range (`:40-52`), a find pattern (`/re/flags`, a capital letter making a
+// plain query exact case), and the lines of a file's bytes. A written reference (`docs/plan.md:12-18`) is names/leads-to.ts's.
+// Pure.
 import { compileQuery } from '../find/query.ts';
 
 /** `40` or `40-52` (spaces around the dash allowed); null for anything else. Lines are 1-based. */
@@ -12,49 +11,6 @@ export function lineQuery(q: string): { readonly from: number; readonly to: numb
   const to = m[2] === undefined ? null : Number(m[2]);
   if (from < 1) return null;
   return { from, to: to !== null && to > from ? to : null };
-}
-
-/** `path:12` or `path:12-18`: the written reference a citation (`C`) gives. Null when the query is not one. */
-export function referenceQuery(q: string): { readonly path: string; readonly from: number; readonly to: number | null } | null {
-  const m = /^(.+?):(\d+)(?:[-–](\d+))?$/.exec(q.trim().replace(/^`|`$/g, ''));
-  if (!m || /\s$/.test(m[1]!)) return null;
-  const from = Number(m[2]);
-  const to = m[3] === undefined ? null : Number(m[3]);
-  if (from < 1) return null;
-  return { path: m[1]!, from, to: to !== null && to > from ? to : null };
-}
-
-/**
- * The file a reference names: the path itself, else one beside the open document, else the one path that ends with it
- * (the open document's root first). Null when none, or when two roots each hold one and neither is the open document's.
- * Returned as the index spells it. Windows paths match with either slash and in any case, as the filesystem does.
- */
-export function resolveReference(ref: string, paths: readonly string[], here: string | null): string | null {
-  const win = paths.some(isWindowsPath) || (here !== null && isWindowsPath(here));
-  const fold = (p: string): string => (win ? p.replace(/\\/g, '/').toLowerCase() : p);
-  const want = fold(ref).replace(/^\.\//, '');
-  const all = new Map<string, string>();
-  for (const p of paths) if (!all.has(fold(p))) all.set(fold(p), p);
-  const hit = all.get(want);
-  if (hit !== undefined) return hit;
-  const at = here === null ? null : fold(here);
-  if (at !== null) {
-    const beside = all.get(at.slice(0, at.lastIndexOf('/') + 1) + want);
-    if (beside !== undefined) return beside;
-  }
-  const tail = `/${want.replace(/^\/+/, '')}`;
-  const found = [...all.keys()].filter((p) => p.endsWith(tail));
-  if (found.length === 1) return all.get(found[0]!)!;
-  if (found.length > 1 && at !== null) {
-    // The open document's own tree wins: the longest shared start.
-    const shared = (p: string): number => {
-      let i = 0;
-      while (i < p.length && p[i] === at[i]) i++;
-      return i;
-    };
-    return all.get(found.slice().sort((a, b) => shared(b) - shared(a) || a.length - b.length)[0]!)!;
-  }
-  return null;
 }
 
 /** A find query compiled: `/re/flags` as a regular expression, else literal text, exact case when it holds a capital. */

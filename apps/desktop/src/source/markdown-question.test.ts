@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { pointingHere } from '../left/doc-links.ts';
-import { localLinkTarget } from '../selection/view.ts';
+import { localLinkTarget } from '../names/link-target.ts';
 import { structureKindFor } from './structure.ts';
 import { updateTabWidthResolver } from './tab-width.ts';
 
@@ -55,7 +55,7 @@ test('no Markdown extension list is left in the app: the minimap, Export and Loo
   const lists = files(src).filter((f) => /md\|markdown|markdown\|mdown|mdown\|mkd/.test(readFileSync(new URL(f, src), 'utf8')));
   // Pointing here keeps its wider list of text worth searching, beside the question (`linksFrom`).
   assert.deepEqual(lists, ['left/doc-links.ts']);
-  for (const f of ['proposals/minimap.ts', 'left/panels/export.ts', 'look/kit/kit.ts', 'source/structure.ts', 'source/tab-width.ts']) {
+  for (const f of ['proposals/minimap.ts', 'left/panels/export.ts', 'look/kit/fit.ts', 'source/structure.ts', 'source/tab-width.ts']) {
     assert.match(readFileSync(new URL(f, src), 'utf8'), /isMarkdownPath\(/, f);
   }
 });

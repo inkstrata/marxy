@@ -1,0 +1,1 @@
+[data-marxy-kind="report"] :is(h2,h3,h4).marxy-finding > .marxy-id { --idw: calc(var(--ids) * 9px + 10px); --hang: min(var(--idw), max(0px, (var(--marxy-room-start) + var(--marxy-gutter) - 8px - var(--idw)) * 9999)); display: inline-block; font-size: 15px; min-width: var(--idw); margin-inline-start: calc(-1 * var(--hang)); }

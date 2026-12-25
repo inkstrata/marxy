@@ -10,6 +10,7 @@ import { NOT_READ_FOR_LINKS } from '../../kits/applies.ts';
 import { byteOfLine, copyText, emptyFor, goByte, lineStarts, subjectOf } from '../doc-shared.ts';
 import { anchorBelow, openMenu } from '../../frame/menu.ts';
 import { onLinksFound } from '../../frame/model/links-found.ts';
+import { filesPageOf } from '../../document/page-address.ts';
 import { notify } from '../../notices/index.ts';
 import { mayRead } from '../painted.ts';
 import { textThroughLine } from '../peek-read.ts';
@@ -35,6 +36,9 @@ export interface LinksState {
 }
 
 type Ctx = PanelContext<LinksState>;
+
+/** What opens for a place: the file, or the folder's column page. */
+const placeOf = (x: PlacedLink): string => (x.folder ? filesPageOf(x.path!) : x.path!);
 
 const nf = (n: number): string => n.toLocaleString('en-GB');
 const words = (q: string): string[] => q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -205,6 +209,7 @@ const panel: PanelDef<LinksState> = {
     const matches = (...t: (string | undefined)[]): boolean => qs.length === 0 || qs.every((w) => t.some((x) => (x ?? '').toLowerCase().includes(w)));
     const all = found.all;
     st.dead = { path, version: pane.content.store()?.snapshot().version ?? -1, n: all.filter((x) => x.place === 'dead').length };
+    const several = all.filter((x) => x.place === 'several' && matches(x.w));
     const file = all.filter((x) => x.place === 'file' && matches(x.w, x.path));
     const dead = all.filter((x) => x.place === 'dead' && matches(x.w));
     const self = all.filter((x) => x.place === 'self' && matches(x.w));
@@ -212,7 +217,7 @@ const panel: PanelDef<LinksState> = {
     const looked = pointingHere(handle, path, ctx.rev(), () => ctx.redraw());
     const inbound = looked === 'failed' ? [] : looked;
     const inShown = (inbound ?? []).filter((x) => matches(x.from, x.w));
-    const shown = file.length + dead.length + self.length + web.length;
+    const shown = file.length + several.length + dead.length + self.length + web.length;
     top.append(fld({ name: 'links-q', placeholder: found.markdown ? 'Filter links' : 'Filter written paths', value: st.q, right: h('span', 'marxy-l-v', qs.length ? `${shown} of ${all.length}` : `${nf(all.length)} in all`), oninput: (v) => {
       st.q = v;
       ctx.redraw();
@@ -239,7 +244,8 @@ const panel: PanelDef<LinksState> = {
         ...(o.run ? { run: o.run, go: o.go ?? 'go' } : {}),
         verbs: () =>
           [
-            o.noGo || x.place !== 'file' ? null : (['p', 'peek', () => el && void peekAt(ctx, el, x.path!, x.at)] as Verb),
+            o.noGo || x.place !== 'file' || x.folder ? null : (['p', 'peek', () => el && void peekAt(ctx, el, x.path!, x.at)] as Verb),
+            x.why === undefined ? null : ['r', 'why it is refused', () => notify({ kind: 'info', fades: true, text: x.why! })],
             ['c', 'copy it as written', () => copyText(handle, x.w, `Copied ${x.w}`)],
             ['w', 'where it is written', () => void goByte(handle, path, byteOfLine(lineStarts(pane.content.store()!.snapshot().buffer), x.line))],
           ] as (Verb | null)[],
@@ -264,10 +270,10 @@ const panel: PanelDef<LinksState> = {
       body.append(row({ k: `t:${to}`, tw: open ? '▾' : '▸', nm, n: xs.length, title: to, open, what: name, toggle: () => {
         st.open.set(key, !open);
         ctx.redraw();
-      }, run: (e) => void openAt(ctx, to, undefined, !!e?.beside), go: 'open it', verbs: () => [['c', 'copy its path', () => copyText(handle, to, `Copied ${to}`)]] }));
+      }, run: (e) => void openAt(ctx, placeOf(xs[0]!), undefined, !!e?.beside), go: 'open it', verbs: () => [['c', 'copy its path', () => copyText(handle, to, `Copied ${to}`)]] }));
       if (!open) return;
       const every = qs.length > 0 || st.more.has(key);
-      (every ? xs : xs.slice(0, 4)).forEach((x, i) => body.append(placeRow(x, `p:${to}:${x.line}:${i}`, { go: 'go', run: (e) => void openAt(ctx, to, x.at, !!e?.beside, x.anchor) })));
+      (every ? xs : xs.slice(0, 4)).forEach((x, i) => body.append(placeRow(x, `p:${to}:${x.line}:${i}`, { go: 'go', run: (e) => void openAt(ctx, placeOf(x), x.folder ? undefined : x.at, !!e?.beside, x.folder ? undefined : x.anchor) })));
       if (!every && xs.length > 4)
         body.append(hit('', `${xs.length - 4} more`, { k: `more:${to}`, what: `${xs.length - 4} more`, go: 'show them', run: () => {
           st.more.add(key);
@@ -279,6 +285,19 @@ const panel: PanelDef<LinksState> = {
         st.allFiles.add(path);
         ctx.redraw();
       } }));
+
+    // Could be several: a choice, never a guess.
+    if (several.length > 0) {
+      body.append(sec(`Could be several files · ${several.length}`, 'choose which'));
+      drawCapped('several', several, (x, i) => {
+        const el: HTMLElement = placeRow(x, `s:${x.line}:${i}`, { go: 'choose', run: (e) => {
+          const beside = !!e?.beside;
+          void import('../../names/choose.ts').then(({ chooseLead }) =>
+            chooseLead(el, x.w, x.among!, handle.names.root(path), (lead) => openAt(ctx, lead.folder ? filesPageOf(lead.path) : lead.path, lead.folder ? undefined : x.at, beside, lead.folder ? undefined : x.anchor)));
+        } });
+        return el;
+      });
+    }
 
     // Lead nowhere.
     body.append(sec(`Lead nowhere · ${dead.length}`, 'no such file'));
