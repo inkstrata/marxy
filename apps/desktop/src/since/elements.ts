@@ -118,13 +118,54 @@ export function elementsAt(root: HTMLElement, range: Range, bytes: Uint8Array): 
   return out;
 }
 
+/** Where what was taken out stood: under `part`, the last drawn before it, or else above `part`, the first after it. */
+export interface Gone {
+  readonly part: HTMLElement;
+  readonly under: boolean;
+}
+
+/** The most of a line's indent and quote marks read to reach its text. */
+const LEAD = 400;
+
+/**
+ * Where on the page the lines taken out at `byte` stood (`ChangedPlace.start`, the line that followed them): above the part
+ * that line begins, else under the last part drawn before it, in the quote, the item or the note that holds the place.
+ * Null when the page draws nothing there.
+ */
+export function goneAt(root: HTMLElement, byte: number, bytes: Uint8Array): Gone | null {
+  // In a quote or an item the line begins before the part on it does: `> `, or the indent.
+  let text = byte;
+  while (text < byte + LEAD && (bytes[text] === 0x20 || bytes[text] === 0x09 || bytes[text] === 0x3e)) text++;
+  const before = (): Gone | null => {
+    const part = drawnBefore(root, byte);
+    return part && { part, under: true };
+  };
+  const part = elementsAt(root, { start: text, end: text }, bytes)[0];
+  if (part === undefined) return before();
+  const own = rangeAttr(part);
+  if (own === null) return { part, under: false };
+  if (own.start < byte) {
+    // Nothing is drawn where the line is (a comment, a definition): what came back is the quote, the item or the note round it.
+    const inner = part.localName !== 'table' && part.querySelector(`:scope > :is(${BLOCKS})`) ? drawnBefore(part, byte) : null;
+    return inner ? { part: inner, under: true } : { part, under: false };
+  }
+  if (part.parentElement?.classList.contains(NOTES)) {
+    // A note is drawn at the page's foot, wherever it is written, and what stood before it in the file is on the page above.
+    // Between two notes with nothing on the page between them it was a note that was taken out.
+    const above = before();
+    const last = part.previousElementSibling && rangeAttr(part.previousElementSibling);
+    if (!last || !above || last.start < (startOf(above.part) ?? 0)) return above;
+  }
+  return { part, under: false };
+}
+
 /**
  * The last part drawn before `byte`, for a place the page draws nothing at (`elementsAt` finds none): text it does not show
- * (a link's definition, a comment) or the file's end. Null when nothing is drawn before it, when that part is not on the screen's page (front matter, a
- * folded section), and while more of the page is still to come and none of it past the place is in: the last part so far
+ * (a link's definition, a comment) or the file's end. Null when nothing is drawn before it, when that part is not on the
+ * screen's page (front matter, a folded section), and while more of the page is still to come and none of it past the place is in: the last part so far
  * need not be the last before it.
  */
-export function drawnBefore(root: HTMLElement, byte: number): HTMLElement | null {
+function drawnBefore(root: HTMLElement, byte: number): HTMLElement | null {
   let past = pendingBlocks(root) === null && !stillArriving(root);
   let holder: Element = root;
   for (;;) {
@@ -143,5 +184,5 @@ export function drawnBefore(root: HTMLElement, byte: number): HTMLElement | null
   }
 }
 
-/** The foot of `part`, as `drawnBefore` gives it: a code block's is its box's, which stands round the code. */
+/** The foot of `part`, as `goneAt` gives it: a code block's is its box's, which stands round the code. */
 export const footOf = (part: HTMLElement): number => (part.localName === 'code' ? (part.closest('pre') ?? part) : part).getBoundingClientRect().bottom;

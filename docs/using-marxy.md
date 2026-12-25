@@ -549,8 +549,8 @@ once you have seen what is new.
   why it cannot show where.
 - A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
 - What was taken out just before text the page does not draw (a comment, link definitions), or at the end of the file, has
-  its rule under the last part before it. A change in such text itself has no bar, and `w` says so. With more than 600 places the
-  ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
+  its rule under the last part before it, in the same quote or item where it stood in one. A change in such text itself has
+  no bar, and `w` says so. With more than 600 places the ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
 - In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
   opens both sides at once.
 
@@ -558,7 +558,8 @@ once you have seen what is new.
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
 marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
-earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
+earlier copy. In a very large diff the shorter runs of changed lines have their words marked, and the longest may be shown
+as whole lines, removed and added. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace
 
@@ -593,7 +594,10 @@ system's print dialog (Plain is dark ink on white, code and its colours too, wha
 prints a dark page on its own ground to the sheet's edges, whether or not the dialog prints background graphics, and on a Mac and on
 Linux, whose print leaves the margins bare, prints a dark page as Plain, which the panel says beforehand), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
-notes, unsaved changes as patches, the files they link and a page of each). A viewer adds its own forms:
+notes, unsaved changes as patches, the files they point to and a page of each). The files a Markdown page points to are the
+ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
+it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore` or an `.ignore` names is left out. Each is there
+once, and none for a link that is refused, leads to a folder or could be several files. A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.
 Everything goes through the system's save dialog.
 
