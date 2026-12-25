@@ -221,13 +221,13 @@ const FORMS: Readonly<Record<string, string>> = {
 /** The form as the lede says it: "A ZIP archive", "A tar archive, gzipped". */
 export const formWords = (format: string): string => FORMS[format] ?? `An archive (${format})`;
 
-/** The one folder that holds everything, followed down while it is alone ("all inside x/"); null when there is none. */
+/** The one folder that holds everything, followed down while it is alone ("all inside x/"); null when there is none. An empty folder holds nothing: it is a row of the list. */
 export function wrapOf(root: ArchiveNode): ArchiveNode | null {
   let at: ArchiveNode | null = null;
   let n = root;
   while (n.kids.size === 1) {
     const only = n.kids.values().next().value!;
-    if (!only.dir) break;
+    if (!only.dir || only.kids.size === 0) break;
     at = only;
     n = only;
   }

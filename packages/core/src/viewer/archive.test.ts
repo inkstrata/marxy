@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateRawSync, gunzipSync } from 'node:zlib';
 import { sizeWords } from './size.ts';
-import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, sumWords, visibleRows } from './archive.ts';
+import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, sumWords, visibleRows, wrapOf } from './archive.ts';
 import { listArchiveBytes, type ArchiveEntryLike } from './archive-read.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
@@ -55,6 +55,12 @@ test('a sum is a total only when every size is said and every entry listed', () 
   assert.deepEqual([sumWords(8_000, false), sumWords(8_000, true), sumWords(0, true), sumWords(0, false)], ['7.8 KB', 'at least 7.8 KB', 'not said', '0 bytes']);
   const tree = archiveTree(unsaid);
   assert.deepEqual([tree.short, tree.kids.get('a/')!.short, tree.kids.get('b')!.short], [true, true, false]);
+});
+
+test('a folder with nothing in it wraps nothing, so the page has a row to show for it', () => {
+  assert.equal(wrapOf(archiveTree([entry('d/')])), null);
+  assert.equal(wrapOf(archiveTree([entry('d/'), entry('d/e/')]))?.path, 'd/');
+  assert.equal(wrapOf(archiveTree([entry('d/e/x.txt')]))?.path, 'd/e/');
 });
 
 test('a file and a folder of one name stay apart; a large archive starts with its folders folded but a lone top one', () => {

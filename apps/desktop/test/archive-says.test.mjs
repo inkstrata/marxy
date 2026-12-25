@@ -80,7 +80,7 @@ test('an entry whose size is not said leaves no total, no ratio and no ranking o
   ]);
   await withFrame(at('part.zip', bytes), async (page) => {
     await page.waitForSelector('.marxy-arow');
-    assert.match(await lede(page), /^A ZIP archive: 3 files in 1 folder\. 15\.\d KB in the file, at least 7\.8 KB unpacked\./);
+    assert.match(await lede(page), /^A ZIP archive: 3 files in 1 folder\. 14\.9 KB in the file, at least 7\.8 KB unpacked\./);
     assert.match(await page.textContent('.marxy-arch-cap'), /^To scale by what each thing unpacks to\. 1 file whose size is not said is not drawn\.$/);
     const sizes = await page.$$eval('.marxy-arow', (rows) => rows.map((r) => [r.querySelector('.marxy-arch-name').textContent, r.querySelector('.marxy-arch-sz').textContent, r.querySelector('.marxy-arch-bar i').getBoundingClientRect().width]));
     assert.deepEqual(sizes, [['d/', 'at least 2.9 KB', 0], ['b.txt', 'not said', 0], ['c.md', '2.9 KB', 0], ['a.txt', '4.9 KB', 0]]);
@@ -96,8 +96,8 @@ test('the bar of the kinds folded together is no longer than its track', async (
   await withFrame(at('kinds.zip', bytes), async (page) => {
     await page.waitForSelector('.marxy-arow');
     await card(page);
-    const bars = await page.$$eval('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank:first-of-type .marxy-arch-ranked', (rows) =>
-      rows.map((r) => [r.children[0].textContent, r.children[1].textContent, parseFloat(r.querySelector('.marxy-rank-bar i').style.width)]));
+    const bars = await page.$eval('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank', (list) =>
+      [...list.children].map((r) => [r.children[0].textContent, r.children[1].textContent, parseFloat(r.querySelector('.marxy-rank-bar i').style.width)]));
     assert.equal(bars.at(-1)[0], 'other kinds', JSON.stringify(bars));
     assert.ok(bars.every(([, , w]) => w <= 100), JSON.stringify(bars));
     assert.equal(Math.max(...bars.map((b) => b[2])), 100);
@@ -117,6 +117,7 @@ test('an empty tar is listed as empty, and a tar of folders says folders and dra
   await withFrame(at('folders.tar', tarOf([['d/', ''], ['d/e/', '']])), async (page) => {
     await page.waitForSelector('.marxy-arow');
     assert.equal(await lede(page), 'A tar archive: 2 folders, no files. 2 KB in the file.');
+    assert.equal(await page.textContent('.marxy-arch-name'), 'e/', 'the folder with nothing in it is a row');
     assert.equal(await page.$('.marxy-arch-plan'), null);
     assert.equal(await page.$('.marxy-arch-cap'), null);
     await card(page);
