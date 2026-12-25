@@ -5,7 +5,8 @@
 // ("$5 and $6", "echo $HOME and $PATH") stay text and what lies between them is parsed as ordinary Markdown:
 // the opening `$` is not followed by a space or line ending, the closing `$` is not preceded by one and not
 // followed by a digit, and a lone `$` inside that is no closer ends the attempt (so `$5 and $x$` pairs `$x$`).
-// `$$...$$` is always maths. The tokenizer below is the library's (MIT, Titus Wormer) with those refusals added.
+// `$$...$$` is always maths. A run with no equal after it is not looked for to the end (bounded-runs.ts). The tokenizer below is the library's (MIT, Titus Wormer) with those refusals added.
+import { closedByRun } from './bounded-runs.ts';
 import { mathFlow } from '../../node_modules/micromark-extension-math/lib/math-flow.js';
 
 type Code = number | null;
@@ -154,8 +155,9 @@ function previous(this: { events: TextEvent[] }, code: Code): boolean {
 type Extension = ReturnType<typeof import('../../node_modules/micromark-extension-math/lib/syntax.js').math>;
 
 export function math(): Extension {
+  const inner = { tokenize: tokenizeMathText as (this: any, effects: any, ok: any, nok: any) => any };
   return {
     flow: { [DOLLAR]: mathFlow },
-    text: { [DOLLAR]: { tokenize: tokenizeMathText, resolve: resolveMathText, previous, name: 'mathText' } },
+    text: { [DOLLAR]: { tokenize: closedByRun(() => inner, DOLLAR), resolve: resolveMathText, previous, name: 'mathText' } },
   } as unknown as Extension;
 }

@@ -1,6 +1,6 @@
 // A file made of one mark over and over is read in time in proportion to its length, and as micromark reads it. What
 // opens nothing or is never closed (`]`, `<!--`, a title's bracket) must not send each mark back or on through the
-// whole paragraph (bounded-labels.ts, bounded-html.ts, bounded-gfm.ts, bounded-attention.ts and the micromark patch).
+// whole paragraph (the `bounded-*.ts` files beside this one, and the micromark patch).
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -10,10 +10,12 @@ import { gfm } from 'micromark-extension-gfm';
 import { boundedAttention } from './bounded-attention.ts';
 import { boundedGfm } from './bounded-gfm.ts';
 import { boundedHtml } from './bounded-html.ts';
+import { boundedCode } from './bounded-runs.ts';
 import { boundedLabels } from './bounded-labels.ts';
 import { MAX_NESTING_DEPTH } from './from-mdast.ts';
 import { parseMarkdown } from './parse.ts';
 import type { Block, Inline } from '../contracts/ast.ts';
+import { cpuNow } from '../testing/cpu-clock.ts';
 import { describeGrowth, growth } from '../testing/growth.ts';
 
 const of = (unit: string) => (size: number): string => unit.repeat(Math.ceil(size / unit.length));
@@ -52,9 +54,30 @@ for (const [name, make] of Object.entries(SHAPES)) {
   });
 }
 
+test('ever longer runs of backticks, and of dollars, take no longer than words', () => {
+  const ms = (text: string): number => {
+    let least = Infinity;
+    for (let run = 0; run < 4; run += 1) {
+      const start = cpuNow();
+      parseMarkdown(text, { file: '/runs.md' });
+      least = Math.min(least, cpuNow() - start);
+    }
+    return least;
+  };
+  const size = 200_000;
+  const words = ms('some words here '.repeat(size / 16));
+  for (const mark of ['`', '$']) {
+    let text = '';
+    for (let run = 1; text.length < size; run += 1) text += `${mark.repeat(run)} `;
+    const took = ms(text);
+    // Each search to the end of the text for a length that is not there made it eight times the words.
+    assert.ok(took < 3 * words, `200 KB of runs of ${mark}: ${took.toFixed(0)} ms, words ${words.toFixed(0)} ms`);
+  }
+});
+
 const tree = (text: string, extensions: unknown[]): string =>
   JSON.stringify(fromMarkdown(text, { extensions: extensions as never, mdastExtensions: [gfmFromMarkdown()] }));
-const bounded = [boundedAttention(), boundedLabels(), boundedHtml(), boundedGfm()];
+const bounded = [boundedAttention(), boundedLabels(), boundedHtml(), boundedCode(), boundedGfm()];
 
 let seed = 90210;
 const next = (n: number): number => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
@@ -76,6 +99,10 @@ test('brackets, labels and titles parse to the same tree as stock micromark and 
 
 test('comments, CDATA, declarations and instructions parse to the same tree as stock micromark', () => {
   sameAsStock(['<!--', '-->', '<![CDATA[', ']]>', '<!A', '<?', '?>', '>', '<', '-', '--', '<!', '<!-->', '<!--->', '<b>', 'a', '\n', ']', '['], 3000, 30);
+});
+
+test('inline code parses to the same tree as stock micromark', () => {
+  sameAsStock(['`', '`', '``', '```', '````', '\\', 'a', ' ', '\n', '*', '[', '](u)', '<b', '>'], 3000, 40);
 });
 
 test('web addresses parse to the same tree as stock GFM', () => {

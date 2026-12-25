@@ -24,6 +24,8 @@ export type Construct = {
   name?: string;
   add?: 'before' | 'after';
   tokenize?: (this: any, effects: any, ok: any, nok: any) => any;
+  previous?: (this: any, code: any) => boolean;
+  resolve?: Resolver;
   resolveTo?: Resolver;
   resolveAll?: Resolver;
 };
