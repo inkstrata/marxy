@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { listenEvent, unlistenEvent } from './tauri-event-stub.mjs';
+
+export { Channel } from './tauri-event-stub.mjs';
 
 /** Files by path; `invoke` reads and writes them like the Rust commands do. */
 export const fs = new Map();
@@ -28,6 +31,8 @@ export const invoke = async (cmd, args, opts) => {
     return bytes.slice(0, args.maxBytes).buffer;
   }
   if (cmd === 'args') return hooks.args;
+  if (cmd === 'listen_event') return listenEvent(args);
+  if (cmd === 'unlisten_event') return unlistenEvent(args);
   // `hooks.pendingOpens()` answers the queue (a promise, so a test can hold the drain open); nothing queued otherwise.
   if (cmd === 'take_pending_opens') return hooks.pendingOpens ? hooks.pendingOpens() : [];
   if (cmd === 'write_file_atomic') {

@@ -13,7 +13,6 @@ for (const say of ['log', 'info', 'debug']) console[say] = console.error;
 let nextId = 1;
 const waiting = new Map();
 const callbacks = new Map();
-const listeners = new Map();
 
 function send(header, body = new Uint8Array()) {
   const head = Buffer.from(JSON.stringify(header));
@@ -42,8 +41,8 @@ process.stdin.on('data', (chunk) => {
     const header = JSON.parse(pending.subarray(4, 4 + head).toString());
     const bytes = Uint8Array.from(pending.subarray(8 + head, 8 + head + body));
     pending = pending.subarray(8 + head + body);
-    if (header.event !== undefined) {
-      for (const [id, l] of [...listeners]) if (l.event === header.event) callbacks.get(l.handler)?.({ event: header.event, id, payload: header.payload });
+    if (header.channel !== undefined) {
+      callbacks.get(header.channel)?.({ message: header.message, index: header.index });
       continue;
     }
     waiting.get(header.id)?.({ ...header, bytes });
@@ -57,12 +56,6 @@ process.stdin.on('end', () => process.exit(1));
 // What `@tauri-apps/api` finds in the webview.
 const internals = {
   async invoke(cmd, args = {}, options) {
-    if (cmd === 'plugin:event|listen') {
-      const id = nextId++;
-      listeners.set(id, args);
-      return id;
-    }
-    if (cmd === 'plugin:event|unlisten') return void listeners.delete(args.eventId);
     const raw = args instanceof Uint8Array;
     const answer = await ask({ cmd, raw, args: raw ? null : args, headers: options?.headers ?? {} }, raw ? args : undefined);
     if ('error' in answer) throw answer.error;
@@ -76,10 +69,7 @@ const internals = {
   unregisterCallback: (id) => callbacks.delete(id),
   convertFileSrc: (path, protocol) => (process.platform === 'win32' ? `http://${protocol}.localhost/${encodeURIComponent(path)}` : `${protocol}://localhost/${encodeURIComponent(path)}`),
 };
-globalThis.window = {
-  __TAURI_INTERNALS__: internals,
-  __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: (_event, id) => listeners.delete(id) },
-};
+globalThis.window = { __TAURI_INTERNALS__: internals };
 globalThis.fetch = async (url, { headers } = {}) => {
   const answer = await ask({ fetch: url, range: headers?.Range });
   return { status: answer.status, ok: answer.status >= 200 && answer.status < 300, arrayBuffer: async () => answer.bytes.buffer };

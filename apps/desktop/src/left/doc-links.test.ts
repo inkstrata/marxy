@@ -6,6 +6,7 @@ import type { AppHandle } from '../app-types.ts';
 import type { Document } from '@marxy/core';
 import { openDocumentStore, type DocumentStore } from '../document/store.ts';
 import { linksOfPane, pointingHere } from './doc-links.ts';
+import { createNames } from '../names/here.ts';
 import type { PaneView } from './types.ts';
 
 test('a failed search says so once, and the next look at the same revision searches again', async () => {
@@ -41,7 +42,8 @@ const enc = new TextEncoder();
 
 function harness(files: string[], store: DocumentStore) {
   const index = [...files];
-  const handle = { index: { entries: () => index.map((path) => ({ path })), roots: () => ['/r'] }, panes: () => ({ panes: [] }) } as unknown as AppHandle;
+  const held = { entries: () => index.map((path) => ({ path })) as never, roots: () => ['/r'], rootFor: async () => '/r' };
+  const handle = { index: held, panes: () => ({ panes: [] }), names: createNames({ shell: {} as never, index: held, open: () => [] }) } as unknown as AppHandle;
   const pane = { content: { viewer: () => null, store: () => store }, view: { mode: 'rendered' } } as unknown as PaneView;
   return { handle, pane, index };
 }
