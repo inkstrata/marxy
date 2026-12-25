@@ -62,6 +62,8 @@ export interface OpenState {
   asked: number;
   /** Every open asked for, counted when it is asked: one still waiting for the reader's answer over unsaved edits has no number in `asked` yet. */
   requests: number;
+  /** The questions over the document's unsaved edits that an open is waiting on (`ask`, open.ts): one, or none. */
+  asking: number;
   running: number;
   /**
    * The file's size and times as the open's read began, and for which file: the watch compares them with the file's
@@ -140,6 +142,7 @@ export function createOpenState(): OpenState {
     closed: false,
     asked: 0,
     requests: 0,
+    asking: 0,
     running: 0,
     readStamp: null,
     glance: null,
