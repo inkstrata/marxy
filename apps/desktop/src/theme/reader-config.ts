@@ -321,6 +321,8 @@ export interface WriteOptions {
    * function is asked when the write runs, not when it was queued, so a change made right behind another is over what the first left.
    */
   readonly expected?: Uint8Array | (() => Uint8Array);
+  /** The write puts back what one before it changed. */
+  readonly undone?: boolean;
 }
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -348,7 +350,7 @@ export function editConfig(shell: WriteShell, edit: (bytes: Uint8Array) => Uint8
     // Nothing to change (a reset of a key the file does not have): no write, and the file is not touched.
     if (next === bytes) return bytes;
     await shell.writeFileAtomic(config, next);
-    noteWritten(config, bytes, next);
+    noteWritten(config, bytes, next, opts.undone);
     return next;
   };
   const next = writes.then(run, run);
@@ -374,5 +376,5 @@ export async function resetReaderKey(shell: WriteShell, key: ReaderKey, opts: Wr
  * file is not `expected`, the bytes the reset left, so an edit made since is never overwritten.
  */
 export async function restoreReaderConfig(shell: WriteShell, bytes: Uint8Array, opts: WriteOptions): Promise<Uint8Array | null> {
-  return editConfig(shell, () => bytes.slice(), opts);
+  return editConfig(shell, () => bytes.slice(), { ...opts, undone: true });
 }

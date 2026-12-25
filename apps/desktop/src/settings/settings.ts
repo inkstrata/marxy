@@ -683,7 +683,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     if (done.errors.length > 0) {
       const first = done.errors[0] as { message?: unknown } | undefined;
       say({ kind: 'refused', text: `Some unsaved changes could not be thrown away · ${String(first?.message ?? first)} · What was thrown away stays so.` });
-    } else say({ kind: 'done', text: done.thrown === 0 ? 'Nothing was kept any more' : `Threw away ${plural(done.thrown, 'draft', 'drafts')}` });
+    } else say({ kind: 'done', text: done.thrown === 0 ? 'Nothing was left to throw away' : `Threw away ${plural(done.thrown, 'draft', 'drafts')}` });
     await refreshStored();
   }
 
