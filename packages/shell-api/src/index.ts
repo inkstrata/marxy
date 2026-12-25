@@ -472,8 +472,27 @@ export interface ShellCan {
   readonly readHistory: boolean;
   /** It reaches the network, for an image the reader asked for and nothing else (`fetchRemoteImage`). */
   readonly fetchImages: boolean;
+  /**
+   * A document's own HTML may be drawn, for a file the reader allowed it for. No call stands on it: the page draws, and what
+   * was allowed before is not used while this is no.
+   */
+  readonly drawHtml: boolean;
+  /** An HTML page's own scripts may run, for a file the reader allowed it for. No shell runs one yet. */
+  readonly runPages: boolean;
   /** The system draws a menu bar for it, which the app's commands fill. */
   readonly menuBar: boolean;
+}
+
+/**
+ * Lockdown: the reader's setting that keeps Marxy to the file it shows. While it is on, what reaches beyond the file is no in
+ * the record and refused by the call. It turns on at once and never off: that is the next start's, from config.toml.
+ */
+export interface LockdownState {
+  /**
+   * Why it is on: the reader `set` it, or config.toml was `unreadable` when Marxy started and may have said so. Null while it is
+   * off. Known, like the record it changes, once `args` has answered.
+   */
+  readonly why: 'set' | 'unreadable' | null;
 }
 
 /** An answer of the record that is yes or no: what a feature can say it needs. */
@@ -487,6 +506,13 @@ export type ShellNeed = { [K in keyof ShellCan]: ShellCan[K] extends boolean ? K
 export interface Shell {
   /** What this shell can do. The same object for the shell's whole life. */
   readonly can: ShellCan;
+  /** Whether Lockdown is on. The same object for the shell's whole life. */
+  readonly lockdown: LockdownState;
+  /**
+   * Turns Lockdown on, for as long as Marxy runs. No call turns it off. Whether it is on at the next start is config.toml's
+   * `lockdown` to say, which this does not write.
+   */
+  lockDown(): Promise<void>;
   /** Raw bytes; the buffer layer decodes and keeps the original for byte-faithful saves. A link is followed; a folder is `refused`. */
   readFile(path: string): Promise<Uint8Array>;
   /**

@@ -30,6 +30,8 @@ export type OwnFolderShell = Pick<Shell, 'configPaths'> & { readonly can: Pick<S
 export type AppShell = Pick<
   Shell,
   | 'can'
+  | 'lockdown'
+  | 'lockDown'
   | 'configPaths'
   | 'readFile'
   | 'readHead'

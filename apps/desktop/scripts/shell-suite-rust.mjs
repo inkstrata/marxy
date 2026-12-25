@@ -76,7 +76,7 @@ globalThis.fetch = async (url, { headers } = {}) => {
 };
 
 const { shell } = await import('../src/shell/tauri.ts');
-const { keeps, PROMISES } = await import('../test/support/shell-promises.ts');
+const { keeps, LOCKDOWN, PROMISES } = await import('../test/support/shell-promises.ts');
 
 const elsewhere = {
   async write(path, bytes) {
@@ -107,7 +107,8 @@ const only = process.env.MARXY_SUITE_ONLY;
 let kept = 0;
 // Said last, where the end of a long log shows them.
 const broken = [];
-for (const [i, promised] of PROMISES.entries()) {
+// Lockdown last: the test's one process stays in it.
+for (const [i, promised] of [...PROMISES, LOCKDOWN].entries()) {
   if (only && !promised.name.includes(only)) continue;
   const dir = join(casesDir, String(i));
   await fs.mkdir(dir);

@@ -264,3 +264,51 @@ test('local files load through marxy-file: only; the asset protocol is off and t
   const tauri = stripComments(readFileSync(join(repoRoot, 'apps', 'desktop', 'src', 'shell', 'tauri.ts'), 'utf8'));
   assert.match(tauri, /convertFileSrc\(path, 'marxy-file'\)/);
 });
+
+/** A Rust file without its comments and its tests (`#[cfg(test)]` on a module, a function or a use). */
+function shippedRust(text) {
+  let out = text.replace(/^\s*\/\/.*$/gm, '');
+  for (let at = out.indexOf('#[cfg(test)]'); at !== -1; at = out.indexOf('#[cfg(test)]')) {
+    const open = out.indexOf('{', at);
+    const semi = out.indexOf(';', at);
+    if (open === -1 || (semi !== -1 && semi < open)) {
+      out = out.slice(0, at) + out.slice(semi + 1);
+      continue;
+    }
+    // rustfmt closes an item at the indent it opened at.
+    const indent = /[ \t]*$/.exec(out.slice(0, at))[0];
+    const close = out.indexOf(`\n${indent}}`, open);
+    out = out.slice(0, at) + (close === -1 ? '' : out.slice(close + indent.length + 2));
+  }
+  return out;
+}
+
+function rustFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? rustFiles(join(dir, e.name)) : /(?<!tests)\.rs$/.test(e.name) && e.name !== 'shell_suite.rs' ? [join(dir, e.name)] : [],
+  );
+}
+
+test('programs are started and the network is reached only where Lockdown is asked first', () => {
+  // Each place, and who asks `Lockdown::check` before it is reached. A new one is a new way out of the file: its command asks too, and
+  // src/commands/lockdown_tests.rs lists it.
+  const known = {
+    'commands/os.rs': ['Command::new', 'Command::new', 'Command::new', 'ShellExecuteW'], // open_external, reveal_in_editor, open_with_system
+    'commands/run.rs': ['Command::new'], // run_command, reveal_in_editor
+    'history/mod.rs': ['Command::new', 'Command::new'], // history_log, history_read; the second ends the first
+    'remote.rs': ['ureq'], // fetch_remote_image
+    'user_path.rs': ['Command::new'], // run_command, reveal_in_editor, and main.rs at launch
+  };
+  const src = join(srcTauri, 'src');
+  const found = {};
+  for (const file of rustFiles(src)) {
+    const text = shippedRust(readFileSync(file, 'utf8'));
+    const ways = [...text.matchAll(/\b(Command::new)\(|^\s+(ShellExecute\w*)\($/gm)].map((m) => m[1] ?? m[2]);
+    if (/\b(ureq|TcpStream|UdpSocket|TcpListener|reqwest|hyper)\b/.test(text)) ways.push('ureq');
+    if (ways.length > 0) found[relative(src, file).split(sep).join('/')] = ways.sort();
+  }
+  assert.deepEqual(found, known);
+  const main = readFileSync(join(src, 'main.rs'), 'utf8');
+  assert.match(main, /if !_app\.state::<commands::lockdown::Lockdown>\(\)\.on\(\) \{\s+user_path::warm\(\);/);
+  assert.match(main, /\.plugin\(commands::lockdown::held_from_the_start\(\)\)/);
+});

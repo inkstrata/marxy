@@ -10,7 +10,8 @@ import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
 import { listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes } from '@marxy/core/src/viewer/archive-read.ts';
-import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, ShellCan, ShellNeed, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileOrigin, FileStat, ImageFacts, LockdownState, SheetPage, Shell, ShellCan, ShellNeed, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import { lock, type Held } from '../lockdown.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import { standInEnvelope, standInFontFacts, standInGlyph, standInMail, standInMediaFacts, standInOffice } from '../harness/native-stand-in.ts';
@@ -38,6 +39,8 @@ const DATA_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAf
 export type MemoryShell = Pick<
   Shell,
   | 'can'
+  | 'lockdown'
+  | 'lockDown'
   | 'readFile'
   | 'readHead'
   | 'readTail'
@@ -247,6 +250,8 @@ const BROWSER_CAN: ShellCan = {
   runPrograms: false,
   readHistory: true,
   fetchImages: true,
+  drawHtml: true,
+  runPages: false,
   menuBar: false,
 };
 
@@ -460,6 +465,8 @@ export function createMemoryShell(
      * Marxy's own, or one held to the file it shows. What it cannot, its calls refuse (`unsupported`).
      */
     readonly can?: Partial<ShellCan>;
+    /** Lockdown is on from the start, as config.toml has it on or cannot be read (harness): the shell itself reads no config. */
+    readonly lockdown?: LockdownState['why'];
     /** What History answers (harness), by path: its log, and each commit's bytes or `'not-here'`. A path not named is in no repository. */
     readonly history?: Readonly<Record<string, { readonly log: HistoryLog; readonly versions?: Readonly<Record<string, Uint8Array | 'not-here'>> }>>;
   } = {},
@@ -491,7 +498,9 @@ export function createMemoryShell(
     if (!bytes) throw notFound(path);
     return bytes.slice(offset, offset + length);
   };
-  const can: { -readonly [K in keyof ShellCan]: ShellCan[K] } = { ...BROWSER_CAN, ...options.can };
+  const can: Held<ShellCan> = { ...BROWSER_CAN, ...options.can };
+  const lockdown: Held<LockdownState> = { why: null };
+  if (options.lockdown) lock(can, lockdown, options.lockdown);
   /** Refuses what the record says this shell cannot do. */
   const needs = (need: ShellNeed, what: string): void => {
     if (!can[need]) throw Object.assign(new Error(`${what} is not something this shell can do`), { code: 'unsupported' as const });
@@ -703,6 +712,11 @@ export function createMemoryShell(
   const shell: MemoryShell = {
     calls,
     can,
+    lockdown,
+    async lockDown() {
+      record('lockDown');
+      lock(can, lockdown, 'set');
+    },
     allow(change) {
       Object.assign(can, change);
     },

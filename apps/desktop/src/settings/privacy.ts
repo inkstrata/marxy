@@ -67,7 +67,7 @@ export const LEAVES_THIS_MAC: readonly LeaveRow[] = [
  * `revealInExternalEditor` runs the program you named as `external_editor` on a file path: what that program does is its own.
  */
 export const LOCAL_ONLY_CALLS: readonly string[] = [
-  'can', 'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'fileOrigin', 'readHead', 'readTail', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
+  'can', 'lockdown', 'lockDown', 'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'fileOrigin', 'readHead', 'readTail', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
   'revealInExternalEditor', 'clipboardTypes', 'clipboardRead', 'assetUrl', 'onOpenFiles', 'platform', 'startupMarks', 'args', 'mark',
   'quit', 'readDir', 'markBrowsed', 'browseDir', 'browseAgain', 'computer', 'readRest', 'realPath', 'setTitle', 'setFullscreen', 'isFullscreen', 'imageSize', 'configPaths', 'allowAssetScope',
   'saveDialog', 'onCloseRequested', 'confirmClose', 'searchContent',

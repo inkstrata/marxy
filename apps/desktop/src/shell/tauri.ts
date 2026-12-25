@@ -15,11 +15,12 @@ import { parseDecodedFrame, type DecodedText, type EncodingReadings } from '@mar
 import { readOutlookFrame, type OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { volumeRoot } from './computer-paths.ts';
-import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileOrigin, FileStat, ImageFacts, LockdownState, SheetPage, Shell, ShellCan, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import { clipboard } from './clipboard.ts';
 import { listen } from './events.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import type { CommandRun } from '../app-types.ts';
+import { lock, type Held } from '../lockdown.ts';
 import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
@@ -294,9 +295,36 @@ async function readEnd(path: string, maxBytes: number, tail: boolean): Promise<U
   }
 }
 
+const can: Held<ShellCan> = {
+  files: 'disk',
+  ownFolder: true,
+  watch: true,
+  pick: true,
+  openLinks: true,
+  openFiles: true,
+  reveal: true,
+  runPrograms: true,
+  readHistory: true,
+  fetchImages: true,
+  drawHtml: true,
+  runPages: false,
+  // Only a Mac has one: off it, `set_menu_enabled` finds no menu.
+  menuBar: PLATFORM === 'macos',
+};
+const lockdown: Held<LockdownState> = { why: null };
+
+/** Rust read the setting before there was a window, and refuses by it already: this is the record learning of it. */
+async function learnLockdown(): Promise<void> {
+  // Not told is not a no: the record then promises nothing Rust may refuse.
+  const why = await invoke<LockdownState['why']>('lockdown_state').catch(() => 'unreadable' as const);
+  if (why !== null) lock(can, lockdown, why);
+}
+
 export const shell: Pick<
   Shell,
   | 'can'
+  | 'lockdown'
+  | 'lockDown'
   | 'readFile'
   | 'readHead'
   | 'readTail'
@@ -483,23 +511,19 @@ export const shell: Pick<
       throw shellErrorFromInvoke(err);
     }
   },
-  can: {
-    files: 'disk',
-    ownFolder: true,
-    watch: true,
-    pick: true,
-    openLinks: true,
-    openFiles: true,
-    reveal: true,
-    runPrograms: true,
-    readHistory: true,
-    fetchImages: true,
-    // Only a Mac has one: off it, `set_menu_enabled` finds no menu.
-    menuBar: PLATFORM === 'macos',
+  can,
+  lockdown,
+  lockDown: async () => {
+    await invoke('lock_down');
+    lock(can, lockdown, 'set');
   },
   platform: PLATFORM,
   // Windows hands paths back with backslashes; the page spells every path with slashes (the index, Search, the tabs), so one file is one tab and one store.
-  args: async () => (await invoke<string[]>('args')).map((a) => (a.startsWith('-') ? a : normalizePath(a))),
+  // Asked together: the boot waits for its arguments before it opens anything, and has the record right by then.
+  args: async () => {
+    const [args] = await Promise.all([invoke<string[]>('args'), learnLockdown()]);
+    return args.map((a) => (a.startsWith('-') ? a : normalizePath(a)));
+  },
   detectFiles: (paths) => invoke<(ContentSignals | null)[]>('detect_files', { paths }),
   // A window of the file through marxy-file:// (file_scheme.rs answers one Range with 206, at most 4 MB): the hex view
   // reads a screen at a time and never the whole file, so a 2 GB file costs what is on screen.
