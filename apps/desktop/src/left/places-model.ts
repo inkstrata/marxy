@@ -1,5 +1,5 @@
 // Places as data: each file's kind group (the count line's words), the filter's terms (`kind:x`, `>size`, `<size`, and
-// words of the path), the orders, and a root's files as a tree. Pure: the panel (panels/places.ts) draws what this says.
+// words of the path or the title), the orders, and a root's files as a tree. Pure: the panel (panels/places.ts) draws what this says.
 import { fileTypeFor } from '@marxy/core/src/kind/registry.ts';
 
 /** The count line's kinds, in their fixed order. */
@@ -12,6 +12,8 @@ export interface PlaceFile {
   readonly root: string | null;
   readonly size: number;
   readonly mtimeMs: number;
+  /** What its row calls it when that is not its file's name (a session's own title). */
+  readonly title?: string;
 }
 
 const VIEWER_GROUP: Readonly<Partial<Record<string, KindGroup>>> = {
@@ -62,7 +64,7 @@ export const relOf = (f: PlaceFile): string => (f.root === null ? nameOf(f.path)
 export const isDot = (f: PlaceFile): boolean => relOf(f).split('/').some((seg) => seg.startsWith('.'));
 
 export interface Filter {
-  /** Words that must each be in the path (lower case), for marking. */
+  /** Words that must each be in the path or the title (lower case), for marking. */
   readonly words: readonly string[];
   readonly kinds: readonly string[];
   readonly sizes: readonly { readonly over: boolean; readonly bytes: number }[];
@@ -91,7 +93,8 @@ export function passes(f: PlaceFile, filter: Filter): boolean {
   for (const k of filter.kinds) if (!g.startsWith(k) && !fileTypeFor(f.path).readerKind.startsWith(k)) return false;
   for (const s of filter.sizes) if (s.over ? f.size <= s.bytes : f.size >= s.bytes) return false;
   const rel = relOf(f).toLowerCase();
-  return filter.words.every((w) => rel.includes(w));
+  const title = f.title?.toLowerCase() ?? '';
+  return filter.words.every((w) => rel.includes(w) || title.includes(w));
 }
 
 export type Order = 'name' | 'kind' | 'size' | 'modified';

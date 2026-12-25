@@ -104,6 +104,8 @@ test('what the index read is not served: past its head, an indexed file is the r
     await start(page, files, ['/notes/plan.md']);
     await page.evaluate(() => window.__marxyHandle.index.settled());
     assert.equal(await answer(page, 'readHead', '/notes/draft.md', 4), 'ok', 'the index may read it');
+    assert.equal(await answer(page, 'readTail', '/notes/draft.md', 4), 'ok', 'its end by the same rule');
+    assert.equal(await answer(page, 'readTail', '/private/secret.md', 4), 'outside');
     assert.equal(await answer(page, 'readRange', '/notes/draft.md', 0, 4), 'refused', 'but marxy-file does not serve it');
     await page.evaluate(() => window.__marxyHandle.open('/notes/draft.md'));
     assert.deepEqual(await headings(page), ['Draft']);

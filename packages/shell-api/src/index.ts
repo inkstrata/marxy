@@ -473,6 +473,12 @@ export interface Shell {
    */
   readHead(path: string, maxBytes: number): Promise<Uint8Array>;
   /**
+   * At most the last `maxBytes` of a regular file, under every rule of `readHead` and its cap. A file kept online rejects
+   * (`online-only`) rather than being fetched. Unlike `readRange` it answers for a file the index holds and nobody has
+   * opened, and never makes it one the page may load.
+   */
+  readTail(path: string, maxBytes: number): Promise<Uint8Array>;
+  /**
    * At most `length` bytes of a regular file from `offset` (for the hex view): a window, never the whole file, so a 2 GB
    * file is read a screen at a time. Fewer bytes at the end; none past it. Only a file the page has opened (read, its head
    * read, or under a folder it scoped) is served.
@@ -653,6 +659,7 @@ function stubShellImpl(): Shell {
     stat: async () => null,
     fileOrigin: async () => null,
     readHead: async () => new Uint8Array(),
+    readTail: async () => new Uint8Array(),
     readRange: async () => new Uint8Array(),
     imageFacts: async () => null,
     listArchive: async () => null,

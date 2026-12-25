@@ -73,6 +73,8 @@ came to be and bind nobody.
 - A file is read when the cursor rests on it, up to about 2 MB. One kept online is never fetched unasked.
   (10 Dec 2026)
 - Each device reads its own disk. (10 Dec 2026)
+- An agent's session goes by the title it gives itself, its file's name beside it. The title is read from the file's end,
+  only once a row has shown the session and again when it changes, and only in the reader's places. (24 Dec 2026)
 - A repository's history is read with three plumbing calls to `git` in an emptied environment, so nothing the
   repository names is run. Marxy writes nothing to a repository.
 

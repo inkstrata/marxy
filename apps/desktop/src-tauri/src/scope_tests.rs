@@ -56,6 +56,39 @@ fn a_root_the_index_lets_go_of_is_no_longer_read() {
     );
 }
 
+/// The end of a file is read under the rule of its head: a file in a place, never one outside, one gone, or a folder.
+#[test]
+fn the_end_of_a_file_is_read_where_its_head_is() {
+    use crate::commands::fs::{read_tail_in, read_tail_with, MAX_HEAD_BYTES};
+    let t = Tree::new("tail");
+    let set = RwLock::new(OpenedSet::default());
+    let a = t.s("inside/a.md");
+    std::fs::write(&a, b"0123456789").unwrap();
+    assert_eq!(code(read_tail_in(&set, &a, 4)), "outside");
+    open_index_root(&set, &t.s("inside")).unwrap();
+    assert_eq!(read_tail_in(&set, &a, 4).unwrap(), b"6789");
+    assert_eq!(read_tail_in(&set, &a, 100).unwrap(), b"0123456789");
+    assert_eq!(read_tail_in(&set, &a, 0).unwrap(), b"");
+    assert_eq!(read_head_in(&set, &a, 4).unwrap(), b"0123");
+    assert_eq!(
+        code(read_tail_in(&set, &t.s("outside/secret.md"), 4)),
+        "outside"
+    );
+    assert_eq!(
+        code(read_tail_in(&set, &t.s("inside/gone.md"), 4)),
+        "not-found"
+    );
+    assert_eq!(code(read_tail_in(&set, &t.s("inside/sub"), 4)), "invalid");
+    let mut big = vec![b'a'; MAX_HEAD_BYTES as usize];
+    big.extend_from_slice(b"the end");
+    std::fs::write(&a, &big).unwrap();
+    let tail = read_tail_in(&set, &a, u64::MAX).unwrap();
+    assert_eq!(tail.len() as u64, MAX_HEAD_BYTES);
+    assert!(tail.ends_with(b"the end"));
+    // One kept online is not fetched for it.
+    assert_eq!(code(read_tail_with(&set, &a, 4, |_| true)), "online-only");
+}
+
 #[test]
 fn a_root_the_reader_also_chose_stays_when_the_index_lets_go_of_it() {
     let t = Tree::new("kept");

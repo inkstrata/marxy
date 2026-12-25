@@ -502,6 +502,8 @@ test('a tab left a moment ago follows its file to another folder of the project,
     // The folder's own watch hears each file go; only the project's hears where to.
     await page.evaluate(async ({ pairs, bytes }) => {
       const { shell } = window.__marxyHandle;
+      // A write makes no folder, so the one the files go to is there first.
+      shell.plant('/r/sub/here.md', new Uint8Array(bytes));
       for (const [from, to] of pairs) {
         shell.remove(from);
         shell.plant(to, new Uint8Array(bytes));
