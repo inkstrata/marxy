@@ -32,6 +32,7 @@ import { renderRecord, spliceRendered, type RenderRecord } from '../render/incre
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
+import { markFindings, unmarkFindings } from '../render/findings.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
@@ -299,6 +300,8 @@ export interface RenderedView {
   relayout(reason?: 'theme' | 'resize', from?: ReadingPosition | null): Promise<void>;
   /** A user theme was applied: every paragraph set again, the reader kept on the same block. */
   relayoutForTheme(): Promise<void>;
+  /** The pane's kind was decided again with its page up: a report's marks go in or come out, and the page is set again. */
+  kindChanged(): Promise<void>;
   /**
    * One Commonplace piece, through the one parse and the sanitiser, into the article.
    * `pieces` null is the bundled Commonplace. Returns its name, or null when there is none to show
@@ -996,7 +999,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (!linesView) void current.complete.then(attach);
   }
   // A wide table's note line comes and goes with its width: the page below it goes back on the grid.
-  const offWideTables = installWideTables(doc, (box) => {
+  const wideTables = installWideTables(doc, (box) => {
     let block: HTMLElement = box;
     while (block.parentElement && block.parentElement !== doc) block = block.parentElement;
     if (block.parentElement === doc) scheduleChanged(doc, block);
@@ -1610,6 +1613,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // Put back on the page as the new face set it.
     refreshList(doc);
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
+  }
+
+  async function kindChanged(): Promise<void> {
+    if (!shown || derived || reading) return;
+    if (kindNow() === 'report') markFindings(doc);
+    else unmarkFindings(doc);
+    wideTables.measure();
+    await relayoutForTheme();
   }
 
   /**
@@ -2295,7 +2306,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       record,
       snapshot.ast,
       { live: doc, pending: mount.pending() },
-      { policy: trust.policyFor(file), prepare: (parsed) => prepareParsed(parsed, file, partsPage(file, snapshot.ast, snapshot.buffer)) },
+      { policy: trust.policyFor(file), prepare: (parsed) => { prepareParsed(parsed, file, partsPage(file, snapshot.ast, snapshot.buffer)); entering(parsed); } },
     );
     if (!result.spliced) return result.reason;
     const { record: next, added, from, removed } = result.value;
@@ -2801,6 +2812,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     markBlockDirections(parsed);
   }
 
+  /** What blocks get as they go on the page, by the kind the pane has then. */
+  function entering(blocks: ParentNode & Node): void {
+    if (kindNow() === 'report') markFindings(blocks);
+  }
+
   function mountDocument(html: string, file: string, page: PartsPage | null, landing?: number, start?: Promise<unknown>, parsed?: HTMLElement): ProgressiveMount {
     mount?.cancel();
     cancelScheduledSnap();
@@ -2814,6 +2830,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       start,
       parsed,
       prepare: (parsed) => prepareParsed(parsed, file, page),
+      entering,
       hold: pageHidden,
       onChunk: (added) => {
         if (mount !== current) return;
@@ -3242,6 +3259,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     relayout: relayoutKeepingReader,
     relayoutForTheme,
+    kindChanged,
     async showFrontispiece(pieces) {
       try {
         const frontispiece = await import('../frontispiece/index.ts');
@@ -3282,7 +3300,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       rowsView = null;
       linesView?.destroy();
       linesView = null;
-      offWideTables();
+      wideTables.stop();
       offPartChoice();
       offColourChoice();
       offTreeWays();
