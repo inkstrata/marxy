@@ -37,8 +37,11 @@ export interface CloseGuardHost {
 
 /** Stores with unsaved changes held outside the panes: the left section's staged files, which name themselves (left/held.ts). */
 let heldOutside: () => readonly DocumentStore[] = () => [];
-export function holdOutsidePanes(stores: () => readonly DocumentStore[]): void {
+/** Saves one of them, saying why when it does not; false when it is not saved. */
+let saveOutside: (store: DocumentStore) => Promise<boolean> = async () => false;
+export function holdOutsidePanes(stores: () => readonly DocumentStore[], save: (store: DocumentStore) => Promise<boolean>): void {
   heldOutside = stores;
+  saveOutside = save;
 }
 
 /** An unsaved document the guard asks about, and the pane its notice goes in. */
@@ -153,13 +156,8 @@ function unsavedOf(host: CloseGuardHost): DirtyDocument[] {
       let result: SaveResult = 'unchanged';
       for (const s of unseen) {
         if (!s.snapshot().dirty) continue;
-        const r = await s.save();
-        if (r.result === 'failed') {
-          // No pane shows it to say so: the reader is told why, and the window stays open (left/held.ts words it the same).
-          const why = r.error instanceof Error ? r.error.message : String(r.error);
-          notify({ kind: 'error', text: `${documentName(s.snapshot().path) || 'a document'} could not be saved · ${why}` });
-          return 'failed';
-        }
+        // Not saved, for a reason said or by the reader's own answer: the window stays open.
+        if (!(await saveOutside(s))) return 'failed';
         result = 'saved';
       }
       return result;

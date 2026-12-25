@@ -12,7 +12,7 @@ import { COMMANDS_APP_ONLY, openReaderCommand } from '../../commands/transform.t
 import { isArchiveEntry } from '../../document/entries.ts';
 import type { ParsedText } from '@marxy/core';
 import type { DocumentStore } from '../../document/store.ts';
-import { isUntitled } from '../../document/untitled.ts';
+import { readAsPath } from '../../document/untitled.ts';
 import { commandChordText } from '../../frame/branch-info.ts';
 import { runCommand } from '../../frame/branches/run.ts';
 import { encodingSection } from '../../frame/encoding.ts';
@@ -75,8 +75,8 @@ function cursorLines(handle: AppHandle, store: DocumentStore): (LineSel & { read
 }
 
 const familyOf = (path: string): FileFamily => {
-  const t = fileTypeFor(path);
-  return isUntitled(path) || t.kind === 'markdown' ? 'markdown' : t.id === 'json' ? 'json' : 'other';
+  const t = fileTypeFor(readAsPath(path));
+  return t.kind === 'markdown' ? 'markdown' : t.id === 'json' ? 'json' : 'other';
 };
 
 const selKey = (ctx: PanelContext<TransformsState>): string => {

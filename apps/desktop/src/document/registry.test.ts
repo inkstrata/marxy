@@ -229,3 +229,41 @@ test('unseen marks are taken once, drop and retain close warm stores, and a stor
   assert.equal(stores.held('/r/E.md'), d);
   void c;
 });
+
+test('a document moved onto the path of another held one has it: the other is told once and is found there no more', async () => {
+  const gone: string[] = [];
+  const displaced: DocumentStore[] = [];
+  const stores = createStoreRegistry({
+    onClosed: (path) => void gone.push(path),
+    onDisplaced: (store) => void displaced.push(store),
+    warm: { limit: 3, keeps: () => true },
+  });
+  const a = stores.acquire('C:/r/A.md', opener('C:/r/A.md', '# A\n').open);
+  const b = stores.acquire('C:/r/B.md', opener('C:/r/B.md', '# B\n').open);
+  await a.rename('C:/r/b.md');
+  assert.deepEqual(displaced, [b]);
+  assert.equal(stores.held('C:/r/B.md'), a);
+  assert.equal(stores.acquire('C:/r/B.md', () => assert.fail('a second store for the path')), a, 'whoever asks is handed the one store');
+  assert.equal(stores.views(b), 1, 'still held: what is in it is its holder’s to keep');
+  // Let go of, it is not kept for the path, and the record of the file is not taken from the store that has it.
+  stores.release(b, { keep: true });
+  assert.equal(await closed(b), true);
+  assert.deepEqual([stores.warm(), gone, stores.held('C:/r/B.md')], [[], [], a]);
+});
+
+test('one that lost its name is any other document once it has another, and a change of case takes no name from anyone', async () => {
+  const displaced: DocumentStore[] = [];
+  const stores = createStoreRegistry({ onDisplaced: (store) => void displaced.push(store) });
+  const a = stores.acquire('C:/r/a.md', opener('C:/r/a.md', '# A\n').open);
+  await a.rename('C:/r/A.md');
+  assert.deepEqual(displaced, []);
+  const b = stores.acquire('C:/r/B.md', opener('C:/r/B.md', '# B\n').open);
+  // A Save as is the same.
+  await a.save({ to: 'C:/r/B.md' });
+  assert.deepEqual(displaced, [b]);
+  await b.rename('untitled');
+  assert.equal(stores.held('untitled'), b);
+  await b.save({ to: 'C:/r/B.md' });
+  assert.deepEqual(displaced, [b, a]);
+  assert.equal(stores.held('C:/r/B.md'), b);
+});
