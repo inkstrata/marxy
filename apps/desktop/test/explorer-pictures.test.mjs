@@ -149,9 +149,10 @@ test('a folder of 2,000 photos lists at once and loads only the pictures near th
       const s = document.querySelector('[data-marxy-ex-col="/r/big"] .marxy-ex-body');
       s.scrollTop = s.scrollHeight;
     });
+    // The last row drawn is the last photo only once the jump itself is drawn: until then it is the foot of the first window.
     await page.waitForFunction(() => {
       const rows = [...document.querySelectorAll('[data-marxy-ex-col="/r/big"] [role="option"]')];
-      return rows.length > 0 && rows.at(-1).querySelector('.marxy-ex-pic canvas');
+      return rows.at(-1)?.querySelector('.marxy-l-nm').textContent === 'photo-2000.png' && rows.at(-1).querySelector('.marxy-ex-pic canvas') !== null;
     });
     const last = await page.evaluate(() => ({ ...window.__loads }));
     assert.ok(last.url > first.url && last.url < 200, `after the jump to the foot: ${JSON.stringify(last)}`);

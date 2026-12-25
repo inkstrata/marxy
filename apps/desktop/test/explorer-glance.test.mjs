@@ -129,6 +129,108 @@ test('the glance follows the cursor on rest: ten arrow steps open at most the la
   });
 });
 
+/**
+ * Holds the glance's read of each file named until `release(p)`, and records what the glance opens in the Side (`opens`)
+ * and how many of those opens have ended.
+ */
+const holdReads = (p, names) => p.evaluate(({ held, restMs }) => {
+  const h = window.__marxyHandle;
+  const g = (window.__glance = { opens: [], ended: 0, rests: 0, resting: new Set(), waiting: 0, release: null });
+  const gate = new Promise((done) => { g.release = done; });
+  const read = h.shell.readRest.bind(h.shell);
+  h.shell.readRest = async (path, max) => {
+    // The facts column reads the first lines of the same file, a few KB of it: that read goes through.
+    if (held.includes(path) && max === 2 * 1024 * 1024) {
+      g.waiting++;
+      await gate;
+    }
+    return read(path, max);
+  };
+  const panes = h.panes();
+  const open = panes.openIn.bind(panes);
+  panes.openIn = async (slot, path, opts) => {
+    if (slot === 1) g.opens.push(path);
+    try {
+      return await open(slot, path, opts);
+    } finally {
+      if (slot === 1) g.ended++;
+    }
+  };
+  // Timers as long as the cursor's rest: how many ran and which are still to run, so a test waits for the rest itself. Others
+  // in the app are as long, so a rest is over once one ran and none is left.
+  const [set, clear] = [window.setTimeout, window.clearTimeout];
+  window.setTimeout = (fn, ms, ...rest) => {
+    if (ms !== restMs) return set.call(window, fn, ms, ...rest);
+    const id = set.call(window, (...a) => { g.resting.delete(id); fn(...a); g.rests++; }, ms, ...rest);
+    g.resting.add(id);
+    return id;
+  };
+  window.clearTimeout = (id) => { g.resting.delete(id); clear.call(window, id); };
+}, { held: names.map((n) => `${DIR}/${n}`), restMs: 150 });
+/** Does `act`, which leaves the cursor on `name`, and waits until the cursor has rested there. */
+async function restAfter(p, act, name) {
+  const before = await p.evaluate(() => window.__glance.rests);
+  await act();
+  assert.equal(await cursor(p), name);
+  await p.waitForFunction((n) => window.__glance.rests > n && window.__glance.resting.size === 0, before);
+}
+/** Lets the held reads go, and waits until every open the glance made has ended with none begun after it. */
+async function release(p) {
+  await p.evaluate(() => window.__glance.release());
+  await p.waitForFunction(() => window.__glance.opens.length > 0 && window.__glance.ended === window.__glance.opens.length);
+  return p.evaluate(() => window.__glance.opens.map((f) => f.split('/').at(-1)));
+}
+
+test('back on a file while it is still opening: it is the one in the Side, and the file passed is never opened', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'c.txt');
+    await holdReads(p, ['c.txt']);
+    await restAfter(p, () => p.keyboard.press('Space'), 'c.txt');
+    await p.waitForFunction(() => window.__glance.waiting === 1);
+    await restAfter(p, () => p.keyboard.press('ArrowUp'), 'b.txt');
+    await restAfter(p, () => p.keyboard.press('ArrowDown'), 'c.txt');
+    const opened = await release(p);
+    assert.equal((await sideDrawn(p)).path, `${DIR}/c.txt`, `the Side shows the file under the cursor; opened: ${opened.join(' ')}`);
+    assert.deepEqual(opened, ['c.txt']);
+    assert.match((await sideDrawn(p)).text, /charlie/);
+    assert.equal((await tabsOf(p)).filter((t) => t.glance).map((t) => t.name).join(), 'c.txt');
+  });
+});
+
+test('Space, Space, Space on a file that is still opening: the glance is up, and Esc gives the Side back', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'c.txt');
+    await holdReads(p, ['c.txt']);
+    await restAfter(p, () => p.keyboard.press('Space'), 'c.txt');
+    await p.waitForFunction(() => window.__glance.waiting === 1);
+    await p.keyboard.press('Space');
+    await restAfter(p, () => p.keyboard.press('Space'), 'c.txt');
+    await p.evaluate(() => window.__glance.release());
+    await p.waitForFunction(() => window.__glance.ended === 2);
+    await landed(p, 'c.txt');
+    assert.equal(await p.locator('.marxy-ex-facts').count(), 0, 'the facts give their room to the glance');
+    await p.focus(`${col(DIR)} .marxy-ex-body`);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 1);
+  });
+});
+
+test('a glance whose column was closed by itself comes back on the same file with Space', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'a.md');
+    await p.keyboard.press('Space');
+    await landed(p, 'a.md');
+    await p.evaluate(async () => { const panes = window.__marxyHandle.panes(); await panes.close(panes.panes[1]); });
+    await p.waitForFunction(() => window.__marxyHandle.panes().panes.length === 1);
+    await p.focus(`${col(DIR)} .marxy-ex-body`);
+    await p.keyboard.press('Space');
+    await landed(p, 'a.md');
+  });
+});
+
 test('Space or Esc gives back a Side that was there: its earlier tab, with the focus in the columns', async () => {
   await withGlance(async (p) => {
     await atGlance(p);
@@ -182,6 +284,28 @@ test('Enter gives the Side back from a glance whose file is drawn and whose open
     await p.keyboard.press('Enter');
     await p.evaluate(() => window.__settle());
     await p.waitForFunction((f) => window.__marxyHandle.panes().panes.length === 1 && window.__marxyHandle.panes().focused.path() === f, `${DIR}/a.md`);
+  });
+});
+
+test('Enter before the cursor has rested opens the file, and no glance comes up after it', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await on(p, 'b.txt');
+    await p.keyboard.press('Space');
+    await landed(p, 'b.txt');
+    await holdReads(p, []);
+    // The open that Enter asks for is slow, so the columns still stand when the cursor has rested.
+    await p.evaluate((f) => {
+      const shell = window.__marxyHandle.shell;
+      const read = shell.readFile.bind(shell);
+      const gate = new Promise((done) => { window.__glance.release = done; });
+      shell.readFile = async (path, ...rest) => (path === f ? (await gate, read(path, ...rest)) : read(path, ...rest));
+    }, `${DIR}/c.txt`);
+    await restAfter(p, async () => { await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); }, 'c.txt');
+    await p.evaluate(() => window.__glance.release());
+    await p.waitForFunction((f) => window.__marxyHandle.panes().focused.path() === f, `${DIR}/c.txt`);
+    assert.deepEqual(await p.evaluate(() => window.__glance.opens), [], 'nothing is glanced at once Enter has given the glance up');
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().panes.length), 1);
   });
 });
 
