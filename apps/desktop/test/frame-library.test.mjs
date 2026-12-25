@@ -103,6 +103,7 @@ test('Add a folder… (the head\'s + menu) asks for a folder and keeps the one c
   await withFrame({ files: { ...FILES, '/kept/K.md': doc('K') }, open: ['/r/A.md'] }, async (page, { mod }) => {
     await places(page, mod);
     await page.evaluate(() => {
+      window.__marxyHandle.shell.allow({ pick: true });
       window.__marxyHandle.shell.openDialog = async (opts) => (opts?.directory ? ['/kept'] : []);
     });
     await addMenuItem(page, 'Add a folder…');

@@ -20,6 +20,7 @@ import { forgetPartReadings } from '../render/readings-file.ts';
 import { button as marxyButton } from '../frame/dom.ts';
 import { commandById, runCommand } from '../frame/branches/run.ts';
 import { editConfig } from '../commands/config.ts';
+import { notHere } from '../commands/not-here.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { VerbMenuRow } from '../selection/verb-menu.ts';
@@ -79,7 +80,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     configPath = (await shell.configPaths()).config;
     try {
       // A look, not a read the stale-write guard counts as seen: every write reads for itself.
-      return { bytes: await (shell.peekFile ?? shell.readFile)(configPath), exists: true };
+      return { bytes: await shell.peekFile(configPath), exists: true };
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'not-found') return { bytes: new Uint8Array(), exists: false };
       throw e;
@@ -134,7 +135,12 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
    * is refused: the page takes the file as it is, applies it, and says the change was not made.
    */
   async function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
-    if (!isReaderKey(row.key) || !shell.can.ownFolder) return false;
+    if (!isReaderKey(row.key)) return false;
+    if (!shell.can.ownFolder) {
+      say({ kind: 'refused', text: notHere('ownFolder', `${row.label} was not changed`) });
+      render();
+      return false;
+    }
     // A file that is not TOML is never written to, from any category: the page says so once, and the control stays where the file says.
     if (read.unparseable) {
       sayUnreadable();
@@ -190,7 +196,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       if (next !== null) {
         adopt(next, { apply: true });
         say({ kind: 'done', text: `${row.label} is back to what it was` });
-      }
+      } else say({ kind: 'refused', text: notHere('ownFolder', `${row.label} was not put back`) });
     } catch (e) {
       if (e instanceof ConfigChangedError) {
         adopt(e.current, { apply: true, exists: true });
@@ -612,6 +618,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     leaves.append(el('p', 'marxy-settings-lede', 'Each thing you can do that sends something, and what it sends. Marxy opens no connection of its own, and the page it shows you has no network.'));
     const list = el('ul', 'marxy-settings-leaves');
     for (const l of LEAVES_THIS_MAC) {
+      if (l.needs !== undefined && !shell.can[l.needs]) continue;
       const li = el('li', 'marxy-settings-leave');
       li.dataset.marxyLeave = l.id;
       li.dataset.marxyBuilt = String(l.built);
@@ -862,7 +869,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     render();
     if (read.unparseable) sayUnreadable();
     // A hand edit to config.toml shows at once: a watch on its folder, which also hears the drawer's own writes (the same bytes: nothing to do).
-    if (shell.watch !== undefined && configPath !== '') {
+    if (shell.can.watch && configPath !== '') {
       const file = configPath;
       let watching: { close(): void } | null = null;
       let closed = false;

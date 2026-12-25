@@ -12,6 +12,8 @@ import { closeHarness } from './support/two-pane.mjs';
 import { cardText, showCardPanel, skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
+/** As the desktop app: a file can be handed to the system, though never a program. */
+const HANDS = { openFiles: true, reveal: true };
 after(() => closeHarness());
 
 const programs = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixtures', 'programs');
@@ -33,7 +35,7 @@ const rows = (page) =>
   page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.marxy-fcard .marxy-fact')].map((e) => [e.children[0].textContent, e.children[1].innerText])));
 
 test('a signed installer says what it claims and that its signature is present, not verified; nothing starts it', async () => {
-  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/README.md'], can: HANDS }, async (page) => {
     const requests = [];
     page.on('request', (r) => requests.push(r.url()));
     const origin = new URL(page.url()).origin;
@@ -62,7 +64,7 @@ test('a signed installer says what it claims and that its signature is present, 
 });
 
 test('an unsigned library says no signature; 32-bit, 64-bit and ARM64 each name their target', async () => {
-  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/README.md'], can: HANDS }, async (page) => {
     await open(page, '/r/bin/plain.dll');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'A Windows library');
     let r = await rows(page);
@@ -80,7 +82,7 @@ test('an unsigned library says no signature; 32-bit, 64-bit and ARM64 each name 
 });
 
 test('a cyclic resource tree and a truncated file give a damaged reason and keep the header facts', async () => {
-  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/README.md'], can: HANDS }, async (page) => {
     await open(page, '/r/bin/cyclic.exe');
     let r = await rows(page);
     assert.equal(r.damaged, 'Its resource tree loops back on itself.');
@@ -92,7 +94,7 @@ test('a cyclic resource tree and a truncated file give a damaged reason and keep
 });
 
 test('a renamed text file called .exe is no program, and bytes that are not one fall to the plain file card', async () => {
-  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/README.md'], can: HANDS }, async (page) => {
     await page.evaluate(() => window.__marxyHandle.open('/r/bin/notes.exe'));
     await page.waitForFunction(() => window.__marxyHandle.panes().panes[0].path() === '/r/bin/notes.exe');
     await page.waitForFunction(() => document.body.innerText.includes('They are still text.'));
@@ -107,7 +109,7 @@ test('a renamed text file called .exe is no program, and bytes that are not one 
 });
 
 test('the shortcut card shares the slot: what it points at, above its own facts', async () => {
-  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/README.md'], can: HANDS }, async (page) => {
     await open(page, '/r/bin/Registry Editor.lnk');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'A Windows shortcut');
     assert.match((await rows(page))['points at'], /regedit\.exe/i);
@@ -116,7 +118,7 @@ test('the shortcut card shares the slot: what it points at, above its own facts'
 });
 
 test('a program with no extension is found by its MZ head and the open button stays off', async () => {
-  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/README.md'], can: HANDS }, async (page) => {
     await open(page, '/r/bin/tidemark');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'A Windows program');
     assert.equal((await rows(page)).product, 'Tidemark\nthe file’s own claim');

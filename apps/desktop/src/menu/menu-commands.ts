@@ -6,7 +6,7 @@
 // replayed chord, which a Source editor would not hear. Only the two palette doors, which are not registry
 // commands, still replay the chord the palette binds.
 
-import type { AppContext, Command } from '../commands/registry.ts';
+import { answers, type AppContext, type Command } from '../commands/registry.ts';
 
 /** Menu item id (`app_menu` in main.rs) → the chord the webview binds for it. */
 const CHORDS: Readonly<Record<string, { key: string; shiftKey?: boolean }>> = {
@@ -88,7 +88,7 @@ export function menuStates(deps: Pick<MenuDeps, 'commands' | 'context'>): Record
 
 /**
  * Answers a menu click. A command item runs the registry command if its `when` holds now (a disabled item cannot be
- * clicked, and one that went stale between a refresh and the click runs nothing); a chord item replays its chord on
+ * clicked; one that went stale between a refresh and the click runs nothing, or says what the shell cannot do); a chord item replays its chord on
  * `target`. False for an id this app does not answer.
  */
 export function runMenuCommand(id: string, target?: EventTarget, deps?: MenuDeps): boolean {
@@ -99,7 +99,7 @@ export function runMenuCommand(id: string, target?: EventTarget, deps?: MenuDeps
     const ctx = deps.context();
     let ok = false;
     try {
-      ok = command.when(ctx);
+      ok = answers(command, ctx);
     } catch {
       ok = false;
     }

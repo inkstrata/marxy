@@ -29,7 +29,7 @@ import {
 } from '../render/palette-preview.ts';
 import { focusOrigin } from '../pane/focus.ts';
 import { splitRefusal } from '../pane/fit.ts';
-import { buildAppContext, setPaletteCloser, setPaletteOpener } from '../selection/bind.ts';
+import { buildAppContext, runCommand, setPaletteCloser, setPaletteOpener } from '../selection/bind.ts';
 import { kindIconElement, langOfPath } from '../kind-icons/icons.ts';
 import { viewerGlyphOf } from '../kind-icons/viewer-glyphs.ts';
 import { answersKinds, kindKey, kindQuery, kindText } from './kind-words.ts';
@@ -258,7 +258,7 @@ function runPaletteCommand(cmd: Command | undefined): void {
   if (cmd === undefined) return;
   const ctx = buildAppContext();
   if (!cmd.id.startsWith('op.')) ctx.closePalette();
-  void cmd.run(ctx);
+  runCommand(cmd, ctx);
 }
 
 /** One quiet line when copies from other checkouts were folded away (commitment 4: nothing hidden silently). */
@@ -1361,8 +1361,8 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   /** The one row of an empty window: the system's open dialog, as Mod+O runs it. */
   const openFileRows = (): LineRow[] => {
     const cmd = commands().find((c) => c.id === 'document.open');
-    if (cmd === undefined) return [];
-    return [{ key: 'start:open-file', group: 'Start', title: 'Open a file', key2: shownChord(cmd), run: () => void cmd.run(buildAppContext()) }];
+    if (!cmd?.when(buildAppContext())) return [];
+    return [{ key: 'start:open-file', group: 'Start', title: 'Open a file', key2: shownChord(cmd), run: () => runCommand(cmd, buildAppContext()) }];
   };
   const GO_HEADINGS = 8;
   const GO_COMMANDS = 6;

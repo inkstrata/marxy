@@ -4,6 +4,7 @@ import type { Shell, ShellNeed } from '@marxy/shell-api';
 import type { Selection } from '../selection/selection.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { attachDocumentEdits } from './edits.ts';
+import { notHere } from './not-here.ts';
 import { apply } from '../selection/apply.ts';
 import type { NoticeKind } from '../notices/index.ts';
 
@@ -13,8 +14,8 @@ export interface AppContext {
    * `clipboardWriteItem`. `readFile` and `configPaths` let Copy as read `copy_format`, and `can` says what a command may be offered for. `clipboardTypes` and
    * `clipboardRead` are for a paste, and only a paste.
    */
-  readonly shell: Pick<Shell, 'can' | 'clipboardWrite' | 'readFile' | 'configPaths'> &
-    Partial<Pick<Shell, 'clipboardWriteItem' | 'clipboardTypes' | 'clipboardRead'>>;
+  readonly shell: Pick<Shell, 'can' | 'clipboardWrite' | 'clipboardWriteItem' | 'readFile' | 'configPaths'> &
+    Partial<Pick<Shell, 'clipboardTypes' | 'clipboardRead'>>;
   readonly selection: Selection;
   /** The open document's store, or null: operations, undo and save are its transitions. */
   readonly document: DocumentStore | null;
@@ -71,17 +72,38 @@ export interface Command {
   /** Quiet words at the end of its row in the verb menu, where a chord goes: what the selection is now ("terminal session"). */
   detail?(ctx: AppContext): string | null;
   run(ctx: AppContext): Promise<void>;
+  /** What a press does once `needs` is not met, for a command with more to say than that it did not run: a link offers its address. */
+  refuse?(ctx: AppContext): Promise<void>;
 }
 
-/** `cmd` as every caller has it: with nothing the shell cannot do among what it says it can run now, nor a reason for it. */
+/** What `cmd` needs that the shell cannot do now, or undefined. */
+const unmet = (cmd: Command, ctx: AppContext): ShellNeed | undefined => cmd.needs?.find((need) => !ctx.shell.can[need]);
+
+/**
+ * Whether a press on `cmd` is to be run: it can run, or it says why the shell cannot (`offeredWhere`). For whoever runs a
+ * command from what was drawn before; what draws it asks `when`.
+ */
+export const answers = (cmd: Command, ctx: AppContext): boolean => cmd.when(ctx) || unmet(cmd, ctx) !== undefined;
+
+/**
+ * `cmd` as every caller has it: with nothing the shell cannot do among what it says it can run now, nor a reason for it. Run
+ * all the same (a row drawn while the shell could), it says so and asks the shell nothing.
+ */
 export function offeredWhere(cmd: Command): Command {
-  const { needs } = cmd;
-  if (needs === undefined) return cmd;
-  const able = (ctx: AppContext): boolean => needs.every((need) => ctx.shell.can[need]);
+  if (cmd.needs === undefined) return cmd;
+  const able = (ctx: AppContext): boolean => unmet(cmd, ctx) === undefined;
   return {
     ...cmd,
     when: (ctx) => able(ctx) && cmd.when(ctx),
     unavailable: (ctx) => (able(ctx) ? (cmd.unavailable?.(ctx) ?? null) : null),
+    run: async (ctx) => {
+      const need = unmet(cmd, ctx);
+      if (need !== undefined && cmd.refuse) return cmd.refuse(ctx);
+      const why = need !== undefined ? notHere(need, `${cmd.title.replace(/…$/, '')} did not run`) : cmd.when(ctx) ? null : (cmd.unavailable?.(ctx) ?? null);
+      if (why === null) return cmd.run(ctx);
+      ctx.closePalette();
+      ctx.showNotice(why, { kind: 'refused' });
+    },
   };
 }
 

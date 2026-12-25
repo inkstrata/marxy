@@ -18,6 +18,7 @@ import { fenceAt } from './fence-at.ts';
 import { foldWholeStore } from './edits.ts';
 import type { SheetTarget } from '../transform/sheet.ts';
 import { appHandle, palette } from './app-handle.ts';
+import { notHere } from './not-here.ts';
 import type { AppContext, Command } from './registry.ts';
 
 function inSourceMode(): boolean {
@@ -267,8 +268,6 @@ export async function stageTransform(ctx: AppContext, id: string): Promise<void>
   else if (outcome === 'stale') ctx.showNotice('The document changed while that ran. Nothing was staged; try again.', { kind: 'refused' });
 }
 
-export const COMMANDS_APP_ONLY = 'Your commands run only in the app: this build cannot start a program.';
-
 const folderOf = (path: string): string | null => {
   const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
   return cut > 0 ? path.slice(0, cut) : null;
@@ -281,8 +280,10 @@ const folderOf = (path: string): string | null => {
  */
 export async function openReaderCommand(ctx: AppContext, command: ReaderCommand): Promise<void> {
   const handle = appHandle();
-  if (!handle?.shell.runCommand) {
-    ctx.showNotice(COMMANDS_APP_ONLY, { kind: 'refused' });
+  if (!handle) return;
+  // A row drawn while it could may be pressed once it cannot.
+  if (!handle.shell.can.runPrograms) {
+    ctx.showNotice(notHere('runPrograms', `${command.name} was not run`), { kind: 'refused' });
     return;
   }
   const sheet = await import('../transform/sheet.ts');

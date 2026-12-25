@@ -15,10 +15,10 @@ export const frameFile = (frame) => `${JSON.stringify({ version: 1, frame }, nul
 
 /**
  * Boots the app on `files` with `open[0]` (and `open[1]` beside it), waits for the panel's cards, and runs
- * `fn(page, { mod, errors })`, each in its own context of the file's one browser (kit.mjs `openBrowser`). `mod` is the platform's Mod key as Playwright presses it; `errors` collects page errors,
+ * `fn(page, { mod, errors })`, each in its own context of the file's one browser (kit.mjs `openBrowser`). `can` is what the shell can do beside what the browser build can, `history` what git says of a path. `mod` is the platform's Mod key as Playwright presses it; `errors` collects page errors,
  * and any left at the end fail the test.
  */
-export async function withFrame({ files, open, config, frame, viewport = { width: 1440, height: 900 }, media, sparse, launch = openBrowser }, fn) {
+export async function withFrame({ files, open, config, frame, viewport = { width: 1440, height: 900 }, media, sparse, can, history, launch = openBrowser }, fn) {
   const browser = await launch();
   try {
     const page = await browser.newPage({ viewport });
@@ -28,7 +28,7 @@ export async function withFrame({ files, open, config, frame, viewport = { width
     const all = { ...files };
     if (config !== undefined) all['/config'] = config;
     if (frame !== undefined) all['/data/frame.json'] = frameFile(frame);
-    await bootTwoPanes(page, { files: all, open, full: true, sparse });
+    await bootTwoPanes(page, { files: all, open, full: true, sparse, can, history });
     // The left section draws its panel only where the drawer shows: docked, its head is there before the test begins.
     await page.waitForFunction(() => document.querySelector('.marxy-rail .marxy-l-rb') && (document.body.getAttribute('data-marxy-drawer') !== 'docked' || document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left], .marxy-drawer[data-marxy-branch]')));
     const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';

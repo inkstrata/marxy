@@ -4,6 +4,7 @@
 // app's only network code; nothing here reaches the network itself.
 import { hostOf, type CleanedPage } from '@marxy/core/src/page/clean.ts';
 import type { AppShell } from '../app-types.ts';
+import { notHere } from '../commands/not-here.ts';
 import { el, plural } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
 import type { TabState } from './tab-state.ts';
@@ -35,7 +36,7 @@ export interface RemoteImages {
   urls(): string[];
   /** Each loaded image's address and the shell's URL for it, or null when none were asked for. */
   loaded(): Map<string, string> | null;
-  /** The offer above the page, or the line saying they were loaded; null when the page asks for none. */
+  /** The offer above the page, or the line saying they were loaded, or that they are not where none can be; null when the page asks for none. */
   bar(): HTMLElement | null;
 }
 
@@ -50,9 +51,10 @@ export function createRemoteImages(o: RemoteImagesOptions): RemoteImages {
 
   async function load(): Promise<void> {
     if (loading) return;
-    const fetcher = shell.fetchRemoteImage?.bind(shell);
-    if (!fetcher) {
-      notify({ kind: 'refused', text: 'This build cannot fetch images from the network · nothing was sent.' }, { pane: o.pane() });
+    // An offer drawn while it could may be pressed once it cannot.
+    if (!shell.can.fetchImages) {
+      notify({ kind: 'refused', text: notHere('fetchImages', 'nothing was sent.') }, { pane: o.pane() });
+      o.redraw();
       return;
     }
     loading = true;
@@ -73,7 +75,7 @@ export function createRemoteImages(o: RemoteImagesOptions): RemoteImages {
         const at = next++;
         const url = asked[at]!;
         try {
-          fetched[at] = await fetcher(url);
+          fetched[at] = await shell.fetchRemoteImage(url);
         } catch (e) {
           why.push(`${hostOf(url)}: ${e instanceof Error ? e.message : String(e)}`);
         }
@@ -124,6 +126,10 @@ export function createRemoteImages(o: RemoteImagesOptions): RemoteImages {
     const hosts = [...new Set(all.map(hostOf).filter(Boolean))];
     words.append(el('b', '', `${plural(all.length, 'image')} from the network ${all.length === 1 ? 'is' : 'are'} not loaded.`), ' ');
     if (pixels) words.append(`${pixels === 1 ? 'One is' : `${pixels} are`} 1 × 1 pixel, the size ${noun === 'message' ? 'senders use to learn that a message' : 'used to learn that a page'} was opened. `);
+    if (!shell.can.fetchImages) {
+      box.append(words);
+      return box;
+    }
     words.append('Loading them tells ');
     hosts.forEach((h, i) => {
       if (i > 0) words.append(i === hosts.length - 1 ? ' and ' : ', ');

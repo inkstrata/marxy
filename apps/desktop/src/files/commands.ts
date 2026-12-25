@@ -3,8 +3,10 @@
 // the ones that make sense for the file in front (`fileCommands`). Each is asked of a file and the calls it may make
 // (`FileEnv`), so it reaches nothing global and runs in a test as it runs in the app.
 import { basename, dirname, relativePath } from '@marxy/core/src/index-model/paths.ts';
+import type { ShellCan, ShellNeed } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
+import { notHere } from '../commands/not-here.ts';
 import type { OpenRun } from '../document/open-run.ts';
 import type { NoticeKind } from '../notices/index.ts';
 
@@ -36,8 +38,8 @@ export interface FileEnv {
   front(): string | null;
   /** Whether the window has two panes: Open beside is then Show in the other pane. */
   twoPanes(): boolean;
-  /** Whether the system can be handed a file (the desktop app can; the browser build cannot). */
-  canHandOver(): boolean;
+  /** Whether the system can be handed a file, to open in its program or to show in its folder: two answers of the shell's record. */
+  canHandOver(how: 'open' | 'reveal'): boolean;
   /** A scratch document or a page of the app's own: a tab, but no file. */
   scratch(path: string): boolean;
   /** A program, which Marxy never starts. */
@@ -128,14 +130,14 @@ export const FILE_COMMANDS = {
   reveal: {
     id: 'file.reveal',
     title: (_file, env) => revealWords(env.os),
-    when: (file, env) => env.canHandOver() && onDisk(file, env),
+    when: (file, env) => env.canHandOver('reveal') && onDisk(file, env),
     run: (file, env) => env.handOver(file.path, 'reveal'),
   },
   openInSystem: {
     id: 'file.open-in-system',
     title: () => 'Open with the system',
     // A program is never started from Marxy, and a file kept online would be fetched.
-    when: (file, env) => env.canHandOver() && onDisk(file, env) && !file.online && !env.isProgram(file.path),
+    when: (file, env) => env.canHandOver('open') && onDisk(file, env) && !file.online && !env.isProgram(file.path),
     run: (file, env) => env.handOver(file.path, 'open'),
   },
   showInColumns: {
@@ -149,20 +151,28 @@ export const FILE_COMMANDS = {
 /** What a notice the hand-over says needs: the words, and the kind of news. */
 export type Say = (text: string, kind: NoticeKind) => void;
 
+/** What handing a file over asks of a shell's record. */
+interface Hands {
+  readonly can: Pick<ShellCan, 'openFiles' | 'reveal'>;
+}
+
+/** Whether `shell` can hand a file over: `open` and `reveal` are answers of their own, and Reveal may stay where Open is refused. */
+export const canHandOver = (shell: Hands, how: 'open' | 'reveal'): boolean => (how === 'open' ? shell.can.openFiles : shell.can.reveal);
+
 /**
  * Hands `path` to the system: opened in the program it gives the file, or shown selected in its folder. Says plainly
- * when this build cannot, never starts a program, and says why when the system refused. The one way every surface
+ * when this shell cannot (what offered it was drawn while it could), never starts a program, and says why when the system refused. The one way every surface
  * does it (the file card, the glance, the file menu).
  */
-export async function handOver(shell: Pick<AppShell, 'openInSystem' | 'markOpened'>, path: string, how: 'open' | 'reveal', say: Say, o: { readonly program?: boolean; readonly asked?: boolean } = {}): Promise<void> {
-  if (!shell.openInSystem) {
-    say('This build cannot hand a file to another program: the desktop app can.', 'info');
+export async function handOver(shell: Hands & Pick<AppShell, 'openInSystem' | 'markOpened'>, path: string, how: 'open' | 'reveal', say: Say, o: { readonly program?: boolean; readonly asked?: boolean } = {}): Promise<void> {
+  if (!canHandOver(shell, how)) {
+    say(how === 'open' ? notHere('openFiles', `${basename(path)} was not opened`) : notHere('reveal', `${basename(path)} was not shown`), 'refused');
     return;
   }
   if (how === 'open' && o.program) return;
   try {
     // The reader's press is the asking: the file is theirs to hand over now.
-    if (o.asked) await shell.markOpened?.(path);
+    if (o.asked) await shell.markOpened(path);
     await shell.openInSystem(path, how);
   } catch (e) {
     say(`${basename(path)} could not be ${how === 'open' ? 'opened' : 'shown in its folder'}: ${e instanceof Error ? e.message : String(e)}`, 'error');
@@ -174,7 +184,7 @@ export async function handOver(shell: Pick<AppShell, 'openInSystem' | 'markOpene
  * and the app's calls (`env`, read when it runs). Show in columns is `view.show-in-columns`, already the Line's.
  */
 export function fileCommands(env: (ctx: AppContext) => FileEnv | null): readonly Command[] {
-  const on = (cmd: FileCommand, title: string): Command => {
+  const on = (cmd: FileCommand, title: string, needs?: readonly ShellNeed[]): Command => {
     const target = (ctx: AppContext): { file: FileTarget; env: FileEnv } | null => {
       const e = env(ctx);
       const path = e?.front() ?? null;
@@ -184,6 +194,7 @@ export function fileCommands(env: (ctx: AppContext) => FileEnv | null): readonly
       id: cmd.id,
       title,
       group: 'document',
+      ...(needs ? { needs } : {}),
       when: (ctx) => {
         const t = target(ctx);
         return t !== null && cmd.when(t.file, t.env);
@@ -197,7 +208,7 @@ export function fileCommands(env: (ctx: AppContext) => FileEnv | null): readonly
   };
   return [
     on(FILE_COMMANDS.copyPath, "Copy the file's path"),
-    on(FILE_COMMANDS.reveal, 'Reveal the file in its folder'),
-    on(FILE_COMMANDS.openInSystem, 'Open the file with the system'),
+    on(FILE_COMMANDS.reveal, 'Reveal the file in its folder', ['reveal']),
+    on(FILE_COMMANDS.openInSystem, 'Open the file with the system', ['openFiles']),
   ];
 }
