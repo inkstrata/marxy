@@ -26,13 +26,27 @@ interface Namesake {
 
 type Two<V> = { readonly was: V; readonly now: V };
 
+/** Where the line at `from` ends: a file's lines may end with LF, CR or both. */
+function lineEnd(text: string, from: number): number {
+  let at = from;
+  // scale: along one line
+  for (; at < text.length; at++) {
+    const c = text.charCodeAt(at);
+    if (c === 10 || c === 13) break;
+  }
+  return at;
+}
+
+/** What a section says under its heading; one that is only a quote's marks says nothing. */
+const said = (under: string): string => (/[^\s>]/.test(under) ? under.trim() : '');
+
 /** Heading number `at` of `doc` and its section: to the next heading of its level or higher, `next`, or the end. */
 function sectionOf<T extends HeadingMark>({ rows, buffer }: Headed<T>, at: number, next: number, under: number): Namesake {
   const from = byteToUtf16(buffer, rows[at]!.start);
   const section = buffer.text.slice(from, next < rows.length ? byteToUtf16(buffer, rows[next]!.start) : undefined).trimEnd();
-  const line = section.indexOf('\n');
+  const line = lineEnd(section, 0);
   const then = next < rows.length ? `${rows[next]!.level} ${rows[next]!.text}` : '';
-  return { at, under, then, from, to: from + section.length, section, body: line < 0 ? '' : section.slice(line).trim() };
+  return { at, under, then, from, to: from + section.length, section, body: said(section.slice(line)) };
 }
 
 /** Where the section of heading `at` ends, as a heading's number: past the last one, the end of the text. */
@@ -117,8 +131,7 @@ function grouped(both: Two<readonly Namesake[]>, key: (n: Namesake) => string | 
 /** Calls `see` with each line of `text` that says something, trimmed, and where it starts, until it answers false. */
 function eachLine(text: string, see: (line: string, at: number) => boolean | void): void {
   for (let from = 0; from < text.length; ) {
-    const cut = text.indexOf('\n', from);
-    const end = cut < 0 ? text.length : cut;
+    const end = lineEnd(text, from);
     const line = text.slice(from, end).trim();
     if (line !== '' && see(line, from) === false) return;
     from = end + 1;

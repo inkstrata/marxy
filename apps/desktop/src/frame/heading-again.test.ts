@@ -147,6 +147,30 @@ test('a new title over everything, line endings, and letters of more than one by
   assert.equal(copied(log(A, B), 2, log(A, B).replaceAll('\n', '\r\n')), changed('the first').replaceAll('\n', '\r\n'));
 });
 
+test('typed in, whatever its lines end with: the same answers for CR, CRLF and LF', () => {
+  const added = log(release('1.1', 'newer'), release('1.0', 'the first', 'and one more'), B);
+  const other = log(release('1.1', 'newer'), release('1.0', 'something else'), B);
+  for (const end of ['\n', '\r\n', '\r']) {
+    const as = (text: string): string => text.replaceAll('\n', end);
+    assert.equal(copied(as(log(A, B)), 2, as(added)), as(changed('the first', 'and one more')), JSON.stringify(end));
+    assert.equal(copied(as(log(A, B)), 4, as(added)), as(changed('the older')), JSON.stringify(end));
+    // All of what it said replaced, with a release added above: nothing is left to know it by.
+    assert.equal(copied(as(log(A, B)), 2, as(other)), undefined, JSON.stringify(end));
+  }
+});
+
+test('a heading with nothing under it in a quote is told by its place alone, like one outside it', () => {
+  const plain = (...names: string[]): string => `# Log\n\n${names.map((n) => `## ${n}\n\n### Changed\n\n`).join('')}`;
+  const quoted = (...names: string[]): string => plain(...names).replace(/^(?!# ).*$/gm, '> $&');
+  for (const as of [plain, quoted]) {
+    // A release added on top, or this one renamed and a new one typed under its old name: the two read the same.
+    const was = read(as('1.0', '0.9'));
+    assert.equal(headingAgain(was, 2, read(as('1.1', '1.0', '0.9'))), undefined);
+    const now = read(as('1.0', '0.9').replace('# Log', '# The log'));
+    assert.equal(headingAgain(was, 2, now), now.rows[2]);
+  }
+});
+
 test('only the first headings listed, as the drawer does in a very long outline: none past them is guessed at', () => {
   const first = (doc: Doc, n: number): Headed<HeadingMark> => ({ rows: doc.rows.slice(0, n), buffer: doc.buffer });
   const notes = (...bodies: string[]): string => bodies.map((b) => `## Notes\n\n${b}\n\n`).join('');
