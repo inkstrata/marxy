@@ -456,7 +456,7 @@ async function stageAll(ctx: PanelContext<SearchState>): Promise<void> {
   const left = refused.length > 0 ? ` Not changed: ${refused.join(', ')} (not UTF-8 text here).` : '';
   notify(
     files > 0
-      ? { kind: 'done', text: `Staged ${plural(places, 'place')} in ${plural(files, 'file')}, each file its own undo. Nothing is written until ${saveChord(handle)}.${left}` }
+      ? { kind: 'done', text: `Staged ${plural(places, 'place')} in ${plural(files, 'file')}, each file its own undo. The files are not changed until ${saveChord(handle)}.${left}` }
       : { kind: 'info', text: `The replacement is the same text: nothing would change.${left}` },
   );
   ctx.redraw();

@@ -207,3 +207,27 @@ test('a slow kinds.json with nothing for this file changes nothing after first t
     assert.deepEqual(seen.kindValues, ['article'], 'one write, ever');
     assert.equal(seen.log.filter((l) => l === 'kind').length, 1);
   }));
+
+test('a kinds.json that makes the page on screen a report, or no longer one, sets its tables as an open would have', () =>
+  withBrowser(async (browser) => {
+    const table = '| ID | File |\n| --- | --- |\n| MT-02 | `src-tauri` |\n| MT-03 | b |\n';
+    const cases = [
+      ['/w/essay.md', `# Title\n\nA paragraph of plain prose, long enough to be a document.\n\n${table}\nAnd another after it.\n`, 'article', 'report', 36, 3],
+      ['/w/plan.md', `# Plan\n\n## Summary\n\nx\n\n## Risks\n\n${table}\n## Next steps\n\nz\n`, 'report', 'docs', 60, 0],
+    ];
+    for (const [path, text, first, then, row, names] of cases) {
+      const fresh = await newPage(browser);
+      await launch(fresh, { files: { [path]: text, '/data/kinds.json': kindsJson({ [path]: then }) }, argv: [path], holdKinds: true });
+      await fresh.waitForFunction(() => window.__shell?.calls.some((c) => c.method === 'mark' && c.args[0] === 'first_text'));
+      assert.equal((await state(fresh)).attribute, first);
+      await fresh.evaluate(() => window.__releaseKinds());
+      await fresh.waitForFunction(() => window.__done === true);
+      assert.equal((await state(fresh)).attribute, then);
+      const seen = await fresh.evaluate(() => {
+        const doc = document.getElementById('doc');
+        return [doc.querySelector('table').tBodies[0].rows[1].getBoundingClientRect().height, doc.querySelectorAll('.marxy-name').length];
+      });
+      assert.deepEqual(seen, [row, names], `${path}: a ${first} that is a ${then}`);
+      await fresh.close();
+    }
+  }));

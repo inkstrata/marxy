@@ -286,10 +286,17 @@ export const LINES_READ_ONLY_WORDS = 'Past 32 MB a file is only read here: Sourc
  * open and held in either mode, so the Transform sheet is refused from Source too.
  */
 export function editsOnlyInSource(store: DocumentStore, say: () => void): DocumentStore {
-  return Object.assign(Object.create(store) as DocumentStore, {
+  const made = Object.assign(Object.create(store) as DocumentStore, {
     apply: async () => {
       say();
       return false;
     },
   });
+  underneath.set(made, store);
+  return made;
 }
+
+const underneath = new WeakMap<DocumentStore, DocumentStore>();
+
+/** The store that takes an edit put back for the reader (their own unsaved typing), where the page itself takes none. */
+export const storeUnder = (store: DocumentStore): DocumentStore => underneath.get(store) ?? store;

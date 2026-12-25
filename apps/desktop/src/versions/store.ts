@@ -149,6 +149,16 @@ const under = (path: string, dir: string): string | null => {
   return base !== '' && path.startsWith(`${base}/`) ? path.slice(base.length + 1) : null;
 };
 
+/** The reader's `[deny]` glob that names `path`, tried on the path from its root and from `/`; null when none does. */
+export function deniedByReader(path: string, inputs: Pick<PolicyInputs, 'denyGlobs' | 'root'>): string | null {
+  const rels = [inputs.root === null ? null : under(path, inputs.root), path.replace(/^\/+/, '')].filter((r): r is string => r !== null && r !== '');
+  for (const glob of inputs.denyGlobs) {
+    const rules = denyRulesFor([glob]);
+    if (rels.some((rel) => isIgnored(rel, false, rules))) return glob;
+  }
+  return null;
+}
+
 /**
  * Whether `path`, `size` bytes long, gets a version, or why not. The built-in deny list is applied to every folder of the
  * absolute path; the reader's globs to the path from its root and from `/` both, so a glob the index applies matches here
@@ -161,11 +171,8 @@ export function notKept(path: string, size: number, inputs: PolicyInputs): NotKe
   const folders = path.split('/').filter(Boolean).slice(0, -1);
   const named = folders.find((f) => isDeniedName(f));
   if (named !== undefined) return { kind: 'denied', rule: named, builtIn: true };
-  const rels = [inputs.root === null ? null : under(path, inputs.root), path.replace(/^\/+/, '')].filter((r): r is string => r !== null && r !== '');
-  for (const glob of inputs.denyGlobs) {
-    const rules = denyRulesFor([glob]);
-    if (rels.some((rel) => isIgnored(rel, false, rules))) return { kind: 'denied', rule: glob, builtIn: false };
-  }
+  const rule = deniedByReader(path, inputs);
+  if (rule !== null) return { kind: 'denied', rule, builtIn: false };
   if (size > inputs.largeFileBytes) return { kind: 'large', limit: inputs.largeFileBytes };
   return null;
 }

@@ -13,6 +13,7 @@ import { attachLanguage, startColour } from './language.ts';
 import { resolveLineNumbers } from './line-numbers.ts';
 import { scrollSourceToByte } from './mode-switch.ts';
 import { readBack } from './stray-bytes.ts';
+import { recordTyping } from './typed.ts';
 
 export async function createSourceEditor(
   opts: SourceEditorOptions,
@@ -42,7 +43,9 @@ export async function createSourceEditor(
       return [];
     }),
   );
-  const state = EditorState.create({ doc, extensions: exts });
+  const start = EditorState.create({ doc, extensions: exts });
+  const typing = recordTyping(buffer, start.doc, opts.onTyped);
+  const state = EditorState.create({ doc: start.doc, extensions: [...exts, typing.extension] });
   opts.beforeMount?.();
   const view = new EditorView({ state, parent: frame?.body ?? opts.parent });
   frame?.attach(view);
@@ -84,7 +87,7 @@ export async function createSourceEditor(
       frame?.destroy();
     },
     replaceBuffer(next: Buffer) {
-      replace(next);
+      typing.taking(view, next, () => replace(next));
       // The bars read the bytes the editor now holds, once its text is the buffer's (every path of `replace` ends so).
       frame?.bind(next);
     },
@@ -93,6 +96,10 @@ export async function createSourceEditor(
     },
     docText() {
       return textNow();
+    },
+    typed(of) {
+      const typed = typing.typed(of);
+      return typed && { ...typed, text: textNow };
     },
     notes() {
       return frame?.notes() ?? [];

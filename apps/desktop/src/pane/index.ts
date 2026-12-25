@@ -13,6 +13,8 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
+import { createKeeper, type Keeper } from '../drafts/keeper.ts';
+import { offerDrafts } from '../drafts/offer.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
 import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
@@ -41,7 +43,7 @@ export interface PanesDeps {
   /** What every pane's view shares: the trust controller, the asset roots, the launch measure, the root lookup. */
   readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
-  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin'>;
+  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin' | 'beforeSave'>;
   /** The selection on the first pane's article. */
   selection(): RenderedSelection | null;
   /** The registry context commands on the first pane's article run in. */
@@ -83,6 +85,8 @@ export type AppPanes = PaneSet<AppPane> & {
   foldStore(store: DocumentStore): Promise<void>;
   /** One store per open document, shared by the panes and by the left section's staged files (left/held.ts). */
   readonly stores: StoreRegistry;
+  /** Keeps the changes that are not saved, for the start after a crash (drafts/keeper.ts); null where Marxy has no folder of its own. */
+  readonly drafts: Keeper | null;
   /** What other programs changed in each open file since the reader last saw it (`since/since.ts`). */
   readonly since: SinceTracker;
 };
@@ -120,6 +124,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const { main, parts: first } = adoptFirstPane();
   /** Set once the set exists: the first pane's content is made while it is built. */
   let set: PaneSet<AppPane> | null = null;
+  /** Set once the panes it follows exist. */
+  let drafts: Keeper | null = null;
 
   const spelling = createSpelling({
     shell,
@@ -221,6 +227,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       modeChosen: (path, mode) => {
         if (landsInRead(path)) setSourceChosen(path, mode === 'source');
       },
+      typed: () => drafts?.typed(view),
+      leaving: () => drafts?.leaving(view),
     });
     live.add(view);
     openPath = createOpenPath({
@@ -233,6 +241,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       stores,
       watches,
       viewsOver,
+      beforeSave: async (bytes) => drafts?.beforeSave(bytes),
       rejoin: async (store) => {
         const path = store.snapshot().path;
         for (const pane of set?.panes ?? []) {
@@ -269,6 +278,17 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // Local versions: each store the panes open is followed, and a copy kept before each save and before each
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
+  const { configPaths } = shell;
+  const peekFile = (path: string): Promise<Uint8Array> => (shell.peekFile ?? shell.readFile)(path);
+  if (configPaths) {
+    drafts = createKeeper({
+      shell: { ...shell, configPaths, peekFile },
+      panes,
+      rootFor: (path) => deps.open.index.rootFor(path),
+      ready: deps.view.measure.ready,
+      window,
+    });
+  }
   // What another program changes in an open file, against what the reader last had in front of them.
   const since = createSince({
     shown: () => panes.panes.flatMap((pane) => {
@@ -302,7 +322,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     if (path !== null) document.title = `${documentName(path)} — Marxy`;
     void panes.focused.content.refreshTitle();
   });
-  return Object.assign(panes, {
+  const app: AppPanes = Object.assign(panes, {
     moved,
     renames,
     spelling,
@@ -313,6 +333,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       looks.stop();
       for (const off of offMoved) off?.();
       void versions?.stop();
+      stopOffer?.();
+      drafts?.stop();
       destroyPanes();
     },
     openScratch(bytes: Uint8Array, opts?: Parameters<AppPanes['openScratch']>[1]) {
@@ -324,6 +346,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       });
     },
     stores,
+    drafts,
     since,
     foldStore,
     onAnyDocumentChange: (cb: () => void) => followAnyDocument(panes, cb),
@@ -338,4 +361,18 @@ export function createPanes(deps: PanesDeps): AppPanes {
       return { typesetters, resizeObservers };
     },
   });
+  // What an earlier start left unsaved is asked about once the first text is on the page.
+  const stopOffer =
+    drafts &&
+    offerDrafts({
+      keeper: drafts,
+      shell: { ...shell, peekFile },
+      panes,
+      storeAt: (path) => stores.held(path),
+      openFile: (path, landed) => panes.openIn('focused', path, { onLanded: landed }),
+      openPage: async (text, label) => (await app.openScratch(new TextEncoder().encode(text), { label, beside: panes.canSplit?.() ?? true })) !== null,
+      onDocument: app.onAnyDocumentChange,
+      ready: deps.view.measure.ready,
+    });
+  return app;
 }
