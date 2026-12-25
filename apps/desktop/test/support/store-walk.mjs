@@ -403,6 +403,7 @@ export class World {
         foldSource: async () => {},
         renamed: async () => {},
         changed: () => {},
+        goneAfterMs: 0,
       }),
     );
   }
@@ -646,8 +647,8 @@ export class World {
   /**
    * Delivers watch batches to every store's watch (the memory shell delivers to all, as a folder's watch fires
    * for every file in it) and waits for each to be handled. The model predicts first, from `model.disk`, by the
-   * rules in the classifier (the real `effectForOpenDocument`) and live-reload.ts: gone: a notice;
-   * reload: the file is read and offered to the store, kept when the buffer is dirty or any view holds Source
+   * rules in the classifier (the real `effectForOpenDocument`) and live-reload.ts: gone, and the disk has no file: a notice;
+   * reload, and gone when the disk has one after all: the file is read and offered to the store, kept when the buffer is dirty or any view holds Source
    * text. Callers keep the file present for a batch that reads it (an unreadable file is retried, with sleeps).
    */
   async deliver(batches) {
@@ -657,9 +658,9 @@ export class World {
     for (const events of batches) {
       for (const doc of [...model.docs]) {
         const effect = effectForOpenDocument(events, doc.path);
-        if (effect.action === 'gone') {
+        if (effect.action === 'gone' && model.disk.get(doc.path) == null) {
           said.gone = true;
-        } else if (effect.action === 'reload') {
+        } else if (effect.action === 'reload' || effect.action === 'gone') {
           const bytes = model.disk.get(doc.path);
           if (bytes == null) throw new Error(`walk: a reload batch for ${doc.path}, which is not on disk`);
           const holds = viewsOf(model, doc).some(unfolded);
@@ -675,6 +676,14 @@ export class World {
       }
     }
     for (const events of batches) this.shell.emit(events);
+    for (const doc of model.docs) await this.queueOf(doc.store)(async () => {});
+    // A page looks at the disk once more, off its queue, before it says its file is gone or reads it (document/gone.ts).
+    const answered = () => {
+      const lines = this.dom.log.slice(mark);
+      const read = model.docs.every((doc) => same(copy(doc.store.snapshot().buffer.bytes), doc.buf) && (doc.store.conflict() !== null) === (doc.pending !== null));
+      return read && (!said.gone || lines.includes(FILE_REMOVED_ON_DISK)) && (!said.kept || lines.includes(DISK_CHANGED_CHOOSE));
+    };
+    for (let i = 0; i < 400 && !answered(); i++) await new Promise((resolve) => setTimeout(resolve, 5));
     for (const doc of model.docs) await this.queueOf(doc.store)(async () => {});
     const said_ = this.dom.log.slice(mark);
     if (said.kept && !said_.some((line) => line === DISK_CHANGED_CHOOSE)) {
@@ -1900,7 +1909,7 @@ export const OPS = {
       model.disk.set(path, back.slice());
       const how = d.weighted([['one batch', 3], ['three batches', 3], ['silent', 1]]);
       if (how === 'one batch') {
-        // A removal in the batch makes it 'gone': the file is not read, the buffer stays, and the notice says so.
+        // A removal in the batch makes it 'gone', and the disk has the file: it is read, and nothing says it was removed.
         await world.deliver([[{ kind: 'modified', path }, { kind: 'removed', path }, { kind: 'created', path }]]);
       } else if (how === 'three batches') {
         await world.deliver([[{ kind: 'modified', path }], [{ kind: 'removed', path }], [{ kind: 'created', path }]]);

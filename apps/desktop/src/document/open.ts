@@ -117,6 +117,8 @@ export interface OpenPathDeps {
   readonly spelling?: Spelling;
   /** Every batch a viewer's watch hears (`files/heard.ts`). */
   heard?(events: readonly WatchEvent[]): void;
+  /** Settles once every rename heard so far is followed or left: a viewer's file is not said to be gone before. */
+  followed?(): Promise<void>;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
   ownsTitle?(): boolean;
   /** What a page of the app's own is given (kits/context.ts); null before the app is made. */
@@ -247,6 +249,9 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       // Before anything is looked up under it: the place, the notes and the rest are under the disk's spelling.
       file = await deps.spelling.opened(file);
       s.marked = file;
+      if (s.closed) return false;
+    } else if (deps.spelling && file !== openPath && isAppPage(file)) {
+      file = await deps.spelling.address(file);
       if (s.closed) return false;
     }
     s.openedAs = file;
@@ -565,6 +570,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       s.followers.clear();
       s.viewerWatch?.close();
       s.viewerWatch = null;
+      c.viewer.notGone();
       if (s.claimedOpen && s.claimedOpen !== s.current) c.store.release(s.claimedOpen);
       s.claimedOpen = null;
       if (s.current) c.store.release(s.current);

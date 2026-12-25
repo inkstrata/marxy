@@ -15,7 +15,7 @@
 // macOS the same command runs the ten cases of window-check.mjs instead.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
@@ -1498,11 +1498,11 @@ try {
     for (let t = 0; t < ms && !ok(read()); t += 250) await wait(250);
     return read();
   };
-  const openReal = async (file) => {
+  const openReal = async (file, name = basename(file)) => {
     const run = spawn(exe, [file], { env, stdio: 'ignore' });
     await new Promise((r) => run.on('exit', r));
-    const opened = await page.waitForFunction((name) => document.title.startsWith(name), basename(file), { timeout: 20000 }).then(() => true, () => false);
-    if (!opened) throw new Error(`${basename(file)} did not open; the title is "${await ev(() => document.title)}"`);
+    const opened = await page.waitForFunction((name) => document.title.startsWith(name), name, { timeout: 20000 }).then(() => true, () => false);
+    if (!opened) throw new Error(`${name} did not open; the title is "${await ev(() => document.title)}"`);
     await wait(600);
   };
   const inSource = async () => {
@@ -1606,6 +1606,35 @@ try {
     const expected = Buffer.from(`${base}EDIT`);
     const got = await settle(() => tryRead(f), (b) => b !== null);
     check('a file deleted from outside is written again by Save, with the buffer\'s bytes', got?.equals(expected) === true, `notice ${said}; ${describeDifference(got, expected)}`);
+  });
+
+  // Another program says a file by another case than the disk's: it is the same file here, and Show in columns finds every
+  // folder on the way to it, though each column is matched by the name in the one before.
+  await caseOf('opened by another case', async () => {
+    const dir = join(realpathSync.native(realDir), 'Case', 'Notes');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'readme.md'), '# Another case\n');
+    writeFileSync(join(dir, 'z.md'), '# Z\n');
+    const other = join(dir, 'README.md');
+    await openReal(other[0].toLowerCase() + other.slice(1).toUpperCase().replace(/MD$/, 'md'), 'readme.md');
+    await page.keyboard.press('Control+Shift+O');
+    const at = () =>
+      ev(() =>
+        [...document.querySelectorAll('[data-marxy-ex-col]')]
+          .filter((c) => c.getClientRects().length > 0 && c.getAttribute('data-marxy-ex-col') !== '')
+          .map((c) => ({ dir: c.getAttribute('data-marxy-ex-col'), rows: c.querySelectorAll('.marxy-ex-row').length, cursor: c.querySelector('.marxy-l-cur .marxy-l-nm')?.textContent ?? null })),
+      );
+    const names = [...dir.replaceAll('\\', '/').split('/'), 'readme.md'];
+    // Each folder on the way, by the disk's name, and in it the cursor on the next: `C:/` on `Users`, and so on to the file.
+    const want = names.slice(1).map((cursor, i) => ({ dir: i === 0 ? `${names[0]}/` : names.slice(0, i + 1).join('/'), cursor }));
+    const right = (cols) => cols.length === want.length && want.every((w, i) => cols[i].dir === w.dir && cols[i].cursor === w.cursor && cols[i].rows > 0);
+    let cols = [];
+    for (let t = 0; t < 10000 && !right(cols); t += 250) {
+      await wait(250);
+      cols = await at();
+    }
+    check('a file opened by another case, shown in columns: every folder on the way is listed and the cursor is on each', right(cols), JSON.stringify(cols));
+    await page.keyboard.press('Control+w');
   });
 
   // What the shell answers for: the open file, its unopened neighbour, the folders above, an index root, a rename.

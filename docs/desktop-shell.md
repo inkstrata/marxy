@@ -444,7 +444,8 @@ request (`decode_text`).
   gathered (50 ms) and read, which takes seconds when that is a rescan of a large tree.
 - Not a rename: a file copied and then removed, or moved to another volume (a removal and a creation, however alike the two
   are); moved out of the tree (a removal); moved onto a name that had a file (a removal of the old name, and `renamed` onto
-  the new one with no `to`). The page then says that its file was removed.
+  the new one with no `to`). The page then says that its file was removed, and offers the one new file with the same bytes, when
+  there is one (`document/gone.ts`, `files/arrived.ts` in the app).
 
 ### `marxy-file://` and the served set (`src/file_scheme.rs`, `src/scope/served.rs`)
 

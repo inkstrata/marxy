@@ -10,7 +10,12 @@ export const DISK_CHANGED_EDITS_KEPT = said('The file changed on disk', 'your ed
  * title still shows unsaved.
  */
 export const DISK_CHANGED_CHOOSE = `${DISK_CHANGED_EDITS_KEPT} · Choose "Keep my version as a copy" or "Take the version on disk" from the palette.`;
-export const FILE_REMOVED_ON_DISK = said('The file was removed from disk', 'your open copy is unchanged', 'Save as to keep it.');
+const REMOVED = 'The file was removed from disk';
+export const FILE_REMOVED_ON_DISK = said(REMOVED, 'your open copy is unchanged', 'Save as to keep it.');
+/** The same, when one new file has the bytes the file had: `name` is that one. */
+export const fileRemovedNewPlaceText = (name: string): string =>
+  said(REMOVED, `${name} is new and holds the same bytes`, 'Open it here, with whatever you have typed, or Save as to keep this copy.');
+export const OPEN_IT_HERE = 'Open it here';
 
 /**
  * The open file can no longer be opened: it grew past what Marxy opens, or stopped being a regular
@@ -61,10 +66,30 @@ export const GONE = 'data-marxy-gone';
 const paneNamed = (target?: NoticeTarget): HTMLElement | null =>
   target?.pane ?? (typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('section.marxy-pane'));
 
-/** The file a pane shows is not on disk now: a state of the file, said while it lasts, not a report of a change. */
-export function fileRemovedNotice(target?: NoticeTarget): void {
-  notify({ kind: 'info', text: FILE_REMOVED_ON_DISK }, target);
-  paneNamed(target)?.setAttribute(GONE, '');
+/** Takes the notice that a pane's file is gone away; false when it was not up. */
+function withdrawRemoved(target?: NoticeTarget): boolean {
+  let was = false;
+  for (const line of (target?.pane ?? document).querySelectorAll<HTMLElement>('.marxy-notice[data-notice-id]')) {
+    // scale: one query inside one notice line; notices are few
+    if (!line.querySelector('.marxy-notice-text')?.textContent?.startsWith(`${REMOVED} · `)) continue;
+    dismiss(Number(line.dataset.noticeId));
+    was = true;
+  }
+  return was;
+}
+
+/**
+ * The file a pane shows is not on disk now: a state of the file, said while it lasts, not a report of a change. `place` is the one
+ * new file that holds the same bytes, offered with a button (`document/gone.ts`); the reader goes there or does not.
+ */
+export function fileRemovedNotice(target?: NoticeTarget, place?: { readonly name: string; readonly go: () => void } | null): void {
+  const pane = paneNamed(target);
+  const up = withdrawRemoved(target);
+  // Read and dismissed while the file is still gone: only a file to go to is news.
+  if (!up && !place && pane?.hasAttribute(GONE)) return;
+  if (place) notify({ kind: 'info', text: fileRemovedNewPlaceText(place.name), actions: [{ label: OPEN_IT_HERE, onClick: place.go }] }, target);
+  else notify({ kind: 'info', text: FILE_REMOVED_ON_DISK }, target);
+  pane?.setAttribute(GONE, '');
 }
 
 /** The file is on disk again: the notice saying it was not is withdrawn, and the tab's mark goes. */
@@ -72,10 +97,7 @@ export function fileOnDiskNotice(target?: NoticeTarget): void {
   const pane = paneNamed(target);
   if (!pane?.hasAttribute(GONE)) return;
   pane.removeAttribute(GONE);
-  for (const line of (target?.pane ?? document).querySelectorAll<HTMLElement>('.marxy-notice[data-notice-id]')) {
-    // scale: one query inside one notice line; notices are few
-    if (line.querySelector('.marxy-notice-text')?.textContent === FILE_REMOVED_ON_DISK) dismiss(Number(line.dataset.noticeId));
-  }
+  withdrawRemoved(target);
 }
 
 /**
