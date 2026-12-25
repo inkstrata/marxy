@@ -1,7 +1,6 @@
 // The pane head as an address: the folders from the place the file is in down to it, and the chain of
 // headings the reading line is under, with each step's siblings. Pure: no DOM; the head draws what this says.
-import { outlineFrom, type Document } from '@marxy/core';
-import { pathRoot } from '../left/doc-model.ts';
+import { outlineFrom, pathRoot, type Document } from '@marxy/core';
 
 /** A heading by where it starts. `level` 1 is the outermost. */
 export interface HeadingMark {
