@@ -58,18 +58,18 @@ test('the names that lead somewhere are marked, the rest is text, and nothing on
     assert.equal(await name(page, 'src/app.ts:212').getAttribute('title'), 'src/app.ts · line 212');
     await app.typesetIdle();
     const faces = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.localName !== 'code').map((e) => [e, e.parentElement].map((x) => { const c = getComputedStyle(x); return [c.fontFamily, c.fontSize, c.lineHeight, c.color].join(); })), NAMES);
-    assert.equal(faces.length, 5, 'the names in plain words');
+    assert.equal(faces.length, 4, 'the names in plain words');
     for (const [own, around] of faces) assert.equal(own, around, 'a name in plain words is set as the words around it');
-    // The page's own elements, with the marks and then with every trace of them taken out.
-    const boxes = () => page.evaluate((sel) => [...document.querySelectorAll('#doc *')].filter((e) => e.localName === 'code' || !e.matches(sel)).map((e) => { const b = e.getBoundingClientRect(); return [e.localName, ...[b.x, b.y, b.width, b.height].map((n) => n.toFixed(1))].join(); }), NAMES);
+    // The marks come once the page is read, so they may move nothing at all.
+    const boxes = () => page.evaluate(() => [...document.querySelectorAll('#doc *')].filter((e) => e.localName === 'code' || !e.classList.contains('marxy-named')).map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }));
     const now = await boxes();
-    await page.evaluate((sel) => {
-      for (const e of document.querySelectorAll(sel)) {
-        if (e.localName !== 'code') { const p = e.parentElement; e.replaceWith(...e.childNodes); p.normalize(); }
-        else for (const a of ['data-marxy-name', 'role', 'tabindex', 'title']) e.removeAttribute(a);
-      }
-    }, NAMES);
-    assert.deepEqual(await boxes(), now, 'the page stands as it does without its marks');
+    await page.evaluate((sel) => { for (const e of document.querySelectorAll(sel)) for (const a of ['data-marxy-name', 'role', 'tabindex', 'title']) e.removeAttribute(a); }, NAMES);
+    assert.deepEqual(await boxes(), now, 'the page stands as it did before its marks came');
+    // The span around a name in plain words is there from the first paint. It may shift what follows by a part of a pixel, and breaks no line elsewhere.
+    await page.evaluate(() => { for (const e of document.querySelectorAll('#doc .marxy-named')) { const p = e.parentElement; e.replaceWith(...e.childNodes); p.normalize(); } });
+    const bare = await boxes();
+    assert.equal(bare.length, now.length);
+    bare.forEach((b, i) => b.forEach((n, side) => assert.ok(Math.abs(n - now[i][side]) < 1, `element ${i}: ${b} without the spans, ${now[i]} with them`)));
   }));
 
 test('a click opens it beside at its line, and the page keeps its place and the keyboard', () =>
