@@ -3,6 +3,7 @@
 // PDF as the system's print of the pane with those same choices. Nothing here writes a file.
 import { htmlFromRange } from '../selection/copy-html.ts';
 import { textFromRange } from '../selection/copy-text.ts';
+import { isLightVariant } from '../source/page-scheme.ts';
 import { PAPER, type ExportColourSet } from './build.ts';
 
 export type Folds = 'shown' | 'open';
@@ -194,12 +195,32 @@ export interface PrintChoices {
   readonly range: { readonly start: number; readonly end: number } | null;
 }
 
-/** The pane in front through the system's print, the frame left out, with the choices of Export's Set as. */
+/**
+ * Whether this engine paints a ground under the whole printed sheet, its margins too (`@page { background }`). Chromium does,
+ * and has CSSMarginRule since the same rework of its printing; WebKit has neither: it reads only a size and margins from
+ * `@page` and leaves the margins bare. No engine answers a question about `@page` itself, so the interface stands for it.
+ */
+export const paintsWholeSheet = (): boolean => 'CSSMarginRule' in window;
+
+/** Whether the pane's page is dark: the scheme its look was painted in, else the theme's. */
+const isDark = (host: HTMLElement): boolean => (host.dataset.marxyScheme ? host.dataset.marxyScheme === 'night' : !isLightVariant());
+
+/**
+ * The pane in front through the system's print, the frame left out, with the choices of Export's Set as. A dark look needs
+ * its ground under all of the sheet: without it (background graphics off, or bare margins) its pale text is on white, or a
+ * dark block has a white frame. Where the engine cannot paint it, a dark look is printed in the paper colours.
+ */
 export function printPane(pane: { readonly host: HTMLElement; readonly article: HTMLElement }, c: PrintChoices): void {
   const root = document.documentElement;
-  root.dataset.marxyPrint = c.colours;
+  const dark = c.colours === 'look' && isDark(pane.host);
+  const whole = dark && paintsWholeSheet();
+  const ground = whole ? getComputedStyle(pane.host).getPropertyValue('--marxy-color-bg').trim() : '';
+  root.dataset.marxyPrint = dark && !whole ? 'paper' : c.colours;
   pane.host.setAttribute('data-marxy-print-pane', '');
-  const rules = [`@page { size: ${c.paper === 'Letter' ? 'letter' : 'A4'}; margin: 18mm; }`];
+  // `exact` is inherited: every fill on the page is printed whatever the print dialog says of background graphics.
+  const exact = '-webkit-print-color-adjust: exact; print-color-adjust: exact;';
+  const rules = [`@page { size: ${c.paper === 'Letter' ? 'letter' : 'A4'}; margin: 18mm;${whole ? ` background: ${ground}; ${exact}` : ''} }`];
+  if (whole) rules.push(`@media print { :root[data-marxy-print], :root[data-marxy-print] body { background: ${ground} !important; ${exact} } }`);
   const scope = ':root[data-marxy-print] .marxy-pane[data-marxy-print-pane]';
   if (c.folds === 'open') rules.push(`@media print { ${scope} :is(.marxy-fold-out, .marxy-focus-out) { display: revert !important; } }`);
   if (!c.notes) rules.push(`@media print { ${scope} .marxy-mnote { display: none !important; } }`);

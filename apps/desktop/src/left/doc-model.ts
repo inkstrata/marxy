@@ -335,11 +335,8 @@ export function splitTarget(url: string): { readonly path: string; readonly line
   }
   const q = path.indexOf('?');
   if (q >= 0) path = path.slice(0, q);
-  const cited = /^(.*?):(\d+)(?:-\d+)?$/.exec(path);
-  if (cited && !hasScheme(path)) {
-    path = cited[1]!;
-    line = Number(cited[2]);
-  }
+  const cited = hasScheme(path) ? null : readName(path);
+  if (cited?.line !== undefined) ({ path, line } = cited);
   try {
     path = decodeURI(path);
   } catch {

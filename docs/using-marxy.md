@@ -143,7 +143,9 @@ repository's top, then as the end of a path in the repository: `src/app.ts` is f
 When several files end so, you are given the list to choose from, and when none does Marxy says so. A click, the Links panel, the
 links of an HTML page or a Word document, and a reference typed in the Line all answer alike; the Line then looks in your other
 places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`, `plan.md:68`)
-or start at the repository's top (`/docs/plan.md`).
+or start at the repository's top (`/docs/plan.md`). In an archive's preview a link leads to another entry of the archive, and when
+it cites a line (`plan.md:68`, `plan.md#L68`) the cursor lands there, but in an entry that is an HTML page. A name with an ending and only a line after it (`plan.md:68`) is always read as a file, though
+an app's address can be spelled that way too.
 
 **Names in the text.** A path, a path with a line or a file's name does not have to be a link to be followed. When one written
 in a sentence, in a code span or in a table leads to a file here, a row of dots stands under it, and pointing at it says where it
@@ -585,7 +587,9 @@ from `config.toml` run on the selection or file through the shell and show their
 The Export panel (or "Export…") writes this file, the selection, the files ticked in Places or the tray
 (and every note, or the notes of the file's place, as one Markdown file: each file under its path, each note under its line with the line quoted)
 as a web page (sanitised, no scripts, with the look or plain, notes as asides), a PDF through the
-system's print dialog (Plain is dark ink on white, code and its colours too, whatever look the page wears), the file as written, plain text, JSON Lines for tables, one combined page or
+system's print dialog (Plain is dark ink on white, code and its colours too, whatever look the page wears; the look worn
+prints a dark page on its own ground to the sheet's edges, whether or not the dialog prints background graphics, and on a Mac and on
+Linux, whose print leaves the margins bare, prints a dark page as Plain, which the panel says beforehand), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
 notes, unsaved changes as patches, the files they link and a page of each). A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.

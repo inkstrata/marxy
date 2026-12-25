@@ -70,7 +70,7 @@ function addressLines(address: string): { first: number; last: number } | null {
 }
 
 /** The innermost unit holding byte `byte` (by `at`), else line `line` (by a `:12–18` address). */
-export function unitAt(tree: PartTree, byte: number | null, line: number | null): PartUnit | null {
+export function unitAt(tree: Pick<PartTree, 'top'>, byte: number | null, line: number | null): PartUnit | null {
   const holds = (u: PartUnit, next: PartUnit | undefined): boolean => {
     const lines = addressLines(u.address);
     if (line !== null && lines) return line >= lines.first && line <= lines.last;

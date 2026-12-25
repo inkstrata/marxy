@@ -35,7 +35,7 @@ export type Answer =
 const LINK_LINE = /:(\d{1,9})(?::\d{1,9})?(?:-(\d{1,9}))?$/;
 
 /** A link's address with the line it cites taken off: `:12` is no scheme, drive or stream once it is a line. */
-function citedLine(href: string): { readonly bare: string; readonly fragment: string } | null {
+export function citedLine(href: string): { readonly bare: string; readonly fragment: string } | null {
   const cited = LINK_LINE.exec(href);
   if (!cited || Number(cited[1]) < 1) return null;
   const bare = href.slice(0, cited.index);
