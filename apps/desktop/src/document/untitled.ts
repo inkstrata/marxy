@@ -7,8 +7,8 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { appPageLabel } from './page-address.ts';
 
-/** The one shape of a scratch path: `untitled`, then `untitled:2` and up, or with the name of the file it is a version of. Strict, so a real file never matches. */
-const SHAPE = /^untitled(?::(?:[2-9]|[1-9]\d+)|:[1-9]\d*\/([^/\\]+))?$/;
+/** The one shape of a scratch path: `untitled`, then `untitled:2` and up, or with the name of the file it is a version of. Strict, so a real file never matches: one name after the slash, which may hold a backslash where a file's may. */
+const SHAPE = /^untitled(?::(?:[2-9]|[1-9]\d+)|:[1-9]\d*\/([^/]+))?$/;
 
 export function isUntitled(path: string | null | undefined): boolean {
   return typeof path === 'string' && SHAPE.test(path);

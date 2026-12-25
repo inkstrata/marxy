@@ -43,6 +43,10 @@ test('the version of a file has its name: what it is called, read as and offered
   assert.equal(isUntitled('untitled:1/main.py'), true);
   assert.deepEqual(['untitled:1/main.py', 'untitled:2', 'untitled', '/d/main.py'].map(versionOf), ['main.py', null, null, null]);
   assert.equal(documentName('untitled:1/main.py'), 'Your version of main.py');
+  // A backslash is an ordinary letter of a file's name on macOS and Linux.
+  assert.equal(isUntitled(createUntitledNamer().next('a\\b.py')), true);
+  assert.equal(documentName('untitled:1/a\\b.py'), 'Your version of a\\b.py');
+  assert.equal(parserOfPath('untitled:1/a\\b.py'), 'code');
   assert.deepEqual(['untitled:1/main.py', 'untitled:3/Makefile', 'untitled:2', '/d/a.txt'].map((path) => parserOfPath(path)), ['code', 'code', 'markdown', parserOfPath('/d/a.txt')]);
   assert.equal(readAsPath('untitled:2'), 'untitled.md');
 });
