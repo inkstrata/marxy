@@ -77,6 +77,8 @@ function view(path: string, text: string, opts?: { wire?: boolean }): {
     currentPath: () => rendered?.store()?.snapshot().path ?? null,
     mountThrough: (byte) => rendered?.mountThrough(byte),
     landOn: (byte) => rendered?.landOn(byte),
+    coming: (byte) => rendered?.coming(byte) ?? null,
+    part: () => rendered?.document()?.ast ?? null,
     names: createNames({ shell, index: { entries: () => [], roots: () => [], rootFor: async (p) => p.slice(0, p.lastIndexOf('/')) || '/' }, open: () => [] }),
   });
   rendered = createRenderedView(

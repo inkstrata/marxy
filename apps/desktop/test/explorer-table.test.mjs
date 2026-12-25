@@ -257,6 +257,8 @@ test('hard names: a very long one, right-to-left, combining marks and case twins
 
 test('an entry that vanishes while the table is sorted leaves the table standing: a folder gone says so, and ← goes up', async () => {
   await withTable(async (p) => {
+    // The window is behind: the page does not look again by itself, so the row outlives its folder.
+    await p.evaluate(() => { document.hasFocus = () => false; });
     await p.evaluate(() => { window.__marxyHandle.shell.plant('/Users/ada/Vanish/gone/x.txt', new Uint8Array(1)); window.__marxyHandle.shell.plant('/Users/ada/Vanish/keep.txt', new Uint8Array(1)); });
     await at(p, '/Users/ada/Vanish');
     await p.keyboard.press('v');

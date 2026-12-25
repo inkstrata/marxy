@@ -397,7 +397,7 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
   own(handle.panes().moved.register('saved sets', (move) => {
     const sets = moveSets(store.state.sets, move);
     if (sets) store.update({ sets });
-  }));
+  }, () => store.state.sets.flatMap((s) => s.tabs)));
   own(installPartNotes(handle));
   own(installAccount());
   return frame;

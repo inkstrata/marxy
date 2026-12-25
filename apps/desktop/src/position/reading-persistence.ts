@@ -45,6 +45,8 @@ export interface ReadingPersistence {
    * before positions.json was read is carried the same. Waits for positions.json to be read.
    */
   moved(move: PathMove): Promise<void>;
+  /** The paths a place is kept under, as far as positions.json has been read. */
+  known(): readonly string[];
   /** Records an open in the palette's history, in order, once its root (asked for after the opens before it) is known. */
   trackOpen(path: string, root: () => Promise<string>): void;
   /** The place of `view` (every followed view by default) if it writes, written now (before another document replaces it). */
@@ -291,6 +293,7 @@ export function createReadingPersistence(
       }
       await positions?.move((path) => remap(move, path), (path) => lands(move, path));
     },
+    known: () => [...pendingViewer.keys(), ...(positions?.paths() ?? [])],
     trackOpen(path, root) {
       if (isUntitled(path)) return;
       historyTracked = historyTracked

@@ -52,6 +52,7 @@ export type AppShell = Pick<
   | 'readDir'
   | 'markBrowsed'
   | 'browseDir'
+  | 'browseAgain'
   | 'computer'
   | 'readRest'
   | 'realPath'
@@ -64,6 +65,8 @@ export type AppShell = Pick<
   | 'confirmClose'
   | 'searchContent'
 > & {
+  /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
+  onWritten?(cb: (path: string) => void): () => void;
   args(): Promise<string[]>;
   mark(name: string, t: number, data?: string): Promise<void>;
   quit(code?: number): Promise<void>;
@@ -77,9 +80,10 @@ export type AppShell = Pick<
    * The reader opened `path` (a file), or chose it as a folder for the index (`root`). The shell's path commands answer
    * only for what this, the launch, a drop and the pickers recorded, and for Marxy's own folders: reading or indexing a
    * file never adds it. Call it before reading what the reader opened. A path that is not there is still recorded, so
-   * its read says `not-found`; a folder that cannot be a root rejects `outside`.
+   * its read says `not-found`; a folder that cannot be a root rejects `outside`. For a file it answers with the path the system
+   * resolved it to, spelled as the disk writes it (`files/spelling.ts` reads it), or null when it could not.
    */
-  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void>;
+  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<string | null>;
   /** The index let go of a folder `markOpened` recorded as a root: the shell stops answering for it. */
   forgetRoot?(path: string): Promise<void>;
   assetUrl(path: string): string;

@@ -12,6 +12,7 @@ import {
   detectFileKind,
   emptyKindsEnvelope,
   folderKindGlob,
+  foldedPathKey,
   kindPathKey,
   parseKindsFile,
   quarantinePathFor,
@@ -88,12 +89,30 @@ test('detectFileKind with no rules and no choices is detectKind', () => {
   assert.equal(detectFileKind({ path: '/a/CHANGELOG.md', head: enc('') }).kind, 'changelog');
 });
 
-test('the path key is one spelling per file: ., .., //, Unicode, case', () => {
-  assert.equal(kindPathKey('/A//b/./c/../D.md'), '/a/b/d.md');
-  assert.equal(kindPathKey('/n/café.md'), kindPathKey('/n/CAFÉ.md'));
+test('a kind is kept under the file\'s own path: ., .. and // resolved, its case kept', () => {
+  assert.equal(kindPathKey('/A//b/./c/../D.md'), '/A/b/D.md');
+  assert.equal(foldedPathKey('/n/café.md'), foldedPathKey('/n/CAFÉ.md'));
   assert.equal(kindPathKey('/a/../../x'), '/a/../../x'); // above the root: kept as normalised, never guessed at
   const e = must(setShowAs(emptyKindsEnvelope(), '/Users/sam/Notes/A.md', 'log'));
-  assert.equal(showAsFor(e, '/users/sam//notes/./a.md'), 'log');
+  assert.equal(showAsFor(e, '/Users/sam//Notes/./A.md'), 'log');
+  assert.equal(showAsFor(e, '/Users/sam/Notes/a.md'), undefined, 'where case tells files apart, that is another file');
+});
+
+test('a kind an earlier Marxy kept under a folded path stands for the file until one is chosen again', () => {
+  const old = parseKindsFile(enc(JSON.stringify({ version: 1, kinds: { '/n/readme.md': 'log', 'c:/r/plan.md': 'notes' } }))).envelope;
+  assert.equal(showAsFor(old, '/n/README.md'), 'log');
+  assert.equal(showAsFor(old, 'C:/r/Plan.md'), 'notes');
+  // Written and read back it still answers for each spelling.
+  const reread = parseKindsFile(serializeKindsFile(old)).envelope;
+  assert.equal(showAsFor(reread, '/n/README.md'), 'log');
+  const chosen = must(setShowAs(reread, '/n/README.md', 'diff'));
+  assert.deepEqual(Object.keys(chosen.kinds).sort(), ['/n/README.md', 'c:/r/plan.md']);
+  assert.equal(showAsFor(chosen, '/n/readme.md'), undefined);
+  assert.equal(showAsFor(clearShowAs(reread, 'C:/r/Plan.md'), 'C:/r/Plan.md'), undefined);
+  // A name that is all lower case is told from a folded one once it is chosen.
+  const lower = parseKindsFile(serializeKindsFile(must(setShowAs(reread, '/n/readme.md', 'diff')))).envelope;
+  assert.equal(showAsFor(lower, '/n/readme.md'), 'diff');
+  assert.equal(showAsFor(lower, '/n/README.md'), undefined);
 });
 
 test('show as takes only a kind', () => {
@@ -152,17 +171,18 @@ test('kinds.json holds a kind and nothing else: version and path -> kind, no val
   e = must(setShowAs(e, '/Users/sam/Notes/b.md', 'notes'));
   const text = dec(serializeKindsFile(e));
   const parsed = JSON.parse(text) as Record<string, unknown>;
-  assert.deepEqual(Object.keys(parsed).sort(), ['kinds', 'version']);
+  assert.deepEqual(Object.keys(parsed).sort(), ['folded', 'kinds', 'version']);
+  assert.deepEqual(parsed.folded, [], 'no key here is an earlier Marxy\'s folded one');
   const values = Object.values(parsed.kinds as Record<string, unknown>);
   for (const v of values) assert.ok((KINDS as readonly string[]).includes(v as string), String(v));
-  assert.deepEqual(Object.keys(parsed.kinds as object), ['/users/sam/.claude/projects/a.jsonl', '/users/sam/notes/b.md']);
+  assert.deepEqual(Object.keys(parsed.kinds as object), ['/Users/sam/.claude/projects/a.jsonl', '/Users/sam/Notes/b.md']);
   assert.ok(text.endsWith('\n'));
   // Round trip.
   const back = parseKindsFile(serializeKindsFile(e));
   assert.deepEqual(back.envelope, e);
   // Foreign top-level and per-entry fields in a file are not carried into the next write.
   const foreign = parseKindsFile(enc(JSON.stringify({ version: 1, model: 'x', kinds: { '/a.md': 'log' }, extra: { author: 'Ada' } })));
-  assert.deepEqual(Object.keys(JSON.parse(dec(serializeKindsFile(foreign.envelope)))).sort(), ['kinds', 'version']);
+  assert.deepEqual(Object.keys(JSON.parse(dec(serializeKindsFile(foreign.envelope)))).sort(), ['folded', 'kinds', 'version']);
 });
 
 test('folderKindGlob writes the folder\'s tree with the home folder as ~', () => {

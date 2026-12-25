@@ -334,7 +334,7 @@ function namedParts(path: string, store: NonNullable<ReturnType<PaneView['conten
 function textAccount(ctx: Ctx, pane: PaneView, path: string, body: HTMLElement): void {
   const { handle, st } = ctx;
   const store = pane.content.store();
-  if (!store) {
+  if (!store || pane.view.coming()) {
     body.append(empty('Reading…'));
     return;
   }

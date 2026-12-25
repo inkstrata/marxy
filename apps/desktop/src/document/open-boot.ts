@@ -3,7 +3,7 @@
 import { setFrontispiece, showFrontispiece } from '../frontispiece/mount.ts';
 import { t0 } from '../startup/measure.ts';
 import { applyWeightOffset, platformOf } from '../theme/offset.ts';
-import { WORKING } from '../render/working.ts';
+import { endWorking } from '../render/working.ts';
 import { isUntitled } from './untitled.ts';
 import type { OpenCtx } from './open-state.ts';
 import { gate } from './open-state.ts';
@@ -44,6 +44,8 @@ export function createBoot(c: OpenCtx) {
     await s.indexing;
     // A kinds.json that was slower than the document's read has had its say by now (a no-op for nearly every launch).
     await s.launchRedecide;
+    // What was kept for the file is read only after first text: what is under another spelling of it joins it now.
+    if (s.current?.snapshot().path === file) void deps.spelling?.join(file);
     return measure.finish(0);
   }
 
@@ -83,7 +85,7 @@ export function createBoot(c: OpenCtx) {
       return await bootDocument(file, after, chunks);
     } finally {
       chunks.release();
-      paneHostOf().removeAttribute(WORKING);
+      endWorking(paneHostOf(), view.coming(Number.POSITIVE_INFINITY));
       endOpen();
     }
   }

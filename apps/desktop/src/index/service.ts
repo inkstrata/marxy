@@ -208,7 +208,7 @@ export type IndexServiceShell = IndexLoadShell &
     realPath?(path: string): Promise<string>;
     writeFileAtomic?(path: string, bytes: Uint8Array): Promise<void>;
     /** Tells the shell a folder is one the reader chose for the index, so its commands read it (`AppShell.markOpened`). */
-    markOpened?(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void>;
+    markOpened?(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<unknown>;
     /** The reverse of `markOpened(path, 'root')`: the shell stops answering for the folder as a root. */
     forgetRoot?(path: string): Promise<void>;
   };

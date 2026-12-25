@@ -156,7 +156,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
         landed?.();
       },
     });
-    return pane.path() === path;
+    // The page of a tab an earlier Marxy left under another spelling opens under the disk's (files/spelling.ts), and its tab went there with it.
+    return pane.path() === (tabId === undefined ? path : (model.byId(tabId)?.path ?? path));
   }
 
   /** A file with unsaved changes no pane shows (a replace staged it, left/held.ts): its tab is marked unsaved too. */
@@ -171,7 +172,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   // Before a pane that shows the file is on its new name (it lands on the tab there), and all there is for a tab no pane shows.
   const offMoved = panes().moved.register('tabs', (move) => {
     if (model.moved(move)) render();
-  });
+  }, () => model.tabs.map((t) => t.path));
   const offRenames = panes().renames.tabs(() => model.tabs.map((t) => t.path));
 
   const row: TabRow = {

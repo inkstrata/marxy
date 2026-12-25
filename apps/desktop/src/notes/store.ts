@@ -228,7 +228,7 @@ export function installNotesStore(handle: AppHandle): () => void {
       tell(path);
     }
   });
-  const offMoved = handle.panes().moved.register('margin notes', moved);
+  const offMoved = handle.panes().moved.register('margin notes', moved, () => notes.keys());
   const offChanges = onChangesSummary(follow);
   return () => {
     offMoved();

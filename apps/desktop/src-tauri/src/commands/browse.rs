@@ -6,9 +6,9 @@
 
 use std::fs;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::RwLock;
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
@@ -65,6 +65,12 @@ pub struct Browsed {
     pub entries: Vec<BrowseEntry>,
     /// Every entry the folder holds, kept or not.
     pub total: usize,
+    /// The folder's own time of change as it was before the listing (`stamp_of`), to ask `browse_again_in` with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stamp: Option<String>,
+    /// The folder is on a network volume (`on_network`): it is listed again only when the reader asks.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub network: bool,
 }
 
 fn mtime_ms(meta: &fs::Metadata) -> u64 {
@@ -281,6 +287,8 @@ pub(crate) fn list_all_with(
     Ok(Browsed {
         entries: out,
         total,
+        stamp: None,
+        network: false,
     })
 }
 
@@ -310,6 +318,12 @@ pub(crate) fn browse_dir_with(
     dir: &str,
     online: Online,
 ) -> Result<Browsed, ShellError> {
+    let (canonical, folder) = held_folder(set, dir)?;
+    list_held(dir, &canonical, folder, online)
+}
+
+/// The folder `dir` names, judged for `Folder` and held open.
+fn held_folder(set: &RwLock<OpenedSet>, dir: &str) -> Result<(PathBuf, fs::File), ShellError> {
     let canonical = scope::check(set, dir, Need::Folder)?;
     let folder = scope::open_held(&canonical).map_err(|e| io_or_permission(dir, e))?;
     if !scope::handle_is(&folder, &canonical) {
@@ -318,9 +332,54 @@ pub(crate) fn browse_dir_with(
     if !folder.metadata().is_ok_and(|m| m.is_dir()) {
         return Err(ShellError::invalid(dir, format!("{dir}: not a folder")));
     }
-    let listed = list_all_with(dir, &canonical, MAX_BROWSE_ENTRIES, online);
+    Ok((canonical, folder))
+}
+
+/// The listing of a folder held open, with its stamp from before it was read; the folder is let go at the end.
+fn list_held(
+    dir: &str,
+    canonical: &Path,
+    folder: fs::File,
+    online: Online,
+) -> Result<Browsed, ShellError> {
+    let stamp = stamp_of(&folder, SystemTime::now());
+    let listed = list_all_with(dir, canonical, MAX_BROWSE_ENTRIES, online);
     drop(folder);
-    listed
+    Ok(Browsed {
+        stamp,
+        network: on_network(canonical),
+        ..listed?
+    })
+}
+
+/// How long a folder must have been still before its time of change is a stamp. Two changes inside one tick of the
+/// disk's clock (15 ms on Windows, 2 s on FAT) leave the same time, so a listing between them would never be put right.
+const SETTLED: Duration = Duration::from_secs(2);
+
+/// The folder's time of change, which moves when an entry in it is made, renamed or removed (not when a file in it is
+/// written in place); none when it changed within `SETTLED` of `now`, or the system gives no time.
+pub(crate) fn stamp_of(folder: &fs::File, now: SystemTime) -> Option<String> {
+    let changed = folder.metadata().ok()?.modified().ok()?;
+    if now.duration_since(changed).ok()? < SETTLED {
+        return None;
+    }
+    let since = changed.duration_since(UNIX_EPOCH).ok()?;
+    Some(since.as_nanos().to_string())
+}
+
+/// `browse_dir`'s body when the page has a listing already: none when the folder's time of change is still `known`, so
+/// nothing was made, renamed or removed in it since. The folder is then held for one look at it, not for a listing:
+/// on Windows a folder that is open keeps every folder above it from being renamed, which is why it is not watched.
+pub fn browse_again_in(
+    set: &RwLock<OpenedSet>,
+    dir: &str,
+    known: &str,
+) -> Result<Option<Browsed>, ShellError> {
+    let (canonical, folder) = held_folder(set, dir)?;
+    if stamp_of(&folder, SystemTime::now()).as_deref() == Some(known) {
+        return Ok(None);
+    }
+    list_held(dir, &canonical, folder, kept_online).map(Some)
 }
 
 /// `read_rest`'s body: at most `max` bytes (never past `MAX_REST_BYTES`) from the start of a regular file held for
@@ -446,10 +505,15 @@ pub async fn mark_browsed(dir: String) -> Result<String, ShellError> {
 }
 
 /// A folder's entries for the explorer: links (with where they lead), hidden names, the folders search leaves out and
-/// entries the system will not describe, all flagged; at most `MAX_BROWSE_ENTRIES`, with the count of all.
+/// entries the system will not describe, all flagged; at most `MAX_BROWSE_ENTRIES`, with the count of all. Null when the
+/// folder is still as `known`, the stamp of an earlier listing, says.
 #[tauri::command]
-pub async fn browse_dir(dir: String) -> Result<Browsed, ShellError> {
-    off_main_shell(&dir.clone(), move || browse_dir_in(scope::opened(), &dir)).await
+pub async fn browse_dir(dir: String, known: Option<String>) -> Result<Option<Browsed>, ShellError> {
+    off_main_shell(&dir.clone(), move || match known {
+        Some(known) => browse_again_in(scope::opened(), &dir, &known),
+        None => browse_dir_in(scope::opened(), &dir).map(Some),
+    })
+    .await
 }
 
 /// The first `max` bytes (at most 2 MB) of a file directly in a browsed folder, or one otherwise held for reading, as a

@@ -117,6 +117,8 @@ export interface TrustStore {
    * name it lands on (another file's, now replaced) is gone. Same answer as `grant`.
    */
   move(move: PathMove): Promise<boolean>;
+  /** Every file something is granted to. */
+  paths(): readonly string[];
   readonly newerVersion: boolean;
 }
 
@@ -177,6 +179,7 @@ export function createTrustStore(
         return documents === null ? null : { ...base, documents };
       });
     },
+    paths: () => Object.keys(state.documents),
     async revoke(path) {
       if (newerVersion) return false;
       return persist((base) => (base.documents[path] ? without(base, path) : null));

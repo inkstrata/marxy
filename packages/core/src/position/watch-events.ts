@@ -1,7 +1,7 @@
 // Classifies a debounced watch batch against the open document.
 // Structural copy of shell-api's WatchEvent: core cannot import the shell.
 
-import { sameFilePath } from '../index-model/paths.ts';
+import { comparablePath, sameFilePath } from '../index-model/paths.ts';
 
 export type WatchKind = 'modified' | 'created' | 'removed' | 'renamed';
 
@@ -21,8 +21,11 @@ const rank = { ignore: 0, reload: 1, gone: 2, follow: 3 } as const;
 
 const samePath = sameFilePath;
 
+/** The same spelling, letter for letter: a rename that changes only the case of a name has two. */
+const spelledAlike = (a: string, b: string): boolean => comparablePath(a) === comparablePath(b);
+
 function classifyOne(event: RootWatchEvent, openPath: string): OpenDocumentEffect {
-  if (event.kind === 'renamed' && samePath(event.path, openPath) && event.to && !samePath(event.to, openPath)) {
+  if (event.kind === 'renamed' && samePath(event.path, openPath) && event.to && !spelledAlike(event.to, openPath) && !spelledAlike(event.to, event.path)) {
     return { action: 'follow', path: event.to };
   }
   if (event.kind === 'removed' && samePath(event.path, openPath)) {

@@ -83,7 +83,7 @@ function renderedInput(): CopyAsInput | null {
   const handle = appHandle();
   const runtime = handle?.selection.runtime() ?? null;
   if (!handle || !runtime) return null;
-  const sel = handle.selection.state().selection;
+  const sel = handle.selection.settled(handle.selection.state().selection);
   const path = pathOfOpen();
   const ref = path === undefined ? {} : { path };
   const { document: doc, buffer } = runtime;

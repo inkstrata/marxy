@@ -4,8 +4,8 @@
 use super::tests::{code, link_dir, Tree};
 use super::*;
 use crate::commands::browse::{
-    browse_dir_in, browse_dir_with, kept_online, list_all_with, macos_dataless, read_rest_in,
-    read_rest_with, windows_kept_online, MAX_REST_BYTES,
+    browse_again_in, browse_dir_in, browse_dir_with, kept_online, list_all_with, macos_dataless,
+    read_rest_in, read_rest_with, windows_kept_online, MAX_REST_BYTES,
 };
 use crate::commands::fs::{read_dir_in, read_file_in, read_head_in, stat_in};
 use std::fs;
@@ -357,4 +357,66 @@ fn link_file(to: &std::path::Path, at: &std::path::Path) -> bool {
             Err(e) => panic!("symlink_file: {e}"),
         }
     }
+}
+
+/// Sets the folder's own time of change, as a folder left alone since then has it.
+fn leave_since(dir: &std::path::Path, ago: std::time::Duration) {
+    let then = std::time::SystemTime::now() - ago;
+    #[cfg(windows)]
+    let folder = {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        fs::File::options()
+            .access_mode(FILE_WRITE_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(dir)
+            .unwrap()
+    };
+    #[cfg(not(windows))]
+    let folder = fs::File::open(dir).unwrap();
+    folder.set_modified(then).unwrap();
+}
+
+#[test]
+fn a_folder_asked_for_again_is_listed_only_when_a_name_in_it_changed() {
+    let t = Tree::new("browse-again");
+    let set = browsed(&t, "inside");
+    let dir = t.s("inside");
+    let minute = std::time::Duration::from_secs(60);
+    // Just made: another change could still leave the same time, so there is no stamp to trust.
+    assert_eq!(browse_dir_in(&set, &dir).unwrap().stamp, None);
+
+    leave_since(&t.0.join("inside"), minute);
+    let listed = browse_dir_in(&set, &dir).unwrap();
+    assert!(!listed.network, "a temporary folder is on this computer");
+    let stamp = listed.stamp.expect("a folder left alone has a stamp");
+    assert!(browse_again_in(&set, &dir, &stamp).unwrap().is_none());
+
+    let changes: [(&str, fn(&std::path::Path)); 3] = [
+        ("made", |d| fs::write(d.join("new.md"), "n").unwrap()),
+        ("renamed", |d| {
+            fs::rename(d.join("new.md"), d.join("named.md")).unwrap()
+        }),
+        ("removed", |d| fs::remove_file(d.join("named.md")).unwrap()),
+    ];
+    for (what, change) in changes {
+        leave_since(&t.0.join("inside"), minute);
+        let stamp = browse_dir_in(&set, &dir).unwrap().stamp.unwrap();
+        change(&t.0.join("inside"));
+        let again = browse_again_in(&set, &dir, &stamp).unwrap();
+        assert!(again.is_some(), "a name {what} lists the folder again");
+    }
+}
+
+#[test]
+fn a_folder_asked_for_again_is_judged_again_and_one_that_is_gone_says_so() {
+    let t = Tree::new("browse-again-gone");
+    let set = browsed(&t, "inside/sub");
+    assert_eq!(code(browse_again_in(&set, &t.s("inside"), "1")), "outside");
+    fs::remove_dir_all(t.0.join("inside/sub")).unwrap();
+    assert_eq!(
+        code(browse_again_in(&set, &t.s("inside/sub"), "1")),
+        "not-found"
+    );
 }

@@ -16,7 +16,7 @@ export interface UserThemeShell extends OwnFolderShell {
   allowAssetScope(dir: string): Promise<void>;
   assetUrl(path: string): string;
   mark(name: string, t: number, data?: string): Promise<void>;
-  markOpened?(path: string, as?: 'file' | 'root'): Promise<void>;
+  markOpened?(path: string, as?: 'file' | 'root'): Promise<unknown>;
 }
 
 const DEBOUNCE_MS = 100;

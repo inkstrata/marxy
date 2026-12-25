@@ -59,6 +59,13 @@ export interface BrowseEntry {
 export interface BrowseListing {
   readonly entries: readonly BrowseEntry[];
   readonly total: number;
+  /**
+   * The folder's own time of change, taken before it was listed, to ask `browseAgain` with. Absent when the folder changed
+   * within the last two seconds (another change could leave the same time) or its disk gives no time.
+   */
+  readonly stamp?: string;
+  /** The folder is on a network volume: it is listed again only when the reader asks, never by the page itself. */
+  readonly network?: boolean;
 }
 
 /** One volume of this computer: a Windows drive, a macOS volume, a Linux mount. */
@@ -648,6 +655,12 @@ export interface Shell {
    */
   browseDir(dir: string): Promise<BrowseListing>;
   /**
+   * `browseDir` for a folder the page already lists: null when `known`, that listing's `stamp`, still holds, so no name in it
+   * was made, renamed or removed since (a file written in place does not count). Asked instead of a watch: on Windows a
+   * watched folder keeps every folder above it from being renamed by any program. Rejects `not-found` when the folder is gone.
+   */
+  browseAgain(dir: string, known: string): Promise<BrowseListing | null>;
+  /**
    * This computer: the reader's home folder and its volumes with label, kind (`local`, `removable`, `network`, `disc`) and
    * size and free bytes. Windows by drive letter; macOS `/` and `/Volumes`; Linux `/` and the mounts under `/media`,
    * `/run/media` and `/mnt`. It reads the system's list of volumes, nothing inside them, and puts nothing in scope.
@@ -735,6 +748,7 @@ function stubShellImpl(): Shell {
     readDir: async () => [],
     markBrowsed: async (dir) => dir,
     browseDir: async () => ({ entries: [], total: 0 }),
+    browseAgain: async () => null,
     computer: async () => ({ volumes: [] }),
     readRest: async () => new Uint8Array(),
     realPath: async (path) => path,

@@ -8,13 +8,37 @@
 // new open, the pane closed, the bytes changed), which is the only way to stop a parse that is running. Where no worker
 // can start (no Worker here, a CSP, an engine without module workers) the answer is 'none' and the caller parses on
 // this thread as it did before; after the first such failure no other worker is tried.
-import { Abandoned, documentFromHandoff, type Block, type Document, type DocumentHead, type HandoffPiece } from '@marxy/core';
+//
+// A caller that can draw a page's beginning before its end asks for a first part (`FirstPartAsked`): the worker answers
+// with that as soon as it has it, and goes on with the whole.
+import { Abandoned, documentFromHandoff, type Block, type Document, type DocumentHead, type HandoffPiece, type ParseNotes } from '@marxy/core';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 /** How often a running parse asks whether it is still wanted. */
 const CHECK_MS = 50;
 
-type Reply = { readonly id: number } & ({ readonly piece: HandoffPiece } | { readonly failed: string });
+type Reply = { readonly id: number } & ({ readonly first: readonly HandoffPiece[] | null } | { readonly piece: HandoffPiece } | { readonly failed: string });
+
+/** A first part asked for beside the whole parse. */
+export interface FirstPartAsked {
+  /** About how much of the file, in bytes. */
+  readonly size: number;
+  /** Given the part when it is made, or null when the file has none; not called when no worker could make it. */
+  readonly take: (part: Document | null) => void;
+}
+
+/** The document that one message holds all the pieces of. */
+function documentOfPieces(pieces: readonly HandoffPiece[], bytes: Uint8Array): Document {
+  let head: DocumentHead | undefined;
+  let blocks: readonly Block[] = [];
+  let notes: ParseNotes = {};
+  for (const piece of pieces) {
+    if ('head' in piece) head = piece.head;
+    else if ('blocks' in piece) blocks = piece.blocks;
+    else notes = piece.notes;
+  }
+  return documentFromHandoff(head!, blocks, notes, bytes.subarray(0, head!.src.end));
+}
 
 /** The session's give-up flag and the id of the next parse, held by the one worker parser made below. */
 function createWorkerParser() {
@@ -30,7 +54,7 @@ function createWorkerParser() {
    * `parseMarkdown(bytes, { file })`, made in a worker. Rejects with `Abandoned` once `aborted()` is true; resolves 'none'
    * when no worker could make it, for the caller to parse on this thread.
    */
-  function parse(bytes: Uint8Array, file: string, aborted: () => boolean): Promise<Document | 'none'> {
+  function parse(bytes: Uint8Array, file: string, aborted: () => boolean, first?: FirstPartAsked): Promise<Document | 'none'> {
     if (!available()) return Promise.resolve('none');
     let worker: Worker;
     try {
@@ -68,6 +92,10 @@ function createWorkerParser() {
           resolve('none');
           return;
         }
+        if ('first' in reply) {
+          first?.take(reply.first === null ? null : documentOfPieces(reply.first, bytes));
+          return;
+        }
         const { piece } = reply;
         if ('head' in piece) head = piece.head;
         else if ('blocks' in piece) pushAll(blocks, piece.blocks);
@@ -83,7 +111,7 @@ function createWorkerParser() {
         if (!heard) gaveUp(event.message);
         resolve('none');
       };
-      worker.postMessage({ id, bytes, file });
+      worker.postMessage({ id, bytes, file, first: first?.size });
     });
   }
 
@@ -101,6 +129,9 @@ const workerParser = createWorkerParser();
 /** Whether a parse can be made in a worker here: false where there is no Worker, or one already failed to start. */
 export const parseWorkerAvailable = (): boolean => workerParser.available();
 
-/** `parseMarkdown(bytes, { file })`, made in a worker; 'none' where none could make it. Rejects with `Abandoned`. */
-export const parseInWorker = (bytes: Uint8Array, file: string, aborted: () => boolean): Promise<Document | 'none'> =>
-  workerParser.parse(bytes, file, aborted);
+/**
+ * `parseMarkdown(bytes, { file })`, made in a worker; 'none' where none could make it. Rejects with `Abandoned`. `first` is
+ * given the document's first part before the whole is made.
+ */
+export const parseInWorker = (bytes: Uint8Array, file: string, aborted: () => boolean, first?: FirstPartAsked): Promise<Document | 'none'> =>
+  workerParser.parse(bytes, file, aborted, first);

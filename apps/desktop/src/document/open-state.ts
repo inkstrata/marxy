@@ -77,6 +77,10 @@ export interface OpenState {
   settled: DocumentStore | null;
   settledStamp: FileStamp | null;
   settledWatch: DocumentWatch | null;
+  /** The file the open in hand has already told the shell the reader opened (`files/spelling.ts`). */
+  marked: string | null;
+  /** What the open that ran last opened: the path asked for as the disk spells it. */
+  openedAs: string | null;
   /** The open that ran last was stopped for a newer one. */
   gaveUp: boolean;
   /** What the open scratch document is called in the window title, if it was given a name. */
@@ -142,6 +146,8 @@ export function createOpenState(): OpenState {
     settled: null,
     settledStamp: null,
     settledWatch: null,
+    marked: null,
+    openedAs: null,
     gaveUp: false,
     scratchLabel: undefined,
     scratchSaveIn: undefined,

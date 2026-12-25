@@ -24,6 +24,8 @@ export interface ReadingsKeeper {
   readonly loaded: Promise<void>;
   /** A file or folder moved: every choice of how it is read goes with it, once the file is read. */
   moved(move: PathMove): Promise<void>;
+  /** The files a choice is kept for, as far as readings.json has been read. */
+  known(): readonly string[];
   flush(): Promise<void>;
   destroy(): void;
 }
@@ -165,5 +167,7 @@ export function keepPartChoices(shell: KeeperShell | null): ReadingsKeeper {
     if (encodings || carried.includes(true)) schedule();
   }
 
-  return { loaded, moved, flush: write, destroy: keeper.end };
+  const known = (): readonly string[] => [...Object.keys(partChoicesNow()), ...colourChoicesNow(), ...aloneChoicesNow(), ...Object.keys(encodingChoicesNow()), ...bytesChoicesNow(), ...sourceChoicesNow()];
+
+  return { loaded, moved, known, flush: write, destroy: keeper.end };
 }

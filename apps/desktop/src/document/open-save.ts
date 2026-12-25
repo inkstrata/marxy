@@ -39,18 +39,24 @@ export function createSaving(c: OpenCtx) {
     return s.current.snapshot().dirty || unfoldedAnywhere(s.current);
   }
 
+  /** The dialog's answer as the disk spells it: a name typed in another case over a file that is there is that file. */
+  const spelled = (dialog: AppShell['saveDialog']): AppShell['saveDialog'] => async (options) => {
+    const picked = await dialog(options);
+    return picked && deps.spelling ? deps.spelling.opened(picked) : picked;
+  };
+
   /** The store's save, with what only the app can do around it (save.ts). */
   function saveDeps(open: DocumentStore): SaveDeps {
     return {
       store: open,
       shell: Object.assign(Object.create(shell), {
-        saveDialog: guardSaveAsDialog({
+        saveDialog: spelled(guardSaveAsDialog({
           shell,
           open,
           stores: deps.stores,
           hasUnfoldedEdits: (other) => deps.viewsOver(other).some((v) => v.sourceHasUnfoldedEdits()),
           pane: paneOf(doc),
-        }),
+        })),
       }) as AppShell,
       foldSource: async () => {
         if (s.current === open) await foldSource();
