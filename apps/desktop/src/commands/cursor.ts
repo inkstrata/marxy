@@ -36,7 +36,11 @@ function move(id: string, title: string, key: string, to: CursorMove): Command {
     group: 'selection',
     when: ready,
     run: async () => {
-      appHandle()?.selection.cursorMove(to);
+      const selection = appHandle()?.selection;
+      if (!selection?.cursorMove(to)) return;
+      // A link pressed or tabbed to before gives the focus up: Enter and the menu key are about the part now under the cursor.
+      const held = document.activeElement;
+      if (held instanceof HTMLElement && held.matches('a[href]') && selection.runtime()?.article.contains(held)) held.blur();
     },
   };
 }

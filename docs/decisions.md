@@ -52,6 +52,7 @@ came to be and bind nobody.
   line and the link's colour, and opens in its place. A name that leads nowhere is not marked. (24 Dec 2026)
 - A name in an agent's session is read from the folder the session says it was in, not from beside its file. That folder is a
   claim: it counts only inside one of the reader's places, and gives no look at a file the index leaves out. (25 Dec 2026)
+- A middle click on a link is Mod+click: the other pane, as a browser's other tab. (25 Dec 2026)
 - What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
   "probably" comes after the noun. (18 Dec 2026)
 
@@ -96,6 +97,9 @@ came to be and bind nobody.
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
+- Marxy adds no way in of its own to a release for a test: what the window check needs inside the app is behind a cargo
+  feature that a release does not compile with. The web views' own stay as their makers ship them (WebView2's debugging
+  port, WebKitGTK's automation): each is off until an environment variable is set before Marxy starts. (25 Dec 2026)
 - Lockdown holds every page at Read and closes each way out of the file; an administrator can lock it on. The
   system's own confinement comes later, Linux first. (17 Dec 2026)
 - No plugins. `[[command]]` runs the reader's own programs.

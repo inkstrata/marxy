@@ -68,3 +68,4 @@ export { sizeWords, sizeTitle } from './viewer/size.ts';
 export { UNCUT_SLICE_BYTES } from './reading/lines.ts';
 export { renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices, type RenderResult } from './render/pipeline.ts';
 export type { Policy } from './sanitize/policy.ts';
+export { ANSI_ESC_CLASS } from './log/ansi.ts';

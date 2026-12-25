@@ -3,7 +3,7 @@
 // what is put on it and nothing on it moves later: a code span that reads as a name takes an attribute, and one in plain
 // words is put in a `span` of its own with it, which changes no character and draws nothing. Blocks put in a whole page at once are told a little later (late.ts). Where each leads is asked once
 // it is near the screen (marks.ts).
-import { ANSI_ESC_CLASS } from '@marxy/core/src/log/ansi.ts';
+import { ANSI_ESC_CLASS } from '@marxy/core';
 import { LONG_RUN_CLASS } from '../render/long-runs.ts';
 import { readName } from './leads-to.ts';
 
@@ -145,11 +145,14 @@ export function tellLineNames(line: Element): void {
   }
   for (const { text, pieces } of runs) {
     const at = namesIn(text);
-    // The last first: a cut leaves what stands before it where it was.
+    // The last first: a cut leaves what stands before it where it was, and the pieces are gone through once.
+    let k = pieces.length - 1;
     for (let i = at.length - 2; i >= 0; i -= 2) {
       const [from, to] = [at[i]!, at[i + 1]!];
-      const first = pieces.findLast((p) => p.at <= from)!;
-      const last = pieces.findLast((p) => p.at < to)!;
+      while (pieces[k]!.at >= to) k--;
+      const last = pieces[k]!;
+      while (pieces[k]!.at > from) k--;
+      const first = pieces[k]!;
       const span = line.ownerDocument.createElement('span');
       span.className = WRITTEN;
       span.setAttribute(NAME, '');
