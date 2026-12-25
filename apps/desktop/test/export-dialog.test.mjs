@@ -273,13 +273,88 @@ for (const [name, dark] of [['the theme', {}], ['a look', { '/look.toml': NIGHT(
   });
 }
 
-test('printed in the look worn, the page keeps its own colours', async () => {
-  await withFrame({ files: { ...FILES, '/look.toml': NIGHT('black'), [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
-    await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');
+/** As an engine that paints a ground under the whole sheet (`paintsWholeSheet`, export/page.ts), or as one that cannot. */
+const wholeSheets = (page, yes) =>
+  page.evaluate((on) => {
+    delete window.CSSMarginRule;
+    if (on) window.CSSMarginRule = class CSSMarginRule {};
+  }, yes);
+/** What the sheet is given: the print's mark, `@page`'s ground, the window's and the pane's, and whether fills are printed regardless. */
+const sheet = (page) =>
+  page.evaluate(() => {
+    const css = (s) => getComputedStyle(document.querySelector(s));
+    const rule = [...document.adoptedStyleSheets.at(-1).cssRules].find((r) => r instanceof CSSPageRule);
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.backgroundColor = rule.style.getPropertyValue('background-color') || 'transparent';
+    const pageGround = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const exact = (s) => css(s).getPropertyValue('print-color-adjust') || css(s).getPropertyValue('-webkit-print-color-adjust');
+    return { print: document.documentElement.dataset.marxyPrint, margin: rule.style.getPropertyValue('margin'), page: pageGround, root: css(':root').backgroundColor, body: css('body').backgroundColor, exact: [':root', '.marxy-pane', '.marxy-article pre'].map(exact) };
+  });
+const worn = (page) => page.evaluate(() => ['.marxy-article h1', '.marxy-article p code', '[data-marxy-lang="rust"] [class*="marxy-tok-"]', '.marxy-pane'].map((s) => [getComputedStyle(document.querySelector(s)).color, getComputedStyle(document.querySelector(s)).backgroundColor]));
+const FALLBACK = /a dark look prints as Plain/;
+const hints = (page) => page.$$eval('.marxy-drawer .marxy-l-hint', (els) => els.map((e) => e.textContent).join('\n'));
+
+for (const [name, dark, ground] of [['the theme', {}, null], ['a look', { '/look.toml': NIGHT('black') }, 'rgb(0, 0, 0)']]) {
+  test(`printed in the look worn, the dark page of ${name} has its ground under the whole sheet, whatever is said of background graphics`, async () => {
+    await withFrame({ files: { ...FILES, ...dark, [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
+      if (ground) await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');
+      await page.waitForSelector('[data-marxy-lang="rust"] [class*="marxy-tok-"]');
+      await page.waitForSelector('.marxy-diff-del-word');
+      await wholeSheets(page, true);
+      const screen = await worn(page);
+      const own = ground ?? (await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor));
+      await onPaper(page, 'The look worn');
+      assert.deepEqual(await worn(page), screen, 'the page keeps its colours');
+      assert.deepEqual(await sheet(page), { print: 'look', margin: '18mm', page: own, root: own, body: own, exact: ['exact', 'exact', 'exact'] });
+      const runs = await inks(page);
+      assert.ok(runs.length > 60, `the page was read (${runs.length})`);
+      assert.deepEqual(pale(runs), []);
+      assert.doesNotMatch(await hints(page), FALLBACK);
+    });
+  });
+
+  test(`where the engine leaves the margins bare, the dark page of ${name} prints as Plain, and the panel says so`, async () => {
+    await withFrame({ files: { ...FILES, ...dark, [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
+      if (ground) await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');
+      await page.waitForSelector('[data-marxy-lang="rust"] [class*="marxy-tok-"]');
+      await wholeSheets(page, false);
+      await onPaper(page, 'The look worn');
+      assert.match(await hints(page), FALLBACK);
+      assert.equal((await sheet(page)).print, 'paper');
+      const runs = await inks(page);
+      assert.deepEqual(runs.find((r) => r.text === 'Printed').ground, [255, 255, 255], 'the page is white');
+      assert.deepEqual(pale(runs), []);
+    });
+  });
+}
+
+test('printed in the look worn, a light page keeps its colours and its white margins, whatever the engine', async () => {
+  await withFrame({ files: { ...FILES, '/look.toml': NIGHT('paper').replace('night', 'day'), [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
+    await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="paper"]');
     await page.waitForSelector('[data-marxy-lang="rust"] [class*="marxy-tok-"]');
-    const worn = () => page.evaluate(() => ['.marxy-article h1', '.marxy-article p code', '[data-marxy-lang="rust"] [class*="marxy-tok-"]', '.marxy-pane'].map((s) => [getComputedStyle(document.querySelector(s)).color, getComputedStyle(document.querySelector(s)).backgroundColor]));
-    const screen = await worn();
-    await onPaper(page, 'The look worn');
-    assert.deepEqual(await worn(), screen);
+    const screen = await worn(page);
+    for (const whole of [true, false]) {
+      await wholeSheets(page, whole);
+      await onPaper(page, 'The look worn');
+      assert.deepEqual(await worn(page), screen);
+      const s = await sheet(page);
+      assert.deepEqual([s.print, s.margin, s.page, s.body, s.exact], ['look', '18mm', 'rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)', ['economy', 'economy', 'economy']]);
+      await page.emulateMedia({ media: 'screen' });
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('afterprint'));
+        window.__printed = false;
+      });
+    }
+  });
+});
+
+test("the note that the page is with the system's print is not printed on it", async () => {
+  await withFrame({ files: FILES, open: [PLAN] }, async (page) => {
+    await onPaper(page, 'Plain');
+    const seen = () => page.evaluate(() => [...document.querySelectorAll('.marxy-pane .marxy-notice')].map((n) => [/system’s print/.test(n.textContent), n.checkVisibility()]));
+    assert.deepEqual(await seen(), [[true, false]]);
+    await page.emulateMedia({ media: 'screen' });
+    assert.deepEqual(await seen(), [[true, true]], 'and the reader sees it in the window');
   });
 });
