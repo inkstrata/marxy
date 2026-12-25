@@ -135,14 +135,17 @@ function inStep(before: Uint8Array, a: readonly number[], after: Uint8Array, b: 
   return runs.slice(0, sure);
 }
 
-/** Where a range of `before` is in `after`: null for one an edit took the start or the whole of, `'unsure'` when the time ran out before it was found. */
-export function throughEdits(before: Uint8Array, after: Uint8Array, maxMs: number): (r: Range) => Range | null | 'unsure' {
+/**
+ * Where a range of `before` is in `after`: null for one an edit took the start or the whole of, `'unsure'` when the time ran out before it was found.
+ * `keep`: a range typed over is what stands there now instead.
+ */
+export function throughEdits(before: Uint8Array, after: Uint8Array, maxMs: number, keep = false): (r: Range) => Range | null | 'unsure' {
   const all = reloadSplice(before, after);
   let edits: Edit[] | null = null;
   /** How far the text after the first n edits has moved. */
   const moved = [0];
   return (r) => {
-    if (r.end <= all.start || r.start >= all.start + all.removed) return through(all, r);
+    if (r.end <= all.start || r.start >= all.start + all.removed) return through(all, r, keep);
     if (edits === null) {
       edits = editsBetween(before, after, maxMs);
       for (const e of edits) moved.push(moved[moved.length - 1]! + e.inserted - e.removed);
@@ -151,19 +154,19 @@ export function throughEdits(before: Uint8Array, after: Uint8Array, maxMs: numbe
     let out: Range | null = r;
     for (let k = countWhile(edits, (e) => e.start < r.end) - 1; out && k >= first; k--) {
       if (edits[k]!.unsure) return 'unsure';
-      out = through(edits[k]!, out);
+      out = through(edits[k]!, out, keep);
     }
     const by = moved[first]!;
     return out && { start: out.start + by, end: out.end + by };
   };
 }
 
-function through(s: Omit<Edit, 'unsure'>, r: Range): Range | null {
+function through(s: Omit<Edit, 'unsure'>, r: Range, keep: boolean): Range | null {
   const cut = s.start + s.removed;
   const delta = s.inserted - s.removed;
   if (cut <= r.start) return { start: r.start + delta, end: r.end + delta };
   if (s.start >= r.end) return r;
-  if (s.start < r.start || (s.start === r.start && cut >= r.end)) return null;
+  if (s.start < r.start || (s.start === r.start && cut >= r.end)) return keep ? { start: s.start, end: Math.max(cut, r.end) + delta } : null;
   if (cut > r.end) return { start: r.start, end: s.start + s.inserted };
   return r.end + delta > r.start ? { start: r.start, end: r.end + delta } : null;
 }

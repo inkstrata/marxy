@@ -139,6 +139,20 @@ test('typed over exactly, a change is the reader’s; a section moved takes the 
   assert.deepEqual(marked(since, store), ['Rewritten!']);
 });
 
+test('the change being looked at is rewritten again, with others near it: it stays the one looked at, and the word stays', async () => {
+  const store = open(doc(10));
+  const { since, settle } = follow(store);
+  await store.reload(enc.encode(doc(10, { 2: 'First.', 6: 'Second!' })));
+  assert.equal(since.step(PATH, 0).kind, 'place');
+  assert.equal(since.step(PATH, 0).kind, 'place');
+  for (const words of ['Anew', 'A longer one, and its end too']) {
+    await store.reload(enc.encode(doc(10, { 2: words, 6: words, 7: words })));
+    assert.equal(since.of(PATH)?.places?.length, 2, 'until they are worked out');
+    settle();
+    assert.equal(since.of(PATH)?.at, 1);
+  }
+});
+
 test('no time to find the change among the words typed: it is still said to be there, and is found once there is time', async (t) => {
   const store = open(doc(8));
   const { since, settle } = follow(store);

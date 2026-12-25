@@ -261,7 +261,8 @@ export function createSince(deps: SinceDeps): SinceTracker {
         settle(r);
         hold(r, snap.disk);
       } else {
-        if (r.places && pageWas) moveAll(r, throughEdits(pageWas, page, COMPARE_MS));
+        // A place the other program wrote again is still one, until they are worked out anew.
+        if (r.places && pageWas) moveAll(r, throughEdits(pageWas, page, COMPARE_MS, true));
         arrive(r, snap.disk, change.appended !== undefined, true);
       }
     } else if (pageWas !== page && r.places && !r.stale) {
