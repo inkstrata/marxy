@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 01:35 PT. Week of 2026-12-11.
+Updated Dec 25, 02:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -24,11 +24,11 @@ none
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
-- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): not started
+- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
-- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
+- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1161 fix(left): a held Shift+J leaves the last row of a list ticked
+- #1155 feat(gate): the tree a merge would make is checked before it is made
 - #1162 docs(todo): what the reviews of 25 December found, and the next rows being built
 - #1158 fix(report): a line about another id keeps its own, and a full-width colon ends one
 - #1154 fix(places): Open all waits for the answer over unsaved changes, then opens every ticked file
@@ -160,10 +162,16 @@ none
 - #1041 test(browser): sixth slice of timer waits off 40 files
 
 ## Waiting for you
-none
+- Decisions to tick in the plan: #1112
+- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
+- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
+- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
+- PR #1112 plan(week): 2026-12-25: plan has no intake
+- PR #1067 docs(work): design the verbs that change files: labelled hold
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 9m ago
+- main CI: pending, 0m ago
 - windows: ok, verify ok, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
