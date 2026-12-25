@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 24, 21:30 PT. Week of 2026-12-11.
+Updated Dec 24, 22:06 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
 - day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
-- now: now-20261224-1916: 0 opened, 0 repaired, stopped: nothing safe to start (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
+- now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 - cloud: no run yet
@@ -55,6 +55,10 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1133 fix(files): one file keeps one line, one pin and its notes however its path is spelled
+- #1132 fix(explorer): columns and the table follow the disk
+- #1128 perf(open): a big page shows its first screen before the rest of it is made
+- #1143 docs(todo): a held Shift+J at a list's end, a gate that looks at the merged tree, and what Run must close first
 - #1142 fix(main): the view is back under its recorded size, and a moved file's folder is there
 - #1141 feat(drafts): new documents, files no pane shows and files changed on disk outlive a crash too
 - #1134 feat(frame): a session goes by its own title in its tab, the Line, Places and the columns
@@ -149,7 +153,6 @@ none
 - #1049 feat(explorer): Metadata follows the explorer's cursor
 - #1039 feat(typeset): set the nearest paragraph first, set a jump's target on demand, bound work on dense pages
 - #1046 fix(desktop): draw HTML pages and mail bodies on macOS
-- #1043 docs(work): the sealed frame for HTML pages holds on Windows and macOS
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -159,7 +162,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: success, 40m ago
+- main CI: in_progress, 6m ago
 - windows: ok, verify ok, 16h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -168,5 +171,5 @@ none
 
 ## Budget
 - last usage reading: 8h ago
-- automation this week: 44% of the weekly limit
+- automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
