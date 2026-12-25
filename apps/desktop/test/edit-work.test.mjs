@@ -4,7 +4,7 @@
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { bootTwoPanes } from './support/two-pane.mjs';
-import { openBrowser, skip } from './support/kit.mjs';
+import { openBrowser, quiet, skip } from './support/kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 240_000 }, fn);
 
@@ -69,6 +69,8 @@ async function workOf(page, change, arg) {
   await page.evaluate(change, arg);
   await page.waitForFunction(() => window.__passes() > window.__before && performance.getEntriesByName('marxy:repaint').length > window.__repaints, null, { timeout: 60_000 });
   await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.settled());
+  // The hold on the reader's place ends, with a pass of its own, once the type is set.
+  await quiet(page);
   return page.evaluate(() => {
     const work = window.__work;
     work.take(work.observer.takeRecords());
@@ -103,6 +105,7 @@ async function edits(browser, sections, at) {
     [...document.querySelectorAll('#doc > h2')].find((h) => h.textContent === `Section ${section}`).scrollIntoView();
   }, at);
   await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.settled());
+  await quiet(page);
   await countWork(page);
   const apply = ({ find, put }) => {
     const h = window.__marxyHandle;
@@ -115,6 +118,9 @@ async function edits(browser, sections, at) {
   const work = {};
   work.edit = await workOf(page, apply, longer);
   work.undo = await workOf(page, undo);
+  // Above the reading line, where the reader's place is held while the page moves under it.
+  work.above = await workOf(page, apply, { find: `Middle ${at - 2}: `, put: longer.put.replace(`${at}`, `${at - 2}`) });
+  work.aboveBack = await workOf(page, undo);
   work.taken = await workOf(page, apply, { find: `Closing ${at} with a [link](https://example.com/${at}).\n\n`, put: '' });
   work.back = await workOf(page, undo);
   work.reload = await workOf(page, async ({ find, put }) => {

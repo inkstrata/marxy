@@ -1731,9 +1731,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /**
    * Restores `position` on the page a re-render just made, and holds it there through the passes that
-   * follow: until the reader scrolls, or until the document is wholly in and wholly set.
+   * follow: until the reader scrolls, or until the document is wholly in and wholly set. `kept`: the page kept its blocks
+   * but those a change touched, whose grid passes are made as they come, so only one still asked for is run at the end.
    */
-  function holdPosition(position: HeldPosition): Promise<void> {
+  function holdPosition(position: HeldPosition, kept = false): Promise<void> {
     landsLater = coming(position.byteOffset) !== null;
     if (!landsLater) mountThrough(position.byteOffset);
     if (!shown) return Promise.resolve();
@@ -1751,7 +1752,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         if (set.done === done) break;
       }
       if (heldPosition !== position || mount !== current) return;
-      snap(doc);
+      if (!kept) snap(doc);
+      else if (snapTimer !== 0 || snapFrame !== 0) snapPending(doc);
+      else holdAnchor();
       heldPosition = null;
       if (anchor === null) stopListeningForReaderScroll();
     })();
@@ -2185,7 +2188,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (landing !== null) {
       landOn(landing, { from: spanned });
     } else {
-      holdPosition({ ...position, path: snapshot.path });
+      holdPosition({ ...position, path: snapshot.path }, fell === null);
     }
     recordRepaint(t0, fell);
     settlePage(typesetting);
