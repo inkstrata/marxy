@@ -1,10 +1,10 @@
 // The entries of an archive's page as rows: the window of them near the view, each saying what it reads as.
-import { visibleRows, type ArchiveNode, type ArchiveRow } from '@marxy/core/src/viewer/archive.ts';
+import { sumWords, visibleRows, type ArchiveNode, type ArchiveRow } from '@marxy/core/src/viewer/archive.ts';
 import { appendAll } from '@marxy/core/src/util/spread.ts';
 import { el, plural } from '../frame/dom.ts';
 import { setMarked } from '../frame/model/metadata-marks.ts';
 import { n2, OVERSCAN, ROW_H, type ArchiveCtx } from './archive-state.ts';
-import { sizeTitle, sizeWords } from '@marxy/core';
+import { sizeTitle } from '@marxy/core';
 
 export interface RowsApi {
   computeRows(): void;
@@ -73,10 +73,12 @@ export function createRows(c: ArchiveCtx): RowsApi {
     const bar = el('span', 'marxy-arch-bar');
     const fill = el('i');
     const size = node.dir ? node.size : (node.entry?.size ?? 0);
-    fill.style.width = c.sums.unpacked > 0 && size > 0 ? `${Math.max(2, (size / c.sums.unpacked) * 100).toFixed(1)}%` : '0';
+    // A share of the whole, which is not known while a size is not said.
+    fill.style.width = c.sums.unsaid === 0 && size > 0 ? `${Math.max(2, (size / c.sums.unpacked) * 100).toFixed(1)}%` : '0';
     bar.append(fill);
-    if (node.dir || node.entry?.size !== null) sz.title = sizeTitle(size);
-    sz.append(bar, node.dir || node.entry?.size !== null ? sizeWords(size) : 'not said');
+    const short = node.dir ? node.short : node.entry?.size === null;
+    if (!short) sz.title = sizeTitle(size);
+    sz.append(bar, sumWords(size, short));
     row.append(nm, reads, sz, ...c.reveal.cells(node.entry ?? null));
     row.addEventListener('dblclick', () => {
       if (node.dir) toggle(node);

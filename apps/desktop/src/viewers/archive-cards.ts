@@ -1,6 +1,6 @@
 // The cards an archive adds to the panel: its contents (format, unpacked size, the largest entries), its own comment, and
 // the count by what each entry reads as.
-import { ratioOf, ratioWords } from '@marxy/core/src/viewer/archive.ts';
+import { ratioOf, ratioWords, sumWords } from '@marxy/core/src/viewer/archive.ts';
 import { archiveSizes, packsNoSmaller, type ArchiveSizes } from '@marxy/core/src/viewer/archive-sizes.ts';
 import type { ArchiveLede, ArchiveNode, ArchiveSums } from '@marxy/core/src/viewer/archive.ts';
 import type { CareSaid } from '@marxy/core/src/viewer/archive-care.ts';
@@ -17,6 +17,8 @@ import { sizeTitle, sizeWords } from '@marxy/core';
 export interface ArchiveCardsDeps {
   readonly listing: ArchiveListing;
   readonly sums: ArchiveSums;
+  /** A lone file's unpacked size once the page has read all of it. */
+  readonly readSize: () => number | null;
   readonly tree: ArchiveNode;
   readonly lede: ArchiveLede;
   readonly readingOf: (e: ArchiveEntry) => EntryReading;
@@ -71,30 +73,41 @@ export function archiveCards(d: ArchiveCardsDeps): { readonly contents: CardDef;
     return sized.sizes;
   };
 
+  function unpackedRow(): HTMLElement {
+    const read = d.readSize();
+    const bytes = read ?? sums.unpacked;
+    const short = read === null && sums.short;
+    if (sums.files === 0 && !short) return factRow('unpacked', sums.folders > 0 ? 'nothing: it holds folders and no files' : 'nothing');
+    // A part of the whole gives no ratio: the file on disk is all of it.
+    const ratio = short ? null : ratioWords(bytes, listing.size);
+    return factRow('unpacked', ratio ? `${sumWords(bytes, short)} · ${ratio}` : sumWords(bytes, short), short && bytes === 0 ? undefined : sizeTitle(bytes));
+  }
+
   const contents: CardDef = {
     id: 'contents',
     title: () => 'Archive',
-    detail: () => `${n2(sums.files)} ${sums.files === 1 ? 'file' : 'files'}`,
+    detail: () => (sums.files === 0 && sums.folders > 0 ? plural(sums.folders, 'folder') : plural(sums.files, 'file')),
     relevant: () => true,
     render(cardBody) {
-      const unpacked = sums.unknownSize && sums.unpacked === 0 ? 'not said' : sizeWords(sums.unpacked);
-      const ratio = ratioWords(sums.unpacked, listing.size);
-      cardBody.append(factRow('format', listing.format), factRow('unpacked', ratio ? `${unpacked} · ${ratio}` : unpacked, sums.unknownSize && sums.unpacked === 0 ? undefined : sizeTitle(sums.unpacked)));
+      cardBody.append(factRow('format', listing.format), unpackedRow());
       if (listing.format === 'zip' || listing.format === '7z' || listing.format === 'rar') cardBody.append(factRow('locked', sums.encrypted === 0 ? 'none of it' : `${n2(sums.encrypted)} ${sums.encrypted === 1 ? 'entry is' : 'entries are'} encrypted`));
-      if (sums.packed !== null) cardBody.append(factRow('packed', sizeWords(sums.packed), sizeTitle(sums.packed)));
+      if (sums.packed !== null) cardBody.append(factRow('packed', sumWords(sums.packed, sums.short), sizeTitle(sums.packed)));
       if (listing.comment) cardBody.append(factRow('comment', listing.comment));
       cardBody.append(factRow('extracted', 'never; an entry opens into memory on request'));
       if (listing.truncated) cardBody.append(factRow('listed', listing.truncated));
       const z = sizesOf();
       if (z.noSmaller && z.noSmaller.files > 0) cardBody.append(factRow('not smaller packed', `${plural(z.noSmaller.files, 'file')}, ${sizeWords(z.noSmaller.bytes)}`, sizeTitle(z.noSmaller.bytes)));
-      const top = z.kinds[0]?.bytes ?? 0;
-      rankList(cardBody, 'By kind', z.kinds.map((k) => ({ name: k.kind, tail: `${sizeWords(k.bytes)} · ${n2(k.files)}`, title: sizeTitle(k.bytes), share: k.bytes / top })));
+      // What has no size said cannot be ranked by it, so the lists say what they go by.
+      const said = sums.unsaid > 0 ? ', of the sizes said' : '';
+      // The rest folded into one row can hold more than the largest kind.
+      const top = Math.max(0, ...z.kinds.map((k) => k.bytes));
+      if (top > 0 || sums.unsaid === 0) rankList(cardBody, `By kind${said}`, z.kinds.map((k) => ({ name: k.kind, tail: `${sumWords(k.bytes, k.short)} · ${n2(k.files)}`, title: k.short ? '' : sizeTitle(k.bytes), share: k.bytes / top })));
       const topFolder = z.folders[0]?.bytes ?? 0;
-      rankList(cardBody, 'Biggest folders', z.folders.map((f) => ({ name: f.path, tail: sizeWords(f.bytes), title: sizeTitle(f.bytes), share: f.bytes / topFolder })));
+      rankList(cardBody, `Biggest folders${said}`, z.folders.map((f) => ({ name: f.path, tail: sumWords(f.bytes, f.short), title: f.short ? '' : sizeTitle(f.bytes), share: f.bytes / topFolder })));
       const topFile = z.files[0]?.size ?? 0;
       rankList(
         cardBody,
-        'Biggest files',
+        `Biggest files${said}`,
         z.files.map((e) => {
           const size = e.size ?? 0;
           const how = packsNoSmaller(e) ? 'not smaller packed' : e.packed !== null ? `${sizeWords(e.packed)} packed${ratioOf(size, e.packed) ? ` · ${ratioOf(size, e.packed)}` : ''}` : '';

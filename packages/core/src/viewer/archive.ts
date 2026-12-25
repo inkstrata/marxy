@@ -12,6 +12,12 @@ export const FOLD_ABOVE_ROWS = 2_000;
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
 
+/** What sizes sum to, in words: "at least" when some of what they stand for has no size said, which makes no total. */
+export function sumWords(bytes: number, short: boolean): string {
+  if (!short) return sizeWords(bytes);
+  return bytes > 0 ? `at least ${sizeWords(bytes)}` : 'not said';
+}
+
 export interface ArchiveNode {
   /** The segment's name, without its slash. */
   readonly name: string;
@@ -25,9 +31,14 @@ export interface ArchiveNode {
   files: number;
   /** Their declared unpacked sizes. */
   size: number;
+  /** Some file here has no size said, so `size` is only a part (`sumWords`). */
+  short: boolean;
 }
 
-const node = (name: string, path: string, dir: boolean): ArchiveNode => ({ name, path, dir, entry: null, kids: new Map(), files: 0, size: 0 });
+const node = (name: string, path: string, dir: boolean): ArchiveNode => ({ name, path, dir, entry: null, kids: new Map(), files: 0, size: 0, short: false });
+
+/** A file whose size the archive does not say; a link or a device has none to say. */
+const sizeUnsaid = (e: ArchiveEntryLike | null): boolean => e !== null && e.kind === 'file' && e.size === null;
 
 /**
  * The entries as a tree. A folder the archive never names is made from its entries' paths; a file and a folder of one
@@ -59,12 +70,14 @@ export function archiveTree(entries: readonly ArchiveEntryLike[]): ArchiveNode {
     if (!n.dir) {
       n.files = 1;
       n.size = n.entry?.size ?? 0;
+      n.short = sizeUnsaid(n.entry);
       return;
     }
     for (const k of n.kids.values()) {
       sum(k);
       n.files += k.files;
       n.size += k.size;
+      n.short ||= k.short;
     }
   };
   sum(root);
@@ -116,8 +129,10 @@ export interface ArchiveSums {
   readonly unpacked: number;
   /** Packed sizes summed (zip), else null. */
   readonly packed: number | null;
-  /** Some file's size the archive does not say. */
-  readonly unknownSize: boolean;
+  /** Files whose size the archive does not say. */
+  readonly unsaid: number;
+  /** `unpacked` and `packed` are only a part: a size is not said, or an entry is not listed (`sumWords`). */
+  readonly short: boolean;
   readonly encrypted: number;
 }
 
@@ -133,7 +148,7 @@ export function archiveSums(listing: ArchiveListingLike): ArchiveSums {
   let unpacked = 0;
   let packed = 0;
   let anyPacked = false;
-  let unknownSize = false;
+  let unsaid = 0;
   let encrypted = 0;
   for (const e of listing.entries) {
     const segs = e.path.replace(/\/$/, '').split('/');
@@ -149,15 +164,15 @@ export function archiveSums(listing: ArchiveListingLike): ArchiveSums {
     }
     if (e.kind === 'dir') continue;
     files++;
-    if (e.size === null) unknownSize = true;
-    else unpacked += e.size;
+    if (sizeUnsaid(e)) unsaid++;
+    unpacked += e.size ?? 0;
     if (e.packed !== null) {
       packed += e.packed;
       anyPacked = true;
     }
     if (e.encrypted) encrypted++;
   }
-  return { files, folders, unpacked, packed: anyPacked ? packed : null, unknownSize, encrypted };
+  return { files, folders, unpacked, packed: anyPacked ? packed : null, unsaid, short: unsaid > 0 || Boolean(listing.truncated) || listing.skipped > 0, encrypted };
 }
 
 /** "524 : 1 on 39.1 KB" for the Archive card's unpacked row; null when it means nothing (nothing unpacked). */
@@ -237,7 +252,6 @@ export interface ArchiveLede {
   /** The folder that holds everything, with its slash; null when none does. */
   readonly wrap: string | null;
   readonly inFile: number;
-  readonly unpacked: number;
   /** What its root says it is, and the file that says so. */
   readonly shape: { readonly what: string; readonly by: string } | null;
   readonly comment: string | null;
@@ -266,7 +280,7 @@ export function archiveLede(listing: ArchiveListingLike, root: ArchiveNode): Arc
       break;
     }
   }
-  return { form: formWords(listing.format), files: s.files, folders, wrap: wrap?.path ?? null, inFile: listing.size, unpacked: s.unpacked, shape, comment: listing.comment };
+  return { form: formWords(listing.format), files: s.files, folders, wrap: wrap?.path ?? null, inFile: listing.size, shape, comment: listing.comment };
 }
 
 /** The lede's second sentence, in the warning colour: what is encrypted, and how many entries need a careful look. */

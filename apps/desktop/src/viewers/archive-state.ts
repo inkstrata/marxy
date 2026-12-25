@@ -82,6 +82,8 @@ export interface PageState {
   slotEl: HTMLElement | null;
   /** The entry the body shows, and whether it was read whole. */
   shownEntry: { index: number; whole: boolean } | null;
+  /** A lone file's unpacked size, once the page has read all of it: what the archive itself does not say for sure. */
+  readSize: number | null;
   /** The entry the body is on its way to, while it is read. */
   coming: number | null;
   previewTimer: number;
@@ -122,6 +124,7 @@ export function createPageState(mode: ViewMode, scrollBack: number | null): Page
     embed: null,
     slotEl: null,
     shownEntry: null,
+    readSize: null,
     coming: null,
     previewTimer: 0,
     previewGen: 0,

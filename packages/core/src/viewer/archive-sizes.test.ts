@@ -32,7 +32,7 @@ test('bytes by kind, the folders holding the most in files of their own, and the
     entry('b/unknown.bin', { size: null, index: 5 }),
   ];
   const s = sizesOf(listing(entries), (e) => (e.path.endsWith('.md') ? 'Prose' : 'No reading'));
-  assert.deepEqual(s.kinds, [{ kind: 'No reading', files: 2, bytes: 900 }, { kind: 'Prose', files: 3, bytes: 550 }]);
+  assert.deepEqual(s.kinds, [{ kind: 'No reading', files: 2, bytes: 900, short: true }, { kind: 'Prose', files: 3, bytes: 550, short: false }]);
   assert.deepEqual(s.folders.map((f) => [f.path, f.bytes]), [['a/', 1000], ['b/c/', 400]]);
   assert.deepEqual(s.files.map((e) => e.path), ['a/x.png', 'b/c/z.md', 'a/y.md', 'top.md']);
   assert.deepEqual(s.noSmaller, { files: 2, bytes: 950 }, 'the png and top.md packed no smaller');
@@ -47,7 +47,7 @@ test('past eight kinds the rest is one row', () => {
   const entries = Array.from({ length: 12 }, (_, i) => entry(`f${i}`, { size: 100 - i }));
   const s = sizesOf(listing(entries), (e) => `k${e.path}`);
   assert.equal(s.kinds.length, 9);
-  assert.deepEqual(s.kinds.at(-1), { kind: 'other kinds', files: 4, bytes: 89 + 90 + 91 + 92 });
+  assert.deepEqual(s.kinds.at(-1), { kind: 'other kinds', files: 4, bytes: 89 + 90 + 91 + 92, short: false });
 });
 
 test('the demo zip: the 20 MB log is the biggest file and the packed sizes are read', async () => {

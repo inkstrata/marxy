@@ -1,6 +1,6 @@
 // The preview of an archive's page: the head for the entry under the cursor, and the body under it (the entry drawn by
 // the viewer of its own kind, or a folder's files as tiles), made once the cursor has rested.
-import { entryBar, entryDate, visibleRows, type ArchiveNode } from '@marxy/core/src/viewer/archive.ts';
+import { entryBar, entryDate, sumWords, visibleRows, type ArchiveNode } from '@marxy/core/src/viewer/archive.ts';
 import type { ArchiveEntry } from '@marxy/shell-api';
 import { el, plural } from '../frame/dom.ts';
 import { setMarked } from '../frame/model/metadata-marks.ts';
@@ -73,7 +73,7 @@ export function createPreview(c: ArchiveCtx): PreviewApi {
     headEl.append(where);
     const facts: string[] = [];
     if (n.dir) {
-      facts.push('A folder', `${plural(n.files, 'file')}, ${sizeWords(n.size)} unpacked`);
+      facts.push('A folder', `${plural(n.files, 'file')}, ${n.short && n.size === 0 ? 'unpacked size not said' : `${sumWords(n.size, n.short)} unpacked`}`);
       if (n.entry?.mtime) facts.push(entryDate(n.entry.mtime));
       else facts.push('named only in the paths of what it holds');
     } else {
@@ -154,7 +154,7 @@ export function createPreview(c: ArchiveCtx): PreviewApi {
     // Drawn out of sight at the body's size, then shown in the old one's place: never two at once, nor an empty body.
     const slot = el('div', 'marxy-arch-pslot marxy-arch-pslot-coming');
     bodyEl.append(slot);
-    const made = await createEmbed({ shell: entryShell(shell), path: got.path, whole: got.whole, host: slot, size: 'page', open: () => void c.api.openEntry(e) });
+    const made = await createEmbed({ shell: entryShell(shell), path: got.path, whole: got.whole, sizeSaid: e.size !== null, host: slot, size: 'page', open: () => void c.api.openEntry(e) });
     if (!s.alive || gen !== s.previewGen) {
       made.destroy();
       slot.remove();
@@ -166,6 +166,10 @@ export function createPreview(c: ArchiveCtx): PreviewApi {
     s.slotEl = slot;
     s.embed = made;
     s.shownEntry = { index: e.index, whole: got.whole };
+    if (c.single && got.whole) {
+      s.readSize = got.bytes;
+      c.api.drawLedeHere();
+    }
     s.coming = null;
     c.innerParts.forget();
     drawHead();

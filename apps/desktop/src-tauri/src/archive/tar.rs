@@ -245,9 +245,9 @@ pub struct Slot {
     start: Option<u64>,
 }
 
-/// Where the entry after `entry` begins, as the crate steps: past the data, which a PAX size overrides, in whole
-/// blocks. None after a GNU sparse entry, whose extra headers the crate reads past without saying where.
-fn next_start<R: Read>(entry: &mut Entry<'_, R>) -> Option<u64> {
+/// Where `entry`'s data ends by its header, a PAX size overriding it: the crate steps to the next whole block after
+/// it, where the entry after it begins. None after a GNU sparse entry, whose extra headers the crate reads past without saying where.
+fn data_end<R: Read>(entry: &mut Entry<'_, R>) -> Option<u64> {
     let kind = entry.header().entry_type();
     if kind.is_gnu_sparse() {
         return None;
@@ -262,9 +262,23 @@ fn next_start<R: Read>(entry: &mut Entry<'_, R>) -> Option<u64> {
             }
         }
     }
-    entry
-        .raw_file_position()
-        .checked_add(size.checked_add(511)? & !511)
+    entry.raw_file_position().checked_add(size)
+}
+
+/// What stopped a walk, in the app's words: the crate's own name its insides.
+const ENDS_EARLY: &str = "the archive ends before its last entry does";
+
+fn damage_words(e: &io::Error) -> &'static str {
+    let said = e.to_string();
+    let says = |part: &str| said.contains(part);
+    match e.kind() {
+        io::ErrorKind::UnexpectedEof => ENDS_EARLY,
+        io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput => "its packed data is damaged",
+        _ if says("entire block") || says("unexpected EOF") || says("no future member") => {
+            ENDS_EARLY
+        }
+        _ => "an entry's header is damaged",
+    }
 }
 
 enum Stop {
@@ -277,7 +291,9 @@ struct Walked {
     slots: Vec<Slot>,
     skipped: u32,
     stop: Stop,
-    damage: Option<String>,
+    damage: Option<&'static str>,
+    /// Where the last entry's bytes end by its own header; `None` when it does not say.
+    end: Option<u64>,
     /// Ordinals walked, listed or not.
     ordinals: u32,
 }
@@ -289,6 +305,7 @@ fn walk<R: Read>(mut entries: Entries<'_, R>, limits: &Limits, stream: Option<&S
         skipped: 0,
         stop: Stop::End,
         damage: None,
+        end: None,
         ordinals: 0,
     };
     let mut listed = 0usize;
@@ -319,7 +336,7 @@ fn walk<R: Read>(mut entries: Entries<'_, R>, limits: &Limits, stream: Option<&S
                         commas(walked.entries.len() as u64)
                     ));
                 } else {
-                    walked.damage = Some(e.to_string());
+                    walked.damage = Some(damage_words(&e));
                 }
                 break;
             }
@@ -327,7 +344,8 @@ fn walk<R: Read>(mut entries: Entries<'_, R>, limits: &Limits, stream: Option<&S
         let this = index as u32;
         index += 1;
         let here = start;
-        start = next_start(&mut entry);
+        walked.end = data_end(&mut entry);
+        start = walked.end.and_then(|e| e.checked_next_multiple_of(512));
         if entry.header().entry_type().is_pax_global_extensions() {
             continue;
         }
@@ -437,7 +455,12 @@ pub fn list_slots(
     let Some(comp) = comp else {
         let (mut archive, state) = plain(file)?;
         let entries = archive.entries_with_seek().map_err(fail)?;
-        return finish(format, walk(entries, limits, Some(&state)), size, None);
+        let mut walked = walk(entries, limits, Some(&state));
+        // A walk that seeks past the end of the file finds nothing there, as at a tar's true end.
+        if walked.damage.is_none() && walked.end.is_some_and(|end| end > size) {
+            walked.damage = Some(ENDS_EARLY);
+        }
+        return finish(format, walked, size, None);
     };
     let (reader, state) = counting(file, whole(comp), limits)?;
     let mut archive = Archive::new(reader);
@@ -1208,10 +1231,10 @@ mod tests {
         let (dir, file, size) = temp("damaged", &tar);
         let l = list(&file, None, size, &Limits::DEFAULT).unwrap();
         assert_eq!(l.entries.len(), 1);
-        assert!(l
-            .truncated
-            .unwrap()
-            .starts_with("The listing stopped at a damaged part: "));
+        assert_eq!(
+            l.truncated.as_deref(),
+            Some("The listing stopped at a damaged part: an entry's header is damaged.")
+        );
         drop(file);
         let mut first = tar.clone();
         first[148] = b'Z';
@@ -1222,6 +1245,43 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(dir2);
+    }
+
+    /// Cut inside the last entry's bytes, inside a header, or at a block's edge: each says the archive ends early, in the
+    /// app's words and not the crate's, however the tar is packed.
+    #[test]
+    fn a_cut_tar_says_it_ends_early_and_a_whole_one_without_its_end_blocks_does_not() {
+        let tar = testkit::tar(&[
+            (b"a.txt", T::File, b"x"),
+            (b"b.bin", T::File, &[7u8; 5_000]),
+        ]);
+        let early =
+            "The listing stopped at a damaged part: the archive ends before its last entry does.";
+        let after_b = 1_024 + 512 + 5_000;
+        for (what, len, entries, says) in [
+            ("inside the last entry", 2_600, 2, Some(early)),
+            ("at a block inside it", 2_048, 2, Some(early)),
+            ("inside a header", 1_100, 1, Some(early)),
+            ("after its last byte, unpadded", after_b, 2, None),
+            ("before its end blocks", 1_024 + 512 + 5_120, 2, None),
+        ] {
+            let (dir, file, size) = temp("cut-plain", &tar[..len]);
+            let l = list(&file, None, size, &Limits::DEFAULT).unwrap();
+            assert_eq!(
+                (l.entries.len(), l.truncated.as_deref()),
+                (entries, says),
+                "{what}"
+            );
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
+        let gz = testkit::gzip(&tar[..2_600]);
+        let (dir, file, size) = temp("cut-gz", &gz);
+        let l = list(&file, Some(Comp::Gz), size, &Limits::DEFAULT).unwrap();
+        assert_eq!((l.entries.len(), l.truncated.as_deref()), (2, Some(early)));
+        assert_eq!(l.unpacked, None);
+        drop(file);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// A plain tar's slot is where its entry begins, extension headers first: a long-named entry's header lies past its

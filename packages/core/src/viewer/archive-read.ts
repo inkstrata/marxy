@@ -745,19 +745,22 @@ function* tarItems(u: Uint8Array): Generator<TarItem, string | null> {
   let longName: Uint8Array | null = null;
   let longLink: Uint8Array | null = null;
   let pax: Map<string, Uint8Array> | null = null;
+  /** Where the last entry's bytes end, by its own header. */
+  let end = 0;
   for (;;) {
     const pending = longName !== null || longLink !== null || pax !== null;
-    if (off >= u.length) return pending ? 'an extended header has no entry after it' : null;
-    if (off + 512 > u.length) return 'failed to read entire block';
+    if (end > u.length) return TAR_DAMAGE.early;
+    if (off >= u.length) return pending ? TAR_DAMAGE.early : null;
+    if (off + 512 > u.length) return TAR_DAMAGE.early;
     const h = u.subarray(off, off + 512);
-    if (h.every((b) => b === 0)) return pending ? 'an extended header has no entry after it' : null;
-    if (octal(h.subarray(148, 156)) !== headerSum(h)) return 'archive header checksum mismatch';
+    if (h.every((b) => b === 0)) return pending ? TAR_DAMAGE.early : null;
+    if (octal(h.subarray(148, 156)) !== headerSum(h)) return TAR_DAMAGE.header;
     let size = tarNumber(h.subarray(124, 136));
-    if (size === null) return 'the size field is not a number';
+    if (size === null) return TAR_DAMAGE.header;
     const type = h[156]!;
     const dataAt = off + 512;
     if (type === 0x4c || type === 0x4b || type === 0x78) {
-      if (dataAt + size > u.length) return 'unexpected end of the archive inside a header';
+      if (dataAt + size > u.length) return TAR_DAMAGE.early;
       const data = u.subarray(dataAt, dataAt + size);
       if (type === 0x4c) longName = cutAtNul(data);
       else if (type === 0x4b) longLink = cutAtNul(data);
@@ -787,6 +790,7 @@ function* tarItems(u: Uint8Array): Generator<TarItem, string | null> {
     };
     ordinal++;
     longName = longLink = pax = null;
+    end = dataAt + size;
     off = dataAt + Math.ceil(size / 512) * 512;
   }
 }
@@ -824,6 +828,12 @@ function describeTar(item: TarItem, limits: ArchiveLimits): ArchiveEntryLike | n
     comment: null,
   };
 }
+
+/** What stopped a tar's walk; the Rust reader (`archive/tar.rs`) says the same. */
+const TAR_DAMAGE = {
+  early: 'the archive ends before its last entry does',
+  header: "an entry's header is damaged",
+} as const;
 
 const streamStop = (listed: number, stream: number): string =>
   `Listed the first ${commas(listed)} entries: the walk stops after ${capWords(stream)} of unpacked stream.`;
@@ -1028,6 +1038,7 @@ function stemOf(fileName: string): string {
   return sanitiseEntryName(stem, false)?.path ?? 'file';
 }
 
+/** No size: a gzip's last four bytes give its last member's length modulo 4 GB, and only when nothing follows and nothing is cut off. */
 function singleEntry(bytes: Uint8Array, fileName: string): ArchiveEntryLike {
   const { name, mtime } = gzipHeader(bytes);
   let path = stemOf(fileName);
@@ -1044,7 +1055,7 @@ function singleEntry(bytes: Uint8Array, fileName: string): ArchiveEntryLike {
     index: 0,
     path,
     kind: 'file',
-    size: bytes.length >= 18 ? u32(bytes, bytes.length - 4) : null,
+    size: null,
     packed: null,
     mtime: mtime !== null ? isoFromUnix(mtime, true) : null,
     encrypted: false,
@@ -1125,6 +1136,16 @@ async function detect(bytes: Uint8Array, inflate: Inflate, limits: ArchiveLimits
 const asArchiveError = (e: unknown, what: string): ArchiveError =>
   e instanceof ArchiveError ? e : invalid(`${what}: the archive is damaged.`);
 
+/** The longest file looked through for being an empty tar: tar pads one to a record, far under this. */
+const EMPTY_TAR_MAX = 1024 * 1024;
+
+/**
+ * An empty tar is nothing but zero blocks, two at least, so no byte of it says what it is: only a file named `.tar` is
+ * taken for one, and a file of zeros under any other name stays what it was.
+ */
+const isEmptyTar = (b: Uint8Array, fileName: string): boolean =>
+  /[^/\\]\.tar$/i.test(fileName) && b.length % 512 === 0 && b.length >= 1024 && b.length <= EMPTY_TAR_MAX && b.every((x) => x === 0);
+
 /** The listing of `bytes`; null when it is not an archive this reader takes. `fileName` names a lone `.gz`'s entry. */
 export async function listArchiveBytes(
   bytes: Uint8Array,
@@ -1134,7 +1155,7 @@ export async function listArchiveBytes(
 ): Promise<ArchiveListingLike | null> {
   try {
     const found = await detect(bytes, inflate, limits);
-    if (found === null) return null;
+    if (found === null) return isEmptyTar(bytes, fileName) ? listTar(bytes, 'tar', bytes.length, false, limits) : null;
     if (found.kind === 'zip') return listZip(bytes, limits).listing;
     if (found.kind === 'tar') return listTar(found.tar, found.gz ? 'tar.gz' : 'tar', bytes.length, found.gz, limits);
     return {

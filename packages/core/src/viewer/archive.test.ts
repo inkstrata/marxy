@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateRawSync, gunzipSync } from 'node:zlib';
 import { sizeWords } from './size.ts';
-import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, visibleRows } from './archive.ts';
+import { archiveSums, archiveTree, entryBar, entryDate, initialFolds, ratioWords, sumWords, visibleRows } from './archive.ts';
 import { listArchiveBytes, type ArchiveEntryLike } from './archive-read.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
@@ -42,6 +42,19 @@ test('a tar.gz sums the same way; folders an archive never names are made from p
   assert.equal(a.dir, true);
   assert.equal(a.files, 2);
   assert.equal(a.size, 15);
+});
+
+test('a sum is a total only when every size is said and every entry listed', () => {
+  const whole = { entries: [entry('a/x', { size: 5_000 }), entry('b', { size: 3_000 }), entry('link', { kind: 'link', size: null })], size: 1, truncated: null, skipped: 0 };
+  const sums = (o: object) => archiveSums({ ...whole, ...o } as never);
+  assert.deepEqual([sums({}).unpacked, sums({}).unsaid, sums({}).short], [8_000, 0, false], 'a link has no size to say');
+  const unsaid = [...whole.entries, entry('a/y', { size: null })];
+  assert.deepEqual([sums({ entries: unsaid }).unsaid, sums({ entries: unsaid }).short], [1, true]);
+  assert.equal(sums({ truncated: 'The listing stopped at a damaged part.' }).short, true);
+  assert.equal(sums({ skipped: 2 }).short, true);
+  assert.deepEqual([sumWords(8_000, false), sumWords(8_000, true), sumWords(0, true), sumWords(0, false)], ['7.8 KB', 'at least 7.8 KB', 'not said', '0 bytes']);
+  const tree = archiveTree(unsaid);
+  assert.deepEqual([tree.short, tree.kids.get('a/')!.short, tree.kids.get('b')!.short], [true, true, false]);
 });
 
 test('a file and a folder of one name stay apart; a large archive starts with its folders folded but a lone top one', () => {
