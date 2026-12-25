@@ -148,10 +148,26 @@ for (const mode of ['rendered', 'source']) {
         await count(page, 1);
         await idle(page);
         const alone = await paragraph(page, 0);
+        await page.evaluate(() => {
+          const set = window.__marxyHandle.panes();
+          const open = set.openIn;
+          window.__said = [];
+          const par = (v, at) => { const b = v.store()?.snapshot().buffer.bytes; return b ? new TextDecoder().decode(b.subarray(at, at + 40)).split(' ').slice(0, 3).join(' ') : null; };
+          const now = () => set.panes.map((p) => `${p.path()} ${p.view.mode} ${par(p.view, p.view.position().byteOffset)} top ${Math.round(p.view.scroller.scrollTop)}/${p.view.scroller.scrollHeight} w${p.article.clientWidth}`).join(' + ');
+          set.openIn = async (where, path, o) => {
+            const pane = await open.call(set, where, path, o);
+            window.__said.push(`${Math.round(performance.now())} openIn ${where} ${path} at ${o?.at} = ${pane && o?.at !== undefined ? par(pane.view, o.at) : null}; ${now()}`);
+            return pane;
+          };
+          let last = '';
+          const tick = () => { const n = now(); if (n !== last) window.__said.push(`${Math.round(performance.now())} ${n}`); last = n; requestAnimationFrame(tick); };
+          tick();
+        });
         await narrow(page, 1920);
         await count(page, 2);
         await restored(page, ['/r/L.md', '/r/M.md'], stays);
         await idle(page);
+        console.log(`PROBE ${mode} given ${given} before ${before} alone ${alone}\nPROBE ${(await page.evaluate(() => window.__said)).join('\nPROBE ')}`);
         const after = [await paragraph(page, 0), await paragraph(page, 1)];
         assert.ok(Math.abs(after[given] - before[given]) <= 1, `the pane given back: ${before[given]}, then ${after[given]}`);
         assert.ok(Math.abs(alone - before[stays]) <= 1 && Math.abs(after[stays] - before[stays]) <= 1, `the pane that stayed: ${before[stays]}, ${alone} alone, then ${after[stays]}`);
