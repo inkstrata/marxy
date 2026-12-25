@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 16:44 PT. Week of 2026-12-11.
+Updated Dec 24, 17:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -145,11 +145,6 @@ none
 - #1031 revert(render): a raw HTML block is a part of the page (#1001)
 - #1013 docs(auto): browser-nightly 240 minutes; triage reads red-files on a green run
 - #1027 feat(explorer): pictures in rows of any image folder
-- #1028 fix(left): a wheel over the drawer's head, title or foot stays off the page
-- #1001 fix(render): a raw HTML block is a part of the page
-- #993 fix(export): keep heading ids, the list of notes and the container of an inner run
-- #1022 feat(versions): History, a file's git commits read-only
-- #1029 docs(work): Q5 has no branch in flight
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -163,7 +158,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 25m ago
+- main CI: failure, 42m ago
 - windows: ok, verify ok, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
