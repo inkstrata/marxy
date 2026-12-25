@@ -86,6 +86,20 @@ test('pointedPaths: relative links and bare paths, never a URL', () => {
   assert.deepEqual(pointedPaths('See [the plan](plans/a.md#scope), [site](https://x.y/z.md) and `src/main.rs:12`.').sort(), ['plans/a.md', 'src/main.rs']);
 });
 
+test('pointedPaths: a link to a line gives the file beside the page, and the name as written for a file called that', () => {
+  assert.deepEqual(pointedPaths('[the plan](plan.md:68)').sort(), ['plan.md', 'plan.md:68']);
+  assert.deepEqual(pointedPaths('[a column](plan.md:68:3)').sort(), ['plan.md', 'plan.md:68:3']);
+  assert.deepEqual(pointedPaths('[lines](plan.md:68-70)').sort(), ['plan.md', 'plan.md:68-70']);
+  assert.deepEqual(pointedPaths('[in a folder](docs/plan.md:68)').sort(), ['docs/plan.md', 'docs/plan.md:68']);
+  assert.deepEqual(pointedPaths('[a space](plan%20b.md:4)').sort(), ['plan b.md', 'plan b.md:4']);
+  assert.deepEqual(pointedPaths('[a part](plan.md#part)'), ['plan.md']);
+  assert.deepEqual(pointedPaths('[not an address](100%.md)'), ['100%.md']);
+});
+
+test('pointedPaths: an address with a scheme, or on a drive, gives nothing', () => {
+  for (const href of ['mailto:a@b.c', 'https://x.y', 'https://x.y:8080/', 'tel:5550100', 'localhost:3000', 'C:/r/plan.md:68']) assert.deepEqual(pointedPaths(`[x](${href})`), [], href);
+});
+
 test('the bundle: files as on disk, notes and patches when asked; the manifest gives sizes, true SHA-256s and what is left out', async () => {
   const disk = enc('# A\n');
   const files: BundleFile[] = [

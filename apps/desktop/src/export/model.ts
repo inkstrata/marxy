@@ -1,6 +1,8 @@
 // What the Export panel offers and builds, as data: the forms each "what" can take, the names
 // things are saved under, the bundle's entries and its manifest. Pure: bytes and text in, entries and words out.
 import { lineStarts } from '../line/refs.ts';
+import { readName } from '../names/leads-to.ts';
+import { hasScheme } from '../names/link-target.ts';
 import { sha256Hex, uniquePaths, type ZipEntry } from './zip.ts';
 import { recordsOf } from '@marxy/core/src/operations/copy-table.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
@@ -256,10 +258,29 @@ export async function manifestOf(name: string, entries: readonly ZipEntry[], wor
   );
 }
 
-/** Relative paths a Markdown text points to (links and bare `dir/file.ext` paths), not resolved. */
+/** A link's path as a name on disk: decoded, or as written when it is not a well-formed address. */
+function decoded(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * Relative paths a Markdown text points to (links and bare `dir/file.ext` paths), not resolved. A link with a line
+ * (`plan.md:68`) gives the file without it and the name as written: a file may be called that where the system allows a
+ * colon, and only the caller knows which is there.
+ */
 export function pointedPaths(text: string): string[] {
   const out = new Set<string>();
-  for (const m of text.matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)) if (!/^[a-z][a-z0-9+.-]*:/i.test(m[1]!)) out.add(m[1]!);
+  for (const m of text.matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)) {
+    const href = m[1]!;
+    if (hasScheme(href) || /^[a-z]:[\\/]/i.test(href)) continue;
+    out.add(decoded(href));
+    const name = readName(href);
+    if (name) out.add(decoded(name.path));
+  }
   for (const m of text.matchAll(/(?:^|[\s`'"(])((?:[\w.-]+\/)+[\w.-]+\.[A-Za-z0-9]{1,8})(?::\d+(?:-\d+)?)?/gm)) out.add(m[1]!);
   return [...out];
 }
