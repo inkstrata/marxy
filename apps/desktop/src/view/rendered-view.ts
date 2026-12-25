@@ -1088,7 +1088,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       sourceHost.hidden = true;
       mount.hidden = false;
       viewer.show(mode, mount);
-      (foot ??= createFoot(mount)).show(viewer, mode);
+      (foot ??= createFoot(mount, deps.contextMenus?.())).show(viewer, mode);
       return;
     }
     foot?.hide();

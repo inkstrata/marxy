@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { pointingHere } from '../left/doc-links.ts';
-import { localLinkTarget } from '../selection/view.ts';
+import { localLinkTarget } from '../names/link-target.ts';
 import { structureKindFor } from './structure.ts';
 import { updateTabWidthResolver } from './tab-width.ts';
 

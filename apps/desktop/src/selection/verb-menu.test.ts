@@ -73,7 +73,7 @@ const row = (title: string, extra: Partial<VerbMenuRow> = {}): VerbMenuRow => ({
 const titles = (shaped: ShapedMenu): string[][] => shaped.groups.map((g) => g.map((r) => r.title));
 
 test('rows fall into their groups in the one order, each group keeping the order it was written in', () => {
-  assert.deepEqual(MENU_GROUPS, ['do', 'elsewhere', 'copy', 'find', 'change', 'view']);
+  assert.deepEqual(MENU_GROUPS, ['parts', 'do', 'elsewhere', 'copy', 'find', 'change', 'view']);
   const shaped = shapeMenu(
     [
       row('Close', { group: 'view' }),
@@ -84,10 +84,11 @@ test('rows fall into their groups in the one order, each group keeping the order
       row('Open beside', { group: 'elsewhere' }),
       row('Pin', { group: 'change' }),
       row('Edit', { group: 'do' }),
+      row('A table of it', { group: 'parts' }),
     ],
     ctx,
   );
-  assert.deepEqual(titles(shaped), [['Open', 'Edit'], ['Open beside'], ['Copy path', 'Copy link'], ['Show in Places'], ['Pin'], ['Close']]);
+  assert.deepEqual(titles(shaped), [['A table of it'], ['Open', 'Edit'], ['Open beside'], ['Copy path', 'Copy link'], ['Show in Places'], ['Pin'], ['Close']]);
   assert.deepEqual(shaped.waiting, []);
 });
 

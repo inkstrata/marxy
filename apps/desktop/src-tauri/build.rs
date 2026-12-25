@@ -2,6 +2,8 @@
 // what its capability grants. The same list as `generate_handler!` in main.rs (shell-boundary.test.mjs holds the two
 // equal, and the capability to both).
 const COMMANDS: &[&str] = &[
+    "listen_event",
+    "unlisten_event",
     "args",
     "read_file",
     "write_file_atomic",

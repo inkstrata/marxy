@@ -9,7 +9,6 @@ import {
   lineStartsOf,
   linesNaming,
   placeLinks,
-  posixJoin,
   readable,
   sectionRows,
   siblingsOf,
@@ -21,6 +20,8 @@ import {
   tokenAround,
   utf8Trial,
 } from './doc-model.ts';
+import { posixJoin } from '@marxy/core';
+import { filesHere } from '../names/leads-to.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 
@@ -86,7 +87,7 @@ test('a log’s strip of time: even steps, errors counted, each bucket’s first
 });
 
 test('links are placed: to a file here, nowhere, within the file, outside; written paths only where they lead', () => {
-  const files = new Set(['/w/plans/plan.md', '/w/logs/a.log', '/w/src/x.ts']);
+  const files = ['/w/plans/plan.md', '/w/logs/a.log', '/w/src/x.ts'];
   const placed = placeLinks({
     docPath: '/w/plans/plan.md',
     links: [
@@ -99,8 +100,9 @@ test('links are placed: to a file here, nowhere, within the file, outside; writt
       { w: 'src/x.ts:12', line: 7 },
       { w: 'nowhere.ts', line: 8 },
     ],
-    has: (p) => files.has(p),
-    roots: ['/w'],
+    here: filesHere(files),
+    root: '/w',
+    places: ['/w'],
   });
   assert.deepEqual(placed.map((p) => [p.place, p.line, p.path ?? null, p.at ?? null]), [
     ['file', 3, '/w/logs/a.log', 68],
@@ -150,7 +152,7 @@ test('byteSplice cuts on character boundaries, so a heading that starts 第 or �
 });
 
 test('a drive path is a file, not a web link; file:/// URLs keep their drive or share', () => {
-  const files = new Set(['C:/Dev/a.md', 'C:/Dev/w/doc.md', '//host/share/b.md', '/w/c.md']);
+  const files = ['C:/Dev/a.md', 'C:/Dev/w/doc.md', '//host/share/b.md'];
   const placed = placeLinks({
     docPath: 'C:/Dev/w/doc.md',
     links: [
@@ -162,8 +164,9 @@ test('a drive path is a file, not a web link; file:/// URLs keep their drive or 
       { url: 'mailto:x@example.com', line: 6 },
     ],
     written: [],
-    has: (p) => files.has(p),
-    roots: ['C:/Dev/w'],
+    here: filesHere(files),
+    root: 'C:/Dev/w',
+    places: ['C:/Dev/w'],
   });
   assert.deepEqual(placed.map((p) => [p.place, p.line, p.path ?? null, p.at ?? null]), [
     ['file', 1, 'C:/Dev/a.md', null],
@@ -173,7 +176,7 @@ test('a drive path is a file, not a web link; file:/// URLs keep their drive or 
     ['file', 5, 'C:/Dev/a.md', 12],
     ['web', 6, null, null],
   ]);
-  const posix = placeLinks({ docPath: '/w/doc.md', links: [{ url: 'file:///w/c.md', line: 1 }], written: [], has: (p) => files.has(p), roots: ['/w'] });
+  const posix = placeLinks({ docPath: '/w/doc.md', links: [{ url: 'file:///w/c.md', line: 1 }], written: [], here: filesHere(['/w/c.md']), root: '/w', places: ['/w'] });
   assert.equal(posix[0]?.path, '/w/c.md');
 });
 

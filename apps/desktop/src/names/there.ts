@@ -1,5 +1,5 @@
 // What is at a path a page led to, asked of the disk once the reader follows it. The spelling was judged before this
-// (selection/link-target.ts); here the path is judged where it really leads, so a symlink or a junction inside the
+// (link-target.ts); here the path is judged where it really leads, so a symlink or a junction inside the
 // repository cannot take a link out of it. Nothing is read but the first byte, to know the file can be.
 import { basename, comparablePath, isDeniedName, isInsideImageRoot } from '@marxy/core';
 import { filesPageOf } from '../document/page-address.ts';

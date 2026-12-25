@@ -14,6 +14,7 @@ import { commands as appCommands } from './commands/index.ts';
 import { keymapOf, type Keymap } from './keys/keymap.ts';
 import { createContextMenus } from './menu/context.ts';
 import { pageMenu } from './selection/page-menu.ts';
+import { windowMenu } from './frame/window-menu.ts';
 import { onRail } from './kits/rail.ts';
 import { wireTrustRevokeCommands } from './commands/trust.ts';
 import { createTrustController } from './trust/controller.ts';
@@ -41,6 +42,7 @@ import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
 import { kitContextOf, type KitContext } from './kits/context.ts';
+import { createNames } from './names/here.ts';
 export type { AppAction, AppHandle, AppShell, OpenDocument, OpenDocumentState } from './app-types.ts';
 
 /**
@@ -67,7 +69,7 @@ export async function startApp(
   // This instance's lifetime: what it listens for on the window goes with `destroy`.
   const life = new AbortController();
   // The right-click's one owner, for this instance's surfaces: the page's menu is given at the root, below.
-  const contextMenus = createContextMenus({ document, context: () => buildAppContext(handleRef), signal: life.signal });
+  const contextMenus = createContextMenus({ document, context: () => buildAppContext(handleRef), signal: life.signal, windowMenu: () => windowMenu(handleRef) });
   let resizing = 0;
   const argv = opts?.argv ? [...opts.argv] : [];
   // The mounted palette's session, once main.ts has said where it is.
@@ -149,6 +151,7 @@ export async function startApp(
   const offOpenFiles = injected.onOpenFiles?.((paths) => systemOpens.take(paths));
   // The repository root once the index has said, else the document's folder.
   const imageRootFor = (path: string): string => pathsForDocument(path).imageRoot;
+  const names = createNames({ shell, index, open: () => panes.panes.map((p) => p.path()) });
   const renderedSelection = createRenderedSelection({
     article: first.article,
     scroller: view.host.scroller,
@@ -159,7 +162,7 @@ export async function startApp(
     currentPath: openPath.currentPath,
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),
     landOn: (byte) => view.landOn(byte),
-    imageRoot: imageRootFor,
+    names,
   });
   selection = renderedSelection;
   let frame: Frame | null = null;
@@ -191,6 +194,7 @@ export async function startApp(
     open: (path, opts) => openThroughPanes(panes, path, opts),
     currentPath: () => focused().currentPath(),
     imageRoot: imageRootFor,
+    names,
     sourceHarness: () => focused().view.sourceHarness(),
     // Summed over every view the panes made and have not destroyed.
     debugCounts: () => panes.debugCounts(),

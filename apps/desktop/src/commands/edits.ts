@@ -5,7 +5,7 @@
 import type { Edit } from '@marxy/core';
 import type { AppContext } from './registry.ts';
 import { appHandle } from './app-handle.ts';
-import type { DocumentStore } from '../document/store.ts';
+import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import { notify } from '../notices/index.ts';
 
 /** The open document's store, through the running app; null before the first document. */
@@ -25,6 +25,16 @@ async function reportFailedChange(what: string, e: unknown): Promise<void> {
  */
 export async function foldWholeStore(store: DocumentStore | null): Promise<void> {
   if (store) await appHandle()?.foldSourceOf(store);
+}
+
+/**
+ * The document as the reader has it: Source text typed and not folded goes into the store, then the snapshot is taken.
+ * Whatever hands the reader the document's text or counts its lines reads it from here. `check-whole-store` counts the
+ * other reads of a snapshot, so a new reader that skips this fails it.
+ */
+export async function asTyped(store: DocumentStore): Promise<DocumentSnapshot> {
+  await foldWholeStore(store);
+  return store.snapshot();
 }
 
 /**
