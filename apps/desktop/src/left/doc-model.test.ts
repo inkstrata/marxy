@@ -20,7 +20,8 @@ import {
   tokenAround,
   utf8Trial,
 } from './doc-model.ts';
-import { filesHere, posixJoin } from '../names/leads-to.ts';
+import { posixJoin } from '@marxy/core';
+import { filesHere } from '../names/leads-to.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 

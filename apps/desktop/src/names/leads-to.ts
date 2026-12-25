@@ -4,7 +4,7 @@
 // its ending inside the repository, then from the top of each place. One answer opens. Several are given to the reader to
 // choose from, never picked for them, and none is said. Pure: it asks a table made from the index and never the disk, so a
 // name in a page can be asked about before anyone follows it. What a link is refused for is link-target.ts's.
-import { basename, dirname, isInsideImageRoot, lineFragment, normalizePath } from '@marxy/core';
+import { basename, dirname, isInsideImageRoot, lineFragment, normalizePath, posixJoin } from '@marxy/core';
 
 /** A path as written, taken apart. */
 export interface WrittenName {
@@ -100,23 +100,6 @@ export function filesHere(paths: readonly string[], windows: boolean = onWindows
       return (byName.get(tail.slice(tail.lastIndexOf('/') + 1)) ?? []).filter((key) => key.endsWith(end)).map((key) => byPath.get(key)!);
     },
   };
-}
-
-/** What `..` never climbs above: a drive `C:`, a share `//host/share`, `//?/C:` or `//?/UNC/host/share`; '' for POSIX. */
-export function pathRoot(path: string): string {
-  return /^\/\/\?\/(?:UNC\/[^/]+\/[^/]+|[A-Za-z]:)|^\/\/[^/?][^/]*(?:\/[^/]+)?|^[A-Za-z]:/i.exec(path)?.[0] ?? '';
-}
-
-/** `rest` from `dir`, with `.` and `..` worked out; never above the top (`pathRoot`). */
-export function posixJoin(dir: string, rest: string): string {
-  const drive = pathRoot(dir);
-  const out = dir.slice(drive.length).split('/').filter((p) => p !== '');
-  for (const part of rest.split('/')) {
-    if (part === '' || part === '.') continue;
-    if (part === '..') out.pop();
-    else out.push(part);
-  }
-  return `${drive}/${out.join('/')}`;
 }
 
 /**

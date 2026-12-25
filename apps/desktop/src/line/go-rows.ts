@@ -1,5 +1,6 @@
 // The Go scope's own rows besides files, headings and commands: a written reference
 // (`path:12-18`) that goes there, the open tabs, and, on an empty Line, the scopes a first character picks.
+import type { AppHandle } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
 import { landAtLine } from './go.ts';
@@ -13,9 +14,7 @@ import { isAppPage } from '../document/page-address.ts';
 const basename = (p: string): string => p.slice(Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')) + 1);
 
 /** Opens `path` here or beside, then puts the cursor on line `from` (to `to`). */
-export function openAtLine(path: string, from: number, to: number | null, beside: boolean): void {
-  const handle = appHandle();
-  if (!handle) return;
+function openAtLine(handle: AppHandle, path: string, from: number, to: number | null, beside: boolean): void {
   void handle.open(path, { target: beside ? 'other' : undefined, onLanded: () => void handle.panes().focused.view.settled().then(() => landAtLine(from, to)) });
 }
 
@@ -25,8 +24,9 @@ const MOST_REFERENCES = 12;
 /** A written reference (`src/app.ts:12-18`), first in Go: a row that goes there, or one for each file it could be. */
 export function referenceRows(q: string, here: string | null): LineRow[] {
   const ref = readName(q);
-  const names = appHandle()?.names;
-  if (ref?.line === undefined || !names) return [];
+  const handle = appHandle();
+  if (ref?.line === undefined || !handle) return [];
+  const { names } = handle;
   const { line, to = null } = ref;
   const from = fromOf(names, here);
   const files = typedLeads(ref.path, from, names.here()).filter((l) => !l.folder);
@@ -36,7 +36,7 @@ export function referenceRows(q: string, here: string | null): LineRow[] {
     group: 'Reference',
     title: files.length === 1 ? q.trim() : basename(path),
     detail: files.length === 1 ? at : `${whereOf({ path, folder: false }, from.root)} · ${at}`,
-    run: (how) => openAtLine(path, line, to, how.beside),
+    run: (how) => openAtLine(handle, path, line, to, how.beside),
     keep: { panel: 'places', arg: { reveal: path } },
   }));
 }

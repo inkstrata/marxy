@@ -236,8 +236,6 @@ function isExternalHref(href: string): boolean {
   return /^(https?:|mailto:)/i.test(href);
 }
 
-export { localLinkTarget };
-
 /** Where links have taken one pane: back walks this pane's, whichever pane the key is pressed in. */
 interface PaneNav {
   history: string[];

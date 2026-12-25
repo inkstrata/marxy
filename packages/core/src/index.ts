@@ -34,7 +34,7 @@ export type { DetectInput, DetectResult, KindRule, Reason } from './kind/detect.
 export { FILE_TYPES, UNKNOWN_FILE_TYPE, BINARY_FILE_TYPE, PAGE_VIEWERS, fileTypeOf, fileTypeFor, guessedFromBytes, nameTypeOf, isMarkdownPath, langOf, fenceWord, langOfFence, pageLangOf, parserOf, readsAsPage, contentTypeFor, noteContent, noteSniffed, rowForWord, searchSkipReason, viewerOf, wantsContent } from './kind/registry.ts';
 export type { ContentSignals, FileType, FileTypeRow, FileKind, FileMode, FileParser, FileReading, FileViewer, FileMatch } from './kind/registry.ts';
 
-export { basename, comparablePath, dirname, isWindowsPath, normalizePath } from './index-model/paths.ts';
+export { basename, comparablePath, dirname, normalizePath, pathRoot, posixJoin } from './index-model/paths.ts';
 export { isDeniedName } from './index-model/deny.ts';
 export { collapsePath, isInsideImageRoot } from './render/images.ts';
 export { lineFragment } from './render/heading-ids.ts';

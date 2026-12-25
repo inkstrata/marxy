@@ -42,8 +42,8 @@ const enc = new TextEncoder();
 
 function harness(files: string[], store: DocumentStore) {
   const index = [...files];
-  const files = { entries: () => index.map((path) => ({ path })) as never, roots: () => ['/r'], rootFor: async () => '/r' };
-  const handle = { index: files, panes: () => ({ panes: [] }), names: createNames({ shell: {} as never, index: files, open: () => [] }) } as unknown as AppHandle;
+  const held = { entries: () => index.map((path) => ({ path })) as never, roots: () => ['/r'], rootFor: async () => '/r' };
+  const handle = { index: held, panes: () => ({ panes: [] }), names: createNames({ shell: {} as never, index: held, open: () => [] }) } as unknown as AppHandle;
   const pane = { content: { viewer: () => null, store: () => store }, view: { mode: 'rendered' } } as unknown as PaneView;
   return { handle, pane, index };
 }

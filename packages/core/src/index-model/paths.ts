@@ -114,6 +114,23 @@ export function extensionOf(path: string): string {
   return dotExtensionOf(path).slice(1);
 }
 
+/** What `..` never climbs above: a drive `C:`, a share `//host/share`, `//?/C:` or `//?/UNC/host/share`; '' for POSIX. */
+export function pathRoot(path: string): string {
+  return /^\/\/\?\/(?:UNC\/[^/]+\/[^/]+|[A-Za-z]:)|^\/\/[^/?][^/]*(?:\/[^/]+)?|^[A-Za-z]:/i.exec(path)?.[0] ?? '';
+}
+
+/** `rest` from `dir`, with `.` and `..` worked out; never above the top (`pathRoot`). */
+export function posixJoin(dir: string, rest: string): string {
+  const drive = pathRoot(dir);
+  const out = dir.slice(drive.length).split('/').filter((p) => p !== '');
+  for (const part of rest.split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') out.pop();
+    else out.push(part);
+  }
+  return `${drive}/${out.join('/')}`;
+}
+
 /** Join `base` and `child`, keeping an absolute base absolute. */
 export function joinPath(base: string, child: string): string {
   if (!child) return normalizePath(base);
