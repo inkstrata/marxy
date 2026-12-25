@@ -262,7 +262,7 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
     if (printing !== done) return;
     printing = null;
     clearTimeout(fallback);
-    fitted.undo();
+    fitted.unmark();
     delete root.dataset.marxyPrint;
     pane.host.removeAttribute('data-marxy-print-pane');
     if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);

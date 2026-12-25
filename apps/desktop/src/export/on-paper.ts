@@ -103,7 +103,7 @@ export interface Fitted {
   /** The rules that make the marked boxes smaller, for print media. */
   readonly rules: readonly string[];
   /** Takes the marks off the page. */
-  undo(): void;
+  unmark(): void;
 }
 
 interface Wide {
@@ -189,7 +189,7 @@ export interface Fitted {
   /** The rules that make the marked boxes smaller, for print media. */
   readonly rules: readonly string[];
   /** Takes the marks off the page. */
-  undo(): void;
+  unmark(): void;
 }
 
 /**
@@ -201,7 +201,7 @@ export interface Fitted {
  */
 export function fitToSheet(article: HTMLElement, scope: string, width: number, skip: (el: Element) => boolean): Fitted {
   const wide = article.hidden ? [] : wideBoxes(article, width, skip);
-  if (wide.length === 0) return { rules: [], undo: () => {} };
+  if (wide.length === 0) return { rules: [], unmark: () => {} };
   const unknown = wide.filter((w) => w.columns.length === 0);
   if (unknown.length > 0)
     inCopy(article, unknown, (copies) => {
@@ -242,7 +242,7 @@ export function fitToSheet(article: HTMLElement, scope: string, width: number, s
   }
   return {
     rules: rules.size > 0 ? [`@media print {\n${[...rules].join('\n')}\n}`] : [],
-    undo: () => {
+    unmark: () => {
       for (const el of marked) {
         el.removeAttribute(MARK);
         el.removeAttribute(COLUMN);
