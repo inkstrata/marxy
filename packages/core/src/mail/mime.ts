@@ -211,9 +211,11 @@ function headerText(bytes: Uint8Array, from: number, to: number, unsaid = 'windo
 
 /** Whether the line at `from` can be a header: a name of printable ASCII, then a colon. */
 function headerLine(bytes: Uint8Array, from: number, to: number): boolean {
-  let i = from;
+  // A file's own byte-order mark stands before its first header and is no part of the name.
+  const name = from === 0 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : from;
+  let i = name;
   while (i < to && bytes[i]! > 0x20 && bytes[i]! < 0x7f && bytes[i] !== 0x3a) i++;
-  if (i === from) return false;
+  if (i === name) return false;
   while (i < to && (bytes[i] === 0x20 || bytes[i] === 0x09)) i++;
   return i < to && bytes[i] === 0x3a;
 }

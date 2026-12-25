@@ -267,6 +267,10 @@ test('text with no header, or no empty line under its headers, is the body and n
   assert.deepEqual(read('Subject: hi\nstray\nFrom: a@b\n\nbody'), [2, 'hi', 'body']);
   assert.deepEqual(read('From a@b Mon Nov  2 08:14:09 2026\nSubject: hi\nbody'), [1, 'hi', 'body']);
   assert.deepEqual(read('\nSubject: not one'), [0, '', 'Subject: not one']);
+  // A file's byte-order mark before the first header is no part of it.
+  assert.deepEqual(read('\uFEFFSubject: Tide\n\nbody'), [1, 'Tide', 'body']);
+  assert.deepEqual(read('\uFEFFSubject: Tide\nFrom: a@b\nbody'), [2, 'Tide', 'body']);
+  assert.equal(parseMessage(enc('\uFEFFContent-Type: text/html\n\n<p>hi')).html!.text(), '<p>hi');
   const m = parseMessage(enc('Content-Type: multipart/mixed; boundary=b\n\n--b\nno header here\n--b\n\nplain\n--b--\n'));
   assert.deepEqual(m.parts.slice(1).map((p) => p.text()), ['no header here', 'plain']);
 });

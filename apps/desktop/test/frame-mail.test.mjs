@@ -269,7 +269,8 @@ test('a message that is not UTF-8: each part in the charset it names, the rest i
     Buffer.from('</h1>\r\n--b--\r\n'),
   ]);
   const path = '/r/mail/latin.eml';
-  await withApp({ files: { ...FILES, [path]: eml, '/r/mail/words.eml': 'just words, not a message' }, open: [path] }, async (page) => {
+  const wide = Buffer.from('\uFEFFSubject: Tide\r\nFrom: lab@reader.example\r\n\r\nHigh water at noon.\r\n', 'utf16le');
+  await withApp({ files: { ...FILES, [path]: eml, '/r/mail/words.eml': 'just words, not a message', '/r/mail/wide.eml': wide }, open: [path] }, async (page) => {
     await frameReady(page);
     assert.equal(await page.evaluate(() => document.querySelector('iframe.marxy-sandbox').contentDocument.querySelector('h1').textContent), 'да');
     assert.equal(await page.textContent('.marxy-mail-subject'), 'Café');
@@ -302,6 +303,10 @@ test('a message that is not UTF-8: each part in the charset it names, the rest i
     // Text with no header at all is shown, not an empty letter.
     await open(page, '/r/mail/words.eml');
     await page.waitForFunction(() => document.querySelector('.marxy-mail-line')?.textContent === 'just words, not a message');
+    // One in UTF-16 is read from its text; what Export gives is still the file.
+    await open(page, '/r/mail/wide.eml');
+    await page.waitForFunction(() => document.querySelector('.marxy-mail-subject')?.textContent === 'Tide');
+    assert.deepEqual(await page.evaluate(async () => [...(await window.__marxyHandle.panes().focused.content.viewer().exports('rendered')[0].build()).bytes]), [...wide]);
   });
 });
 
