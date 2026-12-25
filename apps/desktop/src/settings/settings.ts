@@ -20,6 +20,7 @@ import { forgetPartReadings } from '../render/readings-file.ts';
 import { button as marxyButton } from '../frame/dom.ts';
 import { commandById, runCommand } from '../frame/branches/run.ts';
 import { editConfig } from '../commands/config.ts';
+import { notHere } from '../commands/not-here.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { VerbMenuRow } from '../selection/verb-menu.ts';
@@ -134,7 +135,12 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
    * is refused: the page takes the file as it is, applies it, and says the change was not made.
    */
   async function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
-    if (!isReaderKey(row.key) || !shell.can.ownFolder) return false;
+    if (!isReaderKey(row.key)) return false;
+    if (!shell.can.ownFolder) {
+      say({ kind: 'refused', text: notHere('ownFolder', `${row.label} was not changed`) });
+      render();
+      return false;
+    }
     // A file that is not TOML is never written to, from any category: the page says so once, and the control stays where the file says.
     if (read.unparseable) {
       sayUnreadable();
@@ -190,7 +196,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       if (next !== null) {
         adopt(next, { apply: true });
         say({ kind: 'done', text: `${row.label} is back to what it was` });
-      }
+      } else say({ kind: 'refused', text: notHere('ownFolder', `${row.label} was not put back`) });
     } catch (e) {
       if (e instanceof ConfigChangedError) {
         adopt(e.current, { apply: true, exists: true });

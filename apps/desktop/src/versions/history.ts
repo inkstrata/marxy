@@ -2,6 +2,7 @@
 // shell answers with (src-tauri/src/history) and the words for what it says. Nothing here runs git; the shell does, and
 // only with three fixed reads in an environment built from nothing (docs/desktop-shell.md, "History").
 import { textOfClosedBytes, type EncodingShell } from '../document/encoding.ts';
+import { notHere } from '../commands/not-here.ts';
 import { whenWords, sizeWords } from '../left/versions-model.ts';
 
 export interface HistoryCommit {
@@ -75,6 +76,7 @@ export function historyNote(l: HistoryListing): string | null {
 export function historyReadWords(code: string | undefined, message: string, when: string): string {
   if (code === 'unsupported' && message.endsWith('not-here')) return `The version of ${when} is not on this computer (a partial clone left it behind). Marxy never fetches it.`;
   if (code === 'unsupported' && message.endsWith('no-git')) return 'History needs git, and there is none on this computer.';
+  if (code === 'unsupported') return notHere('readHistory', `the version of ${when} was not opened`);
   if (code === 'not-found') return `The commit of ${when} does not hold this file.`;
   const large = /too-large:(\d+)/.exec(message);
   if (code === 'refused' && large) return `The version of ${when} is ${sizeWords(Number(large[1]))}, more than Marxy opens from history.`;

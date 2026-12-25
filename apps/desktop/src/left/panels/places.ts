@@ -7,6 +7,8 @@ import { removeRoot } from '@marxy/core/src/index-model/collection.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../../app-types.ts';
 import { palette } from '../../commands/app-handle.ts';
+import { notHere } from '../../commands/not-here.ts';
+import { answers } from '../../commands/registry.ts';
 import { collectionFile, collectionOf } from '../../collection/load.ts';
 import { canRun, commandById, runCommand } from '../../frame/branches/run.ts';
 import { filesPageOf } from '../../document/page-address.ts';
@@ -88,7 +90,10 @@ async function removePlace(handle: AppHandle, path: string): Promise<void> {
   const shell = handle.shell;
   const file = await collectionFile(shell);
   const name = basename(path);
-  if (file === undefined) return;
+  if (file === undefined) {
+    notify({ kind: 'refused', text: notHere('ownFolder', `${name} was not removed`) });
+    return;
+  }
   const read = await readOrMissing(() => shell.readFile(file));
   if (read.kind === 'failed') {
     notify({ kind: 'refused', text: `${name} was not removed · collection.toml could not be read: ${failureText(read.error)}` });
@@ -182,8 +187,8 @@ async function runOrSay(handle: AppHandle, id: string): Promise<void> {
   const command = commandById(handle, id);
   if (!command) return;
   const c = buildAppContext(handle);
-  if (!command.when(c)) {
-    notify({ kind: 'refused', text: command.unavailable?.(c) ?? ` cannot run here` });
+  if (!answers(command, c)) {
+    notify({ kind: 'refused', text: command.unavailable?.(c) ?? `${command.title} cannot run here` });
     return;
   }
   await command.run(c);

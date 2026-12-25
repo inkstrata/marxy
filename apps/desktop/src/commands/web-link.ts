@@ -4,6 +4,7 @@ import type { AppShell } from '../app-types.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { dismiss, notify } from '../notices/index.ts';
 import { appHandle } from './app-handle.ts';
+import { notHere } from './not-here.ts';
 
 /** An address in a notice: its start, for one longer than a line. */
 const shown = (href: string): string => (href.length > 80 ? `${href.slice(0, 79)}…` : href);
@@ -28,7 +29,7 @@ export async function openWebLink(shell: Pick<AppShell, 'can' | 'openExternal'>,
       { pane },
     );
   };
-  const refuse = (): void => instead('refused', `Marxy does not open web or mail addresses here · nothing was opened · the link goes to ${shown(href)}`);
+  const refuse = (): void => instead('refused', notHere('openLinks', `nothing was opened · the link goes to ${shown(href)}`));
   if (!shell.can.openLinks) return refuse();
   try {
     await shell.openExternal(href);

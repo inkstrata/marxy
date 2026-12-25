@@ -374,7 +374,7 @@ export function uninstallCommandKeys(handle: AppHandle): void {
 }
 
 /** A command that rejects is said, never an unhandled rejection that leaves the key doing nothing. */
-function runCommand(cmd: Command, ctx: AppContext): void {
+export function runCommand(cmd: Command, ctx: AppContext): void {
   void Promise.resolve(cmd.run(ctx)).catch((e: unknown) => {
     console.warn(`marxy: ${cmd.title} did not run: ${String(e)}`);
     notify({ kind: 'error', text: `${cmd.title} did not run: ${e instanceof Error ? e.message : String(e)}` });

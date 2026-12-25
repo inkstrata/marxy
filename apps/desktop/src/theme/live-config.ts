@@ -2,6 +2,7 @@
 // sizes, the measure, and the theme (a bundled one, or a folder started again).
 import { parseConfig } from '@marxy/theme';
 import type { AppHandle } from '../app-types.ts';
+import { notHere } from '../commands/not-here.ts';
 import { notify } from '../notices/index.ts';
 import { applyAppConfig } from './app-config.ts';
 import { themeMeant } from './bundled-themes.ts';
@@ -30,7 +31,10 @@ export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue
     notify({ kind: 'error', text: `config.toml could not be updated · ${e instanceof Error ? e.message : String(e)} · nothing was changed` });
     return false;
   }
-  if (bytes === null) return false;
+  if (bytes === null) {
+    notify({ kind: 'refused', text: notHere('ownFolder', 'this change is not kept') });
+    return false;
+  }
   const config = parseConfig(bytes).config;
   applyAppConfig(document.documentElement, config);
   if (key === 'theme') {

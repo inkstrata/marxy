@@ -18,6 +18,7 @@ import { fenceAt } from './fence-at.ts';
 import { foldWholeStore } from './edits.ts';
 import type { SheetTarget } from '../transform/sheet.ts';
 import { appHandle, palette } from './app-handle.ts';
+import { notHere } from './not-here.ts';
 import type { AppContext, Command } from './registry.ts';
 
 function inSourceMode(): boolean {
@@ -282,7 +283,7 @@ export async function openReaderCommand(ctx: AppContext, command: ReaderCommand)
   if (!handle) return;
   // A row drawn while it could may be pressed once it cannot.
   if (!handle.shell.can.runPrograms) {
-    ctx.showNotice(`Marxy does not start programs here · ${command.name} was not run`, { kind: 'refused' });
+    ctx.showNotice(notHere('runPrograms', `${command.name} was not run`), { kind: 'refused' });
     return;
   }
   const sheet = await import('../transform/sheet.ts');

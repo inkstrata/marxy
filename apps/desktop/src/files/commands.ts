@@ -3,9 +3,10 @@
 // the ones that make sense for the file in front (`fileCommands`). Each is asked of a file and the calls it may make
 // (`FileEnv`), so it reaches nothing global and runs in a test as it runs in the app.
 import { basename, dirname, relativePath } from '@marxy/core/src/index-model/paths.ts';
-import type { ShellCan } from '@marxy/shell-api';
+import type { ShellCan, ShellNeed } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
+import { notHere } from '../commands/not-here.ts';
 import type { OpenRun } from '../document/open-run.ts';
 import type { NoticeKind } from '../notices/index.ts';
 
@@ -165,7 +166,7 @@ export const canHandOver = (shell: Hands, how: 'open' | 'reveal'): boolean => (h
  */
 export async function handOver(shell: Hands & Pick<AppShell, 'openInSystem' | 'markOpened'>, path: string, how: 'open' | 'reveal', say: Say, o: { readonly program?: boolean; readonly asked?: boolean } = {}): Promise<void> {
   if (!canHandOver(shell, how)) {
-    say(how === 'open' ? `Marxy does not open files in other programs here · ${basename(path)} was not opened` : `Marxy cannot show a file in its folder here · ${basename(path)} was not shown`, 'refused');
+    say(how === 'open' ? notHere('openFiles', `${basename(path)} was not opened`) : notHere('reveal', `${basename(path)} was not shown`), 'refused');
     return;
   }
   if (how === 'open' && o.program) return;
@@ -183,7 +184,7 @@ export async function handOver(shell: Hands & Pick<AppShell, 'openInSystem' | 'm
  * and the app's calls (`env`, read when it runs). Show in columns is `view.show-in-columns`, already the Line's.
  */
 export function fileCommands(env: (ctx: AppContext) => FileEnv | null): readonly Command[] {
-  const on = (cmd: FileCommand, title: string): Command => {
+  const on = (cmd: FileCommand, title: string, needs?: readonly ShellNeed[]): Command => {
     const target = (ctx: AppContext): { file: FileTarget; env: FileEnv } | null => {
       const e = env(ctx);
       const path = e?.front() ?? null;
@@ -193,6 +194,7 @@ export function fileCommands(env: (ctx: AppContext) => FileEnv | null): readonly
       id: cmd.id,
       title,
       group: 'document',
+      ...(needs ? { needs } : {}),
       when: (ctx) => {
         const t = target(ctx);
         return t !== null && cmd.when(t.file, t.env);
@@ -206,7 +208,7 @@ export function fileCommands(env: (ctx: AppContext) => FileEnv | null): readonly
   };
   return [
     on(FILE_COMMANDS.copyPath, "Copy the file's path"),
-    on(FILE_COMMANDS.reveal, 'Reveal the file in its folder'),
-    on(FILE_COMMANDS.openInSystem, 'Open the file with the system'),
+    on(FILE_COMMANDS.reveal, 'Reveal the file in its folder', ['reveal']),
+    on(FILE_COMMANDS.openInSystem, 'Open the file with the system', ['openFiles']),
   ];
 }

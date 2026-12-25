@@ -3,12 +3,16 @@
 import type { AppHandle } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import { appHandle } from './app-handle.ts';
+import { notHere } from './not-here.ts';
 import type { Command } from './registry.ts';
 
 /** Opens config.toml in Source; says so when there is no file yet (changing a setting creates it). */
 export async function editConfig(handle: AppHandle): Promise<void> {
   const shell = handle.shell;
-  if (!shell.can.ownFolder) return;
+  if (!shell.can.ownFolder) {
+    notify({ kind: 'refused', text: notHere('ownFolder', 'config.toml was not opened') });
+    return;
+  }
   const { config } = await shell.configPaths();
   try {
     await shell.peekFile(config);

@@ -4,6 +4,7 @@
 // app's only network code; nothing here reaches the network itself.
 import { hostOf, type CleanedPage } from '@marxy/core/src/page/clean.ts';
 import type { AppShell } from '../app-types.ts';
+import { notHere } from '../commands/not-here.ts';
 import { el, plural } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
 import type { TabState } from './tab-state.ts';
@@ -52,7 +53,7 @@ export function createRemoteImages(o: RemoteImagesOptions): RemoteImages {
     if (loading) return;
     // An offer drawn while it could may be pressed once it cannot.
     if (!shell.can.fetchImages) {
-      notify({ kind: 'refused', text: 'Marxy does not load images from the network here · nothing was sent.' }, { pane: o.pane() });
+      notify({ kind: 'refused', text: notHere('fetchImages', 'nothing was sent.') }, { pane: o.pane() });
       o.redraw();
       return;
     }
