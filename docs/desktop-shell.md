@@ -422,7 +422,14 @@ request (`decode_text`).
   inside the watched root count. A walk that finds the rules changed sends the new list; a folder that stops being left
   out is read again and its files reported created. A folder is left out only when every root the tree holds left it out.
 - Events are `created`, `removed`, `modified`, and `renamed` (paired by inode on Unix and NTFS file id
-  on Windows, so a save by rename is seen as one). `\\?\` prefixes are stripped from Windows paths.
+  on Windows, so a save by rename is seen as one). A pair must also have been made at the same time, since ext4 gives
+  the inode of a file just removed to the next one made; a volume that keeps no such time is asked for the same size
+  and write time. `\\?\` prefixes are stripped from Windows paths.
+- A move between folders is not one event: Windows reports a removal and a creation, macOS and Linux a rename of each
+  path. So a tree watch pairs the files themselves, and when a batch closes between the two names it remembers the
+  first (up to 10,000 files gone, and as many made) and says `renamed` with both when the other comes: a page
+  can hear that a file was removed and, a moment later, where it went. A file copied and then removed, or moved to
+  another volume, is a removal and a creation, however alike the two are.
 
 ### `marxy-file://` and the served set (`src/file_scheme.rs`, `src/scope/served.rs`)
 
