@@ -182,7 +182,7 @@ test('a file written again while a print waits for its rows is printed whole, as
   });
 });
 
-test('a page of prose is where the reader had it after a print, and a place asked for meanwhile is gone to then', async () => {
+test('a page of prose is where the reader had it after a print, one written again on paper too, and a place asked for meanwhile is gone to then', async () => {
   const MD = '/r/long.md';
   const text = range(900, (i) => (i % 9 ? `Paragraph ${i} ${'some words that wrap on the page and more of them '.repeat(6)}` : `## Part ${i}`)).join('\n\n');
   await withFrame({ files: { [MD]: text }, open: [MD] }, async (page) => {
@@ -202,6 +202,28 @@ test('a page of prose is where the reader had it after a print, and a place aske
     await over(page);
     await windowNow(page);
     assert.deepEqual(await lines(), before);
+    // Written again while the page is on paper, its lines are as long in the window as they were.
+    const broken = () => page.evaluate(() => {
+      const el = [...document.querySelectorAll('.marxy-article > p')].find((p) => p.getBoundingClientRect().bottom > 0);
+      return { first: el.textContent.slice(0, 14), breaks: el.querySelectorAll('.marxy-lb').length };
+    });
+    const set = await broken();
+    assert.ok(set.breaks > 0, 'the first line on the screen is of a paragraph the typesetter set');
+    await print(page);
+    await page.emulateMedia({ media: 'print' });
+    await windowNow(page);
+    await page.evaluate(async ([path, text]) => {
+      const { shell } = window.__marxyHandle;
+      await shell.writeFileAtomic(path, new TextEncoder().encode(text));
+      shell.emit([{ kind: 'modified', path }]);
+    }, [MD, `${text}\n\nWritten since.\n`]);
+    await page.waitForFunction(() => document.querySelector('.marxy-article').textContent.includes('Written since.'));
+    await elapsed(page, 250);
+    await page.emulateMedia({ media: 'screen' });
+    await over(page);
+    await page.evaluate(() => window.__marxyHandle.panes().focused.view.typeset().done);
+    await elapsed(page, 400);
+    assert.deepEqual(await broken(), set);
     // A heading gone to while the page is on paper.
     const byte = new TextEncoder().encode(text.slice(0, text.indexOf('## Part 450'))).length;
     await print(page);

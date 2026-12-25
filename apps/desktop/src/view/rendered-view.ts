@@ -492,14 +492,20 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const putBack = (p: HeldPosition, offset?: number): void => restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p, offset);
   /** The place asked for while the page was on paper, put there once it is the window's again. */
   let afterPaper: HeldPosition | null = null;
+  let setOnPaper = false;
   const paper = createPaperPlace({
     scroller: () => scroller,
     back(missed) {
       const place = afterPaper;
       afterPaper = null;
-      // A pass put off is made up for by setting the page again, as after a resize, which holds the place meanwhile.
-      if (missed) void relayoutKeepingReader('resize', place);
-      else if (place) putBack(place);
+      if (setOnPaper) {
+        // A page that came in while on paper (a reload) has lines broken to paper's width.
+        setOnPaper = false;
+        void relayoutKeepingReader('resize', place);
+        return;
+      }
+      if (place) putBack(place);
+      if (missed) scheduleSnap(doc);
     },
     signal,
   });
@@ -2500,14 +2506,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       onPlaceKept: noteScroll,
       // Every restore here notes where it put the scroller (`onScrollerScroll` tells its own scrolls the same way).
       ownScroll: () => scroller.scrollTop === seen.scrollTop,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       // Where the engine has no idle callback, a chunk starts in the background lane's task, not a nested timer.
       scheduler: idleScheduler({ yieldTask: () => yieldToMain('background') }),
       // An open find holds Ranges placed from its walk of the text nodes; set in new nodes, those would leave the page.
       inPlace: () => article.ownerDocument.querySelector('.marxy-find') !== null,
       beforeSet: (paragraphs) => {
-        // Lines broken to paper's width are broken again for the window's.
-        paper.putsOff();
+        if (paper.up()) setOnPaper = true;
         late.before(paragraphs);
       },
       onPass: (kind, set) => {
@@ -2746,7 +2751,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       arriving,
       prepare: (parsed) => prepareParsed(parsed, file, page),
       entering,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       onChunk: (added) => {
         if (mount !== current) return;
         chunks += 1;

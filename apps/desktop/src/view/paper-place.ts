@@ -6,7 +6,7 @@
 
 export interface PaperPlaceDeps {
   scroller(): HTMLElement;
-  /** The page is the window's again, at the reader's offset. `missed`: a pass was put off, and the page is to be set again. */
+  /** The page is the window's again, at the reader's offset. `missed`: a pass was put off. */
   back(missed: boolean): void;
   readonly signal: AbortSignal;
 }
