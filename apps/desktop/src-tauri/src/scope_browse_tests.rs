@@ -4,8 +4,9 @@
 use super::tests::{code, link_dir, Tree};
 use super::*;
 use crate::commands::browse::{
-    browse_again_in, browse_dir_in, browse_dir_with, kept_online, list_all_with, macos_dataless,
-    read_rest_in, read_rest_with, windows_kept_online, MAX_REST_BYTES,
+    browse_again_in, browse_dir_in, browse_dir_with, file_system, keeps_folder_times, kept_online,
+    list_all_with, macos_dataless, read_rest_in, read_rest_with, windows_kept_online,
+    MAX_REST_BYTES,
 };
 use crate::commands::fs::{read_dir_in, read_file_in, read_head_in, stat_in};
 use std::fs;
@@ -407,6 +408,47 @@ fn a_folder_asked_for_again_is_listed_only_when_a_name_in_it_changed() {
         let again = browse_again_in(&set, &dir, &stamp).unwrap();
         assert!(again.is_some(), "a name {what} lists the folder again");
     }
+}
+
+#[test]
+fn only_a_fat_or_exfat_disk_keeps_no_times_for_its_folders() {
+    for fat in ["FAT", "FAT32", "exFAT", "exfat", "msdos"] {
+        assert!(!keeps_folder_times(fat), "{fat}");
+    }
+    for other in ["NTFS", "ReFS", "apfs", "hfs", "ext4", "UDF", "fuseblk", ""] {
+        assert!(keeps_folder_times(other), "{other}");
+    }
+    // The system is really asked: a temporary folder's disk has a name where every disk has one, and none of these.
+    let folder = open_held(&dunce::canonicalize(std::env::temp_dir()).unwrap()).unwrap();
+    let name = file_system(&folder);
+    assert_eq!(name.is_some(), cfg!(any(windows, target_os = "macos")));
+    assert!(name.is_none_or(|n| !n.is_empty() && keeps_folder_times(&n)));
+}
+
+/// Needs a disk the test cannot make: `MARXY_FAT_DIR` names the top folder of a mounted FAT or exFAT volume.
+#[test]
+fn a_folder_on_a_fat_disk_has_no_stamp_and_is_listed_at_every_look() {
+    let Some(top) = std::env::var_os("MARXY_FAT_DIR") else {
+        println!("fat-disk: skipped: MARXY_FAT_DIR names no folder of a FAT or exFAT volume");
+        return;
+    };
+    let top = dunce::canonicalize(top).unwrap();
+    let sub = top.join("marxy-stamp");
+    let _ = fs::remove_dir_all(&sub);
+    fs::create_dir(&sub).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(4100));
+    for folder in [&top, &sub] {
+        let dir = folder.to_string_lossy().into_owned();
+        let set = RwLock::new(OpenedSet::default());
+        browse(&set, &dir).unwrap();
+        // Long since still, so on any other disk it would have one.
+        assert_eq!(browse_dir_in(&set, &dir).unwrap().stamp, None, "{dir}");
+        fs::write(folder.join("marxy-new.md"), "n").unwrap();
+        let again = browse_again_in(&set, &dir, "0").unwrap().expect("listed");
+        assert!(again.entries.iter().any(|e| e.name == "marxy-new.md"));
+        fs::remove_file(folder.join("marxy-new.md")).unwrap();
+    }
+    fs::remove_dir(&sub).unwrap();
 }
 
 #[test]
