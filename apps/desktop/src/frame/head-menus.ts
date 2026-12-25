@@ -7,13 +7,15 @@ import type { AppHandle } from '../app-types.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { asTyped } from '../commands/edits.ts';
 import { pageText } from '../document/encoding.ts';
+import { bufferOfParse } from '../document/store.ts';
 import { depthsOf, toggleFold } from '../depths/dress.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import { fileHead } from '../files/menu.ts';
-import { headingAgain, headingGone, headingsOf, type HeadingMark } from './address.ts';
+import { headingsOf, type HeadingMark } from './address.ts';
 import { commandRow } from './command-row.ts';
+import { headingAgain, headingGone } from './heading-again.ts';
 import type { FramePane } from './types.ts';
 
 /** The pane in front first: a chip's or a heading's verb acts on its own pane's document. */
@@ -58,11 +60,12 @@ export function headingMenu(handle: AppHandle, pane: FramePane, heading: Heading
   const ast = pane.view.document()?.ast;
   if (path === null || !store || !ast) return null;
   const drawn = headingsOf(ast);
+  const buffer = bufferOfParse(ast);
   const place = drawn.findIndex((h) => h.start === heading.start);
   /** The heading in the document as the reader has it at the press; none, said, when it cannot be told for sure. */
   const again = async (undone: string): Promise<{ readonly node: Heading; readonly ast: Document; readonly bytes: Uint8Array } | null> => {
     const now = await asTyped(store);
-    const mark = headingAgain(drawn, place, headingsOf(now.ast));
+    const mark = buffer && headingAgain({ rows: drawn, buffer }, place, { rows: headingsOf(now.ast), buffer: now.buffer });
     const node = mark ? headingFrom(now.ast, mark.start) : null;
     if (node) return { node, ast: now.ast, bytes: now.buffer.bytes };
     buildAppContext(handle).showNotice(`${headingGone(heading.text)} · ${undone}`, { kind: 'info', fades: true });
