@@ -1,6 +1,7 @@
-// A rename heard for a file no page holds: a tab behind the others whose document has gone, one put back at launch and not
-// shown yet, a picture's. A file that is held has a watch of its own, which follows it (`document/live-reload.ts`,
-// `document/open-viewer.ts`); nothing watches for these, so every watch the window does have (the folders of the documents
+// A rename heard for a file no watch of its own can follow: a tab behind the others whose document has gone, one put back
+// at launch and not shown yet, a picture's, and one still held that moved to another folder. A file a pane shows, or a held
+// one renamed within its folder, has a watch of its own, which follows it (`document/live-reload.ts`,
+// `document/open-viewer.ts`); nothing watches for the rest, so every watch the window does have (the folders of the documents
 // it holds, the project trees) passes on what it hears, and this takes the tab to the new name through `files/moved.ts`.
 //
 // No folder is watched for a tab's sake: on Windows an open watch stops every other program from renaming the folders above

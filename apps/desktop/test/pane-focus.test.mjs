@@ -172,10 +172,15 @@ test('a click in the unfocused pane focuses it and selects the block under it; a
     await idle(page);
     await page.mouse.wheel(0, 40);
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.slot === 0);
-    // Straight on over the right pane, inside the same gesture: focus stays where the gesture began.
-    await page.mouse.move(rightX, 450);
-    await page.mouse.wheel(0, 40);
-    await page.mouse.wheel(0, 40);
+    // Straight on over the right pane, inside the same gesture: focus stays where the gesture began. A gesture ends after
+    // 150 ms without a wheel event, less than a busy machine may take between two calls from here, so this one is made
+    // inside the page, in one go: it starts over the left pane and goes on over the right.
+    await idle(page);
+    await page.evaluate(([leftX, rightX]) => {
+      for (const x of [leftX, rightX, rightX]) {
+        document.elementFromPoint(x, 450).dispatchEvent(new WheelEvent('wheel', { deltaY: 40, clientX: x, clientY: 450, bubbles: true, cancelable: true }));
+      }
+    }, [leftX, rightX]);
     await elapsed(page, 50);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().focused.slot), 0);
   });

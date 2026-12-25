@@ -187,7 +187,13 @@ function proseLines(body: string): { lines: Line[]; fences: number } {
       if (m && m[1]![0] === fence.ch && m[1]!.length >= fence.len) fence = null;
       continue;
     }
-    if (m) { fence = { ch: m[1]![0]!, len: m[1]!.length }; fences++; continue; }
+    if (m) {
+      fence = { ch: m[1]![0]!, len: m[1]!.length };
+      fences++;
+      // A fence ends the block before it: a blank line stands where it was, so what follows opens a block of its own.
+      out.push({ n: i + 1, text: '' });
+      continue;
+    }
     out.push({ n: i + 1, text });
   }
   return { lines: out, fences };

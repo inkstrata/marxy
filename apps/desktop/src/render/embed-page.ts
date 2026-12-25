@@ -5,6 +5,7 @@
 import { parseCode } from '@marxy/core';
 import { readingOf } from '@marxy/core/src/reading/index.ts';
 import { renderDocumentSafeHtml, renderSafeHtml } from '@marxy/core/src/render/index.ts';
+import { markFindings } from './findings.ts';
 import { applyAllHighlights } from './highlight.ts';
 import { applyInvisibleMarkers } from './invisibles-dom.ts';
 import { neutralise, setAs } from './palette-preview.ts';
@@ -70,6 +71,7 @@ export async function fillEmbedPage(article: HTMLElement, name: string, bytes: U
     const how = setAs(name, kind as Parameters<typeof setAs>[1]);
     if (how.as === 'markdown') {
       drawMarkdown(article, name, renderSafeHtml(bytes, { file: name }).html);
+      if (kind === 'report') markFindings(article);
     } else {
       code = true;
       article.innerHTML = renderDocumentSafeHtml(parseCode(bytes, { file: name, ...(how.lang === undefined ? {} : { lang: how.lang }) })).html;

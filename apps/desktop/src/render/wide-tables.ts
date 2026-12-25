@@ -157,9 +157,10 @@ export function measureBoxes(boxes: readonly HTMLElement[]): HTMLElement[] {
 
 /**
  * Keeps every wide table of `article` cut, faded and counted while the view lives. `changed` hears a table whose height
- * moved (its note line came or went), for the page's grid.
+ * moved (its note line came or went), for the page's grid. `measure` reads them all again, for a change it cannot see: other
+ * rules for the cells at the same width.
  */
-export function installWideTables(article: HTMLElement, changed: (box: HTMLElement) => void): () => void {
+export function installWideTables(article: HTMLElement, changed: (box: HTMLElement) => void): { measure(): void; stop(): void } {
   let frame = 0;
   let all = false;
   const added = new Set<HTMLElement>();
@@ -223,11 +224,14 @@ export function installWideTables(article: HTMLElement, changed: (box: HTMLEleme
   });
   set.observe(article, { childList: true });
   article.addEventListener('scroll', onScroll, { capture: true, passive: true });
-  return () => {
-    cancelAnimationFrame(frame);
-    resized.disconnect();
-    set.disconnect();
-    document.fonts?.removeEventListener('loadingdone', again);
-    article.removeEventListener('scroll', onScroll, { capture: true });
+  return {
+    measure: again,
+    stop: () => {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      set.disconnect();
+      document.fonts?.removeEventListener('loadingdone', again);
+      article.removeEventListener('scroll', onScroll, { capture: true });
+    },
   };
 }

@@ -128,6 +128,14 @@ test("a file the reader asks for while a run's open still waits its turn opens a
   assert.ok(!shown.some((file) => FILES.includes(file)), shown.join(' '));
 });
 
+test('a page put in place of the one in front (a pane closed over the other) stops the run as an open does', async () => {
+  let asked: Promise<void> | null = null;
+  const { path, shown } = pane(() => undefined);
+  await openAll(path, () => void (asked = path.replace('/r/y.md')));
+  await asked;
+  assert.deepEqual(shown, ['/r/b.md', '/r/y.md']);
+});
+
 test('a run that comes to another pane stops there', async () => {
   const left = pane(() => undefined);
   const right = pane(() => undefined);
