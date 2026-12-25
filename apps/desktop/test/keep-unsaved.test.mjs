@@ -530,18 +530,18 @@ test('Settings says how many drafts hold something and how much, and throws away
     await kept(page, 3, ' of mine');
     await openPrivacy(page);
     assert.match(await storedDrafts(page), /^3 files hold something, [\d.]+ K?B$/);
-    await page.click('[data-marxy-throw="ask"]');
+    await page.click('[data-marxy-clear="drafts-ask"]');
     assert.match(await page.textContent('.marxy-settings-clear-ask'), new RegExp(`2 drafts, .*permanent`));
-    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('data-marxy-throw')), 'cancel', 'Cancel is the default');
-    await page.click('[data-marxy-throw="cancel"]');
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('data-marxy-clear')), 'drafts-cancel', 'Cancel is the default');
+    await page.click('[data-marxy-clear="drafts-cancel"]');
     await kept(page, 3);
-    await page.click('[data-marxy-throw="ask"]');
-    await page.click('[data-marxy-throw="confirm"]');
+    await page.click('[data-marxy-clear="drafts-ask"]');
+    await page.click('[data-marxy-clear="drafts-confirm"]');
     await asked(page, 'Threw away 2 drafts');
     // What is typed in the open document is still there, and still kept.
     await kept(page, 1, ' of mine');
     await until(page, () => /^1 file holds something/.test(document.querySelector('[data-marxy-stored="drafts"] .marxy-settings-stored-size')?.textContent ?? ''));
-    assert.equal(await page.evaluate(() => document.querySelector('[data-marxy-throw="ask"]').disabled), true);
+    assert.equal(await page.evaluate(() => document.querySelector('[data-marxy-clear="drafts-ask"]').disabled), true);
     assert.equal((await textsOf(page, QUESTION)).some((t) => t.startsWith('Marxy closed')), false, 'nothing is asked about what is gone');
   });
 });

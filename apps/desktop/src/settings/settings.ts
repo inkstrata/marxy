@@ -628,8 +628,8 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     return panel;
   }
 
-  /** The question before something goes for good, Cancel first; `mark` is the attribute its three buttons share. */
-  function asking(mark: 'marxyClear' | 'marxyThrow', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
+  /** The question before something goes for good, Cancel first; `of` begins the name its buttons carry. */
+  function asking(of: '' | 'drafts-', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
     const box = el('div', 'marxy-settings-clear');
     box.dataset.marxyConfirm = 'true';
     const ask = el('p', 'marxy-settings-clear-ask', words);
@@ -637,15 +637,15 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const row = el('div', 'marxy-settings-clear-actions');
     const cancel = marxyButton('Cancel');
     cancel.type = 'button';
-    cancel.dataset[mark] = 'cancel';
+    cancel.dataset.marxyClear = `${of}cancel`;
     cancel.addEventListener('click', () => {
       close();
       render();
-      paneEl.querySelector<HTMLElement>(mark === 'marxyClear' ? '[data-marxy-clear="ask"]' : '[data-marxy-throw="ask"]')?.focus();
+      paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${of}ask"]`)?.focus();
     });
     const go = marxyButton(label, { kind: 'danger', className: 'marxy-settings-button-danger' });
     go.type = 'button';
-    go.dataset[mark] = 'confirm';
+    go.dataset.marxyClear = `${of}confirm`;
     go.addEventListener('click', () => void run());
     row.append(cancel, go);
     box.append(ask, row);
@@ -659,13 +659,13 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const { drafts, bytes } = offer?.waits() ?? { drafts: 0, bytes: 0 };
     if (confirmThrow && drafts > 0) {
       const ask = `Throw away the unsaved changes an earlier start kept, ${plural(drafts, 'draft', 'drafts')}, ${bytesText(bytes)} in all? This is permanent. Your files are not touched, and what you have typed in the documents open now stays.`;
-      return asking('marxyThrow', ask, 'Throw away unsaved changes', () => (confirmThrow = false), throwAll);
+      return asking('drafts-', ask, 'Throw away unsaved changes', () => (confirmThrow = false), throwAll);
     }
     const box = el('div', 'marxy-settings-clear');
     if (drafts > 0) box.append(el('p', 'marxy-settings-stored-holds', `${plural(drafts, 'draft waits', 'drafts wait')} from an earlier start. Versions lists ${drafts === 1 ? 'it' : 'them'}.`));
     const button = marxyButton('Throw away unsaved changes…');
     button.type = 'button';
-    button.dataset.marxyThrow = 'ask';
+    button.dataset.marxyClear = 'drafts-ask';
     button.disabled = drafts === 0;
     if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : 'What is kept is of the documents open now: it goes when you save them, or turn off Keep unsaved changes';
     button.addEventListener('click', () => {
@@ -692,7 +692,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const recorder = versionRecorder();
     if (confirmClear) {
       const ask = `Clear the versions of ${plural(f.items, 'file', 'files')}, ${bytesText(f.bytes)} in all? This is permanent: the copies are overwritten and cannot be restored. Your documents are not touched.`;
-      return asking('marxyClear', ask, 'Clear all versions', () => (confirmClear = false), clearAll);
+      return asking('', ask, 'Clear all versions', () => (confirmClear = false), clearAll);
     }
     const box = el('div', 'marxy-settings-clear');
     const button = marxyButton('Clear all versions…');
