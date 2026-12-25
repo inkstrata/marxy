@@ -20,7 +20,10 @@ const seen = (page) =>
   page.evaluate(() => {
     const host = document.querySelector('section.marxy-pane[data-marxy-focus]') ?? document.querySelector('section.marxy-pane');
     const p = host.querySelector('.marxy-article p');
-    const [r, g, b] = getComputedStyle(host).backgroundColor.match(/[\d.]+/g).map(Number);
+    // The ground is the pane's own under a look, and shows through it from the window under a theme.
+    let ground = host;
+    while (ground.parentElement && /^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(ground).backgroundColor)) ground = ground.parentElement;
+    const [r, g, b] = getComputedStyle(ground).backgroundColor.match(/[\d.]+/g).map(Number);
     return { size: p ? parseFloat(getComputedStyle(p).fontSize) : null, light: r + g + b > 384, look: host.getAttribute('data-marxy-look') };
   });
 /** Waits until the page in front is as `want` says, each of its fields. */
