@@ -4,7 +4,8 @@
 // account above the page says exactly what was left out. Read is this page; Source is the code, the store's text, one key
 // away, and the only place it is edited.
 import { accountBeside } from '../frame/account.ts';
-import { basename, dirname, joinPath } from '@marxy/core/src/index-model/paths.ts';
+import { goToLink } from '../names/go.ts';
+import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { cleanPage, leftOutLine, type CleanedPage } from '@marxy/core/src/page/clean.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
@@ -74,7 +75,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     shown.view.focusSource();
   }
 
-  function openLink(href: string): void {
+  function openLink(href: string, row: HTMLElement): void {
     if (/^(?:https?|mailto):/i.test(href)) {
       if (shell.openExternal) void shell.openExternal(href);
       return;
@@ -83,13 +84,9 @@ export function createPageViewer(o: PageOptions): PaneViewer {
       notify({ kind: 'refused', text: `${href || 'That link'} is not an address the app opens · nothing was opened.` });
       return;
     }
-    // A relative link names a file beside this one: it opens here, as a file, when it is there.
-    const target = joinPath(dirname(path), href.split(/[?#]/)[0]!);
-    void (async () => {
-      const there = await shell.stat(target).catch(() => null);
-      if (there && !there.isDir) await appHandle()?.open(target);
-      else notify({ kind: 'refused', text: `${href} is relative: it would open here if the file were beside this one. It is not.` });
-    })();
+    // A relative link: the Markdown page's rule decides where it leads, and whether it may be followed at all.
+    const handle = appHandle();
+    if (handle) void goToLink(handle.names, path, href, { at: row, open: (to) => handle.open(to.open) });
   }
 
   function codeButton(): HTMLButtonElement {

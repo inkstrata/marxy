@@ -1,6 +1,6 @@
 // The pages of the app's own, picked by address (`marxy:<name>`, document/page-address.ts): each is a `PaneViewer`, so it
 // has a tab, Back, a place beside and the pane's keys as any file has. A page has no bytes: nothing is read or saved,
-// and what it shows is gone when its tab closes. The pages are the hue test, the tray and a file's reply.
+// and what it shows is gone when its tab closes. The pages are the hue test, the tray, a file's reply, and Look's specimen and Fit.
 // A page is given its column and the kit context (kits/context.ts), and nothing else: it reaches the app only through
 // what that context offers, never through the app handle. The column page fills its pane (`FILLS`); the others sit in a column placed
 // where the reader's Column setting puts a document's (`.marxy-placed`, frame.css).
@@ -14,7 +14,7 @@ import type { PaneViewer, ViewerSubject } from './types.ts';
  * Draws each page into `column`, an empty element the viewer owns, given `kit` and what the page is about (the address
  * after its name); the names are page-address.ts's. A page that listens to something gives back what lets go of it.
  */
-export type AppPage = (column: HTMLElement, kit: KitContext, subject: string | null) => Promise<void | (() => void) | AppPageHandle>;
+export type AppPage = (column: HTMLElement, kit: KitContext, subject: string | null, address: string) => Promise<void | (() => void) | AppPageHandle>;
 
 /** A page that has a cursor of its own gives back more than what lets go: what Metadata is about (`PaneViewer.subject`). */
 export interface AppPageHandle {
@@ -22,6 +22,8 @@ export interface AppPageHandle {
   subject(): ViewerSubject | null;
   /** Go to folder (Mod+Shift+G): the page's path becomes a field to type into. */
   goTo?(): void;
+  /** A key while the pane has the keyboard; true when the page took it. */
+  key?(e: KeyboardEvent): boolean;
   /** The tab's address moved to another of the same page (Back, Forward): the page answers in place, keeping what it can. */
   retarget?(subject: string | null): void;
 }
@@ -37,11 +39,14 @@ const PAGES: Readonly<Record<string, AppPage>> = {
   glance: async (column, kit, subject) => (await import('../explorer/glance-page.ts')).mountGlance(column, kit, subject),
   // What stands in the Side while a kit's panel has it and no document was beside: nothing is drawn (kits/context-side.ts).
   side: async () => undefined,
+  // Look's own two, which the dials change as they change any page: every kind of text in the look, and an eye test (look/kit).
+  specimen: async (column) => (await import('../look/kit/specimen.ts')).mountSpecimen(column),
+  fit: async (column, kit, _subject, path) => (await import('../look/kit/fit.ts')).mountFit(column, kit, path),
   reply: async (column, kit, subject) => (subject ? (await import('../tray/page.ts')).mountReply(column, kit, subject) : undefined),
 };
 
 /** The pages that fill the pane instead of sitting in a centred column. */
-const FILLS: ReadonlySet<string> = new Set(['files', 'glance', 'side']);
+const FILLS: ReadonlySet<string> = new Set(['files', 'glance', 'side', 'specimen', 'fit']);
 
 export function createAppPageViewer(o: { readonly path: string; readonly kit: KitContext | undefined }): PaneViewer {
   let { path } = o;
@@ -54,6 +59,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
   let letGo: (() => void) | null = null;
   let aboutNow: (() => ViewerSubject | null) | null = null;
   let goNow: (() => void) | null = null;
+  let keyNow: ((e: KeyboardEvent) => boolean) | null = null;
   let retargetNow: ((subject: string | null) => void) | null = null;
   let destroyed = false;
 
@@ -80,7 +86,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
         page.setAttribute('data-marxy-app-page', appPageName(path));
         const column = el('div', fills ? 'marxy-apppage-column marxy-apppage-fill' : 'marxy-apppage-column marxy-apppage-wide marxy-placed');
         page.append(column);
-        void made(column, kit, appPageSubject(path))
+        void made(column, kit, appPageSubject(path), path)
           .then((made) => {
             if (!made) return;
             const off = typeof made === 'function' ? made : () => made.destroy();
@@ -90,6 +96,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
               letGo = off;
               if (typeof made !== 'function') {
                 aboutNow = () => made.subject();
+                if (made.key) keyNow = (e) => made.key!(e);
                 if (made.goTo) goNow = () => made.goTo!();
                 if (made.retarget) retargetNow = (subject) => made.retarget!(subject);
               }
@@ -109,7 +116,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
     cards: () => ({}),
     passing: () => [],
     headSay: () => null,
-    key: () => false,
+    key: (e) => keyNow?.(e) ?? false,
     panelKey: () => `app:${id}`,
     destroy() {
       destroyed = true;
@@ -117,6 +124,7 @@ export function createAppPageViewer(o: { readonly path: string; readonly kit: Ki
       letGo = null;
       aboutNow = null;
       goNow = null;
+      keyNow = null;
       retargetNow = null;
       page?.remove();
       page = null;
