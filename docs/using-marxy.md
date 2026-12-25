@@ -621,7 +621,8 @@ Settings are `config.toml` in the config folder ([data-on-disk.md](data-on-disk.
 page (`apps/desktop/src/settings/settings.ts`) draws one row per key from `SETTINGS` in
 `packages/theme/src/settings-schema.ts`, writes one line per change over the bytes it last read, and
 refuses to write if the file changed on disk or is not valid TOML. A hand edit to the file shows at
-once. A changed row has a dot that resets it.
+once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
+names it. A changed row has a dot that resets it.
 
 | Section | Setting | Key | Values (default) |
 | --- | --- | --- | --- |

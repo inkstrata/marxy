@@ -19,7 +19,11 @@ const files = {
 /** A commented config.toml of a reader who has used the file by hand: the page must keep every byte of it that it does not change. */
 const CONFIG = '# Marxy configuration. Edit freely; Marxy re-reads this file when it changes.\n\n# the size I like\nsize = 22   # my eyes\n\nexternal_editor = "code --goto {file}:{line}"\ncolour = "teal"\n\n[linux]\nweight_offset = 75\n';
 
-async function withPage(fn, { config = CONFIG, data = {}, width = 1280, height = 900, open = '/r/A.md' } = {}) {
+/** config.toml as Windows' shell names it, and as the watch there and the disk do: `/` between names, and the disk's own case. */
+const WINDOWS = 'C:\\Users\\ada\\AppData\\Roaming\\marxy\\config.toml';
+const ON_DISK = 'C:/Users/Ada/AppData/Roaming/marxy/config.toml';
+
+async function withPage(fn, { config = CONFIG, data = {}, width = 1280, height = 900, open = '/r/A.md', at = '/config' } = {}) {
   inGroup = null;
   const browser = await openBrowser();
   try {
@@ -36,24 +40,33 @@ async function withPage(fn, { config = CONFIG, data = {}, width = 1280, height =
     });
     await page.goto(`${base}app.html`);
     await page.waitForFunction(() => typeof window.marxyApp?.start === 'function');
-    const all = { ...files, ...data, ...(config === null ? {} : { '/config': config }) };
+    const all = { ...files, ...data, ...(config === null ? {} : { [at === WINDOWS ? ON_DISK : at]: config }) };
     const encoded = Object.fromEntries(Object.entries(all).map(([path, text]) => [path, b64(text)]));
     await page.evaluate(
-      async ({ encoded, open }) => {
+      async ({ encoded, open, at, disk }) => {
         const bytes = {};
         for (const [path, text] of Object.entries(encoded)) bytes[path] = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
         const { createMemoryShell } = await import('/src/shell/memory.ts');
         const { bootApplication } = await import('/src/main.ts');
-        const handle = await bootApplication(createMemoryShell(bytes), { argv: [open] });
+        const shell = createMemoryShell(bytes);
+        if (at !== disk) {
+          shell.configPaths = async () => ({ config: at, data: '/data' });
+          // Windows reaches one file by either spelling; the memory shell reads a file by the name it was given.
+          for (const call of ['readFile', 'peekFile', 'writeFileAtomic']) {
+            const run = shell[call].bind(shell);
+            shell[call] = (path, ...rest) => run(path === at ? disk : path, ...rest);
+          }
+        }
+        const handle = await bootApplication(shell, { argv: [open] });
         await handle.ready;
         window.__marxyHandle = handle;
-        window.__config = async () => new TextDecoder().decode(await handle.shell.readFile('/config'));
+        window.__config = async () => new TextDecoder().decode(await handle.shell.readFile(at));
         window.__cmd = async (id) => {
           const { commands } = await import('/src/commands/index.ts');
           return commands().find((c) => c.id === id).run({ showNotice() {} });
         };
       },
-      { encoded, open },
+      { encoded, open, at, disk: at === WINDOWS ? ON_DISK : at },
     );
     await fn(page);
   } finally {
@@ -284,6 +297,120 @@ test('a hand edit to config.toml shows on the page at once, and an unknown key i
     await page.locator(`${row('show_whitespace')} [data-marxy-dot]`).click();
     await settle(page);
     assert.equal(await config(page), 'colour = "teal"\n');
+  });
+});
+
+/** The file is `text` now (null: it is gone), by another program, and the watch says `events`. */
+const elsewhere = (page, text, events, at = '/config') => page.evaluate(({ text, events, at }) => {
+  const { shell } = window.__marxyHandle;
+  if (text === null) shell.remove(at);
+  else shell.plant(at, new TextEncoder().encode(text));
+  shell.emit(events);
+}, { text, events, at });
+const switchBecomes = (page, on) => page.waitForFunction((on) => document.querySelector('[data-marxy-setting="show_whitespace"] input[role="switch"]')?.checked === on, on);
+
+test('with a config path in Windows\' spelling an edit made elsewhere redraws the open page: written in place, written beside and renamed over, not valid, and deleted and made again', async () => {
+  await withPage(async (page) => {
+    await openByKey(page);
+    assert.equal(await page.locator('.marxy-settings-count').textContent(), 'config.toml \u00b7 2 settings changed', 'the file by its name, not its whole path');
+    await elsewhere(page, 'show_whitespace = true\n', [{ kind: 'modified', path: ON_DISK }], ON_DISK);
+    await switchBecomes(page, true);
+    await elsewhere(page, 'size = 22\n', [{ kind: 'modified', path: ON_DISK }], ON_DISK);
+    await switchBecomes(page, false);
+    // An editor's save: a file beside it, renamed over it. The rename names config.toml as where it went.
+    await elsewhere(page, 'show_whitespace = true\n', [{ kind: 'renamed', path: `${ON_DISK}.tmp`, to: ON_DISK }], ON_DISK);
+    await switchBecomes(page, true);
+    await elsewhere(page, 'show_whitespace = \n', [{ kind: 'modified', path: ON_DISK }], ON_DISK);
+    await page.waitForSelector('.marxy-settings-warning');
+    assert.equal(await page.locator(`${row('show_whitespace')} input[role="switch"]`).isChecked(), false, 'the defaults, and the page says why');
+    await elsewhere(page, 'show_whitespace = true\n', [{ kind: 'modified', path: ON_DISK }], ON_DISK);
+    await switchBecomes(page, true);
+    assert.equal(await page.locator('.marxy-settings-warning').count(), 0);
+    await elsewhere(page, null, [{ kind: 'removed', path: ON_DISK }], ON_DISK);
+    await switchBecomes(page, false);
+    await category(page, 'advanced');
+    assert.equal(await page.locator('[data-marxy-advanced="open-source"]').isDisabled(), true, 'there is no file to open');
+    await elsewhere(page, 'show_whitespace = true\n', [{ kind: 'created', path: ON_DISK }], ON_DISK);
+    await switchBecomes(page, true);
+    // And a change made here is over what the page now shows.
+    await page.locator(`${row('show_whitespace')} [data-marxy-dot]`).click();
+    await configBecomes(page, '');
+  }, { at: WINDOWS });
+});
+
+test('an edit made elsewhere leaves a field being typed in as it is, redraws every other row, and names the field; Enter then writes it, a field let go unchanged shows the file, and a slider held is kept too', async () => {
+  await withPage(async (page) => {
+    await openByKey(page);
+    const field = page.locator(`${row('external_editor')} input[type="text"]`);
+    const typed = () => field.evaluate((f) => ({ value: f.value, caret: f.selectionStart, focused: f === document.activeElement }));
+    await field.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' --wait');
+    await page.keyboard.press('ArrowLeft');
+    const before = await typed();
+    assert.equal(before.value, 'code --goto {file}:{line} --wait');
+    // The window is left for the editor: the field loses the focus, and nothing is given to the file.
+    await field.evaluate((f) => f.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    await elsewhere(page, 'external_editor = "vim"\nshow_whitespace = true\n', [{ kind: 'modified', path: '/config' }]);
+    await switchBecomes(page, true);
+    assert.deepEqual(await typed(), { ...before, focused: true }, 'what was typed, and the caret, are where they were');
+    assert.equal(await page.locator('[data-marxy-settings] [data-marxy-setting="external_editor"]').count(), 1);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.marxy-settings-group > .marxy-dlab span')].map((t) => t.textContent)), Object.values(TITLES), 'the groups stand in their order');
+    assert.ok((await pillTexts(page)).some((t) => /changed on disk/.test(t) && /but for External editor, which you are changing/.test(t)), (await pillTexts(page)).join(' | '));
+    await page.keyboard.press('Enter');
+    await configBecomes(page, 'external_editor = \'code --goto {file}:{line} --wait\'\nshow_whitespace = true\n');
+    // Typed and taken back: nothing is given to the file, and what the file says since is shown.
+    await field.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.type('x');
+    await elsewhere(page, 'external_editor = "vim"\n', [{ kind: 'modified', path: '/config' }]);
+    await switchBecomes(page, false);
+    await page.keyboard.press('Backspace');
+    await page.locator(FIELD).focus();
+    await page.waitForFunction(() => document.querySelector('[data-marxy-setting="external_editor"] input')?.value === 'vim');
+    assert.equal(await config(page), 'external_editor = "vim"\n');
+    // A slider being dragged is in the hand too: the one the pointer holds stays in the page until it is let go.
+    const slider = await page.locator(`${row('measure')} input[type="range"]`).elementHandle();
+    await slider.evaluate((s) => { s.value = '58'; s.dispatchEvent(new Event('input', { bubbles: true })); });
+    await elsewhere(page, 'show_whitespace = true\n', [{ kind: 'modified', path: '/config' }]);
+    await switchBecomes(page, true);
+    assert.deepEqual(await slider.evaluate((s) => [s.isConnected, s.value]), [true, '58']);
+    await slider.evaluate((s) => s.dispatchEvent(new Event('change', { bubbles: true })));
+    await configBecomes(page, 'show_whitespace = true\nmeasure = 58\n');
+  });
+});
+
+test('the page\'s own write, heard before it has returned, is not taken for another program\'s; one save told in several events is said once', async () => {
+  await withPage(async (page) => {
+    await openByKey(page);
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const write = shell.writeFileAtomic.bind(shell);
+      shell.writeFileAtomic = async (...args) => {
+        const done = await write(...args);
+        shell.emit([{ kind: 'modified', path: args[0] }]);
+        // The write answers a turn after the watch has.
+        await new Promise((r) => setTimeout(r));
+        return done;
+      };
+      window.__said = [];
+      new MutationObserver((all) => {
+        for (const m of all) for (const n of m.addedNodes) if (/changed on disk/.test(n.textContent ?? '')) window.__said.push(n.textContent);
+      }).observe(document.getElementById('marxy-notices') ?? document.body, { childList: true, subtree: true });
+    });
+    await page.locator(`${row('show_whitespace')} input[role="switch"]`).click();
+    await configBecomes(page, CONFIG.replace('[linux]', 'show_whitespace = true\n[linux]'));
+    await page.waitForSelector(`${row('show_whitespace')} [data-marxy-dot]`);
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => window.__said), []);
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      shell.plant('/config', new TextEncoder().encode('size = 30\n'));
+      for (const kind of ['removed', 'created', 'modified']) shell.emit([{ kind, path: '/config' }]);
+    });
+    await switchBecomes(page, false);
+    await settle(page);
+    assert.equal(await page.evaluate(() => window.__said.length), 1);
   });
 });
 
