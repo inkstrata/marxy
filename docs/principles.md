@@ -35,8 +35,8 @@ look for its owner. If there is none, make one, and do not add a second.
 | Every privileged operation | the `Shell` interface, implemented in `shell/tauri.ts` and `shell/memory.ts` | none |
 | Which chord runs what | the keymap (`keys/keymap.ts`), read from the command registry (`commands/registry.ts`: a command's `key` and `keys`); palette and keyboard share one list, and every place that shows a chord asks the keymap | about ten `document` and `window` keydown dispatchers, ordered by capture phase and `stopPropagation`; a sheet's, a viewer's, a panel's and the Line's own keys are written where they are heard |
 | Which menu a right-click or the menu key opens | the right-click's owner (`menu/context.ts`): one `contextmenu` listener, and the command `menu.open` for the menu key and Shift+F10; a surface gives its menu with `provideMenu` and takes it back in its `destroy` | none |
+| Who has the keyboard: the page, a menu, the Line, a sheet, a modal | `keys/owner.ts`: `keyOwner`; for what is under a menu, `dialogOver`; for the dialog itself, `dialogAround` an element and `layerOver`, the one a menu is drawn inside | `inEditable` is defined twice; whether the Line is open is asked by its id in `commands/paste.ts` and `commands/navigation.ts`; what has the focus inside the page is still asked by each handler |
 | Where a written name or a link leads | `names/`: `leadsTo` for a name, `followLinkFrom` for a link (`linkHere` before it is followed) | a book's links and a scratch page's have no folder to be read from |
-| Whether a modal owns the keyboard | `pageModalOpen` (`pane/keys.ts`) | other places test their own selectors; `inEditable` is defined twice |
 | A work limit on untrusted input | `budget()` (`packages/core/src/util/budget.ts`) | some readers carry their own (`XmlBudget` in `office/xml.ts`) |
 | Text helpers in core | `packages/core/src/util/text.ts` (line starts, offsets, trimming, and `linesOf` / `lfLinesOf` for a text's lines); `utf8Length` in `util/count.ts` (a string's length in UTF-8 bytes, exported from `@marxy/core`) | several readers split lines themselves |
 | What follows a path when a file or folder is renamed or moved | `files/moved.ts`: `move(from, to)` once, each holder registered by the module that keeps something under a path (reading place, Recent and pins, tabs, saved sets, kind chosen, reading choices, margin notes, trust, earlier copies); `scripts/check-path-holders.mjs` names a holder that is missing | how an open file's bytes were read, and the notes on a Save As, follow through the document store |
@@ -65,7 +65,7 @@ look for its owner. If there is none, make one, and do not add a second.
 
 - A new chord is a `key` or `keys` entry on a command in the registry, not a new listener.
 - Something that takes the keyboard (a sheet, a menu, a popup) marks itself so that the existing owner checks
-  find it. A `<div>` modal uses `role="dialog"` and `aria-modal="true"` for `pageModalOpen`.
+  find it. A `<div>` modal uses `role="dialog"` and `aria-modal="true"`, a menu `role="menu"`, for `keyOwner`.
 - Do not fix a key bug by adding `stopPropagation`, switching to the capture phase, or reordering listeners. Find the
   dispatcher that should own the key, and give it the key.
 

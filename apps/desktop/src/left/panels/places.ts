@@ -325,8 +325,8 @@ const panel: PanelDef<PlacesState> = {
         ...app,
         open: (p, o) => {
           if (!o?.run) return open(ctx, p);
-          // One of many: a tab of its own. Said once the open goes ahead: a refused one must not take the place of what the
-          // reader's own open said.
+          // One of many: each gets a kept tab, not the one Glance tabs would reuse. Said once the open goes ahead: a refused
+          // one must not take the place of what the reader's own open said.
           const { host } = handle.panes().focused;
           return app.open(p, { ...o, onCommitted: () => intend(host, p, 'new') });
         },

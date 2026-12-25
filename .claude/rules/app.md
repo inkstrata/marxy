@@ -12,8 +12,8 @@ paths:
   the calls they make. `appHandle()` is for `commands/` and the files directly in `src`. `check-coupling` holds
   the counts.
 - **Import core from `@marxy/core`.** If the name is not exported, export it from `packages/core/src/index.ts`.
-- **A chord is a `key` on a command** in `commands/registry.ts`, never a new listener. Whether a modal owns the
-  keyboard is `pageModalOpen` (`pane/keys.ts`); a sheet marks itself `role="dialog"` and `aria-modal="true"`.
+- **A chord is a `key` on a command** in `commands/registry.ts`, never a new listener. Who has the
+  keyboard is `keyOwner` (`keys/owner.ts`); a sheet marks itself `role="dialog"` and `aria-modal="true"`.
   Do not mend a key with `stopPropagation` or the capture phase: find the dispatcher that should own it.
 - **A handler that reads `.key`** asks `mayAct(` first, and one that reads Enter or Escape asks `composing(`
   (`keys/event.ts`).

@@ -264,7 +264,7 @@ test('two noted files that meet: each note stays on its own line of the text tha
   const { mod, moved, off } = await setup({ read: async () => fileOf({ '/r/draft.md': [note(0, 'new top', 'mine')], '/r/report.md': [note(1, 'b', 'theirs')] }), docs: [doc] });
   await moved.move('/r/draft.md', '/r/report.md');
   doc.set({ path: '/r/report.md' }, { kind: 'rename', from: '/r/draft.md' });
-  assert.deepEqual(mod.notesFor('/r/report.md'), [note(0, 'new top', 'mine'), note(2, 'b', 'theirs')], 'in the order of their lines');
+  assert.deepEqual(mod.notesFor('/r/report.md'), [note(0, 'new top', 'mine'), note(2, 'b', 'theirs')]);
   off();
 });
 

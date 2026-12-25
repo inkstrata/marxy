@@ -150,7 +150,7 @@ export function onNotesMoved(cb: (move: PathMove) => void): () => void {
   return () => moveListeners.delete(cb);
 }
 
-/** Two lists that meet under one name: every note of both in the order of their lines, one that is in both once. */
+/** Two lists that meet under one name: every note of both, one that is in both once, in the order of their lines (the margin stacks them as listed). */
 const bothLists = (moved: readonly Note[], there: readonly Note[]): Note[] =>
   [...there, ...moved.filter((n) => !there.some((t) => sameSpot(t, n) && t.text === n.text))].sort((a, b) => a.l0 - b.l0);
 

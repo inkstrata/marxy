@@ -81,6 +81,13 @@ test('an essay that shows code is an article, and one that is about files is a r
   assert.equal(kindOf(essay(Array.from({ length: 5 }, () => '`src/tide.ts:12`').join(' '))), 'report');
 });
 
+test('a year that opens a wrapped line does not end a paragraph, and a fence does end a list', () => {
+  const section = (i: number): string[] => [`## Part ${i}`, '', PARAGRAPH, '1984. It was cold, and `go()` and `stop()` ran.', PARAGRAPH, ''];
+  assert.equal(kindOf(page('# Tides', '', ...[1, 2, 3, 4].flatMap(section), '```js', 'go()', '```')), 'article');
+  const afterList = (i: number): string[] => [`## Part ${i}`, '- one', '```js', 'go()', '```', `${PARAGRAPH} ${PARAGRAPH} Call \`go()\` and \`stop()\`.`, ''];
+  assert.equal(kindOf(page('# Tides', '', ...[1, 2, 3, 4].flatMap(afterList))), 'article');
+});
+
 test('blank lines around a heading or a list change nothing', () => {
   const section = (i: number): string[] => [`## Part ${i}`, '', `${PARAGRAPH} ${PARAGRAPH} Call \`go()\` and \`stop()\`.`, ''];
   const essay = page('# Tides', '', ...[1, 2, 3, 4].flatMap(section), '```js', 'go()', '```');

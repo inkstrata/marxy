@@ -1,6 +1,7 @@
 // One command that checks a tree in tiers and says what each step cost: `pnpm verify`.
 //   quick    install, typecheck, lint, pnpm check, the three gates, and the unit suites of the packages that changed
-//   changed  quick, plus the browser tests covering the changed folders (scripts/verify-map.json) and cargo test
+//   changed  quick, plus the browser tests covering the changed folders (scripts/verify-map.json) and cargo test, and the
+//            aesthetics gate when a page's recorded kind changed
 //   full     everything: every unit suite, Rust lint and tests, the browser tests, the aesthetics gate, the mutation check, the build and check:tauri
 // usage: node scripts/verify.mjs [--tier quick|changed|full] [--base <ref>] [--root <dir>] [--logs <dir>]
 //   [--from <step>] [--only a,b] [--skip a,b] [--list] [--check-map] [--jobs <n>] [--unit-jobs <n>] [--lock-wait <sec>] [--no-lock] [--timeout-scale <x>]
@@ -354,7 +355,8 @@ export function catalog(ctx) {
     { name: 'cargo', tiers: ['changed', 'full'], when: () => full || change.rust || change.shell, cmd: 'cargo', args: ['test'], cwd: 'apps/desktop/src-tauri', timeout: 2400 },
     // The aesthetics gate renders every corpus page through the real app in WebKit (about ten minutes). It runs
     // mechanical: the screenshot baselines are per machine and font stack, so a runner would never match them.
-    pnpm('aesthetics', ['gate:aesthetics', '--mechanical'], 3000, ['full']),
+    // `changed` takes it when a page's kind moved: the page then opens in another look, which only this gate renders.
+    pnpm('aesthetics', ['gate:aesthetics', '--mechanical'], 3000, ['changed', 'full'], { when: () => full || change.files?.includes('packages/core/goldens/kinds.json') }),
     pnpm('mutations', ['--filter', '@marxy/desktop', 'test:mutations'], 600, ['full']),
     pnpm('build', ['--filter', '@marxy/desktop', 'build'], 2400, ['full']),
     // check:tauri drives the real WebView2 window over its debugging port, so it runs on Windows only.

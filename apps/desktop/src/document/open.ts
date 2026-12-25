@@ -451,12 +451,15 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     scratchLabel: () => s.scratchLabel,
     boot: (argv) => serially(() => c.boot.boot(argv)),
     open,
-    replace: (file, opts) =>
-      serially(async () => {
+    replace: (file, opts) => {
+      // The reader's doing (the left pane closed over the right), so newer than a run of opens still going: counted as asked.
+      s.requests++;
+      return serially(async () => {
         s.glance = opts?.glance ?? null;
         await openAsking(file, opts?.at, opts?.scratch);
         if (currentPath() === s.openedAs) opts?.onLanded?.();
-      }),
+      });
+    },
     currentPath,
     store: () => s.current,
     viewer: () => view.viewer(),
