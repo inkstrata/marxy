@@ -1,11 +1,11 @@
-// The specimen and Fit in WebKit, each a sheet over the window from Look's "Try it on". The specimen is one long proof, not
-// a grid; Fit sets the reader's own passage two ways and changes nothing until it is kept.
+// The specimen and Fit in WebKit, each a page of the app's own from Look's "Try it on": a tab, Back, and the dials reach it.
+// The specimen is one long proof, not a grid; Fit sets the reader's own passage two ways and changes nothing until it is kept.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { skip, withFrame } from './support/frame.mjs';
+import { pathsShown, rowOf, skip, withFrame } from './support/frame.mjs';
 import { idle } from './support/kit.mjs';
-import { openLook, pageIn } from './support/look-kit.mjs';
+import { DIALS, dialTo, openLook, openSection, pageIn, pageLook } from './support/look-kit.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -14,16 +14,20 @@ const PARA = (n) => `Paragraph ${n} of the plan runs long enough to wrap more th
 const PLAN = ['# Plan', '', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((n) => [PARA(n), '']), '## After', '', PARA(11), ''].join('\n');
 const FILES = { '/r/plans/plan.md': PLAN, '/look.toml': 'on = true\nlook = "paper"\nmode = "day"\n' };
 
-const openSheet = async (page, name) => {
+const PLAN_PATH = '/r/plans/plan.md';
+/** Opens the page from Look as a reader does, and waits until it has the keys. */
+const openPage = async (page, name) => {
   await openLook(page);
   await page.locator('.marxy-lk-tryrow', { hasText: name }).click();
-  await page.waitForSelector('.marxy-lk-sheet[open]');
+  await page.waitForFunction(() => document.activeElement?.closest('[data-marxy-app-page="specimen"], [data-marxy-app-page="fit"]'));
 };
+const shows = (page, path) => page.waitForFunction((path) => window.__marxyHandle.panes().focused.path() === path, path);
+const leafTok = (page, k) => page.evaluate((k) => document.querySelector('.marxy-pane .marxy-lk-leaf').style.getPropertyValue(k), k);
 const stateJson = (page) => page.evaluate(async () => JSON.stringify((await import('/src/look/store.ts')).lookState()));
 
 test('the specimen, from Try it on, is one proof: every kind after the last at its true width, languages last, all coloured, in the look the page wears', async () => {
   await withFrame({ files: FILES, open: ['/r/plans/plan.md'] }, async (page) => {
-    await openSheet(page, 'The specimen');
+    await openPage(page, 'The specimen');
     await page.waitForSelector('.marxy-lk-galley-langh');
     await page.waitForFunction(() => document.querySelectorAll('.marxy-lk-galley-langh').length === 8);
     // Every block coloured: a page filled before it was in the document lost its colour to the highlighter's drop.
@@ -64,17 +68,54 @@ test('the specimen, from Try it on, is one proof: every kind after the last at i
     });
     assert.ok(await page.evaluate(() => document.querySelector('.marxy-lk-galley-sec[data-marxy-kind="table"]').hasAttribute('data-marxy-on')));
 
-    // The look is the page's own, and Esc goes back to it with nothing changed.
+    // A tab with a name, in the window's look; Back brings the document, and Look stays open.
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-galley-sec .marxy-lk-leaf').getAttribute('data-marxy-look')), 'paper');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.marxy-lk-sheet'));
-    assert.ok(await page.evaluate(() => document.querySelector('[data-marxy-side-panel="look"]') !== null), 'Look is still open behind it');
+    assert.deepEqual(await rowOf(page), ['plan.md', 'The specimen*']);
+    assert.equal(await page.locator('.marxy-lk-tryrow[data-marxy-on]').textContent(), 'The specimenevery kind of text', 'Try it on says which page shows, once');
+    await page.keyboard.press('Alt+ArrowLeft');
+    await shows(page, PLAN_PATH);
+    assert.equal(await page.locator('.marxy-lk-galley').count(), 0);
+    assert.ok(await page.evaluate(() => document.querySelector('[data-marxy-side-panel="look"]') !== null), 'Look is still open');
+  });
+});
+
+test('the dials, a look tried and a look worn reach the specimen, each kind by its rules; with Look closed it keeps its paint', async () => {
+  await withFrame({ files: FILES, open: [PLAN_PATH] }, async (page) => {
+    await openPage(page, 'The specimen');
+    await openSection(page, 'type');
+    const size = await leafTok(page, '--marxy-size-body');
+    const code = () => page.evaluate(() => document.querySelector('.marxy-lk-galley-sec[data-marxy-kind="code"] .marxy-lk-leaf').style.getPropertyValue('--marxy-size-body'));
+    const codeWas = await code();
+    await dialTo(page, 'Size', 26);
+    await page.waitForFunction((was) => document.querySelector('.marxy-lk-leaf').style.getPropertyValue('--marxy-size-body') !== was, size);
+    assert.notEqual(await code(), codeWas, 'code moves with it');
+    assert.notEqual(await code(), await leafTok(page, '--marxy-size-body'), 'by its own rule');
+
+    const leafIn = (id) => page.waitForFunction((id) => [...document.querySelectorAll('.marxy-lk-galley .marxy-lk-leaf')].every((l) => l.getAttribute('data-marxy-look') === id), id);
+    await page.locator('.marxy-lk-themerow[data-marxy-look="ember"]').hover();
+    await leafIn('ember');
+    await page.mouse.move(700, 450);
+    await leafIn('paper');
+    await page.locator('.marxy-lk-themerow[data-marxy-look="ember"]').click();
+    await leafIn('ember');
+    await page.locator('.marxy-l-rb[data-marxy-left="look"]').click();
+    await page.waitForFunction((d) => !document.querySelector(d), DIALS);
+    await leafIn('ember');
+  });
+});
+
+test('the specimen is read by the keys that scroll a page', async () => {
+  await withFrame({ files: FILES, open: [PLAN_PATH] }, async (page) => {
+    await openPage(page, 'The specimen');
+    await page.waitForFunction(() => document.querySelectorAll('.marxy-lk-galley-langh').length === 8);
+    await page.keyboard.press('PageDown');
+    await page.waitForFunction(() => document.querySelector('.marxy-lk-galley').scrollTop > 100);
   });
 });
 
 test('at 1180 x 720 the specimen keeps each page at its width and scrolls', async () => {
   await withFrame({ files: FILES, open: ['/r/plans/plan.md'], viewport: { width: 1180, height: 720 } }, async (page) => {
-    await openSheet(page, 'The specimen');
+    await openPage(page, 'The specimen');
     await page.waitForSelector('.marxy-lk-galley-sec');
     await idle(page);
     const s = await page.evaluate(() => {
@@ -92,8 +133,9 @@ const fitDone = (page) => page.evaluate(() => !document.querySelector('.marxy-lk
 test('Fit runs from the first round to the summary by keys alone, changes nothing until kept, and keeps a look when asked', async () => {
   await withFrame({ files: FILES, open: ['/r/plans/plan.md'] }, async (page) => {
     const before = await stateJson(page);
-    await openSheet(page, 'Fit');
+    await openPage(page, 'Fit');
     await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
+    assert.deepEqual(await rowOf(page), ['plan.md', 'Fit for plan.md*']);
     assert.match(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-article').textContent), /of the plan runs long enough/, 'the passage is the reader’s own');
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-fit-q').textContent), 'Which size is easier to read?');
     assert.equal(await fitStep(page), 'Comparison 1 of 3');
@@ -133,20 +175,23 @@ test('Fit runs from the first round to the summary by keys alone, changes nothin
     assert.ok(mine, 'a look of the reader\'s own');
     assert.equal(kept.id, mine.id, 'and it is in use');
     assert.equal(JSON.stringify(kept.tweaks.paper ?? {}), JSON.stringify(JSON.parse(before).tweaks.paper ?? {}), 'the look tested keeps its own changes');
+    await shows(page, PLAN_PATH);
     await pageIn(page, mine.id);
-    assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-sheet')), null, 'kept, the sheet is gone');
+    assert.deepEqual(await rowOf(page), ['plan.md*'], 'kept, the document is back and Fit has left the row');
+    await page.waitForFunction(() => /Easy is a theme of your own now/.test(document.body.textContent), null, { timeout: 10_000 });
   });
 });
 
 test('Esc in the middle of Fit leaves everything as it was', async () => {
   await withFrame({ files: FILES, open: ['/r/plans/plan.md'] }, async (page) => {
     const before = await stateJson(page);
-    await openSheet(page, 'Fit');
+    await openPage(page, 'Fit');
     await page.waitForSelector('.marxy-lk-fit');
     for (const k of ['1', '2', 'Space', '1', '2']) await page.keyboard.press(k);
     assert.notEqual(await page.evaluate(() => document.querySelector('.marxy-lk-fit-q').textContent), 'Which size is easier to read?', 'Space ended the first round');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.marxy-lk-fit'));
+    await shows(page, PLAN_PATH);
     assert.ok(await page.evaluate(() => document.querySelector('[data-marxy-side-panel="look"]') !== null), 'Look is still open');
     assert.equal(await stateJson(page), before);
   });
@@ -154,7 +199,7 @@ test('Esc in the middle of Fit leaves everything as it was', async () => {
 
 test('Fit\'s Page round keeps the look\'s own hue: Console with no difference chosen stays green', async () => {
   await withFrame({ files: { ...FILES, '/look.toml': 'on = true\nlook = "console"\nmode = "day"\n' }, open: ['/r/plans/plan.md'] }, async (page) => {
-    await openSheet(page, 'Fit');
+    await openPage(page, 'Fit');
     await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
     for (let i = 0; i < 7 && !(await fitDone(page)); i++) await page.keyboard.press('Space');
     assert.ok(await fitDone(page));
@@ -168,7 +213,7 @@ test('Fit\'s Page round keeps the look\'s own hue: Console with no difference ch
 
 test('Fit on a page a rule gives keeps the result on that page: the rule takes the new look, the window keeps its own', async () => {
   await withFrame({ files: { ...FILES, '/r/reading/on-margins.md': PLAN }, open: ['/r/reading/on-margins.md'] }, async (page) => {
-    await openSheet(page, 'Fit');
+    await openPage(page, 'Fit');
     await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-lk-leaf').getAttribute('data-marxy-look')), 'book', 'Fit tunes the look its page wears');
     for (let i = 0; i < 7 && !(await fitDone(page)); i++) await page.keyboard.press('Space');
@@ -179,5 +224,50 @@ test('Fit on a page a rule gives keeps the result on that page: the rule takes t
     assert.equal(s.id, 'paper');
     assert.deepEqual(s.userRules.find((r) => r.id === 'reading').set, { look: 'mine-by-lamp' });
     await pageIn(page, 'mine-by-lamp');
+  });
+});
+
+test('a dial moves the look under the test and keeps the reader’s place in it; a figure typed in the dials is no answer', async () => {
+  await withFrame({ files: FILES, open: [PLAN_PATH] }, async (page) => {
+    await openPage(page, 'Fit');
+    await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
+    await page.keyboard.press('1');
+    assert.equal(await fitStep(page), 'Comparison 2 of 3');
+    const was = await leafTok(page, '--marxy-line-box');
+    await openSection(page, 'type');
+    await dialTo(page, 'Leading', 1.9);
+    await page.waitForFunction((was) => document.querySelector('.marxy-lk-fit .marxy-lk-leaf').style.getPropertyValue('--marxy-line-box') !== was, was);
+    assert.equal(await fitStep(page), 'Comparison 2 of 3');
+    await page.locator('.marxy-lk-section[data-marxy-lk-section="type"]').focus();
+    await page.keyboard.press('1');
+    assert.equal(await fitStep(page), 'Comparison 2 of 3', 'the dials’ keys are theirs');
+  });
+});
+
+test('Fit opened from code sets the essay, in the look the code wears, and goes back to the code', async () => {
+  await withFrame({ files: { ...FILES, '/r/reading/main.rs': 'fn main() {}\n' }, open: ['/r/reading/main.rs'] }, async (page) => {
+    await pageIn(page, 'book');
+    await openPage(page, 'Fit');
+    await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
+    assert.match(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-article').textContent), /A page is mostly the space around its words/);
+    assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-lk-leaf').getAttribute('data-marxy-look')), 'book');
+    assert.equal(await pageLook(page), 'book', 'and the page around it');
+    await page.keyboard.press('Escape');
+    await shows(page, '/r/reading/main.rs');
+    assert.deepEqual(await pathsShown(page), ['/r/reading/main.rs']);
+  });
+});
+
+test('Fit still open after Look is closed keeps its result', async () => {
+  await withFrame({ files: FILES, open: [PLAN_PATH] }, async (page) => {
+    const address = await page.evaluate(async (path) => (await import('/src/document/page-address.ts')).fitPageOf({ path, kind: 'plan' }), PLAN_PATH);
+    await page.evaluate((a) => window.__marxyHandle.open(a), address);
+    await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
+    for (let i = 0; i < 7 && !(await fitDone(page)); i++) await page.keyboard.press('Space');
+    await page.fill('.marxy-lk-fit-input', 'Alone');
+    await page.keyboard.press('Enter');
+    await shows(page, PLAN_PATH);
+    await pageIn(page, 'mine-alone');
+    assert.equal(await page.locator(DIALS).count(), 0, 'Look stays closed');
   });
 });
