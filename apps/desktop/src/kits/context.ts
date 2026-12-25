@@ -139,7 +139,7 @@ export function inPlace(folder: string, places: readonly string[]): boolean {
 }
 
 /** The explorer's calls (`KitFiles`) over the handle's shell, read when each call runs. */
-export const KIT_FILES_KEYS = ['computer', 'mark', 'list', 'stat', 'rest', 'allowPictures', 'imageFacts', 'fileUrl'] as const satisfies readonly (keyof KitFiles)[];
+export const KIT_FILES_KEYS = ['computer', 'mark', 'list', 'again', 'onWritten', 'stat', 'rest', 'allowPictures', 'imageFacts', 'fileUrl'] as const satisfies readonly (keyof KitFiles)[];
 
 function aborted(): Error {
   return new DOMException('the explorer moved on', 'AbortError');

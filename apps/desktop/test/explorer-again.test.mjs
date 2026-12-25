@@ -190,7 +190,7 @@ test('a network volume is never looked at by the page itself, and says that r li
   });
 });
 
-test('r lists a local folder again at once, behind the beat, and a folder that could not be read', async () => {
+test('r lists a local folder again at once, without the beat, and a folder that could not be read', async () => {
   await withDisk(async (p) => {
     await at(p, D);
     // No beat and no coming back: only the key can show it.
@@ -201,6 +201,14 @@ test('r lists a local folder again at once, behind the beat, and a folder that c
     await disk(p, { remove: [`${D}/new.txt`] });
     await p.keyboard.press('r');
     await lost(p, D, 'new.txt');
+    // A folder that was not there when its column opened was never marked browsed: the key asks for that again too.
+    const LATE = '/Users/ada/Late';
+    await p.evaluate((x) => window.__marxyHandle.open(x), `marxy:files:${LATE}`);
+    await state(p, LATE, 'failed');
+    await disk(p, { make: { [`${LATE}/in.txt`]: 'i' } });
+    await p.focus(`${col(LATE)} .marxy-ex-body`);
+    await p.keyboard.press('r');
+    await shows(p, LATE, 'in.txt');
   });
 });
 
