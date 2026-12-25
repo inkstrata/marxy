@@ -1740,7 +1740,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     let arg: unknown = { q, scope: scope.id };
     if (model.phase === 'content') {
       const hit = model.contentHits?.[selected];
-      arg = hit === undefined ? { q, scope: 'grep' } : { q, scope: 'grep', path: hit.path, line: hit.line };
+      arg = hit === undefined ? { q, scope: 'grep' } : { q, scope: 'grep', path: hit.path, line: hit.line, at: hit.byteOffset };
     } else {
       const item = itemAt(selected);
       if (item?.type === 'line' && item.row.keep) {

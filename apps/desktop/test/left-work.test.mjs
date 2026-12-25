@@ -716,6 +716,15 @@ async function chooseInLine(page, mod, q, path, key) {
   await page.keyboard.press(key);
   await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, path);
 }
+/** The page's cursor on its last block, which holds `words`, and that block in view. */
+const landedOnLast = (page, words) =>
+  page.waitForFunction((words) => {
+    const el = document.querySelector('.marxy-article').lastElementChild;
+    if (!el?.classList.contains('marxy-selected') || !el.textContent.includes(words)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight;
+  }, words);
+
 test('Search: Tab onto a match in the Line puts the page’s cursor where Enter does, in every kind of block', async () => {
   // Each kind of block with the match in it, and the part the cursor goes on.
   const long = (before, after) => `${'words in a line of it\n  '.repeat(300)}${before}landfall\n  ${'and more words\n  '.repeat(100)}${after}`;
@@ -776,5 +785,36 @@ test('Search: Tab onto a match in the Line puts the page’s cursor where Enter 
       assert.equal(await landed(kind, 'Tab'), enter, `Tab: ${kind}`);
       assert.match(await cur(page), new RegExp(`^h:/w/${kind}\\.md:`), `Search keeps its cursor on the match: ${kind}`);
     }
+  });
+});
+
+test('Search: Tab onto a match in a file the panel leaves out keeps its cursor on it, and brings the page to it', async () => {
+  const DOT = '/w/.github/notes.md';
+  const BIG = '/w/logs/huge.md';
+  const files = {
+    ...FILES,
+    [DOT]: `# Notes\n\n${'Words.\n\n'.repeat(200)}A breakwater for the runner.\n`,
+    // Its length is in a comment, which the page does not draw: the size is what Search goes by.
+    [BIG]: `# Huge\n\n<!--\n${`${'x'.repeat(78)}\n`.repeat(56_000)}-->\n\n${'Words.\n\n'.repeat(200)}The breakwater at the end.\n`,
+  };
+  await withFrame({ files, open: [PLAN] }, async (page, { mod }) => {
+    await page.waitForFunction((ps) => ps.every((p) => window.__marxyHandle.index.entries().some((e) => e.path === p)), [DOT, BIG]);
+    // The dot folder's file is searched with the rest; the long one is not read, and the row says so.
+    for (const [path, words, says] of [[DOT, 'A breakwater for', (n) => `${n}A breakwater for the runner.`], [BIG, 'The breakwater at', (n) => `huge.md:${n} over 4 MB: not searched`]]) {
+      const line = files[path].split('\n').findIndex((l) => l.includes(words));
+      await chooseInLine(page, mod, 'breakwater', path, 'Tab');
+      await landedOnLast(page, words);
+      // The list is drawn again as the file opens: the match keeps its row, and the keys.
+      await idle(page);
+      assert.equal(await cur(page), `h:${path}:${line}`);
+      assert.equal(await page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur').textContent), says(line + 1));
+      assert.ok(await page.evaluate(() => document.activeElement.closest('.marxy-drawer') !== null), 'the keys are in Search');
+      await page.evaluate((p) => window.__marxyHandle.open(p), PLAN);
+      await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, PLAN);
+    }
+    // The row is there to go back by.
+    const row = page.locator('.marxy-drawer .marxy-l-prow.marxy-l-cur');
+    await row.click();
+    await landedOnLast(page, 'The breakwater at');
   });
 });

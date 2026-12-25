@@ -97,6 +97,11 @@ export interface SearchState {
   readonly tick: Map<string, boolean>;
   readonly shut: Set<string>;
   readonly more: Set<string>;
+  /**
+   * The match the Line handed over (Tab), until the search is changed: 1-based line, byte in its file. The Line reads files
+   * this panel leaves out (a dot folder's, one over MAX_BYTES): its file is searched too when it is not too long, and it always has a row.
+   */
+  kept: { readonly path: string; readonly line: number; readonly at: number } | null;
   /** How many files the list draws: a common word in a large place finds thousands, and each is rows. */
   files: number;
   peek: boolean;
@@ -145,7 +150,7 @@ function scopeOf(ctx: PanelContext<SearchState>): Scope {
     return { id: 'dir', name: `${basename(dir)}/`, where: dir, paths };
   }
   const roots = handle.index.roots();
-  const paths = entries.filter((e) => !inDot(e.path, e.root) && searchable(e.path, e.kind)).map((e) => e.path);
+  const paths = entries.filter((e) => (!inDot(e.path, e.root) || e.path === st.kept?.path) && searchable(e.path, e.kind)).map((e) => e.path);
   for (const p of open) if (!paths.includes(p) && (isUntitled(p) || searchable(p, 'text'))) paths.push(p);
   return { id: 'ws', name: roots.length === 1 ? basename(roots[0]!) : 'every place', where: roots.join('\u0002'), paths };
 }
@@ -389,6 +394,28 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
 
 const saveChord = (handle: AppHandle): string => commandChordText(handle.keymap(), 'document.save');
 
+/**
+ * The match the Line handed over, where the list has no row for it: a row of its own, under the key a hit has, so the
+ * cursor Tab put on it stands, and the page still goes to it.
+ */
+function keptRow(ctx: PanelContext<SearchState>, res: Result): HTMLElement | null {
+  const { handle, st } = ctx;
+  const kept = st.kept;
+  if (kept === null || res.groups.some((g) => g.path === kept.path && g.hits.some((x) => x.l === kept.line - 1))) return null;
+  const { path, line, at } = kept;
+  const big = (handle.index.entries().find((e) => e.path === path)?.size ?? 0) > MAX_BYTES;
+  return row({
+    k: `h:${path}:${line - 1}`,
+    nm: `${basename(path)}:${line}`,
+    small: big ? 'over 4 MB: not searched' : 'found by the Line, not by this search',
+    title: path,
+    what: `line ${line} of ${basename(path)}`,
+    go: 'go',
+    run: (e) => void handle.open(path, { at, ...(e?.beside ? { target: 'other' as const } : {}), onLanded: () => land(handle, at) }),
+    at: (stands) => void handle.open(path, { at, focus: 'stay', onLanded: () => stands() && land(handle, at) }),
+  });
+}
+
 /** One staged splice into `store`: true when the store took it. */
 async function stageInto(store: DocumentStore, before: string, after: string, label: string, version: number): Promise<boolean> {
   const s = minimalSplice(before, after);
@@ -530,6 +557,7 @@ function menu(ctx: PanelContext<SearchState>): { readonly label: string; readonl
   const res = st.res;
   const ok = (res?.groups.length ?? 0) > 0;
   const redo = (): void => {
+    st.kept = null;
     st.more.clear();
     st.files = FILE_STEP;
     st.shut.clear();
@@ -584,7 +612,7 @@ const panel: PanelDef<SearchState> = {
   id: 'search',
   field: true,
   rest: 'Tab comes here. J K walk the matches and the page follows; Space ticks a file.',
-  init: () => ({ q: '', r: '', case: false, regex: false, word: false, scope: 'ws', dir: null, tick: new Map(), shut: new Set(), more: new Set(), files: FILE_STEP, peek: false, res: null, key: '', qkey: '', run: 0, pending: false, first: null, indexRev: 0 }),
+  init: () => ({ q: '', r: '', case: false, regex: false, word: false, scope: 'ws', dir: null, tick: new Map(), shut: new Set(), more: new Set(), kept: null, files: FILE_STEP, peek: false, res: null, key: '', qkey: '', run: 0, pending: false, first: null, indexRev: 0 }),
   subject: (ctx) => scopeOf(ctx).name,
   menu,
   buttons: (ctx) => [{ label: '⋯', icon: 'more', title: 'Collect, saved searches, clear', run: (e) => {
@@ -598,9 +626,10 @@ const panel: PanelDef<SearchState> = {
   },
   take(ctx, arg) {
     const st = ctx.st;
-    // The Line's `#` keeps `{ q, scope: 'grep', path?, line? }` (line 1-based, the hit under its cursor); `/` keeps `{ q, scope: 'find' }`.
-    const a = typeof arg === 'string' ? { q: arg } : ((arg ?? {}) as { q?: unknown; scope?: unknown; dir?: unknown; path?: unknown; line?: unknown });
-    if (typeof a.path === 'string' && typeof a.line === 'number') ctx.cursorTo(`h:${a.path}:${a.line - 1}`);
+    // The Line's `#` keeps `{ q, scope: 'grep', path?, line?, at? }` (line 1-based and its byte, the hit under its cursor); `/` keeps `{ q, scope: 'find' }`.
+    const a = typeof arg === 'string' ? { q: arg } : ((arg ?? {}) as { q?: unknown; scope?: unknown; dir?: unknown; path?: unknown; line?: unknown; at?: unknown });
+    st.kept = typeof a.path === 'string' && typeof a.line === 'number' ? { path: a.path, line: a.line, at: typeof a.at === 'number' ? a.at : 0 } : null;
+    if (st.kept) ctx.cursorTo(`h:${st.kept.path}:${st.kept.line - 1}`);
     if (typeof a.q === 'string' && a.q !== '') {
       let q = a.q;
       // A place's "find in this place" names it: in:<place> narrows to that folder.
@@ -623,7 +652,7 @@ const panel: PanelDef<SearchState> = {
     st.files = FILE_STEP;
     st.peek = false;
     // The kept hit is drawn even past its file's first few.
-    if (typeof a.path === 'string' && typeof a.line === 'number') st.more.add(a.path);
+    if (st.kept) st.more.add(st.kept.path);
   },
   render(ctx, body, top) {
     const { handle, st } = ctx;
@@ -632,6 +661,7 @@ const panel: PanelDef<SearchState> = {
     st.offIndex ??= handle.index.subscribe(() => st.indexRev++);
     const sc = scopeOf(ctx);
     const changed = (): void => {
+      st.kept = null;
       st.more.clear();
       st.files = FILE_STEP;
       st.peek = false;
@@ -697,6 +727,9 @@ const panel: PanelDef<SearchState> = {
       body.append(empty(st.q.length < 2 ? emptyNote(sc) : `Reading ${plural(sc.paths.length, 'file')}…`));
       return;
     }
+    // Not beside the list of the search before this one, which said nothing of it yet.
+    const lost = st.pending && res.qkey !== st.qkey ? null : keptRow(ctx, res);
+    if (lost) body.append(lost);
     if (res.short) {
       body.append(empty(st.q ? 'Two characters at least.' : emptyNote(sc)));
       return;
