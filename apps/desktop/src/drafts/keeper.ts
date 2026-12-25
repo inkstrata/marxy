@@ -473,6 +473,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   function track(store: DocumentStore): Doc {
     const had = docs.get(store);
     if (had) return had;
+    // unfolded: where following starts; what is typed is kept as typed, and folding it in for that would change the page
     const snap = store.snapshot();
     const disk = snap.disk ?? NO_BYTES;
     const doc: Doc = {
@@ -551,7 +552,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   /** `text` goes in for `[start, end)` as one step of the store's, and the draft in `slot` is its document's from here on. */
   async function takeIn(doc: Doc, slot: Slot, start: number, end: number, text: Uint8Array): Promise<boolean> {
     const { store } = doc;
-    const { path, version } = store.snapshot();
+    const { path, version } = doc.snap;
     // folded: asked by who calls: no pane holds text the store does not have, or nothing is put back.
     const applied = await storeUnder(store).apply({ range: { file: path, start, end }, replacement: text, label: 'Put back unsaved changes', baseVersion: version });
     if (!applied) return false;
@@ -632,7 +633,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     async putBack(store, slot, draft) {
       const doc = track(store);
       if (!clean(store)) return 'changed';
-      const { disk } = store.snapshot();
+      const { disk } = doc.snap;
       if (disk === null || draft.over === null || !(await isDigestOf(draft.over, disk))) return 'moved';
       if (!clean(store)) return 'changed';
       const whole = wholeOf(draft);
@@ -645,7 +646,10 @@ export function createKeeper(deps: KeeperDeps): Keeper {
         doc.adopting = null;
       }
     },
-    adopt: async (store, slot, text) => clean(store) && store.snapshot().buffer.bytes.length === 0 && takeIn(track(store), slot, 0, 0, text),
+    async adopt(store, slot, text) {
+      const doc = track(store);
+      return clean(store) && doc.snap.buffer.bytes.length === 0 && takeIn(doc, slot, 0, 0, text);
+    },
     async flush() {
       if (stopped || !isReady) return;
       for (const doc of docs.values()) if (doc.changed) void now(doc);

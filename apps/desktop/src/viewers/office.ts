@@ -20,8 +20,8 @@ import { notify } from '../notices/index.ts';
 import { treeParts } from '../parts/moves.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { fillOfficePage } from '../render/office-page.ts';
-import { lookAt } from '../names/there.ts';
-import { LINK_MALFORMED, localLinkTarget } from '../selection/link-target.ts';
+import { goToLink } from '../names/go.ts';
+import { LINK_MALFORMED } from '../names/link-target.ts';
 import { byteCard, factsCard } from './cards.ts';
 import { fileCardElement } from './card.ts';
 import { asItIs } from './exports.ts';
@@ -238,11 +238,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
     if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href === '') return refuse(`${href || 'That link'} uses a scheme Marxy does not open · nothing was opened.`);
     // A relative link: the Markdown page's rule decides where it leads, and whether it may be followed at all.
     const handle = appHandle();
-    if (!handle) return;
-    const root = handle.imageRoot(path);
-    const local = localLinkTarget(path, href, root);
-    if ('refused' in local) return refuse(local.refused);
-    void lookAt(shell, local.target, root).then((there) => ('refused' in there ? refuse(there.refused) : handle.open(there.open)));
+    if (handle) void goToLink(handle.names, path, href, { at: a, open: (to) => handle.open(to.open), refuse });
   }
 
   // ---- the page ----------------------------------------------------------------------------------------------------------

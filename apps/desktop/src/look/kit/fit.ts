@@ -1,12 +1,27 @@
-// Fit: two settings of the reader's own
-// passage side by side, and the reader says which is easier, as at an optician's. Candidates are painted with an
-// override; nothing changes until the result is kept as a look of the reader's own.
-import { FACES, TONES, nearestLegible, padFromTone, toneFromPad, type FaceId, type Look, type LookTweaks, type Scheme, type Tone } from '@marxy/theme';
+// Fit (`marxy:fit:<path>`), a page of the app's own: two settings of the reader's own passage side by side, and the reader
+// says which is easier, as at an optician's. It tests the look its document wears, which its pane is painted with too, so
+// the dials change it as they change any page. A candidate is laid over that look; nothing changes until the result is kept
+// as a look of the reader's own.
+import { isMarkdownPath } from '@marxy/core';
+import { FACES, TONES, nearestLegible, padFromTone, toneFromPad, type FaceId, type Look, type LookTweaks, type Resolved, type Tone } from '@marxy/theme';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { composing, mayAct } from '../../keys/event.ts';
 import { btn, el } from '../../frame/dom.ts';
-import type { Leaf, SheetCtx } from './sheet.ts';
+import { fitSubjectOf } from '../../document/page-address.ts';
+import type { KitContext } from '../../kits/context.ts';
+import { fillLookPage } from '../../render/look-page.ts';
+import type { AppPageHandle } from '../../viewers/app-pages.ts';
+import { lookPainter } from '../paint.ts';
+import { looksOn } from '../store.ts';
 import css from './fit.css?inline';
+import { joinLook } from './kit.ts';
+import { makeLeaf, opening, ownPage, paintLeaf, type Leaf } from './leaves.ts';
+import { ESSAY } from './specimens.ts';
+
+/** Fit reads the opening of a long document: it needs a passage, not all of it. */
+const PROSE_MAX = 60_000;
+/** What a passage is read as. The look is tested, not this pane: at this width no rule of narrow or wide panes holds. */
+const PASSAGE = { kind: 'article', path: '', width: 900 } as const;
 
 type Key = 'size' | 'lead' | 'measure' | 'weight' | 'ink' | 'warmth' | 'face';
 type Value = number | FaceId;
@@ -65,43 +80,39 @@ interface Step {
   done: boolean;
 }
 
-/** Starts the eye test in the sheet's stage; kept, left, or with Esc, it closes the sheet. Returns what lets go of it. */
-export function startFit(ctx: SheetCtx): () => void {
+/** Draws the eye test for the document its address names into its page's column. Kept or left, the pane goes back a step. */
+export async function mountFit(host: HTMLElement, kit: KitContext, address: string): Promise<AppPageHandle | undefined> {
+  const painter = lookPainter();
+  if (!painter) return undefined;
+  const doc = fitSubjectOf(address);
+  const own = doc && isMarkdownPath(doc.path) ? await kit.textOf(doc.path) : null;
+  const text = own?.trim() ? opening(own, PROSE_MAX) : ESSAY;
+  const pane = host.closest<HTMLElement>('.marxy-pane');
+  if (!pane) return undefined;
   adoptRuntimeSheet(document, 'marxy-lk-fit-style', css);
-  const { look } = ctx;
-  const id = look.editId();
-  const scheme: Scheme = look.scheme();
-  const base: Look = look.look();
-  const baseTweaks: LookTweaks = { ...(look.state().tweaks[id] ?? {}) };
-  const toneKey = scheme === 'night' ? 'night' : 'day';
-  const inkKey = scheme === 'night' ? 'inkNight' : 'ink';
-  const y0 = padFromTone(base[toneKey]).y;
-  const width = ctx.width();
-  const pageCtx = ctx.contextOf('prose', width);
+  /** The passage in the look the page wears now, with `laid` over the reader's changes to it. */
+  const trial = (laid: LookTweaks): Resolved => painter.trial(pane, PASSAGE, laid);
+  const toneKeyOf = (r: Resolved): 'night' | 'day' => (r.scheme === 'night' ? 'night' : 'day');
+  const inkKeyOf = (r: Resolved): 'inkNight' | 'ink' => (r.scheme === 'night' ? 'inkNight' : 'ink');
 
-  const keyOf = (k: Key): keyof LookTweaks => (k === 'ink' ? inkKey : k === 'warmth' ? toneKey : k);
-  const own = base[toneKey];
-  const ownCool = own.h > 150 && own.h < 330;
-  const toneAt = (x: number): Tone => {
-    const t = toneFromPad(x, y0);
+  const keyOf = (k: Key, base: Resolved): keyof LookTweaks => (k === 'ink' ? inkKeyOf(base) : k === 'warmth' ? toneKeyOf(base) : k);
+  const toneAt = (x: number, base: Resolved): Tone => {
+    const own = base.look[toneKeyOf(base)];
+    const t = toneFromPad(x, padFromTone(own).y);
     // On the look's own side of the pad the tone keeps its hue: Console's green stays green, not the pad's blue-grey.
-    return (t.h === 250) === ownCool ? { ...t, h: own.h } : t;
+    return (t.h === 250) === (own.h > 150 && own.h < 330) ? { ...t, h: own.h } : t;
   };
-  const valueOf = (k: Key, v: Value): LookTweaks[keyof LookTweaks] =>
-    k === 'warmth' ? roundTone(nearestLegible(toneAt(v as number))) : (v as never);
-  const merged = (set: LookTweaks): Look => ({ ...base, ...set });
+  const valueOf = (k: Key, v: Value, base: Resolved): LookTweaks[keyof LookTweaks] =>
+    k === 'warmth' ? roundTone(nearestLegible(toneAt(v as number, base))) : (v as never);
   const current = (rd: Round, set: LookTweaks): number => {
-    const lk = merged(set);
-    if (rd.key === 'warmth') return padFromTone(lk[toneKey]).x;
-    if (rd.key === 'ink') return lk[inkKey];
-    return lk[rd.key as 'size' | 'lead' | 'measure' | 'weight'];
+    const r = trial(set);
+    if (rd.key === 'warmth') return padFromTone(r.look[toneKeyOf(r)]).x;
+    if (rd.key === 'ink') return r.look[inkKeyOf(r)];
+    return r.look[rd.key as 'size' | 'lead' | 'measure' | 'weight'];
   };
-  const tweaksFor = (set: LookTweaks, rd?: Round, v?: Value): LookTweaks => {
-    const t: LookTweaks = { ...baseTweaks, ...set };
-    if (rd && v !== undefined) (t as Record<string, unknown>)[keyOf(rd.key)] = valueOf(rd.key, v);
-    return t;
-  };
-  const say = (rd: Round, lk: Look): string => {
+  /** `v` as the answer to `rd`, over the answers so far. */
+  const laid = (set: LookTweaks, rd: Round, v: Value, base: Resolved): LookTweaks => ({ ...set, [keyOf(rd.key, base)]: valueOf(rd.key, v, base) });
+  const say = (rd: Round, lk: Look, base: Resolved): string => {
     switch (rd.key) {
       case 'size':
         return `${trim(lk.size)} px`;
@@ -112,9 +123,9 @@ export function startFit(ctx: SheetCtx): () => void {
       case 'weight':
         return String(lk.weight);
       case 'ink':
-        return `${lk[inkKey].toFixed(1)} : 1`;
+        return `${lk[inkKeyOf(base)].toFixed(1)} : 1`;
       case 'warmth':
-        return `near ${nearestTone(lk[toneKey])}`;
+        return `near ${nearestTone(lk[toneKeyOf(base)])}`;
       case 'face':
         return FACES[lk.face].name;
     }
@@ -144,7 +155,7 @@ export function startFit(ctx: SheetCtx): () => void {
   const sideValue = (i: number): Value => st.pair[(i + (st.flip ? 1 : 0)) % 2]!;
   function settle(v: Value): void {
     const rd = ROUNDS[st.r]!;
-    st.set = { ...st.set, [keyOf(rd.key)]: valueOf(rd.key, v) };
+    st.set = laid(st.set, rd, v, trial({}));
     st.r++;
     if (st.r >= ROUNDS.length) st.done = true;
     else startRound();
@@ -176,12 +187,12 @@ export function startFit(ctx: SheetCtx): () => void {
     if (st.done) return;
     hist.push(JSON.stringify(st));
     const rd = ROUNDS[st.r]!;
-    settle(rd.key === 'face' ? base.face : rd.snap!(((st.pair[0] as number) + (st.pair[1] as number)) / 2));
+    settle(rd.key === 'face' ? trial({}).look.face : rd.snap!(((st.pair[0] as number) + (st.pair[1] as number)) / 2));
   }
   function back(): void {
     const prev = hist.pop();
     if (!prev) {
-      look.say('This is the first comparison');
+      kit.say('This is the first comparison');
       return;
     }
     st = JSON.parse(prev) as Step;
@@ -216,7 +227,7 @@ export function startFit(ctx: SheetCtx): () => void {
     side.setAttribute('aria-label', `This one (${i + 1})`);
     side.title = `This one (${i + 1})`;
     const paper = el('div', 'marxy-lk-fit-paper');
-    const leaf = ctx.makeLeaf('prose');
+    const leaf = makeLeaf('prose', text);
     paper.append(leaf.el);
     side.append(el('span', 'marxy-lk-fit-num', String(i + 1)), paper);
     side.addEventListener('click', () => choose(i));
@@ -225,7 +236,7 @@ export function startFit(ctx: SheetCtx): () => void {
     sides.push(side);
   }
 
-  const sumLeaf = ctx.makeLeaf('prose');
+  const sumLeaf = makeLeaf('prose', text);
   const sumPaper = el('div', 'marxy-lk-fit-paper marxy-lk-fit-specimen');
   sumPaper.append(sumLeaf.el);
   const values = el('dl', 'marxy-lk-fit-values');
@@ -236,9 +247,9 @@ export function startFit(ctx: SheetCtx): () => void {
   name.setAttribute('aria-label', 'A name for the look');
   const nameRow = el('label', 'marxy-lk-fit-label', 'Keep it as a look of mine, called');
   nameRow.append(name);
-  const keepBtn = btn('marxy-btn', 'Keep it as a look of mine', () => keep());
+  const keepBtn = btn('marxy-btn', 'Keep it as a look of mine', () => void keep());
   keepBtn.setAttribute('data-marxy-primary', '');
-  const leaveBtn = btn('marxy-btn', 'Leave things as they were', () => end());
+  const leaveBtn = btn('marxy-btn', 'Leave things as they were', () => void leave());
   const btns = el('div', 'marxy-lk-fit-btns');
   btns.append(keepBtn, leaveBtn);
   const aside = el('div', 'marxy-lk-fit-aside');
@@ -249,7 +260,9 @@ export function startFit(ctx: SheetCtx): () => void {
 
   const foot = el('div', 'marxy-lk-fit-foot');
   root.append(head, pair, summary, foot);
-  ctx.stage.append(root);
+  const stage = ownPage();
+  stage.append(root);
+  host.replaceChildren(stage);
 
   const kbd = (k: string): HTMLElement => el('kbd', 'marxy-lk-fit-key', k);
   const hint = (...parts: (string | HTMLElement)[]): HTMLElement => {
@@ -259,7 +272,7 @@ export function startFit(ctx: SheetCtx): () => void {
     return s;
   };
 
-  // The passage: the reader's own first few paragraphs, the same in each leaf.
+  // The passage: the document's own first few paragraphs, the same in each leaf.
   function passage(leaf: Leaf, n: number): void {
     const ps = [...leaf.article.querySelectorAll<HTMLElement>(':scope > p')];
     const long = ps.filter((p) => (p.textContent ?? '').trim().length > 140);
@@ -267,26 +280,55 @@ export function startFit(ctx: SheetCtx): () => void {
     // scale: at most four paragraphs
     if (keep.length) leaf.article.replaceChildren(...keep);
   }
-  void Promise.all([...leaves, sumLeaf].map((l) => l.ready)).then(() => {
+  const all = [...leaves, sumLeaf];
+  void Promise.all(all.map((l) => l.ready)).then(async () => {
+    // A document with no paragraph (a table, a list of links) is no passage to read: the essay stands in for it.
+    if (!sumLeaf.article.querySelector(':scope > p')) await Promise.all(all.map((l) => fillLookPage(l.article, ESSAY)));
     for (const l of leaves) passage(l, 4);
     passage(sumLeaf, 2);
   });
 
   // Side by side when the widest candidate this round sets at full size in half the stage; else one above the other.
-  function layoutFor(rd: Round): 'side' | 'stack' {
-    const w = pair.clientWidth || ctx.stage.clientWidth;
+  function layoutFor(rd: Round, base: Resolved): 'side' | 'stack' {
+    const w = pair.clientWidth || stage.clientWidth;
     const cands: Value[] = rd.key === 'face' ? [...FIT_FACES] : [rd.snap!(clamp(st.c + st.d * 1.75, rd.lo!, rd.hi!))];
     let need = 0;
-    for (const c of cands) need = Math.max(need, ctx.paint(document.createElement('div'), pageCtx, { id, scheme, tweaks: tweaksFor(st.set, rd, c) }).facts.measure);
+    for (const c of cands) need = Math.max(need, trial(laid(st.set, rd, c, base)).facts.measure);
     return need + 64 <= (w - 16) / 2 ? 'side' : 'stack';
   }
-  function fitLeaf(leaf: Leaf): void {
-    const box = leaf.el.parentElement!;
-    leaf.el.style.width = `${box.clientWidth}px`;
-    leaf.el.style.height = `${box.clientHeight}px`;
-    leaf.scroller.scrollTop = 0;
+  /** Each leaf as large as the paper it lies on: every read, then every write. */
+  function fitLeaves(which: readonly Leaf[]): void {
+    // scale: two leaves at most, read together before any is written
+    const sizes = which.map((l) => [l.el.parentElement!.clientWidth, l.el.parentElement!.clientHeight] as const);
+    which.forEach((l, i) => {
+      l.el.style.width = `${sizes[i]![0]}px`;
+      l.el.style.height = `${sizes[i]![1]}px`;
+    });
   }
 
+  /** What shows now, painted from the look as it stands: after an answer, and whenever the look under the test moves. */
+  function paint(): void {
+    const base = trial({});
+    if (st.done) {
+      const now = trial(st.set);
+      const rows: HTMLElement[] = [];
+      for (const rd of ROUNDS) {
+        const a = say(rd, now.look, base);
+        const b = say(rd, base.look, base);
+        const dd = el('dd', '', a);
+        dd.append(el('small', '', a === b ? 'as before' : `was ${b}`));
+        rows.push(el('dt', '', rd.label), dd);
+      }
+      // scale: seven rounds, two boxes each
+      values.replaceChildren(...rows);
+      paintLeaf(sumLeaf, now);
+      return fitLeaves([sumLeaf]);
+    }
+    const rd = ROUNDS[st.r]!;
+    pair.classList.toggle('marxy-lk-fit-stack', layoutFor(rd, base) === 'stack');
+    leaves.forEach((leaf, i) => paintLeaf(leaf, trial(laid(st.set, rd, sideValue(i), base))));
+    fitLeaves(leaves);
+  }
   function draw(): void {
     [...dots.children].forEach((d, i) => {
       d.classList.toggle('marxy-lk-fit-dot-done', st.done || i < st.r);
@@ -298,17 +340,14 @@ export function startFit(ctx: SheetCtx): () => void {
     const rd = ROUNDS[st.r]!;
     question.textContent = rd.q;
     stepLine.textContent = rd.key === 'face' ? FINAL_STEP[st.ko!.m]! : `Comparison ${st.n + 1} of ${STEPS}`;
-    pair.classList.toggle('marxy-lk-fit-stack', layoutFor(rd) === 'stack');
     foot.replaceChildren(
       hint(kbd('1'), ' or ', kbd('2'), ' the easier one, or click it'),
       hint(kbd('Space'), ' no difference'),
       hint(kbd('Backspace'), ' back a step'),
       hint(kbd('Esc'), ' leave, changing nothing'),
     );
-    leaves.forEach((leaf, i) => {
-      ctx.paint(leaf.el, pageCtx, { id, scheme, tweaks: tweaksFor(st.set, rd, sideValue(i)) });
-      fitLeaf(leaf);
-    });
+    paint();
+    for (const leaf of leaves) leaf.scroller.scrollTop = 0;
   }
   function drawSummary(): void {
     pair.hidden = true;
@@ -316,41 +355,57 @@ export function startFit(ctx: SheetCtx): () => void {
     question.textContent = 'What suits your eye today';
     stepLine.textContent = 'Nothing has changed yet';
     foot.replaceChildren(hint(kbd('Enter'), ' keep it as a look of mine'), hint(kbd('Backspace'), ' back a step'), hint(kbd('Esc'), ' leave things as they were'));
-    const now = merged(st.set);
-    values.replaceChildren();
-    for (const rd of ROUNDS) {
-      const a = say(rd, now);
-      const b = say(rd, base);
-      const dd = el('dd', '', a);
-      dd.append(el('small', '', a === b ? 'as before' : `was ${b}`));
-      values.append(el('dt', '', rd.label), dd);
-    }
-    ctx.paint(sumLeaf.el, pageCtx, { id, scheme, tweaks: tweaksFor(st.set) });
-    fitLeaf(sumLeaf);
+    paint();
+    sumLeaf.scroller.scrollTop = 0;
     name.focus();
     name.select();
   }
 
-  function keep(): void {
-    if (!st.done) return;
-    const label = name.value.trim() || 'By eye';
-    look.save(label, tweaksFor(st.set));
-    end();
+  let gone = false;
+  let going = false;
+  /** The step before Fit comes back; with none, the tab closes. */
+  async function leave(): Promise<void> {
+    if (going) return;
+    going = true;
+    // From a text field Back would be the field's.
+    root.focus();
+    await kit.run('nav.back');
+    if (!gone) await kit.run('tab.close');
+    going = false;
   }
-  function end(): void {
-    ctx.close();
+  async function keep(): Promise<void> {
+    if (!st.done || going) return;
+    const turnsOn = !looksOn();
+    // Look's own way of keeping a look, whether its panels are open or not: the page wears the document's look, so a rule
+    // that gave it takes the new one.
+    const look = joinLook(painter!, kit);
+    const { said } = look.ctx.save(name.value.trim() || 'By eye', { ...look.ctx.state().tweaks[look.ctx.editId()], ...st.set });
+    look.leave();
+    await leave();
+    // Said on the page that stays: going back clears what was said on this one.
+    kit.say(turnsOn ? `${said} · looks are on now` : said);
   }
 
   const typing = (t: EventTarget | null): boolean => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
-  ctx.setKeyOwner((e) => {
-    if (e.type !== 'keydown' || composing(e)) return false;
+  // The field is typed in, and hands on the two keys that end the test.
+  name.addEventListener('keydown', (e) => {
+    if (composing(e) || !mayAct(e) || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void (e.key === 'Enter' ? keep() : leave());
+  });
+  function key(e: KeyboardEvent): boolean {
+    // The pane's keys, not those of a control in its head or in a panel beside it.
+    const t = e.target;
+    if (composing(e) || !(t instanceof Node) || !(t.contains(root) || root.contains(t))) return false;
+    if (!mayAct(e, { repeats: true })) return false;
     if (e.key === 'Escape') {
-      end();
+      if (mayAct(e)) void leave();
       return true;
     }
     if (st.done) {
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-        if (mayAct(e)) keep();
+        if (mayAct(e)) void keep();
         return true;
       }
       if (e.key === 'Backspace' && !typing(e.target)) {
@@ -373,19 +428,23 @@ export function startFit(ctx: SheetCtx): () => void {
       return true;
     }
     return false;
-  });
+  }
   const resize = new ResizeObserver(() => {
-    if (st.done) fitLeaf(sumLeaf);
-    else for (const l of leaves) fitLeaf(l);
+    paint();
   });
   resize.observe(root);
 
   startRound();
   draw();
-  root.focus();
-  return () => {
-    resize.disconnect();
-    ctx.setKeyOwner(null);
-    root.remove();
+  const off = painter.onPaint(paint);
+  root.focus({ preventScroll: true });
+  return {
+    subject: () => null,
+    key,
+    destroy() {
+      gone = true;
+      off();
+      resize.disconnect();
+    },
   };
 }

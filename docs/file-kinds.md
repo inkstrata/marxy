@@ -335,7 +335,7 @@ the Markdown page's headings, lists, tables and footnotes.
   slide listed twice shows once). The document's text is escaped before it is written as Markdown, and notes are
   labelled by their order, never by the file's ids, so nothing the file says can become markup. A relationship marked
   external is kept as an address and never read. A link opens only when followed: the web in the browser, a relative
-  link by the Markdown page's rule (`selection/link-target.ts`), which refuses another machine (`//host`, `\\host`,
+  link by the Markdown page's rule (`names/link-target.ts`), which refuses another machine (`//host`, `\\host`,
   however encoded), a drive, a scheme, a NUL and anything outside the document's folder or repository.
 - The panel's Document (or Deck) card lists the title, author, who last saved it, the dates, the word or slide count,
   notes and comments. The cursor walks sections (a heading or a slide and what follows it) and their blocks; find
