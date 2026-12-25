@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 18:01 PT. Week of 2026-12-11.
+Updated Dec 24, 18:32 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1117 test(shell): one suite of promises that every shell keeps, and a first look of your own is saved
+- #1125 fix(explorer): the cursor in columns is always on a listed name
+- #1120 feat(transcript): a session opens on its conversation, and Metadata says its model, times and tokens
 - #1126 feat(app): what another program changed is a word in the head and one key away
 - #1122 feat(links): a link in a page opens whatever file or folder it names
 - #1129 fix(scripts): the hanging check lets a brace hang by exactly its share
@@ -149,32 +152,23 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1128 perf(open): a big page shows its first screen before the re...: CODEOWNERS on main could not be read
-- PR #1125 fix(explorer): the cursor in columns is always on a listed...: CODEOWNERS on main could not be read
-- PR #1124 feat(drafts): what you typed and did not save is offered ba...: CODEOWNERS on main could not be read
-- PR #1123 feat(menu): nothing dead in the frame: every part of the wi...: CODEOWNERS on main could not be read
-- PR #1121 fix(files): a tab Marxy no longer holds follows its renamed...: CODEOWNERS on main could not be read
-- PR #1120 feat(transcript): a session opens on its conversation, and...: CODEOWNERS on main could not be read
-- PR #1118 fix(shell): answer a command only for the app's own page: CODEOWNERS on main could not be read
-- PR #1117 test(shell): one suite of promises that every shell keeps,...: CODEOWNERS on main could not be read
-- PR #1115 fix(files): a renamed file takes its notes, its reading cho...: CODEOWNERS on main could not be read
-- PR #1114 fix(desktop): whatever hands over the document reads the ty...: CODEOWNERS on main could not be read
-- PR #1112 plan(week): 2026-12-25: plan has no intake; CODEOWNERS on main could not be read
-- PR #1089 feat(core): name what Marxy cannot read from a hand-checked...: CODEOWNERS on main could not be read
-- PR #1067 docs(work): design the verbs that change files: labelled hold; CODEOWNERS on main could not be read
-- PR #1033 plan(week): 2026-12-18: plan intake is for an older head; CODEOWNERS on main could not be read
-- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
-- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
+- PR #1133 fix(files): one file keeps one line, one pin and its notes...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1121 fix(files): a tab Marxy no longer holds follows its renamed...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1118 fix(shell): answer a command only for the app's own page: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
+- PR #1115 fix(files): a renamed file takes its notes, its reading cho...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1112 plan(week): 2026-12-25: plan has no intake
+- PR #1067 docs(work): design the verbs that change files: labelled hold
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 0m ago
-- windows: ok, verify ok, 12h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: pending, 3m ago
+- windows: ok, verify ok, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 4h ago
+- last usage reading: 5h ago
 - automation this week: 44% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
