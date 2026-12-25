@@ -1,10 +1,11 @@
 // The Go scope's own rows besides files, headings and commands: a written reference
 // (`path:12-18`) that goes there, the open tabs, and, on an empty Line, the scopes a first character picks.
-import type { IndexEntry } from '@marxy/core';
 import { appHandle } from '../commands/app-handle.ts';
 import { documentName, isUntitled } from '../document/untitled.ts';
 import { landAtLine } from './go.ts';
-import { fuzzy, referenceQuery, resolveReference } from './refs.ts';
+import { fuzzy } from './refs.ts';
+import { fromOf } from '../names/follow.ts';
+import { readName, typedLeads, whereOf } from '../names/leads-to.ts';
 import type { LineRow } from './rows.ts';
 import { SCOPES } from './scopes.ts';
 import { isAppPage } from '../document/page-address.ts';
@@ -18,24 +19,33 @@ export function openAtLine(path: string, from: number, to: number | null, beside
   void handle.open(path, { target: beside ? 'other' : undefined, onLanded: () => void handle.panes().focused.view.settled().then(() => landAtLine(from, to)) });
 }
 
-/** A written reference resolved against the index: the row that goes there, first in Go. */
-export function referenceRows(q: string, entries: readonly IndexEntry[], here: string | null): LineRow[] {
-  const ref = referenceQuery(q);
-  if (!ref) return [];
-  const paths = entries.map((e) => e.path);
-  if (here !== null) paths.push(here);
-  const path = resolveReference(ref.path, paths, here);
-  if (path === null) return [];
-  return [
-    {
-      key: `ref:${path}:${ref.from}-${ref.to}`,
-      group: 'Reference',
-      title: q.trim(),
-      detail: ref.to === null ? `line ${ref.from}` : `lines ${ref.from}–${ref.to}`,
-      run: (how) => openAtLine(path, ref.from, ref.to, how.beside),
-      keep: { panel: 'places', arg: { reveal: path } },
-    },
-  ];
+/** More files of one name than this are narrowed by writing more of the path. */
+const MOST_REFERENCES = 12;
+
+/** A written reference (`src/app.ts:12-18`), first in Go: a row that goes there, or one for each file it could be. */
+export function referenceRows(q: string, here: string | null): LineRow[] {
+  const ref = readName(q);
+  const names = appHandle()?.names;
+  if (ref?.line === undefined || !names) return [];
+  const { line, to = null } = ref;
+  const from = fromOf(names, here);
+  const files = typedLeads(ref.path, from, names.here()).filter((l) => !l.folder);
+  const at = to === null ? `line ${line}` : `lines ${line}–${to}`;
+  return files.slice(0, MOST_REFERENCES).map(({ path }) => ({
+    key: `ref:${path}:${line}-${to}`,
+    group: 'Reference',
+    title: files.length === 1 ? q.trim() : basename(path),
+    detail: files.length === 1 ? at : `${whereOf({ path, folder: false }, from.root)} · ${at}`,
+    run: (how) => openAtLine(path, line, to, how.beside),
+    keep: { panel: 'places', arg: { reveal: path } },
+  }));
+}
+
+/** What the Line says of a reference to a file that is not here, when it has nothing else to list; null for any other query. */
+export function referenceNotice(q: string): string | null {
+  const ref = readName(q);
+  if (ref?.line === undefined || !/[\\/]|\.[A-Za-z]\w*$/.test(ref.path)) return null;
+  return `Nothing here is called ${ref.path.length > 80 ? `${ref.path.slice(0, 79)}…` : ref.path}`;
 }
 
 const nameOf = (path: string): string => (isUntitled(path) ? documentName(path) : basename(path));

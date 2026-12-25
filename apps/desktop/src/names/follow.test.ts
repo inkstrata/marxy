@@ -1,0 +1,118 @@
+// One table of names, asked every way a reader can ask: typed in the Line, listed in the Links panel, followed as a link
+// (a Markdown page, an HTML page and a Word document follow by the same call).
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type { AppHandle } from '../app-types.ts';
+import { setAppHandle } from '../commands/app-handle.ts';
+import { placeLinks } from '../left/doc-model.ts';
+import { referenceNotice, referenceRows } from '../line/go-rows.ts';
+import { rememberImageRoot } from '../render/images.ts';
+import { followLinkFrom, type Names } from './follow.ts';
+import { createNames } from './here.ts';
+import { LEADS_OUT, NOT_THERE } from './there.ts';
+
+const DOC = '/r/docs/guide/start.md';
+const FILES = ['/r/README.md', '/r/docs/plan.md', DOC, '/r/docs/guide/setup.md', '/r/docs/my file.md', '/r/src/app.ts', '/r/core/src/deep/only.ts', '/r/a/index.ts', '/r/b/index.ts', '/p/other.md'];
+
+/** The files in the index, and on a disk that may hold others. */
+function names(index: readonly string[] = FILES, disk: readonly string[] = index, links: Readonly<Record<string, string>> = {}): Names & { looked: string[] } {
+  const looked: string[] = [];
+  const entries = index.map((path) => ({ path })) as never;
+  const missing = () => Object.assign(new Error('gone'), { code: 'not-found' });
+  const made = createNames({
+    shell: {
+      async realPath(p) {
+        looked.push(p);
+        const real = links[p] ?? p;
+        if (p !== '/r' && !disk.some((f) => f === real || f.startsWith(`${real}/`))) throw missing();
+        return real;
+      },
+      stat: async (p) => (disk.includes(p) ? { isDir: false } : disk.some((f) => f.startsWith(`${p}/`)) ? { isDir: true } : null),
+      readHead: async () => new Uint8Array(1),
+    },
+    index: { entries: () => entries, roots: () => ['/r', '/p'], rootFor: async () => '/r' },
+    open: () => [DOC, 'marxy:files:/r', 'untitled:1', null],
+  });
+  return { ...made, looked };
+}
+rememberImageRoot(DOC, '/r');
+
+const inLine = (n: Names, name: string): string[] => {
+  setAppHandle({ names: n } as unknown as AppHandle);
+  return referenceRows(`${name}:1`, DOC).map((r) => r.key.slice('ref:'.length, -':1-null'.length));
+};
+const inPanel = (n: Names, url: string): string[] => {
+  const [p] = placeLinks({ docPath: DOC, links: [{ url, line: 1 }], written: [], here: n.here(), root: n.root(DOC), places: n.places() });
+  return p!.place === 'file' ? [p!.path!] : p!.place === 'several' ? p!.among!.map((l) => l.path) : [];
+};
+const followed = async (n: Names, href: string): Promise<string[]> => {
+  const a = await followLinkFrom(n, DOC, href);
+  return a.kind === 'open' ? [a.path] : a.kind === 'choose' ? a.among.map((l) => l.path) : [];
+};
+
+const CASES: readonly (readonly [says: string, name: string, leads: readonly string[], href?: string])[] = [
+  ['beside the page', 'setup.md', ['/r/docs/guide/setup.md']],
+  ['with a dot before it', './setup.md', ['/r/docs/guide/setup.md']],
+  ['above it', '../plan.md', ['/r/docs/plan.md']],
+  ['with a space, encoded in a link', '../my file.md', ['/r/docs/my file.md'], '../my%20file.md'],
+  ['from a folder above', 'guide/setup.md', ['/r/docs/guide/setup.md']],
+  ['from the repository’s top', 'src/app.ts', ['/r/src/app.ts']],
+  ['the one file that ends so', 'deep/only.ts', ['/r/core/src/deep/only.ts']],
+  ['several files end so', 'index.ts', ['/r/a/index.ts', '/r/b/index.ts']],
+  ['none does', 'nope.md', []],
+  ['climbing to nothing', '../nope/setup.md', []],
+];
+
+test('a name leads to the same place from the Line, the Links panel and a followed link', async () => {
+  const n = names();
+  for (const [says, name, leads, href = name] of CASES) {
+    assert.deepEqual(inLine(n, name), leads, `the Line, ${says}`);
+    assert.deepEqual(inPanel(n, href), leads, `the panel, ${says}`);
+    assert.deepEqual(await followed(n, href), leads, `a link, ${says}`);
+  }
+});
+
+test('a link keeps its refusals: nothing is looked for once its spelling leads out', async () => {
+  const n = names([...FILES, '/etc/x.md']);
+  for (const href of ['../../../p/other.md', '..%2F..%2F..%2Fp%2Fother.md', '//host/share/setup.md', 'a/D:/setup.md', '/etc/x.md']) {
+    const a = await followLinkFrom(n, DOC, href);
+    assert.equal(a.kind, 'none', href);
+    assert.doesNotMatch(a.kind === 'none' ? a.say : '', new RegExp(NOT_THERE), href);
+  }
+  assert.deepEqual(n.looked, [], 'and the disk is not asked');
+  const [climbs] = placeLinks({ docPath: DOC, links: [{ url: '../../../p/other.md', line: 1 }], written: [], here: n.here(), root: '/r', places: ['/r', '/p'] });
+  assert.equal(climbs!.place, 'dead');
+  assert.match(climbs!.why!, /outside this repository/);
+  assert.deepEqual(await followed(n, 'other.md'), [], 'a file of another place is not in this repository');
+  assert.deepEqual(inLine(n, 'other.md'), ['/p/other.md'], 'the Line looks in every place');
+});
+
+test('the disk is asked before the index, and a symlink out of the repository stays refused', async () => {
+  // `index.ts` is there beside the page, though the index has not heard of it and holds two others.
+  const a = await followLinkFrom(names(FILES, [...FILES, '/r/docs/guide/index.ts']), DOC, 'index.ts');
+  assert.deepEqual(a, { kind: 'open', open: '/r/docs/guide/index.ts', path: '/r/docs/guide/index.ts', folder: false, elsewhere: false });
+  const away = names(FILES, [...FILES, '/else/app.ts'], { '/r/src/app.ts': '/else/app.ts' });
+  assert.deepEqual(await followLinkFrom(away, DOC, 'src/app.ts'), { kind: 'none', say: LEADS_OUT });
+  // The index is behind: the file it holds is gone.
+  assert.deepEqual(await followLinkFrom(names(FILES, FILES.filter((f) => f !== '/r/src/app.ts')), DOC, 'src/app.ts'), { kind: 'none', say: NOT_THERE });
+});
+
+test('a link lands on the line it cites or the heading it names, and one found elsewhere says so', async () => {
+  const landing = async (href: string) => {
+    const a = await followLinkFrom(names(), DOC, href);
+    return a.kind === 'open' ? [a.path, a.fragment ?? null, a.elsewhere] : [];
+  };
+  assert.deepEqual(await landing('../plan.md#rollback'), ['/r/docs/plan.md', 'rollback', false]);
+  assert.deepEqual(await landing('src/app.ts:12-18'), ['/r/src/app.ts', 'L12-L18', true]);
+  assert.deepEqual(await landing('./setup.md:12:5'), ['/r/docs/guide/setup.md', 'L12', false]);
+  assert.deepEqual(await landing('../guide/'), ['/r/docs/guide', null, false], 'a folder has no lines');
+});
+
+test('the Line gives a row for each file a reference could be, and says when there is none', () => {
+  setAppHandle({ names: names() } as unknown as AppHandle);
+  assert.deepEqual(referenceRows('index.ts:12-18', DOC).map((r) => [r.title, r.detail]), [['index.ts', 'a · lines 12–18'], ['index.ts', 'b · lines 12–18']]);
+  assert.deepEqual(referenceRows('src/app.ts:12:5', DOC).map((r) => [r.title, r.detail]), [['src/app.ts:12:5', 'line 12']]);
+  assert.deepEqual(referenceRows('plan.md', DOC), [], 'a name with no line is the file list’s');
+  assert.equal(referenceNotice('src/gone.ts:12'), 'Nothing here is called src/gone.ts');
+  assert.equal(referenceNotice('at 10:30'), null);
+});

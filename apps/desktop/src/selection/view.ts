@@ -24,8 +24,8 @@ import type { DocumentStore } from '../document/store.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { notify } from '../notices/index.ts';
 import { splitRefusal } from '../pane/fit.ts';
-import { lookAt } from '../names/there.ts';
-import { localLinkTarget } from './link-target.ts';
+import { readLink, type Names } from '../names/follow.ts';
+import { goToLink, type Opening } from '../names/go.ts';
 import type { NodeMap } from '../render/post.ts';
 import {
   blockAt,
@@ -150,8 +150,8 @@ export interface SelectionTarget {
 /** The first pane's article, which the selection starts on, and what every pane shares. */
 export interface RenderedSelectionOptions extends SelectionTarget {
   readonly shell: SelectionShell;
-  /** The root a link from `path` may not leave: `AppHandle.imageRoot`. */
-  imageRoot(path: string): string;
+  /** Where the names in a page lead: `AppHandle.names`. */
+  readonly names: Names;
 }
 
 export interface RenderedSelection {
@@ -289,7 +289,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   /** The focused pane's open path, as link following and history read it. */
   const opts = {
     shell: first.shell,
-    imageRoot: (path: string) => first.imageRoot(path),
+    names: first.names,
     store: () => active.target.store(),
     open: (path: string) => active.target.open(path),
     currentPath: () => active.target.currentPath(),
@@ -511,39 +511,37 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     }
 
     const beside = opensBeside(ev);
-    const local = localLinkTarget(path, href, opts.imageRoot(path));
     ev?.preventDefault();
-    if ('refused' in local) {
-      notify({ kind: 'refused', text: local.refused });
-      return;
-    }
-    const { target, fragment } = local;
+    const link = readLink(path, href, opts.names.root(path));
 
     // A link to a heading of this very document (`[self](a.md#far)`) is the `#` branch with a path: land
     // on it. No open, no re-read of the file, no history entry, so unsaved edits are left alone.
-    if (!beside && target === record.target.currentPath()) {
-      if (fragment) landFragment(record, fragment);
+    if (!beside && 'target' in link && link.target === record.target.currentPath()) {
+      if (link.fragment) landFragment(record, link.fragment);
       return;
     }
 
     // A look at what is there, not a load: the stale-write guard stays where it was, so a link to a file already open lets
     // no later save overwrite another program's change.
-    const there = await lookAt(opts.shell, target, opts.imageRoot(path));
-    if ('refused' in there) {
-      notify({ kind: 'refused', text: there.refused });
+    await goToLink(opts.names, path, href, { at: anchor, open: (to) => openLink(record, to, beside) });
+  };
+
+  /** What a followed link came to, opened from `record`'s page: here, with Back to it, or beside. */
+  const openLink = async (record: PaneRecord, to: Opening, beside: boolean): Promise<void> => {
+    if (beside) {
+      await openBesideOf(record, to.open, to.fragment);
       return;
     }
-    const landing = there.folder ? undefined : fragment;
-    if (beside) {
-      await openBesideOf(record, there.open, landing);
+    if (to.open === record.target.currentPath()) {
+      if (to.fragment) landFragment(record, to.fragment);
       return;
     }
 
     // Over unsaved edits the reader is asked first: the history entry waits for their choice and is made
     // when the open commits, the landing once the page is set. A Dismiss leaves both undone.
     const { history, index } = record.nav;
-    await record.target.open(there.open, {
-      onCommitted: () => recordNavOpen(record, there.open),
+    await record.target.open(to.open, {
+      onCommitted: () => recordNavOpen(record, to.open),
       // Asked past by a newer open before its page was shown: Back must not land on it.
       onGivenUp: () => {
         record.nav.history = history;
@@ -551,7 +549,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
         historyMoved();
       },
       onLanded: () => {
-        if (landing) landFragment(record, landing);
+        if (to.fragment) landFragment(record, to.fragment);
       },
     });
   };

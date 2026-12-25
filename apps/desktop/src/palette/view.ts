@@ -65,7 +65,7 @@ import { createIndexFeed, type IndexFeed } from './index-feed.ts';
 import type { CheckoutKey } from './fold.ts';
 import { acceptedHits, fuzzyScore, jumpForHit, paletteResults, sectionQuery, SECTION_LIMIT, type FoldCopies, type PreparedIndex, type RootRank, type SectionScope } from './search.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { orTypeRows, referenceRows, tabRows } from '../line/go-rows.ts';
+import { orTypeRows, referenceNotice, referenceRows, tabRows } from '../line/go-rows.ts';
 import { drawLinePreview, isLinePreview, type LinePreview, type LineRow } from '../line/rows.ts';
 import { settleTyped } from '../line/go.ts';
 import { scopeRows, type ScopeEnv } from '../line/scopes-rows.ts';
@@ -1414,7 +1414,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     }
     if (base.phase === 'typing') {
       const q = text.trim();
-      const lead = [...referenceRows(q, feed.entries(), here), ...(target === 'split' ? [] : tabRows(q, here))];
+      const lead = [...referenceRows(q, here), ...(target === 'split' ? [] : tabRows(q, here))];
       // A heading that is its listed file's own title would only name that file again.
       const filed = new Set(base.hits.map((h) => h.entry.path));
       // A query written `.ext` asks for files of that kind alone.
@@ -1430,7 +1430,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
         { label: 'Commands', items: cmds.map((cmd): PaletteItem => ({ type: 'cmd', cmd })) },
       ];
       const items = blocks.flatMap((b) => b.items);
-      const notice = items.length === 0 ? base.notice : base.hits.length === 0 ? undefined : base.notice;
+      const notice = items.length === 0 ? (referenceNotice(q) ?? base.notice) : base.hits.length === 0 ? undefined : base.notice;
       return { ...base, scope: 'go', blocks, items, notice };
     }
     return { ...base, scope: base.phase === 'operations' ? 'cmd' : 'grep' };

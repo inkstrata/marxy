@@ -41,6 +41,7 @@ import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
 import { kitContextOf, type KitContext } from './kits/context.ts';
+import { createNames } from './names/here.ts';
 export type { AppAction, AppHandle, AppShell, OpenDocument, OpenDocumentState } from './app-types.ts';
 
 /**
@@ -148,6 +149,7 @@ export async function startApp(
   const offOpenFiles = injected.onOpenFiles?.((paths) => systemOpens.take(paths));
   // The repository root once the index has said, else the document's folder.
   const imageRootFor = (path: string): string => pathsForDocument(path).imageRoot;
+  const names = createNames({ shell, index, open: () => panes.panes.map((p) => p.path()) });
   const renderedSelection = createRenderedSelection({
     article: first.article,
     scroller: view.host.scroller,
@@ -158,7 +160,7 @@ export async function startApp(
     currentPath: openPath.currentPath,
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),
     landOn: (byte) => view.landOn(byte),
-    imageRoot: imageRootFor,
+    names,
   });
   selection = renderedSelection;
   let frame: Frame | null = null;
@@ -190,6 +192,7 @@ export async function startApp(
     open: (path, opts) => openThroughPanes(panes, path, opts),
     currentPath: () => focused().currentPath(),
     imageRoot: imageRootFor,
+    names,
     sourceHarness: () => focused().view.sourceHarness(),
     // Summed over every view the panes made and have not destroyed.
     debugCounts: () => panes.debugCounts(),
