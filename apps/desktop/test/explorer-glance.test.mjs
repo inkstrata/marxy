@@ -135,7 +135,7 @@ test('the glance follows the cursor on rest: ten arrow steps open at most the la
  */
 const holdReads = (p, names) => p.evaluate(({ held, restMs }) => {
   const h = window.__marxyHandle;
-  const g = (window.__glance = { opens: [], ended: 0, rests: 0, waiting: 0, release: null });
+  const g = (window.__glance = { opens: [], ended: 0, rests: 0, resting: new Set(), waiting: 0, release: null });
   const gate = new Promise((done) => { g.release = done; });
   const read = h.shell.readRest.bind(h.shell);
   h.shell.readRest = async (path, max) => {
@@ -155,16 +155,23 @@ const holdReads = (p, names) => p.evaluate(({ held, restMs }) => {
       if (slot === 1) g.ended++;
     }
   };
-  // Each time the cursor has rested long enough to ask, counted, so a test waits for the rest itself.
-  const timeout = window.setTimeout;
-  window.setTimeout = (fn, ms, ...rest) => timeout.call(window, ms !== restMs ? fn : (...a) => { fn(...a); g.rests++; }, ms, ...rest);
+  // Timers as long as the cursor's rest: how many ran and which are still to run, so a test waits for the rest itself. Others
+  // in the app are as long, so a rest is over once one ran and none is left.
+  const [set, clear] = [window.setTimeout, window.clearTimeout];
+  window.setTimeout = (fn, ms, ...rest) => {
+    if (ms !== restMs) return set.call(window, fn, ms, ...rest);
+    const id = set.call(window, (...a) => { g.resting.delete(id); fn(...a); g.rests++; }, ms, ...rest);
+    g.resting.add(id);
+    return id;
+  };
+  window.clearTimeout = (id) => { g.resting.delete(id); clear.call(window, id); };
 }, { held: names.map((n) => `${DIR}/${n}`), restMs: 150 });
 /** Does `act`, which leaves the cursor on `name`, and waits until the cursor has rested there. */
 async function restAfter(p, act, name) {
   const before = await p.evaluate(() => window.__glance.rests);
   await act();
   assert.equal(await cursor(p), name);
-  await p.waitForFunction((n) => window.__glance.rests > n, before);
+  await p.waitForFunction((n) => window.__glance.rests > n && window.__glance.resting.size === 0, before);
 }
 /** Lets the held reads go, and waits until every open the glance made has ended with none begun after it. */
 async function release(p) {
