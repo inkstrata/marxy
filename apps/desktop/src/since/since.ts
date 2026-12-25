@@ -8,8 +8,8 @@
 // says nothing when it grows.
 //
 // Nothing here draws, writes or reads a file: every byte is one a document's store already held.
-import { changedPlaces, contentHash, pageLangOf, sameFilePath, type ChangedPlace, type ChangedPlaces } from '@marxy/core';
-import { mapRange, throughReload } from '../depths/depth-maths.ts';
+import { changedPlaces, contentHash, diffLines, pageLangOf, sameFilePath, splitLines, type ChangedPlace, type ChangedPlaces } from '@marxy/core';
+import { mapRange, reloadSplice } from '../depths/depth-maths.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
@@ -256,12 +256,13 @@ export function createSince(deps: SinceDeps): SinceTracker {
         settle(r);
         hold(r, snap.disk);
       } else {
-        if (r.places && pageWas) r.places = moveAll(r, throughReload(pageWas, page));
+        if (r.places && pageWas) r.places = moveAll(r, throughEdits(pageWas, page));
         arrive(r, snap.disk, change.appended !== undefined, true);
       }
     } else if (pageWas !== page && r.places && !r.stale) {
       // The reader's own edit: a place it touched is one they have seen.
-      r.places = moveAll(r, (p) => mapRange(change, p));
+      const to = pageWas ? throughEdits(pageWas, page) : () => null;
+      r.places = moveAll(r, (p) => to(p) ?? mapRange(change, p));
       if (r.walk && r.places.length === 0) away(r);
     } else if (pageWas === page) return;
     trim();
@@ -479,9 +480,93 @@ export function createSince(deps: SinceDeps): SinceTracker {
 /** The places of the file on disk where they stand on the page: through the reader's unsaved edits, when there are any. */
 function placesOnPage(places: readonly ChangedPlace[], edits: { readonly before: Uint8Array; readonly after: Uint8Array } | null): SincePlace[] {
   if (!edits) return [...places];
-  const to = throughReload(edits.before, edits.after);
+  const to = throughEdits(edits.before, edits.after);
   return places.flatMap((p) => {
     const range = to(p);
     return range ? [{ ...p, start: range.start, end: range.end }] : [];
   });
+}
+
+interface Range {
+  readonly start: number;
+  readonly end: number;
+}
+type Splice = ReturnType<typeof reloadSplice>;
+
+/** One character a byte, so a line's length is its length in bytes whatever the file's encoding. */
+const BYTES = new TextDecoder('windows-1252');
+
+/**
+ * Where a range of `before` is in `after`; null for one an edit took the start of. What was typed in Source comes as one
+ * splice from the first edit to the last, so a range inside it is looked for between the edits: by lines, then by the
+ * words of the lines that differ.
+ */
+function throughEdits(before: Uint8Array, after: Uint8Array): (r: Range) => Range | null {
+  const all = reloadSplice(before, after);
+  let parts: Splice[] | null = null;
+  return (r) => {
+    if (r.end <= all.start || r.start >= all.start + all.removed) return through(all, r);
+    parts ??= editsIn(before, after, all);
+    let out: Range | null = r;
+    for (const s of parts) out = out && through(s, out);
+    return out;
+  };
+}
+
+function through(s: Splice, r: Range): Range | null {
+  const cut = s.start + s.removed;
+  const delta = s.inserted - s.removed;
+  if (cut <= r.start) return { start: r.start + delta, end: r.end + delta };
+  if (s.start >= r.end) return r;
+  if (s.start < r.start || (s.start === r.start && cut > r.end)) return null;
+  if (cut > r.end) return { start: r.start, end: s.start + s.inserted };
+  return r.end + delta > r.start ? { start: r.start, end: r.end + delta } : null;
+}
+
+/** The edits `all` spans, last first, in the bytes of `before`. */
+function editsIn(before: Uint8Array, after: Uint8Array, all: Splice): Splice[] {
+  const until = Date.now() + COMPARE_MS;
+  // Whole lines: the splice starts and ends inside the first and the last one edited.
+  let head = all.start;
+  while (head > 0 && before[head - 1] !== 10) head--;
+  let cut = all.start + all.removed;
+  while (cut < before.length && before[cut - 1] !== 10) cut++;
+  const a = before.subarray(head, cut);
+  const b = after.subarray(head, cut + after.length - before.length);
+  const split = (x: Uint8Array, y: Uint8Array, at: number, words: boolean): Splice[] => {
+    const text = (bytes: Uint8Array): string => (words ? BYTES.decode(bytes).replaceAll(' ', '\n') : BYTES.decode(bytes));
+    const [was, now] = [text(x), text(y)];
+    const ops = diffLines(was, now, { maxMs: Math.max(0, until - Date.now()) });
+    const one = (from: number, to: number, start: number, end: number): Splice => {
+      const s = reloadSplice(x.subarray(from, to), y.subarray(start, end));
+      return { ...s, start: at + from + s.start };
+    };
+    if (ops === null) return [one(0, x.length, 0, y.length)];
+    const [wasAt, nowAt] = [startsOf(was), startsOf(now)];
+    const out: Splice[] = [];
+    let i = 0;
+    let j = 0;
+    const put = (from: number, to: number): void => {
+      const [x0, x1, y0, y1] = [wasAt[i]!, wasAt[from]!, nowAt[j]!, nowAt[to]!];
+      if (x0 === x1 && y0 === y1) return;
+      if (words || x0 === x1 || y0 === y1) out.push(one(x0, x1, y0, y1));
+      else out.push(...split(x.subarray(x0, x1), y.subarray(y0, y1), at + x0, true).reverse());
+    };
+    for (const op of ops) {
+      if (op.kind !== 'equal') continue;
+      put(op.aStart, op.bStart);
+      i = op.aEnd;
+      j = op.bEnd;
+    }
+    put(wasAt.length - 1, nowAt.length - 1);
+    return out.reverse();
+  };
+  return split(a, b, head, false);
+}
+
+/** Where each line of `text` starts, and the end of the last. */
+function startsOf(text: string): number[] {
+  const out = [0];
+  for (const line of splitLines(text, 'any')) out.push(out[out.length - 1]! + line.length);
+  return out;
 }
