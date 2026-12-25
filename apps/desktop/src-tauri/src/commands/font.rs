@@ -177,8 +177,8 @@ mod tests {
             "the held font answers the same"
         );
         let b = outside.join("b.ttf").to_string_lossy().into_owned();
-        assert_eq!(facts_in(&set, &b).unwrap_err().code, "permission");
-        assert_eq!(glyph_in(&set, &b, 0, 65).unwrap_err().code, "permission");
+        assert_eq!(facts_in(&set, &b).unwrap_err().code, "outside");
+        assert_eq!(glyph_in(&set, &b, 0, 65).unwrap_err().code, "outside");
         fs::write(inside.join("notes.txt"), b"text").unwrap();
         assert_eq!(
             facts_in(&set, &inside.join("notes.txt").to_string_lossy()).unwrap(),
