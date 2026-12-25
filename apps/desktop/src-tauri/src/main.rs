@@ -16,6 +16,8 @@ mod file_scheme;
 mod font;
 mod history;
 mod legacy_office;
+#[cfg(target_os = "linux")]
+mod media_linux;
 mod outlook;
 mod own_address;
 mod pasteboard;
@@ -1611,6 +1613,8 @@ fn main() {
                 window_state::restore_and_show(&main, state.as_deref());
                 #[cfg(windows)]
                 drop_windows::listen(&main);
+                #[cfg(target_os = "linux")]
+                media_linux::answer(&main);
             }
             if _app.webview_windows().values().next().is_some() {
                 mark("window_shown", now_ms(), None);
@@ -1683,6 +1687,7 @@ fn main() {
             commands::history::history_read,
             commands::media::media_facts,
             commands::media::media_envelope,
+            commands::media::media_choose,
             encoding::commands::decode_text,
             encoding::commands::encode_text,
             encoding::commands::encoding_readings,

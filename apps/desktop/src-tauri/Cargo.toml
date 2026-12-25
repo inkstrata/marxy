@@ -98,6 +98,11 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Im
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# Sound and film on Linux (src/media_linux.rs): the web view's `run-file-chooser` signal, through which a page is given a
+# file on the disk to play. MIT; the version wry already pulls in, so nothing new enters Cargo.lock.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
+
 # The native pasteboard (src/pasteboard/macos.rs): NSPasteboard for type listing, HTML and RTF
 # reads and one multi-representation item. MIT; the versions tauri's macOS stack already pulls in.
 [target.'cfg(target_os = "macos")'.dependencies]

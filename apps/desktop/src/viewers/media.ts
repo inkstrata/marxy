@@ -31,7 +31,7 @@ import { offsetLabel } from '@marxy/core/src/viewer/hex.ts';
 import { treeParts } from '../parts/moves.ts';
 import { bytesBox } from '../parts/xray-box.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
-import type { AppShell } from '../app-types.ts';
+import type { AppShell, Playable } from '../app-types.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { kindRow, kindSection } from './kind-sections.ts';
 import type { CardDef } from '../frame/cards/types.ts';
@@ -270,7 +270,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     p.addEventListener('error', () => {
       const err = p.error;
       // An abort is the page letting the player go, not the codec.
-      if (!err || err.code === MediaError.MEDIA_ERR_ABORTED) return;
+      if (p !== player || !err || err.code === MediaError.MEDIA_ERR_ABORTED) return;
       failed = true;
       failure = err.message || `the player stopped with code ${err.code}`;
       draw();
@@ -278,9 +278,37 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     });
     p.addEventListener('timeupdate', () => moveHead());
     p.addEventListener('play', () => follow());
-    p.src = shell.fileUrl(path);
     player = p;
+    void load(p);
     return p;
+  }
+
+  /** What `player` plays from, let go of with it. */
+  let source: Playable | null = null;
+
+  async function load(p: HTMLMediaElement): Promise<void> {
+    try {
+      const got = await shell.playable(path);
+      if (player !== p) return got.done();
+      source = got;
+      p.src = got.url;
+    } catch (err) {
+      if (player !== p) return;
+      failed = true;
+      failure = err instanceof Error ? err.message : String(err);
+      draw();
+      viewerChanged();
+    }
+  }
+
+  function letGo(): void {
+    const p = player;
+    player = null;
+    p?.pause();
+    p?.removeAttribute('src');
+    p?.load();
+    source?.done();
+    source = null;
   }
 
   /** The waveform's line at the player's place. */
@@ -425,8 +453,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     anyway.addEventListener('click', () => {
       failed = false;
       failure = '';
-      player?.removeAttribute('src');
-      player = null;
+      letGo();
       draw();
       viewerChanged();
     });
@@ -581,12 +608,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
       cancelAnimationFrame(frame);
       resize?.disconnect();
       resize = null;
-      if (player) {
-        player.pause();
-        player.removeAttribute('src');
-        player.load();
-      }
-      player = null;
+      letGo();
       hex?.destroy();
       hex = null;
       host = null;

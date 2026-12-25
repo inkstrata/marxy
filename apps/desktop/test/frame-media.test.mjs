@@ -215,6 +215,29 @@ test('a player that fails on the source turns the page to the facts-only card, w
   });
 });
 
+test('what a player plays from is let go when its page is, and a file the shell will not hand over says so on the card', async () => {
+  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const playable = shell.playable.bind(shell);
+      window.__played = [];
+      shell.playable = async (path) => {
+        if (path.endsWith('chime.flac')) throw new Error('the shell said no');
+        const got = await playable(path);
+        const at = window.__played.push('held') - 1;
+        return { url: got.url, done: () => (window.__played[at] = 'let go') };
+      };
+    });
+    await openAnswering(page, '/r/media/bell-buoy.wav', 'maybe');
+    await page.waitForFunction(() => document.querySelector('audio.marxy-media-player')?.src.startsWith('blob:'));
+    assert.deepEqual(await page.evaluate(() => window.__played), ['held']);
+    await page.evaluate(() => window.__marxyHandle.open('/r/media/chime.flac'));
+    await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
+    assert.match(await page.textContent('.marxy-media-said'), /The player said: the shell said no\.$/);
+    await page.waitForFunction(() => window.__played.join() === 'let go');
+  });
+});
+
 test('a codec the webview cannot play is a facts-only card with the way out, said in grey in the head as a tier', async () => {
   await withFrame({ files: FILES, open: ['/r/media/interview-prores.mov'] }, async (page) => {
     await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');

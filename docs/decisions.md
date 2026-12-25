@@ -92,6 +92,9 @@ came to be and bind nobody.
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
+- On Linux a player plays from a file the shell hands to a file input of the page's own, since WebKitGTK's player reads no
+  scheme of ours before 2.54.5. No local web server, which every program on the machine could reach, and no `file:`
+  address, which would open the disk to a page. (25 Dec 2026)
 - Lockdown holds every page at Read and closes each way out of the file; an administrator can lock it on. The
   system's own confinement comes later, Linux first. (17 Dec 2026)
 - No plugins. `[[command]]` runs the reader's own programs.

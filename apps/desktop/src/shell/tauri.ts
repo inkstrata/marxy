@@ -19,7 +19,8 @@ import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Compu
 import { clipboard } from './clipboard.ts';
 import { listen } from './events.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
-import type { CommandRun } from '../app-types.ts';
+import { playFromDisk } from './play-linux.ts';
+import type { CommandRun, Playable } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
@@ -368,6 +369,7 @@ export const shell: Pick<
   assetUrl(path: string): string;
   /** `marxy-file://` for a file the page opened; Rust refuses any other. */
   fileUrl(path: string): string;
+  playable(path: string): Promise<Playable>;
   /** commands/os.rs `open_with_system`: a file the page opened, to its default program or selected in the file manager. */
   openInSystem(path: string, how: 'open' | 'reveal'): Promise<void>;
   /** commands/recent.rs `note_recent`: a document opened, for the system's Recent list. */
@@ -568,6 +570,14 @@ export const shell: Pick<
     }
   },
   fileUrl: (path) => convertFileSrc(path, 'marxy-file'),
+  playable: async (path) => {
+    if (PLATFORM !== 'linux') return { url: convertFileSrc(path, 'marxy-file'), done() {} };
+    try {
+      return await playFromDisk((mark) => invoke<void>('media_choose', { path, mark }));
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
   openInSystem: async (path, how) => {
     try {
       await invoke('open_with_system', { path, reveal: how === 'reveal' });

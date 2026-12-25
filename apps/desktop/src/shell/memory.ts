@@ -18,6 +18,7 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
+import type { Playable } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;
@@ -178,6 +179,7 @@ export type MemoryShell = Pick<
   assetUrl(path: string): string;
   /** A blob URL of the file's bytes, typed by its magic (an SVG as image/svg+xml): what an image page draws. */
   fileUrl(path: string): string;
+  playable(path: string): Promise<Playable>;
   /** What each file's head says it is: the text test and a binary's format, as the Rust detection gives them. */
   detectFiles(paths: readonly string[]): Promise<(ContentSignals | null)[]>;
   /** The native readers' facts for the demo's fonts and media (harness/native-stand-in.ts); null for anything else. */
@@ -1323,6 +1325,10 @@ export function createMemoryShell(
       const media = MEDIA_MIME[magicOf(bytes)?.format ?? ''];
       const blob = new Blob([bytes.slice()], { type: MIME[imageFormatOf(bytes) ?? ''] ?? media ?? 'application/octet-stream' });
       return URL.createObjectURL(blob);
+    },
+    async playable(path) {
+      const url = this.fileUrl(path);
+      return { url, done: () => URL.revokeObjectURL(url) };
     },
     hasGitMarker(dir) {
       const root = normalizePath(dir).replace(/\/$/, '');

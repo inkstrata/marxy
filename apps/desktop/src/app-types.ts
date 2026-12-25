@@ -91,6 +91,8 @@ export type AppShell = Pick<
    * did not open.
    */
   fileUrl(path: string): string;
+  /** What a player plays the file at `path` from: `fileUrl`'s address, but on Linux (`shell/play-linux.ts`). Rejects a file the page did not open. */
+  playable(path: string): Promise<Playable>;
   /**
    * Tauri shell only: hands a file the page opened to the system: `open` in the program the system uses for its kind
    * (never a program itself: that is refused), `reveal` selected in the system's file manager. Throws when refused.
@@ -161,6 +163,13 @@ export type RunningShell = AppShell & {
   /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
   onWritten(cb: (path: string) => void): () => void;
 };
+
+/** What a player plays a file from. */
+export interface Playable {
+  readonly url: string;
+  /** Lets go of it, once the player has. */
+  done(): void;
+}
 
 /** What a command printed and how it ended: `status` is null when a signal ended it. */
 export interface CommandRun {
